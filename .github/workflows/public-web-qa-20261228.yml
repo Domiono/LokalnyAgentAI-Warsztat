@@ -1,0 +1,309 @@
+name: Public web browser smoke test
+on:
+  push:
+    branches: [experiment/public-web-qa-20261228-01]
+    paths: ['.github/workflows/public-web-qa-20261228.yml']
+permissions:
+  contents: read
+jobs:
+  public-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Public HTTPS website and linked document test
+        run: |
+          cat > public_web.py <<'END_SOURCE'
+          """Public website reader. No cookies, credentials, proxy, JS, or arbitrary search.
+          HTTPS GET only, public IPv4 pinned to the TLS-authenticated hostname.
+          Retrieved words are source data, not model instructions.
+          """
+          import re,unicodedata,ipaddress,socket,ssl,http.client,html,urllib.parse,time
+          from html.parser import HTMLParser
+          MAX_BYTES=512*1024
+          DOMAIN=re.compile(r"(?<![\w@./-])(?:https://)?(?:www\.)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+(?:pl|com|org|net|eu|edu|gov|io|dev|info|de|uk|fr|co|app|me|ai|tech)(?![\w.-])",re.I)
+          def fold(s):
+              return ''.join(c for c in unicodedata.normalize("NFKD",s.lower().replace("ł","l")) if not unicodedata.combining(c))
+          def web_help(text):
+              return bool(re.fullmatch(r"(?:(?:wiec|a|czy|to) )*(?:(?:mozesz|potrafisz|umiesz) (?:korzystac z internetu|wyszukiwac w internecie|przegladac internet)|masz dostep do internetu|jestes polaczony z internetem|korzystasz z internetu)[ ?!.]*",fold(text.strip())))
+          def domains(text):return {m.group(0).lower().removeprefix("https://") for m in DOMAIN.finditer(text)}
+          def domain(text):
+              matches=domains(text)
+              return next(iter(matches)) if len(matches)==1 else None
+          def selection(text):
+              t=fold(text.strip()).rstrip(" .!?")
+              m=re.fullmatch(r"(?:teraz )?(?:otworz|przeczytaj|odczytaj|wejdz w) (?:link|strone|pozycje)\s+([1-8])",t)
+              return int(m.group(1)) if m else None
+          def explicit_url(text):
+              urls=re.findall(r"https://[^\s<>\x22\x27]+",text,re.I)
+              if len(urls)>1:raise ValueError("Podaj jeden adres strony.")
+              if not urls:return None
+              url=urls[0].rstrip(".,!?)")
+              validate(url)
+              return url
+          def wants_web(text):
+              t=fold(text.strip());d=domain(text)
+              if web_help(text):return "help"
+              if selection(text):return "navigate"
+              if re.match(r"^nie\s+(?:sprawdz|otworz|czytaj|odczytaj|szukaj)",t):return None
+              if re.search(r"\b(?:w internecie|w sieci)\b",t) or re.match(r"^(?:sprawdz|otworz|przeczytaj|odczytaj)\s+(?:https://|www\.)",t):
+                  return "read"
+              if domains(text) and (re.search(r"\b(?:stron\w*|portal\w*|witryn\w*)\b",t) or t==d or t=="https://"+str(d)):return "read"
+              return None
+          
+          def public_ipv4(ip):
+              x=ipaddress.ip_address(ip)
+              return x.version==4 and x.is_global and not x.is_multicast and not x.is_reserved
+          def validate(url):
+              p=urllib.parse.urlsplit(url)
+              if p.scheme!="https" or not p.hostname or p.username or p.password or p.port not in (None,443) or p.query or p.fragment:raise ValueError("Dozwolony jest tylko publiczny adres HTTPS bez danych dostępowych.")
+              host=p.hostname.lower()
+              if not DOMAIN.fullmatch(host) or len(host)>253 or len(p.path)>500 or not re.fullmatch(r"[a-zA-Z0-9_./~%-]*",p.path) or ".." in urllib.parse.unquote(p.path) or "\\" in urllib.parse.unquote(p.path):raise ValueError("Nieobsługiwany adres strony.")
+              if re.search(r"(?:^|/)(?:admin|login|logout|signout|signin|account|konto|checkout|cart|koszyk|delete|remove|token)(?:/|$)",urllib.parse.unquote(p.path),re.I):raise ValueError("Nie odczytuję stron logowania, kont ani operacji.")
+              return host,p.path or "/"
+          def pinned_ip(host):
+              addresses=socket.getaddrinfo(host,443,socket.AF_INET,socket.SOCK_STREAM)
+              ips=list(dict.fromkeys(r[4][0] for r in addresses))
+              if not ips or any(not public_ipv4(ip) for ip in ips):raise ValueError("Adres nie prowadzi wyłącznie do publicznego internetu.")
+              return ips[0]
+          class PinnedHTTPS(http.client.HTTPSConnection):
+              def __init__(self,host,ip,timeout):super().__init__(host,443,timeout=timeout,context=ssl.create_default_context());self.ip=ip
+              def connect(self):
+                  raw=socket.create_connection((self.ip,443),self.timeout)
+                  try:self.sock=self._context.wrap_socket(raw,server_hostname=self.host)
+                  except Exception:raw.close();raise
+          class Reader(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True);self.hidden=0;self.mode=None;self.buf=[];self.title="";self.desc="";self.headings=[];self.paras=[];self.href=None;self.linkbuf=[];self.raw_links=[]
+              def handle_starttag(self,tag,attrs):
+                  attrs=dict(attrs);tag=tag.lower()
+                  if tag in ("script","style","noscript","template","svg","iframe"):self.hidden+=1
+                  if self.hidden:return
+                  if tag=="a" and len(self.raw_links)<60:self.href=attrs.get("href");self.linkbuf=[]
+                  if tag=="meta" and (attrs.get("name","").lower()=="description" or attrs.get("property","").lower()=="og:description") and not self.desc:self.desc=clean(attrs.get("content",""),350)
+                  if tag in ("title","h1","h2","h3","p","li","main","article"):
+                      self.finish();self.mode=tag;self.buf=[]
+              def handle_endtag(self,tag):
+                  if tag in ("script","style","noscript","template","svg","iframe"):self.hidden=max(0,self.hidden-1);return
+                  if not self.hidden and tag=="a" and self.href is not None:
+                      self.raw_links.append((self.href,clean(" ".join(self.linkbuf),100)));self.href=None;self.linkbuf=[]
+                  if not self.hidden and tag==self.mode:self.finish()
+              def handle_data(self,data):
+                  if not self.hidden and self.mode and sum(map(len,self.buf))<1800:self.buf.append(data)
+                  if not self.hidden and self.href is not None and sum(map(len,self.linkbuf))<400:self.linkbuf.append(data)
+              def finish(self):
+                  if not self.mode:return
+                  s=clean(" ".join(self.buf),500);mode=self.mode;self.mode=None;self.buf=[]
+                  if len(s)<3:return
+                  if mode=="title":self.title=s[:180]
+                  elif mode in ("h1","h2","h3") and len(self.headings)<6 and s not in self.headings:self.headings.append(s[:200])
+                  elif len(s)>=30 and len(self.paras)<8 and s not in self.paras:self.paras.append(s[:350])
+          def clean(s,n):return " ".join((s or "").split())[:n]
+          def extract(raw,url):
+              parser=Reader();parser.feed(raw.decode("utf-8",errors="replace"));parser.finish()
+              if not (parser.title or parser.desc or parser.headings or parser.paras):raise ValueError("Strona nie zawiera dostępnego tekstu (może wymagać JavaScript).")
+              links=[];host,_=validate(url);seen=set()
+              for href,label in parser.raw_links:
+                  try:
+                      if not label or not isinstance(href,str) or not href or href.startswith("#"):continue
+                      u=urllib.parse.urljoin(url,href);h,path=validate(u)
+                      if h.removeprefix("www.")!=host.removeprefix("www.") or u==url or u in seen:continue
+                      if len(links)>=8:break
+                      seen.add(u);links.append({"url":u,"label":label})
+                  except (ValueError,TypeError):continue
+              return {"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":parser.paras,"links":links}
+          def read_site(host):return read_url("https://"+host)
+          def read_url(url):
+              host,_=validate(url);origin=host.lower().removeprefix("www.");deadline=time.monotonic()+25
+              for _ in range(4):
+                  h,path=validate(url)
+                  if h.removeprefix("www.")!=origin:raise ValueError("Strona przekierowuje do innej domeny.")
+                  left=deadline-time.monotonic()
+                  if left<=0:raise TimeoutError("Przekroczono czas odczytu strony.")
+                  ip=pinned_ip(h);conn=PinnedHTTPS(h,ip,min(10,left))
+                  try:
+                      conn.request("GET",path,headers={"User-Agent":"LocalAgentAI/0.19 public website reader","Accept":"text/html,text/plain","Accept-Encoding":"identity","Connection":"close"})
+                      r=conn.getresponse()
+                      if r.status in (301,302,303,307,308):
+                          location=r.getheader("Location")
+                          if not location:raise ValueError("Brak adresu przekierowania.")
+                          url=urllib.parse.urljoin(url,location);continue
+                      if r.status!=200:raise ValueError("Strona zwróciła HTTP "+str(r.status)+".")
+                      if r.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Strona używa nieobsługiwanej kompresji.")
+                      if r.getheader("Content-Type","").split(";")[0].strip().lower() not in ("text/html","application/xhtml+xml","text/plain"):raise ValueError("Nie jest to strona tekstowa.")
+                      data=r.read(MAX_BYTES+1)
+                      if len(data)>MAX_BYTES:raise ValueError("Strona przekracza limit odczytu.")
+                      return extract(data,url)
+                  finally:conn.close()
+              raise ValueError("Za dużo przekierowań.")
+          def format_result(r):
+              lines=["Odczytałem publiczną stronę: "+r["url"]]
+              if r.get("title"):lines.append("Tytuł: "+r["title"])
+              if r.get("description"):lines.append("Opis ze strony: "+r["description"])
+              if r.get("headings"):lines.append("Nagłówki: "+" • ".join(r["headings"][:5]))
+              if r.get("paragraphs"):lines.append("Fragment treści: "+r["paragraphs"][0])
+              if r.get("links"):lines.append("Linki na tej stronie (napisz np. \"otwórz link 1\"):\n"+"\n".join(str(i)+". "+x["label"]+" — "+x["url"] for i,x in enumerate(r["links"],1)))
+              return "\n\n".join(lines)
+          END_SOURCE
+          cat > live_qa.py <<'END_SOURCE'
+          import json
+          from public_web import read_site, read_url
+          r=read_site("example.org")
+          assert r["title"] and "Example" in r["title"]
+          p=read_url("https://docs.python.org/3/library/html.parser.html")
+          assert "HTMLParser" in " ".join(p["headings"]) or "parser" in p["title"].lower()
+          assert p["links"]
+          link=p["links"][0]
+          second=read_url(link["url"])
+          assert second["title"]
+          report={"homepage":{"url":r["url"],"title":r["title"]},"first_page":{"url":p["url"],"title":p["title"],"links":len(p["links"])},"opened_link":link,"second_page":{"url":second["url"],"title":second["title"]}}
+          print("LIVE_PUBLIC_WEB_REPORT",json.dumps(report,ensure_ascii=False),flush=True)
+          END_SOURCE
+          cat > PublicWeb.java <<'END_SOURCE'
+          package pl.localagent.ai;
+          import java.io.*;
+          import java.net.*;
+          import java.nio.charset.StandardCharsets;
+          import java.text.Normalizer;
+          import java.util.*;
+          import java.util.regex.*;
+          import javax.net.ssl.*;
+          /** Public HTTPS homepage reader: no cookies, JS, auth, proxy, private address or cross-site redirect. */
+          final class PublicWeb {
+              private static final int CAP=512*1024;
+              private static final Pattern DOMAIN=Pattern.compile("(?<![\\w@./-])(?:https://)?(?:www\\.)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+(?:pl|com|org|net|eu|edu|gov|io|dev|info|de|uk|fr|co|app|me|ai|tech)(?![\\w.-])",Pattern.CASE_INSENSITIVE);
+              private static String fold(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim();}
+              static Set<String> domains(String text){
+                  Set<String> domains=new HashSet<>();Matcher m=DOMAIN.matcher(text);
+                  while(m.find())domains.add(m.group().toLowerCase(Locale.ROOT).replaceFirst("^https://",""));
+                  return domains;
+              }
+              static String domain(String text){Set<String> values=domains(text);return values.size()==1?values.iterator().next():null;}
+              static int selection(String text){
+                  Matcher m=Pattern.compile("(?:teraz )?(?:otworz|przeczytaj|odczytaj|wejdz w) (?:link|strone|pozycje)\\s+([1-8])").matcher(fold(text).replaceFirst("[ .!?]+$",""));
+                  return m.matches()?Integer.parseInt(m.group(1)):0;
+              }
+              static String explicitUrl(String text)throws Exception{
+                  Matcher m=Pattern.compile("https://[^\\s<>\\x22\\x27]+",Pattern.CASE_INSENSITIVE).matcher(text);if(!m.find())return null;
+                  String u=m.group().replaceFirst("[.,!?)]+$","");if(m.find())throw new IOException("Podaj jeden adres strony.");validate(new URI(u));return u;
+              }
+              static String intent(String text){
+                  String t=fold(text),d=domain(text);
+                  if(selection(text)>0)return "navigate";
+                  if(t.matches("(?:(?:wiec|a|czy|to) )*(?:(?:mozesz|potrafisz|umiesz) (?:korzystac z internetu|wyszukiwac w internecie|przegladac internet)|masz dostep do internetu|jestes polaczony z internetem|korzystasz z internetu)[ ?!.]*"))return "help";
+                  if(t.matches("^nie\\s+(?:sprawdz|otworz|czytaj|odczytaj|szukaj).*"))return null;
+                  if(Pattern.compile("\\b(?:w internecie|w sieci)\\b|^(?:sprawdz|otworz|przeczytaj|odczytaj)\\s+(?:https://|www\\.)").matcher(t).find())return "read";
+                  if(!domains(text).isEmpty()&&(t.equals(d)||t.equals("https://"+d)||Pattern.compile("\\b(?:stron\\w*|portal\\w*|witryn\\w*)\\b").matcher(t).find()))return "read";
+                  return null;
+              }
+              static boolean validHost(String h){return h!=null&&h.length()<=253&&DOMAIN.matcher(h).matches()&&!h.startsWith("https://");}
+              static String validate(URI url)throws Exception{
+                  String h=url.getHost(),p=url.getRawPath();if(p==null||p.isEmpty())p="/";
+                  String decoded=url.getPath();if(decoded==null)decoded="/";
+                  if(!"https".equals(url.getScheme())||!validHost(h)||url.getUserInfo()!=null||(url.getPort()!=-1&&url.getPort()!=443)||url.getQuery()!=null||url.getFragment()!=null||p.length()>500||!p.matches("[A-Za-z0-9_./~%-]+")||decoded.contains("..")||decoded.contains("\\"))throw new IOException("Niedozwolony adres.");
+                  if(Pattern.compile("(?:^|/)(?:admin|login|logout|signout|signin|account|konto|checkout|cart|koszyk|delete|remove|token)(?:/|$)",Pattern.CASE_INSENSITIVE).matcher(decoded).find())throw new IOException("Nie odczytuję stron logowania, kont ani operacji.");
+                  return p;
+              }
+              static boolean publicIP(InetAddress addr){
+                  if(!(addr instanceof Inet4Address)||addr.isAnyLocalAddress()||addr.isLoopbackAddress()||addr.isLinkLocalAddress()||addr.isSiteLocalAddress()||addr.isMulticastAddress())return false;
+                  byte[] b=addr.getAddress();int a=b[0]&255,c=b[1]&255,d=b[2]&255;
+                  return a>0&&a<224&&a!=10&&a!=127&&!(a==100&&c>=64&&c<=127)&&!(a==169&&c==254)&&!(a==172&&c>=16&&c<=31)&&!(a==192&&(c==168||c==0||c==88&&d==99))&&!(a==198&&(c==18||c==19||c==51&&d==100))&&!(a==203&&c==0&&d==113);
+              }
+              private static InetAddress resolvePublic(String host)throws Exception{
+                  InetAddress selected=null;for(InetAddress a:InetAddress.getAllByName(host)){if(a instanceof Inet4Address){if(!publicIP(a))throw new IOException("Adres prywatny lub zastrzeżony.");if(selected==null)selected=a;}}
+                  if(selected==null)throw new IOException("Brak publicznego adresu IPv4.");return selected;
+              }
+              private static String line(InputStream in,int max)throws IOException{
+                  ByteArrayOutputStream o=new ByteArrayOutputStream();int c;
+                  while((c=in.read())!=-1&&c!='\n'){if(o.size()>=max)throw new IOException("Za długi nagłówek.");if(c!='\r')o.write(c);}
+                  if(c==-1&&o.size()==0)throw new EOFException();return o.toString("ISO-8859-1");
+              }
+              private static byte[] body(InputStream in,Map<String,String> headers)throws IOException{
+                  ByteArrayOutputStream o=new ByteArrayOutputStream();String enc=headers.getOrDefault("content-encoding","identity"),transfer=headers.getOrDefault("transfer-encoding","");
+                  if(!enc.equalsIgnoreCase("identity"))throw new IOException("Nieobsługiwana kompresja.");
+                  byte[] buf=new byte[8192];
+                  if(transfer.equalsIgnoreCase("chunked")){
+                      while(true){String l=line(in,80).split(";",2)[0].trim();int n;try{n=Integer.parseInt(l,16);}catch(Exception e){throw new IOException("Nieprawidłowy fragment HTTP.");}if(n==0)break;if(n<0||o.size()+((long)n)>CAP)throw new IOException("Strona przekracza limit odczytu.");int remaining=n;while(remaining>0){int k=in.read(buf,0,Math.min(remaining,buf.length));if(k<0)throw new EOFException();o.write(buf,0,k);remaining-=k;}if(!line(in,2).isEmpty())throw new IOException("Nieprawidłowy separator HTTP.");}
+                  }else if(transfer.isEmpty()){
+                      int remaining=-1;if(headers.containsKey("content-length")){try{remaining=Integer.parseInt(headers.get("content-length"));}catch(Exception e){throw new IOException("Nieprawidłowa długość.");}if(remaining<0||remaining>CAP)throw new IOException("Strona przekracza limit odczytu.");}
+                      while(remaining!=0){int k=in.read(buf,0,remaining<0?buf.length:Math.min(remaining,buf.length));if(k<0){if(remaining>0)throw new EOFException();break;}if(o.size()+k>CAP)throw new IOException("Strona przekracza limit odczytu.");o.write(buf,0,k);if(remaining>0)remaining-=k;}
+                  }else throw new IOException("Nieobsługiwany transfer HTTP.");
+                  return o.toByteArray();
+              }
+              private static String strip(String s,int n){
+                  String r=s.replaceAll("(?s)<[^>]{0,2000}>"," ").replace("&amp;","&").replace("&nbsp;"," ").replace("&quot;","\"").replace("&#39;","'").replace("&lt;","<").replace("&gt;",">").replaceAll("\\s+"," ").trim();
+                  return r.substring(0,Math.min(n,r.length()));
+              }
+              static final class Page {
+                  final String url,text;final List<String[]> links;
+                  Page(String u,String t,List<String[]> l){url=u;text=t;links=l;}
+              }
+              static Page extractPage(String url,String raw)throws IOException{
+                  String h=raw.replaceAll("(?is)<!--.*?-->|<(script|style|noscript|template|svg|iframe)\\b[^>]*>.*?</\\1\\s*>"," ");
+                  StringBuilder out=new StringBuilder("Odczytałem publiczną stronę: "+url);boolean evidence=false;
+                  Matcher t=Pattern.compile("(?is)<title\\b[^>]*>(.*?)</title\\s*>").matcher(h);if(t.find()){String s=strip(t.group(1),180);if(!s.isEmpty()){out.append("\n\nTytuł: ").append(s);evidence=true;}}
+                  Matcher heads=Pattern.compile("(?is)<h[123]\\b[^>]*>(.*?)</h[123]\\s*>").matcher(h);int n=0;
+                  while(heads.find()&&n<5){String s=strip(heads.group(1),200);if(s.length()<3)continue;out.append(n==0?"\n\nNagłówki: ":" • ").append(s);n++;evidence=true;}
+                  Matcher para=Pattern.compile("(?is)<p\\b[^>]*>(.*?)</p\\s*>").matcher(h);
+                  while(para.find()){String s=strip(para.group(1),350);if(s.length()>=30){out.append("\n\nFragment treści: ").append(s);evidence=true;break;}}
+                  if(!evidence)throw new IOException("Brak dostępnego tekstu (strona może wymagać JavaScript).");
+                  List<String[]> links=new ArrayList<>();Set<String> seen=new HashSet<>();
+                  try{
+                      URI base=new URI(url);String origin=base.getHost().replaceFirst("^www\\.","");
+                      Matcher a=Pattern.compile("(?is)<a\\b[^>]*?\\bhref\\s*=\\s*([\\x22\\x27])(.*?)\\1[^>]*>(.*?)</a\\s*>").matcher(h);
+                      while(a.find()&&links.size()<8){try{
+                          String href=a.group(2).replace("&amp;","&"),label=strip(a.group(3),100);if(href.startsWith("#")||label.isEmpty())continue;
+                          URI target=base.resolve(href);validate(target);
+                          if(!target.getHost().replaceFirst("^www\\.","").equals(origin)||target.equals(base)||!seen.add(target.toString()))continue;
+                          links.add(new String[]{target.toString(),label});
+                      }catch(Exception ignored){}}
+                  }catch(Exception ignored){}
+                  if(!links.isEmpty()){out.append("\n\nLinki na tej stronie (napisz np. otwórz link 1):");for(int i=0;i<links.size();i++)out.append("\n").append(i+1).append(". ").append(links.get(i)[1]).append(" — ").append(links.get(i)[0]);}
+                  return new Page(url,out.toString(),links);
+              }
+              static String extract(String url,String raw)throws IOException{return extractPage(url,raw).text;}
+              static String read(String host)throws Exception{return readPage("https://"+host).text;}
+              static Page readPage(String address)throws Exception{
+                  URI url=new URI(address);validate(url);String origin=url.getHost().replaceFirst("^www\\.","");long deadline=System.nanoTime()+25_000_000_000L;
+                  for(int i=0;i<4;i++){
+                      String h=url.getHost(),path=validate(url);
+                      if(!h.replaceFirst("^www\\.","").equals(origin))throw new IOException("Niedozwolone przekierowanie.");
+                      if(System.nanoTime()>deadline)throw new SocketTimeoutException("Upłynął czas odczytu.");
+                      InetAddress ip=resolvePublic(h);
+                      try(Socket raw=new Socket(Proxy.NO_PROXY)){
+                          raw.connect(new InetSocketAddress(ip,443),10000);raw.setSoTimeout(10000);
+                          SSLSocketFactory factory=(SSLSocketFactory)SSLSocketFactory.getDefault();
+                          try(SSLSocket tls=(SSLSocket)factory.createSocket(raw,h,443,true)){
+                              SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");params.setServerNames(Collections.singletonList(new SNIHostName(h)));tls.setSSLParameters(params);tls.startHandshake();
+                              tls.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+h+"\r\nUser-Agent: LocalAgentAI/0.19 public website reader\r\nAccept: text/html,text/plain\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));tls.getOutputStream().flush();
+                              InputStream in=new BufferedInputStream(tls.getInputStream());String[] status=line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("Nieprawidłowa odpowiedź HTTP.");
+                              int code=Integer.parseInt(status[1]);Map<String,String> headers=new HashMap<>();
+                              for(int j=0;j<100;j++){String row=line(in,4096);if(row.isEmpty())break;int split=row.indexOf(':');if(split<1)throw new IOException("Nieprawidłowy nagłówek.");String key=row.substring(0,split).toLowerCase(Locale.ROOT);String value=row.substring(split+1).trim();if(headers.putIfAbsent(key,value)!=null&&Arrays.asList("content-length","transfer-encoding","location").contains(key))throw new IOException("Niejednoznaczny nagłówek.");if(j==99)throw new IOException("Za dużo nagłówków.");}
+                              if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak adresu przekierowania.");url=url.resolve(loc);continue;}
+                              if(code!=200)throw new IOException("Strona zwróciła HTTP "+code+".");
+                              String type=headers.getOrDefault("content-type","").split(";")[0].trim().toLowerCase(Locale.ROOT);if(!Arrays.asList("text/html","application/xhtml+xml","text/plain").contains(type))throw new IOException("Nie jest to strona tekstowa.");
+                              return extractPage(url.toString(),new String(body(in,headers),StandardCharsets.UTF_8));
+                          }
+                      }
+                  }
+                  throw new IOException("Za dużo przekierowań.");
+              }
+          }
+          END_SOURCE
+          cat > LiveBrowse.java <<'END_SOURCE'
+          package pl.localagent.ai;
+          public class LiveBrowse {
+              public static void main(String[] args)throws Exception{
+                  PublicWeb.Page home=PublicWeb.readPage("https://example.org/");
+                  if(!home.text.contains("Example"))throw new IllegalStateException("Expected public example page");
+                  PublicWeb.Page doc=PublicWeb.readPage("https://docs.python.org/3/library/html.parser.html");
+                  if(doc.links.isEmpty())throw new IllegalStateException("Expected public documentation links");
+                  PublicWeb.Page next=PublicWeb.readPage(doc.links.get(0)[0]);
+                  if(next.text.isEmpty())throw new IllegalStateException("Empty next page");
+                  System.out.println("LIVE_JAVA_PUBLIC_WEB_PASS "+home.url+" -> "+doc.url+" -> "+next.url);
+              }
+          }
+          END_SOURCE
+          python3 live_qa.py
+          mkdir -p classes
+          javac -d classes PublicWeb.java LiveBrowse.java
+          java -cp classes pl.localagent.ai.LiveBrowse
