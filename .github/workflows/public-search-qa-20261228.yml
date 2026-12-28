@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - name: Test documented keyless Tavily search with public query
+      - name: Test official free scoped public search APIs
         run: |
           cat > public_web.py <<'END_SOURCE'
           """Public website reader. No cookies, credentials, proxy, JS, or arbitrary search.
@@ -207,13 +207,54 @@ jobs:
                   lines.append(str(i)+". "+r["label"]+"\n"+r["url"]+("\nFragment wyniku: "+r["snippet"] if r["snippet"] else ""))
               lines.append("Napisz np. „otwórz link 1”, żebym sprawdził stronę źródłową.")
               return "\n\n".join(lines)
+          
+          def specialized_query(text):
+              """Explicit source choice; never silently substitutes a limited index."""
+              m=re.match(r"(?iu)^(?:sprawdź|sprawdz|znajdź|znajdz|wyszukaj|poszukaj|szukaj)(?:\s+mi)?\s+(?:w|na)\s+(wikipedii|githubie|github)\s+(.+)$",text.strip())
+              if not m:return None
+              return ("wiki" if m.group(1).lower()=="wikipedii" else "github",m.group(2).strip(" .?!"))
+          def specialized(scope,query):
+              from urllib.parse import urlencode,quote
+              import html
+              q=check_query(query)
+              if scope=="wiki":
+                  host="pl.wikipedia.org";path="/w/rest.php/v1/search/page?"+urlencode({"q":q,"limit":5});provider="Wyniki tylko z polskiej Wikipedii"
+              elif scope=="github":
+                  host="api.github.com";path="/search/repositories?"+urlencode({"q":q,"per_page":5});provider="Wyłącznie publiczne repozytoria GitHub (nie wyszukiwanie kodu)"
+              else:raise ValueError("Nieobsługiwane źródło publicznego wyszukiwania.")
+              conn=PinnedHTTPS(host,pinned_ip(host),18)
+              try:
+                  conn.request("GET",path,headers={"Accept":"application/json","Accept-Encoding":"identity","Connection":"close","User-Agent":"LocalAgentAI/0.22 public source search"})
+                  r=conn.getresponse()
+                  if r.status!=200:raise ValueError("Publiczne źródło zwróciło HTTP "+str(r.status)+".")
+                  if r.getheader("Content-Encoding","identity").lower()!="identity" or not r.getheader("Content-Type","").lower().startswith("application/json"):raise ValueError("Nieobsługiwana odpowiedź źródła.")
+                  raw=r.read(CAP+1)
+                  if len(raw)>CAP:raise ValueError("Odpowiedź przekracza limit.")
+                  d=json.loads(raw);rows=d.get("pages" if scope=="wiki" else "items",[])
+                  links=[]
+                  for row in rows[:5]:
+                      if not isinstance(row,dict):continue
+                      if scope=="wiki":
+                          key=row.get("key")
+                          if not isinstance(key,str) or not key or ":" in key:continue
+                          url="https://pl.wikipedia.org/wiki/"+quote(key,safe="_-()");label=row.get("title","");snippet=html.unescape(re.sub(r"<[^>]*>","",row.get("excerpt") or ""))
+                      else:
+                          if row.get("private") is not False:continue
+                          url=row.get("html_url","");label=row.get("full_name","");snippet=row.get("description") or ""
+                      try:validate(url)
+                      except (ValueError,TypeError):continue
+                      if isinstance(label,str) and label:links.append({"url":url,"label":clean(label,160),"snippet":clean(snippet,180) if isinstance(snippet,str) else ""})
+                  if not links:raise ValueError("Brak wyników w tym źródle.")
+                  return {"query":q,"links":links,"provider":provider}
+              finally:conn.close()
           END_SOURCE
           cat > live_search.py <<'END_SOURCE'
           import json
-          from web_search import search
-          r=search("Python HTMLParser official documentation")
-          assert r["links"]
-          print("LIVE_PYTHON_SEARCH",json.dumps({"provider":r["provider"],"count":len(r["links"]),"sources":[{"title":x["label"],"url":x["url"]} for x in r["links"]]},ensure_ascii=False),flush=True)
+          from web_search import specialized
+          for scope,q in [("wiki","Jowisz"),("github","godot terrain3d")]:
+              r=specialized(scope,q)
+              assert r["links"]
+              print("LIVE_PYTHON_SCOPED_SEARCH",scope,json.dumps({"provider":r["provider"],"count":len(r["links"]),"sources":[{"title":x["label"],"url":x["url"]} for x in r["links"]]},ensure_ascii=False),flush=True)
           END_SOURCE
           cat > PublicWeb.java <<'END_SOURCE'
           package pl.localagent.ai;
@@ -388,6 +429,29 @@ jobs:
                       return parseResult(new String(o.toByteArray(),StandardCharsets.UTF_8),q);
                   }finally{c.disconnect();}
               }
+              static JSONObject specialized(String scope,String query)throws Exception{
+                  String q=PublicSearchPolicy.check(query),encoded=URLEncoder.encode(q,"UTF-8"),address,provider;
+                  if("wiki".equals(scope)){address="https://pl.wikipedia.org/w/rest.php/v1/search/page?q="+encoded+"&limit=5";provider="Wyniki tylko z polskiej Wikipedii";}
+                  else if("github".equals(scope)){address="https://api.github.com/search/repositories?q="+encoded+"&per_page=5";provider="Wyłącznie publiczne repozytoria GitHub (nie wyszukiwanie kodu)";}
+                  else throw new IOException("Nieobsługiwane źródło.");
+                  HttpsURLConnection c=(HttpsURLConnection)new URL(address).openConnection(Proxy.NO_PROXY);
+                  c.setRequestMethod("GET");c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(18000);c.setReadTimeout(18000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("Accept-Encoding","identity");c.setRequestProperty("User-Agent","LocalAgentAI/0.22 public source search");
+                  JSONObject d;
+                  try{
+                      int code=c.getResponseCode();if(code!=200)throw new IOException("Publiczne źródło zwróciło HTTP "+code+".");
+                      String enc=c.getHeaderField("Content-Encoding"),type=c.getContentType();if((enc!=null&&!enc.equalsIgnoreCase("identity"))||type==null||!type.toLowerCase(Locale.ROOT).startsWith("application/json"))throw new IOException("Nieobsługiwana odpowiedź źródła.");
+                      ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[8192];try(InputStream in=c.getInputStream()){int n;while((n=in.read(b))!=-1){if(o.size()+n>CAP)throw new IOException("Odpowiedź przekracza limit.");o.write(b,0,n);}}d=new JSONObject(new String(o.toByteArray(),StandardCharsets.UTF_8));
+                  }finally{c.disconnect();}
+                  JSONArray rows=d.optJSONArray("wiki".equals(scope)?"pages":"items"),links=new JSONArray();if(rows==null)throw new IOException("Brak wyników.");
+                  for(int i=0;i<Math.min(5,rows.length());i++){JSONObject row=rows.optJSONObject(i);if(row==null)continue;String url,label,snippet;
+                      if("wiki".equals(scope)){String key=row.optString("key");if(key.isEmpty()||key.contains(":"))continue;url="https://pl.wikipedia.org/wiki/"+URLEncoder.encode(key,"UTF-8").replace("+","%20");label=row.optString("title");snippet=row.optString("excerpt").replaceAll("<[^>]*>","");}
+                      else{if(!row.has("private")||row.optBoolean("private",true))continue;url=row.optString("html_url");label=row.optString("full_name");snippet=row.optString("description");}
+                      try{PublicWeb.validate(new URI(url));}catch(Exception e){continue;}
+                      if(!label.isEmpty())links.put(new JSONObject().put("url",url).put("label",clean(label,160)).put("snippet",clean(snippet,180)));
+                  }
+                  if(links.length()==0)throw new IOException("Brak publicznych wyników w tym źródle.");
+                  return new JSONObject().put("query",q).put("links",links).put("provider",provider);
+              }
               static String format(JSONObject r)throws Exception{
                   StringBuilder s=new StringBuilder("Wyniki publicznego wyszukiwania: "+r.getString("query")+"\n\nŹródło wyników: "+r.getString("provider"));JSONArray links=r.getJSONArray("links");
                   for(int i=0;i<links.length();i++){JSONObject row=links.getJSONObject(i);s.append("\n\n").append(i+1).append(". ").append(row.getString("label")).append("\n").append(row.getString("url"));String snippet=row.optString("snippet");if(!snippet.isEmpty())s.append("\nFragment wyniku: ").append(snippet);}
@@ -409,6 +473,10 @@ jobs:
                   m=Pattern.compile("(?iu)^(?:sprawdź|sprawdz|znajdź|znajdz|wyszukaj|poszukaj|szukaj)(?:\\s+mi)?\\s+(.+?)\\s+(?:w internecie|w sieci)[ .?!]*$").matcher(text.trim());
                   return m.matches()?m.group(1).trim():null;
               }
+              static String[] specializedQuery(String text){
+                  Matcher m=Pattern.compile("(?iu)^(?:sprawdź|sprawdz|znajdź|znajdz|wyszukaj|poszukaj|szukaj)(?:\\s+mi)?\\s+(?:w|na)\\s+(wikipedii|githubie|github)\\s+(.+)$").matcher(text.trim());
+                  return m.matches()?new String[]{m.group(1).equalsIgnoreCase("wikipedii")?"wiki":"github",m.group(2).replaceFirst("[ .?!]+$","").trim()}:null;
+              }
               static String check(String query)throws java.io.IOException{
                   if(query==null||query.trim().length()<2||query.trim().length()>300)throw new java.io.IOException("Wpisz publiczne hasło do wyszukania (2–300 znaków).");
                   String q=query.replaceAll("\\s+"," ").trim(),t=fold(q);
@@ -423,9 +491,11 @@ jobs:
           import org.json.*;
           public class LiveSearch {
            public static void main(String[] args)throws Exception{
-              JSONObject r=PublicSearch.search("Python HTMLParser official documentation");
-              JSONArray links=r.getJSONArray("links");if(links.length()<1)throw new IllegalStateException("No links");
-              System.out.println("LIVE_JAVA_SEARCH "+r.getString("provider")+" "+links.length()+" "+links.getJSONObject(0).getString("url"));
+              for(String[] pair:new String[][]{{"wiki","Jowisz"},{"github","godot terrain3d"}}){
+                  JSONObject r=PublicSearch.specialized(pair[0],pair[1]);
+                  JSONArray links=r.getJSONArray("links");if(links.length()<1)throw new IllegalStateException("No links");
+                  System.out.println("LIVE_JAVA_SCOPED_SEARCH "+pair[0]+" "+r.getString("provider")+" "+links.length()+" "+links.getJSONObject(0).getString("url"));
+              }
            }
           }
           END_SOURCE
