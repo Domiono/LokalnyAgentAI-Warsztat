@@ -1,0 +1,20 @@
+name: Materiał PBR – tekstury
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  material:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 creative/run_material.py creative/material.json generated-material
+      - uses: actions/upload-artifact@v4
+        with:
+          name: material-pbr
+          path: generated-material/
+          if-no-files-found: error
+          retention-days: 1

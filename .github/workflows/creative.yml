@@ -1,0 +1,31 @@
+name: Blender – model, texture, render
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout approved branch
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install distribution Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version
+      - name: Validate declarative recipe and render
+        run: |
+          mkdir -p generated
+          blender --background --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python creative/creative_blender.py -- creative/recipe.json generated
+          python3 creative/validate_output.py generated creative/recipe.json
+      - name: Downloadable verified output
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-model
+          path: generated/
+          if-no-files-found: error
+          retention-days: 1

@@ -1,0 +1,30 @@
+name: Obraz AI – SD-Turbo CPU
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Fetch verified engine and model
+        run: |
+          mkdir -p engine weights
+          curl --fail --location --retry 1 --max-time 180 'https://github.com/leejet/stable-diffusion.cpp/releases/download/master-955-b7a74e6/sd-master-b7a74e6-bin-Linux-Ubuntu-24.04-x86_64.zip' -o engine.zip
+          echo 'c33577f8340dc1ac4212adac7def108ecc08e3047d8a3c2d460cc878eac0e78b  engine.zip' | sha256sum -c
+          unzip -q engine.zip -d engine
+          chmod +x engine/sd-cli
+          curl --fail --location --retry 1 --max-time 360 'https://huggingface.co/samoudi/sd-turbo-gguf/resolve/main/sd_turbo_q4_0.gguf' -o weights/sd-turbo-q4.gguf
+          echo 'd069ef2b2d3d5c2465662d706c242a1016db56163c109bd7e3008a94cdd00359  weights/sd-turbo-q4.gguf' | sha256sum -c
+      - name: Generate the approved image
+        run: python3 creative/run_photo.py creative/photo.json engine/sd-cli weights/sd-turbo-q4.gguf generated-photo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-image
+          path: generated-photo/
+          if-no-files-found: error
+          retention-days: 1

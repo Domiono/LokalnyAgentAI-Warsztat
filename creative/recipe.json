@@ -1,0 +1,12 @@
+{
+  "name":"wooden_crate",
+  "materials":[
+    {"id":"wood","color":[0.48,0.28,0.12],"roughness":0.74,"metallic":0.0,"texture":"wood"},
+    {"id":"metal","color":[0.24,0.26,0.28],"roughness":0.55,"metallic":0.7,"texture":"metal"}
+  ],
+  "parts":[
+    {"name":"body","shape":"box","position":[0,0,0.3],"size":[0.65,0.48,0.6],"rotation":[0,0,0],"material":"wood","bevel":0.025},
+    {"name":"band_left","shape":"box","position":[-0.22,0,0.3],"size":[0.07,0.5,0.62],"rotation":[0,0,0],"material":"metal","bevel":0.008},
+    {"name":"band_right","shape":"box","position":[0.22,0,0.3],"size":[0.07,0.5,0.62],"rotation":[0,0,0],"material":"metal","bevel":0.008}
+  ]
+}
