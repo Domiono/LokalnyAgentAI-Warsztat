@@ -32,7 +32,7 @@ def request(path, preset="recipe"):
     if preset != "recipe":
         if preset not in PRESETS: raise ValueError("Invalid preset")
         prompt = PRESETS[preset]
-    return {"prompt":prompt, "seed":seed, "width":768, "height":768, "steps":8,
+    return {"prompt":prompt, "seed":seed, "width":512, "height":512, "steps":8,
             "style":"Natural, realistic photography, authentic materials and light, plausible camera exposure."}
 def hash_file(path):
     with path.open("rb") as f: return hashlib.file_digest(f,"sha256").hexdigest()
@@ -46,14 +46,14 @@ def render(recipe, engine, weights, output, preset="recipe"):
     output.mkdir(parents=True,exist_ok=False)
     img=output/"image.png"
     cmd=[str(engine),"--diffusion-model",str(weights/"dit.gguf"),"--llm",str(weights/"qwen.gguf"),
-         "--vae",str(weights/"ae.safetensors"),"-p",v["prompt"]+"\n"+v["style"],"-W","768","-H","768",
+         "--vae",str(weights/"ae.safetensors"),"-p",v["prompt"]+"\n"+v["style"],"-W",str(v["width"]),"-H",str(v["height"]),
          "--steps","8","--cfg-scale","1.0","--diffusion-fa","--vae-tiling","--seed",str(v["seed"]),
          "--threads","4","--output",str(img)]
     env={k:val for k,val in os.environ.items() if not any(t in k.upper() for t in ("TOKEN","PASSWORD","API_KEY","SECRET","CREDENTIAL"))}
     start=time.monotonic()
     subprocess.run(cmd, check=True, env=env, timeout=1320)
     with img.open("rb") as f: h=f.read(24)
-    if h[:8]!=b"\x89PNG\r\n\x1a\n" or h[12:16]!=b"IHDR" or struct.unpack(">II",h[16:24])!=(768,768) or not 64<img.stat().st_size<16*1024*1024:
+    if h[:8]!=b"\x89PNG\r\n\x1a\n" or h[12:16]!=b"IHDR" or struct.unpack(">II",h[16:24])!=(v["width"],v["height"]) or not 64<img.stat().st_size<16*1024*1024:
         raise ValueError("Invalid image result")
     report={"profile":"Z-Image-Turbo Q4_K + Qwen3 4B Q4_K_M","model":"Tongyi-MAI/Z-Image-Turbo","license":"Apache-2.0","request":v,"preset":preset,
             "engine":"stable-diffusion.cpp b7a74e6","seconds":round(time.monotonic()-start,3),"sha256":hash_file(img),
