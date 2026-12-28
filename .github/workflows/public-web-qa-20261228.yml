@@ -153,7 +153,7 @@ jobs:
           assert "HTMLParser" in " ".join(p["headings"]) or "parser" in p["title"].lower()
           assert p["links"]
           print("LIVE_LINKS",json.dumps(p["links"]),flush=True)
-          link=next((x for x in p["links"] if x["label"].lower() in ("next","previous")),None)
+          link=next((x for x in p["links"] if x["url"].endswith("/library/html.html")),None)
           assert link is not None, p["links"]
           second=read_url(link["url"])
           assert second["title"]
@@ -299,7 +299,7 @@ jobs:
                   if(!home.text.contains("Example"))throw new IllegalStateException("Expected public example page");
                   PublicWeb.Page doc=PublicWeb.readPage("https://docs.python.org/3/library/html.parser.html");
                   if(doc.links.isEmpty())throw new IllegalStateException("Expected public documentation links");
-                  String[] selected=null;for(String[] item:doc.links)if(item[1].equalsIgnoreCase("next")||item[1].equalsIgnoreCase("previous")){selected=item;break;}
+                  String[] selected=null;for(String[] item:doc.links)if(item[0].endsWith("/library/html.html")){selected=item;break;}
                   if(selected==null)throw new IllegalStateException("Expected adjacent documentation link");
                   PublicWeb.Page next=PublicWeb.readPage(selected[0]);
                   if(next.text.isEmpty())throw new IllegalStateException("Empty next page");
