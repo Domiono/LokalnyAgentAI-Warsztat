@@ -1,0 +1,105 @@
+name: CPU LoRA pilot (synthetic Polish)
+on:
+  push:
+    branches: [experiment/lora-pl-20261228-01]
+    paths: ['.github/workflows/lora-pilot-20261228.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      TOKENIZERS_PARALLELISM: 'false'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - name: Install CPU-only dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lora-env"
+          "$RUNNER_TEMP/lora-env/bin/python" -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 'torch==2.6.0'
+          "$RUNNER_TEMP/lora-env/bin/python" -m pip install --no-cache-dir 'transformers==4.51.3' 'peft==0.15.2' 'accelerate==1.6.0' 'safetensors==0.5.3'
+      - name: Train and evaluate (synthetic data only)
+        run: |
+          cat > train.py <<'PYCODE'
+          """Small public synthetic Polish route-classification LoRA pilot.
+          Does not read user files, messages, credentials, or connect to a model service.
+          No changes to the production 3B model. Tests are disjoint from training.
+          """
+          import json,random,time,os
+          from pathlib import Path
+          import torch
+          from transformers import AutoTokenizer,AutoModelForCausalLM
+          from peft import LoraConfig,get_peft_model,TaskType
+          MODEL="Qwen/Qwen2.5-Coder-0.5B-Instruct"
+          REVISION="bbf27711794f58ebd1796058f4280b53c32e19fc"
+          TRAIN=[
+           ("Obejrzyj publiczną witrynę example.org","A"),("Odczytaj treść https://example.com","A"),("Co zawiera strona example.net?","A"),("Znajdź informacje na stronie producenta","A"),
+           ("Napraw błąd w calculate.py","B"),("Zmień kod funkcji liczącej sumę","B"),("Zaprogramuj prosty kalkulator","B"),("Aplikacja błędnie dodaje dwie liczby","B"),
+           ("Wygeneruj fotografię górskiego jeziora","C"),("Stwórz realistyczne zdjęcie domu","C"),("Namaluj ilustrację lasu","C"),("Zrób obraz kotka na kanapie","C"),
+           ("Wygeneruj cztery mapy PBR cegły","D"),("Zrób teksturę asfaltu 512","D"),("Przygotuj normal mapę i roughness drewna","D"),("Stwórz materiał metaliczny do gry","D"),
+           ("Stwórz przestrzenny model 3D krzesła","E"),("Zbuduj w Blenderze model stołu","E"),("Wygeneruj GLB ławki","E"),("Przygotuj trójwymiarowy rekwizyt","E"),
+           ("Cześć, jak się masz?","F"),("Wyjaśnij czym jest git","F"),("Co oznacza skrót PBR?","F"),("Czy znasz Pythona?","F"),
+          ]
+          TEST=[
+           ("Powiedz mi co jest na witrynie example.edu","A"),("Przeczytaj stronę https://example.org i podaj jej tytuł","A"),
+           ("Nie działa zapis pliku w moim programie","B"),("Popraw funkcję obliczającą rabat w main.py","B"),
+           ("Zaprojektuj realistyczną fotografię mostu nocą","C"),("Narysuj portret podróżnika","C"),
+           ("Zrób PBR piasku w rozdzielczości 1024","D"),("Potrzebuję bezszwowego materiału kamienia","D"),
+           ("Przygotuj model latarni jako GLB","E"),("Wygeneruj trójwymiarową filiżankę","E"),
+           ("Co to jest wirtualna pamięć?","F"),("Jak się nazywasz?","F"),
+          ]
+          LABELS="ABCDEF"
+          PROMPT="Wybierz jedną kategorię polecenia. A=odczyt publicznej witryny; B=programowanie lub usterka; C=obraz; D=tekstura PBR; E=model 3D; F=rozmowa lub pytanie ogólne. Odpowiedz jedną literą."
+          def main():
+              start=time.monotonic();torch.manual_seed(42);random.seed(42);torch.set_num_threads(4)
+              torch.set_num_interop_threads(1)
+              assert not set(x for x,_ in TRAIN)&set(x for x,_ in TEST)
+              tok=AutoTokenizer.from_pretrained(MODEL,revision=REVISION,trust_remote_code=False)
+              label_ids=[tok.encode(x,add_special_tokens=False) for x in LABELS]
+              assert all(len(x)==1 for x in label_ids),label_ids
+              ids=torch.tensor([x[0] for x in label_ids],dtype=torch.long)
+              model=AutoModelForCausalLM.from_pretrained(MODEL,revision=REVISION,use_safetensors=True,trust_remote_code=False,torch_dtype=torch.float32,low_cpu_mem_usage=True)
+              model.config.use_cache=False
+              def encoded(text):
+                  rows=[{"role":"system","content":PROMPT},{"role":"user","content":text}]
+                  return tok.apply_chat_template(rows,tokenize=True,add_generation_prompt=True,return_tensors="pt")
+              train=[(encoded(x),LABELS.index(y)) for x,y in TRAIN];test=[(encoded(x),LABELS.index(y)) for x,y in TEST]
+              assert max(a.shape[-1] for a,_ in train+test)<=128
+              def scores(m,x):return m(input_ids=x,use_cache=False).logits[0,-1].index_select(0,ids).unsqueeze(0)
+              def evaluate(m,rows):
+                  m.eval();guesses=[];loss=0
+                  with torch.no_grad():
+                      for x,y in rows:
+                          z=scores(m,x);guesses.append(int(z.argmax(-1)));loss+=float(torch.nn.functional.cross_entropy(z,torch.tensor([y])))
+                  return {"correct":sum(p==y for p,(_,y) in zip(guesses,rows)),"count":len(rows),"mean_cross_entropy":loss/len(rows),"predicted":[LABELS[p] for p in guesses]}
+              before=evaluate(model,test);print("BEFORE",json.dumps(before),flush=True)
+              m=get_peft_model(model,LoraConfig(task_type=TaskType.CAUSAL_LM,r=4,lora_alpha=8,lora_dropout=0,bias="none",target_modules=["q_proj","v_proj"]))
+              params=[p for p in m.parameters() if p.requires_grad];assert params
+              before_weights=[p.detach().clone() for p in params]
+              opt=torch.optim.AdamW(params,lr=3e-4);losses=[]
+              order=list(range(len(train)))
+              for epoch in range(2):
+                  random.shuffle(order);m.train()
+                  for idx in order:
+                      x,y=train[idx];opt.zero_grad(set_to_none=True);loss=torch.nn.functional.cross_entropy(scores(m,x),torch.tensor([y]))
+                      if not torch.isfinite(loss):raise RuntimeError("nonfinite training loss")
+                      loss.backward();torch.nn.utils.clip_grad_norm_(params,1.0);opt.step();losses.append(float(loss))
+                      if len(losses)%12==0:print("STEP",len(losses),"LOSS",round(sum(losses[-12:])/12,4),flush=True)
+              changed=sum(int(not torch.equal(p.detach(),b)) for p,b in zip(params,before_weights));assert changed>0
+              after=evaluate(m,test);print("AFTER",json.dumps(after),flush=True)
+              out=Path("result");out.mkdir(exist_ok=True);m.save_pretrained(out/"adapter",safe_serialization=True)
+              report={"pilot":"0.5B LoRA CPU; independent held-out routing classification, not production 3B","base":MODEL,"revision":REVISION,"seed":42,"training_examples":len(TRAIN),"test_examples":len(TEST),"steps":len(losses),"trainable_parameters":sum(p.numel() for p in params),"changed_parameter_tensors":changed,"before":before,"after":after,"losses":losses,"elapsed_seconds":round(time.monotonic()-start,1),"promote":False,"note":"Experimental adapter for 0.5B only; no automatic deployment. Even improved held-out score is not broad ability proof."}
+              (out/"report.json").write_text(json.dumps(report,indent=2))
+              print("REPORT",json.dumps(report),flush=True)
+          if __name__=="__main__":main()
+          PYCODE
+          "$RUNNER_TEMP/lora-env/bin/python" train.py
+      - name: Preserve report and adapter
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lora-pilot-0.5b-polish
+          path: result/
+          retention-days: 1
