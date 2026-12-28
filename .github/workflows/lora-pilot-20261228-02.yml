@@ -1,0 +1,97 @@
+name: CPU LoRA pilot 02 (synthetic Polish)
+on:
+  push:
+    branches: [experiment/lora-pl-20261228-02]
+    paths: ['.github/workflows/lora-pilot-20261228-02.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      TOKENIZERS_PARALLELISM: 'false'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - name: Fetch exact prior public adapter
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '18085657938'
+          path: prior
+          github-token: ${{ github.token }}
+          repository: Domiono/LokalnyAgentAI-Warsztat
+          run-id: '52382058980'
+      - name: Install CPU dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lora-env"
+          "$RUNNER_TEMP/lora-env/bin/python" -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 'torch==2.6.0'
+          "$RUNNER_TEMP/lora-env/bin/python" -m pip install --no-cache-dir 'transformers==4.51.3' 'peft==0.15.2' 'accelerate==1.6.0' 'safetensors==0.5.3'
+      - name: Continue and evaluate (synthetic data)
+        run: |
+          cat > train.py <<'PYCODE'
+          import json,random,time,hashlib
+          from pathlib import Path
+          import torch
+          from transformers import AutoTokenizer,AutoModelForCausalLM
+          from peft import PeftModel
+          MODEL="Qwen/Qwen2.5-Coder-0.5B-Instruct"
+          REVISION="bbf27711794f58ebd1796058f4280b53c32e19fc"
+          TRAIN=[('Obejrzyj publiczną witrynę example.org', 'A'), ('Odczytaj treść https://example.com', 'A'), ('Co zawiera strona example.net?', 'A'), ('Znajdź informacje na stronie producenta', 'A'), ('Napraw błąd w calculate.py', 'B'), ('Zmień kod funkcji liczącej sumę', 'B'), ('Zaprogramuj prosty kalkulator', 'B'), ('Aplikacja błędnie dodaje dwie liczby', 'B'), ('Wygeneruj fotografię górskiego jeziora', 'C'), ('Stwórz realistyczne zdjęcie domu', 'C'), ('Namaluj ilustrację lasu', 'C'), ('Zrób obraz kotka na kanapie', 'C'), ('Wygeneruj cztery mapy PBR cegły', 'D'), ('Zrób teksturę asfaltu 512', 'D'), ('Przygotuj normal mapę i roughness drewna', 'D'), ('Stwórz materiał metaliczny do gry', 'D'), ('Stwórz przestrzenny model 3D krzesła', 'E'), ('Zbuduj w Blenderze model stołu', 'E'), ('Wygeneruj GLB ławki', 'E'), ('Przygotuj trójwymiarowy rekwizyt', 'E'), ('Cześć, jak się masz?', 'F'), ('Wyjaśnij czym jest git', 'F'), ('Co oznacza skrót PBR?', 'F'), ('Czy znasz Pythona?', 'F'), ('Otwórz witrynę biblioteki example.com', 'A'), ('Przejrzyj publiczny adres dokumentacji', 'A'), ('Odczytaj nagłówki strony example.net', 'A'), ('Zajrzyj do witryny example.org po informacje', 'A'), ('Przycisk w programie nie reaguje, znajdź błąd', 'B'), ('Napisz funkcję w Pythonie, która oblicza średnią', 'B'), ('Utwórz skrypt generujący opowiadanie', 'B'), ('Popraw funkcję obliczeń w pliku test.js', 'B'), ('Pokaż ilustrację fikcyjnego miasteczka', 'C'), ('Wygeneruj zdjęcie drewnianego mostu', 'C'), ('Namaluj obraz nocnego parku', 'C'), ('Stwórz fotografię gór o świcie', 'C'), ('Zrób materiał PBR betonu', 'D'), ('Wygeneruj teksturę kory 1024', 'D'), ('Stwórz mapę szorstkości kamienia', 'D'), ('Przygotuj bezszwową teksturę tkaniny', 'D'), ('Zbuduj przestrzenny model wiadra', 'E'), ('Wyeksportuj model 3D filiżanki do GLB', 'E'), ('Stwórz model w Blenderze', 'E'), ('Zrób trójwymiarową latarnię', 'E'), ('Jaka jest różnica między RAM a dyskiem?', 'F'), ('Wyjaśnij mi co oznacza słowo algorytm', 'F'), ('Dzień dobry, co słychać?', 'F'), ('Dlaczego niebo jest niebieskie?', 'F'), ('Ułóż krótkie opowiadanie o wróblu', 'G'), ('Napisz legendę o magicznym lesie', 'G'), ('Napisz historyjkę na dobranoc dla dzieci', 'G'), ('Wymyśl bajkę o przyjaznym smoku', 'G'), ('Stwórz wiersz o wiośnie', 'G'), ('Napisz życzenia urodzinowe', 'G'), ('Napisz list do kolegi', 'G'), ('Zredaguj wiadomość o spotkaniu', 'G')]
+          TEST=[('Podaj nagłówki widoczne na publicznej stronie example.com', 'A'), ('Otwórz adres https://example.net i przytocz treść', 'A'), ('Przeczytaj firmową witrynę example.org', 'A'), ('Moja funkcja mnożenia zwraca błędny wynik, popraw ją', 'B'), ('Zaprogramuj walidację danych wejściowych', 'B'), ('Stwórz generator opowieści w pliku story.py', 'B'), ('Wygeneruj fotorealistyczny kadr ulicy jesienią', 'C'), ('Narysuj obraz zimowego lasu', 'C'), ('Przygotuj ilustrację czerwonego balonu', 'C'), ('Potrzebuję materiału PBR rdzawego metalu', 'D'), ('Zrób mapę normal dla kafelków', 'D'), ('Wygeneruj teksturę marmuru 512', 'D'), ('Zrób trójwymiarowy model zegarka', 'E'), ('Przygotuj rekwizyt 3D skrzynki', 'E'), ('Wygeneruj model geometryczny w GLB', 'E'), ('Co oznacza format JSON?', 'F'), ('Jak działa procesor?', 'F'), ('Czy możesz mi coś wyjaśnić?', 'F'), ('Opowiedz wymyśloną historię o misiu', 'G'), ('Napisz balladę o morzu', 'G'), ('Ułóż wiadomość z podziękowaniem dla przyjaciela', 'G')]
+          OLD_TEST=[('Powiedz mi co jest na witrynie example.edu', 'A'), ('Przeczytaj stronę https://example.org i podaj jej tytuł', 'A'), ('Nie działa zapis pliku w moim programie', 'B'), ('Popraw funkcję obliczającą rabat w main.py', 'B'), ('Zaprojektuj realistyczną fotografię mostu nocą', 'C'), ('Narysuj portret podróżnika', 'C'), ('Zrób PBR piasku w rozdzielczości 1024', 'D'), ('Potrzebuję bezszwowego materiału kamienia', 'D'), ('Przygotuj model latarni jako GLB', 'E'), ('Wygeneruj trójwymiarową filiżankę', 'E'), ('Co to jest wirtualna pamięć?', 'F'), ('Jak się nazywasz?', 'F')]
+          OLD_PROMPT='Wybierz jedną kategorię polecenia. A=odczyt publicznej witryny; B=programowanie lub usterka; C=obraz; D=tekstura PBR; E=model 3D; F=rozmowa lub pytanie ogólne. Odpowiedz jedną literą.'
+          EXPECTED={'adapter/adapter_config.json': '20d8e087ee1b98bb01972ea3acef6d58bbec3ebcec20c2a03e2d00b130f0b338', 'adapter/adapter_model.safetensors': '7e0b0b529667c097a92a4fe32604cbdb59ad385144755825f15465ca5b4192c3'}
+          
+          PROMPT="Wybierz jedną kategorię polecenia. A=odczyt publicznej witryny; B=programowanie lub usterka; C=obraz; D=tekstura PBR; E=model 3D; F=rozmowa lub pytanie ogólne; G=pisanie bajki, opowiadania, listu albo innego zwykłego tekstu. Odpowiedz jedną literą."
+          def main():
+              start=time.monotonic();torch.manual_seed(43);random.seed(43);torch.set_num_threads(4);torch.set_num_interop_threads(1)
+              for n,h in EXPECTED.items():
+                  assert hashlib.sha256((Path("prior")/n).read_bytes()).hexdigest()==h,n
+              tok=AutoTokenizer.from_pretrained(MODEL,revision=REVISION,trust_remote_code=False)
+              label_ids=[tok.encode(x,add_special_tokens=False) for x in "ABCDEFG"];assert all(len(x)==1 for x in label_ids)
+              ids=torch.tensor([x[0] for x in label_ids],dtype=torch.long)
+              model=AutoModelForCausalLM.from_pretrained(MODEL,revision=REVISION,use_safetensors=True,trust_remote_code=False,torch_dtype=torch.float32,low_cpu_mem_usage=True)
+              model.config.use_cache=False
+              def encoded(text,prompt):
+                  return tok.apply_chat_template([{"role":"system","content":prompt},{"role":"user","content":text}],tokenize=True,add_generation_prompt=True,return_tensors="pt")
+              train=[(encoded(x,PROMPT),"ABCDEFG".index(y)) for x,y in TRAIN];test=[(encoded(x,PROMPT),"ABCDEFG".index(y)) for x,y in TEST]
+              old_test=[(encoded(x,OLD_PROMPT),"ABCDEF".index(y)) for x,y in OLD_TEST]
+              assert max(a.shape[-1] for a,_ in train+test+old_test)<=160
+              def scores(m,x,n):return m(input_ids=x,use_cache=False).logits[0,-1].index_select(0,ids[:n]).unsqueeze(0)
+              def evaluate(m,rows,n):
+                  m.eval();guesses=[];loss=0
+                  with torch.no_grad():
+                      for x,y in rows:
+                          z=scores(m,x,n);guesses.append(int(z.argmax(-1)));loss+=float(torch.nn.functional.cross_entropy(z,torch.tensor([y])))
+                  return {"correct":sum(p==y for p,(_,y) in zip(guesses,rows)),"count":len(rows),"mean_cross_entropy":loss/len(rows),"predicted":["ABCDEFG"[p] for p in guesses]}
+              base={"new":evaluate(model,test,7),"old":evaluate(model,old_test,6)};print("BASE",json.dumps(base),flush=True)
+              m=PeftModel.from_pretrained(model,"prior/adapter",is_trainable=True)
+              previous={"new":evaluate(m,test,7),"old":evaluate(m,old_test,6)};print("PRIOR",json.dumps(previous),flush=True)
+              params=[p for p in m.parameters() if p.requires_grad];assert params
+              before_weights=[p.detach().clone() for p in params]
+              opt=torch.optim.AdamW(params,lr=3e-4);losses=[];order=list(range(len(train)))
+              for epoch in range(2):
+                  random.shuffle(order);m.train()
+                  for idx in order:
+                      x,y=train[idx];opt.zero_grad(set_to_none=True);loss=torch.nn.functional.cross_entropy(scores(m,x,7),torch.tensor([y]))
+                      if not torch.isfinite(loss):raise RuntimeError("nonfinite training loss")
+                      loss.backward();torch.nn.utils.clip_grad_norm_(params,1.0);opt.step();losses.append(float(loss))
+                      if len(losses)%14==0:print("STEP",len(losses),"LOSS",round(sum(losses[-14:])/14,4),flush=True)
+              changed=sum(int(not torch.equal(p.detach(),b)) for p,b in zip(params,before_weights));assert changed>0
+              after={"new":evaluate(m,test,7),"old":evaluate(m,old_test,6)};print("AFTER",json.dumps(after),flush=True)
+              out=Path("result");out.mkdir(exist_ok=True);m.save_pretrained(out/"adapter",safe_serialization=True)
+              report={"pilot":"0.5B second LoRA CPU; exact prior adapter continuation, routing only","base_model":MODEL,"revision":REVISION,"prior_artifact_id":18085657938,"seed":43,"training_examples":len(TRAIN),"new_test_examples":len(TEST),"old_test_examples":len(OLD_TEST),"steps":len(losses),"trainable_parameters":sum(p.numel() for p in params),"changed_parameter_tensors":changed,"base":base,"prior":previous,"after":after,"losses":losses,"elapsed_seconds":round(time.monotonic()-start,1),"promote":False,"note":"Experimental 0.5B, incompatible with production 3B. Preserve old and new held-out results; do not deploy automatically."}
+              (out/"report.json").write_text(json.dumps(report,indent=2));print("REPORT",json.dumps(report),flush=True)
+          if __name__=="__main__":main()
+          PYCODE
+          "$RUNNER_TEMP/lora-env/bin/python" train.py
+      - name: Preserve report and adapter
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lora-pilot-02-0.5b-polish
+          path: result/
+          retention-days: 1
