@@ -1,5 +1,8 @@
 name: Zdjęcia realistyczne – Z-Image-Turbo
 on:
+  push:
+    branches: [qa/photo-real-cpu]
+    paths: ['.github/workflows/photo-real.yml']
   workflow_dispatch:
     inputs:
       preset:
