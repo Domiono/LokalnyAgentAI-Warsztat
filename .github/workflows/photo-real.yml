@@ -1,5 +1,8 @@
 name: Zdjęcia realistyczne – Z-Image-Turbo
 on:
+  push:
+    branches: [qa/photo-portrait]
+    paths: ['.github/workflows/photo-real.yml']
   workflow_dispatch:
     inputs:
       preset:
@@ -31,7 +34,7 @@ jobs:
       - name: Render validated public recipe
         env:
           PHOTO_PRESET: ${{ inputs.preset }}
-        run: python3 creative/run_photo_real.py creative/photo.json engine/sd-cli weights generated-real "${PHOTO_PRESET:-recipe}"
+        run: python3 creative/run_photo_real.py creative/photo.json engine/sd-cli weights generated-real "${PHOTO_PRESET:-portrait}"
       - uses: actions/upload-artifact@v4
         with:
           name: realistic-image
