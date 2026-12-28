@@ -48,8 +48,11 @@ jobs:
           PROMPT="Wybierz jedną kategorię polecenia. A=odczyt publicznej witryny; B=programowanie lub usterka; C=obraz; D=tekstura PBR; E=model 3D; F=rozmowa lub pytanie ogólne; G=pisanie bajki, opowiadania, listu albo innego zwykłego tekstu. Odpowiedz jedną literą."
           def main():
               start=time.monotonic();torch.manual_seed(43);random.seed(43);torch.set_num_threads(4);torch.set_num_interop_threads(1)
+              roots=[x.parent.parent for x in Path("prior").rglob("adapter_config.json") if x.parent.name=="adapter" and x.is_file() and not x.is_symlink()]
+              assert len(roots)==1, "Expected one exact prior adapter directory"
+              prior_root=roots[0].resolve();assert prior_root.is_relative_to(Path("prior").resolve())
               for n,h in EXPECTED.items():
-                  assert hashlib.sha256((Path("prior")/n).read_bytes()).hexdigest()==h,n
+                  f=prior_root/n;assert f.is_file() and not f.is_symlink() and hashlib.sha256(f.read_bytes()).hexdigest()==h,n
               tok=AutoTokenizer.from_pretrained(MODEL,revision=REVISION,trust_remote_code=False)
               label_ids=[tok.encode(x,add_special_tokens=False) for x in "ABCDEFG"];assert all(len(x)==1 for x in label_ids)
               ids=torch.tensor([x[0] for x in label_ids],dtype=torch.long)
@@ -68,7 +71,7 @@ jobs:
                           z=scores(m,x,n);guesses.append(int(z.argmax(-1)));loss+=float(torch.nn.functional.cross_entropy(z,torch.tensor([y])))
                   return {"correct":sum(p==y for p,(_,y) in zip(guesses,rows)),"count":len(rows),"mean_cross_entropy":loss/len(rows),"predicted":["ABCDEFG"[p] for p in guesses]}
               base={"new":evaluate(model,test,7),"old":evaluate(model,old_test,6)};print("BASE",json.dumps(base),flush=True)
-              m=PeftModel.from_pretrained(model,"prior/adapter",is_trainable=True)
+              m=PeftModel.from_pretrained(model,str(prior_root/"adapter"),is_trainable=True)
               previous={"new":evaluate(m,test,7),"old":evaluate(m,old_test,6)};print("PRIOR",json.dumps(previous),flush=True)
               params=[p for p in m.parameters() if p.requires_grad];assert params
               before_weights=[p.detach().clone() for p in params]
