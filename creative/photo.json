@@ -1,1 +1,7 @@
-{"prompt":"a white house with a red roof, garden, blue sky, photo","steps":4,"seed":42,"width":512,"height":512}
+{
+  "prompt": "możesz zrobić zdjęcie w 4k ?",
+  "steps": 4,
+  "seed": 42,
+  "width": 512,
+  "height": 512
+}
