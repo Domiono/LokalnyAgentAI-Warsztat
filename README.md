@@ -1,30 +1,41 @@
-Lokalny Agent AI – szablon GitHub Actions dla Blendera (proste rekwizyty)
-1. To publiczne repozytorium demonstracyjne. Nie publikuj tokenów ani prywatnych źródeł, zdjęć lub projektów. Zapisuj jedynie jawne recepty testowe. Używaj standardowych runnerów Ubuntu i jednorazowych workflow_dispatch; pliki wynikowe przechowywane są przez jeden dzień.
-2. W aplikacji wybierz ten repozytorium (fine-grained token: Contents read/write i Actions zgodnie z żądaniem). Wygeneruj receptę; zapisz ją na nowej local-agent/ gałęzi przez zatwierdzenie. Na telefonie możesz także wyeksportować JSON.
-3. Po sprawdzeniu planu uruchom istniejący workflow "Blender – model, texture, render" na tej gałęzi. Przed potwierdzeniem sprawdź limity/koszty GitHub. Hosted runner na Linux instaluje dystrybucyjnego Blendera i tworzy GLB, BLEND, PNG oraz raport.
-4. W GitHub Actions otwórz zakończony run, pobierz artefakt blender-model. Weryfikuj render, proporcje, tekstury i geometrię przed użyciem. Źródła kreatywne nie są automatycznie scalane do main.
-5. To jest szablon przygotowany i lokalnie testowany na Blender 4.3.2 Linux, nie uruchomiony na GitHub. Wersja Blender na Ubuntu może się różnić. Nie ma płatnego API. Plan GitHub i jego limity zależą od Twojego konta.
+# Lokalny Agent AI – warsztat demonstracyjny
 
-Dokumentacja: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
-https://docs.github.com/en/actions/tutorials/store-and-share-data
+Publiczne repozytorium z trzema niezależnymi narzędziami: Blender (modele 3D), materiały PBR i obrazy AI. Służy wyłącznie do jawnych demonstracji. **Nie publikuj tutaj prywatnych projektów, zdjęć, danych osobowych ani tokenów.** Recepty, logi i wyniki mogą być dostępne publicznie.
 
-Opcjonalny drugi workflow "Obraz AI – SD-Turbo CPU": creative/photo.json
-zawiera prompt, 4 kroki i ziarno. Wersja modelu 1,85 GB Q4, silnik
-stable-diffusion.cpp b7a74e6. Workflow pobiera oba pliki i sprawdza
-SHA-256, generuje obraz 512×512 i udostępnia artefakt ai-image.
-Pobranie modelu na zdalnym runnerze i obliczenia zużywają czas/transfer;
-sprawdź plan GitHub przed uruchomieniem. Prompt będzie w repozytorium,
-więc nie wpisuj poufnych treści. Nie uruchomiono workflow na GitHub.
-Model: Powered by Stability AI, Stability AI Community License; zapoznaj się
-z https://huggingface.co/stabilityai/sd-turbo oraz https://stability.ai/license
-Konwersja: https://huggingface.co/samoudi/sd-turbo-gguf
-Źródło silnika: https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-955-b7a74e6
+## Szybka próba bez konfiguracji aplikacji
 
-W 0.7 dodatkowy workflow "Materiał PBR – tekstury". creative/material.json
-wybiera proceduralny typ, kolor sRGB, roughness, skalę, ziarno i rozdzielczość
-256/512/1024. Workflow generuje cztery mapy PNG bez pobierania modeli,
-z wyjątkiem standardowego checkout. Rezultat to artefakt material-pbr.
-Windows oraz Android tworzą te mapy również lokalnie, bez GitHub.
-Z telefonu można przesłać receptę do istniejącego pliku creative/material.json.
-Przetwarzanie własnego PNG na materiał jest lokalne; nie wysyłamy obrazu do GitHub.
-Normal tangent OpenGL +Y; mapy z obrazu są przybliżone, nie pomiar fizyczny.
+1. Zaloguj się do GitHuba jako właściciel repozytorium.
+2. Otwórz zakładkę [Actions](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions).
+3. Wybierz na początek „Materiał PBR – tekstury”, kliknij **Run workflow**, wybierz `main` i potwierdź.
+4. Po udanym wykonaniu otwórz jego stronę i pobierz artefakt `material-pbr`.
+
+Do uruchomienia gotowego demo w przeglądarce nie trzeba oddzielnego tokenu aplikacji.
+
+## Wyniki rzeczywistych prób – 28.12.2026
+
+| Narzędzie | Wynik | Artefakt |
+|---|---|---|
+| [Blender](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52275599213) | Zaliczone, 53 s; Blender 4.0.2 | `blender-model`: GLB, BLEND, cztery tekstury, PNG i raport weryfikacji. |
+| [PBR](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52275360170) | Zaliczone, 15 s | `material-pbr`: cztery powtarzalne mapy 1024×1024, raport. |
+| [SD-Turbo](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52275432061) | Zaliczone, 127 s | `ai-image`: obraz 512×512 i raport. |
+
+Wszystkie trzy pliki ZIP zostały pobrane i zweryfikowane. Artefakty są zachowywane w GitHub przez jeden dzień, więc starsze wyniki mogą wygasnąć. Używamy tylko ręcznie uruchamianych workflow i standardowych runnerów Ubuntu. Według [dokumentacji GitHub](https://docs.github.com/en/actions/concepts/billing-and-usage) ich czas obliczeń w publicznych repozytoriach jest bezpłatny. Większe runnery i inne usługi mogą podlegać opłatom.
+
+## Połączenie z aplikacją Lokalny Agent AI 0.7
+
+1. Utwórz [fine-grained token](https://github.com/settings/personal-access-tokens/new) z ograniczonym okresem ważności i dostępem zapisu wyłącznie do tego repozytorium: **Contents** oraz **Actions: Read and write**. Nie przyznawaj dostępu do innych projektów.
+2. W aplikacji podaj właściciela `Domiono`, repozytorium `LokalnyAgentAI-Warsztat` oraz token lokalnie. Nigdy nie publikuj go w repozytorium ani czacie.
+3. Przygotuj jawny opis zasobu. Agent może zapisać receptę do istniejącego pliku `creative/recipe.json`, `creative/material.json` lub `creative/photo.json` na nowej gałęzi `local-agent/…`. Przejrzyj propozycję i zatwierdź.
+4. Wybierz odpowiedni istniejący workflow tej gałęzi, przejrzyj plan i osobno zatwierdź uruchomienie. Odczytaj status i otwórz wyniki w GitHub, aby pobrać artefakt. Aplikacja nie scala automatycznie gałęzi z `main`.
+5. Obejrzyj render i sprawdź geometrię, skalę oraz tekstury przed ich wykorzystaniem.
+
+Powyższe próby potwierdzają działanie zdalnych narzędzi. Pełny obieg przez zainstalowaną aplikację na fizycznym Androidzie lub Windowsie wymaga osobnego sprawdzenia.
+
+## Materiały i ograniczenia
+
+- Blender tworzy proste rekwizyty z recept deklaratywnych, a nie dowolne fotorealistyczne postacie.
+- Materiał PBR: kolor sRGB i mapy normal OpenGL +Y, roughness i height liniowo. Rozdzielczości 256/512/1024; tworzenie proceduralne jest także dostępne lokalnie na Androidzie i Windowsie. Mapy wyprowadzone ze zdjęcia są przybliżeniem, nie pomiarem fizycznym.
+- Obraz AI: 512×512, cztery kroki, SD-Turbo Q4 (model ok. 1,85 GB). Workflow pobiera silnik i wagi oraz sprawdza ich SHA-256. Wyniki to wygenerowane obrazy, nie rzeczywiste fotografie.
+- Model obrazu: Powered by Stability AI, [Stability AI Community License](https://stability.ai/license), [SD-Turbo](https://huggingface.co/stabilityai/sd-turbo), [konwersja GGUF](https://huggingface.co/samoudi/sd-turbo-gguf), [silnik](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-955-b7a74e6).
+
+Dokumentacja: [uruchamianie workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow), [pobieranie artefaktów](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
