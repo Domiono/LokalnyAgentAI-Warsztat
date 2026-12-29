@@ -21,7 +21,7 @@ final class ResearchCompare053 {
    JSONObject row=rows.optJSONObject(i);Object raw=links.opt(i);if(!(raw instanceof String)||row==null||!"web".equals(row.optString("kind"))||!raw.equals(row.optString("url")))continue;
    String url=(String)raw;JSONArray excerpts=row.optJSONArray("excerpts");if(excerpts==null)continue;try{PublicWeb.validate(new URI(url));}catch(Exception e){continue;}
    List<String> data=new ArrayList<>();for(int j=0;j<Math.min(128,excerpts.length());j++)if(excerpts.opt(j) instanceof String)data.add(excerpts.optString(j));List<String> clean=PageEvidence.snapshot(data);if(clean.isEmpty())continue;
-   valid++;out.append("\n[S").append(i+1).append("] ").append(url);int n=0;
+   valid++;out.append("\n[S").append(i+1).append("] ").append(url).append("\n").append(CaptureTime053.label(row));int n=0;
    for(String excerpt:clean){Set<String> words=new HashSet<>(Arrays.asList(NaturalChat.fold(excerpt).split("[^a-z0-9]+")));boolean all=true;for(String k:keys){boolean matched=words.contains(k);if(!matched&&k.length()>=5)for(String w:words)if(w.startsWith(k.substring(0,5))){matched=true;break;}if(!matched){all=false;break;}}if(all){out.append("\n• „").append(excerpt).append("”");if(++n==2)break;}}
    if(n==0)out.append("\n• Brak fragmentu zawierającego wszystkie hasła w zachowanym odczycie.");
   }

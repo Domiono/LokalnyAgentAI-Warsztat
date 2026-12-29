@@ -20,7 +20,7 @@ final class ResearchSource052 {
   JSONObject source=sources.optJSONObject(i-1);String url=links.optString(i-1);
   if(source==null||!"web".equals(source.optString("kind"))||!url.equals(source.optString("url"))||source.optJSONArray("excerpts")==null)return "Nie potwierdzono zapisanego odczytu tego źródła.";
   try{PublicWeb.validate(new URI(url));JSONArray data=source.optJSONArray("excerpts");List<String> rows=new ArrayList<>();for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));
-   return "Źródło S"+i+" z ostatniego wyszukiwania.\n"+PageEvidence.result(url,rows,request.query)+"\nNie pobierałem strony ponownie; to zachowany fragment.";
+   return "Źródło S"+i+" z ostatniego wyszukiwania.\n"+CaptureTime053.label(source)+"\n"+PageEvidence.result(url,rows,request.query)+"\nNie pobierałem strony ponownie; to zachowany fragment.";
   }catch(Exception e){return "Nie potwierdzono zapisanego odczytu tego źródła.";}
  }
 }

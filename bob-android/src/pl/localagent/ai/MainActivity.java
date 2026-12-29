@@ -858,7 +858,7 @@ public class MainActivity extends Activity {
             try{
                 PublicWeb.Page page=PublicWeb.readPage(address);answer=page.text;JSONArray links=new JSONArray();
                 for(String[] link:page.links)links.put(new JSONObject().put("url",link[0]).put("label",link[1]));
-                webAnchor.put("url",page.url).put("host",new java.net.URI(page.url).getHost()).put("links",links).put("excerpts",new JSONArray(page.excerpts));
+                webAnchor.put("url",page.url).put("host",new java.net.URI(page.url).getHost()).put("links",links).put("excerpts",new JSONArray(page.excerpts)).put("read_at_epoch_ms",CaptureTime053.now());
             }catch(Exception e){answer="Nie udało się odczytać "+site+": "+e.getMessage()+". Nie będę zgadywać treści.";if(previous!=null)webAnchor=previous;}
             final String result=answer;final JSONObject evidence=webAnchor;
             ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
