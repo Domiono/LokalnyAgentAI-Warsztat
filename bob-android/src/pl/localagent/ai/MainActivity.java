@@ -23,7 +23,7 @@ import java.util.concurrent.*;
 import java.util.regex.*;
 
 public class MainActivity extends Activity {
-    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_PHOTO=103, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, MAX_FILE=80000;
+    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_PHOTO=103, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, MAX_FILE=80000;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile boolean busy=false, closed=false;
     private volatile java.lang.Process engine;
@@ -45,10 +45,13 @@ public class MainActivity extends Activity {
     private File materialOutput;
     private ImageView materialPreviewView; private TextView materialInfoView; private int sourceMaterialSize=512;private double sourceMaterialRough=.8,sourceMaterialStrength=1.5;
     private SharedPreferences prefs;
-    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport; private volatile boolean engineReady=false;
+    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private byte[] pendingRecoveryCopy;private String recoverySourceUri; private volatile boolean engineReady=false;
     private BrowserPanel browserPage;
     private Button resumePatchButton;private JSONArray chatHistory=new JSONArray();private final ChatFlow chatFlow=new ChatFlow();
     private String chatLastUrl;private final android.os.Handler chatTimer=new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean appHidden,criticalMemory;
+    private long hiddenSince;
+    private final Runnable idleRelease=()->checkIdleRelease();
     private final Runnable chatTick=new Runnable(){public void run(){if(closed)return;if(!busy&&ghSession!=null&&chatFlow.hasRun())chatPoll(false);chatTimer.postDelayed(this,30000);}};
     private final Map<String,String> seen=new HashMap<>();
     private static final Set<String> EXT=new HashSet<>(Arrays.asList("py","js","ts","java","kt","cpp","h","c","cs","gd","json","md","txt","toml","html","css","yaml","yml"));
@@ -370,7 +373,34 @@ public class MainActivity extends Activity {
             },()->{if(ChatStartup.shouldReplay(resumeText,chatInput.getText().toString().trim()))chatSend();})).show();
     }
 
-    @Override protected void onDestroy(){closed=true;chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
+    @Override protected void onStart(){
+        super.onStart();appHidden=false;criticalMemory=false;chatTimer.removeCallbacks(idleRelease);
+    }
+    @Override protected void onStop(){
+        super.onStop();appHidden=true;hiddenSince=android.os.SystemClock.elapsedRealtime();
+        chatTimer.removeCallbacks(idleRelease);chatTimer.postDelayed(idleRelease,IdleRelease051.BACKGROUND_GRACE_MS);
+    }
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL||level>=android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE){
+            criticalMemory=true;chatTimer.removeCallbacks(idleRelease);chatTimer.post(idleRelease);
+        }
+    }
+    private void checkIdleRelease(){
+        if(closed)return;
+        long hiddenFor=appHidden?Math.max(0,android.os.SystemClock.elapsedRealtime()-hiddenSince):0;
+        if(IdleRelease051.shouldRelease(busy,textRunning(),conversationModelDuringCoding!=null,appHidden,hiddenFor,criticalMemory)){
+            criticalMemory=false;
+            job("Zwalniam nieużywaną pamięć…",()->{
+                stopEngineAndWait();
+                showChatStatus("Model zwolniony z RAM-u. Uruchomię go przy kolejnej wiadomości.");
+                ui(()->status.setText("Model zwolniony z RAM-u."));
+            });
+        }else if((appHidden||criticalMemory)&&textRunning()){
+            chatTimer.removeCallbacks(idleRelease);chatTimer.postDelayed(idleRelease,5_000L);
+        }
+    }
+    @Override protected void onDestroy(){closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
     private long availableRam(){
         android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
         android.app.ActivityManager.MemoryInfo info=new android.app.ActivityManager.MemoryInfo();
@@ -433,8 +463,19 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(request==BrowserPanel.VISUAL_REQUEST){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&browserPage!=null){showBrowser();browserPage.openFromVisual(data.getData().toString());}return;}
-        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;return;}
+        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
         Uri uri=data.getData();
+        if(request==PICK_RECOVERY_COPY){byte[] copy=pendingRecoveryCopy;String source=recoverySourceUri;pendingRecoveryCopy=null;recoverySourceUri=null;if(copy==null||source==null){chatAppend("assistant","Kopia nie jest już dostępna w tej sesji. Poproś o nią ponownie.");return;}
+            job("Zapisuję oddzielną kopię…",()->{
+                try{
+                    Uri old=Uri.parse(source);
+                    if(uri.equals(old)||(Objects.equals(uri.getAuthority(),old.getAuthority())&&DocumentsContract.getDocumentId(uri).equals(DocumentsContract.getDocumentId(old))))throw new IOException("Wybierz osobny plik ZIP, nie oryginał projektu.");
+                    boolean ok=VerifiedSave049.writeVerified(copy,()->getContentResolver().openOutputStream(uri,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Brak odczytu kopii.");return ArtifactPhoto.readBounded(in,100000);}});
+                    if(!ok)throw new IOException("Nie potwierdzono ponownego odczytu kopii.");
+                    ui(()->chatAppend("assistant","Zapisano oddzielną kopię ZIP i potwierdzono jej treść. Projekt pozostał bez zmian."));
+                }catch(Exception e){ui(()->chatAppend("assistant","Zapis kopii niepotwierdzony: "+e.getMessage()+". Poproś o kopię ponownie. Projekt nie był nadpisywany przez tę operację."));}
+            });return;
+        }
         if(request==PICK_CHAT_MODEL){File f=pendingModelExport;pendingModelExport=null;if(f==null||!f.isFile())return;job("Zapisuję model…",()->{try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Brak dostępu do pliku.");out.write(ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_ZIP));out.flush();}showChatStatus("Model zapisany.");});return;}
         if(request==PICK_CHAT_IMAGE){File f=pendingImageExport;pendingImageExport=null;if(f==null||!f.isFile())return;job("Zapisuję zdjęcie…",()->{try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Brak dostępu do pliku.");byte[] bytes=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_PNG);out.write(bytes);out.flush();}showChatStatus("Zdjęcie zapisane.");});return;}
         if(request==PICK_MATERIAL_SOURCE){
@@ -836,6 +877,10 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         if(Undo050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareUndo();return;}
+        String syntaxPath=StaticCheck051.requested(text);
+        if(syntaxPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);checkLocalSyntax(syntaxPath);return;}
+        if(EditHistory051.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);showEditHistory();return;}
+        if(RecoveryCopy051.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareRecoveryCopy();return;}
         if(SourceEvidence050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);showLastSourceEvidence();return;}
         PersonalMemory.Command memoryCommand=PersonalMemory.command(text);
         if(memoryCommand!=null){if(PersonalMemory.commandSensitive(memoryCommand)){chatInput.setText("");chatAppend("assistant","Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.");return;}try{PersonalMemory.Result r=PersonalMemory.apply(personalMemory(),memoryCommand);JSONArray next=ChatProtocol.append(chatHistory,"user",text);if(r.resetContext)next.getJSONObject(next.length()-1).put("context_reset",true);next=ChatProtocol.append(next,"assistant",r.answer);if(!prefs.edit().putString("personal_memory",r.notes.toString()).putString("chat_history",next.toString()).commit())throw new IOException("Zapis niepotwierdzony.");chatHistory=next;chatInput.setText("");renderChat();}catch(Exception e){showChatStatus("Nie udało się zapisać pamięci: "+e.getMessage());}return;}
@@ -1320,6 +1365,47 @@ public class MainActivity extends Activity {
             ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
         });
     }
+    private void checkLocalSyntax(String path){
+        if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+        job("Sprawdzam składnię bez modelu…",()->{
+            String answer;
+            try{answer=StaticCheck051.result(path,strictText(rawFile(path)));}
+            catch(Exception e){answer="Nie udało się odczytać pliku: "+e.getMessage();}
+            final String result=answer;JSONObject anchor=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+            ui(()->{chatAppendAnchor(result,null,anchor);status.setText("Sprawdzanie zakończone.");});
+        });
+    }
+    private String recordEditHistory(String path,String kind){
+        try{
+            String scope=undoProject();JSONArray old=new JSONArray(prefs.getString("edit_history051","[]"));
+            String timestamp=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.ROOT).format(new Date());
+            JSONArray rows=EditHistory051.append(old,scope,path,kind,timestamp);
+            if(!prefs.edit().putString("edit_history051",rows.toString()).commit())throw new IOException("Nie potwierdzono historii.");
+            return "";
+        }catch(Exception e){return " Nie potwierdzono zapisu historii zmian.";}
+    }
+    private void showEditHistory(){
+        try{
+            String scope=undoProject();String answer=EditHistory051.summary(new JSONArray(prefs.getString("edit_history051","[]")),scope);
+            chatAppendAnchor(answer,null,new JSONObject().put("kind","project_read").put("project",scope));
+        }catch(Exception e){chatAppend("assistant","Nie mogę odczytać historii wybranego projektu: "+e.getMessage());}
+    }
+    private void prepareRecoveryCopy(){
+        job("Przygotowuję prywatną kopię…",()->{
+            try{
+                Undo050.Record record=undoStore().load();
+                // Recover a private saved record even if Android revoked the original folder grant.
+                String prior=tree!=null?tree.toString():prefs.getString("tree","");
+                if(prior.isEmpty())throw new IOException("Nie znam wybranego projektu.");
+                byte[] copy=RecoveryCopy051.archive(record,hash(prior));
+                ui(()->{
+                    pendingRecoveryCopy=copy;recoverySourceUri=record.target;
+                    chatAppend("assistant","Przygotowałem oddzielną kopię sprzed zmiany "+record.path+". Wybierz miejsce zapisania ZIP. Niczego nie nadpisuję w projekcie.");
+                    Intent pick=new Intent(Intent.ACTION_CREATE_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("application/zip");pick.putExtra(Intent.EXTRA_TITLE,"Bob-kopia-odzyskiwania.zip");startActivityForResult(pick,PICK_RECOVERY_COPY);
+                });
+            }catch(Exception e){ui(()->chatAppend("assistant","Nie przygotowałem kopii: "+e.getMessage()));}
+        });
+    }
     private void prepareUndo(){
         if(proposal!=null||groupProposal!=null){chatAppend("assistant","Najpierw zapisz lub odrzuć bieżącą propozycję.");return;}
         job("Sprawdzam ostatnią poprawkę…",()->{
@@ -1342,7 +1428,7 @@ public class MainActivity extends Activity {
             new AlertDialog.Builder(this).setTitle("Cofnąć ostatnią poprawkę?").setMessage(p.path+"\nPrzywrócę oryginalną treść tylko po ponownym sprawdzeniu pliku. Zapis zależy od dostawcy plików Androida.").setNegativeButton("Anuluj",null).setPositiveButton("Cofnij",(d,w)->job("Sprawdzam i cofam…",()->{
                 try{Undo050.restore(undoStore(),undoTarget(),undoProject(),p.undoId);}
                 catch(Exception e){ui(()->chatAppend("assistant","Cofnięcie niepotwierdzone: "+e.getMessage()));throw e;}
-                proposal=null;ui(()->{pending.setText("Brak zmian.");chatAppend("assistant","Cofnięto poprawkę w "+p.path+". Ponownie odczytałem plik i potwierdziłem oryginalną treść. Nie uruchamiałem projektu.");status.setText("Cofnięto poprawkę.");refreshChatActions();});
+                final String historyWarning=recordEditHistory(p.path,"undo");proposal=null;ui(()->{pending.setText("Brak zmian.");chatAppend("assistant","Cofnięto poprawkę w "+p.path+". Ponownie odczytałem plik i potwierdziłem oryginalną treść. Nie uruchamiałem projektu."+historyWarning);status.setText("Cofnięto poprawkę.");refreshChatActions();});
             })).show();return;
         }
         new AlertDialog.Builder(this).setTitle("Zapisać zmianę?").setMessage(p.path+"\nPrzejrzyj pełną treść i upewnij się, że masz kopię projektu.").setNegativeButton("Anuluj",null).setPositiveButton("Zapisz",(d,w)->job("Sprawdzam i zapisuję…",()->{
@@ -1359,8 +1445,8 @@ public class MainActivity extends Activity {
             }
             if(undoRecord!=null)Undo050.verify(undoStore(),undoTarget(),undoRecord);
             JSONObject savedAnchor=p.old==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",p.path).put("old",p.old).put("new",hash(p.text));
-            removeMatchingDraft(p);proposal=null;
-            ui(()->{pending.setText("Brak zmian.");chatAppendAnchor("Zapisano "+p.path+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu.",null,savedAnchor);status.setText("Zapisano "+p.path);refreshChatActions();});
+            final String historyWarning=recordEditHistory(p.path,"save");removeMatchingDraft(p);proposal=null;
+            ui(()->{pending.setText("Brak zmian.");chatAppendAnchor("Zapisano "+p.path+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu."+historyWarning,null,savedAnchor);status.setText("Zapisano "+p.path);refreshChatActions();});
         })).show();
     }
     private GitHubControl.Store makeStore(){return new GitHubControl.Store(){
