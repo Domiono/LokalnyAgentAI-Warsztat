@@ -154,7 +154,7 @@ jobs:
           reveal('Zatwierdź zapis nowego pliku');tap(node('Zapisz poprawkę'))
           assert b'calc.html' not in adb('shell','ls','/sdcard/Documents/BobQA')
           node('Zapisać zmianę?');capture('saf-confirm')
-          tap(wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','')=='Zapisz' and n.get('class')=='android.widget.Button'),None)))
+          tap(wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').casefold()=='zapisz' and n.get('class')=='android.widget.Button'),None)))
           node('Zapisano calc.html');actual=adb('exec-out','cat','/sdcard/Documents/BobQA/calc.html')
           import hashlib
           assert hashlib.sha256(actual).hexdigest()=='cb17297c63bb7eaf098386a2378d277c844d6a360fc8d1386169320ae43908b7',actual[:160]
