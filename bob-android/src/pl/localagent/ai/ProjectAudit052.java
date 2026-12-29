@@ -12,6 +12,11 @@ final class ProjectAudit052{
  static String[] command(String text){
   String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceFirst("[ ?!.]+$","");
   if(Arrays.asList("sprawdz skladnie projektu","sprawdz skladnie wszystkich plikow","sprawdz bledy skladni w projekcie").contains(t))return new String[]{"syntax"};
+  String t2=t.replaceAll("\\s*,\\s*"," ");
+  if(t2.matches("(?:(?:mozesz mi |mozesz |prosze )?sprawdz(?:ic)? )?czy (?:w projekcie|w plikach projektu|w moim projekcie) (?:sa|mam) bledy skladni(?:owe)?"))return new String[]{"syntax"};
+  if(t2.matches("(?:(?:mozesz mi |mozesz |prosze )?sprawdz(?:ic)? )?czy (?:w projekcie|w plikach projektu|w moim projekcie) (?:sa|mam) (?:identyczne pliki|duplikaty plikow|powtarzajace sie pliki)"))return new String[]{"duplicates"};
+  if(t2.matches("(?:(?:mozesz|prosze) )?(?:znajdz|sprawdz) (?:czy mam |czy sa )?(?:identyczne|powtarzajace sie) pliki w (?:moim )?projekcie"))return new String[]{"duplicates"};
+
   if(Arrays.asList("znajdz identyczne pliki projektu","znajdz duplikaty plikow projektu","sprawdz powtarzajace sie pliki projektu").contains(t))return new String[]{"duplicates"};
   Matcher m=Pattern.compile("(?iu)(?:porównaj|porownaj)\\s+pliki\\s+(.+?)\\s+(?:i|oraz)\\s+(.+?)[?!]?").matcher(text.trim());
   if(m.matches()){String a=clean(m.group(1)),b=clean(m.group(2));if(!a.equals(b)&&a.matches("[^\\r\\n]{1,160}\\.[A-Za-z0-9]{1,8}")&&b.matches("[^\\r\\n]{1,160}\\.[A-Za-z0-9]{1,8}"))return new String[]{"compare",a,b};}
