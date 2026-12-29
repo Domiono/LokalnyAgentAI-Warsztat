@@ -966,6 +966,16 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.");}
             });return;
         }
+        final String scenePath=SceneSummary053.request(text);
+        if(scenePath!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam jawne zasoby sceny…",()->{
+                String answer;
+                try{answer=SceneSummary053.report(programAdapters().scene(scenePath));}catch(Exception e){answer="Nie potwierdziłem zasobów wskazanej sceny Godot.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String glbPath=GlbSummary053.request(text);
         if(glbPath!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
