@@ -63,6 +63,7 @@ class ChatAgent:
         self.db.execute("CREATE TABLE IF NOT EXISTS chat_completed(repo TEXT, run_id TEXT, outcome TEXT, PRIMARY KEY(repo,run_id))")
         self.db.execute("CREATE TABLE IF NOT EXISTS chat_media(message_id INTEGER PRIMARY KEY, png BLOB, url TEXT, archive BLOB)")
         if "archive" not in [r[1] for r in self.db.execute("PRAGMA table_info(chat_media)")]:self.db.execute("ALTER TABLE chat_media ADD COLUMN archive BLOB")
+        self.db.execute("CREATE TABLE IF NOT EXISTS chat_media_refs(message_id INTEGER PRIMARY KEY, source_id INTEGER NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS chat_options(name TEXT PRIMARY KEY,value TEXT)")
         self.db.execute("CREATE TABLE IF NOT EXISTS chat_anchors(message_id INTEGER PRIMARY KEY, detail TEXT NOT NULL)")
         self.drafts=DraftStore(self.db);self.db.commit()
@@ -71,6 +72,8 @@ class ChatAgent:
     def history(self,context_only=False):
         rows=self.db.execute("SELECT id,role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 40").fetchall()[::-1]
         media={r[0]:(r[1],r[2],r[3]) for r in self.db.execute("SELECT message_id,png IS NOT NULL,url,archive IS NOT NULL FROM chat_media")}
+        for mid,original in self.db.execute("SELECT message_id,source_id FROM chat_media_refs"):
+            if original in media:media[mid]=media[original]
         entries=[{"role":r,"content":c,**({"media_id":i} if media.get(i,(False,None,False))[0] else {}),**({"result_url":media[i][1]} if media.get(i,(False,None,False))[1] else {}),**({"has_archive":True} if media.get(i,(False,None,False))[2] else {}),"context_reset":bool(reset)} for i,r,c,reset in rows if r in ("user","assistant")]
         if context_only:
             kinds={}
@@ -103,7 +106,7 @@ class ChatAgent:
         return display
     def media(self,mid):
         if not isinstance(mid,int) or mid<1:raise ValueError("Nieprawidłowy podgląd.")
-        row=self.db.execute("SELECT png,archive FROM chat_media JOIN chat_messages ON chat_messages.id=chat_media.message_id WHERE message_id=?",(mid,)).fetchone()
+        row=self.db.execute("SELECT p.png,p.archive FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) WHERE m.id=?",(mid,)).fetchone()
         if not row or not row[0]:raise ValueError("Podgląd niedostępny.")
         return {"data":base64.b64encode(row[0]).decode(),**({"archive":base64.b64encode(row[1]).decode()} if row[1] else {})}
     def remembered(self):
@@ -123,19 +126,22 @@ class ChatAgent:
         return bool(row and row[0]=="on")
     def set_auto(self,value):
         self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('auto_workshop',?)",("on" if value else "off",));self.db.commit();return self.auto_enabled()
-    def add(self,role,text,png=None,url=None,archive=None,commit=True):
+    def add(self,role,text,png=None,url=None,archive=None,commit=True,media_ref=None):
         cursor=self.db.execute("INSERT INTO chat_messages(role,content) VALUES(?,?)",(role,str(text)[:8000]))
         if role=="assistant":
             if not isinstance(png,bytes) or not 24<=len(png)<=6*1024*1024 or not png.startswith(b"\x89PNG\r\n\x1a\n"):png=None
             if not isinstance(url,str) or not re.fullmatch(r"https://github\.com/[A-Za-z0-9._-]{1,100}/[A-Za-z0-9._-]{1,100}/actions/runs/[1-9][0-9]{0,20}",url):url=None
             if not isinstance(archive,bytes) or not 1<=len(archive)<=8*1024*1024:archive=None
             if png or url:self.db.execute("INSERT INTO chat_media(message_id,png,url,archive) VALUES(?,?,?,?)",(cursor.lastrowid,png,url,archive))
+            elif type(media_ref) is int and self.db.execute("SELECT 1 FROM chat_media WHERE message_id=? AND png IS NOT NULL",(media_ref,)).fetchone():
+                self.db.execute("INSERT INTO chat_media_refs VALUES(?,?)",(cursor.lastrowid,media_ref))
         self.db.execute("DELETE FROM chat_messages WHERE id NOT IN (SELECT id FROM chat_messages ORDER BY id DESC LIMIT 40)")
-        self.db.execute("DELETE FROM chat_media WHERE message_id NOT IN (SELECT id FROM chat_messages)")
+        self.db.execute("DELETE FROM chat_media_refs WHERE message_id NOT IN (SELECT id FROM chat_messages)")
+        self.db.execute("DELETE FROM chat_media WHERE message_id NOT IN (SELECT id FROM chat_messages) AND message_id NOT IN (SELECT source_id FROM chat_media_refs)")
         self.db.execute("DELETE FROM chat_anchors WHERE message_id NOT IN (SELECT id FROM chat_messages)")
         if commit:self.db.commit()
         return cursor.lastrowid
-    def clear(self):self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.drafts.forget();self.db.commit()
+    def clear(self):self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.drafts.forget();self.db.commit()
     def result(self,text,anchor=None,**extra):
         png=None;url=None;archive=None
         if extra.get("model_archive"):
@@ -335,6 +341,14 @@ class ChatAgent:
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
+        import photo_reopen054
+        if photo_reopen054.requested(text):
+            original=photo_reopen054.latest(self.db)
+            if original is None:return self.result("Nie ma zachowanego, potwierdzonego zdjęcia w bieżącej historii.")
+            answer="Oto ostatnie zapisane wygenerowane zdjęcie. Nie zlecam ponownie generowania."
+            self.add("assistant",answer,media_ref=original)
+            return {"answer":answer,"history":self.history(),"proposals":self.s.proposals()}
+
         import local_history052
         history_phrase=local_history052.request(text)
         if history_phrase is not None:
