@@ -372,6 +372,24 @@ class ChatAgent:
             try:proposal,desc=bounded_repair052.prepare(self.s.w,bounded)
             except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.")
             return self.result("Przygotowałem ograniczoną poprawkę "+bounded[1]+" bez modelu. "+desc+" Nie uruchamiałem projektu. Zatwierdź zapis.")
+        import python_imports052
+        imports=python_imports052.request(text)
+        if imports is not None:
+            try:answer=python_imports052.run(self.s.w,imports)
+            except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku Python."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import html_assets052
+        html=html_assets052.request(text)
+        if html is not None:
+            try:answer=html_assets052.run(self.s.w,html)
+            except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku HTML."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import png_info052
+        png=png_info052.request(text)
+        if png is not None:
+            try:answer=png_info052.run(self.s.w,png)
+            except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem nagłówka PNG w wybranym pliku."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import numeric_sample052
         sample=numeric_sample052.request(text)
         if sample:
