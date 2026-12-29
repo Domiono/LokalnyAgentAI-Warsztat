@@ -335,6 +335,24 @@ class ChatAgent:
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
+        import static_check051
+        syntax_path=static_check051.requested(text)
+        if syntax_path is not None:
+            try:answer=static_check051.result(self.s.w,syntax_path)
+            except (ValueError,OSError,UnicodeError) as e:answer="Nie udało się odczytać pliku: "+str(e)[:250]
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import edit_history051
+        if edit_history051.requested(text):
+            try:answer=self.s.edit_history.summary(self.s.undo.scope(self.s.w))
+            except (ValueError,OSError):answer="Nie udało się odczytać lokalnej historii projektu."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import recovery_copy051
+        if recovery_copy051.requested(text):
+            try:
+                path,copy=recovery_copy051.prepare(self.s)
+                return self.result("Przygotowałem oddzielną kopię sprzed zmiany "+path+". Pobierz ZIP i sprawdź oryginał. Nie nadpisałem projektu.",recovery_copy=copy)
+            except (ValueError,OSError) as e:
+                return self.result("Nie przygotowałem kopii: "+str(e)[:250])
         from undo050 import requested
         if requested(text):
             try:

@@ -1,5 +1,5 @@
 """Private localhost browser interface. No cloud API or third-party web scripts."""
-import argparse, difflib, hmac, json, os, secrets, threading, webbrowser
+import argparse, difflib, hmac, json, os, secrets, sqlite3, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from agent import Agent, Memory, Workspace, LocalModel, digest
@@ -212,6 +212,9 @@ async function chatResult(r){
  if(r.recovery_done||(r.run_id&&!r.recovery))el("chat-action").replaceChildren();
  if(r.recovery)chatRecovery(r.recovery);
  if(r.history)chatRender(r.history);
+ if(r.recovery_copy&&r.recovery_copy.name==="Bob-kopia-odzyskiwania.zip"&&typeof r.recovery_copy.data==="string"&&r.recovery_copy.data.length<140000){
+  const node=el("chat-history").lastElementChild;if(node){const link=document.createElement("a");link.textContent="Pobierz kopię odzyskiwania (ZIP)";link.download=r.recovery_copy.name;link.href="data:application/zip;base64,"+r.recovery_copy.data;node.append(link);}
+ }
  if(r.proposals)render(r.proposals);
  if(r.diagnosis_details){el("diagnosis-info").hidden=false;el("diagnosis-info").open=false;el("diagnosis-detail").textContent=r.diagnosis_details;}
  if(r.plan)chatPlan(r.plan);
@@ -303,6 +306,8 @@ class State:
         self.sandbox=SandboxJobs(Path.home()/"LocalAgent"/"sandbox-jobs",Path(__file__).resolve().parent/"python")
         from undo050 import UndoJournal
         self.undo=UndoJournal(memory.db)
+        from edit_history051 import EditHistory
+        self.edit_history=EditHistory(memory.db)
         self.chat=ChatAgent(self)
         self.token=secrets.token_urlsafe(32)
         self.nonce=secrets.token_urlsafe(16)
@@ -341,9 +346,12 @@ class State:
                 return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu.")
             anchor=self.chat.last_anchor()
             receipt=self.w.apply(key,self.undo)
-            if receipt.get("undo"):return self.chat.result("Cofnięto poprawkę w "+receipt["path"]+". Ponownie odczytałem plik i potwierdziłem oryginalną treść. Nie uruchamiałem projektu.")
+            history_warning=""
+            try:self.edit_history.record(self.undo.scope(self.w),receipt["path"],"undo" if receipt.get("undo") else "save")
+            except (ValueError,OSError,sqlite3.Error):history_warning=" Nie potwierdzono zapisu historii zmian."
+            if receipt.get("undo"):return self.chat.result("Cofnięto poprawkę w "+receipt["path"]+". Ponownie odczytałem plik i potwierdziłem oryginalną treść. Nie uruchamiałem projektu."+history_warning)
             with self.m.db:self.chat.drafts.forget(key)
-            return self.chat.result("Zapisano "+receipt["path"]+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu.",anchor=anchor if isinstance(anchor,dict) and anchor.get("kind")=="patch" and anchor.get("proposal")==key else None)
+            return self.chat.result("Zapisano "+receipt["path"]+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu."+history_warning,anchor=anchor if isinstance(anchor,dict) and anchor.get("kind")=="patch" and anchor.get("proposal")==key else None)
         if name=="discard":
             key=data["id"]
             if key not in self.w.groups and key not in self.w.pending:raise ValueError("Brak bieżącej propozycji.")
