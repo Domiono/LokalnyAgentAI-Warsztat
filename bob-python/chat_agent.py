@@ -408,6 +408,14 @@ class ChatAgent:
                 if plan:return self.result("Potwierdź dokładne zadanie przyciskiem w rozmowie.",plan=self.s.repo.describe(plan))
             return self.result("Nie ma zadania do zatwierdzenia.")
         if tool=="status":return self.poll(explicit=True)
+        if tool=="model3d":
+            from template_preset import parse
+            preset=parse(text)
+            if preset is not None:
+                self.ensure_remote_available()
+                self.s.creative.prepare(preset)
+                return self.stage(tool,preset,"Prosty model 3D o standardowych wymiarach. ")
+            if preview_mode():return self.result("W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.")
         if preview_mode() and tool in ("route","programming","diagnosis","model3d"):
             return self.result("Wybrany profil jest na razie do testowania rozmowy. Do pracy z kodem i modelami 3D wybierz dotychczasowy profil.")
         if tool=="route":

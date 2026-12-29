@@ -22,12 +22,12 @@ def answer(topic,engine,preview,repo,auto=False,platform="windows"):
     if topic=="material":return "Tak. Mogę lokalnie tworzyć tekstury PBR, np. cegłę, beton i drewno, z czterema mapami. Nie potrzebuję do tego modelu tekstowego ani GitHuba."
     if topic=="photo":return "Mogę przygotować zadanie generatora zdjęć w warsztacie GitHub i pokazać zweryfikowany wynik w czacie. "+online
     if topic=="model":
-        if preview:return "Ten profil rozmowy służy wyłącznie do rozmowy. Do tworzenia recept modeli 3D przełącz profil."
+        if preview:return "Mogę sam przygotować proste modele 3D, np. ławkę, stół i latarnię, ze sprawdzonych szablonów. Renderowanie wymaga warsztatu GitHub. "+online
         return "Mogę przygotowywać proste modele 3D w Blenderze; renderowanie odbywa się w warsztacie GitHub. "+(engine_line+" " if engine=="offline" else "")+online
     if topic=="code":
         if preview:return "Ten profil rozmowy służy do prób rozmowy. Do proponowania kodu wybierz inny profil."
         if engine=="offline":return "Mogę odczytywać i wyszukiwać pliki wybranego projektu bez modelu. Do analizy kodu i przygotowania poprawek aplikacja potrzebuje modelu tekstowego."+start
         return "Mogę analizować wybrany projekt i przygotować poprawki do zatwierdzenia. "+engine_line
     if preview:
-        return "W tym profilu prowadzę rozmowę i piszę teksty, a także obsługuję jawne odczyty stron, tekstury PBR oraz zadania zdjęć. Samodzielne narzędzia programistyczne i modele 3D są zablokowane w tym próbnym profilu rozmowy. "+online
+        return "Rozmawiam, odczytuję strony i wybrane pliki, tworzę tekstury PBR oraz przygotowuję zdjęcia i proste modele 3D. Do automatycznych poprawek kodu potrzebuję profilu programistycznego. "+online
     return "Mogę rozmawiać po polsku, analizować kod, proponować zmiany, czytać publiczne strony, tworzyć tekstury PBR i zlecać zdjęcia lub proste modele 3D. "+engine_line+(" "+start.strip() if engine=="offline" else "")+" "+online

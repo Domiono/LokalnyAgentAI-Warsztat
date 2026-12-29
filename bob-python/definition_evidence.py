@@ -26,7 +26,7 @@ def select(question,title,rows):
     for row in rows[:300]:
         if not isinstance(row,str):continue
         f=fold(row)
-        if not re.match(re.escape(target)+r"\s*(?:\([^)]{0,100}\)\s*)?(?:[–—-]\s+|(?:to|jest|oznacza)\s+)",f):continue
+        if not re.match(re.escape(target)+r"\s*(?:\([^)]{0,100}\)\s*)?(?:,\s*[a-z0-9 ]{2,65}\s*)?(?:\[\s*\d{1,4}\s*\]\s*)*(?:[–—-]\s+|(?:to|jest|oznacza)\s+)",f):continue
         excerpt=sentence(row)
         if excerpt:return excerpt
     return ""

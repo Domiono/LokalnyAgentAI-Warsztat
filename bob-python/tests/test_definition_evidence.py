@@ -11,6 +11,10 @@ class TestDefinitionEvidence(unittest.TestCase):
   self.assertEqual(d.select(q,"Fotosynteza – Wikipedia",["Fotosynteza CAM – specyficzny wariant fotochemicznego procesu w roślinach."]), "")
   self.assertEqual(d.select(q,"Fotosynteza – Wikipedia",["Fotosynteza – proces, w którym rośliny wytwarzają związki organiczne dzięki energii światła"]), "")
   self.assertEqual(d.select("Jak działa fotosynteza?", "Fotosynteza – Wikipedia",[row]),"")
+ def test_visible_alias_and_reference(self):
+  g="Grawitacja , ciążenie powszechne [ 1 ] – zjawisko fizyczne polegające na wzajemnym przyciąganiu się wszystkich ciał [ 1 ] – wszelkich mas i innych postaci energii ."
+  self.assertEqual(d.select("Co to jest grawitacja?","Grawitacja – Wikipedia",[g+" Dalsze zdanie."]),g)
+  self.assertEqual(d.select("Co to jest grawitacja?","Grawitacja kwantowa – Wikipedia",[g]),"")
  def test_actual_reader_not_snippet(self):
   url="https://example.org/a"
   row="Fotosynteza – proces, w którym rośliny przekształcają energię światła na energię chemiczną."
