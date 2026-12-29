@@ -41,7 +41,7 @@ jobs:
           p=Path('src/pl/localagent/ai/PublicHtmlSearch.java');s=p.read_text()
           n='static List<String[]> query(String text)throws Exception{'
           assert s.count(n)==1
-          s=s.replace(n,n+'''if(text!=null)throw new IOException("Synthetic general unavailable");''');p.write_text(s)
+          s=s.replace(n,n+'''if("python".equals(text))throw new IOException("Synthetic general unavailable");''');p.write_text(s)
           p=Path('src/pl/localagent/ai/PublicSearch.java');s=p.read_text()
           n='static JSONObject specialized(String scope,String query)throws Exception{'
           assert s.count(n)==1
