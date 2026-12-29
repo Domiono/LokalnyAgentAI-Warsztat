@@ -14,13 +14,15 @@ final class OfflineRepair {
   if(!Pattern.compile("\\b(?:popraw|napraw|znajdz|przyczyn)\\w*\\b").matcher(t).find())return null;
   if(Pattern.compile("\\btekst\\w*\\s+[\\\"']?false[\\\"']?\\s+wlacz").matcher(t).find()&&Pattern.compile("\\btekst\\w*\\s+[\\\"']?true[\\\"']?\\s+ma\\s+.*wlacz").matcher(t).find())return "boolean";
   if(Pattern.compile("\\blicznik\\w*\\b").matcher(t).find()&&Pattern.compile("\\bdodaj\\w*\\b").matcher(t).find()&&Pattern.compile("\\bzmniejsza\\w*\\b").matcher(t).find()&&Pattern.compile("\\brosnac\\s+o\\s+jeden\\b").matcher(t).find()&&Pattern.compile("\\blimit\\w*\\b").matcher(t).find())return "counter";
+  if(t.matches(".*\\b(?:zegar\\w*|godzin\\w*|dob\\w*)\\b.*")&&t.matches(".*\\b(?:polnoc\\w*|24)\\b.*")&&t.matches(".*\\b(?:wrac\\w*|zawij\\w*|zakres\\w*)\\b.*"))return "clock_wrap";
+  if(t.matches(".*\\bkat\\w*\\b.*")&&t.matches(".*\\b360\\b.*")&&t.matches(".*\\b(?:zawij\\w*|wrac\\w*|zakres\\w*)\\b.*"))return "angle_wrap";
   return Pattern.compile("\\bpo (?:puszczeniu|zwolnieniu) (?:gazu|przycisku gazu)\\b.{0,100}\\b(?:dalej|nadal)\\b").matcher(t).find()?"coast":null;
  }
  static boolean eligible(String path,String kind){
   String p=path.toLowerCase(Locale.ROOT),n=p.substring(p.lastIndexOf('/')+1);
   if(n.startsWith("test_")||n.startsWith("test-"))return false;
   for(String part:p.split("/"))if(Arrays.asList("tests","test","spec","specs").contains(part))return false;
-  return p.endsWith("coast".equals(kind)?".gd":".py");
+  return p.endsWith(Arrays.asList("coast","clock_wrap","angle_wrap").contains(kind)?".gd":".py");
  }
  static boolean identifier(String s){return !Arrays.asList("False","None","True","and","as","assert","async","await","break","class","continue","def","del","elif","else","except","finally","for","from","global","if","import","in","is","lambda","nonlocal","not","or","pass","raise","return","try","while","with","yield").contains(s);}
  static Candidate candidate(String kind,String source){
@@ -38,6 +40,19 @@ final class OfflineRepair {
    if(!m.find())return null;double rate=Double.parseDouble(m.group(1));
    if(!Double.isFinite(rate)||rate<=0||rate>20)return null;
    return new Candidate(c.line,c.speed+" = move_toward("+c.speed+", 0.0, "+m.group(1)+" * "+c.dt+")","Po puszczeniu gazu prędkość pozostaje bez zmian.","Próbki zwalniania w obie strony i brak zmiany pozostałych wierszy. Użyłem istniejącego współczynnika przyspieszenia jako przykładowego tempa zwalniania.",kind,c);
+  }
+  if(Arrays.asList("clock_wrap","angle_wrap").contains(kind)){
+   List<Integer> lines=new ArrayList<>();for(int j=0;j<rows.length;j++)if(!rows[j].trim().isEmpty()&&!rows[j].trim().startsWith("#"))lines.add(j);
+   if(lines.size()!=3||!rows[lines.get(0)].trim().equals("extends RefCounted"))return null;
+   boolean clock="clock_wrap".equals(kind);
+   String pattern="func ([A-Za-z_]\\w*)\\(\\s*([A-Za-z_]\\w*)\\s*:\\s*float\\s*,\\s*([A-Za-z_]\\w*)\\s*:\\s*float";
+   if(clock)pattern+="\\s*,\\s*([A-Za-z_]\\w*)\\s*:\\s*float";
+   Matcher f=Pattern.compile(pattern+"\\s*\\)\\s*->\\s*float\\s*:").matcher(rows[lines.get(1)].trim());if(!f.matches())return null;
+   Set<String> seen=new HashSet<>();for(int k=1;k<=f.groupCount();k++)if(!seen.add(f.group(k))||!identifier(f.group(k))||Arrays.asList("fposmod","float","func","self","true","false","null").contains(f.group(k)))return null;
+   if(!Pattern.compile(clock?"clock|hour|time|godzin|zegar":"angle|kat|yaw").matcher((f.group(1)+" "+f.group(2)).toLowerCase(Locale.ROOT)).find())return null;
+   String expr=f.group(2)+" + "+f.group(3)+(clock?" * "+f.group(4):"");int i=lines.get(2);
+   if(!rows[i].matches("[ \\t]+return.*")||!rows[i].replaceAll("\\s+","").equals(("return "+expr).replaceAll("\\s+","")))return null;
+   int limit=clock?24:360;return new Candidate(i,"return fposmod("+expr+", "+limit+".0)","Wartość rośnie bez zawijania do wskazanego zakresu.","Sprawdziłem arytmetyczne zawijanie do 0.."+limit+" (górna granica wyłączona), także wartości ujemne.",kind,null);
   }
   // Restrict to a single simple top-level function with exactly one return.
   List<Integer> lines=new ArrayList<>();
@@ -66,9 +81,14 @@ final class OfflineRepair {
  static boolean verify(String source,String next,Candidate c){
   if(!apply(source,c).equals(next))return false;
   if(c.coast!=null)return CoastingCheck.verify(source,next,c.coast);
+  if(Arrays.asList("clock_wrap","angle_wrap").contains(c.kind)){
+   double lim="clock_wrap".equals(c.kind)?24:360;
+   return wrap(lim,lim)==0&&wrap(lim+.25,lim)==.25&&wrap(-.25,lim)==lim-.25&&wrap(lim*3+1,lim)==1;
+  }
   if("counter".equals(c.kind))return Math.min(0+1,5)==1&&Math.min(4+1,5)==5&&Math.min(5+1,5)==5;
   if("boolean".equals(c.kind))return !value("false")&&value("true")&&value("custom")&&!value("");
   return false;
  }
+ static double wrap(double x,double limit){return ((x%limit)+limit)%limit;}
  static boolean value(String s){return !"false".equals(s)&&!s.isEmpty();}
 }

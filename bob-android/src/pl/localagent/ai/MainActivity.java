@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     private volatile File model;
     private volatile File conversationModelDuringCoding;
     private String pendingCodingFolderText,offlineSkipText;
-    private Uri tree;
+    private Uri tree;private TextView chatProject;private boolean previousProjectUnavailable;
     private TextView status, project, response, pending;
     private EditText task, lesson, ghOwner, ghRepo, ghToken, ghBranch, ghWorkflow, ghRun, assetPath;
     private TextView assetResult;
@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
         if(previousMaterial.matches("[0-9a-f-]{36}")){File dir=new File(new File(getFilesDir(),"material-jobs"),previousMaterial);if(dir.isDirectory()&&new File(dir,"report.json").isFile())materialOutput=dir;}
         model=new File(getFilesDir(),ModelProfiles.selected(prefs.getString("selected_model",null),prefs.getBoolean("use7b",false)));
         String stored=prefs.getString("tree",null);
-        if(stored!=null)try{tree=Uri.parse(stored);}catch(Exception ignored){}
+        if(stored!=null)try{tree=Uri.parse(stored);if(!projectGrantValid()){tree=null;previousProjectUnavailable=true;}}catch(Exception ignored){tree=null;previousProjectUnavailable=true;}
         LinearLayout rootLayout=new LinearLayout(this);rootLayout.setOrientation(LinearLayout.VERTICAL);rootLayout.setBackgroundColor(Color.rgb(20,21,24));
         getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if(android.os.Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
         recoveryChooseButton=chatButton("Wybierz istniejące wykonanie",v->chooseRecovery());stream.addView(recoveryChooseButton);
         recoveryStopButton=chatButton("Zakończ lokalne sprawdzanie",v->stopRecovery());stream.addView(recoveryStopButton);
         composer=new LinearLayout(this);composer.setOrientation(LinearLayout.VERTICAL);composer.setPadding(dp(12),dp(6),dp(12),dp(10));composer.setBackgroundColor(Color.rgb(26,27,30));chatPage.addView(composer,new LinearLayout.LayoutParams(-1,-2));
-        panel=composer;chatSelectedModel=label(modelSelectionText(),12);chatSelectedModel.setTextColor(Color.rgb(163,190,180));chatSelectedModel.setPadding(dp(4),0,dp(4),dp(3));chatSelectedModel.setOnClickListener(v->chooseInitialModel(null));chatModelStatus=label(model.isFile()?"Model zapisany. Włącz rozmowę.":"Do rozmowy wybierz lokalny model",12);chatModelStatus.setTextColor(Color.rgb(163,190,180));chatModelStatus.setPadding(dp(4),0,dp(4),dp(3));
+        panel=composer;chatProject=label(projectSelectionText(),12);chatProject.setTextColor(Color.rgb(163,190,180));chatProject.setPadding(dp(4),0,dp(4),dp(3));chatProject.setOnClickListener(v->chooseProjectFolder());chatSelectedModel=label(modelSelectionText(),12);chatSelectedModel.setTextColor(Color.rgb(163,190,180));chatSelectedModel.setPadding(dp(4),0,dp(4),dp(3));chatSelectedModel.setOnClickListener(v->chooseInitialModel(null));chatModelStatus=label(model.isFile()?"Model zapisany. Włącz rozmowę.":"Do rozmowy wybierz lokalny model",12);chatModelStatus.setTextColor(Color.rgb(163,190,180));chatModelStatus.setPadding(dp(4),0,dp(4),dp(3));
         modelStartButton=chatButton("Włącz rozmowę",v->startEngine());composer.addView(modelStartButton);
         LinearLayout inputRow=new LinearLayout(this);inputRow.setOrientation(LinearLayout.HORIZONTAL);inputRow.setGravity(android.view.Gravity.BOTTOM);composer.addView(inputRow);
         chatInput=new EditText(this);chatInput.setHint("Napisz wiadomość");chatInput.setTextColor(Color.WHITE);chatInput.setHintTextColor(Color.rgb(154,158,165));chatInput.setMinLines(1);chatInput.setMaxLines(4);chatInput.setTextSize(16);chatInput.setGravity(android.view.Gravity.TOP);chatInput.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);chatInput.setPadding(dp(14),dp(12),dp(14),dp(12));chatInput.setBackground(round(Color.rgb(45,46,50),20));inputRow.addView(chatInput,new LinearLayout.LayoutParams(0,-2,1));
@@ -125,8 +125,8 @@ public class MainActivity extends Activity {
         button("Importuj własny model GGUF",v->{if(!busy){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_MODEL);}});
         button("Uruchom lokalny silnik",v->startEngine());
         button("Zatrzymaj silnik",v->{if(!busy){stopEngine();status.setText("Silnik zatrzymany.");showChatStatus("Rozmowa zatrzymana; uruchomię model przy kolejnej wiadomości.");}});
-        project=label(tree==null?"Nie wybrano katalogu projektu.":"Wybrano katalog projektu.",15);
-        button("Wybierz folder projektu",v->{if(!busy){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,PICK_TREE);}});
+        project=label(projectSelectionText(),15);
+        button("Wybierz folder projektu",v->chooseProjectFolder());
         github=new CheckBox(this);github.setText("Włącz publiczny odczyt GitHuba przez Internet");panel.addView(github);
         task=new EditText(this);task.setHint("Co zrobić? Np. popraw błąd w calculator.py");task.setMinLines(3);task.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);panel.addView(task);
         button("Wyślij zadanie",v->sendTask());
@@ -451,7 +451,7 @@ public class MainActivity extends Activity {
         }
         if(request==PICK_TREE){
             String resume=pendingCodingFolderText;pendingCodingFolderText=null;
-            try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);getContentResolver().takePersistableUriPermission(uri,flags);tree=uri;prefs.edit().putString("tree",uri.toString()).apply();proposal=null;groupProposal=null;pending.setText("Brak zmian.");project.setText("Folder projektu wybrany.");if(ChatStartup.shouldReplay(resume,chatInput.getText().toString().trim()))chatSend();}
+            try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if((flags&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0)throw new IOException("Nie udostępniono odczytu folderu.");getContentResolver().takePersistableUriPermission(uri,flags);tree=uri;previousProjectUnavailable=false;prefs.edit().putString("tree",uri.toString()).apply();proposal=null;groupProposal=null;pending.setText("Brak zmian.");refreshProjectSelection();if(ChatStartup.shouldReplay(resume,chatInput.getText().toString().trim()))chatSend();}
             catch(Exception e){status.setText("Nie uzyskano dostępu do folderu.");}
         }else if(request==PICK_MODEL){
             File target=new File(getFilesDir(),"model.gguf");
@@ -524,6 +524,29 @@ public class MainActivity extends Activity {
     private static String readBounded(InputStream in,int max)throws IOException{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(o.size()+n>max)throw new IOException("Plik zbyt duży.");o.write(b,0,n);}return new String(o.toByteArray(),StandardCharsets.UTF_8);}
     private static boolean allowedName(String s){String l=s.toLowerCase(Locale.ROOT);return !s.isEmpty()&&!s.startsWith(".")&&!s.equals("..")&&!s.contains("/")&&!s.contains("\\")&&!s.contains(":")&&!l.contains("secret")&&!l.contains("credential")&&!l.contains("password")&&!l.contains("token")&&!l.contains("private_key")&&!Arrays.asList("node_modules","venv","__pycache__").contains(l);}
     private static boolean allowedFile(String name){int n=name.lastIndexOf('.');return allowedName(name)&&n>0&&EXT.contains(name.substring(n+1).toLowerCase(Locale.ROOT));}
+    private boolean projectGrantValid(){
+        if(tree==null)return false;
+        try{for(android.content.UriPermission permission:getContentResolver().getPersistedUriPermissions())if(tree.equals(permission.getUri())&&permission.isReadPermission())return true;}
+        catch(SecurityException ignored){}
+        return false;
+    }
+    private String projectSelectionText(){
+        String id=null;if(tree!=null)try{id=DocumentsContract.getTreeDocumentId(tree);}catch(IllegalArgumentException ignored){}
+        return ProjectSelection.label(id,tree!=null,previousProjectUnavailable);
+    }
+    private void refreshProjectSelection(){
+        if(chatProject!=null)chatProject.setText(projectSelectionText());if(project!=null)project.setText(projectSelectionText());
+    }
+    private void checkProjectGrant(){
+        if(tree!=null&&!projectGrantValid()){
+            previousProjectUnavailable=true;tree=null;proposal=null;groupProposal=null;seen.clear();
+            if(pending!=null)pending.setText("Projekt niedostępny. Zapis nie został wykonany.");refreshProjectSelection();refreshChatActions();
+        }
+    }
+    private void chooseProjectFolder(){
+        if(busy)return;
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,PICK_TREE);
+    }
     private Uri rootDoc(){if(tree==null)throw new IllegalStateException("Wybierz folder projektu.");return DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));}
     private Uri child(Uri parent,String name)throws Exception{
         Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};
@@ -796,7 +819,7 @@ public class MainActivity extends Activity {
             chatAppendAnchor(GroundedEvidence.safeAnswer(result,sources),null,next);
         }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
     }
-    private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+    private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         PersonalMemory.Command memoryCommand=PersonalMemory.command(text);
         if(memoryCommand!=null){if(PersonalMemory.commandSensitive(memoryCommand)){chatInput.setText("");chatAppend("assistant","Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.");return;}try{PersonalMemory.Result r=PersonalMemory.apply(personalMemory(),memoryCommand);JSONArray next=ChatProtocol.append(chatHistory,"user",text);if(r.resetContext)next.getJSONObject(next.length()-1).put("context_reset",true);next=ChatProtocol.append(next,"assistant",r.answer);if(!prefs.edit().putString("personal_memory",r.notes.toString()).putString("chat_history",next.toString()).commit())throw new IOException("Zapis niepotwierdzony.");chatHistory=next;chatInput.setText("");renderChat();}catch(Exception e){showChatStatus("Nie udało się zapisać pamięci: "+e.getMessage());}return;}
         if(NaturalChat.fold(text).replaceFirst("[ .!?]+$","").matches("(?:prosze )?(?:wlacz|wybierz|zmien na|uruchom|pobierz) (?:mi )?(?:polski model(?: bielik)?|bielika?|model bielik)")){chatInput.setText("");chatAppend("user",text);choosePolishModel(null);return;}
