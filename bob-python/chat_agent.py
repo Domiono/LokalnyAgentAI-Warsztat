@@ -405,6 +405,12 @@ class ChatAgent:
             try:answer=html_assets052.run(self.s.w,html)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku HTML."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import csv_stats054
+        csv_stats=csv_stats054.request(text)
+        if csv_stats is not None:
+            try:answer=csv_stats054.run(self.s.w,*csv_stats)
+            except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem danych CSV w wybranym pliku."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import csv_check053
         csv=csv_check053.request(text)
         if csv is not None:
