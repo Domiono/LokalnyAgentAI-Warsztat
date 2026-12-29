@@ -34,3 +34,5 @@ Publiczne wyszukiwanie przez HTML DuckDuckGo, bez klucza. Gdy wyszukiwarka nie z
 Szerszy odczyt widocznej treści stron (2 MB, do 128 fragmentów), parser HTML jsoup 1.24.1 przypięty SHA i MIT. Odpowiedzi oparte na ostatnich odczytanych źródłach w ograniczonym zakresie: jawne ceny, kaucja, jeden dodatek i wariant bez dodatku, obliczenie skalowania rozdzielczości z warunkiem GPU/CPU. Gdy brak jednoznacznych faktów, pokazuje źródło zamiast zgadywać. Nie jest to ogólny model rozumowania; obliczenia są deterministyczne.
 
 Bob 0.37: explicit bounded day and portion counts, contextual no-add-on followup, comparing scales; ambiguous counts refuse. No physical phone test.
+
+Bob 0.38: „przeszukaj zapisane strony ...” uses locally retained public page excerpts, no network/LLM/storage expansion; respects context reset and clear history. Compact verified source buttons explicitly reread inside chat.

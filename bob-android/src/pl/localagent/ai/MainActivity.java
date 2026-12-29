@@ -543,8 +543,12 @@ public class MainActivity extends Activity {
         if(chatHistory.length()==0){TextView welcome=new TextView(this);welcome.setText("Cześć! W czym mogę pomóc?");welcome.setTextColor(Color.WHITE);welcome.setTextSize(24);welcome.setGravity(android.view.Gravity.CENTER);welcome.setPadding(dp(12),dp(28),dp(12),dp(28));chatPanel.addView(welcome);}
         for(int i=start;i<chatHistory.length();i++){JSONObject row=chatHistory.optJSONObject(i);if(row==null)continue;boolean user="user".equals(row.optString("role"));
             LinearLayout bubble=new LinearLayout(this);bubble.setOrientation(LinearLayout.VERTICAL);bubble.setPadding(dp(12),dp(9),dp(12),dp(9));bubble.setBackground(round(user?Color.rgb(53,54,59):Color.rgb(26,27,30),20));
-            TextView b=new TextView(this);b.setText(row.optString("content"));b.setTextColor(Color.rgb(240,242,244));b.setTextSize(16);b.setTextIsSelectable(true);bubble.addView(b,new LinearLayout.LayoutParams(-1,-2));
+            List<String> verified=new ArrayList<>();JSONObject a=row.optJSONObject("anchor");
+            if(!user&&a!=null&&Arrays.asList("grounded","history_search").contains(a.optString("kind"))){JSONArray sources=a.optJSONArray("sources");if(sources!=null)for(int j=0;j<Math.min(4,sources.length());j++)try{String uri=sources.getString(j);PublicWeb.validate(new java.net.URI(uri));verified.add(uri);}catch(Exception ignored){}}
+            String displayed=row.optString("content");if(!verified.isEmpty()){int cut=displayed.indexOf("Źródła odczytane przez Boba:");if(cut>=0)displayed=displayed.substring(0,cut).trim();}
+            TextView b=new TextView(this);b.setText(displayed);b.setTextColor(Color.rgb(240,242,244));b.setTextSize(16);b.setTextIsSelectable(true);bubble.addView(b,new LinearLayout.LayoutParams(-1,-2));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(user?dp(42):0,dp(5),user?0:dp(22),dp(5));chatPanel.addView(bubble,lp);
+            for(int j=0;j<verified.size();j++){final String source=verified.get(j);try{String host=new java.net.URI(source).getHost();Button link=chatButton("Otwórz źródło "+(j+1)+" · "+host,v->{if(busy)return;try{PublicWeb.validate(new java.net.URI(source));chatAppend("user","Otwórz "+source);readPublicPage(source,host,null);}catch(Exception e){showChatStatus("Nieprawidłowy adres źródła.");}});link.setContentDescription("Otwórz źródło "+(j+1)+" "+host);bubble.addView(link);}catch(Exception ignored){}}
             if(!user){String name=row.optString("image"),url=row.optString("result_url");
                 if(ChatMedia.validName(name)){
                     File f=new File(chatMediaDir(),name);if(f.isFile())try{
@@ -667,6 +671,15 @@ public class MainActivity extends Activity {
         }
         return list;
     }
+    private List<GroundedEvidence.Source> savedWebSources(){
+        List<GroundedEvidence.Source> list=new ArrayList<>();
+        for(int i=chatHistory.length()-1;i>=0&&list.size()<40;i--){
+            JSONObject row=chatHistory.optJSONObject(i);if(row==null)continue;if(row.optBoolean("context_reset",false))break;if(!"assistant".equals(row.optString("role")))continue;
+            JSONObject a=row.optJSONObject("anchor");if(a==null||!"web".equals(a.optString("kind")))continue;JSONArray data=a.optJSONArray("excerpts");if(data==null)continue;
+            List<String> rows=new ArrayList<>();for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));
+            list.add(new GroundedEvidence.Source(a.optString("url"),rows));
+        }return list;
+    }
     private void respondGrounded(String input,String query,JSONObject anchor){
         hideKeyboard();chatInput.setText("");chatAppend("user",input);
         try{
@@ -676,7 +689,7 @@ public class MainActivity extends Activity {
             String result=GroundedMath.answer(sources,query,prior);
             if(result==null){StringBuilder b=new StringBuilder("Nie potwierdziłem pełnej odpowiedzi automatycznie. Oto zapisane fragmenty źródeł:");
                 for(int i=0;i<sources.size();i++){List<String> rows=sources.get(i).rows;b.append("\n[S").append(i+1).append("] ");for(int j=0;j<Math.min(3,rows.size());j++){if(j>0)b.append(" • ");b.append(rows.get(j));}}result=b.toString();}
-            JSONObject next=new JSONObject().put("kind","grounded").put("grounded_question",prior.isEmpty()?query:prior);
+            JSONArray verifiedSources=new JSONArray();for(GroundedEvidence.Source source:sources)verifiedSources.put(source.url);JSONObject next=new JSONObject().put("kind","grounded").put("grounded_question",prior.isEmpty()?query:prior).put("sources",verifiedSources);
             chatAppendAnchor(GroundedEvidence.safeAnswer(result,sources),null,next);
         }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
     }
@@ -714,6 +727,13 @@ public class MainActivity extends Activity {
         }
         String capability=CapabilityPolicy.kind(text);
         if(capability!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",CapabilityPolicy.answer(capability,model.isFile(),textRunning(),previewModel(),ghSession!=null,prefs.getBoolean("auto_workshop",false)));return;}
+        String historyQuery=PageEvidence.historyCommand(text);
+        if(historyQuery!=null){
+            chatInput.setText("");chatAppend("user",text);
+            try{PageEvidence.HistoryResult result=PageEvidence.historySearch(savedWebSources(),historyQuery);
+                chatAppendAnchor(result.text,null,new JSONObject().put("kind","history_search").put("sources",new JSONArray(result.sources)));status.setText("Lokalne wyszukiwanie zakończone.");
+            }catch(Exception e){chatAppend("assistant","Nie udało się przeszukać zapisanych stron.");}return;
+        }
         String pageQuery=PageEvidence.command(text);
         if(pageQuery!=null){
             chatInput.setText("");chatAppend("user",text);String answer;
