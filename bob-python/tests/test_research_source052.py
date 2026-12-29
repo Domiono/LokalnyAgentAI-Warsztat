@@ -2,7 +2,8 @@ import tempfile,unittest
 from unittest.mock import patch
 import gui,public_web,research_source052
 from agent import Workspace,Memory
-from test_chat_agent import Model
+class Model:
+ def complete(self,messages,tools):raise AssertionError("model not needed")
 class NumberedSourceTests(unittest.TestCase):
  def test_source_exact_and_no_new_fetch(self):
   with tempfile.TemporaryDirectory() as d:
