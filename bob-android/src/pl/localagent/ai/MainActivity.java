@@ -678,6 +678,21 @@ public class MainActivity extends Activity {
             }
         }
     }
+    private void scanProjectSizes(Uri parent,String prefix,int depth,ProjectSizes054.Scan scan)throws Exception{
+        if(depth>4||scan.count()>=100||scan.dirs++>=250||scan.entries>=2000){scan.limited=true;return;}
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE,DocumentsContract.Document.COLUMN_SIZE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
+            if(c==null){scan.limited=true;return;}
+            while(c.moveToNext()){
+                if(scan.count()>=100||scan.entries++>=2000){scan.limited=true;return;}
+                String name=c.getString(1);if(!allowedName(name))continue;
+                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))scanProjectSizes(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),prefix+name+"/",depth+1,scan);
+                else if(allowedFile(name)||ProjectSizes054.asset(name))scan.add(prefix+name,c.isNull(3)?-1:c.getLong(3));
+            }
+        }
+        if(scan.count()>=100)scan.limited=true;
+    }
     private byte[] rawFile(String path)throws Exception{
         Uri u=resolve(path);if(u==null)throw new FileNotFoundException(path);
         try(InputStream in=getContentResolver().openInputStream(u)){
@@ -1128,6 +1143,16 @@ public class MainActivity extends Activity {
                 try{if(diffRequest[0].equals(diffRequest[1]))throw new IOException("Wybierz dwa różne pliki.");answer=TextDiff053.report(strictText(rawFile(diffRequest[0])),strictText(rawFile(diffRequest[1])));}
                 catch(Exception e){answer="Nie potwierdziłem porównania tekstowego wybranych plików.";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        if(ProjectSizes054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam rozmiary metadanych plików…",()->{
+                String answer;
+                try{ProjectSizes054.Scan scan=new ProjectSizes054.Scan();scanProjectSizes(rootDoc(),"",0,scan);answer=ProjectSizes054.report(scan);}
+                catch(Exception e){answer="Nie udało się potwierdzić rozmiarów plików.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
         final String[] audit=ProjectAudit052.command(text);
