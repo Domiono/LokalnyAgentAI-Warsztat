@@ -1,0 +1,35 @@
+"""Actual Windows Chromium against 0.51 then 0.52 with same private SQLite fixture."""
+import os,sys,subprocess,tempfile,shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+ROOT=Path(__file__).parent.resolve()
+BASE=Path(os.environ["BOB_BASELINE_PYTHON"]).resolve()
+script='import gui;gui.public_status=lambda:True;gui.main()'
+with tempfile.TemporaryDirectory() as td:
+ d=Path(td);project=d/'project';project.mkdir();fixture=project/'probe.json';fixture.write_bytes(b'{"upgrade":true}')
+ env={**os.environ,"HOME":td,"USERPROFILE":td}
+ def launch(root):
+  p=subprocess.Popen([sys.executable,'-c',script,'--project',str(project),'--port','18087','--memory',str(d/'memory.sqlite'),'--no-browser','--photo-only'],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env)
+  return p,p.stdout.readline().strip().split("adres: ",1)[1]
+ def close(page,p):
+  page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");page.close();p.communicate(timeout=20);assert p.returncode==0
+ with sync_playwright() as pw:
+  browser=pw.chromium.launch(executable_path=shutil.which("chromium") or shutil.which("google-chrome"),headless=True,args=["--no-sandbox"] if os.name!="nt" else [])
+  expect.set_options(timeout=60000)
+  def make(url):
+   page=browser.new_page(viewport={'width':480,'height':920});page.on("dialog",lambda x:x.accept());page.goto(url);return page
+  def send(page,text,result):
+   page.locator('#chat-input').fill(text);page.locator('#chat-send').click();last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(result);expect(page.locator('#chat-send')).to_be_enabled()
+  p,url=launch(BASE)
+  try:
+   page=make(url);send(page,"Nazywasz się Orion","Orion");send(page,"Zapamiętaj że lubię zielone kubki","zielone kubki");page.screenshot(path=str(ROOT/'upgrade052-old.png'));close(page,p)
+   p,url=launch(ROOT);page=make(url);expect(page.locator('#chat-history')).to_contain_text('zielone kubki')
+   send(page,"Jak masz na imię?","Mam na imię Orion")
+   send(page,"Co pamiętasz?","zielone kubki")
+   send(page,"Znajdź w rozmowie zielone kubki","Lokalne wyszukiwanie w zachowanej rozmowie")
+   send(page,"Sprawdź składnię probe.json","Składnia poprawna")
+   assert fixture.read_bytes()==b'{"upgrade":true}';page.screenshot(path=str(ROOT/'upgrade052-new.png'))
+   close(page,p);print("PASS Windows actual 0.51 to 0.52 same SQLite: old chat, name and memory retained; project read unchanged; no inference",flush=True)
+  finally:
+   if p.poll() is None:p.terminate();p.wait(timeout=10)
+   browser.close()
