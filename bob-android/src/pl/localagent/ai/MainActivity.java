@@ -892,6 +892,34 @@ public class MainActivity extends Activity {
         String assigned=NaturalChat.assignedName(text);
         if(assigned!=null){chatInput.setText("");chatAppend("user",text);if(prefs.edit().putString("assistant_name",assigned).commit())chatAppend("assistant","Od teraz mam na imię "+assigned+".");else chatAppend("assistant","Nie potwierdzono zapisu imienia.");return;}
         if(NaturalChat.identityQuestion(text)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Mam na imię "+assistantName()+".");return;}
+        final StandaloneTools052.Request localTool=StandaloneTools052.requested(text);
+        if(localTool!=null){
+            chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Przygotowuję prosty program HTML bez modelu…",()->{
+                try{
+                    if(resolve(localTool.path)!=null)throw new IOException("Plik już istnieje. Podaj nową nazwę.");
+                    String content=StandaloneTools052.content(localTool.kind);
+                    validateCodeProposal(localTool.path,null,content);
+                    ui(()->{proposal=new Proposal(localTool.path,content,null,"(nowy plik)");groupProposal=null;seen.clear();
+                        pending.setText("Nowy plik: "+localTool.path+"\n"+content);
+                        chatAppend("assistant","Przygotowałem działający lokalnie szablon HTML "+localTool.path+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.");
+                        status.setText("Nowy plik czeka na zapis.");showChatStatus(textRunning()?"Rozmowa gotowa.":"Model nieuruchomiony; plik czeka na zapis.");});
+                }catch(Exception e){chatReply("Nie utworzyłem pliku: "+e.getMessage());}
+            });return;
+        }
+        final NumericSample052.Request sample=NumericSample052.request(text);
+        if(sample!=null){
+            chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam przykład bez uruchamiania kodu…",()->{
+                String answer;
+                try{answer=NumericSample052.run(strictText(rawFile(sample.path)),sample);}
+                catch(Exception e){answer="Nie udało się potwierdzić przykładu w wybranym pliku.";}
+                final String result=answer;JSONObject sampleAnchor=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,sampleAnchor);status.setText("Sprawdzanie zakończone.");});
+            });return;
+        }
         final String tracePath=TraceAudit052.requested(text);
         if(tracePath!=null){
             chatInput.setText("");chatAppend("user",text);
@@ -1493,7 +1521,7 @@ public class MainActivity extends Activity {
             Undo050.Record undoRecord=null;Uri u=resolve(p.path);if(u!=null){byte[] original=rawFile(p.path);String s=strictText(original);if(p.old==null||!hash(s).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");File backups=new File(getFilesDir(),"backups");if(!backups.exists()&&!backups.mkdirs())throw new IOException("Nie utworzono kopii.");java.nio.file.Files.write(new File(backups,System.currentTimeMillis()+"-"+p.old.substring(0,12)+".txt").toPath(),original);undoRecord=Undo050.prepare(undoStore(),undoProject(),p.path,u.toString(),original,p.text.getBytes(StandardCharsets.UTF_8));
                 if(!u.equals(resolve(p.path))||!Arrays.equals(original,rawFile(p.path)))throw new IOException("Plik zmienił się przed zapisem.");
             }else{
-                undoStore().save(null);if(p.old!=null)throw new IOException("Plik usunięto po odczycie.");String[] parts=p.path.split("/");Uri parent=rootDoc();for(int i=0;i<parts.length-1;i++){parent=child(parent,parts[i]);if(parent==null)throw new IOException("Nie znaleziono katalogu.");}u=DocumentsContract.createDocument(getContentResolver(),parent,"text/plain",parts[parts.length-1]);if(u==null)throw new IOException("Nie utworzono pliku.");
+                undoStore().save(null);if(p.old!=null)throw new IOException("Plik usunięto po odczycie.");String[] parts=p.path.split("/");Uri parent=rootDoc();for(int i=0;i<parts.length-1;i++){parent=child(parent,parts[i]);if(parent==null)throw new IOException("Nie znaleziono katalogu.");}u=DocumentsContract.createDocument(getContentResolver(),parent,p.path.toLowerCase(Locale.ROOT).endsWith(".html")?"text/html":"text/plain",parts[parts.length-1]);if(u==null)throw new IOException("Nie utworzono pliku.");
             }
             final Uri target=u;
             boolean verified=VerifiedSave049.writeVerified(p.text.getBytes(StandardCharsets.UTF_8),()->getContentResolver().openOutputStream(target,"wt"),()->rawFile(p.path));
