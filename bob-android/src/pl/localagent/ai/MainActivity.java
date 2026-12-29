@@ -892,6 +892,31 @@ public class MainActivity extends Activity {
         String assigned=NaturalChat.assignedName(text);
         if(assigned!=null){chatInput.setText("");chatAppend("user",text);if(prefs.edit().putString("assistant_name",assigned).commit())chatAppend("assistant","Od teraz mam na imię "+assigned+".");else chatAppend("assistant","Nie potwierdzono zapisu imienia.");return;}
         if(NaturalChat.identityQuestion(text)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Mam na imię "+assistantName()+".");return;}
+        final String tracePath=TraceAudit052.requested(text);
+        if(tracePath!=null){
+            chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Szukam miejsca błędu wskazanego przez log…",()->{
+                String answer;
+                try{FileListing f=fileListing("");List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
+                    answer=TraceAudit052.run(this::rawFile,tracePath,paths,f.limited);}
+                catch(Exception e){answer="Nie udało się odczytać wskazanego raportu.";}
+                final String result=answer;JSONObject traceAnchor=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,traceAnchor);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        final String keyPath=JsonKeys052.requested(text);
+        if(keyPath!=null){
+            chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam klucze JSON…",()->{
+                String answer;
+                try{answer=keyPath+": "+JsonKeys052.check(strictText(rawFile(keyPath)))+" Nie zapisałem zmian ani nie ujawniam wartości.";}
+                catch(Exception e){answer="Nie udało się odczytać wskazanego pliku JSON.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] audit=ProjectAudit052.command(text);
         if(audit!=null){
             chatInput.setText("");chatAppend("user",text);
@@ -928,6 +953,17 @@ public class MainActivity extends Activity {
                 }catch(Exception e){answer="Nie udało się odczytać projektu: "+e.getMessage()+".";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
                 ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        if(ModelIntegrity052.requested(text)){
+            chatInput.setText("");chatAppend("user",text);
+            final File selected=model;final ModelProfiles profile=ModelProfiles.byFile(selected.getName());
+            if(profile==null){chatAppend("assistant","Nie mam przypiętej sumy SHA-256 dla wybranego modelu.");return;}
+            job("Sprawdzam plik modelu bez ładowania do RAM-u…",()->{
+                String answer;
+                try{answer=profile.name+": "+ModelIntegrity052.check(selected,profile.size,profile.sha)+" Nie zmieniłem pliku ani wyboru modelu.";}
+                catch(Exception e){answer="Nie udało się potwierdzić integralności wybranego modelu.";}
+                final String result=answer;ui(()->{chatAppend("assistant",result);status.setText("Kontrola pliku zakończona.");});
             });return;
         }
         if(RamReadiness052.command(text)){

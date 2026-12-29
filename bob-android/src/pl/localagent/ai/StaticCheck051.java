@@ -1,6 +1,8 @@
 package pl.localagent.ai;
 import java.io.IOException;
 import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.*;
 /** Strict bounded JSON scanner and narrow GDScript guard. No source execution. */
 final class StaticCheck051{
@@ -21,7 +23,7 @@ final class StaticCheck051{
   catch(IOException e){return intro+"Błąd składni JSON: "+e.getMessage()+". Nie uruchamiałem kodu ani nie zapisałem zmian.";}
  }
  static final class Json {
-  final String s; int i;
+  final String s; int i,duplicates; boolean countDuplicates;
   Json(String s){this.s=s;}
   void fail(String m)throws IOException{int line=1,col=1;for(int k=0;k<Math.min(i,s.length());k++){if(s.charAt(k)=='\n'){line++;col=1;}else col++;}throw new IOException(m+" (wiersz "+line+", kolumna "+col+")");}
   void ws(){while(i<s.length()&&" \t\r\n".indexOf(s.charAt(i))>=0)i++;}
@@ -30,7 +32,7 @@ final class StaticCheck051{
   void parse()throws IOException{if(s.length()>80000)fail("Plik zbyt duży");value(0);ws();if(i!=s.length())fail("Dodatkowa treść po wartości");}
   void value(int depth)throws IOException{
    if(depth>64)fail("Zbyt głęboka struktura");ws();if(i==s.length())fail("Brak wartości");
-   char c=s.charAt(i);if(c=='{'){i++;ws();if(take('}'))return;for(;;){ws();string();ws();require(':');value(depth+1);ws();if(take('}'))return;require(',');}}
+   char c=s.charAt(i);if(c=='{'){i++;ws();if(take('}'))return;Set<String> keys=countDuplicates?new HashSet<>():null;for(;;){ws();String key=string();if(keys!=null&&!keys.add(key))duplicates++;ws();require(':');value(depth+1);ws();if(take('}'))return;require(',');}}
    else if(c=='['){i++;ws();if(take(']'))return;for(;;){value(depth+1);ws();if(take(']'))return;require(',');}}
    else if(c=='"')string();
    else if(c=='t')literal("true");else if(c=='f')literal("false");else if(c=='n')literal("null");
@@ -46,14 +48,16 @@ final class StaticCheck051{
    if(take('.'))digits();
    if(take('e')||take('E')){if(!take('+'))take('-');digits();}
   }
-  void string()throws IOException{
-   require('"');while(i<s.length()){
-    char c=s.charAt(i++);if(c=='"')return;if(c<0x20)fail("Niedozwolony znak sterujący w tekście");
+  String string()throws IOException{
+   require('"');StringBuilder out=new StringBuilder();while(i<s.length()){
+    char c=s.charAt(i++);if(c=='"')return out.toString();if(c<0x20)fail("Niedozwolony znak sterujący w tekście");
     if(c=='\\'){if(i==s.length())fail("Niepełne poprzedzenie");char e=s.charAt(i++);
-     if(e=='u'){for(int count=0;count<4;count++){if(i==s.length()||!hex(s.charAt(i)))fail("Nieprawidłowy zapis Unicode");i++;}}
-     else if("\"\\/bfnrt".indexOf(e)<0)fail("Nieprawidłowy znak poprzedzenia");
-    }
-   }fail("Niezamknięty tekst");
+     if(e=='u'){int n=0;for(int count=0;count<4;count++){if(i==s.length()||!hex(s.charAt(i)))fail("Nieprawidłowy zapis Unicode");n=n*16+Character.digit(s.charAt(i++),16);}out.append((char)n);}
+     else if(e=='"'||e=='\\'||e=='/')out.append(e);
+     else if(e=='b')out.append('\b');else if(e=='f')out.append('\f');else if(e=='n')out.append('\n');else if(e=='r')out.append('\r');else if(e=='t')out.append('\t');
+     else fail("Nieprawidłowy znak poprzedzenia");
+    }else out.append(c);
+   }fail("Niezamknięty tekst");return "";
   }
  }
 }
