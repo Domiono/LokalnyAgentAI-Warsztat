@@ -53,12 +53,13 @@ jobs:
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestProviderCooldown | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestResearchPreviewTrace | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestDefinitionEvidence | tee -a /tmp/bob-build.log
-          javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{CodingProfilePolicy,ModelProfiles,CoastingCheck,OfflineRepair,ProjectSelection}.java TestCodingProfilePolicy.java TestCoastingCheck.java TestOfflineRepair.java TestWrap049.java TestProjectSelection049.java
+          javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{CodingProfilePolicy,ModelProfiles,CoastingCheck,OfflineRepair,ProjectSelection,GdscriptGuard049}.java TestCodingProfilePolicy.java TestCoastingCheck.java TestOfflineRepair.java TestWrap049.java TestProjectSelection049.java TestGdscriptGuard049.java
           java -cp /tmp/bob-test-java pl.localagent.ai.TestCodingProfilePolicy | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestCoastingCheck | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestOfflineRepair | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestWrap049 | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestProjectSelection049 | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java pl.localagent.ai.TestGdscriptGuard049 | tee -a /tmp/bob-build.log
           keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass testonly -keypass testonly >/dev/null 2>&1
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
           rm -f /tmp/ephemeral-qa.p12

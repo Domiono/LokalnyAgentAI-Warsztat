@@ -14,8 +14,8 @@ final class OfflineRepair {
   if(!Pattern.compile("\\b(?:popraw|napraw|znajdz|przyczyn)\\w*\\b").matcher(t).find())return null;
   if(Pattern.compile("\\btekst\\w*\\s+[\\\"']?false[\\\"']?\\s+wlacz").matcher(t).find()&&Pattern.compile("\\btekst\\w*\\s+[\\\"']?true[\\\"']?\\s+ma\\s+.*wlacz").matcher(t).find())return "boolean";
   if(Pattern.compile("\\blicznik\\w*\\b").matcher(t).find()&&Pattern.compile("\\bdodaj\\w*\\b").matcher(t).find()&&Pattern.compile("\\bzmniejsza\\w*\\b").matcher(t).find()&&Pattern.compile("\\brosnac\\s+o\\s+jeden\\b").matcher(t).find()&&Pattern.compile("\\blimit\\w*\\b").matcher(t).find())return "counter";
-  if(t.matches(".*\\b(?:zegar\\w*|godzin\\w*|dob\\w*)\\b.*")&&t.matches(".*\\b(?:polnoc\\w*|24)\\b.*")&&t.matches(".*\\b(?:wrac\\w*|zawij\\w*|zakres\\w*)\\b.*"))return "clock_wrap";
-  if(t.matches(".*\\bkat\\w*\\b.*")&&t.matches(".*\\b360\\b.*")&&t.matches(".*\\b(?:zawij\\w*|wrac\\w*|zakres\\w*)\\b.*"))return "angle_wrap";
+  if(t.matches(".*\\b(?:kod|skrypt\\w*|gdscript|gr[ay])\\b.*")&&t.matches(".*\\b(?:zegar\\w*|godzin\\w*|dob\\w*)\\b.*")&&t.matches(".*\\b(?:polnoc\\w*|24)\\b.*")&&t.matches(".*\\b(?:wrac\\w*|zawij\\w*|zakres\\w*)\\b.*"))return "clock_wrap";
+  if(t.matches(".*\\b(?:kod|skrypt\\w*|gdscript|gr[ay])\\b.*")&&t.matches(".*\\bkat\\w*\\b.*")&&t.matches(".*\\b360\\b.*")&&t.matches(".*\\b(?:zawij\\w*|wrac\\w*|zakres\\w*)\\b.*"))return "angle_wrap";
   return Pattern.compile("\\bpo (?:puszczeniu|zwolnieniu) (?:gazu|przycisku gazu)\\b.{0,100}\\b(?:dalej|nadal)\\b").matcher(t).find()?"coast":null;
  }
  static boolean eligible(String path,String kind){
