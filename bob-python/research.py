@@ -3,7 +3,7 @@ No model/tool execution from page contents; source excerpts are quoted.
 """
 import re,time,http.client
 from urllib.parse import urlsplit
-import public_web,web_search,page_evidence
+import public_web,web_search,page_evidence,docs_discovery
 
 STOP=page_evidence.STOP|{"kto","kiedy","gdzie","ile","jakie","jaki","jaka","powiedz","cos","czym","kim","dlaczego","dziala","wynosi","aktualnie","obecnie","najnowsz","informacje"}
 def query(text):
@@ -56,17 +56,26 @@ def _ordered(rows):
 
 def run(question,q,search=None,reader=None,progress=None):
     progress=progress or (lambda text:None)
-    search=search or web_search.search;reader=reader or public_web.read_url
+    if search is None:
+        def search(q):
+            if docs_discovery.selected_roots(q):
+                try:return docs_discovery.search(q)
+                except (ValueError,OSError,TimeoutError,http.client.HTTPException):pass
+            return web_search.search(q)
+    reader=reader or public_web.read_url
     q=web_search.check_query(q)
     progress("Szukam publicznych informacji…")
     try:result=search(q)
     except (ValueError,OSError,TimeoutError,http.client.HTTPException):
         return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",[],[]
     provider=str(result.get("provider","Publiczne wyniki"))[:180];rows=result.get("links",[])
+    official=result.get("scope")=="official_docs"
     seen=set();sources=[];lines=[];attempts=0;deadline=time.monotonic()+55
+    wanted_hosts={_host(x["url"]) for x in _ordered(rows)} if official else set()
     # Search result summaries are not used as evidence.
     for link in _ordered(rows):
         if attempts>=3 or time.monotonic()>deadline:break
+        if official and wanted_hosts and wanted_hosts.issubset({_host(a["url"]) for a in sources}):break
         if not isinstance(link,dict) or not isinstance(link.get("url"),str):continue
         url=link["url"]
         if url in seen:continue
@@ -79,7 +88,12 @@ def run(question,q,search=None,reader=None,progress=None):
         except (ValueError,OSError,TimeoutError,http.client.HTTPException,KeyError,TypeError):
             progress("Nie udało się odczytać: "+_host(url));continue
         if any(s["url"]==a["url"] for s in sources):continue
-        excerpts=_rank(a["excerpts"],q)
+        body=page.get("evidence") or page.get("paragraphs",[])
+        # Give substantive body paragraphs priority; do not treat a page title as proof.
+        body=[x for x in body if x!=page.get("title") and x not in page.get("headings",[]) and len(x.split())>=4 and len(x)>=30]
+        excerpts=_rank(body,q)
+        if not excerpts and not body:
+            progress("Brak wystarczającej treści: "+_host(a["url"]))
         if not excerpts:
             progress("Brak pasującego tekstu: "+_host(a["url"]));continue
         # Keep bounded literal evidence from this confirmed source.

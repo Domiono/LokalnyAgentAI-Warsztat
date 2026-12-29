@@ -103,4 +103,4 @@ def search(query,fetcher=None):
  for i in range(2):
   for name,rows in groups:
    if i<len(rows):links.append({"url":rows[i]["url"],"label":rows[i]["label"],"snippet":""})
- return {"provider":"Oficjalne indeksy dokumentacji: "+", ".join(n for n,_ in groups)+(("; niedostępne: "+", ".join(fail)) if fail else "")+" (nie cały internet)","links":links[:5]}
+ return {"scope":"official_docs","provider":"Oficjalne indeksy dokumentacji: "+", ".join(n for n,_ in groups)+(("; niedostępne: "+", ".join(fail)) if fail else "")+" (nie cały internet)","links":links[:5]}
