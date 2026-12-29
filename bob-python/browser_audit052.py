@@ -1,0 +1,28 @@
+"""Actual Chromium integration for the three bounded read-only project tools."""
+import os,sys,subprocess,tempfile,shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+ROOT=Path(__file__).parent.resolve()
+with tempfile.TemporaryDirectory() as td:
+ d=Path(td);project=d/'project';project.mkdir()
+ files={"a.py":b"def a():\r\n    return 1\r\n","b.py":b"def a():\r\n    return 1\r\n","c.py":b"def a():\n    return 1\n","broken.json":b'{"x":1} trailing',"tree.gd":b"extends RefCounted\n"}
+ for k,v in files.items():(project/k).write_bytes(v)
+ env={**os.environ,"HOME":td,"USERPROFILE":td};env.pop("LOCAL_AGENT_MODEL_MODE",None)
+ p=subprocess.Popen([sys.executable,'-c','import gui;gui.public_status=lambda:True;gui.main()','--project',str(project),'--port','18080','--memory',str(d/'memory.sqlite'),'--no-browser','--photo-only'],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env)
+ try:
+  url=p.stdout.readline().strip().split("adres: ",1)[1]
+  with sync_playwright() as pw:
+   browser=pw.chromium.launch(executable_path=shutil.which("chromium") or shutil.which("google-chrome"),headless=True,args=["--no-sandbox"] if os.name!="nt" else [])
+   page=browser.new_page(viewport={'width':480,'height':920});page.goto(url);expect.set_options(timeout=60000)
+   def send(text,result,name):
+    page.locator('#chat-input').fill(text);page.locator('#chat-send').click();expect(page.locator('#chat-history .bubble').last).to_contain_text(result);expect(page.locator('#chat-send')).to_be_enabled();page.screenshot(path=str(ROOT/name))
+    assert {k:(project/k).read_bytes() for k in files}==files
+   send("Sprawdź składnię projektu","błędy: 1","audit052-syntax.png")
+   send("Znajdź identyczne pliki projektu","a.py = b.py","audit052-duplicates.png")
+   send("Porównaj pliki a.py i c.py","Różne bajtowo","audit052-compare.png")
+   send("Porównaj pliki a.py i b.py","Identyczne bajtowo","audit052-equal.png")
+   page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
+  p.communicate(timeout=20);assert p.returncode==0
+  print("PASS actual Windows browser: project syntax, exact duplicate groups, file comparison, no writes or model.",flush=True)
+ finally:
+  if p.poll() is None:p.terminate();p.wait(timeout=10)

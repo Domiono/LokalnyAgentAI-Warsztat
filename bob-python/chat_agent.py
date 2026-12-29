@@ -335,6 +335,12 @@ class ChatAgent:
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
+        import project_audit052
+        audit=project_audit052.command(text)
+        if audit:
+            try:answer=project_audit052.run(self.s.w,audit)
+            except (ValueError,OSError,UnicodeError) as exc:answer="Nie udało się wykonać odczytu projektu: "+str(exc)[:160]
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import static_check051
         syntax_path=static_check051.requested(text)
         if syntax_path is not None:
