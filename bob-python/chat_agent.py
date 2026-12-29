@@ -503,6 +503,13 @@ class ChatAgent:
             if capability=="engine" and engine=="configured" and hasattr(model,"is_ready"):
                 engine="ready" if model.is_ready() else "offline"
             return self.result(capabilities.answer(capability,engine,preview_mode(),self.s.repo is not None,self.auto_enabled(),managed=getattr(model,"managed_coder",False)))
+        import research_follow054
+        if research_follow054.requested(text):
+            saved=research_follow054.saved(a)
+            if saved is None:return self.result("Najpierw wyszukaj publiczne informacje, a potem poproś o przeczytanie wyników.")
+            q,found=saved
+            answer,links,sources=research.run(q,q,search=lambda _:found,progress=progress,preview=preview)
+            return self.result(answer,anchor={"kind":"research","sources":links,"read_sources":sources} if links else a)
         import research_compare053
         compare_request=research_compare053.request(text)
         if compare_request is not None:
