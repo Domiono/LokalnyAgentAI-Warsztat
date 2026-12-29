@@ -1,5 +1,5 @@
 """Find exact named declaration candidates in Python/GDScript, never execute code."""
-import re
+import re,hashlib
 from project_audit052 import read_bytes, safe_label, LIMIT, MAX_BYTES
 
 _COMMAND=re.compile(r"(?iu)(?:gdzie\s+jest|znajdź|znajdz|pokaż|pokaz)\s+(?:definicj(?:a|ę|e)\s+)?(?:funkcj(?:a|ę|e)|metod(?:a|ę|e))\s+([A-Za-z_][A-Za-z0-9_]{0,79})(?:\s+w\s+projekcie)?[?!]?")
@@ -35,7 +35,7 @@ def declarations(source, name, ext):
    incomplete=True
  return result,incomplete or bool(state)
 
-def run(w,name):
+def run(w,name,details=None):
  inv=w.list_inventory();files=[p for p in inv["files"] if p.lower().endswith((".py",".gd"))]
  scanned=failed=total=0;limited=inv["truncated"] or len(files)>LIMIT;rows=[];matches=0
  for p in files[:LIMIT]:
@@ -47,6 +47,8 @@ def run(w,name):
    lines,partial=declarations(s,name,".py" if p.lower().endswith(".py") else ".gd");limited|=partial
    for n in lines:
     matches+=1
-    if len(rows)<12:rows.append(f"• {safe_label(p)}:{n}")
+    if len(rows)<12:
+     rows.append(f"• {matches}. {safe_label(p)}:{n}")
+     if details is not None:details.append({"path":p,"line":n,"sha":hashlib.sha256(raw).hexdigest()})
   except (ValueError,OSError,UnicodeError):failed+=1
  return f"Kandydaci deklaracji funkcji {name}: {matches}. Sprawdzono {scanned} plików Python/GDScript; niedostępne: {failed}."+("\n"+"\n".join(rows) if rows else "")+("\nWynik ograniczony; część deklaracji mogła pozostać niewykryta." if limited or failed or matches>12 else "")+"\nOdczyt tekstowy, bez uruchamiania kodu i bez zmian."

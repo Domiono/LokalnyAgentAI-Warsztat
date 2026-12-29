@@ -449,12 +449,19 @@ class ChatAgent:
             try:answer=json_keys052.run(self.s.w,duplicate_key_path)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku JSON."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import symbol_preview054
+        symbol_index=symbol_preview054.request(text)
+        if symbol_index is not None:
+            answer=symbol_preview054.preview(self.s.w,a,self.project_key(),symbol_index)
+            keep=a if isinstance(a,dict) and a.get("kind")=="project_read" and a.get("project")==self.project_key() and isinstance(a.get("symbol_candidates"),list) else {"kind":"project_read","project":self.project_key()}
+            return self.result(answer,anchor=keep)
         import symbol_find054
         symbol=symbol_find054.request(text)
         if symbol is not None:
-            try:answer=symbol_find054.run(self.s.w,symbol)
-            except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić deklaracji funkcji."
-            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+            details=[]
+            try:answer=symbol_find054.run(self.s.w,symbol,details)
+            except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić deklaracji funkcji.";details=[]
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key(),"symbol_candidates":details})
         import textdiff053
         diff_request=textdiff053.request(text)
         if diff_request:
