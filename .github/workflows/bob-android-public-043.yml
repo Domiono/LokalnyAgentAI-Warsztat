@@ -96,11 +96,21 @@ jobs:
           def dump():
            adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
            return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
           def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
            until=time.monotonic()+timeout;last=''
            while time.monotonic()<until:
             try:
-             last=dump();root=ET.fromstring(last);v=predicate(root)
+             last=dump();root=ET.fromstring(last)
+             # Disposable CI emulator only: Pixel Launcher (not Bob) ANR from observed failure.
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last)
+               (OUT/'launcher-anr.png').write_bytes(adb('exec-out','screencap','-p'))
+               tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
              if v is not None and v is not False:return v
             except Exception:pass
             time.sleep(2)
@@ -115,7 +125,7 @@ jobs:
           def capture(name):
            xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
           # First public network request in this test: narrow official documentation comparison.
-          adb('shell','am','start','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
           def send_text(value):
            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
            adb('shell','input','text',value.replace(' ','%s'));tap(node('↑'))
