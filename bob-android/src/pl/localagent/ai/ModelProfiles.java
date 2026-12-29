@@ -11,10 +11,15 @@ final class ModelProfiles {
     static final ModelProfiles SEVEN=new ModelProfiles("Qwen Coder 7B","model-7b.gguf",
         "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/qwen2.5-coder-7b-instruct-q4_k_m.gguf",
         4683073536L,"509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c");
-    static boolean preview(String file){return FOUR.filename.equals(file);}
-    static String selected(String file,boolean legacy7){
-        if(THREE.filename.equals(file)||FOUR.filename.equals(file)||SEVEN.filename.equals(file))return file;
-        return legacy7?SEVEN.filename:THREE.filename;
-    }
+    static final ModelProfiles BIELIK_SMALL=new ModelProfiles("Bielik 1,5B (polska rozmowa, Apache 2.0)","bielik-15b-chat.gguf",
+        "https://huggingface.co/speakleash/Bielik-1.5B-v3.0-Instruct-GGUF/resolve/d3f43577b7b23c3e8a9671e1b35d26d74736277f/Bielik-1.5B-v3.0-Instruct.Q8_0.gguf",
+        1699568288L,"014fc8a22eb85c557e395476071bacd14dd8c8a69dedb96e5dd17e8bb7cee9c3");
+    static final ModelProfiles BIELIK_LARGE=new ModelProfiles("Bielik 4,5B (polska rozmowa, Apache 2.0)","bielik-45b-chat.gguf",
+        "https://huggingface.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/resolve/f9b3ef0abcc8c37136800c6c66b46d8d9ea60830/Bielik-4.5B-v3.0-Instruct.Q8_0.gguf",
+        5061215424L,"77eafc61197b394566939c7963c66861bb284eec6b183c56f5e531116b724aa6");
+    static ModelProfiles byFile(String file){for(ModelProfiles p:new ModelProfiles[]{THREE,FOUR,SEVEN,BIELIK_SMALL,BIELIK_LARGE})if(p.filename.equals(file))return p;return null;}
+    static boolean qwen3(String file){return FOUR.filename.equals(file);}
+    static boolean preview(String file){return qwen3(file)||BIELIK_SMALL.filename.equals(file)||BIELIK_LARGE.filename.equals(file);}
+    static String selected(String file,boolean legacy7){return byFile(file)!=null?file:(legacy7?SEVEN.filename:THREE.filename);}
     static long estimatedRam(long size){return size+1536L*1024*1024;}
 }

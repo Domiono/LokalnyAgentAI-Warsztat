@@ -11,7 +11,7 @@ final class ChatStartup {
         if(t.matches("^(co (potrafisz|umiesz|mozesz)( robic| zrobic)?|jakie masz mozliwosci)[ ?!.]*$"))
             return "Potrafię rozmawiać po polsku, analizować kod i proponować poprawki, tworzyć tekstury oraz zlecać zdjęcia i modele 3D."+(running?"":" Aby rozmawiać swobodnie, użyj przycisku Włącz rozmowę.");
         if(!running&&t.matches("^(jak( (uruchomic|wlaczyc)( (model|silnik|rozmowe))?)?|uruchom (model|silnik|rozmowe)|wlacz rozmowe)[ ?!.]*$"))
-            return modelPresent?"Kliknij Włącz rozmowę pod polem wiadomości. Uruchomię model.":"Kliknij Włącz rozmowę pod polem wiadomości i zatwierdź pobranie modelu (2,1 GB). Resztę zrobię sam.";
+            return modelPresent?"Kliknij Włącz rozmowę pod polem wiadomości. Uruchomię model.":"Kliknij Włącz rozmowę pod polem wiadomości wybierz model i zatwierdź pobranie. Resztę zrobię sam.";
         return null;
     }
     static boolean shouldReplay(String requested,String current){return requested!=null&&!requested.isEmpty()&&requested.equals(current);}

@@ -1,0 +1,44 @@
+name: Bob 0.32 public Polish model profile QA
+on:
+  push:
+    branches: [bob/android-public-0.32]
+    paths: ['bob-android/**', '.github/workflows/bob-android-public-032.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Compile real Android Java, DEX and resources, without native model or signing key
+        working-directory: bob-android
+        run: |
+          set -euo pipefail
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/36.0.0"
+          bash build-unsigned.sh > build.log 2>&1
+          cat build.log
+          test -s Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging Bob-AI-unsigned.apk | grep "package: name='pl.localagent.ai.bob' versionCode='32'"
+      - name: Verify exact official model profiles and previous browser policy
+        working-directory: bob-android
+        run: |
+          set -euo pipefail
+          mkdir -p java-qa
+          javac -encoding UTF-8 -d java-qa src/pl/localagent/ai/{ModelProfiles,BrowserPolicy,VisualWebPolicy,VisualWebFetch,PublicWeb,PublicSearchPolicy,PageEvidence}.java TestBielikProfiles.java TestBrowserPolicy.java TestVisualBrowser.java
+          java -cp java-qa pl.localagent.ai.TestBielikProfiles | tee profiles.log
+          java -cp java-qa pl.localagent.ai.TestBrowserPolicy | tee text-browser.log
+          java -cp java-qa pl.localagent.ai.TestVisualBrowser | tee visual-browser.log
+      - name: Preserve verification logs only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bob-android-public-032-qa
+          path: |
+            bob-android/build.log
+            bob-android/profiles.log
+            bob-android/text-browser.log
+            bob-android/visual-browser.log
+          retention-days: 1
+          if-no-files-found: warn

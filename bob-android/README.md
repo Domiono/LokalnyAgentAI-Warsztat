@@ -1,6 +1,6 @@
-# Bob AI — Android 0.31
+# Bob AI — Android 0.32
 
-Oddzielny pakiet `pl.localagent.ai.bob`, wersja 31. Kontynuacja Boba 0.30 z tym samym prywatnym podpisem; nie usuwać poprzedniego Lokalnego Agenta AI 0.15. Kod bez modeli, binariów, kluczy i danych użytkownika.
+Oddzielny pakiet `pl.localagent.ai.bob`, wersja 32. Kontynuacja Boba 0.30 z tym samym prywatnym podpisem; nie usuwać poprzedniego Lokalnego Agenta AI 0.15. Kod bez modeli, binariów, kluczy i danych użytkownika.
 
 ## Własna przeglądarka
 
@@ -12,3 +12,10 @@ To izolowany podgląd publicznych treści, nie Chrome: JavaScript, formularze/lo
 
 `ANDROID_HOME` z Platform 35 i Build Tools 36.0.0, JDK 17+, Python 3. `bash build-unsigned.sh [katalog natywnych bibliotek arm64-v8a]`. Bez opcjonalnych bibliotek powstaje APK kontrolne kompilacji, nie pełna aplikacja z modelem. Zgodne biblioteki llama.cpp b13368 muszą pochodzić z autoryzowanych źródeł. Pełne wydanie podpisuje właściciel prywatnie właściwym osobnym certyfikatem Bob AI. Nie publikować klucza ani hasła. Testy Java w `TestBrowserPolicy.java` i `TestVisualBrowser.java`.
 Kod llama.cpp objęty dołączoną licencją MIT; repozytorium nie nadaje dodatkowej licencji do pozostałego kodu.
+
+## Dodatkowe polskie modele
+
+Bob 0.32 — dodatkowe polskie modele Bielik, bez automatycznego przełączania.
+W Androidzie wybierz „Włącz polski model” w rozmowie lub „Wybierz polski model Bielik” w menu; Windows: wybór 6 lub 7. Oficjalny Bielik 1,5B v3.0 Q8 (1,70 GB) i Bielik 4,5B v3.0 Q8 (5,06 GB) są opcjonalnymi profilami rozmowy, licencja Apache 2.0. Pliki pobierają się tylko po Twoim zatwierdzeniu i są sprawdzane co do rozmiaru/SHA-256. Większy może nie wystartować, jeżeli zabraknie wolnego RAM; telefon fizycznie nie został sprofilowany. Istniejące modele nie są usuwane ani automatycznie wymieniane.
+W rzeczywistych testach na GitHub CPU (16 odpowiedzi) Bielik 4,5B pisał płynniej po polsku niż Qwen3 4B, 1,5B był szybszy lecz częściej zmieniał postacie i powtarzał tekst. Oba nadal popełniają błędy i nie są gotowe do autonomicznych narzędzi. Wybierz 1,5B dla lekkiej rozmowy albo 4,5B dla lepszej polszczyzny po sprawdzeniu RAM. Programowanie i recepty modeli 3D nadal wymagają osobnego dotychczasowego profilu. Jawne bezpieczne odczyty publicznych stron, tekstury i zlecenia zdjęć działają niezależnie od modelu rozmowy.
+163 testy Python; Java test dokładnych profili, zachowania wyboru i rozdzielenia trybu Qwen/Bielik. Kompilacja Android Java/DEX i zasobów, ten sam podpis i pakiet pl.localagent.ai.bob. Przeglądarka wizualna z 0.31 pozostaje w Androidzie. Wersja Windows przenośna zachowuje wcześniejszy czytnik publicznego internetu. Brak fizycznego testu telefonu lub Windows.

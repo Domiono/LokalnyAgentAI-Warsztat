@@ -18,20 +18,20 @@ final class CapabilityPolicy {
         String engine=running?"Model tekstowy jest uruchomiony lokalnie.":present?"Model jest zapisany, ale nie jest uruchomiony.":"Model tekstowy nie jest pobrany ani uruchomiony.";
         String start=" Kliknij Włącz rozmowę.";
         String online=repo?"Wybrano warsztat GitHub. Nie sprawdzałem teraz połączenia.":"GitHub nie jest połączony. Nadaj dostęp w ustawieniach warsztatu.";
-        if("engine".equals(topic))return engine+(preview?" Qwen3 4B to profil wyłącznie do prób rozmowy.":"")+(!running?start:"");
+        if("engine".equals(topic))return engine+(preview?" Wybrany model to profil wyłącznie do prób rozmowy.":"")+(!running?start:"");
         if("github".equals(topic))return online+(repo&&auto?" Automatyczne zadania warsztatu są włączone w wybranym zakresie.":"");
         if("material".equals(topic))return "Tak. Mogę lokalnie tworzyć tekstury PBR, np. cegłę, beton i drewno, z czterema mapami. Nie potrzebuję do tego modelu tekstowego ani GitHuba.";
         if("photo".equals(topic))return "Mogę przygotować zadanie generatora zdjęć w warsztacie GitHub i pokazać zweryfikowany wynik w czacie. "+online;
         if("model".equals(topic)){
-            if(preview)return "Ten profil Qwen3 4B służy wyłącznie do rozmowy. Do tworzenia recept modeli 3D przełącz profil.";
+            if(preview)return "Ten profil rozmowy służy wyłącznie do rozmowy. Do tworzenia recept modeli 3D przełącz profil.";
             return "Mogę przygotowywać proste modele 3D w Blenderze; renderowanie odbywa się w warsztacie GitHub. "+(!running?engine+start+" ":"")+online;
         }
         if("code".equals(topic)){
-            if(preview)return "Ten profil Qwen3 4B służy do prób rozmowy. Do proponowania kodu wybierz inny profil.";
+            if(preview)return "Ten profil rozmowy służy do prób rozmowy. Do proponowania kodu wybierz inny profil.";
             if(!running)return "Mogę odczytywać i wyszukiwać pliki wybranego projektu bez modelu. Do analizy kodu i przygotowania poprawek aplikacja potrzebuje modelu tekstowego. "+engine+start;
             return "Mogę analizować wybrany projekt i przygotować poprawki do zatwierdzenia. "+engine;
         }
-        if(preview)return "W tym profilu prowadzę rozmowę i piszę teksty, a także obsługuję jawne odczyty stron, tekstury PBR oraz zadania zdjęć. Samodzielne narzędzia programistyczne i modele 3D są zablokowane w próbnym Qwen3 4B. "+online;
+        if(preview)return "W tym profilu prowadzę rozmowę i piszę teksty, a także obsługuję jawne odczyty stron, tekstury PBR oraz zadania zdjęć. Samodzielne narzędzia programistyczne i modele 3D są zablokowane w tym próbnym profilu rozmowy. "+online;
         return "Mogę rozmawiać po polsku, analizować kod, proponować zmiany, czytać publiczne strony, tworzyć tekstury PBR i zlecać zdjęcia lub proste modele 3D. "+engine+(!running?start:"")+" "+online;
     }
 }
