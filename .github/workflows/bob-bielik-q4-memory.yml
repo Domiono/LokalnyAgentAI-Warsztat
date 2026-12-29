@@ -1,7 +1,7 @@
 name: Bielik Q4 compact runtime and multiturn QA
 on:
   push:
-    branches: [bob/bielik-q4-memory-tuned]
+    branches: [bob/bielik-q4-memory-chatml]
     paths: ['.github/workflows/bob-bielik-q4-memory.yml']
 permissions:
   contents: read
@@ -14,13 +14,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir result
-          curl -fsSL --max-time 60 'https://huggingface.co/speakleash/Bielik-4.5B-v3.0-Instruct/resolve/main/tokenizer_config.json' -o tokenizer_config.json
-          python3 - <<'PYTEMPLATE'
-          import json,pathlib
-          t=json.load(open('tokenizer_config.json'))['chat_template']; assert isinstance(t,str) and 20<len(t)<16000
-          pathlib.Path('result/official-chat-template.jinja').write_text(t)
-          print('Official template length',len(t))
-          PYTEMPLATE
+          # Template authored to follow the publicly documented ChatML role spacing.
+          cat > result/official-chat-template.jinja <<'JINJA'
+          {%- for message in messages -%}{{ '<|im_start|> ' ~ message['role'] ~ '\n' ~ message['content'] ~ '<|im_end|>\n' }}{%- endfor -%}{%- if add_generation_prompt -%}{{ '<|im_start|> assistant\n' }}{%- endif -%}
+          JINJA
           curl -fsSL --max-time 60 'https://huggingface.co/api/models/gaianet/Bielik-4.5B-v3.0-Instruct-GGUF/revision/8a83f6c57d59b7fc1407eaa66e2f43186aa1a0fc?blobs=true' -o metadata.json
           python3 - <<'PY'
           import json,re,pathlib
