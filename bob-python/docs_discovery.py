@@ -30,6 +30,7 @@ def fetch(root):
  for i in range(3):
   host,path=public_web.validate(u)
   if host!=origin or not path.endswith("/objects.inv"):raise ValueError("Niedozwolony adres indeksu")
+  public_web.check_cooldown(host)
   conn=public_web.PinnedHTTPS(host,public_web.pinned_ip(host),12)
   try:
    conn.request("GET",path,headers={"Accept":"application/octet-stream,*/*","Accept-Encoding":"identity","Connection":"close","User-Agent":"BobAI/official-docs-index"})
@@ -38,6 +39,7 @@ def fetch(root):
     loc=result.getheader("Location")
     if not loc:raise ValueError("Brak przekierowania")
     u=urljoin(u,loc);continue
+   if result.status==429:public_web.record_rate_limit(host,result.getheader("Retry-After"))
    if result.status!=200:raise ValueError("HTTP "+str(result.status))
    if result.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Nieobsługiwane kodowanie")
    raw=result.read(CAP+1)

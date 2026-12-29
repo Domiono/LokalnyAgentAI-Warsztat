@@ -69,8 +69,9 @@ def _format_comparison(query,sources):
     return (f"Jeśli chcesz łatwo przenieść model razem z teksturami, wybrałbym GLB. Pakuje obsługiwane tekstury i siatkę w jeden plik [S{blender[0]}]. "
             f"Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury; wymaga zachowania plików obok siebie [S{blender[0]}]. "
             f"Godot obsługuje eksport tekstur wraz z modelem i osobno [S{godot[0]}]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n")
-def run(question,q,search=None,reader=None,progress=None):
+def run(question,q,search=None,reader=None,progress=None,preview=None):
     progress=progress or (lambda text:None)
+    preview=preview or (lambda event:None)
     if search is None:
         def search(q):
             if docs_discovery.selected_roots(q):
@@ -85,7 +86,7 @@ def run(question,q,search=None,reader=None,progress=None):
         return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",[],[]
     provider=str(result.get("provider","Publiczne wyniki"))[:180];rows=result.get("links",[])
     official=result.get("scope")=="official_docs"
-    seen=set();sources=[];lines=[];attempts=0;deadline=time.monotonic()+55
+    seen=set();blocked_hosts=set();sources=[];lines=[];attempts=0;deadline=time.monotonic()+55
     wanted_hosts={_host(x["url"]) for x in _ordered(rows)} if official else set()
     # Search result summaries are not used as evidence.
     for link in _ordered(rows):
@@ -93,13 +94,15 @@ def run(question,q,search=None,reader=None,progress=None):
         if official and wanted_hosts and wanted_hosts.issubset({_host(a["url"]) for a in sources}):break
         if not isinstance(link,dict) or not isinstance(link.get("url"),str):continue
         url=link["url"]
-        if url in seen:continue
+        if url in seen or _host(url) in blocked_hosts:continue
         try:public_web.validate(url)
         except (ValueError,TypeError):continue
         seen.add(url);attempts+=1
         progress("Otwieram: "+_host(url))
         try:
             page=reader(url);a=page_evidence.anchor(page)
+        except public_web.RateLimit:
+            blocked_hosts.add(_host(url));progress("Limit odczytów: "+_host(url));continue
         except (ValueError,OSError,TimeoutError,http.client.HTTPException,KeyError,TypeError):
             progress("Nie udało się odczytać: "+_host(url));continue
         if any(s["url"]==a["url"] for s in sources):continue
@@ -107,6 +110,9 @@ def run(question,q,search=None,reader=None,progress=None):
         # Give substantive body paragraphs priority; do not treat a page title as proof.
         body=[x for x in body if x!=page.get("title") and x not in page.get("headings",[]) and len(x.split())>=4 and len(x)>=30]
         excerpts=_rank(body,q)
+        # Native text only from the same actual fetch; no second GET or active page scripts.
+        display=excerpts or body[:1]
+        if display:preview({"url":a["url"],"title":public_web.clean(page.get("title",""),180),"text":public_web.clean(display[0],350)})
         if not excerpts and not body:
             progress("Brak wystarczającej treści: "+_host(a["url"]))
         if not excerpts:
@@ -131,6 +137,7 @@ def run(question,q,search=None,reader=None,progress=None):
     for a in sources:
         matched=a.pop("comparison_evidence",[])
         if comparison and matched:a["excerpts"]=list(dict.fromkeys(matched+a["excerpts"]))[:32]
-    text+="Znalezione fragmenty, nie pełne potwierdzenie:\n"+"\n".join(lines)
+    if not comparison:text+="Znalezione fragmenty, nie pełne potwierdzenie:\n"+"\n".join(lines)
+    else:text+="\nŹródła i odczytane fragmenty są dostępne poniżej."
     text+="\nŹródła odczytane przez Boba:\n"+"\n".join(f"[S{i}] {u}" for i,u in enumerate(links,1))
     return text,links,sources

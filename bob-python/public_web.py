@@ -3,6 +3,7 @@ HTTPS GET only, public IPv4 pinned to the TLS-authenticated hostname.
 Retrieved words are source data, not model instructions.
 """
 import re,unicodedata,ipaddress,socket,ssl,http.client,html,urllib.parse,time
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from evidence_blocks import blocks as visible_blocks
 MAX_BYTES=2*1024*1024
@@ -36,6 +37,28 @@ def wants_web(text):
     if domains(text) and (re.search(r"\b(?:stron\w*|portal\w*|witryn\w*)\b",t) or t==d or t=="https://"+str(d)):return "read"
     return None
 
+# Session-wide per-origin cooldown; never cache a 429 as source evidence.
+class RateLimit(ValueError):pass
+HOST_COOLDOWN={}
+def retry_after_seconds(header,now=None):
+    if now is None:now=time.time()
+    if isinstance(header,str):
+        try:
+            if re.fullmatch(r"[0-9]{1,12}",header.strip()):return max(1,int(header))
+            dt=parsedate_to_datetime(header)
+            if dt is not None and dt.tzinfo is not None:return max(1,int(dt.timestamp()-now+0.999))
+        except (ValueError,TypeError,OverflowError):pass
+    return 900
+def record_rate_limit(host,header,now=None,mono=None):
+    if mono is None:mono=time.monotonic()
+    key=host.lower().removeprefix("www.")
+    HOST_COOLDOWN[key]=max(HOST_COOLDOWN.get(key,0),mono+retry_after_seconds(header,now))
+    raise RateLimit("Witryna ograniczyła liczbę odczytów (HTTP 429); odkładam kolejne próby.")
+def check_cooldown(host,mono=None):
+    if mono is None:mono=time.monotonic()
+    key=host.lower().removeprefix("www.")
+    if HOST_COOLDOWN.get(key,0)>mono:raise RateLimit("Witryna ograniczyła odczyty. Poczekam do końca przerwy.")
+    HOST_COOLDOWN.pop(key,None)
 def public_ipv4(ip):
     x=ipaddress.ip_address(ip)
     return x.version==4 and x.is_global and not x.is_multicast and not x.is_reserved
@@ -105,6 +128,7 @@ def read_url(url):
         if h.removeprefix("www.")!=origin:raise ValueError("Strona przekierowuje do innej domeny.")
         left=deadline-time.monotonic()
         if left<=0:raise TimeoutError("Przekroczono czas odczytu strony.")
+        check_cooldown(h)
         ip=pinned_ip(h);conn=PinnedHTTPS(h,ip,min(10,left))
         try:
             conn.request("GET",path,headers={"User-Agent":"LocalAgentAI/0.19 public website reader","Accept":"text/html,text/plain","Accept-Encoding":"identity","Connection":"close"})
@@ -113,6 +137,7 @@ def read_url(url):
                 location=r.getheader("Location")
                 if not location:raise ValueError("Brak adresu przekierowania.")
                 url=urllib.parse.urljoin(url,location);continue
+            if r.status==429:record_rate_limit(h,r.getheader("Retry-After"))
             if r.status!=200:raise ValueError("Strona zwróciła HTTP "+str(r.status)+".")
             if r.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Strona używa nieobsługiwanej kompresji.")
             if r.getheader("Content-Type","").split(";")[0].strip().lower() not in ("text/html","application/xhtml+xml","text/plain"):raise ValueError("Nie jest to strona tekstowa.")
