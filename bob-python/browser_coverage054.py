@@ -36,7 +36,8 @@ with tempfile.TemporaryDirectory() as td:
    last=send("Co to jest fotosynteza?","Zakres sprawdzenia: 4/5 możliwych odczytów, 1 pasujących stron","coverage054-partial.png","private diagnostics")
    expect(last).to_contain_text("limit 1, błąd odczytu 1, brak pasującej treści 1")
    expect(last).to_contain_text("Bez próby odczytu: 1")
-   assert "https://example.org/a" in last.inner_text()
+   expect(last.locator("a",has_text="Zobacz stronę S1")).to_have_attribute("href","https://example.org/a")
+   assert last.locator("a",has_text="Zobacz stronę S").count()==1
    for u in ("https://example.net/b","https://example.com/c","https://example.net/d","https://example.edu/e"):
     assert u not in last.inner_text()
    send("Pokaż odczyt źródła S1","przeksztalca energie","coverage054-source.png")
