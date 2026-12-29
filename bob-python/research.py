@@ -3,7 +3,7 @@ No model/tool execution from page contents; source excerpts are quoted.
 """
 import re,time,http.client
 from urllib.parse import urlsplit
-import public_web,web_search,page_evidence,docs_discovery,definition_evidence
+import public_web,web_search,page_evidence,docs_discovery,definition_evidence,research_coverage054
 
 STOP=page_evidence.STOP|{"kto","kiedy","gdzie","ile","jakie","jaki","jaka","powiedz","cos","czym","kim","dlaczego","dziala","wynosi","aktualnie","obecnie","najnowsz","informacje"}
 def new_topic(text):
@@ -92,10 +92,12 @@ def run(question,q,search=None,reader=None,progress=None,preview=None):
         return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",[],[]
     provider=str(result.get("provider","Publiczne wyniki"))[:180];rows=result.get("links",[])
     official=result.get("scope")=="official_docs"
-    seen=set();blocked_hosts=set();sources=[];lines=[];definition=None;attempts=0;deadline=time.monotonic()+55
-    wanted_hosts={_host(x["url"]) for x in _ordered(rows)} if official else set()
+    seen=set();actual=set();blocked_hosts=set();sources=[];lines=[];definition=None;attempts=0;deadline=time.monotonic()+55
+    ordered=_ordered(rows)
+    candidates=len({x["url"] for x in ordered});limited=failed=irrelevant=duplicate=0
+    wanted_hosts={_host(x["url"]) for x in ordered} if official else set()
     # Search result summaries are not used as evidence.
-    for link in _ordered(rows):
+    for link in ordered:
         if attempts>=5 or len(sources)>=3 or time.monotonic()>deadline:break
         if official and wanted_hosts and wanted_hosts.issubset({_host(a["url"]) for a in sources}):break
         if not isinstance(link,dict) or not isinstance(link.get("url"),str):continue
@@ -108,10 +110,11 @@ def run(question,q,search=None,reader=None,progress=None,preview=None):
         try:
             page=reader(url);a=page_evidence.anchor(page)
         except public_web.RateLimit:
-            blocked_hosts.add(_host(url));progress("Limit odczytów: "+_host(url));continue
+            limited+=1;blocked_hosts.add(_host(url));progress("Limit odczytów: "+_host(url));continue
         except (ValueError,OSError,TimeoutError,http.client.HTTPException,KeyError,TypeError):
-            progress("Nie udało się odczytać: "+_host(url));continue
-        if any(s["url"]==a["url"] for s in sources):continue
+            failed+=1;progress("Nie udało się odczytać: "+_host(url));continue
+        if a["url"] in actual:duplicate+=1;continue
+        actual.add(a["url"])
         body=page.get("evidence") or page.get("paragraphs",[])
         # Give substantive body paragraphs priority; do not treat a page title as proof.
         body=[x for x in body if x!=page.get("title") and x not in page.get("headings",[]) and len(x.split())>=4 and len(x)>=30]
@@ -124,7 +127,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None):
         if not excerpts and not body:
             progress("Brak wystarczającej treści: "+_host(a["url"]))
         if not excerpts:
-            progress("Brak pasującego tekstu: "+_host(a["url"]));continue
+            irrelevant+=1;progress("Brak pasującego tekstu: "+_host(a["url"]));continue
         # Only the actual body captures can trigger the narrow format comparison.
         if official and {"glb","gltf","texture"}.issubset(set(re.findall(r"[a-z0-9]+",web_search.fold(q)))):
             comparison=[x for x in body if ("texture" in x.lower() and any(k in x.lower() for k in (".glb",".gltf","separately")))]
@@ -135,13 +138,15 @@ def run(question,q,search=None,reader=None,progress=None,preview=None):
         sources.append(a)
         if precise and definition is None:definition=(len(sources),precise)
         lines.append(f"[S{len(sources)}] "+" • ".join("„"+x+"”" for x in excerpts))
+    coverage=research_coverage054.summary(candidates,attempts,len(sources),limited,failed,irrelevant,duplicate)
     if not sources:
-        return "Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi.",[],[]
+        return "Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(("\n"+coverage.strip()) if coverage else ""),[],[]
     links=[a["url"] for a in sources]
     text="Sprawdziłem publiczne strony ("+str(len(sources))+" ze znalezionych wyników).\nZakres: "+provider+".\n"
     hosts={_host(u) for u in links}
     if len(hosts)==1:text+="Jedna witryna — bez niezależnego porównania.\n"
     else:text+="Odczytane różne domeny: "+str(len(hosts))+". Niezależność wydawców niepotwierdzona.\n"
+    text+=coverage
     comparison=_format_comparison(q,sources) if official else ""
     if comparison:text+=comparison
     for a in sources:
