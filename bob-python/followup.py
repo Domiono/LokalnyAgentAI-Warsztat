@@ -13,6 +13,7 @@ def request(text):
         return ("resume_patch",None)
     if re.fullmatch(r"(?:popraw|napraw) (?:to|ten blad|ten problem)|(?:sprawdz|przeanalizuj)(?: to)? (?:jeszcze raz|ponownie)|sprawdz to",t):
         return ("repair_check",None)
+    if re.fullmatch(r"co sie zmienilo(?:[.? !]+wyjasnij krotko)?|co zmieniles|co poprawiles|co dokladnie zmieniles",t):return ("explain_patch",None)
     m=re.fullmatch(r"(?:(?:zrob|wygeneruj|stworz)(?: (?:to|taka sama|taki sam))? )?(?:w |na )?(256|512|1024)(?:\s*[x×]\s*\1)?(?: px)?",t)
     if m:return ("material_size",int(m.group(1)))
     return (None,None)

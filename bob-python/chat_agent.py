@@ -258,7 +258,7 @@ class ChatAgent:
         p=self.s.w.pending.get(detail["proposal"])
         if not p or not p["old"]:return None
         return {"kind":"patch","project":self.project_key(),"path":p["path"],"old":p["old"],"new":hashlib.sha256(p["text"].encode()).hexdigest(),"proposal":detail["proposal"],"case":detail.get("arithmetic_case")}
-    def continue_patch(self,a):
+    def continue_patch(self,a,explain=False):
         if not isinstance(a,dict) or a.get("kind")!="patch" or a.get("project")!=self.project_key():
             return self.result("Którą poprawkę mam sprawdzić? Opisz problem lub podaj plik.")
         try:
@@ -283,7 +283,37 @@ class ChatAgent:
             proof=" Poprzedni przykład arytmetyczny przechodzi."
         elif case:proof=" Treść odpowiada poprawce, której test przeszedł wcześniej."
         answer=("Sprawdziłem "+path+". Zawiera dokładnie wcześniej przygotowaną wersję poprawki." if state=="saved" else "Sprawdziłem "+path+". Poprawka czeka pod rozmową na zapis.")
-        return self.result(answer+proof+" Nie uruchamiałem projektu.",anchor=a)
+        detail=""
+        if explain and state=="pending":
+            import difflib
+            diff="".join(difflib.unified_diff(source.splitlines(True),target.splitlines(True),fromfile="przed",tofile="po"))
+            detail="\n"+diff if len(diff)<=1200 else " Zobacz szczegóły poprawki pod rozmową."
+        return self.result(answer+proof+" Nie uruchamiałem projektu."+detail,anchor=a)
+    def code_task(self,tool,text):
+        if tool=="diagnosis" or (tool=="programming" and not named_file(text) and re.search(r"\b(napraw|popraw|zmien|sprawdz|przeanalizuj)\b",folded(text))):
+            answer,detail=diagnose(self.s.agent,text)
+            shown=answer
+            if detail and "pokaz popraw" in folded(text):
+                p=self.s.w.pending.get(detail["proposal"]);old=self.s.w.read(p["path"]) if p else ""
+                if p:
+                    import difflib
+                    diff="".join(difflib.unified_diff(old.splitlines(True),p["text"].splitlines(True),fromfile="przed",tofile="po"))
+                    if len(diff)<=1200:shown+="\n"+diff
+            return self.result(shown,diagnosis=detail,diagnosis_details=answer,anchor=self.diagnosis_anchor(detail))
+        return self.result(self.s.agent.run(text))
+    def temporary_code(self,tool,text,progress):
+        agent=self.s.agent;manager=agent.model
+        network,repo=agent.network,agent.repo_session
+        if progress:progress("Przełączam lokalny model tylko na czas programowania…")
+        try:
+            with manager.coding() as coder:
+                agent.model=coder;agent.network=False;agent.repo_session=None
+                return self.code_task(tool,text)
+        except (ValueError,OSError) as exc:
+            return self.result("Nie wykonano zadania: "+str(exc)[:400])
+        finally:
+            agent.model=manager;agent.network=network;agent.repo_session=repo
+            if progress:progress(manager.warning or "Przywrócono profil rozmowy.")
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
@@ -309,7 +339,7 @@ class ChatAgent:
             engine="offline" if not getattr(model,"text_available",True) else "configured"
             if capability=="engine" and engine=="configured" and hasattr(model,"is_ready"):
                 engine="ready" if model.is_ready() else "offline"
-            return self.result(capabilities.answer(capability,engine,preview_mode(),self.s.repo is not None,self.auto_enabled()))
+            return self.result(capabilities.answer(capability,engine,preview_mode(),self.s.repo is not None,self.auto_enabled(),managed=getattr(model,"managed_coder",False)))
         local_query=page_evidence.history_command(text)
         if local_query is not None:
             answer,links=page_evidence.history_search(self.saved_web_sources(),local_query)
@@ -386,6 +416,7 @@ class ChatAgent:
             if not saved:return self.result("Nie ma zapisanej poprawki do wznowienia.")
             return self.continue_patch(saved[0])
         if follow=="repair_check":return self.continue_patch(a)
+        if follow=="explain_patch" and isinstance(a,dict) and a.get("kind")=="patch":return self.continue_patch(a,True)
         if follow=="material_size" and (not isinstance(a,dict) or a.get("kind")!="material"):
             return self.result("Który materiał mam wygenerować w tej rozdzielczości?")
         if next_step_question(text):
@@ -416,6 +447,7 @@ class ChatAgent:
                 self.s.creative.prepare(preset)
                 return self.stage(tool,preset,"Prosty model 3D o standardowych wymiarach. ")
             if preview_mode():return self.result("W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.")
+        if preview_mode() and tool in ("programming","diagnosis") and getattr(self.s.agent.model,"managed_coder",False):return self.temporary_code(tool,text,progress)
         if preview_mode() and tool in ("route","programming","diagnosis","model3d"):
             return self.result("Wybrany profil jest na razie do testowania rozmowy. Do pracy z kodem i modelami 3D wybierz dotychczasowy profil.")
         if tool=="route":

@@ -502,6 +502,15 @@ class Handler(BaseHTTPRequestHandler):
 class PhotoOnlyModel:
     text_available=False
     def complete(self,*args,**kwargs):raise ValueError("Tryb tylko obrazów. Uruchom aplikację z modelem tekstowym, aby programować i tworzyć recepty 3D.")
+def serve(state,no_browser=False):
+    with HTTPServer(("127.0.0.1",0),Handler) as server:
+        server.state=state;url=f"http://127.0.0.1:{server.server_port}/#{state.token}"
+        print("Otwórz ten prywatny lokalny adres:",url,flush=True)
+        if not no_browser:webbrowser.open(url)
+        try:server.serve_forever()
+        except KeyboardInterrupt:pass
+        finally:state.m.db.close()
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--project",required=True);parser.add_argument("--port",type=int,required=True)
@@ -509,11 +518,5 @@ def main():
     parser.add_argument("--no-browser",action="store_true");parser.add_argument("--photo-only",action="store_true")
     args=parser.parse_args()
     state=State(Workspace(args.project),Memory(args.memory),PhotoOnlyModel() if args.photo_only else LocalModel(args.port),args.github)
-    with HTTPServer(("127.0.0.1",0),Handler) as server:
-        server.state=state;url=f"http://127.0.0.1:{server.server_port}/#{state.token}"
-        print("Otwórz ten prywatny lokalny adres:",url,flush=True)
-        if not args.no_browser:webbrowser.open(url)
-        try:server.serve_forever()
-        except KeyboardInterrupt:pass
-        finally:state.m.db.close()
+    return serve(state,args.no_browser)
 if __name__=="__main__":main()

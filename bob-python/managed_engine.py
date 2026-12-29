@@ -1,0 +1,111 @@
+"""One loopback llama.cpp process at a time; temporary verified coding profile.
+Used by the single-threaded localhost GUI only. No implicit downloads or cloud.
+"""
+import contextlib,hashlib,http.client,os,secrets,socket,subprocess,time
+from pathlib import Path
+from model_profiles import PROFILES,estimated_ram,available_windows_ram
+from agent import LocalModel
+class ManagedEngine:
+    text_available=True
+    managed_coder=True
+    def __init__(self,engine,preferred,threads=4,*,ram=available_windows_ram,spawn=subprocess.Popen,health=None,client=LocalModel,logdir=None):
+        self.engine=Path(engine).resolve(strict=True)
+        self.preferred=Path(preferred).resolve(strict=True)
+        self.coder=self.preferred.parent/PROFILES["7"].filename
+        self.threads=max(1,min(8,threads));self.ram=ram;self.spawn=spawn;self.client_factory=client
+        self.health=health or self._health
+        self.proc=None;self.client=None;self.active=None;self.logdir=Path(logdir or Path.cwd())
+        self.warning=None
+        self._mark(self.preferred)
+    @staticmethod
+    def _mode(path):
+        if path.name=="qwen3-4b-chat.gguf":return "qwen3_chat_preview"
+        if path.name in ("bielik-15b-chat.gguf","bielik-45b-chat.gguf","bielik-45b-q4-chat.gguf"):return "bielik_chat_preview"
+        return None
+    def _mark(self,path):
+        mode=self._mode(path)
+        if mode:os.environ["LOCAL_AGENT_MODEL_MODE"]=mode
+        else:os.environ.pop("LOCAL_AGENT_MODEL_MODE",None)
+    def _health(self,port,key):
+        conn=http.client.HTTPConnection("127.0.0.1",port,timeout=1.5)
+        try:
+            conn.request("GET","/health",headers={"Authorization":"Bearer "+key})
+            return conn.getresponse().status==200
+        except (OSError,http.client.HTTPException):return False
+        finally:conn.close()
+    def _check_ram(self,path):
+        free=self.ram()
+        if free is None or free<estimated_ram(path.stat().st_size):
+            raise ValueError("Nie potwierdziłem wystarczającego wolnego RAM-u dla "+path.name+". Zamknij inne aplikacje i spróbuj ponownie.")
+    def _verify_coder(self):
+        profile=PROFILES["7"];path=self.coder
+        if not path.is_file() or path.is_symlink() or path.resolve().parent!=self.preferred.parent:
+            raise ValueError("Brakuje modelu Qwen Coder 7B. Przy następnym uruchomieniu Boba wybierz dodatkowe pobranie modelu kodowania (4,68 GB). Nic nie pobrałem.")
+        if path.stat().st_size!=profile.size:raise ValueError("Plik modelu kodowania jest niekompletny. Nic nie uruchomiłem.")
+        h=hashlib.sha256()
+        with path.open("rb") as f:
+            for chunk in iter(lambda:f.read(1024**2),b""):h.update(chunk)
+        if h.hexdigest()!=profile.sha:raise ValueError("Model kodowania nie przeszedł kontroli SHA-256.")
+        return path
+    def stop(self):
+        self.client=None;self.active=None
+        p=self.proc
+        if p is None:
+            os.environ.pop("LOCAL_AGENT_API_KEY",None);return
+        if p.poll() is None:
+            p.terminate()
+            try:p.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                try:p.wait(timeout=5)
+                except subprocess.TimeoutExpired:raise ValueError("Poprzedni silnik nie zakończył pracy. Nie uruchamiam drugiego.")
+        if p.poll() is None:raise ValueError("Poprzedni silnik nadal działa.")
+        if self.proc is p:self.proc=None
+        os.environ.pop("LOCAL_AGENT_API_KEY",None)
+    def start(self,path,*,check_ram=True):
+        if self.proc is not None:self.stop()
+        if check_ram:self._check_ram(path)
+        with socket.socket() as sock:sock.bind(("127.0.0.1",0));port=sock.getsockname()[1]
+        key=secrets.token_urlsafe(32)
+        os.environ["LOCAL_AGENT_API_KEY"]=key;self._mark(path)
+        compact=path.name=="bielik-45b-q4-chat.gguf"
+        command=[str(self.engine),"-m",str(path),"--host","127.0.0.1","--port",str(port),"-c","2048" if compact else "3072" if path==self.coder else "4096","-t",str(self.threads),"--parallel","1","--jinja","--no-ui","--api-key",key]
+        if self._mode(path):command.extend(["--reasoning","off"])
+        if compact:command.extend(["-b","128","-ub","128","-ngl","0","--chat-template-file",str(Path(__file__).with_name("bielik-chatml.jinja"))])
+        try:
+            with (self.logdir/"local-agent-engine.log").open("w",encoding="utf-8") as log:
+                self.proc=self.spawn(command,stdout=log,stderr=subprocess.STDOUT)
+            for _ in range(120):
+                if self.proc.poll() is not None:raise ValueError("Silnik zakończył działanie.")
+                if self.health(port,key):break
+                time.sleep(1)
+            else:raise ValueError("Przekroczony czas ładowania modelu.")
+            self.client=self.client_factory(port);self.active=path
+        except BaseException:
+            self.stop()
+            raise
+    def ensure(self):
+        if self.client is None or self.proc is None or self.proc.poll() is not None:self.start(self.preferred)
+        return self.client
+    def is_ready(self):
+        return bool(self.proc is not None and self.proc.poll() is None and self.client is not None)
+    def __getattr__(self,name):
+        if name not in ("url","model","write_text","complete","edit_file","edit_group"):raise AttributeError(name)
+        return getattr(self.ensure(),name)
+    @contextlib.contextmanager
+    def coding(self):
+        if not self._mode(self.preferred):raise ValueError("Wybrano już profil poza trybem rozmowy.")
+        path=self._verify_coder() # before stopping the conversation or changing any state
+        self.warning=None
+        try:
+            self.stop()
+            self.start(path)
+            yield self.client
+        finally:
+            # Even a failed coder start restores the preferred profile marker.
+            try:self.stop()
+            except (ValueError,OSError) as exc:self.warning=str(exc)
+            self._mark(self.preferred)
+            if self.proc is None:
+                try:self.start(self.preferred)
+                except (ValueError,OSError) as exc:self.warning="Model rozmowy przywrócę przy następnym pytaniu: "+str(exc)

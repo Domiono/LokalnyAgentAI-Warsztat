@@ -13,7 +13,7 @@ def kind(text):
     if re.fullmatch(r"(?:czy )?(?:dziala(?: juz)? model(?: tekstowy)?|model(?: tekstowy)? dziala|rozmowa dziala)",t):return "engine"
     return None
 
-def answer(topic,engine,preview,repo,auto=False,platform="windows"):
+def answer(topic,engine,preview,repo,auto=False,platform="windows",managed=False):
     online="Wybrano warsztat GitHub. Nie sprawdzałem teraz połączenia." if repo else "GitHub nie jest połączony. Nadaj dostęp w ustawieniach warsztatu."
     engine_line={"ready":"Model tekstowy działa lokalnie.","offline":"Model tekstowy nie jest uruchomiony.","configured":"Model tekstowy jest skonfigurowany; nie sprawdzałem teraz jego gotowości."}.get(engine,"Model tekstowy nie jest uruchomiony.")
     start=" Uruchom aplikację ponownie z modelem tekstowym." if platform=="windows" else " Kliknij Włącz rozmowę."
@@ -25,9 +25,10 @@ def answer(topic,engine,preview,repo,auto=False,platform="windows"):
         if preview:return "Mogę sam przygotować proste modele 3D, np. ławkę, stół i latarnię, ze sprawdzonych szablonów. Renderowanie wymaga warsztatu GitHub. "+online
         return "Mogę przygotowywać proste modele 3D w Blenderze; renderowanie odbywa się w warsztacie GitHub. "+(engine_line+" " if engine=="offline" else "")+online
     if topic=="code":
+        if preview and managed:return "Tak. Opisz problem w wybranym folderze. Jeśli zapisany Qwen Coder 7B mieści się w RAM-ie, użyję go tylko na czas programowania. Zmiany do przeglądu."
         if preview:return "Ten profil rozmowy służy do prób rozmowy. Do proponowania kodu wybierz inny profil."
         if engine=="offline":return "Mogę odczytywać i wyszukiwać pliki wybranego projektu bez modelu. Do analizy kodu i przygotowania poprawek aplikacja potrzebuje modelu tekstowego."+start
         return "Mogę analizować wybrany projekt i przygotować poprawki do zatwierdzenia. "+engine_line
     if preview:
-        return "Rozmawiam, odczytuję strony i wybrane pliki, tworzę tekstury PBR oraz przygotowuję zdjęcia i proste modele 3D. Do automatycznych poprawek kodu potrzebuję profilu programistycznego. "+online
+        return "Rozmawiam, odczytuję strony i wybrane pliki, tworzę tekstury PBR oraz przygotowuję zdjęcia i proste modele 3D. Do automatycznych poprawek kodu potrzebuję profilu programistycznego. "+("Mogę go przełączyć tymczasowo, jeśli jest zapisany i mieści się w RAM-ie. " if managed else "")+online
     return "Mogę rozmawiać po polsku, analizować kod, proponować zmiany, czytać publiczne strony, tworzyć tekstury PBR i zlecać zdjęcia lub proste modele 3D. "+engine_line+(" "+start.strip() if engine=="offline" else "")+" "+online
