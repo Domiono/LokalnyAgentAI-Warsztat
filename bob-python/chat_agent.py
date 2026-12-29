@@ -369,6 +369,11 @@ class ChatAgent:
             try:proposal,desc=bounded_repair052.prepare(self.s.w,bounded)
             except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.")
             return self.result("Przygotowałem ograniczoną poprawkę "+bounded[1]+" bez modelu. "+desc+" Nie uruchamiałem projektu. Zatwierdź zapis.")
+        import godot_summary053
+        if godot_summary053.request(text):
+            try:answer=godot_summary053.run(self.s.w)
+            except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem projektu Godot; wybierz folder zawierający project.godot."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import python_imports052
         imports=python_imports052.request(text)
         if imports is not None:
