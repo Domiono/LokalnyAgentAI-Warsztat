@@ -17,7 +17,11 @@ final class PublicHttpHeaders {
    int split=row.indexOf(':');if(split<1)throw new IOException("Nieprawidłowy nagłówek HTTP.");
    String key=row.substring(0,split).toLowerCase(Locale.ROOT),value=row.substring(split+1).trim();
    if(!key.matches("[a-z0-9!#$%&'*+.^_`|~-]+"))throw new IOException("Nieprawidłowa nazwa nagłówka.");
-   if(headers.putIfAbsent(key,value)!=null&&Arrays.asList("content-length","transfer-encoding","location","content-type","content-encoding").contains(key))throw new IOException("Niejednoznaczny nagłówek.");
+   String old=headers.putIfAbsent(key,value);
+   if(old!=null){
+    if(Arrays.asList("content-length","transfer-encoding","location","content-type","content-encoding").contains(key))throw new IOException("Niejednoznaczny nagłówek.");
+    if(Arrays.asList("cache-control","age","date","pragma","vary","set-cookie").contains(key))headers.put(key,old+","+value);
+   }
   }
   throw new IOException("Za dużo nagłówków.");
  }

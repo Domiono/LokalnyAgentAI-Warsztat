@@ -79,8 +79,9 @@ final class PublicWeb {
         return r.substring(0,Math.min(n,r.length()));
     }
     static final class Page {
-        final String url,text;final List<String[]> links;final List<String> excerpts,body;
-        Page(String u,String t,List<String[]> l,List<String> e,List<String> b){url=u;text=t;links=l;excerpts=e;body=b;}
+        final String url,text;final List<String[]> links;final List<String> excerpts,body,formatEvidence;
+        Page(String u,String t,List<String[]> l,List<String> e,List<String> b){this(u,t,l,e,b,Collections.emptyList());}
+        Page(String u,String t,List<String[]> l,List<String> e,List<String> b,List<String> f){url=u;text=t;links=l;excerpts=e;body=b;formatEvidence=f;}
     }
     static Page extractPage(String url,String raw)throws IOException{
         String h=raw.replaceAll("(?is)<!--.*?-->|<(script|style|noscript|template|svg|iframe)\\b[^>]*>.*?</\\1\\s*>"," ");
@@ -90,7 +91,7 @@ final class PublicWeb {
         while(heads.find()&&n<5){String s=strip(heads.group(1),200);if(s.length()<3)continue;out.append(n==0?"\n\nNagłówki: ":" • ").append(s);excerpts.add(s);n++;evidence=true;}
         Matcher para=Pattern.compile("(?is)<p\\b[^>]*>(.*?)</p\\s*>").matcher(h);
         int pn=0;while(para.find()&&pn<8){String s=strip(para.group(1),350);if(s.length()>=30){if(pn==0)out.append("\n\nFragment treści: ").append(s);excerpts.add(s);evidence=true;pn++;}}
-        List<String> expanded=VisibleEvidence.extract(raw);if(!evidence&&!expanded.isEmpty()){out.append("\n\nFragment treści: ").append(expanded.get(0));evidence=true;}if(!evidence)throw new IOException("Brak dostępnego tekstu (strona może wymagać JavaScript).");
+        VisibleEvidence.Extraction detailed=VisibleEvidence.detailed(raw);List<String> expanded=detailed.rows;if(!evidence&&!expanded.isEmpty()){out.append("\n\nFragment treści: ").append(expanded.get(0));evidence=true;}if(!evidence)throw new IOException("Brak dostępnego tekstu (strona może wymagać JavaScript).");
         List<String[]> links=new ArrayList<>();Set<String> seen=new HashSet<>();
         try{
             URI base=new URI(url);String origin=base.getHost().replaceFirst("^www\\.","");
@@ -104,7 +105,7 @@ final class PublicWeb {
         }catch(Exception ignored){}
         if(!links.isEmpty()){out.append("\n\nLinki na tej stronie (napisz np. otwórz link 1):");for(int i=0;i<links.size();i++)out.append("\n").append(i+1).append(". ").append(links.get(i)[1]).append(" — ").append(links.get(i)[0]);}
         List<String> mainBody=new ArrayList<>();String title=excerpts.isEmpty()?"":excerpts.get(0);for(String row:expanded)if(!row.equals(title)&&row.length()>=30&&row.split("\\s+").length>=4)mainBody.add(row);
-        if(!expanded.isEmpty()){if(excerpts.size()>0)expanded.add(0,excerpts.get(0));return new Page(url,out.toString(),links,PageEvidence.snapshot(expanded),new ArrayList<>(mainBody.subList(0,Math.min(300,mainBody.size()))));}return new Page(url,out.toString(),links,PageEvidence.snapshot(excerpts),new ArrayList<>(mainBody.subList(0,Math.min(300,mainBody.size()))));
+        if(!expanded.isEmpty()){if(excerpts.size()>0)expanded.add(0,excerpts.get(0));return new Page(url,out.toString(),links,PageEvidence.snapshot(expanded),new ArrayList<>(mainBody.subList(0,Math.min(300,mainBody.size()))),detailed.format);}return new Page(url,out.toString(),links,PageEvidence.snapshot(excerpts),new ArrayList<>(mainBody.subList(0,Math.min(300,mainBody.size()))),detailed.format);
     }
     static String extract(String url,String raw)throws IOException{return extractPage(url,raw).text;}
     static String read(String host)throws Exception{return readPage("https://"+host).text;}
@@ -132,9 +133,11 @@ final class PublicWeb {
         }
         throw new IOException("Za dużo przekierowań.");
     }
-    static final class Inventory {final String root;final byte[] data;Inventory(String r,byte[] d){root=r;data=d;}}
+    static final class Inventory {final String root;final byte[] data;final long cacheSeconds;Inventory(String r,byte[] d){this(r,d,0);}Inventory(String r,byte[] d,long seconds){root=r;data=d;cacheSeconds=seconds;}}
     static Inventory readInventory(String root)throws Exception{
-        URI url=new URI(root+"objects.inv");validate(url);String origin=url.getHost();long deadline=System.nanoTime()+25_000_000_000L;
+        URI url=new URI(root+"objects.inv");validate(url);String origin=url.getHost();checkCooldown(origin);
+        byte[] cached=InventoryCache.get(root,System.nanoTime());if(cached!=null)return new Inventory(root,cached);
+        long deadline=System.nanoTime()+25_000_000_000L;
         for(int i=0;i<3;i++){
             String h=url.getHost(),path=validate(url);
             if(!h.equals(origin)||!path.endsWith("/objects.inv")||System.nanoTime()>deadline)throw new IOException("Nieprawidłowy indeks dokumentacji.");
@@ -149,7 +152,9 @@ final class PublicWeb {
                     int code=Integer.parseInt(status[1]);Map<String,String> headers=PublicHttpHeaders.read(in);
                     if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak przekierowania.");url=url.resolve(loc);continue;}
                     if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new IOException("Indeks zwrócił HTTP "+code);
-                    return new Inventory(url.toString().substring(0,url.toString().lastIndexOf('/')+1),body(in,headers));
+                    String finalRoot=url.toString().substring(0,url.toString().lastIndexOf('/')+1);byte[] data=body(in,headers);
+                    long ttl=InventoryCache.ttl(headers,System.currentTimeMillis()/1000);
+                    return new Inventory(finalRoot,data,finalRoot.equals(root)?ttl:0);
                 }
             }
         }
