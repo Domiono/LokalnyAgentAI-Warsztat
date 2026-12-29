@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
     private int port;
     private volatile File model;
     private volatile File conversationModelDuringCoding;
-    private String pendingCodingFolderText;
+    private String pendingCodingFolderText,offlineSkipText;
     private Uri tree;
     private TextView status, project, response, pending;
     private EditText task, lesson, ghOwner, ghRepo, ghToken, ghBranch, ghWorkflow, ghRun, assetPath;
@@ -555,7 +555,7 @@ public class MainActivity extends Activity {
         Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
         String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
         try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
-            if(c==null)return;
+            if(c==null){f.limited=true;return;}
             while(c.moveToNext()){
                 if(f.paths.length()>=100||f.entries++>=2000){f.limited=true;return;}
                 String name=c.getString(1);if(!allowedName(name))continue;
@@ -919,10 +919,16 @@ public class MainActivity extends Activity {
             }
             if(previewModel()){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant","W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.");return;}
         }
+        String offlineKind=("programming".equals(intent)||"diagnosis".equals(intent))?OfflineRepair.kind(text):null;
+        boolean skipOffline=text.equals(offlineSkipText);offlineSkipText=null;
         final boolean temporaryCoding=CodingProfilePolicy.temporary(intent,previewModel(),tree!=null);
         final File codingTarget=new File(getFilesDir(),ModelProfiles.SEVEN.filename);
-        if(CodingProfilePolicy.explicitCode(intent,previewModel())&&tree==null){
+        if((CodingProfilePolicy.explicitCode(intent,previewModel())||offlineKind!=null)&&tree==null){
             pendingCodingFolderText=text;showChatStatus("Wybierz folder źródeł projektu.");Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(pick,PICK_TREE);return;
+        }
+        if(offlineKind!=null&&!skipOffline&&tree!=null){
+            if(proposal!=null||groupProposal!=null){showChatStatus("Najpierw zapisz lub odrzuć poprzednią propozycję.");return;}
+            offlineChat(text,offlineKind);return;
         }
         if(temporaryCoding&&!CodingProfilePolicy.installed(codingTarget.isFile(),codingTarget.length())){offerCodingDownload(text);return;}
         if(!temporaryCoding&&ChatStartup.needsModel(intent)&&!model.isFile()){
@@ -1032,6 +1038,52 @@ public class MainActivity extends Activity {
         String text=task.getText().toString().trim();if(text.isEmpty()||text.length()>8000){status.setText("Wpisz zadanie (maks. 8000 znaków).");return;}
         boolean useNet=github.isChecked()||ghSession!=null;
         job("Model pracuje…",()->{proposal=null;groupProposal=null;seen.clear();String result=runModel(text,useNet);Proposal change=proposal;List<GroupChanges.Change> batch=groupProposal;ui(()->{response.setText(result);if(batch!=null)pending.setText(groupPreview(batch));else if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\n\nPRZED:\n"+change.oldText+"\n\nPO:\n"+change.text);status.setText("Zadanie zakończone.");});});
+    }
+    private static final class OfflineDraft{
+        final Proposal change;final OfflineRepair.Candidate rule;
+        OfflineDraft(Proposal p,OfflineRepair.Candidate r){change=p;rule=r;}
+    }
+    private OfflineDraft offlineProposal(String kind)throws Exception{
+        FileListing files=fileListing("");
+        if(files.limited)return null;
+        OfflineDraft found=null;int bytes=0,scanned=0;
+        for(int i=0;i<files.paths.length();i++){
+            String path=files.paths.getString(i);
+            if(!OfflineRepair.eligible(path,kind))continue;
+            if(++scanned>100)return null;
+            byte[] raw=rawFile(path);bytes+=raw.length;if(bytes>2*1024*1024)return null;
+            String source=strictText(raw);OfflineRepair.Candidate c=OfflineRepair.candidate(kind,source);
+            if(c==null)continue;if(found!=null)return null;
+            String next=OfflineRepair.apply(source,c);
+            if(source.equals(next)||!OfflineRepair.verify(source,next,c))return null;
+            found=new OfflineDraft(new Proposal(path,next,hash(source),source),c);
+        }
+        if(found!=null&&!strictText(rawFile(found.change.path)).equals(found.change.oldText))return null;
+        return found;
+    }
+    private void offlineChat(String text,String kind){
+        hideKeyboard();java.util.concurrent.atomic.AtomicBoolean done=new java.util.concurrent.atomic.AtomicBoolean(false);
+        job("Sprawdzam prostą zmianę bez modelu…",()->{
+            OfflineDraft draft;
+            try{draft=offlineProposal(kind);}catch(IOException|IllegalArgumentException ex){return;}
+            if(draft==null)return;
+            Proposal change=draft.change;OfflineRepair.Candidate c=draft.rule;
+            String result="Znalazłem "+change.path+". "+c.cause+" Przygotowałem ograniczoną poprawkę bez uruchamiania modelu. "+c.verification+" Nie uruchamiałem projektu ani nie zapisałem zmian.";
+            JSONObject anchor=new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",change.path).put("old",change.old).put("new",hash(change.text));
+            done.set(true);
+            ui(()->{
+                proposal=change;groupProposal=null;seen.clear();
+                if(text.equals(chatInput.getText().toString().trim()))chatInput.setText("");
+                response.setText(result);pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);
+                chatAppend("user",text);chatAppendAnchor(result+"\n"+patchSummary(change.oldText,change.text),null,anchor);
+                status.setText("Poprawka bez modelu gotowa.");showChatStatus(textRunning()?"Rozmowa gotowa.":"Poprawka gotowa. Model rozmowy nieuruchomiony.");
+            });
+        },()->{
+            if(!done.get()){
+                if(text.equals(chatInput.getText().toString().trim())){offlineSkipText=text;chatSend();}
+                else showChatStatus("Nie dopasowałem prostego przypadku. Wpisz kolejne polecenie.");
+            }
+        });
     }
     private String diagnoseFromDescription(String question)throws Exception{
         if(previewModel())return "Wybrany profil jest na razie do testowania rozmowy.";
