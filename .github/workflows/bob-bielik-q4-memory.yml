@@ -1,7 +1,7 @@
-name: Bielik 4.5B Q4 published quantization memory smoke
+name: Bielik Q4 compact runtime and multiturn QA
 on:
   push:
-    branches: [bob/bielik-q4-memory-gaia]
+    branches: [bob/bielik-q4-memory-tuned]
     paths: ['.github/workflows/bob-bielik-q4-memory.yml']
 permissions:
   contents: read
@@ -14,17 +14,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir result
-          curl -fsSL --max-time 60 'https://huggingface.co/api/models/gaianet/Bielik-4.5B-v3.0-Instruct-GGUF/revision/main?blobs=true' -o metadata.json
+          curl -fsSL --max-time 60 'https://huggingface.co/speakleash/Bielik-4.5B-v3.0-Instruct/resolve/main/tokenizer_config.json' -o tokenizer_config.json
+          python3 - <<'PYTEMPLATE'
+          import json,pathlib
+          t=json.load(open('tokenizer_config.json'))['chat_template']; assert isinstance(t,str) and 20<len(t)<16000
+          pathlib.Path('result/official-chat-template.jinja').write_text(t)
+          print('Official template length',len(t))
+          PYTEMPLATE
+          curl -fsSL --max-time 60 'https://huggingface.co/api/models/gaianet/Bielik-4.5B-v3.0-Instruct-GGUF/revision/8a83f6c57d59b7fc1407eaa66e2f43186aa1a0fc?blobs=true' -o metadata.json
           python3 - <<'PY'
           import json,re,pathlib
           d=json.load(open('metadata.json'))
-          assert re.fullmatch('[a-f0-9]{40}',d['sha'])
+          assert d['sha']=='8a83f6c57d59b7fc1407eaa66e2f43186aa1a0fc'
           print([x['rfilename'] for x in d['siblings']]); print(d.get('cardData',{}))
           f=[x for x in d['siblings'] if x['rfilename'].lower().endswith('-q4_k_m.gguf')]
           assert len(f)==1
           f=f[0]; l=f['lfs']; h=l['sha256']; size=l['size']
           assert re.fullmatch('[a-f0-9]{64}',h) and 2_000_000_000<size<3_300_000_000
-          assert f['size']==size
+          assert f['size']==size and size==2878886912 and h=='39fb78db7c5e1582d3ef5bded109cd98606aabd5acbb5c98601155174b6763e1'
           pathlib.Path('result/model.json').write_text(json.dumps({'repository':'gaianet/Bielik-4.5B-v3.0-Instruct-GGUF','revision':d['sha'],'filename':f['rfilename'],'size':size,'sha256':h},indent=2))
           print(pathlib.Path('result/model.json').read_text())
           PY
@@ -59,7 +66,7 @@ jobs:
           PY
           exe="$(find runtime -type f -name llama-server -print -quit)"
           test -n "$exe"
-          LD_LIBRARY_PATH="$(dirname "$exe")" "$exe" -m model.gguf --host 127.0.0.1 --port 8080 -c 2048 -t 4 --parallel 1 -ngl 0 --reasoning off > server.log 2>&1 &
+          LD_LIBRARY_PATH="$(dirname "$exe")" "$exe" -m model.gguf --host 127.0.0.1 --port 8080 -c 2048 -b 128 -ub 128 -t 4 --parallel 1 -ngl 0 --reasoning off --jinja --chat-template-file result/official-chat-template.jinja > server.log 2>&1 &
           pid=$!
           trap 'kill "$pid" || true' EXIT
           for i in $(seq 1 90); do if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi; sleep 2; done
@@ -67,6 +74,8 @@ jobs:
           export BOB_PID="$pid"
           python3 - <<'PY'
           import json,urllib.request,os,pathlib,time
+          with urllib.request.urlopen('http://127.0.0.1:8080/props',timeout=10) as r: props=json.load(r)
+          template=props.get('chat_template'); pathlib.Path('result/runtime-template.json').write_text(json.dumps({'chat_template':template},ensure_ascii=False))
           rows=[]
           for q in ['Napisz zdanie po polsku o małej sowie.', 'Ile wynosi 25 razy 12 po odjęciu 10% rabatu?']:
            data={'messages':[{'role':'system','content':'Odpowiedz krótko po polsku.'},{'role':'user','content':q}],'temperature':0,'max_tokens':100}
@@ -75,9 +84,14 @@ jobs:
            with urllib.request.urlopen(req,timeout=140) as r: v=json.load(r)
            a=v['choices'][0]['message']['content']; assert a.strip()
            rows.append({'question':q,'answer':a,'seconds':round(time.monotonic()-t,2)})
+          history=[{'role':'system','content':'Odpowiedz krótko po polsku, zachowaj fakty z rozmowy.'},{'role':'user','content':'Mam na imię Leon. Mój pies wabi się Orzech.'},{'role':'assistant','content':'Rozumiem, Leon. Twój pies wabi się Orzech.'},{'role':'user','content':'Jak wabi się mój pies?'}]
+          req=urllib.request.Request('http://127.0.0.1:8080/v1/chat/completions',data=json.dumps({'messages':history,'max_tokens':60,'temperature':0}).encode(),headers={'Content-Type':'application/json'})
+          with urllib.request.urlopen(req,timeout=140) as r: v=json.load(r)
+          a=v['choices'][0]['message']['content']; assert 'orzech' in a.lower(); rows.append({'question':'multiturn synthetic','answer':a})
+          assert '270' in rows[1]['answer']
           status=pathlib.Path('/proc/'+os.environ['BOB_PID']+'/status').read_text()
           mem=[line for line in status.splitlines() if line.startswith(('VmRSS:','VmHWM:'))]
-          pathlib.Path('result/smoke.json').write_text(json.dumps({'rows':rows,'memory_linux_cpu_2k_context':mem,'scope':'Linux CPU proof only; not Android/S25.'},ensure_ascii=False,indent=2))
+          pathlib.Path('result/smoke.json').write_text(json.dumps({'rows':rows,'memory_linux_cpu_2k_context_batch128':mem,'scope':'Linux CPU proof only; not Android/S25.'},ensure_ascii=False,indent=2))
           print(pathlib.Path('result/smoke.json').read_text())
           PY
       - name: Save generic proof
@@ -85,6 +99,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: bielik-q4-memory-proof
-          path: result/*.json
+          path: result/
           retention-days: 1
           if-no-files-found: warn
