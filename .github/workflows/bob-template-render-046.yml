@@ -1,6 +1,8 @@
-name: Blender – model, texture, render
+name: Bob 0.46 deterministic lamp remote QA
 on:
-  workflow_dispatch:
+  push:
+    branches: [bob/template-render-0.46]
+    paths: ['creative/recipe.json', '.github/workflows/bob-template-render-046.yml']
 permissions:
   contents: read
 jobs:
@@ -9,7 +11,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout approved branch
-        uses: actions/checkout@v6
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
       - name: Install distribution Blender
@@ -24,7 +26,7 @@ jobs:
           blender --background --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python creative/creative_blender.py -- creative/recipe.json generated
           python3 creative/validate_output.py generated creative/recipe.json
       - name: Downloadable verified output
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: blender-model
           path: generated/

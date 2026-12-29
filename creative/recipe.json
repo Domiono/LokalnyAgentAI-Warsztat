@@ -1,12 +1,113 @@
 {
-  "name":"wooden_crate",
-  "materials":[
-    {"id":"wood","color":[0.48,0.28,0.12],"roughness":0.74,"metallic":0.0,"texture":"wood"},
-    {"id":"metal","color":[0.24,0.26,0.28],"roughness":0.55,"metallic":0.7,"texture":"metal"}
+  "name": "streetlamp",
+  "materials": [
+    {
+      "id": "primary",
+      "color": [
+        0.035,
+        0.035,
+        0.035
+      ],
+      "roughness": 0.72,
+      "metallic": 0.65,
+      "texture": "metal"
+    },
+    {
+      "id": "secondary",
+      "color": [
+        0.18,
+        0.19,
+        0.2
+      ],
+      "roughness": 0.45,
+      "metallic": 0.65,
+      "texture": "metal"
+    }
   ],
-  "parts":[
-    {"name":"body","shape":"box","position":[0,0,0.3],"size":[0.65,0.48,0.6],"rotation":[0,0,0],"material":"wood","bevel":0.025},
-    {"name":"band_left","shape":"box","position":[-0.22,0,0.3],"size":[0.07,0.5,0.62],"rotation":[0,0,0],"material":"metal","bevel":0.008},
-    {"name":"band_right","shape":"box","position":[0.22,0,0.3],"size":[0.07,0.5,0.62],"rotation":[0,0,0],"material":"metal","bevel":0.008}
+  "parts": [
+    {
+      "name": "pole",
+      "shape": "cylinder",
+      "position": [
+        0.0,
+        0.0,
+        1.748
+      ],
+      "size": [
+        0.12,
+        0.12,
+        3.496
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "secondary",
+      "bevel": 0.0
+    },
+    {
+      "name": "base",
+      "shape": "cylinder",
+      "position": [
+        0.0,
+        0.0,
+        0.07
+      ],
+      "size": [
+        0.324,
+        0.324,
+        0.14
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "secondary",
+      "bevel": 0.0
+    },
+    {
+      "name": "arm",
+      "shape": "box",
+      "position": [
+        0.276,
+        0.0,
+        3.268
+      ],
+      "size": [
+        0.6,
+        0.12,
+        0.12
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "secondary",
+      "bevel": 0.008
+    },
+    {
+      "name": "light_housing",
+      "shape": "box",
+      "position": [
+        0.552,
+        0.0,
+        3.268
+      ],
+      "size": [
+        0.384,
+        0.24,
+        0.17099999999999999
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "primary",
+      "bevel": 0.008
+    }
   ]
 }
