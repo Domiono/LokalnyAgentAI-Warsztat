@@ -401,6 +401,7 @@ public class MainActivity extends Activity {
         }
     }
     @Override protected void onDestroy(){closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
+    private long profileBytes(ModelProfiles p){File f=new File(getFilesDir(),p.filename);return f.isFile()?f.length():-1;}
     private long availableRam(){
         android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
         android.app.ActivityManager.MemoryInfo info=new android.app.ActivityManager.MemoryInfo();
@@ -912,6 +913,11 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
                 ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
+        }
+        if(RamReadiness052.command(text)){
+            chatInput.setText("");chatAppend("user",text);
+            long free=availableRam();boolean running=textRunning();
+            chatAppend("assistant",RamReadiness052.format(free,ModelProfiles.byFile(model.getName()),model.isFile()?model.length():-1,running,profileBytes(ModelProfiles.BIELIK_SMALL),profileBytes(ModelProfiles.CODE_FOUR),profileBytes(ModelProfiles.SEVEN)));return;
         }
         String capability=CapabilityPolicy.kind(text);
         if(capability!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",CapabilityPolicy.answer(capability,model.isFile(),textRunning(),previewModel(),ghSession!=null,prefs.getBoolean("auto_workshop",false)));return;}
