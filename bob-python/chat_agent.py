@@ -335,6 +335,18 @@ class ChatAgent:
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
+        import standalone_tools052
+        local_tool=standalone_tools052.requested(text)
+        if local_tool:
+            try:proposal=standalone_tools052.prepare(self.s.w,local_tool)
+            except (OSError,ValueError) as e:return self.result("Nie utworzyłem pliku: "+str(e)[:160])
+            return self.result("Przygotowałem działający lokalnie szablon HTML "+proposal["path"]+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.")
+        import numeric_sample052
+        sample=numeric_sample052.request(text)
+        if sample:
+            try:answer=numeric_sample052.run(self.s.w,sample)
+            except (OSError,ValueError,UnicodeError):answer="Nie udało się potwierdzić przykładu w wybranym pliku."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import trace_audit052
         trace_log=trace_audit052.requested(text)
         if trace_log is not None:
