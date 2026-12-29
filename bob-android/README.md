@@ -23,3 +23,6 @@ W rzeczywistych testach na GitHub CPU (16 odpowiedzi) Bielik 4,5B pisał płynni
 ## Poprawka 0.33
 
 Główna strona wizualna pochodzi wyłącznie z lokalnej pamięci jednego wcześniej zweryfikowanego publicznego dokumentu HTTPS. Usunięto nawigację data: blokowaną przez bezpieczny filtr zasobów. Status podglądu jest aktualizowany po zakończeniu renderowania, nie po samym pobraniu HTML.
+
+### Bob 0.34
+Własna przeglądarka: naturalne polecenie „otwórz stronę example.org w przeglądarce”, wstecz/dalej, klawiatura chowana po przejściu, wyszukiwanie hasła po przycisku Otwórz. Tryb publiczny bez JavaScript, logowania i danych prywatnych.
