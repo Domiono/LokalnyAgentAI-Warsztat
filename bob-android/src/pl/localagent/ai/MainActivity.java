@@ -316,19 +316,42 @@ public class MainActivity extends Activity {
         ui(()->status.setText("Wybrano "+target.getName()+". Uruchom silnik."));
     }
     private boolean previewModel(){return ModelProfiles.preview(model.getName());}
+    private String modelChoiceLabel(ModelProfiles profile,String label,long free,boolean recommended){
+        return String.format(Locale.ROOT,"%s%s — plik %.2f GB, RAM ok. %.1f GiB%s",recommended?"Polecany teraz: ":"",label,profile.size/1e9,ModelProfiles.estimatedRam(profile.size)/1073741824.0,ModelProfiles.fitsRam(free,profile.size)?"":" (za mało wolnego RAM-u)");
+    }
     private void choosePolishModel(String resume){
-        if(busy)return;String[] options={"Bielik 1,5B — szybsza rozmowa (1,70 GB)","Bielik 4,5B — dokładniejsze teksty (5,06 GB, wolniejszy)"};
-        new AlertDialog.Builder(this).setTitle("Polski model do rozmowy").setItems(options,(dialog,i)->downloadConfirm(i==0?ModelProfiles.BIELIK_SMALL:ModelProfiles.BIELIK_LARGE,resume)).setNegativeButton("Anuluj",null).show();
+        if(busy)return;long free=availableRam();
+        ModelProfiles[] profiles={ModelProfiles.BIELIK_SMALL,ModelProfiles.BIELIK_COMPACT,ModelProfiles.BIELIK_LARGE};
+        int pick=ModelProfiles.fitsRam(free,profiles[2].size)?2:ModelProfiles.fitsRam(free,profiles[1].size)?1:ModelProfiles.fitsRam(free,profiles[0].size)?0:-1;
+        String[] options={modelChoiceLabel(profiles[0],"Bielik 1,5B · szybsza rozmowa",free,pick==0),modelChoiceLabel(profiles[1],"Bielik 4,5B Q4 · mniej pamięci",free,pick==1),modelChoiceLabel(profiles[2],"Bielik 4,5B Q8 · pełniejsza precyzja",free,pick==2)};
+        new AlertDialog.Builder(this).setTitle("Polski model do rozmowy").setItems(options,(dialog,i)->downloadConfirm(profiles[i],resume)).setNegativeButton("Anuluj",null).show();
     }
     private void chooseInitialModel(String resume){
-        if(busy)return;String[] options={"Rozmowa po polsku: Bielik 1,5B (1,70 GB)","Rozmowa po polsku: Bielik 4,5B (5,06 GB)","Programowanie: Qwen Coder 7B (4,68 GB)","Qwen Coder 3B (badania/testy, 2,10 GB)","Qwen3 4B (test rozmowy, 2,50 GB)"};
-        ModelProfiles[] profiles={ModelProfiles.BIELIK_SMALL,ModelProfiles.BIELIK_LARGE,ModelProfiles.SEVEN,ModelProfiles.THREE,ModelProfiles.FOUR};
+        if(busy)return;long free=availableRam();
+        ModelProfiles[] profiles={ModelProfiles.BIELIK_SMALL,ModelProfiles.BIELIK_COMPACT,ModelProfiles.BIELIK_LARGE,ModelProfiles.SEVEN,ModelProfiles.THREE,ModelProfiles.FOUR};
+        String[] labels={"Bielik 1,5B · rozmowa","Bielik 4,5B Q4 · mniej pamięci","Bielik 4,5B Q8 · rozmowa","Qwen Coder 7B · programowanie","Qwen Coder 3B · badania/testy","Qwen3 4B · test rozmowy"};
+        String[] options=new String[profiles.length];
+        int recommended=ModelProfiles.fitsRam(free,profiles[2].size)?2:ModelProfiles.fitsRam(free,profiles[1].size)?1:ModelProfiles.fitsRam(free,profiles[0].size)?0:-1;
+        for(int i=0;i<profiles.length;i++)options[i]=modelChoiceLabel(profiles[i],labels[i],free,i==recommended);
         new AlertDialog.Builder(this).setTitle("Wybierz model Boba").setItems(options,(dialog,i)->downloadConfirm(profiles[i],resume)).setNegativeButton("Anuluj",null).show();
+    }
+    private boolean warnLowRam(long modelSize,String resumeText,boolean downloading){
+        if(textRunning())return false;
+        long free=availableRam(),needed=ModelProfiles.estimatedRam(modelSize);
+        if(ModelProfiles.fitsRam(free,modelSize))return false;
+        String reason=String.format(Locale.ROOT,"Wolny RAM: %.1f GiB; model potrzebuje około %.1f GiB.",free/1073741824.0,needed/1073741824.0);
+        showChatStatus(reason+" Wybierz lżejszy model lub zamknij inne aplikacje.");
+        new AlertDialog.Builder(this).setTitle("Za mało wolnego RAM-u")
+            .setMessage(reason+(downloading?" Nie pobieram dużego pliku, żeby nie marnować transferu.":" Model zapisany w pamięci telefonu pozostanie na miejscu."))
+            .setPositiveButton("Wybierz lżejszy model",(d,w)->chooseInitialModel(resumeText))
+            .setNegativeButton("Zamknij inne aplikacje",null).show();
+        return true;
     }
     private void downloadConfirm(ModelProfiles profile){downloadConfirm(profile,null);}
     private void downloadConfirm(ModelProfiles profile,String resumeText){
         if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}
         File target=new File(getFilesDir(),profile.filename);
+        if(warnLowRam(target.isFile()?target.length():profile.size,resumeText,!target.isFile()))return;
         Runnable resume=()->{if(ChatStartup.shouldReplay(resumeText,chatInput.getText().toString().trim()))chatSend();};
         if(target.isFile()){
             job("Uruchamianie lokalnego modelu…",()->{if(!model.equals(target)){stopEngine();selectModel(target);}ensureEngine();},resume);return;
@@ -402,6 +425,7 @@ public class MainActivity extends Activity {
             if(fallback.isFile()){stopEngine();selectModel(fallback);}
             else{chooseInitialModel(null);return;}
         }
+        if(warnLowRam(model.length(),null,false))return;
         job("Uruchamianie lokalnego modelu…",()->ensureEngine());
     }
     private void ensureEngine()throws Exception{
@@ -416,8 +440,16 @@ public class MainActivity extends Activity {
             File libDir=new File(getApplicationInfo().nativeLibraryDir);
             File exe=new File(libDir,"libagent_server.so");
             if(!exe.isFile()||!exe.canExecute())throw new IOException("Brak wykonywalnego silnika ARM64.");
-            List<String> command=new ArrayList<>(Arrays.asList(exe.getAbsolutePath(),"-m",model.getAbsolutePath(),"--host","127.0.0.1","--port",Integer.toString(port),"-c","3072","-t","4","--parallel","1","--jinja","--no-ui","--api-key",apiKey));
+            boolean compact=ModelProfiles.compact(model.getName());
+            List<String> command=new ArrayList<>(Arrays.asList(exe.getAbsolutePath(),"-m",model.getAbsolutePath(),"--host","127.0.0.1","--port",Integer.toString(port),"-c",compact?"2048":"3072","-t","4","--parallel","1","--jinja","--no-ui","--api-key",apiKey));
             if(previewModel()){command.add("--reasoning");command.add("off");}
+            if(compact){
+                File template=new File(getCacheDir(),"bielik-chatml.jinja");
+                try(InputStream in=getAssets().open("bielik-chatml.jinja");FileOutputStream out=new FileOutputStream(template)){
+                    byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);
+                }
+                command.addAll(Arrays.asList("-b","128","-ub","128","-ngl","0","--chat-template-file",template.getAbsolutePath()));
+            }
             ProcessBuilder p=new ProcessBuilder(command);
             p.environment().put("LD_LIBRARY_PATH",libDir.getAbsolutePath());p.environment().put("TMPDIR",getCacheDir().getAbsolutePath());p.directory(getFilesDir());p.redirectErrorStream(true);p.redirectOutput(new File(getCacheDir(),"engine.log"));
             engine=p.start();for(int i=0;i<120;i++){if(!engine.isAlive())throw new IOException("Silnik zakończył działanie. "+logTail());try{request("http://127.0.0.1:"+port+"/health",null,true);engineReady=true;showChatStatus("Rozmowa gotowa. Napisz wiadomość.");ui(()->status.setText("Model działa lokalnie."));return;}catch(Exception ignored){Thread.sleep(1000);}}
@@ -802,7 +834,7 @@ public class MainActivity extends Activity {
         if(researchQuery!=null&&(anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Szukam publicznych informacji i sprawdzam strony…",()->{
-                PublicResearch.Result result=PublicResearch.run(researchQuery,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));JSONObject evidence=new JSONObject().put("kind","research").put("sources",result.links).put("read_sources",result.readSources);
+                PublicResearch.Result result=PublicResearch.runQuestion(text,researchQuery,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));JSONObject evidence=new JSONObject().put("kind","research").put("sources",result.links).put("read_sources",result.readSources);
                 ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
             });return;
         }

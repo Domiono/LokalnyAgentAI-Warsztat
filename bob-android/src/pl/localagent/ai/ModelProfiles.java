@@ -17,9 +17,14 @@ final class ModelProfiles {
     static final ModelProfiles BIELIK_LARGE=new ModelProfiles("Bielik 4,5B (polska rozmowa, Apache 2.0)","bielik-45b-chat.gguf",
         "https://huggingface.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/resolve/f9b3ef0abcc8c37136800c6c66b46d8d9ea60830/Bielik-4.5B-v3.0-Instruct.Q8_0.gguf",
         5061215424L,"77eafc61197b394566939c7963c66861bb284eec6b183c56f5e531116b724aa6");
-    static ModelProfiles byFile(String file){for(ModelProfiles p:new ModelProfiles[]{THREE,FOUR,SEVEN,BIELIK_SMALL,BIELIK_LARGE})if(p.filename.equals(file))return p;return null;}
+    static final ModelProfiles BIELIK_COMPACT=new ModelProfiles("Bielik 4,5B Q4 (konwersja Second State, Apache 2.0)","bielik-45b-q4-chat.gguf",
+        "https://huggingface.co/gaianet/Bielik-4.5B-v3.0-Instruct-GGUF/resolve/8a83f6c57d59b7fc1407eaa66e2f43186aa1a0fc/Bielik-4.5B-v3.0-Instruct-Q4_K_M.gguf",
+        2878886912L,"39fb78db7c5e1582d3ef5bded109cd98606aabd5acbb5c98601155174b6763e1");
+    static boolean compact(String file){return BIELIK_COMPACT.filename.equals(file);}
+    static ModelProfiles byFile(String file){for(ModelProfiles p:new ModelProfiles[]{THREE,FOUR,SEVEN,BIELIK_SMALL,BIELIK_LARGE,BIELIK_COMPACT})if(p.filename.equals(file))return p;return null;}
     static boolean qwen3(String file){return FOUR.filename.equals(file);}
-    static boolean preview(String file){return qwen3(file)||BIELIK_SMALL.filename.equals(file)||BIELIK_LARGE.filename.equals(file);}
+    static boolean preview(String file){return qwen3(file)||BIELIK_SMALL.filename.equals(file)||BIELIK_LARGE.filename.equals(file)||compact(file);}
     static String selected(String file,boolean legacy7){return byFile(file)!=null?file:(legacy7?SEVEN.filename:THREE.filename);}
-    static long estimatedRam(long size){return size+1536L*1024*1024;}
+    static long estimatedRam(long size){return Math.max(size+1536L*1024*1024,size==BIELIK_COMPACT.size? (long)(5.4*1024*1024*1024):0L);}
+    static boolean fitsRam(long available,long modelSize){return available>=estimatedRam(modelSize);}
 }

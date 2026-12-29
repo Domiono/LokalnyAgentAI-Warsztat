@@ -1,8 +1,8 @@
-name: Bob 0.42 focused official docs comparison UI QA
+name: Bob 0.45 actual research history UI QA
 on:
   push:
-    branches: [bob/android-public-0.42]
-    paths: ['bob-android/**', '.github/workflows/bob-android-public-042.yml']
+    branches: [bob/android-public-0.45]
+    paths: ['bob-android/**', '.github/workflows/bob-android-public-045.yml']
 permissions:
   contents: read
 jobs:
@@ -35,7 +35,7 @@ jobs:
           mkdir -p /tmp/bob-test-java
           curl --fail --location --retry 2 --max-time 60 https://repo.maven.apache.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar -o /tmp/bob-jsoup.jar
           echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c  /tmp/bob-jsoup.jar' | sha256sum -c
-          javac -encoding UTF-8 -cp /tmp/bob-jsoup.jar -d /tmp/bob-test-java src/pl/localagent/ai/{VisualPageCache,VisualWebPolicy,VisualWebFetch,PublicWeb,PublicSearchPolicy,PageEvidence,ModelProfiles,VisualHistory,VisualBrowserCommand,BrowserPolicy,PublicHtmlSearch,PublicHttpHeaders,VisibleEvidence,GroundedEvidence,GroundedMath,ResearchPolicy}.java TestVisualPageCache.java TestBielikProfiles.java TestVisualBrowser.java TestVisualNavigation.java TestPublicHtmlSearch.java TestPublicHttpHeaders.java TestGroundedSource.java TestQuantities.java TestHistorySearch.java TestResearchPolicy.java TestRetryAfter.java
+          javac -encoding UTF-8 -cp /tmp/bob-jsoup.jar -d /tmp/bob-test-java src/pl/localagent/ai/{VisualPageCache,VisualWebPolicy,VisualWebFetch,PublicWeb,PublicSearchPolicy,PageEvidence,ModelProfiles,VisualHistory,VisualBrowserCommand,BrowserPolicy,PublicHtmlSearch,PublicHttpHeaders,InventoryCache,ResearchPreviewTrace,VisibleEvidence,GroundedEvidence,GroundedMath,ResearchPolicy,DefinitionEvidence}.java TestVisualPageCache.java TestBielikProfiles.java TestVisualBrowser.java TestVisualNavigation.java TestPublicHtmlSearch.java TestPublicHttpHeaders.java TestGroundedSource.java TestQuantities.java TestHistorySearch.java TestResearchPolicy.java TestRetryAfter.java TestInventoryCache.java TestFormatExtraction.java TestProviderCooldown.java TestResearchPreviewTrace.java TestDefinitionEvidence.java
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestGroundedSource | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestQuantities | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestHistorySearch | tee -a /tmp/bob-build.log
@@ -47,6 +47,11 @@ jobs:
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestBielikProfiles | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestVisualBrowser | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestRetryAfter | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestInventoryCache | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestFormatExtraction | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestProviderCooldown | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestResearchPreviewTrace | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestDefinitionEvidence | tee -a /tmp/bob-build.log
           keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass testonly -keypass testonly >/dev/null 2>&1
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
           rm -f /tmp/ephemeral-qa.p12
@@ -84,11 +89,21 @@ jobs:
           def dump():
            adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
            return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
           def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
            until=time.monotonic()+timeout;last=''
            while time.monotonic()<until:
             try:
-             last=dump();root=ET.fromstring(last);v=predicate(root)
+             last=dump();root=ET.fromstring(last)
+             # Disposable CI emulator only: Pixel Launcher (not Bob) ANR from observed failure.
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last)
+               (OUT/'launcher-anr.png').write_bytes(adb('exec-out','screencap','-p'))
+               tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
              if v is not None and v is not False:return v
             except Exception:pass
             time.sleep(2)
@@ -103,28 +118,31 @@ jobs:
           def capture(name):
            xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
           # First public network request in this test: narrow official documentation comparison.
-          adb('shell','am','start','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
           def send_text(value):
            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
-           adb('shell','input','text',value.replace(' ','%s'));tap(node('↑'))
-          send_text('Czy do przeniesienia modelu z Blendera do Godot 4.8 lepiej uzyc GLB czy osobnych plikow glTF? Chce zachowac tekstury.')
+           import shlex
+           for i in range(0,len(value),24):
+            adb('shell','input','text',shlex.quote(value[i:i+24].replace(' ','%s')));time.sleep(.4)
+           typed=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=30)
+           (OUT/'composer.xml').write_text(dump())
+           tap(node('↑'))
+          send_text('Co to jest grawitacja?')
           answer=wait_for(lambda r:next((n for n in reversed(list(r.iter('node'))) if 'Sprawdziłem publiczne strony (' in n.get('text','') or 'Nie udało mi się uzyskać wyników' in n.get('text','') or 'Nie znalazłem pasującego tekstu' in n.get('text','')),None),timeout=180)
-          capture('official-docs-comparison')
           raw=answer.get('text','');print(raw,flush=True)
-          assert 'Oficjalne indeksy dokumentacji: Blender, Godot' in raw and 'Odczytane różne domeny: 2' in raw,raw
-          assert 'wybrałbym GLB' in raw,raw
-          node('Otwórz źródło 1');node('Otwórz źródło 2')
-          tap(node('Podgląd pracy'))
-          preview=node('docs.godotengine.org')
-          capture('actual-reader-preview')
-          print('PASS: actual Android natural question, official two-source evidence comparison and same-fetch text preview',flush=True)
+          capture('actual-definition')
+          assert 'Sprawdziłem publiczne strony (' in raw and 'Zakres:' in raw and 'Synthetic' not in raw and 'grawitac' in raw.lower(),raw
+          assert 'Krótka definicja z odczytanej strony' in raw,raw
+          node('Otwórz źródło 1')
+          tap(node('Podgląd pracy'));node('Wstrzymaj podgląd');capture('actual-preview')
+          print('PASS: actual Android canonical definition and real source preview',flush=True)
           PYCODE
           python3 ui_test.py | tee result/ui-result.log
       - name: Preserve observable test output only, not APK or key
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bob-visual-ui-042
+          name: bob-definition-045-actual
           path: result/
           retention-days: 1
           if-no-files-found: warn

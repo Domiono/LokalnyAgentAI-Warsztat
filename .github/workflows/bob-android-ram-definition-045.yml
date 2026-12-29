@@ -1,8 +1,8 @@
-name: Bob 0.42 synthetic reader preview UI QA
+name: Bob 0.45 preview history UI QA
 on:
   push:
-    branches: [bob/android-preview-fixture-0.42]
-    paths: ['bob-android/**', '.github/workflows/bob-android-preview-042.yml']
+    branches: [bob/android-ram-definition-0.45]
+    paths: ['bob-android/**', '.github/workflows/bob-android-ram-definition-045.yml']
 permissions:
   contents: read
 jobs:
@@ -40,21 +40,21 @@ jobs:
           s=s[:begin]+'try{result=FixtureResearch.search(query);}'+s[end:]
           s=s.replace('page=PublicWeb.readPage(url)','page=FixtureResearch.read(url)')
           p.write_text(s)
+          m=Path('src/pl/localagent/ai/MainActivity.java');t=m.read_text();assert t.count('return info.availMem;')==1;m.write_text(t.replace('return info.availMem;','return (long)(4.5*1024*1024*1024);'))
           PY
           cat > src/pl/localagent/ai/FixtureResearch.java <<'JAVA'
           package pl.localagent.ai;
           import org.json.*;
           final class FixtureResearch {
-           static int calls=0;
-           static JSONObject search(String q)throws Exception{if(!q.equals("fotosynteza"))throw new AssertionError(q);Thread.sleep(1500);JSONArray links=new JSONArray();for(String u:new String[]{"https://example.org/a","https://example.net/b","https://example.net/c"})links.put(new JSONObject().put("url",u));return new JSONObject().put("provider","Synthetic public fixture").put("links",links);}
-           static PublicWeb.Page read(String u)throws Exception{if(++calls>3)throw new AssertionError("Extra read");Thread.sleep(12000);if(u.endsWith("/c"))throw new PublicWeb.RateLimit("synthetic 429");String html=u.endsWith("/a")?"<title>First real-read fixture</title><script>NEVER_RENDER_SCRIPT</script><p>Fotosynteza przeksztalca energie swiatla na energie chemiczna.</p>":"<title>Second real-read fixture</title><p>Fotosynteza wykorzystuje swiatlo sloneczne w procesie biologicznym.</p>";return PublicWeb.extractPage(u,html);}
+           static JSONObject search(String q)throws Exception{boolean pos=q.equals("fotosynteza");if(!pos&&!q.equals("magnetyzm"))throw new AssertionError(q);JSONArray links=new JSONArray();for(String u:new String[]{pos?"https://example.org/a":"https://example.org/m",pos?"https://example.net/b":"https://example.net/n"})links.put(new JSONObject().put("url",u));return new JSONObject().put("provider","Synthetic public fixture").put("links",links);}
+           static PublicWeb.Page read(String u)throws Exception{String html=u.endsWith("/a")?"<title>Fotosynteza</title><p>Fotosynteza – proces, w którym rośliny przekształcają energię światła na energię chemiczną.</p>":u.endsWith("/b")?"<title>Fotosynteza CAM</title><p>Fotosynteza CAM – szczególny proces zachodzący u roślin oszczędzających wodę.</p>":u.endsWith("/m")?"<title>Magnetyzm ziemski</title><p>Magnetyzm ziemski – pole magnetyczne występujące w otoczeniu Ziemi.</p>":"<title>Magnetyzm w technice</title><p>Magnetyzm jest wykorzystywany w wielu urządzeniach elektrycznych.</p>";return PublicWeb.extractPage(u,html);}
           }
           JAVA
           bash build-unsigned.sh > /tmp/bob-build.log 2>&1
           mkdir -p /tmp/bob-test-java
           curl --fail --location --retry 2 --max-time 60 https://repo.maven.apache.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar -o /tmp/bob-jsoup.jar
           echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c  /tmp/bob-jsoup.jar' | sha256sum -c
-          javac -encoding UTF-8 -cp /tmp/bob-jsoup.jar -d /tmp/bob-test-java src/pl/localagent/ai/{VisualPageCache,VisualWebPolicy,VisualWebFetch,PublicWeb,PublicSearchPolicy,PageEvidence,ModelProfiles,VisualHistory,VisualBrowserCommand,BrowserPolicy,PublicHtmlSearch,PublicHttpHeaders,VisibleEvidence,GroundedEvidence,GroundedMath,ResearchPolicy}.java TestVisualPageCache.java TestBielikProfiles.java TestVisualBrowser.java TestVisualNavigation.java TestPublicHtmlSearch.java TestPublicHttpHeaders.java TestGroundedSource.java TestQuantities.java TestHistorySearch.java TestResearchPolicy.java TestRetryAfter.java
+          javac -encoding UTF-8 -cp /tmp/bob-jsoup.jar -d /tmp/bob-test-java src/pl/localagent/ai/{VisualPageCache,VisualWebPolicy,VisualWebFetch,PublicWeb,PublicSearchPolicy,PageEvidence,ModelProfiles,VisualHistory,VisualBrowserCommand,BrowserPolicy,PublicHtmlSearch,PublicHttpHeaders,InventoryCache,ResearchPreviewTrace,VisibleEvidence,GroundedEvidence,GroundedMath,ResearchPolicy,DefinitionEvidence}.java TestVisualPageCache.java TestBielikProfiles.java TestVisualBrowser.java TestVisualNavigation.java TestPublicHtmlSearch.java TestPublicHttpHeaders.java TestGroundedSource.java TestQuantities.java TestHistorySearch.java TestResearchPolicy.java TestRetryAfter.java TestInventoryCache.java TestFormatExtraction.java TestProviderCooldown.java TestResearchPreviewTrace.java TestDefinitionEvidence.java
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestGroundedSource | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestQuantities | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestHistorySearch | tee -a /tmp/bob-build.log
@@ -66,6 +66,11 @@ jobs:
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestBielikProfiles | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestVisualBrowser | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestRetryAfter | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestInventoryCache | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestFormatExtraction | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestProviderCooldown | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestResearchPreviewTrace | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestDefinitionEvidence | tee -a /tmp/bob-build.log
           keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass testonly -keypass testonly >/dev/null 2>&1
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
           rm -f /tmp/ephemeral-qa.p12
@@ -103,11 +108,18 @@ jobs:
           def dump():
            adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
            return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
           def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
            until=time.monotonic()+timeout;last=''
            while time.monotonic()<until:
             try:
-             last=dump();root=ET.fromstring(last);v=predicate(root)
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
              if v is not None and v is not False:return v
             except Exception:pass
             time.sleep(2)
@@ -121,32 +133,33 @@ jobs:
            a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
           def capture(name):
            xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
-          adb('shell','am','start','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
           def send_text(value):
            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
-           adb('shell','input','text',value.replace(' ','%s'));tap(node('↑'))
+           import shlex
+           for i in range(0,len(value),24):
+            adb('shell','input','text',shlex.quote(value[i:i+24].replace(' ','%s')));time.sleep(.4)
+           wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=30)
+           tap(node('↑'))
+          tap(node('Włącz rozmowę'))
+          node('Polecany teraz: Bielik 1,5B');node('Bielik 4,5B Q4');capture('ram-choices')
+          tap(node('Bielik 4,5B Q8'));node('Za mało wolnego RAM-u');node('Nie pobieram dużego pliku');capture('ram-warning')
+          tap(node('Wybierz lżejszy model'));node('Polecany teraz: Bielik 1,5B');capture('ram-reselect')
+          adb('shell','input','keyevent','4')
           send_text('Co to jest fotosynteza?')
-          tap(node('Podgląd pracy'))
-          first=node('First real-read fixture');assert 'przeksztalca' in first.get('text','');capture('preview-first')
-          tap(node('Wstrzymaj podgląd'))
-          node('Sprawdziłem publiczne strony (2')
-          first=node('First real-read fixture');assert 'przeksztalca' in first.get('text','')
-          tap(node('Wznów podgląd'))
-          second=node('Second real-read fixture');assert 'sloneczne' in second.get('text','');capture('preview-second')
-          node('Sprawdziłem publiczne strony (2')
-          node('Limit odczytów: example.net');capture('preview-final')
-          send_text('Jak masz na imie?')
-          node('Mam na imię Bob')
-          root=ET.fromstring(dump());assert not any('Podgląd pracy' in n.get('text','') for n in root.iter('node'))
-          print('PASS: actual emulator fixture-only preview, pause and resume, two sanitized page reads, simulated rate limit; no extra network fetch',flush=True)
+          yes=node('Krótka definicja z odczytanej strony');assert 'energię chemiczną' in yes.get('text','');capture('definition-positive')
+          node('Otwórz źródło 1');node('Otwórz źródło 2')
+          send_text('Co to jest magnetyzm?')
+          no=wait_for(lambda r:next((n for n in reversed(list(r.iter('node'))) if 'Sprawdziłem publiczne strony (' in n.get('text','') and 'Magnetyzm' in n.get('text','')),None),timeout=120)
+          assert 'Krótka definicja z odczytanej strony' not in no.get('text',''),no.get('text','');capture('definition-negative')
+          print('PASS: actual emulator fixture-only low RAM before download, recommended lighter model, exact definition and rejected related title',flush=True)
           PYCODE
           python3 ui_test.py | tee result/ui-result.log
       - name: Preserve observable test output only, not APK or key
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bob-visual-ui-042
+          name: bob-ram-definition-045
           path: result/
           retention-days: 1
           if-no-files-found: warn
-
