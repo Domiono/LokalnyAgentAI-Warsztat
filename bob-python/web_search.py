@@ -115,11 +115,19 @@ def search(query):
     try:return general_html(q)
     except (ValueError,OSError,TimeoutError,http.client.HTTPException) as unavailable:
         scope=fallback_scope(q)
+        prefix="Wyszukiwanie ogólne niedostępne (limit odczytów). " if isinstance(unavailable,RateLimit) else "Wyszukiwanie ogólne niedostępne. "
         try:
-            r=specialized(scope,q);r["provider"]=("Wyszukiwanie ogólne niedostępne (limit odczytów). " if isinstance(unavailable,RateLimit) else "Wyszukiwanie ogólne niedostępne. ")+r["provider"];r["scope"]=scope
+            r=specialized(scope,q);r["provider"]=prefix+r["provider"];r["scope"]=scope
             return r
-        except (ValueError,OSError,TimeoutError,http.client.HTTPException) as e:
-            raise ValueError("Nie uzyskałem wyników ogólnych ani z wybranego źródła publicznego. Możesz wskazać Wikipedię lub publiczne repozytoria GitHub.") from e
+        except (ValueError,OSError,TimeoutError,http.client.HTTPException) as first:
+            # One distinct public fallback only for technical questions. Do not retry
+            # a blocked service, or send an ordinary non-technical query to GitHub.
+            if scope=="github":
+                try:
+                    r=specialized("wiki",q);r["provider"]=prefix+"Publiczne repozytoria GitHub niedostępne. "+r["provider"];r["scope"]="wiki"
+                    return r
+                except (ValueError,OSError,TimeoutError,http.client.HTTPException):pass
+            raise ValueError("Nie uzyskałem wyników ogólnych ani z dostępnych wybranych źródeł publicznych. Możesz jawnie wskazać Wikipedię lub publiczne repozytoria GitHub.") from first
 def format_result(result):
     lines=["Wyniki publicznego wyszukiwania: "+result["query"],"Źródło wyników: "+result["provider"]]
     for i,r in enumerate(result["links"],1):
