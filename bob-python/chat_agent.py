@@ -79,7 +79,10 @@ class ChatAgent:
                 except (ValueError,TypeError,AttributeError):pass
             safe=[]
             for row,raw in zip(entries,[x for x in rows if x[1] in ("user","assistant")]):
-                if row["role"]=="assistant" and kinds.get(raw[0])=="project_read":
+                if row["role"]=="assistant" and kinds.get(raw[0])=="local_chat_history":
+                    import local_history052
+                    row={**row,"content":local_history052.MARKER}
+                elif row["role"]=="assistant" and kinds.get(raw[0])=="project_read":
                     row={**row,"content":project_read.MARKER}
                 elif row["role"]=="assistant" and (kinds.get(raw[0]) in ("web","search","grounded","history_search","research") or row["content"].startswith(("Odczytałem publiczną stronę:","Nie udało się odczytać ","Nie udało się wyszukać informacji:","Nie udało się wyszukać w tym źródle:","Nie udało się otworzyć linku:"))):
                     row={**row,"content":page_evidence.MARKER}
@@ -335,6 +338,15 @@ class ChatAgent:
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
+        import local_history052
+        history_phrase=local_history052.request(text)
+        if history_phrase is not None:
+            rows=[]
+            for role,content,reset,detail in reversed(self.db.execute("SELECT m.role,m.content,m.context_reset,a.detail FROM chat_messages m LEFT JOIN chat_anchors a ON a.message_id=m.id ORDER BY m.id DESC LIMIT 40").fetchall()):
+                try:kind=json.loads(detail).get("kind") if detail else None
+                except (ValueError,TypeError,AttributeError):kind=None
+                rows.append((role,content,reset,kind))
+            return self.result(local_history052.result(rows,history_phrase),anchor={"kind":"local_chat_history"})
         import standalone_tools052
         local_tool=standalone_tools052.requested(text)
         if local_tool:

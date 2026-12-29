@@ -1,4 +1,4 @@
-"""Bounded public research: one search, up to three actually read pages.
+"""Bounded public research: one search, up to five attempts, three retained sources.
 No model/tool execution from page contents; source excerpts are quoted.
 """
 import re,time,http.client
@@ -90,7 +90,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None):
     wanted_hosts={_host(x["url"]) for x in _ordered(rows)} if official else set()
     # Search result summaries are not used as evidence.
     for link in _ordered(rows):
-        if attempts>=3 or time.monotonic()>deadline:break
+        if attempts>=5 or len(sources)>=3 or time.monotonic()>deadline:break
         if official and wanted_hosts and wanted_hosts.issubset({_host(a["url"]) for a in sources}):break
         if not isinstance(link,dict) or not isinstance(link.get("url"),str):continue
         url=link["url"]
