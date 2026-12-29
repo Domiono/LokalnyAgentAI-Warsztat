@@ -1159,6 +1159,15 @@ public class MainActivity extends Activity {
         }
         String capability=CapabilityPolicy.kind(text);
         if(capability!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",CapabilityPolicy.answer(capability,model.isFile(),textRunning(),previewModel(),ghSession!=null,prefs.getBoolean("auto_workshop",false)));return;}
+        if(ResearchFollow054.requested(text)){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);final JSONObject saved=ResearchFollow054.saved(anchor);
+            if(saved==null){chatAppend("assistant","Najpierw wyszukaj publiczne informacje, a potem poproś o przeczytanie wyników.");return;}
+            job("Czytam zapisane wyniki…",()->{
+                PublicResearch.Result result=PublicResearch.readSaved(saved,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));
+                JSONObject evidence=result.links.length()==0?anchor:new JSONObject().put("kind","research").put("sources",result.links).put("read_sources",result.readSources);
+                ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+            });return;
+        }
         String compareRequest=ResearchCompare053.request(text);
         if(compareRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchCompare053.result(anchor,compareRequest),null,anchor!=null&&"research".equals(anchor.optString("kind"))?anchor:null);return;}
         ResearchSource052.Request sourceRequest=ResearchSource052.request(text);

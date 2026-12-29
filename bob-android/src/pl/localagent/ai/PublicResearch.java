@@ -17,6 +17,14 @@ final class PublicResearch {
   JSONObject result;
   progress.report("Szukam publicznych informacji…");
   try{if(!OfficialDocs.roots(query).isEmpty()){try{result=OfficialDocs.search(query);}catch(Exception unavailable){result=PublicSearch.search(query);}}else result=PublicSearch.search(query);}catch(Exception e){return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
+  return readResults(question,query,result,progress,preview);
+ }
+ static Result readSaved(JSONObject saved,Progress progress,Preview preview)throws Exception{
+  String query=PublicSearchPolicy.check(saved.getString("query"));
+  progress.report("Czytam zapisane wyniki…");
+  return readResults(query,query,saved,progress,preview);
+ }
+ private static Result readResults(String question,String query,JSONObject result,Progress progress,Preview preview)throws Exception{
   String provider=result.optString("provider","Publiczne wyniki");provider=provider.substring(0,Math.min(180,provider.length()));
   JSONArray rows=result.optJSONArray("links"),links=new JSONArray(),sources=new JSONArray();List<String> lines=new ArrayList<>();Set<String> seen=new HashSet<>(),actual=new HashSet<>(),blockedHosts=new HashSet<>();int attempts=0,definitionIndex=0;String definition="";long deadline=System.nanoTime()+55_000_000_000L;
   Map<String,List<String>> formatRows=new HashMap<>();boolean official="official_docs".equals(result.optString("scope"));Set<String> wanted=new HashSet<>(),satisfied=new HashSet<>();if(official)for(JSONObject row:ordered(rows))wanted.add(host(row.optString("url")));
