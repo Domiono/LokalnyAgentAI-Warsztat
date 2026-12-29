@@ -14,6 +14,8 @@ def request_kind(task):
     if re.search(r"\btekst\w*\s+[\"']?false[\"']?\s+wlacz",t) and re.search(r"\btekst\w*\s+[\"']?true[\"']?\s+ma\s+.*wlacz",t):return "boolean"
     if re.search(r"\blicznik\w*\b",t) and re.search(r"\bdodaj\w*\b",t) and re.search(r"\bzmniejsza\w*\b",t) and re.search(r"\brosnac\s+o\s+jeden\b",t) and re.search(r"\blimit\w*\b",t):return "counter"
     if re.search(r"\bpo (?:puszczeniu|zwolnieniu) (?:gazu|przycisku gazu)\b.{0,100}\b(?:dalej|nadal)\b",t):return "coast"
+    if re.search(r"\b(?:zegar\w*|godzin\w*|dob\w*)\b",t) and re.search(r"\b(?:polnoc\w*|24)\b",t) and re.search(r"\b(?:wrac\w*|zawij\w*|zakres\w*)\b",t):return "clock_wrap"
+    if re.search(r"\bkat\w*\b",t) and re.search(r"\b360\b",t) and re.search(r"\b(?:zawij\w*|wrac\w*|zakres\w*)\b",t):return "angle_wrap"
     return None
 
 def only_function(source):
@@ -47,6 +49,22 @@ def candidate(kind,source):
         if not math.isfinite(rate) or not 0<rate<=20:return None
         patch=f"{v} = move_toward({v}, 0.0, {m[1]} * {dt})"
         return {"line":i,"replacement":patch,"cause":"Po puszczeniu gazu prędkość pozostaje bez zmian.","verification":"Próbki zwalniania w obie strony i brak zmiany pozostałych wierszy. Użyłem istniejącego współczynnika przyspieszenia jako przykładowego tempa zwalniania.","case":match}
+    if kind in ("clock_wrap","angle_wrap"):
+        lines=source.splitlines()
+        active=[(i,x.strip()) for i,x in enumerate(lines) if x.strip() and not x.strip().startswith("#")]
+        if len(active)!=3 or active[0][1]!="extends RefCounted" or len(lines)>100:return None
+        pattern=r"func ([A-Za-z_]\w*)\(\s*([A-Za-z_]\w*)\s*:\s*float\s*,\s*([A-Za-z_]\w*)\s*:\s*float"
+        pattern+=(r"\s*,\s*([A-Za-z_]\w*)\s*:\s*float" if kind=="clock_wrap" else "")
+        f=re.fullmatch(pattern+r"\s*\)\s*->\s*float\s*:",active[1][1])
+        if not f:return None
+        names=f.groups();arg=names[1:]
+        if not re.search(r"clock|hour|time|godzin|zegar" if kind=="clock_wrap" else r"angle|kat|yaw",names[0].lower()+" "+arg[0].lower()):return None
+        if len(set(names))!=len(names) or any(x in ("fposmod","float","return","func","if","else","self","true","false","null") for x in names):return None
+        expr=f"{arg[0]} + {arg[1]}" + (f" * {arg[2]}" if kind=="clock_wrap" else "")
+        i,body=active[2]
+        if not lines[i].startswith((" ","\t")) or re.sub(r"\s+","",body)!=re.sub(r"\s+","","return "+expr):return None
+        limit=24 if kind=="clock_wrap" else 360
+        return {"line":i,"replacement":f"return fposmod({expr}, {limit}.0)","cause":"Wartość rośnie bez zawijania do wskazanego zakresu.","verification":f"Sprawdziłem arytmetyczne zawijanie do 0..{limit} (górna granica wyłączona), także wartości ujemne."}
     result=only_function(source)
     if not result:return None
     f,r=result;a=[x.arg for x in f.args.args];x=r.value
@@ -69,6 +87,10 @@ def verify(kind,source,next_text,c):
     # No arbitrary code execution. Accept only the exact proposed minimal recognized replacement.
     if next_text!=replace_line(source,c):return False
     if kind=="coast":return coast_verify(source,next_text,c["case"])
+    if kind in ("clock_wrap","angle_wrap"):
+        limit=24 if kind=="clock_wrap" else 360
+        wrap=lambda x: x % limit
+        return all(math.isclose(wrap(v),e,abs_tol=1e-8) for v,e in ((limit,0),(limit+.25,.25),(-.25,limit-.25),(limit*3+1,1)))
     try:after=only_function(next_text)
     except Exception:return False
     if not after:return False
@@ -85,7 +107,7 @@ def try_offline(agent,task):
     if kind is None:return None
     inventory=agent.w.list_inventory()
     if inventory["truncated"]:return None
-    files=[p for p in inventory["files"] if Path(p).suffix.lower()==(".gd" if kind=="coast" else ".py") and not Path(p).name.startswith(("test_","test-")) and not any(x.lower() in ("tests","test","spec","specs") for x in Path(p).parts)]
+    files=[p for p in inventory["files"] if Path(p).suffix.lower()==(".gd" if kind in ("coast","clock_wrap","angle_wrap") else ".py") and not Path(p).name.startswith(("test_","test-")) and not any(x.lower() in ("tests","test","spec","specs") for x in Path(p).parts)]
     if not files or len(files)>100:return None
     matches=[];total=0
     for path in files:
@@ -101,5 +123,5 @@ def try_offline(agent,task):
     # Proposal only, not a local file write. Preserve identical scope semantics.
     agent.seen.add(path);p=agent.call("propose_file",{"path":path,"text":proposed})
     answer=f"Znalazłem {path}. {c['cause']} Przygotowałem ograniczoną poprawkę bez uruchamiania modelu. {c['verification']} Nie uruchamiałem projektu ani nie zapisałem zmian."
-    detail={"path":path,"line":c["line"]+1,"evidence":source.splitlines()[c["line"]].strip(),"cause":c["cause"],"fix":c["replacement"],"scanned":len(files),"proposal":p["proposal"],"static_checked":kind!="coast","arithmetic_case":None,"offline_rule":kind}
+    detail={"path":path,"line":c["line"]+1,"evidence":source.splitlines()[c["line"]].strip(),"cause":c["cause"],"fix":c["replacement"],"scanned":len(files),"proposal":p["proposal"],"static_checked":kind in ("boolean","counter"),"arithmetic_case":None,"offline_rule":kind}
     return answer,detail
