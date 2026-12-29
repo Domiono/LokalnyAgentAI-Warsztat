@@ -932,6 +932,19 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie utworzyłem pliku: "+e.getMessage());}
             });return;
         }
+        final String trailingPath=JsonTrailing054.request(text);
+        if(trailingPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam końcowe przecinki JSON…",()->{
+                try{
+                    String original=strictText(rawFile(trailingPath));JsonTrailing054.Result result=JsonTrailing054.repair(original);
+                    if(result.count==0){chatReply("JSON jest poprawny i nie ma końcowych przecinków. Niczego nie zapisałem.");return;}
+                    if(!strictText(rawFile(trailingPath)).equals(original))throw new IOException("Plik zmienił się po odczycie.");
+                    final Proposal change=new Proposal(trailingPath,result.text,hash(original),original);
+                    ui(()->{proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: "+trailingPath+"\nPRZED:\n"+original+"\nPO:\n"+result.text);chatAppend("assistant","Przygotowałem usunięcie "+result.count+" końcowych przecinków z "+trailingPath+". Po zmianie JSON przechodzi ścisłą kontrolę, reszta tekstu pozostaje taka sama. Zatwierdź zapis.");status.setText("Poprawka czeka na zapis.");});
+                }catch(Exception e){chatReply("Nie potwierdziłem wyłącznie końcowych przecinków; JSON nadal niepoprawny, zawiera duplikaty lub przekracza limit. Niczego nie zmieniłem.");}
+            });return;
+        }
         final JsonFormat052.Request fmt=JsonFormat052.request(text);
         if(fmt!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
