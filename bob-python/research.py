@@ -9,6 +9,8 @@ STOP=page_evidence.STOP|{"kto","kiedy","gdzie","ile","jakie","jaki","jaka","powi
 def query(text):
     if not isinstance(text,str) or len(text)>300:return None
     t=web_search.fold(text)
+    # Natural Polish lead-in, not a separate action; only strip known question wrappers.
+    t=re.sub(r"^(?:(?:chce|chcialbym|chcialabym) (?:sie dowiedziec|wiedziec)|czy wiesz|czy moglbys mi powiedziec|czy moglabys mi powiedziec|mozesz mi powiedziec)[ ,:]+(?=(?:co to|czym jest|kim jest|jak dziala|dlaczego|kiedy|gdzie|kto|ile|jakie sa|jaka jest|jaki jest|czy)\b)","",t,count=1)
     # Restrict automatic comparisons to public technology topics, never local file paths.
     comparison=bool(re.match(r"^czy\s",t) and re.search(r"\b(?:blender\w*|godot\w*|gltf|glb|python|java|linux|windows|android)\b",t) and re.search(r"\b(?:lepiej|roznic\w*|obsluguj\w*|dziala|wspier\w*|format\w*|czy)\b",t[4:]))
     if re.search(r"\b(?:moj\w*|twoj\w*|nasz\w*|mnie|menedzer|mozesz|potrafisz|umiesz|pamietasz|mam|zrobiles|zrob|napraw|zmien|napisz|wygeneruj|projekt\w*|haslo|password|token|pesel|konto|adres\s+dom\w*)\b",t):return None
