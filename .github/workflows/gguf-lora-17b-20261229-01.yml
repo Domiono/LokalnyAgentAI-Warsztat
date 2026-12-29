@@ -63,7 +63,8 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth 1 --branch b13368 https://github.com/ggml-org/llama.cpp.git converter
-          test "$(git -C converter describe --tags --exact-match)" = b13368
+          test "$(git -C converter rev-parse HEAD)" = 7b923e60af99239b876f33c192b736623ab573cf
+          test "$(git -C converter rev-list -n1 refs/tags/b13368)" = 7b923e60af99239b876f33c192b736623ab573cf
           python3 -m venv "$RUNNER_TEMP/convert-env"
           "$RUNNER_TEMP/convert-env/bin/python" -m pip install --no-cache-dir -r converter/requirements/requirements-convert_lora_to_gguf.txt
           mkdir -p base-config result
