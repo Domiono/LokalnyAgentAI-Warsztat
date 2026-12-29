@@ -34,6 +34,8 @@ def intent(text):
     if natural_chat.writing(text):return "writing"
     creative=explicit_creative(text)
     if creative:return creative
+    from offline_checks import request_kind
+    if request_kind(text) in ("clock_wrap","angle_wrap"):return "diagnosis"
     # Explicit action prefix: a question about a tool is not an execution request.
     cmd=re.match(r"^(?:(?:teraz|a|to|prosze)[, ]+)*(?:czy (?:mozesz|moglbys|moglabys)\s+|mozesz\s+|chce (?:abys |zeby )?)?(?:zrob|stworz|wygeneruj|przygotuj|napisz|popraw|napraw|zmien|sprawdz|przeanalizuj|dodaj|utworz|zbuduj|generuj)\b",t)
     if symptom(text) and not named_file(text):return "diagnosis"

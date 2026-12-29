@@ -14,8 +14,8 @@ def request_kind(task):
     if re.search(r"\btekst\w*\s+[\"']?false[\"']?\s+wlacz",t) and re.search(r"\btekst\w*\s+[\"']?true[\"']?\s+ma\s+.*wlacz",t):return "boolean"
     if re.search(r"\blicznik\w*\b",t) and re.search(r"\bdodaj\w*\b",t) and re.search(r"\bzmniejsza\w*\b",t) and re.search(r"\brosnac\s+o\s+jeden\b",t) and re.search(r"\blimit\w*\b",t):return "counter"
     if re.search(r"\bpo (?:puszczeniu|zwolnieniu) (?:gazu|przycisku gazu)\b.{0,100}\b(?:dalej|nadal)\b",t):return "coast"
-    if re.search(r"\b(?:zegar\w*|godzin\w*|dob\w*)\b",t) and re.search(r"\b(?:polnoc\w*|24)\b",t) and re.search(r"\b(?:wrac\w*|zawij\w*|zakres\w*)\b",t):return "clock_wrap"
-    if re.search(r"\bkat\w*\b",t) and re.search(r"\b360\b",t) and re.search(r"\b(?:zawij\w*|wrac\w*|zakres\w*)\b",t):return "angle_wrap"
+    if re.search(r"\b(?:kod|skrypt\w*|gdscript|gr[ay])\b",t) and re.search(r"\b(?:zegar\w*|godzin\w*|dob\w*)\b",t) and re.search(r"\b(?:polnoc\w*|24)\b",t) and re.search(r"\b(?:wrac\w*|zawij\w*|zakres\w*)\b",t):return "clock_wrap"
+    if re.search(r"\b(?:kod|skrypt\w*|gdscript|gr[ay])\b",t) and re.search(r"\bkat\w*\b",t) and re.search(r"\b360\b",t) and re.search(r"\b(?:zawij\w*|wrac\w*|zakres\w*)\b",t):return "angle_wrap"
     return None
 
 def only_function(source):

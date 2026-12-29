@@ -197,6 +197,10 @@ def diagnose(agent,task):
             if re.sub(r"\s+","",source)==re.sub(r"\s+","",next_text):raise ValueError("Model zmienił jedynie odstępy; nie naprawił opisanego zachowania.")
             if coast and not coast_verify(source,next_text,coast):raise ValueError("Zmiana nie przybliza predkosci do zera w obu kierunkach lub narusza pozostale wiersze. "+coast_guidance(coast))
             if case and not verify_patch(next_text,case):raise ValueError("Poprawka nadal nie przechodzi podanego przez użytkownika przykładu arytmetycznego.")
+            if Path(path).suffix.lower()==".gd":
+                from gdscript_guard049 import issue
+                problem=issue(next_text)
+                if problem:raise ValueError(problem)
             if Path(path).suffix.lower()==".py":
                 try:preserve_python(source,next_text,finding["line"])
                 except SyntaxError:

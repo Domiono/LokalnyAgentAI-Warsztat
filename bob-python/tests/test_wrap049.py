@@ -20,6 +20,13 @@ class Wrap(unittest.TestCase):
    with tempfile.TemporaryDirectory() as d:
     for n in ("one.gd","two.gd"):(Path(d)/n).write_text(source)
     self.assertIsNone(try_offline(Agent(Workspace(d),Memory(":memory:"),NoModel(),False),task))
+ def test_chat_route(self):
+  import gui
+  from chat_agent import intent
+  for kind,task,source,want in CASES:
+   self.assertEqual(intent(task),"diagnosis")
+   with tempfile.TemporaryDirectory() as d:
+    p=Path(d)/"world.gd";p.write_text(source);m=Memory(":memory:");st=gui.State(Workspace(d),m,gui.PhotoOnlyModel());r=st.action("chat_send",{"text":task});self.assertIn("bez uruchamiania modelu",r["answer"]);self.assertEqual(len(r["proposals"]),1);m.db.close()
  def test_exact_and_reject_bad(self):
   for kind,task,source,want in CASES:
    c=candidate(kind,source);self.assertTrue(verify(kind,source,replace_line(source,c),c));self.assertFalse(verify(kind,source,replace_line(source,c)+"\n",c))
