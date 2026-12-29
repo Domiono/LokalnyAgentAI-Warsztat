@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as td:
   url=p.stdout.readline().strip().split("adres: ",1)[1]
   with sync_playwright() as pw:
    browser=pw.chromium.launch(executable_path=shutil.which("chromium") or shutil.which("google-chrome"),headless=True,args=["--no-sandbox"] if os.name!="nt" else [])
-   page=browser.new_page(viewport={'width':480,'height':920});page.goto(url);expect.set_options(timeout=60000)
+   page=browser.new_page(viewport={'width':480,'height':920});page.on('dialog',lambda dialog:dialog.accept());page.goto(url);expect.set_options(timeout=60000)
    def send(text,result,name):
     page.locator('#chat-input').fill(text);page.locator('#chat-send').click();expect(page.locator('#chat-history .bubble').last).to_contain_text(result);expect(page.locator('#chat-send')).to_be_enabled();page.screenshot(path=str(ROOT/name))
     assert {k:(project/k).read_bytes() for k in files}==files

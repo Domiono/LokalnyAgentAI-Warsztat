@@ -335,6 +335,23 @@ class ChatAgent:
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
+        import trace_audit052
+        trace_log=trace_audit052.requested(text)
+        if trace_log is not None:
+            try:answer=trace_audit052.run(self.s.w,trace_log)
+            except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego raportu."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import model_integrity052
+        if model_integrity052.requested(text):
+            try:answer=model_integrity052.run(self.s.agent.model)
+            except (OSError,ValueError):answer="Nie udało się potwierdzić integralności wybranego modelu."
+            return self.result(answer)
+        import json_keys052
+        duplicate_key_path=json_keys052.requested(text)
+        if duplicate_key_path is not None:
+            try:answer=json_keys052.run(self.s.w,duplicate_key_path)
+            except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku JSON."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import project_audit052
         audit=project_audit052.command(text)
         if audit:
