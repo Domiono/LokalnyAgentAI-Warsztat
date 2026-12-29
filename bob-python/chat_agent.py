@@ -341,6 +341,19 @@ class ChatAgent:
             try:proposal=standalone_tools052.prepare(self.s.w,local_tool)
             except (OSError,ValueError) as e:return self.result("Nie utworzyłem pliku: "+str(e)[:160])
             return self.result("Przygotowałem działający lokalnie szablon HTML "+proposal["path"]+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.")
+        import json_format052
+        fmt=json_format052.request(text)
+        if fmt:
+            try:proposal=json_format052.prepare(self.s.w,fmt)
+            except (OSError,ValueError,UnicodeError):return self.result("Nie przygotowałem formatowania: plik brakujący, niepoprawny, zawiera duplikaty lub przekracza limit.")
+            if proposal is None:return self.result("Plik ma już ten format. Niczego nie zapisałem.")
+            return self.result("Przygotowałem formatowanie "+fmt[0]+". Potwierdziłem, że wszystkie znaki danych i wartości zostały zachowane. Zatwierdź zapis; plik nadal niezmieniony.")
+        import json_shape052
+        shape=json_shape052.request(text)
+        if shape:
+            try:answer=json_shape052.run(self.s.w,shape)
+            except (OSError,ValueError,UnicodeError,RecursionError):answer="Nie potwierdziłem struktury: plik brakujący, niepoprawny, zawiera duplikaty lub przekracza limit."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import numeric_sample052
         sample=numeric_sample052.request(text)
         if sample:
