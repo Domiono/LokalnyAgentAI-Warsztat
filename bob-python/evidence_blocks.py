@@ -1,0 +1,84 @@
+"""Bounded HTML evidence extraction using stdlib parser; never executes markup."""
+import re
+from html.parser import HTMLParser
+BLOCKS={"div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr"}
+VOID={"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}
+SKIP={"head","script","style","noscript","template","svg","iframe","nav","footer","aside","header","form"}
+def clean(s):return " ".join(s.split())
+class Collector(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True);self.stack=[];self.hidden=0;self.main=0;self.main_seen=False;self.buf=[];self.rows=[];self.main_rows=[];self.seen=set()
+    def flush(self):
+        if not self.buf:return
+        text=clean(" ".join(self.buf));self.buf=[]
+        if len(text)<3:return
+        # Word-safe chunks with bounded length; preserve short price/list rows.
+        chunks=[];rest=text
+        while len(rest)>340 and len(chunks)<40:
+            cut=rest.rfind(" ",0,340)
+            if cut<1:cut=340
+            chunks.append(rest[:cut].strip());rest=rest[cut:].strip()
+        if rest:chunks.append(rest[:340])
+        target=self.main_rows if self.main else self.rows
+        for row in chunks:
+            key=(bool(self.main),row)
+            if row and key not in self.seen and len(target)<300:
+                self.seen.add(key);target.append(row)
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        hidden=tag in SKIP or "hidden" in a or str(a.get("aria-hidden","")).lower()=="true" or bool(re.search(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)",a.get("style") or "",re.I)) or a.get("role") in ("navigation","banner","contentinfo","complementary")
+        main=tag=="main" or a.get("role")=="main" or a.get("itemprop")=="articleBody"
+        if not self.hidden and (tag in BLOCKS or hidden or main):self.flush()
+        if tag in VOID:return
+        self.stack.append((tag,hidden,main))
+        if hidden:self.hidden+=1
+        if main:self.main+=1;self.main_seen=True
+    def handle_endtag(self,tag):
+        if tag in VOID:return
+        for i in range(len(self.stack)-1,-1,-1):
+            if self.stack[i][0]==tag:
+                if not self.hidden and (tag in BLOCKS or self.stack[i][2]):self.flush()
+                for _,hidden,main in self.stack[i:]:
+                    self.hidden-=int(hidden);self.main-=int(main)
+                del self.stack[i:];return
+    def handle_data(self,data):
+        if self.hidden:return
+        for index,part in enumerate(re.split(r"\n\s*\n",data)):
+            if index:self.flush()
+            if part.strip() and sum(map(len,self.buf))<18000:self.buf.append(part.strip())
+def blocks(raw,limit=96):
+    if not isinstance(raw,bytes) or len(raw)>2*1024*1024:raise ValueError("Strona przekracza limit odczytu.")
+    parser=Collector();parser.feed(raw.decode("utf-8","replace"));parser.flush()
+    rows=parser.main_rows if parser.main_rows else parser.rows
+    return rows[:limit]
+
+import unicodedata
+def fold(text):
+    return "".join(c for c in unicodedata.normalize("NFKD",text.lower().replace("ł","l")) if not unicodedata.combining(c))
+STOP={"ile","mam","czy","jest","jaka","jaki","jak","chce","moze","bez","plus","sie","tego","te","to","w","na","i","z","za","o","do","a","od","po","dla"}
+def words(q):
+    return {t for t in re.findall(r"[a-z0-9]+",fold(q)) if len(t)>=3 and t not in STOP}
+def rank_context(rows,question,max_rows=16):
+    terms=words(question)
+    scores={}
+    for i,row in enumerate(rows):
+        tokens=set(re.findall(r"[a-z0-9]+",fold(row)))
+        score=sum(2 if t in tokens else 1 if len(t)>=4 and any(len(w)>=4 and w[:4]==t[:4] for w in tokens) else 0 for t in terms)
+        if score:scores[i]=score
+    # Standalone values often sit in neighboring HTML blocks, e.g. price then unit.
+    base=dict(scores)
+    for i,row in enumerate(rows):
+        if re.search(r"\d[\d ,.]*\s*(?:zł|pln|eur|usd|%|km|cm|mm)\b",row,re.I):
+            adjacent=max((base.get(j,0) for j in range(max(0,i-3),min(len(rows),i+4))),default=0)
+            if adjacent:scores[i]=max(scores.get(i,0),adjacent+1)
+    ranked=sorted(scores,key=lambda i:(-scores[i],i))
+    selected=set()
+    # First retain strongest matches, then labels/values in nearby rows.
+    primary=ranked[:max(1,max_rows//2)]
+    selected.update(primary)
+    for offset in (-1,1,-2,2):
+        for i in primary:
+            j=i+offset
+            if 0<=j<len(rows) and len(selected)<max_rows:selected.add(j)
+        if len(selected)>=max_rows:break
+    return [(i,rows[i]) for i in sorted(selected)]
