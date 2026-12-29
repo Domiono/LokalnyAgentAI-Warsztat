@@ -670,7 +670,7 @@ public class MainActivity extends Activity {
     private void respondGrounded(String input,String query,JSONObject anchor){
         hideKeyboard();chatInput.setText("");chatAppend("user",input);
         try{
-            String prior=anchor!=null&&"grounded".equals(anchor.optString("kind"))?anchor.optString("grounded_question"):"";
+            String prior=GroundedMath.noAddFollowup(query)&&anchor!=null&&"grounded".equals(anchor.optString("kind"))?anchor.optString("grounded_question"):"";
             List<GroundedEvidence.Source> sources=GroundedEvidence.select(recentGroundedSources(),query,prior);
             if(sources.isEmpty()){chatAppend("assistant","Nie ma odpowiednich zapisanych fragmentów. Najpierw odczytaj publiczną stronę.");return;}
             String result=GroundedMath.answer(sources,query,prior);
