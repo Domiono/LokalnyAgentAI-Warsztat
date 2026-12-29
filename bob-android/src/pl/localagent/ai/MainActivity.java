@@ -324,6 +324,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==BrowserPanel.VISUAL_REQUEST){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&browserPage!=null){showBrowser();browserPage.openFromVisual(data.getData().toString());}return;}
         if(result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
         if(request==PICK_CHAT_MODEL){File f=pendingModelExport;pendingModelExport=null;if(f==null||!f.isFile())return;job("Zapisuję model…",()->{try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Brak dostępu do pliku.");out.write(ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_ZIP));out.flush();}showChatStatus("Model zapisany.");});return;}
@@ -645,10 +646,12 @@ public class MainActivity extends Activity {
             ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
         });
     }
+    private boolean naturalBrowserCommand(String text){return NaturalChat.fold(text).replaceFirst("[ .!?]+$","").matches("(?:prosze )?(?:otworz|wlacz|uruchom|pokaz) (?:mi )?(?:wlasna )?przegladarke(?: boba)?");}
     private String assistantName(){String name=prefs.getString("assistant_name",NaturalChat.DEFAULT_NAME);return NaturalChat.assignedName("nazywasz się "+name)!=null?name:NaturalChat.DEFAULT_NAME;}
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}
         PersonalMemory.Command memoryCommand=PersonalMemory.command(text);
         if(memoryCommand!=null){if(PersonalMemory.commandSensitive(memoryCommand)){chatInput.setText("");chatAppend("assistant","Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.");return;}try{PersonalMemory.Result r=PersonalMemory.apply(personalMemory(),memoryCommand);JSONArray next=ChatProtocol.append(chatHistory,"user",text);if(r.resetContext)next.getJSONObject(next.length()-1).put("context_reset",true);next=ChatProtocol.append(next,"assistant",r.answer);if(!prefs.edit().putString("personal_memory",r.notes.toString()).putString("chat_history",next.toString()).commit())throw new IOException("Zapis niepotwierdzony.");chatHistory=next;chatInput.setText("");renderChat();}catch(Exception e){showChatStatus("Nie udało się zapisać pamięci: "+e.getMessage());}return;}
+        if(naturalBrowserCommand(text)){chatInput.setText("");chatAppend("user",text);showBrowser();browserPage.openVisual("");return;}
         final JSONObject anchor=lastChatAnchor();
         final boolean writingIntent=NaturalChat.writing(text)||NaturalChat.writingFollowup(text,anchor==null?null:anchor.optString("kind"));
         String assigned=NaturalChat.assignedName(text);

@@ -1,15 +1,14 @@
-# Bob AI — Android 0.30
+# Bob AI — Android 0.31
 
-Osobna aplikacja Android, `pl.localagent.ai.bob`, kompatybilny ARM64, minimum Android 9. Kod użytkownika udostępniony na osobnej gałęzi warsztatu. Nie ma tutaj modeli GGUF, prywatnych danych, kluczy, tokenów, rozmów, APK ani binariów. Port 17 jest odrębnym projektem. Nie zmieniaj identyfikatora pakietu starego programu, aby nie utracić danych.
+Oddzielny pakiet `pl.localagent.ai.bob`, wersja 31. Kontynuacja Boba 0.30 z tym samym prywatnym podpisem; nie usuwać poprzedniego Lokalnego Agenta AI 0.15. Kod bez modeli, binariów, kluczy i danych użytkownika.
 
-## Internet Boba
+## Własna przeglądarka
 
-Przycisk **WWW** otwiera wbudowany czytnik publicznego internetu. Wpisz HTTPS lub domenę, wybierz wyszukiwanie w Wikipedii/GitHubie/ogólnym źródle (eksperymentalne Tavily keyless), kliknij znaleziony link. Nie ma własnego indeksu całej sieci. Gdy strona wymaga JavaScriptu, logowania lub wyszukiwarka odmawia dostępu, przycisk pełnej przeglądarki otwiera jawnie wybrane zadanie w zewnętrznej aplikacji. Nie wykonuje obcego kodu w czacie. **Do rozmowy** zapisuje potwierdzony odczyt i linki; następnie można np. napisać „znajdź na tej stronie cennik”. Pytania o treść dotyczą wyłącznie odczytanych fragmentów. Wyszukiwanie i odczyty nie wymagają lokalnego modelu tekstowego.
+W panelu **WWW** wybierz **Otwórz wizualną przeglądarkę Boba** albo napisz do Boba „otwórz przeglądarkę”. Własny widok przeglądarki działa w odrębnym procesie aplikacji. Wyświetla publiczne HTML, CSS i zwykłe obrazy, pozwala wpisać adres lub hasło, przechodzić po linkach, cofać i odświeżać. Wyszukiwanie ogólne odbywa się w publicznej wyszukiwarce, nie we własnym indeksie całej sieci. **Do Boba** przenosi adres do ograniczonego, tekstowego czytnika, aby użyć odczytu w rozmowie. Przycisk **Zewnętrzna** jest dobrowolnym wyjściem do przeglądarki systemowej.
 
-Przeglądanie prywatnych stron, logowanie, wprowadzanie haseł i operacje w serwisach nie są częścią tego czytnika. Model oraz dostęp do warsztatu trzeba raz skonfigurować w nowej aplikacji osobno; jej dane są oddzielone od poprzedniego pakietu.
+To izolowany podgląd publicznych treści, nie Chrome: JavaScript, formularze/logowanie, ciasteczka, prywatne IP, nietypowe porty, niebezpieczne adresy i pobieranie plików są wyłączone. Każde połączenie do zasobów publicznych jest ograniczone, używa sprawdzonego publicznego IPv4 i TLS. Część nowoczesnych stron może przez to nie wyglądać identycznie lub wymagać zewnętrznej przeglądarki. Bob nie otrzymuje automatycznie niezweryfikowanej treści ani nie klika w imieniu użytkownika. Nie wysyła kluczy i nie omija ograniczeń stron.
 
 ## Budowa bez podpisu
 
-`ANDROID_HOME` z Android SDK Platform 35 i Build Tools 36.0.0, JDK 17+; Python 3. Uruchom `bash build-unsigned.sh [katalog natywnych bibliotek arm64-v8a]`. Bez opcjonalnych bibliotek powstaje wyłącznie APK kontrolne do testu kompilacji, nie pełna aplikacja z modelem. Przy prawidłowych zgodnych bibliotekach llama.cpp b13368, w tym `libagent_server.so` (program `llama-server`), skrypt umieszcza je w pakiecie. Użyj wyłącznie własnych autoryzowanych binariów lub odpowiedniego oficjalnego wydania. Nie publikuj podpisu ani klucza. Podpisuj pełne wydanie prywatnie tym samym własnym certyfikatem.
-
+`ANDROID_HOME` z Platform 35 i Build Tools 36.0.0, JDK 17+, Python 3. `bash build-unsigned.sh [katalog natywnych bibliotek arm64-v8a]`. Bez opcjonalnych bibliotek powstaje APK kontrolne kompilacji, nie pełna aplikacja z modelem. Zgodne biblioteki llama.cpp b13368 muszą pochodzić z autoryzowanych źródeł. Pełne wydanie podpisuje właściciel prywatnie właściwym osobnym certyfikatem Bob AI. Nie publikować klucza ani hasła. Testy Java w `TestBrowserPolicy.java` i `TestVisualBrowser.java`.
 Kod llama.cpp objęty dołączoną licencją MIT; repozytorium nie nadaje dodatkowej licencji do pozostałego kodu.
