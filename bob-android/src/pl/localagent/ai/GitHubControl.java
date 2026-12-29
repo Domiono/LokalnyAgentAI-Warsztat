@@ -70,6 +70,13 @@ public final class GitHubControl {
     public boolean matches(String o,String r){return (o+"/"+r).toLowerCase(Locale.ROOT).equals(key);}
     private JSONObject call(String method,String endpoint,JSONObject body)throws Exception{return http.call(method,prefix+endpoint,body);}
     public JSONObject info()throws Exception{return new JSONObject().put("repo",key).put("base",base).put("private",priv).put("branches",store.branches(key)).put("runs",store.runs(key));}
+    public JSONObject checkReadiness()throws Exception{
+        JSONObject meta=call("GET","",null);if(!key.equalsIgnoreCase(meta.optString("full_name")))throw new IOException("Nie potwierdzono repozytorium.");
+        JSONObject read=new JSONObject().put("repo",key);
+        try{JSONArray data=call("GET","/actions/workflows?per_page=30",null).optJSONArray("workflows");if(data==null)throw new IOException("Niepotwierdzona lista workflow.");int count=0;for(int i=0;i<Math.min(30,data.length());i++){JSONObject row=data.optJSONObject(i);if(row!=null&&"active".equals(row.optString("state")))count++;}read.put("workflows",count);}catch(Exception e){read.put("workflows",JSONObject.NULL);}
+        return read;
+    }
+
     private String head(String b)throws Exception{
         JSONObject o=call("GET","/git/ref/heads/"+q(branch(b)),null);if(!o.optString("ref").equals("refs/heads/"+b))throw new IOException("Niewłaściwa gałąź.");return sha(o.getJSONObject("object").getString("sha"));
     }

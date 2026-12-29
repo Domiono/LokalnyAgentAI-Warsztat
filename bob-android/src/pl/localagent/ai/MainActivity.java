@@ -1124,6 +1124,10 @@ public class MainActivity extends Activity {
             long free=availableRam();boolean running=textRunning();
             chatAppend("assistant",RamReadiness052.format(free,ModelProfiles.byFile(model.getName()),model.isFile()?model.length():-1,running,profileBytes(ModelProfiles.BIELIK_SMALL),profileBytes(ModelProfiles.CODE_FOUR),profileBytes(ModelProfiles.SEVEN)));return;
         }
+        if(GitHubReadiness053.request(text)){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);final GitHubControl session=ghSession;
+            job("Sprawdzam połączenie GitHub (tylko odczyt)…",()->{final String result=GitHubReadiness053.report(session);ui(()->{chatAppend("assistant",result);status.setText("Sprawdzenie odczytu zakończone.");});});return;
+        }
         String capability=CapabilityPolicy.kind(text);
         if(capability!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",CapabilityPolicy.answer(capability,model.isFile(),textRunning(),previewModel(),ghSession!=null,prefs.getBoolean("auto_workshop",false)));return;}
         String compareRequest=ResearchCompare053.request(text);
