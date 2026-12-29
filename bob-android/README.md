@@ -26,3 +26,6 @@ Główna strona wizualna pochodzi wyłącznie z lokalnej pamięci jednego wcześ
 
 ### Bob 0.34
 Własna przeglądarka: naturalne polecenie „otwórz stronę example.org w przeglądarce”, wstecz/dalej, klawiatura chowana po przejściu, wyszukiwanie hasła po przycisku Otwórz. Tryb publiczny bez JavaScript, logowania i danych prywatnych.
+
+### Bob 0.35
+Publiczne wyszukiwanie przez HTML DuckDuckGo, bez klucza. Gdy wyszukiwarka nie zwróci wyników, wyraźnie ograniczony odczyt tylko Wikipedii lub publicznych repozytoriów GitHub. Brak obejścia blokad, logowania, CAPTCHA i operacji za pośrednictwem wyników.

@@ -28,10 +28,11 @@ final class VisualWebFetch {
   else if(te.isEmpty()){int n=-1;if(headers.containsKey("content-length")){try{n=Integer.parseInt(headers.get("content-length"));}catch(Exception e){throw new IOException("Nieprawidłowa długość.");}if(n<0||n>cap)throw new IOException("Za duży zasób.");}block(in,out,budget,n,cap);}
   else throw new IOException("Nieobsługiwany transfer.");return out.toByteArray();
  }
- static Result get(String address,VisualWebPolicy.Budget budget,boolean page)throws Exception {
+ static Result get(String address,VisualWebPolicy.Budget budget,boolean page)throws Exception{return get(address,budget,page,null);}
+ static Result get(String address,VisualWebPolicy.Budget budget,boolean page,String requiredHost)throws Exception {
   URI u=VisualWebPolicy.validate(address);long deadline=System.nanoTime()+25_000_000_000L;
   for(int step=0;step<4;step++){
-   budget.request();if(System.nanoTime()>deadline)throw new SocketTimeoutException("Upłynął czas odczytu.");String host=u.getHost(),path=u.getRawPath();if(u.getRawQuery()!=null)path+="?"+u.getRawQuery();InetAddress ip=resolve(host);
+   budget.request();if(System.nanoTime()>deadline)throw new SocketTimeoutException("Upłynął czas odczytu.");String host=u.getHost(),path=u.getRawPath();if(requiredHost!=null&&!requiredHost.equalsIgnoreCase(host))throw new IOException("Wyszukiwarka przekierowała do innej domeny.");if(u.getRawQuery()!=null)path+="?"+u.getRawQuery();InetAddress ip=resolve(host);
    try(Socket raw=new Socket(Proxy.NO_PROXY)){raw.connect(new InetSocketAddress(ip,443),8000);raw.setSoTimeout(8000);SSLSocketFactory factory=(SSLSocketFactory)SSLSocketFactory.getDefault();
     try(SSLSocket tls=(SSLSocket)factory.createSocket(raw,host,443,true)){SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");params.setServerNames(Collections.singletonList(new SNIHostName(host)));tls.setSSLParameters(params);tls.startHandshake();
      tls.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+host+"\r\nUser-Agent: BobAI/0.31 public visual reader\r\nAccept: text/html,text/css,image/*,font/woff2,*/*;q=0.1\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));tls.getOutputStream().flush();

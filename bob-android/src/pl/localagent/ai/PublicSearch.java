@@ -5,7 +5,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import org.json.*;
-/** One explicit free keyless search (official endpoint), no auth or paid fallback. */
+/** One explicit public search, no authentication, paid fallback or automatic result actions. */
 final class PublicSearch {
     static final int CAP=512*1024;
     private static String clean(String s,int n){String r=s.replaceAll("\\s+"," ").trim();return r.substring(0,Math.min(n,r.length()));}
@@ -23,21 +23,20 @@ final class PublicSearch {
     }
     static JSONObject search(String query)throws Exception{
         String q=PublicSearchPolicy.check(query);
-        byte[] body=new JSONObject().put("query",q).put("search_depth","basic").put("max_results",5).put("include_answer",false).put("include_raw_content",false).toString().getBytes(StandardCharsets.UTF_8);
-        HttpsURLConnection c=(HttpsURLConnection)new URL("https://api.tavily.com/search").openConnection(Proxy.NO_PROXY);
-        c.setRequestMethod("POST");c.setDoOutput(true);c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(18000);c.setReadTimeout(18000);
-        c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Accept","application/json");c.setRequestProperty("Accept-Encoding","identity");
-        c.setRequestProperty("X-Tavily-Access-Mode","keyless");c.setRequestProperty("User-Agent","LocalAgentAI/0.22 public search");c.setFixedLengthStreamingMode(body.length);
         try{
-            try(OutputStream out=c.getOutputStream()){out.write(body);}
-            int code=c.getResponseCode();
-            if(code==401||code==403||code==429)throw new IOException("Darmowy dostęp do wyszukiwarki jest chwilowo niedostępny lub wyczerpany. Nie korzystam z płatnych opcji.");
-            if(code!=200)throw new IOException("Wyszukiwarka zwróciła HTTP "+code+".");
-            String enc=c.getHeaderField("Content-Encoding"),type=c.getContentType();
-            if((enc!=null&&!enc.equalsIgnoreCase("identity"))||type==null||!type.toLowerCase(Locale.ROOT).startsWith("application/json"))throw new IOException("Nieobsługiwana odpowiedź wyszukiwarki.");
-            ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[8192];try(InputStream in=c.getInputStream()){int n;while((n=in.read(b))!=-1){if(o.size()+n>CAP)throw new IOException("Odpowiedź przekracza limit.");o.write(b,0,n);}}
-            return parseResult(new String(o.toByteArray(),StandardCharsets.UTF_8),q);
-        }finally{c.disconnect();}
+            JSONArray rows=new JSONArray();
+            for(String[] row:PublicHtmlSearch.query(q))rows.put(new JSONObject().put("url",row[0]).put("label",row[1]).put("snippet",row[2]));
+            return new JSONObject().put("query",q).put("links",rows).put("provider","Publiczne wyniki DuckDuckGo (HTML, bez logowania)");
+        }catch(Exception unavailable){
+            String scope=PublicSearchPolicy.fallbackScope(q);
+            try{
+                JSONObject limited=specialized(scope,q);
+                limited.put("provider","Wyszukiwanie ogólne niedostępne. "+limited.getString("provider"));limited.put("scope",scope);
+                return limited;
+            }catch(Exception unavailableAlso){
+                throw new IOException("Nie uzyskałem wyników ogólnych ani z wybranego źródła publicznego. Możesz wskazać Wikipedię lub publiczne repozytoria GitHub.");
+            }
+        }
     }
     static JSONObject specialized(String scope,String query)throws Exception{
         String q=PublicSearchPolicy.check(query),encoded=URLEncoder.encode(q,"UTF-8"),address,provider;
