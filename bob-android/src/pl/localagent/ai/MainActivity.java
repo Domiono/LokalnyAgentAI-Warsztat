@@ -859,6 +859,18 @@ public class MainActivity extends Activity {
         // Fixed help is available even before loading an LLM; no fake model response.
         String help=ChatStartup.help(text,model.isFile(),textRunning());
         if(help!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",help);return;}
+        if("model3d".equals(intent)){
+            final JSONObject preset;
+            try{preset=TemplatePreset.parse(text);}catch(Exception e){showChatStatus("Nie udało się przygotować bezpiecznego szablonu.");return;}
+            if(preset!=null){
+                hideKeyboard();chatInput.setText("");chatAppend("user",text);creativeRecipe=preset;
+                job("Przygotowuję prosty model 3D…",()->{
+                    if(ghSession==null){chatReply("Przygotowałem prosty model 3D o standardowych wymiarach. Połącz GitHub, aby go wyrenderować.");return;}
+                    creativePlan("model3d",preset,"Przygotowałem prosty model 3D o standardowych wymiarach.");
+                });return;
+            }
+            if(previewModel()){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant","W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.");return;}
+        }
         if(ChatStartup.needsModel(intent)&&!model.isFile()){
             if(previewModel()){downloadConfirm(ModelProfiles.byFile(model.getName()),text);return;}
             File fallback=new File(getFilesDir(),"model.gguf");
@@ -873,7 +885,7 @@ public class MainActivity extends Activity {
         try{context=new JSONArray(chatHistory.toString());}catch(Exception e){status.setText(e.getMessage());return;}
         job("Agent pracuje…",()->{try{
             String tool=intent;
-            if(previewModel()&&Arrays.asList("route","programming","diagnosis","model3d").contains(tool)){chatReply("Wybrany profil jest na razie do testowania rozmowy. Do pracy z kodem i modelami 3D wybierz dotychczasowy profil.");return;}
+            if(previewModel()&&Arrays.asList("route","programming","diagnosis","model3d").contains(tool)){chatReply("model3d".equals(tool)?"Mogę sam przygotować prostą ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie lub szafkę 3D. Opisz jeden z nich bez niestandardowych wymiarów.": "Do analizy i poprawiania kodu wybierz profil programistyczny; czat pozostaje dostępny.");return;}
             if(ChatStartup.needsModel(tool))ensureEngine();
             if("route".equals(tool)){
                 if(!textRunning())throw new IOException("Nie uruchomiono modelu.");
