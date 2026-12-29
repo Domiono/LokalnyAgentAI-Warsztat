@@ -477,6 +477,8 @@ class ChatAgent:
             try:answer=project_read.run(self.s.w,*project_command)
             except (ValueError,OSError,UnicodeError) as e:answer="Nie udało się odczytać projektu: "+str(e)[:250]+"."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import github_readiness053
+        if github_readiness053.request(text):return self.result(github_readiness053.report(self.s.repo))
         capability=capabilities.kind(text)
         if capability:
             model=self.s.agent.model

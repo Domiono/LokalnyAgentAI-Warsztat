@@ -132,6 +132,16 @@ class RepoSession:
         if status!=200:raise GitHubError("Nie odczytano danych.")
         return obj
     def info(self):return {"repo":self.owner+"/"+self.repo,"base":self.base,"private":self.private,"branches":self.journal.branches(self.key),"runs":self.journal.runs(self.key)}
+    def check_readiness(self):
+        meta=self._get("")
+        if not isinstance(meta,dict) or meta.get("full_name","").lower()!=self.key:raise GitHubError("Nie potwierdzono repozytorium.")
+        try:
+            workflows=self._get("/actions/workflows?per_page=30").get("workflows")
+            if not isinstance(workflows,list):raise GitHubError("Niepotwierdzona lista workflow.")
+            count=sum(1 for x in workflows[:30] if isinstance(x,dict) and x.get("state")=="active")
+        except (GitHubError,ValueError,OSError,TypeError,KeyError,AttributeError):count=None
+        return {"repo":self.owner+"/"+self.repo,"workflows":count}
+
     def read_at(self,path,ref):
         valid_file(path);ref=commit_sha(ref)
         o=self._get("/contents/"+urllib.parse.quote(path,safe="/")+"?ref="+ref)
