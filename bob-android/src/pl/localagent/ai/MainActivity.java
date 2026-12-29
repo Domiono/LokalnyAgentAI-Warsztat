@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
     private File materialOutput;
     private ImageView materialPreviewView; private TextView materialInfoView; private int sourceMaterialSize=512;private double sourceMaterialRough=.8,sourceMaterialStrength=1.5;
     private SharedPreferences prefs;
-    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus; private File pendingImageExport,pendingModelExport; private volatile boolean engineReady=false;
+    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause;private boolean previewOpen=false,previewPaused=false;private String previewLatest="",previewLatestStatus=""; private File pendingImageExport,pendingModelExport; private volatile boolean engineReady=false;
     private BrowserPanel browserPage;
     private Button resumePatchButton;private JSONArray chatHistory=new JSONArray();private final ChatFlow chatFlow=new ChatFlow();
     private String chatLastUrl;private final android.os.Handler chatTimer=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -79,6 +79,11 @@ public class MainActivity extends Activity {
         LinearLayout stream=new LinearLayout(this);stream.setOrientation(LinearLayout.VERTICAL);stream.setPadding(dp(14),dp(10),dp(14),dp(10));chatScroll.addView(stream);
         panel=stream;try{chatHistory=new JSONArray(prefs.getString("chat_history","[]"));}catch(Exception ignored){}
         chatPanel=new LinearLayout(this);chatPanel.setOrientation(LinearLayout.VERTICAL);stream.addView(chatPanel);
+        previewPanel=new LinearLayout(this);previewPanel.setOrientation(LinearLayout.VERTICAL);previewPanel.setPadding(dp(8),dp(6),dp(8),dp(6));previewPanel.setBackground(round(Color.rgb(38,40,44),12));stream.addView(previewPanel);previewPanel.setVisibility(View.GONE);
+        previewToggle=chatButton("Podgląd pracy · odczyt tekstu",v->{previewOpen=!previewOpen;drawResearchPreview();scrollChatBottom();});previewPanel.addView(previewToggle);
+        previewContents=new LinearLayout(this);previewContents.setOrientation(LinearLayout.VERTICAL);previewPanel.addView(previewContents);previewContents.setVisibility(View.GONE);panel=previewContents;
+        previewStatus=label("",12);previewText=label("",14);previewText.setTextIsSelectable(true);previewPause=chatButton("Wstrzymaj podgląd",v->{previewPaused=!previewPaused;drawResearchPreview();});previewContents.addView(previewPause);
+        label("Tekst z rzeczywiście odczytanej strony, nie graficzna przeglądarka.",12);panel=stream;
         chatAction=label("",14);chatAction.setTextIsSelectable(true);chatAction.setVisibility(View.GONE);
         chatActions=new LinearLayout(this);chatActions.setOrientation(LinearLayout.VERTICAL);stream.addView(chatActions);
         chatActions.addView(chatButton("Zatwierdź zadanie GitHub",v->ghApprove()));
@@ -105,7 +110,7 @@ public class MainActivity extends Activity {
         workshopStatus=label("Warsztat GitHub: "+WorkshopSetup.KEY,14);
         button("Nadaj dostęp do GitHuba",v->{ghToken.requestFocus();ghToken.post(()->toolsScroll.smoothScrollTo(0,ghToken.getTop()));});
         autoSettingsButton=chatButton(prefs.getBoolean("auto_workshop",false)?"Tryb automatyczny: WŁĄCZONY":"Włącz automatyczne zdjęcia i modele",v->{if(prefs.getBoolean("auto_workshop",false)){prefs.edit().putBoolean("auto_workshop",false).apply();updateAutoButton();}else autoConsent();});panel.addView(autoSettingsButton);
-        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();renderChat();}).show();});
+        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();resetResearchPreview();renderChat();}).show();});
         renderChat();refreshChatActions();
         label("Model, projekt i narzędzia zaawansowane",20);
         chatTimer.postDelayed(chatTick,30000);
@@ -250,6 +255,10 @@ public class MainActivity extends Activity {
     }
     private android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private Button chatButton(String t,View.OnClickListener action){Button b=new Button(this);b.setText(t);b.setTextColor(Color.rgb(240,242,242));b.setTextSize(14);b.setAllCaps(false);b.setPadding(dp(10),dp(7),dp(10),dp(7));b.setBackground(round(Color.rgb(48,50,54),14));b.setOnClickListener(action);b.setMinHeight(dp(44));return b;}
+    private void resetResearchPreview(){previewOpen=false;previewPaused=false;previewLatest="";previewLatestStatus="";if(previewPanel!=null){previewPanel.setVisibility(View.GONE);drawResearchPreview();}}
+    private void drawResearchPreview(){if(previewContents==null)return;previewContents.setVisibility(previewOpen?View.VISIBLE:View.GONE);previewPause.setText(previewPaused?"Wznów podgląd":"Wstrzymaj podgląd");if(!previewPaused){previewText.setText(previewLatest);previewStatus.setText(previewLatestStatus);}}
+    private void researchProgress(String message){status.setText(message);if(chatModelStatus!=null)chatModelStatus.setText(message);previewLatestStatus=message;if(previewPanel!=null){previewPanel.setVisibility(View.VISIBLE);drawResearchPreview();if(previewOpen)scrollChatBottom();}}
+    private void researchPreview(String url,String title,String text){previewLatest=title+"\n"+url+"\n\n"+text;if(previewPanel!=null){previewPanel.setVisibility(View.VISIBLE);drawResearchPreview();if(previewOpen)scrollChatBottom();}}
     private void scrollChatBottom(){if(chatScroll!=null)chatScroll.post(()->{if(chatScroll.getChildCount()>0)chatScroll.scrollTo(0,chatScroll.getChildAt(0).getHeight());});}
     private void hideKeyboard(){try{android.view.inputmethod.InputMethodManager manager=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);View focus=getCurrentFocus();if(focus!=null)manager.hideSoftInputFromWindow(focus.getWindowToken(),0);}catch(Exception ignored){}}
     private void showTools(){hideKeyboard();if(browserPage!=null)browserPage.setVisibility(View.GONE);chatPage.setVisibility(View.GONE);toolsScroll.setVisibility(View.VISIBLE);}
@@ -694,7 +703,7 @@ public class MainActivity extends Activity {
             chatAppendAnchor(GroundedEvidence.safeAnswer(result,sources),null,next);
         }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
     }
-    private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}
+    private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         PersonalMemory.Command memoryCommand=PersonalMemory.command(text);
         if(memoryCommand!=null){if(PersonalMemory.commandSensitive(memoryCommand)){chatInput.setText("");chatAppend("assistant","Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.");return;}try{PersonalMemory.Result r=PersonalMemory.apply(personalMemory(),memoryCommand);JSONArray next=ChatProtocol.append(chatHistory,"user",text);if(r.resetContext)next.getJSONObject(next.length()-1).put("context_reset",true);next=ChatProtocol.append(next,"assistant",r.answer);if(!prefs.edit().putString("personal_memory",r.notes.toString()).putString("chat_history",next.toString()).commit())throw new IOException("Zapis niepotwierdzony.");chatHistory=next;chatInput.setText("");renderChat();}catch(Exception e){showChatStatus("Nie udało się zapisać pamięci: "+e.getMessage());}return;}
         if(NaturalChat.fold(text).replaceFirst("[ .!?]+$","").matches("(?:prosze )?(?:wlacz|wybierz|zmien na|uruchom|pobierz) (?:mi )?(?:polski model(?: bielik)?|bielika?|model bielik)")){chatInput.setText("");chatAppend("user",text);choosePolishModel(null);return;}
@@ -792,7 +801,7 @@ public class MainActivity extends Activity {
         if(researchQuery!=null&&(anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Szukam publicznych informacji i sprawdzam strony…",()->{
-                PublicResearch.Result result=PublicResearch.run(researchQuery,msg->ui(()->{status.setText(msg);if(chatModelStatus!=null)chatModelStatus.setText(msg);}));JSONObject evidence=new JSONObject().put("kind","research").put("sources",result.links).put("read_sources",result.readSources);
+                PublicResearch.Result result=PublicResearch.run(researchQuery,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));JSONObject evidence=new JSONObject().put("kind","research").put("sources",result.links).put("read_sources",result.readSources);
                 ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
             });return;
         }
