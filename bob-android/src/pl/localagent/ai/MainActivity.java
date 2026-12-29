@@ -29,7 +29,9 @@ public class MainActivity extends Activity {
     private volatile java.lang.Process engine;
     private String apiKey;
     private int port;
-    private File model;
+    private volatile File model;
+    private volatile File conversationModelDuringCoding;
+    private String pendingCodingFolderText;
     private Uri tree;
     private TextView status, project, response, pending;
     private EditText task, lesson, ghOwner, ghRepo, ghToken, ghBranch, ghWorkflow, ghRun, assetPath;
@@ -297,7 +299,7 @@ public class MainActivity extends Activity {
     private EditText input(String hint,boolean secret){EditText e=new EditText(this);e.setHint(hint);e.setSingleLine(true);if(secret)e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);panel.addView(e);return e;}
     private void button(String t,View.OnClickListener click){Button b=new Button(this);b.setText(t);b.setAllCaps(false);b.setOnClickListener(click);panel.addView(b);}
     private void ui(Runnable r){if(!closed)runOnUiThread(r);}
-    private String modelSelectionText(){ModelProfiles p=ModelProfiles.byFile(model.getName());return "Model: "+(p==null?model.getName():p.name)+(model.isFile()?" · zapisany":" · niepobrany")+" · Zmień";}
+    private String modelSelectionText(){ModelProfiles p=ModelProfiles.byFile(model.getName());return "Model: "+(p==null?model.getName():p.name)+(model.isFile()?" · zapisany":" · niepobrany")+(conversationModelDuringCoding!=null?" · tylko na czas kodowania":" · Zmień");}
     private void showChatStatus(String value){ui(()->{boolean ready=textRunning();if(chatSelectedModel!=null)chatSelectedModel.setText(modelSelectionText());if(chatModelStatus!=null)chatModelStatus.setText(!ready&&value.startsWith("Rozmowa gotowa")?"Model nieuruchomiony. Wybierz model lub włącz rozmowę.":value);if(modelStartButton!=null)modelStartButton.setVisibility(ready?View.GONE:View.VISIBLE);});}
     private void job(String message,Job op){job(message,op,null);}
     private void job(String message,Job op,Runnable afterSuccess){
@@ -306,6 +308,39 @@ public class MainActivity extends Activity {
     }
     private boolean textRunning(){java.lang.Process p=engine;return engineReady&&p!=null&&p.isAlive();}
     private void stopEngine(){engineReady=false;java.lang.Process p=engine;engine=null;if(p!=null)p.destroy();}
+    private void stopEngineAndWait()throws InterruptedException,IOException{
+        java.lang.Process p=engine;stopEngine();
+        if(p!=null&&!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS)){p.destroyForcibly();if(!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS))throw new IOException("Nie zwolniono poprzedniego silnika.");}
+    }
+    private void enterCodingModel(File target)throws Exception{
+        if(!CodingProfilePolicy.installed(target.isFile(),target.length()))throw new IOException("Nie ma kompletnego modelu Qwen Coder 7B.");
+        stopEngineAndWait();
+        if(!CodingProfilePolicy.fits(availableRam()))throw new IOException(String.format(Locale.ROOT,"Po zwolnieniu modelu rozmowy nadal jest za mało RAM-u na Qwen Coder 7B (%.2f GiB wolne, potrzebne ok. %.2f). Zamknij inne aplikacje lub użyj wersji na Windows.",availableRam()/1073741824.0,ModelProfiles.estimatedRam(target.length())/1073741824.0));
+        conversationModelDuringCoding=model;model=target;
+        showChatStatus("Włączam profil programistyczny tylko na czas zadania…");
+        ensureEngine();
+    }
+    private void restoreConversationModel(){
+        File previous=conversationModelDuringCoding;
+        if(previous==null)return;
+        try{stopEngineAndWait();}catch(InterruptedException e){Thread.currentThread().interrupt();stopEngine();}catch(IOException e){stopEngine();}
+        model=previous;conversationModelDuringCoding=null;
+        showChatStatus("Przywrócono model rozmowy. Napisz wiadomość, a uruchomię go automatycznie.");
+    }
+    private void offerCodingDownload(String resumeText){
+        ModelProfiles profile=ModelProfiles.SEVEN;File target=new File(getFilesDir(),profile.filename);
+        if(busy)return;
+        if(!textRunning()&&!CodingProfilePolicy.fits(availableRam())){showChatStatus("Za mało wolnego RAM-u dla Qwen Coder 7B. Zamknij inne aplikacje lub użyj wersji na Windows. Nie pobieram modelu.");return;}
+        new AlertDialog.Builder(this).setTitle("Model programistyczny")
+            .setMessage(String.format(Locale.ROOT,"Do tego zadania potrzebuję Qwen Coder 7B (plik %.2f GB, RAM ok. %.2f GiB). Pobiorę go tylko za Twoją zgodą. Bielik pozostanie modelem rozmowy.",profile.size/1e9,ModelProfiles.estimatedRam(profile.size)/1073741824.0))
+            .setNegativeButton("Później",null).setPositiveButton("Pobierz model kodowania",(d,w)->job("Pobieram model kodowania…",()->{
+                if(new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes()<profile.size+256L*1024*1024)throw new IOException("Za mało wolnego miejsca w pamięci telefonu.");
+                HttpURLConnection c=(HttpURLConnection)new URL(profile.url).openConnection();c.setConnectTimeout(20000);c.setReadTimeout(60000);
+                try(InputStream in=c.getInputStream()){copyModel(in,target,profile);}finally{c.disconnect();}
+                showChatStatus("Model kodowania zapisany. Bielik pozostał wybranym modelem rozmowy.");
+            },()->{if(ChatStartup.shouldReplay(resumeText,chatInput.getText().toString().trim()))chatSend();})).show();
+    }
+
     @Override protected void onDestroy(){closed=true;chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
     private long availableRam(){
         android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
@@ -369,7 +404,7 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(request==BrowserPanel.VISUAL_REQUEST){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&browserPage!=null){showBrowser();browserPage.openFromVisual(data.getData().toString());}return;}
-        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;return;}
         Uri uri=data.getData();
         if(request==PICK_CHAT_MODEL){File f=pendingModelExport;pendingModelExport=null;if(f==null||!f.isFile())return;job("Zapisuję model…",()->{try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Brak dostępu do pliku.");out.write(ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_ZIP));out.flush();}showChatStatus("Model zapisany.");});return;}
         if(request==PICK_CHAT_IMAGE){File f=pendingImageExport;pendingImageExport=null;if(f==null||!f.isFile())return;job("Zapisuję zdjęcie…",()->{try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Brak dostępu do pliku.");byte[] bytes=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_PNG);out.write(bytes);out.flush();}showChatStatus("Zdjęcie zapisane.");});return;}
@@ -401,7 +436,8 @@ public class MainActivity extends Activity {
             JSONObject recipe=creativeRecipe;if(recipe==null)return;job("Eksportowanie recepty…",()->{CreativeProtocol.validate(recipe);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Nie uzyskano zapisu.");out.write(recipe.toString(2).getBytes(StandardCharsets.UTF_8));}ui(()->status.setText("Wyeksportowano recipe.json."));});return;
         }
         if(request==PICK_TREE){
-            try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);getContentResolver().takePersistableUriPermission(uri,flags);tree=uri;prefs.edit().putString("tree",uri.toString()).apply();proposal=null;groupProposal=null;pending.setText("Brak zmian.");project.setText("Folder projektu wybrany.");}
+            String resume=pendingCodingFolderText;pendingCodingFolderText=null;
+            try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);getContentResolver().takePersistableUriPermission(uri,flags);tree=uri;prefs.edit().putString("tree",uri.toString()).apply();proposal=null;groupProposal=null;pending.setText("Brak zmian.");project.setText("Folder projektu wybrany.");if(ChatStartup.shouldReplay(resume,chatInput.getText().toString().trim()))chatSend();}
             catch(Exception e){status.setText("Nie uzyskano dostępu do folderu.");}
         }else if(request==PICK_MODEL){
             File target=new File(getFilesDir(),"model.gguf");
@@ -430,7 +466,7 @@ public class MainActivity extends Activity {
         job("Uruchamianie lokalnego modelu…",()->ensureEngine());
     }
     private void ensureEngine()throws Exception{
-        if(textRunning()){showChatStatus("Rozmowa gotowa. Napisz wiadomość.");return;}
+        if(textRunning()){showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");return;}
         if(!model.isFile())throw new IOException("Brakuje modelu. Kliknij Włącz rozmowę i wybierz model.");
         stopEngine();showChatStatus("Uruchamiam model. To może potrwać chwilę…");
         try{
@@ -453,7 +489,7 @@ public class MainActivity extends Activity {
             }
             ProcessBuilder p=new ProcessBuilder(command);
             p.environment().put("LD_LIBRARY_PATH",libDir.getAbsolutePath());p.environment().put("TMPDIR",getCacheDir().getAbsolutePath());p.directory(getFilesDir());p.redirectErrorStream(true);p.redirectOutput(new File(getCacheDir(),"engine.log"));
-            engine=p.start();for(int i=0;i<120;i++){if(!engine.isAlive())throw new IOException("Silnik zakończył działanie. "+logTail());try{request("http://127.0.0.1:"+port+"/health",null,true);engineReady=true;showChatStatus("Rozmowa gotowa. Napisz wiadomość.");ui(()->status.setText("Model działa lokalnie."));return;}catch(Exception ignored){Thread.sleep(1000);}}
+            engine=p.start();for(int i=0;i<120;i++){if(!engine.isAlive())throw new IOException("Silnik zakończył działanie. "+logTail());try{request("http://127.0.0.1:"+port+"/health",null,true);engineReady=true;showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");ui(()->status.setText("Model działa lokalnie."));return;}catch(Exception ignored){Thread.sleep(1000);}}
             throw new IOException("Model nie uruchomił się w czasie.");
         }catch(Exception e){stopEngine();showChatStatus("Nie udało się uruchomić rozmowy: "+e.getMessage());throw e;}
     }
@@ -667,6 +703,14 @@ public class MainActivity extends Activity {
             chatHistory=next;renderChat();
         }catch(Exception e){showChatStatus("Nie zapisano historii.");}
     }
+    private static String patchSummary(String before,String after){
+        String[] old=before.split("\\r?\\n",-1),next=after.split("\\r?\\n",-1);
+        int start=0,tail=0;while(start<old.length&&start<next.length&&old[start].equals(next[start]))start++;
+        while(tail<old.length-start&&tail<next.length-start&&old[old.length-1-tail].equals(next[next.length-1-tail]))tail++;
+        String a=String.join("\n",Arrays.asList(old).subList(start,old.length-tail));String b=String.join("\n",Arrays.asList(next).subList(start,next.length-tail));
+        if(a.length()+b.length()>1200)return "Zobacz szczegóły poprawki pod rozmową.";
+        return "Przed:\n"+a+"\nPo:\n"+b;
+    }
     private void continueLocalPatch(String text,JSONObject anchor){
         chatInput.setText("");chatAppend("user",text);
         if(anchor==null||!"patch".equals(anchor.optString("kind"))||tree==null){
@@ -683,7 +727,7 @@ public class MainActivity extends Activity {
                 String state=Followup.patchStatus(old,next,current,match);
                 if(state.equals("missing")&&restoreLocalDraft(anchor,original))state="pending";
                 if(state.equals("saved")){answer="Sprawdziłem "+path+". Zawiera dokładnie wcześniej przygotowaną wersję poprawki. Nie uruchamiałem projektu.";keep=true;}
-                else if(state.equals("pending")){answer="Sprawdziłem "+path+". Poprawka czeka pod rozmową na zapis. Nie uruchamiałem projektu.";keep=true;}
+                else if(state.equals("pending")){answer="Sprawdziłem "+path+". Poprawka czeka pod rozmową na zapis. Nie uruchamiałem projektu."+(Followup.explainPatch(text)&&proposal!=null?"\n"+patchSummary(original,proposal.text):"");keep=true;}
                 else if(state.equals("changed"))answer="Plik "+path+" zmienił się od diagnozy. Opisz aktualny problem.";
                 else answer="Zmiana w "+path+" nie została zapisana, a poprzedniej propozycji już nie ma. Opisz ponownie problem.";
             }catch(Exception e){answer="Poprzedni plik jest niedostępny w tym folderze. Opisz problem ponownie.";}
@@ -840,7 +884,7 @@ public class MainActivity extends Activity {
             });return;
         }
         if(!writingIntent&&Followup.resumePatch(text)){JSONObject draft=loadPatchDraft();if(draft==null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Nie ma zapisanej poprawki do wznowienia.");}else continueLocalPatch(text,draft.optJSONObject("anchor"));return;}
-        if(!writingIntent&&Followup.repairCheck(text)){continueLocalPatch(text,anchor);return;}
+        if(!writingIntent&&(Followup.repairCheck(text)||(Followup.explainPatch(text)&&anchor!=null&&"patch".equals(anchor.optString("kind"))))){continueLocalPatch(text,anchor);return;}
         final int followSize=writingIntent?0:Followup.materialSize(text);
         if(followSize>0&&(anchor==null||!"material".equals(anchor.optString("kind")))){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Który materiał mam wygenerować w tej rozdzielczości?");return;}
         String intent=writingIntent?"writing":followSize>0?"material":ChatProtocol.intent(text);
@@ -871,19 +915,26 @@ public class MainActivity extends Activity {
             }
             if(previewModel()){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant","W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.");return;}
         }
-        if(ChatStartup.needsModel(intent)&&!model.isFile()){
+        final boolean temporaryCoding=CodingProfilePolicy.temporary(intent,previewModel(),tree!=null);
+        final File codingTarget=new File(getFilesDir(),ModelProfiles.SEVEN.filename);
+        if(CodingProfilePolicy.explicitCode(intent,previewModel())&&tree==null){
+            pendingCodingFolderText=text;showChatStatus("Wybierz folder źródeł projektu.");Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(pick,PICK_TREE);return;
+        }
+        if(temporaryCoding&&!CodingProfilePolicy.installed(codingTarget.isFile(),codingTarget.length())){offerCodingDownload(text);return;}
+        if(!temporaryCoding&&ChatStartup.needsModel(intent)&&!model.isFile()){
             if(previewModel()){downloadConfirm(ModelProfiles.byFile(model.getName()),text);return;}
             File fallback=new File(getFilesDir(),"model.gguf");
             if(fallback.isFile()){stopEngine();selectModel(fallback);}
             else{showChatStatus("Aby odpowiedzieć, potrzebuję modelu. Wybierz model Boba.");chooseInitialModel(text);return;}
         }
-        if(ChatStartup.needsModel(intent)&&model.isFile()&&warnLowRam(model.length(),text,false))return;
+        if(!temporaryCoding&&ChatStartup.needsModel(intent)&&model.isFile()&&warnLowRam(model.length(),text,false))return;
         chatInput.setText("");chatAppend("user",text);
         if("confirm_hint".equals(intent)){if(ghPlan!=null){chatAppend("assistant","Potwierdź zadanie w oknie rozmowy.");ghApprove();}else if(proposal!=null||groupProposal!=null){chatAppend("assistant","Potwierdź zapis poprawki.");approve();}else chatAppend("assistant","Nie ma zadania do zatwierdzenia.");return;}
         if("status".equals(intent)){chatPoll(true);return;}
-        boolean useNet=github.isChecked()||ghSession!=null;JSONArray context;
+        boolean useNet=!temporaryCoding&&(github.isChecked()||ghSession!=null);JSONArray context;
         try{context=new JSONArray(chatHistory.toString());}catch(Exception e){status.setText(e.getMessage());return;}
         job("Agent pracuje…",()->{try{
+            if(temporaryCoding)enterCodingModel(codingTarget);
             String tool=intent;
             if(previewModel()&&Arrays.asList("route","programming","diagnosis","model3d").contains(tool)){chatReply("model3d".equals(tool)?"Mogę sam przygotować prostą ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie lub szafkę 3D. Opisz jeden z nich bez niestandardowych wymiarów.": "Do analizy i poprawiania kodu wybierz profil programistyczny; czat pozostaje dostępny.");return;}
             if(ChatStartup.needsModel(tool))ensureEngine();
@@ -920,7 +971,7 @@ public class MainActivity extends Activity {
             if(tool.equals("diagnosis")||(tool.equals("programming")&&!DiagnosisProtocol.named(text)&&ChatProtocol.has(ChatProtocol.folded(text),"\\b(napraw|popraw|zmien|sprawdz|przeanalizuj)\\b"))){
                 proposal=null;groupProposal=null;seen.clear();String result=diagnoseFromDescription(text);Proposal change=proposal;
                 final JSONObject patchAnchor=change==null||change.old==null||tree==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",change.path).put("old",change.old).put("new",hash(change.text));
-                ui(()->{response.setText(result);if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppendAnchor(change==null?result:"Znalazłem problem i przygotowałem poprawkę. Zatwierdź zmianę; projekt nie został jeszcze uruchomiony.",null,patchAnchor);status.setText("Diagnoza zakończona.");});return;
+                ui(()->{response.setText(result);if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppendAnchor(result,null,patchAnchor);status.setText("Diagnoza zakończona.");});return;
             }
             if(tool.equals("programming")){
                 proposal=null;groupProposal=null;seen.clear();String result=runModel(text,useNet);Proposal change=proposal;List<GroupChanges.Change> batch=groupProposal;
@@ -928,7 +979,7 @@ public class MainActivity extends Activity {
             }
             String answer=request("http://127.0.0.1:"+port+"/v1/chat/completions",ChatProtocol.conversation(context,personalMemory(),assistantName(),"writing".equals(tool)),true).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","").trim();
             if(answer.isEmpty())throw new IOException("Model nie zwrócił odpowiedzi.");if("writing".equals(tool)){final JSONObject writingAnchor=new JSONObject().put("kind","writing");ui(()->{chatAppendAnchor(answer,null,writingAnchor);status.setText("Gotowe.");showChatStatus("Rozmowa gotowa.");});}else chatReply(answer);
-        }catch(Exception e){String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}});
+        }catch(Exception e){String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}finally{if(temporaryCoding)restoreConversationModel();}});
     }
     private void chatPoll(boolean explicit){if(busy)return;if(ghSession==null){if(explicit)chatAppend("assistant","Najpierw połącz repozytorium GitHub.");return;}
         if(!chatFlow.hasRun()){if(explicit)chatAppend("assistant","Nie ma bieżącego zadania do sprawdzenia. Ukończone wyniki pozostają w rozmowie.");return;}
@@ -1020,7 +1071,7 @@ public class MainActivity extends Activity {
             if(test!=null&&!SafeMathCheck.verify(next,test))throw new IOException("Zmiana nadal nie przechodzi podanego przez użytkownika przykładu arytmetycznego.");
             if(c.path.endsWith(".json"))new JSONTokener(next).nextValue();
             proposal=new Proposal(c.path,next,hash(original),original);
-            return intro+" Sam znalazłem "+c.path+". Przyczyna: "+cause+"\nFragment: "+evidence+"\nPrzygotowałem poprawkę do przeglądu. "+(test!=null?"Sprawdziłem arytmetykę bez uruchamiania kodu: "+test.actual+" → "+test.expected+". ":"")+(c.path.endsWith(".json")?"JSON odczytuje się prawidłowo. ":"")+"Nie uruchamiałem projektu ani nie zapisałem zmian.";
+            return intro+" Sam znalazłem "+c.path+". "+(test!=null?"Przyczyna: ":"Możliwa przyczyna: ")+cause+"\nFragment: "+evidence+"\nPrzygotowałem poprawkę do przeglądu. "+(test!=null?"Sprawdziłem arytmetykę bez uruchamiania kodu: "+test.actual+" → "+test.expected+". ":"")+(c.path.endsWith(".json")?"JSON odczytuje się prawidłowo. ":"")+"Nie uruchamiałem projektu ani nie zapisałem zmian.";
         }catch(Exception e){err=String.valueOf(e.getMessage());}}
         return intro+" Znalazłem możliwe miejsce "+c.path+", ale nie przygotowałem sprawdzonej poprawki. "+err.substring(0,Math.min(err.length(),200))+". Niczego nie zapisałem.";
     }

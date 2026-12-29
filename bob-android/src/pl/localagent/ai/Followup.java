@@ -14,6 +14,7 @@ final class Followup {
     static boolean repairCheck(String text) {
         return normalize(text).matches("(?:popraw|napraw) (?:to|ten blad|ten problem)|(?:sprawdz|przeanalizuj)(?: to)? (?:jeszcze raz|ponownie)|sprawdz to");
     }
+    static boolean explainPatch(String text){return normalize(text).matches("co sie zmienilo(?:[.? !]+wyjasnij krotko)?|co zmieniles|co poprawiles|co dokladnie zmieniles");}
     static int materialSize(String text) {
         Matcher m=Pattern.compile("(?:(?:zrob|wygeneruj|stworz)(?: (?:to|taka sama|taki sam))? )?(?:w |na )?(256|512|1024)(?:\\s*[x×]\\s*\\1)?(?: px)?").matcher(normalize(text));
         return m.matches()?Integer.parseInt(m.group(1)):0;

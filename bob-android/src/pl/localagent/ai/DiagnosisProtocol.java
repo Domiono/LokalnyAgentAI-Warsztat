@@ -23,6 +23,8 @@ final class DiagnosisProtocol {
     DOMAIN.put("otwier",new String[]{"open","load","parse","route","door"});
     DOMAIN.put("zamyk",new String[]{"close","exit","shutdown","door"});
     DOMAIN.put("samochod",new String[]{"vehicle","car","drive","wheel","driver"});
+    DOMAIN.put("gaz",new String[]{"throttle","gas","accel","acceleration","release","decelerate","vehicle","speed"});
+    DOMAIN.put("auto",new String[]{"vehicle","car","drive","wheel","driver"});
     DOMAIN.put("pojazd",new String[]{"vehicle","car","drive","wheel","driver"});
     DOMAIN.put("ham",new String[]{"brake","decelerate","stop","speed"});
     DOMAIN.put("paliw",new String[]{"fuel","gas","engine","consumption"});
@@ -62,7 +64,7 @@ final class DiagnosisProtocol {
     DOMAIN.put("ilosc",new String[]{"quantity","count","amount","stock"});
   }
   static final Set<String> STOP=new HashSet<>(Arrays.asList("nie jest mam moim moze chce przy aby zeby sie siebie ktory ktora ktore ten tego to tam jak gdy tylko zamiast popraw napraw sprawdz zrob program gra aplikacja blad bledy dziala dzialac cos problem bo bardzo zle niewlasciwie juz czy teraz jakis jakas".split(" ")));
-  static boolean symptom(String text){return ChatProtocol.has(ChatProtocol.folded(text),"\\b(?:nie dziala|nie (?:otwiera|zapisuje|wyswietla|porusza|reaguje|dodaje|liczy|hamuje|uruchamia)|blad|blednie|problem|przenika|zacina|crash|zawiesza|na palcach|pod skosem|przechyla|pochyla|drga|drzenia|krzywo|nieprawidlow\\w*|nienatural\\w*|zamiast|spad\\w* fps|za wolno|za szybko|zle \\w+)\\b");}
+  static boolean symptom(String text){String t=ChatProtocol.folded(text);if(ChatProtocol.has(t,"\\bpo (?:puszczeniu|zwolnieniu) (?:gazu|przycisku gazu)\\b.{0,100}\\b(?:dalej|nadal)\\b")&&ChatProtocol.has(t,"\\b(?:popraw|napraw|znajdz|sprawdz|przyczyn)\\w*\\b"))return true;return ChatProtocol.has(t,"\\b(?:nie dziala|nie (?:otwiera|zapisuje|wyswietla|porusza|reaguje|dodaje|liczy|hamuje|uruchamia)|blad|blednie|problem|przenika|zacina|crash|zawiesza|na palcach|pod skosem|przechyla|pochyla|drga|drzenia|krzywo|nieprawidlow\\w*|nienatural\\w*|zamiast|spad\\w* fps|za wolno|za szybko|zle \\w+)\\b");}
   static boolean named(String text){return ChatProtocol.has(text,"(?<![\\w/])([A-Za-z0-9_./-]+\\.(?:py|js|ts|java|kt|cpp|h|c|cs|gd|json|md|txt|toml|html|css|yaml|yml))(?![\\w]|\\.[A-Za-z0-9])");}
   static List<String> keywords(String text){
     String t=ChatProtocol.folded(text);Set<String> found=new LinkedHashSet<>();for(Map.Entry<String,String[]> e:DOMAIN.entrySet())if(t.contains(e.getKey()))found.addAll(Arrays.asList(e.getValue()));

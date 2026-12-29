@@ -27,11 +27,11 @@ final class CapabilityPolicy {
             return "Mogę przygotowywać proste modele 3D w Blenderze; renderowanie odbywa się w warsztacie GitHub. "+(!running?engine+start+" ":"")+online;
         }
         if("code".equals(topic)){
-            if(preview)return "Ten profil rozmowy służy do prób rozmowy. Do proponowania kodu wybierz inny profil.";
+            if(preview)return "Tak. Opisz problem i wybierz folder projektu. Jeśli potrzebny jest Qwen Coder 7B, użyję go tymczasowo, o ile jest zapisany i mieści się w RAM-ie. Bielik pozostanie modelem rozmowy. Zmiany tylko do przeglądu.";
             if(!running)return "Mogę odczytywać i wyszukiwać pliki wybranego projektu bez modelu. Do analizy kodu i przygotowania poprawek aplikacja potrzebuje modelu tekstowego. "+engine+start;
             return "Mogę analizować wybrany projekt i przygotować poprawki do zatwierdzenia. "+engine;
         }
-        if(preview)return "Rozmawiam, odczytuję strony i wybrane pliki, tworzę tekstury PBR oraz przygotowuję zdjęcia i proste modele 3D. Do automatycznych poprawek kodu potrzebuję profilu programistycznego. "+online;
+        if(preview)return "Rozmawiam, odczytuję strony i wybrane pliki, tworzę tekstury PBR oraz przygotowuję zdjęcia i proste modele 3D. Do analizy kodu mogę tymczasowo uruchomić profil programistyczny, o ile jest zapisany i mieści się w RAM-ie. "+online;
         return "Mogę rozmawiać po polsku, analizować kod, proponować zmiany, czytać publiczne strony, tworzyć tekstury PBR i zlecać zdjęcia lub proste modele 3D. "+engine+(!running?start:"")+" "+online;
     }
 }
