@@ -695,10 +695,10 @@ public class MainActivity extends Activity {
             String path=list.getString(i);
             try{
                 byte[] raw=rawFile(path);if(bytes+raw.length>2*1024*1024){limited=true;break;}
-                bytes+=raw.length;String[] lines=strictText(raw).split("\\r?\\n",-1);scanned++;
+                bytes+=raw.length;String body=strictText(raw);if(body.contains("-----BEGIN ")&&body.contains("PRIVATE KEY-----")){skipped++;continue;}String[] lines=body.split("\\r?\\n",-1);scanned++;
                 boolean found=false;
                 for(int j=0;j<lines.length;j++)if(lines[j].toLowerCase(Locale.ROOT).contains(q)){
-                    matches.put(new JSONObject().put("path",path).put("line",j+1).put("text",lines[j].substring(0,Math.min(200,lines[j].length()))));found=true;
+                    String redacted=ProjectReadPolicy.scrub(lines[j]);matches.put(new JSONObject().put("path",path).put("line",j+1).put("text",redacted.substring(0,Math.min(200,redacted.length()))));found=true;
                     if(matches.length()>=30)break;
                 }
                 if(!found&&path.toLowerCase(Locale.ROOT).contains(q))matches.put(new JSONObject().put("path",path).put("text","pasująca nazwa pliku"));

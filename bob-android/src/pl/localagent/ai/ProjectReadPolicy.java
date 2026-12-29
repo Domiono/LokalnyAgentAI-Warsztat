@@ -41,7 +41,7 @@ final class ProjectReadPolicy{
         String[] lines=content.split("\\r?\\n",-1);
         StringBuilder out=new StringBuilder("Odczyt pliku "+path+" (bez zmian):");
         int count=0;boolean limited=false;
-        for(int i=0;i<Math.min(lines.length,40);i++){String row=lines[i];if(row.length()>180)limited=true;out.append("\n").append(i+1).append(": ").append(scrub(row.substring(0,Math.min(180,row.length()))));count++;if(out.length()>2700){limited=true;break;}}
+        for(int i=0;i<Math.min(lines.length,40);i++){String row=lines[i];if(row.length()>180)limited=true;String safe=scrub(row);out.append("\n").append(i+1).append(": ").append(safe.substring(0,Math.min(180,safe.length())));count++;if(out.length()>2700){limited=true;break;}}
         if(limited||count<lines.length)out.append("\nPokazano początek pliku.");
         return out.toString();
     }
