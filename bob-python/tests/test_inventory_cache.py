@@ -1,7 +1,9 @@
 import unittest,time
 from email.utils import formatdate
 from unittest.mock import patch
-from test_docs_discovery import make
+import zlib
+def make(rows):
+ return b"# Sphinx inventory version 2\n# Project: example\n# Version: 1\n# The remainder of this file is compressed using zlib.\n"+zlib.compress(("\n".join(rows)+"\n").encode())
 import docs_discovery as d
 import public_web
 class TestInventoryCache(unittest.TestCase):
