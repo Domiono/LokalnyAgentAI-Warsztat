@@ -1,0 +1,113 @@
+name: Qwen3 1.7B CPU LoRA synthetic Polish label pilot
+on:
+  push:
+    branches: [experiment/lora-17b-pl-20261229-01]
+    paths: ['.github/workflows/lora-17b-pl-20261229-01.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      TOKENIZERS_PARALLELISM: 'false'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - name: Install exact CPU dependencies
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/lora-env"
+          "$RUNNER_TEMP/lora-env/bin/python" -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 'torch==2.6.0'
+          "$RUNNER_TEMP/lora-env/bin/python" -m pip install --no-cache-dir 'transformers==4.51.3' 'peft==0.15.2' 'accelerate==1.6.0' 'safetensors==0.5.3'
+      - name: Train and test the actual small adapter
+        run: |
+          set -euo pipefail
+          cat > train.py <<'PYCODE'
+          import json, random, time, resource, re, hashlib
+          from pathlib import Path
+          import torch
+          from transformers import AutoTokenizer, AutoModelForCausalLM
+          from peft import get_peft_model, LoraConfig
+          from huggingface_hub import HfApi
+          MODEL="Qwen/Qwen3-1.7B"
+          REVISION_PREFIX="70d244c"
+          TRAIN=[('Odczytaj treść https://example.com', 'A'), ('Zaprogramuj prosty kalkulator', 'B'), ('Dzień dobry, co słychać?', 'F'), ('Czy potrafisz korzystać z internetu?', 'F'), ('Stwórz fotografię gór o świcie', 'C'), ('Stwórz przestrzenny model 3D krzesła', 'E'), ('Zrób materiał PBR betonu', 'D'), ('Wyszukaj repozytoria modułu do tekstur', 'H'), ('Wygeneruj teksturę kory 1024', 'D'), ('Pokaż ten wynik z poprzedniego zadania', 'I'), ('Popraw zapisaną informację: chcę polskie odpowiedzi', 'J'), ('Stwórz materiał metaliczny do gry', 'D'), ('Napisz historyjkę na dobranoc dla dzieci', 'G'), ('Kontynuuj ostatni krok', 'I'), ('Co to jest model 3D?', 'F'), ('Wygeneruj cztery mapy PBR cegły', 'D'), ('Dlaczego niebo jest niebieskie?', 'F'), ('Wyszukaj hasło Mars w Wikipedii', 'H'), ('Usuń z pamięci wzmiankę o mojej ulubionej grze', 'J'), ('Zmień poprzedni model na niebieski', 'I'), ('Podaj linki do oficjalnych źródeł informacji o CSS', 'H'), ('Namaluj obraz nocnego parku', 'C'), ('Pokaż ilustrację fikcyjnego miasteczka', 'C'), ('Napisz życzenia urodzinowe', 'G'), ('Otwórz witrynę biblioteki example.com', 'A'), ('Przeczytaj stronę https://example.com i podaj źródło', 'A'), ('Zapamiętaj że preferuję bezpłatne rozwiązania', 'J'), ('Zrób trójwymiarową latarnię', 'E'), ('Utwórz skrypt generujący opowiadanie', 'B'), ('Otwórz publiczny link https://example.org', 'A'), ('Zredaguj wiadomość o spotkaniu', 'G'), ('Zrób teksturę asfaltu 512', 'D'), ('Od teraz mów mi po polsku, zapamiętaj to', 'J'), ('A teraz popraw ten sam plik jeszcze raz', 'I'), ('Namaluj ilustrację lasu', 'C'), ('Poszukaj gotowego rozwiązania na GitHubie', 'H'), ('Stwórz grafikę książki, bez pisania tekstu', 'C'), ('Przygotuj trójwymiarowy rekwizyt', 'E'), ('Od teraz nazywaj się Milo', 'J'), ('Wymyśl tekst zaproszenia na urodziny', 'G'), ('Zmień kod funkcji liczącej sumę', 'B'), ('Aplikacja błędnie dodaje dwie liczby', 'B'), ('Otwórz drugi z tych linków', 'I'), ('Przycisk w programie nie reaguje, znajdź błąd', 'B'), ('Przejrzyj publiczny adres dokumentacji', 'A'), ('Zbuduj przestrzenny model wiadra', 'E'), ('Wyeksportuj model 3D filiżanki do GLB', 'E'), ('Wyjaśnij mi co oznacza słowo algorytm', 'F'), ('Napraw wyszukiwarkę w moim pliku app.py', 'B'), ('Sprawdź czy ta poprawka nadal działa', 'I'), ('Sprawdź w internecie aktualną dokumentację Blender', 'H'), ('Zrób obraz kotka na kanapie', 'C'), ('Poszukaj aktualnych informacji o bibliotekach Python w sieci', 'H'), ('Przygotuj bezszwową teksturę tkaniny', 'D'), ('Nie jestem grafikiem jak zapamiętałeś, jestem studentem', 'J'), ('Obejrzyj publiczną witrynę example.org', 'A'), ('Zbuduj w Blenderze model stołu', 'E'), ('Wymyśl bajkę o przyjaznym smoku', 'G'), ('Wyjaśnij czym jest git', 'F'), ('Napisz mi bajkę o lisie', 'G')]
+          TEST=[('Zajrzyj pod adres https://example.net i podaj tytuł', 'A'), ('Co znajduje się na stronie https://example.edu?', 'A'), ('Odczytaj publiczny URL https://example.com/docs z podaniem źródła', 'A'), ('W skrypcie sort.py liczby trafiają w złej kolejności', 'B'), ('Napisz kod, który układa krótkie opowiadania', 'B'), ('Napraw aplikację, po wybraniu pliku nic się nie dzieje', 'B'), ('Zrób realistyczną fotografię białej chaty na wzgórzu', 'C'), ('Chcę rysunek roweru w stylu akwareli', 'C'), ('Wygeneruj portret fikcyjnej osoby w parku', 'C'), ('Stwórz cztery mapy materiału mokrego asfaltu', 'D'), ('Potrzebuję normal i roughness starej cegły', 'D'), ('Zrób teksturę ziarna piasku 256', 'D'), ('Zrób plik 3D prostej szafki', 'E'), ('Wyeksportuj przestrzenny kosz w formacie GLB', 'E'), ('Zaprojektuj w Blenderze model kubka', 'E'), ('Czy możesz znać aktualności z internetu?', 'F'), ('Co potrafi Blender?', 'F'), ('Witaj, wyjaśnij mi różnicę między JPEG a PNG', 'F'), ('Opowiedz na dobranoc historię o sówce, bez programu', 'G'), ('Zredaguj zwykły list do fikcyjnego klienta', 'G'), ('Wymyśl wierszyk o parku', 'G'), ('Wyszukaj w GitHubie darmowy moduł do Godota, podaj repozytorium', 'H'), ('Sprawdź w sieci aktualne źródła o formacie GLTF', 'H'), ('Znajdź w Wikipedii artykuły dotyczące planet', 'H'), ('A możesz zrobić to samo w mniejszej rozdzielczości?', 'I'), ('Otwórz link numer trzy z poprzednich wyników', 'I'), ('Zachowaj poprzednią wersję, tylko zwiększ kontrast', 'I'), ('Nie nazywaj się już Milo, zapamiętaj imię Niko', 'J'), ('Zmień moją zapisaną preferencję na dłuższe odpowiedzi', 'J'), ('Zapomnij zapis o moim ulubionym kolorze', 'J')]
+          PREVIOUS_TEST=[('Podaj nagłówki widoczne na publicznej stronie example.com', 'A'), ('Otwórz adres https://example.net i przytocz treść', 'A'), ('Przeczytaj firmową witrynę example.org', 'A'), ('Moja funkcja mnożenia zwraca błędny wynik, popraw ją', 'B'), ('Zaprogramuj walidację danych wejściowych', 'B'), ('Stwórz generator opowieści w pliku story.py', 'B'), ('Wygeneruj fotorealistyczny kadr ulicy jesienią', 'C'), ('Narysuj obraz zimowego lasu', 'C'), ('Przygotuj ilustrację czerwonego balonu', 'C'), ('Potrzebuję materiału PBR rdzawego metalu', 'D'), ('Zrób mapę normal dla kafelków', 'D'), ('Wygeneruj teksturę marmuru 512', 'D'), ('Zrób trójwymiarowy model zegarka', 'E'), ('Przygotuj rekwizyt 3D skrzynki', 'E'), ('Wygeneruj model geometryczny w GLB', 'E'), ('Co oznacza format JSON?', 'F'), ('Jak działa procesor?', 'F'), ('Czy możesz mi coś wyjaśnić?', 'F'), ('Opowiedz wymyśloną historię o misiu', 'G'), ('Napisz balladę o morzu', 'G'), ('Ułóż wiadomość z podziękowaniem dla przyjaciela', 'G')]
+          OLD_TEST=[('Powiedz mi co jest na witrynie example.edu', 'A'), ('Przeczytaj stronę https://example.org i podaj jej tytuł', 'A'), ('Nie działa zapis pliku w moim programie', 'B'), ('Popraw funkcję obliczającą rabat w main.py', 'B'), ('Zaprojektuj realistyczną fotografię mostu nocą', 'C'), ('Narysuj portret podróżnika', 'C'), ('Zrób PBR piasku w rozdzielczości 1024', 'D'), ('Potrzebuję bezszwowego materiału kamienia', 'D'), ('Przygotuj model latarni jako GLB', 'E'), ('Wygeneruj trójwymiarową filiżankę', 'E'), ('Co to jest wirtualna pamięć?', 'F'), ('Jak się nazywasz?', 'F')]
+          OLD_PROMPT='Wybierz jedną kategorię polecenia. A=odczyt publicznej witryny; B=programowanie lub usterka; C=obraz; D=tekstura PBR; E=model 3D; F=rozmowa lub pytanie ogólne. Odpowiedz jedną literą.'
+          PREVIOUS_PROMPT='Wybierz jedną kategorię polecenia. A=odczyt publicznej witryny; B=programowanie lub usterka; C=obraz; D=tekstura PBR; E=model 3D; F=rozmowa lub pytanie ogólne; G=pisanie bajki, opowiadania, listu albo innego zwykłego tekstu. Odpowiedz jedną literą.'
+          PROMPT='Wybierz jedną kategorię polecenia. A=odczyt publicznej witryny; B=programowanie lub usterka; C=obraz; D=tekstura PBR; E=model 3D; F=rozmowa lub pytanie ogólne; G=pisanie bajki, opowiadania, listu albo innego zwykłego tekstu. H=wyszukiwanie publicznych informacji lub repozytoriów bez konkretnego URL; I=kontynuacja lub modyfikacja poprzedniego zadania, otwarcie numerowanego wyniku; J=jawna zmiana, korekta lub usunięcie pamięci i imienia. Odpowiedz jedną literą.'
+          def main():
+              start=time.monotonic();torch.manual_seed(61);random.seed(61)
+              torch.set_num_threads(4);torch.set_num_interop_threads(1)
+              avail_kib=int(re.search(r'^MemAvailable:\s+(\d+)',Path('/proc/meminfo').read_text(),re.M).group(1))
+              if avail_kib<11*1024**2:raise RuntimeError('Less than 11 GiB available; no unsafe CPU training')
+              revision=HfApi().model_info(MODEL,revision=REVISION_PREFIX).sha
+              assert revision.startswith(REVISION_PREFIX) and len(revision)==40
+              print("REVISION",revision,"MEM_GIB",round(avail_kib/1024**2,1),flush=True)
+              tok=AutoTokenizer.from_pretrained(MODEL,revision=revision,trust_remote_code=False)
+              label_ids=[tok.encode(x,add_special_tokens=False) for x in 'ABCDEFGHIJ']
+              assert all(len(x)==1 for x in label_ids)
+              ids=torch.tensor([x[0] for x in label_ids],dtype=torch.long)
+              model=AutoModelForCausalLM.from_pretrained(MODEL,revision=revision,use_safetensors=True,trust_remote_code=False,torch_dtype=torch.float32,low_cpu_mem_usage=True)
+              model.config.use_cache=False
+              def encoded(q,prompt):
+                  return tok.apply_chat_template([{"role":"system","content":prompt},{"role":"user","content":q}],tokenize=True,add_generation_prompt=True,enable_thinking=False,return_tensors="pt")
+              train=[(encoded(q,PROMPT),'ABCDEFGHIJ'.index(y)) for q,y in TRAIN]
+              scopes={'new':(TEST,PROMPT,10),'previous':(PREVIOUS_TEST,PREVIOUS_PROMPT,7),'old':(OLD_TEST,OLD_PROMPT,6)}
+              held={q for pairs,_,_ in scopes.values() for q,y in pairs}
+              assert not held.intersection(q for q,y in TRAIN)
+              hold={k:([(encoded(q,p), 'ABCDEFGHIJ'.index(y)) for q,y in pairs],n) for k,(pairs,p,n) in scopes.items()}
+              assert max(x.shape[-1] for x,y in train+[r for rows,n in hold.values() for r in rows])<=256
+              eot=tok.eos_token_id;assert isinstance(eot,int)
+              def score(m,x):
+                  return m(input_ids=x,use_cache=False,logits_to_keep=1).logits[0,-1].float()
+              def evaluate(m):
+                  m.eval();report={}
+                  with torch.no_grad():
+                      for name,(rows,n) in hold.items():
+                          constrained=0;free=0;exact=0;loss=0.;pred=[]
+                          for x,y in rows:
+                              z=score(m,x);target=int(ids[y]);choice=int(z.index_select(0,ids[:n]).argmax());raw=int(z.argmax())
+                              constrained+=int(choice==y);free+=int(raw==target)
+                              # Verify greedy first token plus stop, not merely a restricted argmax.
+                              seq=torch.cat([x,torch.tensor([[raw]])],dim=-1)
+                              stop=int(score(m,seq).argmax());exact+=int(raw==target and stop==eot)
+                              loss+=float(torch.nn.functional.cross_entropy(z[None,:],torch.tensor([target])))
+                              pred.append({"ranked":"ABCDEFGHIJ"[choice],"raw":tok.decode([raw]),"stop":stop==eot})
+                          report[name]={"count":len(rows),"ranked_correct":constrained,"free_first_correct":free,"free_exact_two_tokens":exact,"mean_full_ce":loss/len(rows),"predicted":pred}
+                  return report
+              base=evaluate(model);print("BASE",json.dumps(base),flush=True)
+              cfg=LoraConfig(r=4,lora_alpha=8,lora_dropout=0.0,task_type="CAUSAL_LM",target_modules=["q_proj","v_proj"],layers_to_transform=list(range(20,28)),layers_pattern="layers")
+              m=get_peft_model(model,cfg);params=[p for p in m.parameters() if p.requires_grad]
+              assert 0<sum(p.numel() for p in params)<2000000
+              before=[p.detach().clone() for p in params];opt=torch.optim.AdamW(params,lr=3e-4);m.train()
+              losses=[]
+              for i,(x,y) in enumerate(train):
+                  target=int(ids[y]);seq=torch.cat([x,torch.tensor([[target]])],dim=-1)
+                  opt.zero_grad(set_to_none=True)
+                  logits=m(input_ids=seq,use_cache=False,logits_to_keep=2).logits[0].float()
+                  loss=torch.nn.functional.cross_entropy(logits,torch.tensor([target,eot]))
+                  if not torch.isfinite(loss):raise RuntimeError('nonfinite loss')
+                  loss.backward();torch.nn.utils.clip_grad_norm_(params,1.0);opt.step()
+                  losses.append(float(loss.detach()))
+                  if (i+1)%10==0:print("STEP",i+1,"LOSS",round(sum(losses[-10:])/10,4),"RSS_GIB",round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024**2,2),flush=True)
+              changed=sum(int(not torch.equal(p.detach(),b)) for p,b in zip(params,before));assert changed>0
+              after=evaluate(m);print("AFTER",json.dumps(after),flush=True)
+              out=Path('result');out.mkdir(exist_ok=True);m.save_pretrained(out/'adapter',safe_serialization=True)
+              report={"pilot":"1.7B Qwen3 CPU LoRA, full vocabulary label + EOS only","model":MODEL,"revision":revision,"seed":61,"training_examples":len(TRAIN),"steps":len(losses),"trainable_parameters":sum(p.numel() for p in params),"changed_parameter_tensors":changed,"base":base,"after":after,"losses":losses,"peak_rss_gib":round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024**2,2),"elapsed_seconds":round(time.monotonic()-start,1),"promote":False,"note":"Synthetic label routing only, separate from GGUF raw evaluation and earlier 0.5B adapter. No tools executed. No automatic deployment. Includes full-vocabulary greedy first+EOS comparison."}
+              (out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2));print("REPORT",json.dumps(report,ensure_ascii=False),flush=True)
+          if __name__=="__main__":main()
+          PYCODE
+          "$RUNNER_TEMP/lora-env/bin/python" train.py
+      - name: Preserve adapter and actual metrics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lora-17b-polish-pilot
+          path: result/
+          retention-days: 1
+          if-no-files-found: warn
