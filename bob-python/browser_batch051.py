@@ -8,6 +8,7 @@ source=b"extends RefCounted\r\n\r\nfunc step_clock(hour: float, delta: float, ra
 with tempfile.TemporaryDirectory() as td:
  d=Path(td);project=d/'project';project.mkdir();fixture=project/"weather_clock.gd";fixture.write_bytes(source)
  bad=project/"settings.json";bad.write_text('{"a":1} trailing')
+ blend=project/"camera_blend.gd";blend_src=b"extends RefCounted\nfunc step_blend(a: float,b: float,w: float) -> float:\n    return a + b * w\n";blend.write_bytes(blend_src)
  env={**os.environ,"HOME":td,"USERPROFILE":td};env.pop("LOCAL_AGENT_MODEL_MODE",None)
  def launch():
   p=subprocess.Popen([sys.executable,'-c',script,'--project',str(project),'--port','18080','--memory',str(d/'memory.sqlite'),'--no-browser','--photo-only'],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env)
@@ -39,6 +40,9 @@ with tempfile.TemporaryDirectory() as td:
    page.screenshot(path=str(ROOT/"batch051-recovery.png"));fixture.write_bytes(saved)
    send(page,"Cofnij ostatnią poprawkę","Przygotowałem cofnięcie");page.get_by_role("button",name="Cofnij poprawkę",exact=True).click();expect(page.locator('#chat-history .bubble').last).to_contain_text("Cofnięto poprawkę");assert fixture.read_bytes()==source
    send(page,"Pokaż historię zmian","cofnięto: weather_clock.gd");expect(page.locator('#chat-history .bubble').last).to_contain_text("zapisano: weather_clock.gd");page.screenshot(path=str(ROOT/"batch051-history-undo.png"))
+   send(page,"Popraw liniową interpolację. Przy wadze 0 ma dać wartość bieżącą, przy wadze 1 docelową. Pokaż kod bez zapisu.","bez uruchamiania modelu")
+   expect(page.locator("body")).to_contain_text("lerpf(a, b, w)");assert blend.read_bytes()==blend_src
+   page.screenshot(path=str(ROOT/"batch051-linear-blend.png"))
    close(page,p);assert not errors,errors
    print("PASS actual Windows browser: strict JSON read-only, save/undo history survives restart, separate ZIP download with exact original after outside edit; no model, no overwriting.",flush=True)
   finally:

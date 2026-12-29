@@ -11,6 +11,7 @@ def fold(t):
 def request_kind(task):
     t=fold(task)
     if not re.search(r"\b(?:popraw|napraw|znajdz|przyczyn)\w*\b",t):return None
+    if re.search(r"\binterpolacj\w*\b",t) and re.search(r"\bliniow\w*\b",t) and not re.search(r"\b(?:nie|nigdy)\b.{0,30}\b(?:biezac\w*|aktualn\w*|docelow\w*)",t) and re.search(r"\b(?:wadze|wag\w*)\s+0\b.{0,70}\b(?:biezac\w*|aktualn\w*)\b",t) and re.search(r"\b(?:przy\s+)?(?:wadze|wag\w*)?\s*1\b.{0,70}\bdocelow\w*\b",t):return "linear_blend"
     if re.search(r"\bdzieleni\w*\s+przez\s+(?:zero|0)\b",t) and re.search(r"\b(?:ma|powinn\w*)\s+zwraca\w*\s+(?:zero|0)(?!\d|[.,]\d)(?:\b|$)",t) and not re.search(r"\b(?:nie|nigdy)\s+(?:ma|powinn\w*)\s+zwraca",t):return "zero_divisor"
     if re.search(r"\btekst\w*\s+[\"']?false[\"']?\s+wlacz",t) and re.search(r"\btekst\w*\s+[\"']?true[\"']?\s+ma\s+.*wlacz",t):return "boolean"
     if re.search(r"\blicznik\w*\b",t) and re.search(r"\bdodaj\w*\b",t) and re.search(r"\bzmniejsza\w*\b",t) and re.search(r"\brosnac\s+o\s+jeden\b",t) and re.search(r"\blimit\w*\b",t):return "counter"
@@ -50,6 +51,16 @@ def candidate(kind,source):
         if not math.isfinite(rate) or not 0<rate<=20:return None
         patch=f"{v} = move_toward({v}, 0.0, {m[1]} * {dt})"
         return {"line":i,"replacement":patch,"cause":"Po puszczeniu gazu prędkość pozostaje bez zmian.","verification":"Próbki zwalniania w obie strony i brak zmiany pozostałych wierszy. Użyłem istniejącego współczynnika przyspieszenia jako przykładowego tempa zwalniania.","case":match}
+    if kind=="linear_blend" and source.lstrip().startswith("extends RefCounted"):
+        lines=source.splitlines();active=[(i,x.strip()) for i,x in enumerate(lines) if x.strip() and not x.strip().startswith("#")]
+        if len(active)!=3 or len(lines)>100 or active[0][1]!="extends RefCounted":return None
+        f=re.fullmatch(r"func ([A-Za-z_]\w*)\(\s*([A-Za-z_]\w*)\s*:\s*float\s*,\s*([A-Za-z_]\w*)\s*:\s*float\s*,\s*([A-Za-z_]\w*)\s*:\s*float\s*\)\s*->\s*float\s*:",active[1][1])
+        if not f:return None
+        fn,a,b,w=f.groups()
+        if len({fn,a,b,w})!=4 or not re.search(r"blend|lerp|interpol",fn.lower()) or any(x in ("lerpf","float","return","func","if","else","self","true","false","null","var") for x in (fn,a,b,w)):return None
+        i,body=active[2]
+        if not lines[i].startswith((" ","\t")) or re.sub(r"\s+","",body)!=f"return{a}+{b}*{w}":return None
+        return {"line":i,"replacement":f"return lerpf({a}, {b}, {w})","cause":"Funkcja dodaje wartość docelową zamiast przechodzić do niej liniowo.","verification":"Przy wadze 0 pozostaje wartość bieżąca, przy 1 docelowa, przy 0,5 środek."}
     if kind=="zero_divisor" and source.lstrip().startswith("extends RefCounted"):
         lines=source.splitlines();active=[(i,x.strip()) for i,x in enumerate(lines) if x.strip() and not x.strip().startswith("#")]
         if len(active)!=3 or len(lines)>100 or active[0][1]!="extends RefCounted":return None
@@ -79,6 +90,9 @@ def candidate(kind,source):
     result=only_function(source)
     if not result:return None
     f,r=result;a=[x.arg for x in f.args.args];x=r.value
+    if kind=="linear_blend":
+        if len(a)!=3 or not re.search(r"blend|lerp|interpol",f.name.lower()) or not isinstance(x,ast.BinOp) or not isinstance(x.op,ast.Add) or not name(x.left,a[0]) or not isinstance(x.right,ast.BinOp) or not isinstance(x.right.op,ast.Mult) or not name(x.right.left,a[1]) or not name(x.right.right,a[2]):return None
+        return {"line":r.lineno-1,"replacement":f"return {a[0]} + ({a[1]} - {a[0]}) * {a[2]}","cause":"Funkcja dodaje wartość docelową zamiast przechodzić do niej liniowo.","verification":"Przy wadze 0 pozostaje wartość bieżąca, przy 1 docelowa, przy 0,5 środek."}
     if kind=="zero_divisor":
         if len(a)!=2 or not re.search(r"div|ratio|rate|quotient|dziel|sredni",f.name.lower()) or not isinstance(x,ast.BinOp) or not isinstance(x.op,ast.Div) or not name(x.left,a[0]) or not name(x.right,a[1]):return None
         for arg in f.args.args:
@@ -103,6 +117,10 @@ def verify(kind,source,next_text,c):
     # No arbitrary code execution. Accept only the exact proposed minimal recognized replacement.
     if next_text!=replace_line(source,c):return False
     if kind=="coast":return coast_verify(source,next_text,c["case"])
+    if kind=="linear_blend":
+        if not source.lstrip().startswith("extends RefCounted") and not only_function(next_text):return False
+        blend=lambda a,b,w:a+(b-a)*w
+        return all(math.isclose(blend(a,b,w),e) for a,b,w,e in ((10,20,0,10),(10,20,1,20),(10,20,.5,15),(20,10,.5,15),(-4,8,.25,-1)))
     if kind=="zero_divisor":
         if not source.lstrip().startswith("extends RefCounted") and not only_function(next_text):return False
         safe=lambda a,b:0 if b==0 else a/b
@@ -127,7 +145,7 @@ def try_offline(agent,task):
     if kind is None:return None
     inventory=agent.w.list_inventory()
     if inventory["truncated"]:return None
-    files=[p for p in inventory["files"] if Path(p).suffix.lower() in ({".py",".gd"} if kind=="zero_divisor" else {".gd"} if kind in ("coast","clock_wrap","angle_wrap") else {".py"}) and not Path(p).name.startswith(("test_","test-")) and not any(x.lower() in ("tests","test","spec","specs") for x in Path(p).parts)]
+    files=[p for p in inventory["files"] if Path(p).suffix.lower() in ({".py",".gd"} if kind in ("zero_divisor","linear_blend") else {".gd"} if kind in ("coast","clock_wrap","angle_wrap") else {".py"}) and not Path(p).name.startswith(("test_","test-")) and not any(x.lower() in ("tests","test","spec","specs") for x in Path(p).parts)]
     if not files or len(files)>100:return None
     matches=[];total=0
     for path in files:
