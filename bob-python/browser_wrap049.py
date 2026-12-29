@@ -34,10 +34,16 @@ with tempfile.TemporaryDirectory() as td:
    page.screenshot(path=str(ROOT/"offline-followup.png"))
    assert fixture.read_text()==source
    assert not errors,errors
-   page.on("dialog",lambda dialog:dialog.accept());page.locator("#tools-toggle").click();page.locator("#close").click()
+   page.on("dialog",lambda dialog:dialog.accept())
+   page.get_by_role("button",name="Zapisz poprawkę",exact=True).click()
+   expect(page.locator('#chat-history .bubble').last).to_contain_text("Ponownie odczytałem plik")
+   expect(page.locator('#chat-history .bubble').last).to_contain_text("Nie uruchamiałem projektu")
+   assert fixture.read_bytes()==source.replace("hour + delta * rate","fposmod(hour + delta * rate, 24.0)").encode()
+   page.screenshot(path=str(ROOT/"offline-saved.png"))
+   page.locator("#tools-toggle").click();page.locator("#close").click()
    expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   stdout,stderr=p.communicate(timeout=20);assert p.returncode==0,(stdout,stderr)
-  assert fixture.read_text()==source
-  print("PASS actual Windows Chromium: model-free exact source proposal and verified followup, original unchanged. No model used.",flush=True)
+  assert fixture.read_bytes()==source.replace("hour + delta * rate","fposmod(hour + delta * rate, 24.0)").encode()
+  print("PASS actual Windows Chromium: model-free exact source proposal and verified followup, original unchanged before consent; real verified write and chat receipt after consent. No model used.",flush=True)
  finally:
   if p.poll() is None:p.terminate();p.wait(timeout=10)

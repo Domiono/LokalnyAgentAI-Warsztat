@@ -160,12 +160,15 @@ class Workspace:
         old=self.read(row["path"]) if p.exists() else None
         if (digest(old) if old is not None else None)!=row["old"]: raise ValueError("Plik zmienił się po przeglądzie.")
         if not p.parent.is_dir(): raise ValueError("Najpierw utwórz katalog projektu.")
-        with tempfile.NamedTemporaryFile(mode="w",encoding="utf-8",dir=p.parent,delete=False) as handle:
+        with tempfile.NamedTemporaryFile(mode="w",encoding="utf-8",newline="",dir=p.parent,delete=False) as handle:
             handle.write(row["text"]); name=handle.name
         try: os.replace(name,p)
         finally:
             if os.path.exists(name): os.unlink(name)
+        if self.path(row["path"])!=p or not p.is_file() or p.read_bytes()!=row["text"].encode("utf-8"):
+            raise ValueError("Nie potwierdzono zapisu po ponownym odczycie. Plik mógł się zmienić; sprawdź projekt przed ponownym zapisem.")
         del self.pending[key]
+        return {"path":row["path"],"verified":True}
 
 class Memory:
     def __init__(self,path):
