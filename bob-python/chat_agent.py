@@ -17,6 +17,7 @@ import grounded_evidence
 import grounded_math
 import public_web
 import web_search
+import research
 import natural_chat
 from patch_draft import DraftStore
 from remote_result import classify as classify_artifact,MAX_ATTEMPTS
@@ -78,7 +79,7 @@ class ChatAgent:
             for row,raw in zip(entries,[x for x in rows if x[1] in ("user","assistant")]):
                 if row["role"]=="assistant" and kinds.get(raw[0])=="project_read":
                     row={**row,"content":project_read.MARKER}
-                elif row["role"]=="assistant" and (kinds.get(raw[0]) in ("web","search","grounded","history_search") or row["content"].startswith(("Odczytałem publiczną stronę:","Nie udało się odczytać ","Nie udało się wyszukać informacji:","Nie udało się wyszukać w tym źródle:","Nie udało się otworzyć linku:"))):
+                elif row["role"]=="assistant" and (kinds.get(raw[0]) in ("web","search","grounded","history_search","research") or row["content"].startswith(("Odczytałem publiczną stronę:","Nie udało się odczytać ","Nie udało się wyszukać informacji:","Nie udało się wyszukać w tym źródle:","Nie udało się otworzyć linku:"))):
                     row={**row,"content":page_evidence.MARKER}
                 safe.append(row)
             return personal_memory.model_history(safe)
@@ -89,7 +90,7 @@ class ChatAgent:
                 saved=self.db.execute("SELECT detail FROM chat_anchors WHERE message_id=?",(raw[0],)).fetchone()
                 try:
                     a=json.loads(saved[0]) if saved else {}; links=[]
-                    if a.get("kind") in ("grounded","history_search"):
+                    if a.get("kind") in ("grounded","history_search","research"):
                         for u in a.get("sources",[])[:4]:
                             if not isinstance(u,str):continue
                             try:public_web.validate(u);links.append(u)
@@ -235,6 +236,7 @@ class ChatAgent:
             try:
                 a=json.loads(detail)
                 if isinstance(a,dict) and a.get("kind")=="web" and isinstance(a.get("excerpts"),list):found.append(a)
+                elif isinstance(a,dict) and a.get("kind")=="research":found.extend(x for x in a.get("read_sources",[])[:3] if isinstance(x,dict) and x.get("kind")=="web")
             except (TypeError,ValueError):pass
         return found
     def grounded(self,text,anchor,explicit):
@@ -375,6 +377,10 @@ class ChatAgent:
         if explicit is not None:return self.grounded(text,a,explicit)
         if isinstance(a,dict) and a.get("kind") in ("web","grounded") and re.match(r"^(?:ile|czy|a bez|co wynika|jak\s+to)\b",folded(text)):
             return self.grounded(text,a,None)
+        research_query=research.query(text) if intent(text)=="chat" and not symptom(text) and not follow else None
+        if research_query is not None and (not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
+            answer,links,sources=research.run(text,research_query)
+            return self.result(answer,anchor={"kind":"research","sources":links,"read_sources":sources})
         if follow=="resume_patch":
             saved=self.drafts.load()
             if not saved:return self.result("Nie ma zapisanej poprawki do wznowienia.")

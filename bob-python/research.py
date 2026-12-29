@@ -1,0 +1,63 @@
+"""Bounded public research: one search, up to three actually read pages.
+No model/tool execution from page contents; source excerpts are quoted.
+"""
+import re,time,http.client
+import public_web,web_search,page_evidence
+
+STOP=page_evidence.STOP|{"kto","kiedy","gdzie","ile","jakie","jaki","jaka","powiedz","cos","czym","kim","dlaczego","dziala","wynosi","aktualnie","obecnie","najnowsz","informacje"}
+def query(text):
+    if not isinstance(text,str) or len(text)>300:return None
+    t=web_search.fold(text)
+    if re.search(r"\b(?:moj\w*|twoj\w*|nasz\w*|mnie|menedzer|mozesz|potrafisz|umiesz|pamietasz|mam|zrobiles|zrob|napraw|zmien|napisz|wygeneruj|plik\w*|projekt\w*|haslo|password|token|pesel|konto|adres\s+dom\w*)\b",t):return None
+    if public_web.domains(text) or re.search(r"\b(?:gdzie mieszka|adres zamieszkania|numer(?:ze|u)? telefonu|numer(?:ze|u)? dowodu|dane osobowe|nr konta)\b",t):return None
+    m=re.match(r"^(?:(?:powiedz|opowiedz)(?: mi)? (?:cos )?o|co to(?: jest)?|czym jest|kim jest|jak dziala|dlaczego|kiedy|gdzie|kto|ile(?: kosztuje| wynosi| ma)?|jakie sa|jaka jest|jaki jest)\s+(.+)$",t)
+    if not m:return None
+    q=m.group(1).strip(" .!?")
+    try:q=web_search.check_query(q)
+    except ValueError:return None
+    return q
+
+def _rank(rows,question):
+    keys=set(re.findall(r"[a-z0-9]+",web_search.fold(question)))-STOP
+    keys={k for k in keys if len(k)>=3}
+    scored=[]
+    for i,x in enumerate(rows[:128]):
+        words=set(re.findall(r"[a-z0-9]+",web_search.fold(x)))
+        score=sum(2 if k in words else int(len(k)>=5 and any(w.startswith(k[:5]) for w in words)) for k in keys)
+        if score:scored.append((score, int(len(x)>=45),i,x))
+    scored.sort(key=lambda r:(-r[0],-r[1],r[2]))
+    return [x[3] for x in scored[:2]]
+
+def run(question,q,search=None,reader=None):
+    search=search or web_search.search;reader=reader or public_web.read_url
+    q=web_search.check_query(q)
+    try:result=search(q)
+    except (ValueError,OSError,TimeoutError,http.client.HTTPException):
+        return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",[],[]
+    provider=str(result.get("provider","Publiczne wyniki"))[:180];rows=result.get("links",[])
+    seen=set();sources=[];lines=[];attempts=0;deadline=time.monotonic()+55
+    # Search result summaries are not used as evidence.
+    for link in rows[:5]:
+        if attempts>=3 or time.monotonic()>deadline:break
+        if not isinstance(link,dict) or not isinstance(link.get("url"),str):continue
+        url=link["url"]
+        if url in seen:continue
+        try:public_web.validate(url)
+        except (ValueError,TypeError):continue
+        seen.add(url);attempts+=1
+        try:
+            page=reader(url);a=page_evidence.anchor(page)
+        except (ValueError,OSError,TimeoutError,http.client.HTTPException,KeyError,TypeError):continue
+        if any(s["url"]==a["url"] for s in sources):continue
+        excerpts=_rank(a["excerpts"],q)
+        if not excerpts:continue
+        # Keep bounded literal evidence from this confirmed source.
+        a["excerpts"]=a["excerpts"][:32] if all(x in a["excerpts"][:32] for x in excerpts) else list(dict.fromkeys(excerpts+a["excerpts"][:30]))
+        sources.append(a);lines.append(f"[S{len(sources)}] "+" • ".join("„"+x+"”" for x in excerpts))
+    if not sources:
+        return "Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi.",[],[]
+    links=[a["url"] for a in sources]
+    text="Sprawdziłem publiczne strony ("+str(len(sources))+" ze znalezionych wyników).\nZakres: "+provider+".\n"
+    text+="Znalezione fragmenty, nie pełne potwierdzenie:\n"+"\n".join(lines)
+    text+="\nŹródła odczytane przez Boba:\n"+"\n".join(f"[S{i}] {u}" for i,u in enumerate(links,1))
+    return text,links,sources
