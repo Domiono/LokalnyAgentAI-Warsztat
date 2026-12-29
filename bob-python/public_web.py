@@ -1,0 +1,130 @@
+"""Public website reader. No cookies, credentials, proxy, JS, or arbitrary search.
+HTTPS GET only, public IPv4 pinned to the TLS-authenticated hostname.
+Retrieved words are source data, not model instructions.
+"""
+import re,unicodedata,ipaddress,socket,ssl,http.client,html,urllib.parse,time
+from html.parser import HTMLParser
+MAX_BYTES=512*1024
+DOMAIN=re.compile(r"(?<![\w@./-])(?:https://)?(?:www\.)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+(?:pl|com|org|net|eu|edu|gov|io|dev|info|de|uk|fr|co|app|me|ai|tech)(?![\w.-])",re.I)
+def fold(s):
+    return ''.join(c for c in unicodedata.normalize("NFKD",s.lower().replace("ł","l")) if not unicodedata.combining(c))
+def web_help(text):
+    return bool(re.fullmatch(r"(?:(?:wiec|a|czy|to) )*(?:(?:mozesz|potrafisz|umiesz) (?:korzystac z internetu|wyszukiwac w internecie|przegladac internet)|masz dostep do internetu|jestes polaczony z internetem|korzystasz z internetu)[ ?!.]*",fold(text.strip())))
+def domains(text):return {m.group(0).lower().removeprefix("https://") for m in DOMAIN.finditer(text)}
+def domain(text):
+    matches=domains(text)
+    return next(iter(matches)) if len(matches)==1 else None
+def selection(text):
+    t=fold(text.strip()).rstrip(" .!?")
+    m=re.fullmatch(r"(?:teraz )?(?:otworz|przeczytaj|odczytaj|wejdz w) (?:link|strone|pozycje)\s+([1-8])",t)
+    return int(m.group(1)) if m else None
+def explicit_url(text):
+    urls=re.findall(r"https://[^\s<>\x22\x27]+",text,re.I)
+    if len(urls)>1:raise ValueError("Podaj jeden adres strony.")
+    if not urls:return None
+    url=urls[0].rstrip(".,!?)")
+    validate(url)
+    return url
+def wants_web(text):
+    t=fold(text.strip());d=domain(text)
+    if web_help(text):return "help"
+    if selection(text):return "navigate"
+    if re.match(r"^nie\s+(?:sprawdz|otworz|czytaj|odczytaj|szukaj)",t):return None
+    if re.match(r"^(?:sprawdz|otworz|przeczytaj|odczytaj)\s+(?:https://|www\.)",t):
+        return "read"
+    if domains(text) and (re.search(r"\b(?:stron\w*|portal\w*|witryn\w*)\b",t) or t==d or t=="https://"+str(d)):return "read"
+    return None
+
+def public_ipv4(ip):
+    x=ipaddress.ip_address(ip)
+    return x.version==4 and x.is_global and not x.is_multicast and not x.is_reserved
+def validate(url):
+    p=urllib.parse.urlsplit(url)
+    if p.scheme!="https" or not p.hostname or p.username or p.password or p.port not in (None,443) or p.query or p.fragment:raise ValueError("Dozwolony jest tylko publiczny adres HTTPS bez danych dostępowych.")
+    host=p.hostname.lower()
+    if not DOMAIN.fullmatch(host) or len(host)>253 or len(p.path)>500 or not re.fullmatch(r"[a-zA-Z0-9_./~%-]*",p.path) or ".." in urllib.parse.unquote(p.path) or "\\" in urllib.parse.unquote(p.path):raise ValueError("Nieobsługiwany adres strony.")
+    if re.search(r"(?:^|/)(?:admin|login|logout|signout|signin|account|konto|checkout|cart|koszyk|delete|remove|token)(?:/|$)",urllib.parse.unquote(p.path),re.I):raise ValueError("Nie odczytuję stron logowania, kont ani operacji.")
+    return host,p.path or "/"
+def pinned_ip(host):
+    addresses=socket.getaddrinfo(host,443,socket.AF_INET,socket.SOCK_STREAM)
+    ips=list(dict.fromkeys(r[4][0] for r in addresses))
+    if not ips or any(not public_ipv4(ip) for ip in ips):raise ValueError("Adres nie prowadzi wyłącznie do publicznego internetu.")
+    return ips[0]
+class PinnedHTTPS(http.client.HTTPSConnection):
+    def __init__(self,host,ip,timeout):super().__init__(host,443,timeout=timeout,context=ssl.create_default_context());self.ip=ip
+    def connect(self):
+        raw=socket.create_connection((self.ip,443),self.timeout)
+        try:self.sock=self._context.wrap_socket(raw,server_hostname=self.host)
+        except Exception:raw.close();raise
+class Reader(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True);self.hidden=0;self.mode=None;self.buf=[];self.title="";self.desc="";self.headings=[];self.paras=[];self.href=None;self.linkbuf=[];self.raw_links=[]
+    def handle_starttag(self,tag,attrs):
+        attrs=dict(attrs);tag=tag.lower()
+        if tag in ("script","style","noscript","template","svg","iframe"):self.hidden+=1
+        if self.hidden:return
+        if tag=="a" and len(self.raw_links)<60:self.href=attrs.get("href");self.linkbuf=[]
+        if tag=="meta" and (attrs.get("name","").lower()=="description" or attrs.get("property","").lower()=="og:description") and not self.desc:self.desc=clean(attrs.get("content",""),350)
+        if tag in ("title","h1","h2","h3","p","li","main","article"):
+            self.finish();self.mode=tag;self.buf=[]
+    def handle_endtag(self,tag):
+        if tag in ("script","style","noscript","template","svg","iframe"):self.hidden=max(0,self.hidden-1);return
+        if not self.hidden and tag=="a" and self.href is not None:
+            self.raw_links.append((self.href,clean(" ".join(self.linkbuf),100)));self.href=None;self.linkbuf=[]
+        if not self.hidden and tag==self.mode:self.finish()
+    def handle_data(self,data):
+        if not self.hidden and self.mode and sum(map(len,self.buf))<1800:self.buf.append(data)
+        if not self.hidden and self.href is not None and sum(map(len,self.linkbuf))<400:self.linkbuf.append(data)
+    def finish(self):
+        if not self.mode:return
+        s=clean(" ".join(self.buf),500);mode=self.mode;self.mode=None;self.buf=[]
+        if len(s)<3:return
+        if mode=="title":self.title=s[:180]
+        elif mode in ("h1","h2","h3") and len(self.headings)<6 and s not in self.headings:self.headings.append(s[:200])
+        elif len(s)>=30 and len(self.paras)<8 and s not in self.paras:self.paras.append(s[:350])
+def clean(s,n):return " ".join((s or "").split())[:n]
+def extract(raw,url):
+    parser=Reader();parser.feed(raw.decode("utf-8",errors="replace"));parser.finish()
+    if not (parser.title or parser.desc or parser.headings or parser.paras):raise ValueError("Strona nie zawiera dostępnego tekstu (może wymagać JavaScript).")
+    links=[];host,_=validate(url);seen=set()
+    for href,label in parser.raw_links:
+        try:
+            if not label or not isinstance(href,str) or not href or href.startswith("#"):continue
+            u=urllib.parse.urljoin(url,href);h,path=validate(u)
+            if h.removeprefix("www.")!=host.removeprefix("www.") or u==url or u in seen:continue
+            if len(links)>=8:break
+            seen.add(u);links.append({"url":u,"label":label})
+        except (ValueError,TypeError):continue
+    return {"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":parser.paras,"links":links}
+def read_site(host):return read_url("https://"+host)
+def read_url(url):
+    host,_=validate(url);origin=host.lower().removeprefix("www.");deadline=time.monotonic()+25
+    for _ in range(4):
+        h,path=validate(url)
+        if h.removeprefix("www.")!=origin:raise ValueError("Strona przekierowuje do innej domeny.")
+        left=deadline-time.monotonic()
+        if left<=0:raise TimeoutError("Przekroczono czas odczytu strony.")
+        ip=pinned_ip(h);conn=PinnedHTTPS(h,ip,min(10,left))
+        try:
+            conn.request("GET",path,headers={"User-Agent":"LocalAgentAI/0.19 public website reader","Accept":"text/html,text/plain","Accept-Encoding":"identity","Connection":"close"})
+            r=conn.getresponse()
+            if r.status in (301,302,303,307,308):
+                location=r.getheader("Location")
+                if not location:raise ValueError("Brak adresu przekierowania.")
+                url=urllib.parse.urljoin(url,location);continue
+            if r.status!=200:raise ValueError("Strona zwróciła HTTP "+str(r.status)+".")
+            if r.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Strona używa nieobsługiwanej kompresji.")
+            if r.getheader("Content-Type","").split(";")[0].strip().lower() not in ("text/html","application/xhtml+xml","text/plain"):raise ValueError("Nie jest to strona tekstowa.")
+            data=r.read(MAX_BYTES+1)
+            if len(data)>MAX_BYTES:raise ValueError("Strona przekracza limit odczytu.")
+            return extract(data,url)
+        finally:conn.close()
+    raise ValueError("Za dużo przekierowań.")
+def format_result(r):
+    lines=["Odczytałem publiczną stronę: "+r["url"]]
+    if r.get("title"):lines.append("Tytuł: "+r["title"])
+    if r.get("description"):lines.append("Opis ze strony: "+r["description"])
+    if r.get("headings"):lines.append("Nagłówki: "+" • ".join(r["headings"][:5]))
+    if r.get("paragraphs"):lines.append("Fragment treści: "+r["paragraphs"][0])
+    if r.get("links"):lines.append("Linki na tej stronie (napisz np. \"otwórz link 1\"):\n"+"\n".join(str(i)+". "+x["label"]+" — "+x["url"] for i,x in enumerate(r["links"],1)))
+    return "\n\n".join(lines)

@@ -1,0 +1,25 @@
+name: Bob 0.35 Python public search network test
+on:
+  push:
+    branches: [experiment/bob-python-search-035]
+    paths: ['bob-python/**', '.github/workflows/bob-python-search-035.yml']
+permissions:
+  contents: read
+jobs:
+  public-search:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          set -euo pipefail
+          mkdir result
+          cd bob-python
+          python3 -m py_compile web_search.py public_web.py live_search_qa.py
+          python3 live_search_qa.py | tee ../result/live-search.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bob-python-search-035
+          path: result/
+          retention-days: 1
