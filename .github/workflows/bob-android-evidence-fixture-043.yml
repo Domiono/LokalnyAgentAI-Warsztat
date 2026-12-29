@@ -150,7 +150,15 @@ jobs:
           adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
           def send_text(value):
            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
-           adb('shell','input','text',value.replace(' ','%s'));tap(node('↑'))
+           import shlex
+           # Enter in bounded chunks (ADB input had visibly lost the suffix).
+           # Confirm full text in the actual composer before submitting; no research if incomplete.
+           for i in range(0,len(value),24):
+            part=value[i:i+24].replace(' ','%s')
+            adb('shell','input','text',shlex.quote(part));time.sleep(.4)
+           typed=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=30)
+           (OUT/('composer-'+str(len(list(OUT.glob('composer-*.xml'))))+'.xml')).write_text(dump())
+           tap(node('↑'))
           question='Czy do przeniesienia modelu z Blendera do Godot 4.8 lepiej uzyc GLB czy osobnych plikow glTF? Chce zachowac tekstury.'
           send_text(question)
           answer=wait_for(lambda r:next((n for n in r.iter('node') if 'Sprawdziłem publiczne strony (' in n.get('text','')),None),timeout=120)
@@ -158,7 +166,7 @@ jobs:
           raw=answer.get('text','');print(raw,flush=True)
           assert 'Synthetic QA only' in raw and 'wybrałbym GLB' in raw,raw
           node('Otwórz źródło 1');node('Otwórz źródło 2')
-          send_text(question)
+          send_text('Czy z Blendera do Godot 4.8 lepiej GLB czy glTF z teksturami?')
           answer=wait_for(lambda r:next((n for n in r.iter('node') if 'Znalezione fragmenty, nie pełne potwierdzenie:' in n.get('text','') and 'Synthetic QA only' in n.get('text','')),None),timeout=120)
           capture('negative')
           raw=answer.get('text','');print(raw,flush=True)
