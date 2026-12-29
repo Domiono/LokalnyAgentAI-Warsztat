@@ -892,6 +892,22 @@ public class MainActivity extends Activity {
         String assigned=NaturalChat.assignedName(text);
         if(assigned!=null){chatInput.setText("");chatAppend("user",text);if(prefs.edit().putString("assistant_name",assigned).commit())chatAppend("assistant","Od teraz mam na imię "+assigned+".");else chatAppend("assistant","Nie potwierdzono zapisu imienia.");return;}
         if(NaturalChat.identityQuestion(text)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Mam na imię "+assistantName()+".");return;}
+        final String[] audit=ProjectAudit052.command(text);
+        if(audit!=null){
+            chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam projekt bez uruchamiania modelu…",()->{
+                String answer;
+                try{
+                    if("compare".equals(audit[0]))answer=ProjectAudit052.compare(this::rawFile,audit[1],audit[2]);
+                    else{FileListing f=fileListing("");List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
+                        ProjectAudit052.Scan scan=ProjectAudit052.scan(this::rawFile,paths,f.limited,"syntax".equals(audit[0]));
+                        answer="syntax".equals(audit[0])?ProjectAudit052.syntax(scan):ProjectAudit052.duplicates(scan);}
+                }catch(Exception e){answer="Nie udało się wykonać odczytu projektu.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] projectRead=ProjectReadPolicy.command(text);
         if(projectRead!=null){
             chatInput.setText("");chatAppend("user",text);
