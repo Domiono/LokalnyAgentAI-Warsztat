@@ -209,7 +209,7 @@ def diagnose(agent,task):
                     try:ast.parse(source)
                     except SyntaxError:pass
                     else:raise
-            agent.seen.add(path)
+            agent.remember_read(path,source)
             proposal=agent.call("propose_file",{"path":path,"text":next_text})
             suffix=Path(path).suffix.lower()
             check=("Sprawdziłem ograniczony przypadek zwalniania w obu kierunkach bez uruchamiania kodu. " if coast else "")+("Sprawdziłem arytmetykę bez uruchamiania kodu: "+format(case["actual"],".9g")+" → "+format(case["expected"],".9g")+". " if case else "")+("Sprawdziłem składnię proponowanej zmiany." if suffix in (".py",".json") else "Sprawdziłem różnicę źródła; bez testu działania w silniku.")

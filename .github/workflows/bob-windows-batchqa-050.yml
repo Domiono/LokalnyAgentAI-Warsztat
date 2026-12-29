@@ -34,6 +34,10 @@ jobs:
           $code=$LASTEXITCODE
           Copy-Item undo050-*.png ../result/ -ErrorAction SilentlyContinue
           if ($code -ne 0) { exit $code }
+          python browser_batch050.py 2>&1 | Tee-Object ../result/new-batch-ui.log
+          $code=$LASTEXITCODE
+          Copy-Item batch050-*.png ../result/ -ErrorAction SilentlyContinue
+          if ($code -ne 0) { exit $code }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

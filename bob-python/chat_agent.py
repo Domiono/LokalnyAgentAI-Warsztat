@@ -35,7 +35,7 @@ def intent(text):
     creative=explicit_creative(text)
     if creative:return creative
     from offline_checks import request_kind
-    if request_kind(text) in ("clock_wrap","angle_wrap"):return "diagnosis"
+    if request_kind(text) in ("clock_wrap","angle_wrap","zero_divisor"):return "diagnosis"
     # Explicit action prefix: a question about a tool is not an execution request.
     cmd=re.match(r"^(?:(?:teraz|a|to|prosze)[, ]+)*(?:czy (?:mozesz|moglbys|moglabys)\s+|mozesz\s+|chce (?:abys |zeby )?)?(?:zrob|stworz|wygeneruj|przygotuj|napisz|popraw|napraw|zmien|sprawdz|przeanalizuj|dodaj|utworz|zbuduj|generuj)\b",t)
     if symptom(text) and not named_file(text):return "diagnosis"
@@ -291,6 +291,16 @@ class ChatAgent:
             diff="".join(difflib.unified_diff(source.splitlines(True),target.splitlines(True),fromfile="przed",tofile="po"))
             detail="\n"+diff if len(diff)<=1200 else " Zobacz szczegóły poprawki pod rozmową."
         return self.result(answer+proof+" Nie uruchamiałem projektu."+detail,anchor=a)
+    def direct_code_result(self,text):
+        before=set(self.s.w.pending)
+        answer=self.s.agent.run(text)
+        created=set(self.s.w.pending)-before
+        if len(created)==1 and not self.s.w.groups:
+            key=next(iter(created));anchor=self.diagnosis_anchor({"proposal":key})
+            if anchor:
+                answer="Przygotowałem poprawkę w "+anchor["path"]+". Zatwierdź ją po przeglądzie. Nie zapisałem pliku. Możesz do niej wrócić po ponownym uruchomieniu."
+                return self.result(answer,anchor=anchor)
+        return self.result(answer)
     def code_task(self,tool,text):
         if tool=="diagnosis" or (tool=="programming" and not named_file(text) and re.search(r"\b(napraw|popraw|zmien|sprawdz|przeanalizuj)\b",folded(text))):
             answer,detail=diagnose(self.s.agent,text)
@@ -302,7 +312,7 @@ class ChatAgent:
                     diff="".join(difflib.unified_diff(old.splitlines(True),p["text"].splitlines(True),fromfile="przed",tofile="po"))
                     if len(diff)<=1200:shown+="\n"+diff
             return self.result(shown,diagnosis=detail,diagnosis_details=answer,anchor=self.diagnosis_anchor(detail))
-        return self.result(self.s.agent.run(text))
+        return self.direct_code_result(text)
     def temporary_code(self,tool,text,progress):
         agent=self.s.agent;manager=agent.model
         network,repo=agent.network,agent.repo_session
@@ -332,6 +342,11 @@ class ChatAgent:
                 return self.result("Przygotowałem cofnięcie ostatniej poprawki w "+path+". Sprawdź różnice i zatwierdź zapis. Niczego jeszcze nie zmieniłem.")
             except (ValueError,OSError,UnicodeError) as e:
                 return self.result("Nie cofnąłem poprawki: "+str(e)[:250])
+        import source_evidence050
+        if source_evidence050.requested(text):
+            try:answer=source_evidence050.evidence(self.s)
+            except (ValueError,OSError,UnicodeError) as e:answer="Nie mogę potwierdzić różnicy: "+str(e)[:250]
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         name=natural_chat.named(text)
         if name:
             with self.db:self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('assistant_name',?)",(name,))
@@ -458,7 +473,7 @@ class ChatAgent:
             if preview_mode():return self.result("W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.")
         if tool in ("programming","diagnosis"):
             from offline_checks import try_offline,request_kind
-            if request_kind(text) and (self.s.w.pending or self.s.w.groups):return self.result("Najpierw zapisz lub odrzuć poprzednią propozycję.",anchor=a if isinstance(a,dict) and a.get("kind")=="patch" else None)
+            if self.s.w.pending or self.s.w.groups:return self.result("Najpierw zapisz lub odrzuć poprzednią propozycję.",anchor=a if isinstance(a,dict) and a.get("kind")=="patch" else None)
             if request_kind(text):
                 quick=try_offline(self.s.agent,text)
                 if quick is not None:
@@ -474,6 +489,7 @@ class ChatAgent:
             return self.result("Wybrany profil jest na razie do testowania rozmowy. Do pracy z kodem i modelami 3D wybierz dotychczasowy profil.")
         if tool=="route":
             r=route(self.s.agent.model,text);tool=r["tool"]
+            if tool in ("programming","diagnosis","analysis") and (self.s.w.pending or self.s.w.groups):return self.result("Najpierw zapisz lub odrzuć poprzednią propozycję.")
             if tool=="image":tool="image_real"
             if tool=="analysis":tool="programming"
             if tool=="unclear":return self.result("Doprecyzuj, jaki efekt mam przygotować.")
@@ -503,7 +519,7 @@ class ChatAgent:
             return self.result("Znalazłem problem i przygotowałem poprawkę. Zatwierdź zmianę; projekt nie został jeszcze uruchomiony." if detail else answer,diagnosis=detail,diagnosis_details=answer,anchor=self.diagnosis_anchor(detail))
         if tool=="writing":return self.result(self.conversation(writing=True),anchor={"kind":"writing"})
         if tool=="programming":
-            return self.result(self.s.agent.run(text))
+            return self.direct_code_result(text)
         return self.result(self.conversation())
     def after_execute(self,plan_id,result):
         f=self.flow

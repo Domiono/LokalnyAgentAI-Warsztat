@@ -11,6 +11,7 @@ def fold(t):
 def request_kind(task):
     t=fold(task)
     if not re.search(r"\b(?:popraw|napraw|znajdz|przyczyn)\w*\b",t):return None
+    if re.search(r"\bdzieleni\w*\s+przez\s+(?:zero|0)\b",t) and re.search(r"\b(?:ma|powinn\w*)\s+zwraca\w*\s+(?:zero|0)(?!\d|[.,]\d)(?:\b|$)",t) and not re.search(r"\b(?:nie|nigdy)\s+(?:ma|powinn\w*)\s+zwraca",t):return "zero_divisor"
     if re.search(r"\btekst\w*\s+[\"']?false[\"']?\s+wlacz",t) and re.search(r"\btekst\w*\s+[\"']?true[\"']?\s+ma\s+.*wlacz",t):return "boolean"
     if re.search(r"\blicznik\w*\b",t) and re.search(r"\bdodaj\w*\b",t) and re.search(r"\bzmniejsza\w*\b",t) and re.search(r"\brosnac\s+o\s+jeden\b",t) and re.search(r"\blimit\w*\b",t):return "counter"
     if re.search(r"\bpo (?:puszczeniu|zwolnieniu) (?:gazu|przycisku gazu)\b.{0,100}\b(?:dalej|nadal)\b",t):return "coast"
@@ -49,6 +50,16 @@ def candidate(kind,source):
         if not math.isfinite(rate) or not 0<rate<=20:return None
         patch=f"{v} = move_toward({v}, 0.0, {m[1]} * {dt})"
         return {"line":i,"replacement":patch,"cause":"Po puszczeniu gazu prędkość pozostaje bez zmian.","verification":"Próbki zwalniania w obie strony i brak zmiany pozostałych wierszy. Użyłem istniejącego współczynnika przyspieszenia jako przykładowego tempa zwalniania.","case":match}
+    if kind=="zero_divisor" and source.lstrip().startswith("extends RefCounted"):
+        lines=source.splitlines();active=[(i,x.strip()) for i,x in enumerate(lines) if x.strip() and not x.strip().startswith("#")]
+        if len(active)!=3 or len(lines)>100 or active[0][1]!="extends RefCounted":return None
+        f=re.fullmatch(r"func ([A-Za-z_]\w*)\(\s*([A-Za-z_]\w*)\s*:\s*float\s*,\s*([A-Za-z_]\w*)\s*:\s*float\s*\)\s*->\s*float\s*:",active[1][1])
+        if not f:return None
+        fn,n,d=f.groups()
+        if len({fn,n,d})!=3 or not re.search(r"div|ratio|rate|quotient|dziel|sredni",fn.lower()) or any(x in ("float","return","func","if","else","self","true","false","null","var") for x in (fn,n,d)):return None
+        i,body=active[2]
+        if not lines[i].startswith((" ","\t")) or re.sub(r"\s+","",body)!=f"return{n}/{d}":return None
+        return {"line":i,"replacement":f"return 0.0 if {d} == 0.0 else {n} / {d}","cause":"Funkcja dzieli bez sprawdzenia dzielnika.","verification":"Przykłady 8/2→4, 8/0→0, 8/−2→−4; normalne dzielenie zachowane."}
     if kind in ("clock_wrap","angle_wrap"):
         lines=source.splitlines()
         active=[(i,x.strip()) for i,x in enumerate(lines) if x.strip() and not x.strip().startswith("#")]
@@ -68,6 +79,11 @@ def candidate(kind,source):
     result=only_function(source)
     if not result:return None
     f,r=result;a=[x.arg for x in f.args.args];x=r.value
+    if kind=="zero_divisor":
+        if len(a)!=2 or not re.search(r"div|ratio|rate|quotient|dziel|sredni",f.name.lower()) or not isinstance(x,ast.BinOp) or not isinstance(x.op,ast.Div) or not name(x.left,a[0]) or not name(x.right,a[1]):return None
+        for arg in f.args.args:
+            if arg.annotation is not None and not (isinstance(arg.annotation,ast.Name) and arg.annotation.id in ("float","int")):return None
+        return {"line":r.lineno-1,"replacement":f"return 0 if {a[1]} == 0 else {a[0]} / {a[1]}","cause":"Funkcja dzieli bez sprawdzenia dzielnika.","verification":"Przykłady 8/2→4, 8/0→0, 8/−2→−4; normalne dzielenie zachowane."}
     if kind=="boolean":
         if f.name in ("bool","str","isinstance") or len(a)!=1 or a[0] in ("bool","False","str","isinstance") or not call(x,"bool",1) or not name(x.args[0],a[0]):return None
         return {"line":r.lineno-1,"replacement":f'return False if isinstance({a[0]}, str) and {a[0]} == "false" else bool({a[0]})',"cause":"bool('false') daje True, bo tekst nie jest pusty.","verification":"Dokładny tekst 'false' daje False, 'true' daje True; inne wcześniejsze przypadki nie są zmieniane."}
@@ -87,6 +103,10 @@ def verify(kind,source,next_text,c):
     # No arbitrary code execution. Accept only the exact proposed minimal recognized replacement.
     if next_text!=replace_line(source,c):return False
     if kind=="coast":return coast_verify(source,next_text,c["case"])
+    if kind=="zero_divisor":
+        if not source.lstrip().startswith("extends RefCounted") and not only_function(next_text):return False
+        safe=lambda a,b:0 if b==0 else a/b
+        return all(safe(a,b)==expected for a,b,expected in ((8,2,4),(8,0,0),(8,-2,-4),(0,0,0),(1,.5,2)))
     if kind in ("clock_wrap","angle_wrap"):
         limit=24 if kind=="clock_wrap" else 360
         wrap=lambda x: x % limit
@@ -107,7 +127,7 @@ def try_offline(agent,task):
     if kind is None:return None
     inventory=agent.w.list_inventory()
     if inventory["truncated"]:return None
-    files=[p for p in inventory["files"] if Path(p).suffix.lower()==(".gd" if kind in ("coast","clock_wrap","angle_wrap") else ".py") and not Path(p).name.startswith(("test_","test-")) and not any(x.lower() in ("tests","test","spec","specs") for x in Path(p).parts)]
+    files=[p for p in inventory["files"] if Path(p).suffix.lower() in ({".py",".gd"} if kind=="zero_divisor" else {".gd"} if kind in ("coast","clock_wrap","angle_wrap") else {".py"}) and not Path(p).name.startswith(("test_","test-")) and not any(x.lower() in ("tests","test","spec","specs") for x in Path(p).parts)]
     if not files or len(files)>100:return None
     matches=[];total=0
     for path in files:
@@ -121,7 +141,7 @@ def try_offline(agent,task):
     path,source,c=matches[0];proposed=replace_line(source,c)
     if source==proposed or not verify(kind,source,proposed,c) or agent.w.read(path)!=source:return None
     # Proposal only, not a local file write. Preserve identical scope semantics.
-    agent.seen.add(path);p=agent.call("propose_file",{"path":path,"text":proposed})
+    agent.remember_read(path,source);p=agent.call("propose_file",{"path":path,"text":proposed})
     answer=f"Znalazłem {path}. {c['cause']} Przygotowałem ograniczoną poprawkę bez uruchamiania modelu. {c['verification']} Nie uruchamiałem projektu ani nie zapisałem zmian."
     detail={"path":path,"line":c["line"]+1,"evidence":source.splitlines()[c["line"]].strip(),"cause":c["cause"],"fix":c["replacement"],"scanned":len(files),"proposal":p["proposal"],"static_checked":kind in ("boolean","counter"),"arithmetic_case":None,"offline_rule":kind}
     return answer,detail
