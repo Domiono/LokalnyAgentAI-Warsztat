@@ -21,6 +21,8 @@ DOMAIN={
     "otwier":("open","load","parse","route","door"),
     "zamyk":("close","exit","shutdown","door"),
     "samochod":("vehicle","car","drive","wheel","driver"),
+    "gaz":("throttle","gas","accel","acceleration","release","decelerate","vehicle","speed"),
+    "auto":("vehicle","car","drive","wheel","driver"),
     "pojazd":("vehicle","car","drive","wheel","driver"),
     "ham":("brake","decelerate","stop","speed"),
     "paliw":("fuel","gas","engine","consumption"),
@@ -64,6 +66,7 @@ CODE_EXT={".py",".js",".ts",".java",".kt",".cpp",".h",".c",".cs",".gd",".json","
 def folded(t):return ''.join(c for c in unicodedata.normalize("NFKD",t.lower().replace("ł","l")) if not unicodedata.combining(c))
 def symptom(text):
     t=folded(text)
+    if re.search(r"\bpo (?:puszczeniu|zwolnieniu) (?:gazu|przycisku gazu)\b.{0,100}\b(?:dalej|nadal)\b",t) and re.search(r"\b(?:popraw|napraw|znajdz|sprawdz|przyczyn)\w*\b",t):return True
     return bool(re.search(r"\b(?:nie dziala|nie (?:otwiera|zapisuje|wyswietla|porusza|reaguje|dodaje|liczy|hamuje|uruchamia)|blad|blednie|problem|przenika|zacina|crash|zawiesza|na palcach|pod skosem|przechyla|pochyla|drga|drzenia|krzywo|nieprawidlow\w*|nienatural\w*|zamiast|spad\w* fps|za wolno|za szybko|zle \w+)\b",t))
 def named_file(text):
     return bool(re.search(r"(?<![\w/])([A-Za-z0-9_./-]+\.(?:py|js|ts|java|kt|cpp|h|c|cs|gd|json|md|txt|toml|html|css|yaml|yml))(?![\w]|\.[A-Za-z0-9])",text))
