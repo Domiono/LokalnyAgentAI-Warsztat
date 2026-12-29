@@ -341,6 +341,13 @@ class ChatAgent:
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
+        import model_reopen054
+        if model_reopen054.requested(text):
+            original=model_reopen054.latest(self.db)
+            if original is None:return self.result("Nie ma zachowanego, potwierdzonego modelu 3D w bieżącej historii.")
+            answer="Oto ostatni zapisany model 3D i jego podgląd. Nie zlecam ponownie generowania."
+            self.add("assistant",answer,media_ref=original)
+            return {"answer":answer,"history":self.history(),"proposals":self.s.proposals()}
         import photo_reopen054
         if photo_reopen054.requested(text):
             original=photo_reopen054.latest(self.db)
