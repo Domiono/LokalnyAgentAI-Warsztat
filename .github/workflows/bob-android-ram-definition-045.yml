@@ -40,7 +40,7 @@ jobs:
           s=s[:begin]+'try{result=FixtureResearch.search(query);}'+s[end:]
           s=s.replace('page=PublicWeb.readPage(url)','page=FixtureResearch.read(url)')
           p.write_text(s)
-          m=Path('src/pl/localagent/ai/MainActivity.java');t=m.read_text();assert t.count('return info.availMem;')==1;m.write_text(t.replace('return info.availMem;','return (long)(4.5*1024*1024*1024);'))
+          m=Path('src/pl/localagent/ai/MainActivity.java');t=m.read_text();assert t.count('return info.availMem;')==1;t=t.replace('return info.availMem;','return (long)(4.5*1024*1024*1024);');anchor='stopEngine();selectModel(target);showChatStatus("Pobieram wybrany model. Zostaw aplikację otwartą.");';assert t.count(anchor)==1;m.write_text(t.replace(anchor,anchor+' if(target.getName().endsWith(".gguf"))throw new IOException("QA przerwany download");'))
           PY
           cat > src/pl/localagent/ai/FixtureResearch.java <<'JAVA'
           package pl.localagent.ai;
@@ -146,8 +146,11 @@ jobs:
           node('Polecany teraz: Bielik 1,5B');node('Bielik 4,5B Q4');capture('ram-choices')
           tap(node('Bielik 4,5B Q8'));node('Za mało wolnego RAM-u');node('Nie pobieram dużego pliku');capture('ram-warning')
           tap(node('Wybierz lżejszy model'));node('Polecany teraz: Bielik 1,5B');capture('ram-reselect')
-          adb('shell','input','keyevent','4')
-          node('Model: Qwen Coder 3B')
+          tap(node('Polecany teraz: Bielik 1,5B'));node('Pobierz i uruchom');tap(node('Pobierz i uruchom'))
+          node('QA przerwany download');node('Model: Bielik 1,5B');capture('selected-after-download-failure')
+          adb('shell','am','force-stop','pl.localagent.ai.bob')
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          node('Model: Bielik 1,5B');capture('selected-after-restart')
           send_text('Co to jest fotosynteza?')
           yes=node('Krótka definicja z odczytanej strony');assert 'energię chemiczną' in yes.get('text','');capture('definition-positive')
           node('Otwórz źródło 1');node('Otwórz źródło 2')

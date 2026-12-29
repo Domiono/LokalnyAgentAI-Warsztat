@@ -297,7 +297,7 @@ public class MainActivity extends Activity {
     private EditText input(String hint,boolean secret){EditText e=new EditText(this);e.setHint(hint);e.setSingleLine(true);if(secret)e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);panel.addView(e);return e;}
     private void button(String t,View.OnClickListener click){Button b=new Button(this);b.setText(t);b.setAllCaps(false);b.setOnClickListener(click);panel.addView(b);}
     private void ui(Runnable r){if(!closed)runOnUiThread(r);}
-    private String modelSelectionText(){ModelProfiles p=ModelProfiles.byFile(model.getName());return "Model: "+(p==null?model.getName():p.name)+" · Zmień";}
+    private String modelSelectionText(){ModelProfiles p=ModelProfiles.byFile(model.getName());return "Model: "+(p==null?model.getName():p.name)+(model.isFile()?" · zapisany":" · niepobrany")+" · Zmień";}
     private void showChatStatus(String value){ui(()->{boolean ready=textRunning();if(chatSelectedModel!=null)chatSelectedModel.setText(modelSelectionText());if(chatModelStatus!=null)chatModelStatus.setText(!ready&&value.startsWith("Rozmowa gotowa")?"Model nieuruchomiony. Wybierz model lub włącz rozmowę.":value);if(modelStartButton!=null)modelStartButton.setVisibility(ready?View.GONE:View.VISIBLE);});}
     private void job(String message,Job op){job(message,op,null);}
     private void job(String message,Job op,Runnable afterSuccess){
@@ -359,10 +359,10 @@ public class MainActivity extends Activity {
         }
         String advice=ModelProfiles.preview(profile.filename)?" To opcjonalny tryb rozmowy, bez samodzielnych narzędzi modelu. Większy model może wymagać zamknięcia innych aplikacji.":profile==ModelProfiles.SEVEN?" Model 7B może nie zmieścić się w wolnej pamięci telefonu.":"";
         new AlertDialog.Builder(this).setTitle("Włącz rozmowę").setMessage("Pobrać bezpłatny model "+profile.name+"? "+String.format(Locale.ROOT,"%.2f GB.",profile.size/1e9)+" Najlepiej przez Wi-Fi. Po pobraniu uruchomię go automatycznie."+advice).setNegativeButton("Anuluj",(d,w)->showChatStatus("Model niepobrany. Zdjęcia i tekstury nadal działają.")).setPositiveButton("Pobierz i uruchom",(d,w)->job("Pobieranie…",()->{
-            stopEngine();showChatStatus("Pobieram model. Zostaw aplikację otwartą.");
+            stopEngine();selectModel(target);showChatStatus("Pobieram wybrany model. Zostaw aplikację otwartą.");
             if(new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes()<profile.size+256L*1024*1024)throw new IOException("Za mało wolnego miejsca.");
             HttpURLConnection c=(HttpURLConnection)new URL(profile.url).openConnection();c.setConnectTimeout(20000);c.setReadTimeout(60000);
-            try(InputStream in=c.getInputStream()){copyModel(in,target,profile);selectModel(target);}finally{c.disconnect();}
+            try(InputStream in=c.getInputStream()){copyModel(in,target,profile);}finally{c.disconnect();}
             ensureEngine();
         },resume)).show();
     }
