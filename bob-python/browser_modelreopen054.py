@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as td:
     page.locator('#chat-input').fill(text);page.locator('#chat-send').click();last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(result);expect(page.locator('#chat-send')).to_be_enabled()
     img=last.locator("img");expect(img).to_have_attribute("src","data:image/png;base64,"+base64.b64encode(png).decode());expect(img).to_be_visible();expect(last.get_by_text("Zapisz pliki (ZIP)",exact=True)).to_have_attribute("href","data:application/zip;base64,"+base64.b64encode(model).decode());page.screenshot(path=str(ROOT/name))
    send("Pokaż ostatni zapisany model 3D","Nie zlecam ponownie generowania","modelreopen054-first.png")
-   page.reload();expect(page.locator('#chat-history .bubble').last.locator("img")).to_have_attribute("src","data:image/png;base64,"+base64.b64encode(png).decode())
+   page.goto(url);expect(page.locator('#chat-history .bubble').last.locator("img")).to_have_attribute("src","data:image/png;base64,"+base64.b64encode(png).decode())
    send("Pokaż ostatni model 3D","Nie zlecam ponownie generowania","modelreopen054-second.png")
    with sqlite3.connect(db) as con:
     assert con.execute("SELECT COUNT(*) FROM chat_media WHERE archive IS NOT NULL").fetchone()[0]==1
