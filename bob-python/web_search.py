@@ -5,7 +5,7 @@ Search result text is data, never an instruction.
 import json,re,unicodedata,http.client
 from html.parser import HTMLParser
 from urllib.parse import urljoin,urlsplit,parse_qsl,urlencode
-from public_web import PinnedHTTPS,pinned_ip,validate,clean
+from public_web import PinnedHTTPS,pinned_ip,validate,clean,check_cooldown,record_rate_limit,RateLimit
 HOST="html.duckduckgo.com"
 CAP=512*1024
 
@@ -101,10 +101,11 @@ def parse_html_results(raw,query):
 def fallback_scope(query):
     return "github" if re.search(r"\b(?:github|git|repozytori\w*|godot|blender|python|java|programowani\w*|kod|documentation|dokumentacj\w*)\b",fold(query)) else "wiki"
 def general_html(query):
-    q=check_query(query);conn=PinnedHTTPS(HOST,pinned_ip(HOST),18)
+    q=check_query(query);check_cooldown(HOST);conn=PinnedHTTPS(HOST,pinned_ip(HOST),18)
     try:
         conn.request("GET","/html/?"+urlencode({"q":q}),headers={"Accept":"text/html","Accept-Encoding":"identity","Connection":"close","User-Agent":"BobAI/0.35 public search"})
         response=conn.getresponse()
+        if response.status==429:record_rate_limit(HOST,response.getheader('Retry-After'))
         if response.status!=200:raise ValueError("Wyszukiwarka zwróciła HTTP "+str(response.status)+".")
         if response.getheader("Content-Encoding","identity").lower()!="identity" or response.getheader("Content-Type","").split(";")[0].strip().lower() not in ("text/html","application/xhtml+xml"):raise ValueError("Nieobsługiwana odpowiedź wyszukiwarki.")
         return parse_html_results(response.read(1024*1024+1),q)
@@ -112,10 +113,10 @@ def general_html(query):
 def search(query):
     q=check_query(query)
     try:return general_html(q)
-    except (ValueError,OSError,TimeoutError,http.client.HTTPException):
+    except (ValueError,OSError,TimeoutError,http.client.HTTPException) as unavailable:
         scope=fallback_scope(q)
         try:
-            r=specialized(scope,q);r["provider"]="Wyszukiwanie ogólne niedostępne. "+r["provider"];r["scope"]=scope
+            r=specialized(scope,q);r["provider"]=("Wyszukiwanie ogólne niedostępne (limit odczytów). " if isinstance(unavailable,RateLimit) else "Wyszukiwanie ogólne niedostępne. ")+r["provider"];r["scope"]=scope
             return r
         except (ValueError,OSError,TimeoutError,http.client.HTTPException) as e:
             raise ValueError("Nie uzyskałem wyników ogólnych ani z wybranego źródła publicznego. Możesz wskazać Wikipedię lub publiczne repozytoria GitHub.") from e
@@ -138,10 +139,11 @@ def specialized(scope,query):
     elif scope=="github":
         host="api.github.com";path="/search/repositories?"+urlencode({"q":q,"per_page":5});provider="Wyłącznie publiczne repozytoria GitHub (nie wyszukiwanie kodu)"
     else:raise ValueError("Nieobsługiwane źródło publicznego wyszukiwania.")
-    conn=PinnedHTTPS(host,pinned_ip(host),18)
+    check_cooldown(host);conn=PinnedHTTPS(host,pinned_ip(host),18)
     try:
         conn.request("GET",path,headers={"Accept":"application/json","Accept-Encoding":"identity","Connection":"close","User-Agent":"LocalAgentAI/0.22 public source search"})
         r=conn.getresponse()
+        if r.status==429:record_rate_limit(host,r.getheader('Retry-After'))
         if r.status!=200:raise ValueError("Publiczne źródło zwróciło HTTP "+str(r.status)+".")
         if r.getheader("Content-Encoding","identity").lower()!="identity" or not r.getheader("Content-Type","").lower().startswith("application/json"):raise ValueError("Nieobsługiwana odpowiedź źródła.")
         raw=r.read(CAP+1)

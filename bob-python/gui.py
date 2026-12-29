@@ -43,7 +43,7 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 #chat-image{max-width:100%}#tools-toggle{background:#333337;color:#fff;border-radius:12px}
 </style></head><body>
 <header><div><h1>Lokalny Agent AI</h1><small>Programowanie • pamięć • GitHub</small></div><div class="row"><button id="tools-toggle">Narzędzia</button></div></header>
-<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy · odczyt tekstu</summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><small>Tekst z rzeczywiście odczytanej strony, nie graficzna przeglądarka.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość"></textarea><button id="chat-send">↑ Wyślij</button></div><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
+<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy · odczyt tekstu</summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Tekst z rzeczywiście odczytanej strony, nie graficzna przeglądarka.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość"></textarea><button id="chat-send">↑ Wyślij</button></div><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
 <label for="task">Co chcesz zrobić?</label><textarea id="task" placeholder="Np. znajdź błąd w calculator.py i zaproponuj poprawkę"></textarea>
 <div class="row"><button id="send">Wyślij zadanie</button><button class="secondary" id="route-task">Dobierz narzędzie AI</button><pre id="route-result">Nie wybrano narzędzia.</pre><button id="route-use" class="secondary" disabled>Otwórz proponowane narzędzie</button><button class="secondary" id="list">Pokaż pliki</button>
 <label for="search-query">Szukaj w kodzie projektu</label><input id="search-query" placeholder="np. nazwa funkcji"/><label for="search-directory">Podkatalog (opcjonalnie)</label><input id="search-directory" placeholder="np. scripts/"/><button class="secondary" id="search-project">Szukaj fragmentu</button>
@@ -144,12 +144,25 @@ async function api(action,data={}){
  const response=await fetch("/api/"+action,{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify(data),credentials:"omit",cache:"no-store"});
  let value=await response.json();if(!response.ok)throw Error(value.error||"Błąd "+response.status);return value;
 }
-let previewPaused=false,latestPreview=null,latestPreviewStatus="";
-function resetPreview(){latestPreview=null;latestPreviewStatus="";previewPaused=false;const box=el("work-preview");box.hidden=true;box.open=false;el("work-preview-status").textContent="";el("work-preview-title").textContent="";el("work-preview-address").textContent="";el("work-preview-body").textContent="";el("work-preview-pause").textContent="Wstrzymaj podgląd"}
-function drawPreview(){if(previewPaused)return;el("work-preview-status").textContent=latestPreviewStatus;if(latestPreview){el("work-preview-title").textContent=latestPreview.title||"Odczytana strona";el("work-preview-address").textContent=latestPreview.url;el("work-preview-body").textContent=latestPreview.text;}if(el("work-preview").open)el("chat-stream").scrollTop=el("chat-stream").scrollHeight}
-el("work-preview-pause").onclick=()=>{previewPaused=!previewPaused;el("work-preview-pause").textContent=previewPaused?"Wznów podgląd":"Wstrzymaj podgląd";drawPreview()};
+let previewPaused=false,previewPages=[],previewIndex=-1,latestPreviewStatus="";
+function resetPreview(){previewPages=[];previewIndex=-1;latestPreviewStatus="";previewPaused=false;const box=el("work-preview");box.hidden=true;box.open=false;el("work-preview-status").textContent="";drawPreview()}
+function drawPreview(){
+ if(!previewPaused)el("work-preview-status").textContent=latestPreviewStatus;
+ const current=previewPages[previewIndex]||null;
+ el("work-preview-title").textContent=current?(current.title||"Odczytana strona"):"";
+ el("work-preview-address").textContent=current?current.url:"";
+ el("work-preview-body").textContent=current?current.text:"";
+ el("work-preview-pause").textContent=previewPaused?"Wznów podgląd":"Wstrzymaj podgląd";
+ el("work-preview-prev").disabled=previewIndex<=0;
+ el("work-preview-next").disabled=previewIndex+1>=previewPages.length;
+ el("work-preview-count").textContent=previewPages.length===0?"Nie odczytano jeszcze strony.":("Odczyt "+(previewIndex+1)+" z "+previewPages.length+(previewPaused?" · podgląd wstrzymany":""));
+ if(el("work-preview").open)el("chat-stream").scrollTop=el("chat-stream").scrollHeight
+}
+el("work-preview-pause").onclick=()=>{previewPaused=!previewPaused;if(!previewPaused)previewIndex=previewPages.length-1;drawPreview()};
+el("work-preview-prev").onclick=()=>{if(previewIndex>0){previewIndex--;previewPaused=true;drawPreview()}};
+el("work-preview-next").onclick=()=>{if(previewIndex+1<previewPages.length){previewIndex++;previewPaused=true;drawPreview()}};
 function previewProgress(msg){latestPreviewStatus=msg;el("work-preview").hidden=false;drawPreview()}
-function previewPage(page){latestPreview=page;el("work-preview").hidden=false;drawPreview()}
+function previewPage(page){if(previewPages.length===3){previewPages.shift();previewIndex=Math.max(0,previewIndex-1)}previewPages.push(page);if(!previewPaused||previewIndex<0)previewIndex=previewPages.length-1;el("work-preview").hidden=false;drawPreview()}
 async function chatStream(text){
  const response=await fetch("/api/chat_stream",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify({text}),credentials:"omit",cache:"no-store"});
  if(!response.ok){let v=await response.json();throw Error(v.error||"Błąd "+response.status)}

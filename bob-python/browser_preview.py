@@ -47,6 +47,16 @@ with tempfile.TemporaryDirectory() as d:
    ans=page.locator('#chat-history .bubble').last
    assert ans.locator('button').count()==2
    expect(page.locator('#work-preview-status')).to_have_text("Limit odczytów: example.net")
+   page.locator('#work-preview-prev').click()
+   expect(page.locator('#work-preview-title')).to_have_text("First real-read fixture")
+   expect(page.locator('#work-preview-count')).to_have_text("Odczyt 1 z 2 · podgląd wstrzymany")
+   expect(page.locator('#work-preview-prev')).to_be_disabled()
+   page.screenshot(path=str(ROOT/'preview-history.png'))
+   page.locator('#work-preview-next').click()
+   expect(page.locator('#work-preview-title')).to_have_text("Second real-read fixture")
+   expect(page.locator('#work-preview-count')).to_have_text("Odczyt 2 z 2 · podgląd wstrzymany")
+   page.locator('#work-preview-pause').click()
+   expect(page.locator('#work-preview-count')).to_have_text("Odczyt 2 z 2")
    page.screenshot(path=str(ROOT/'preview-finish.png'))
    page.locator('#chat-input').fill("Jak masz na imię?");page.locator('#chat-send').click()
    expect(page.locator('#chat-history .bubble')).to_have_count(4)
@@ -56,4 +66,3 @@ with tempfile.TemporaryDirectory() as d:
    browser.close()
  finally:
   if p.poll() is None:p.terminate();p.wait(timeout=10)
-

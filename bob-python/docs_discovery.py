@@ -2,7 +2,9 @@
 No query sent to the publisher, no scraping search challenges, no code execution.
 Only document URIs from a verified same-origin inventory are candidates.
 """
-import re,zlib,http.client
+import re,zlib,http.client,time,threading
+from collections import OrderedDict
+from email.utils import parsedate_to_datetime
 from urllib.parse import urljoin,urlsplit,urldefrag
 import public_web
 CAP=2*1024*1024
@@ -25,8 +27,49 @@ def selected_roots(query):
   roots.append((name,root))
  return roots[:3]
 
+# Only an explicitly cacheable successful static inventory, never page evidence,
+# queries or credentials. Memory-only, exact version/root, cap 3 x 2 MiB.
+_CACHE=OrderedDict()
+_LOCK=threading.Lock()
+def cache_ttl(headers,now=None):
+ if now is None:now=time.time()
+ if headers.get("Set-Cookie") is not None or headers.get("Vary") is not None:return 0
+ if "no-cache" in headers.get("Pragma","").lower():return 0
+ cc=headers.get("Cache-Control","")
+ if len(cc)>1024 or '"' in cc:return 0
+ directives=[x.strip().lower() for x in cc.split(",")]
+ names={x.split("=",1)[0].strip() for x in directives}
+ if names & {"private","no-cache","no-store"} or "public" not in directives:return 0
+ maxages=[x.split("=",1)[1].strip() for x in directives if re.fullmatch(r"max-age\s*=\s*[0-9]{1,10}",x)]
+ if len(maxages)!=1 or sum(x.split("=",1)[0].strip()=="max-age" for x in directives)!=1:return 0
+ age=headers.get("Age","0")
+ if not re.fullmatch(r"[0-9]{1,10}",age):return 0
+ try:
+  date=parsedate_to_datetime(headers.get("Date",""))
+  if date is None or date.tzinfo is None:return 0
+  apparent=max(0,int(now-date.timestamp()+0.999))
+ except (ValueError,TypeError,OverflowError):return 0
+ return max(0,min(600,int(maxages[0])-max(int(age),apparent)))
+def cache_get(root,now=None):
+ if now is None:now=time.monotonic()
+ with _LOCK:
+  entry=_CACHE.get(root)
+  if entry is None:return None
+  if entry[0]<=now:_CACHE.pop(root,None);return None
+  _CACHE.move_to_end(root);return entry[1]
+def cache_put(root,raw,ttl,now=None):
+ if ttl<=0 or len(raw)>CAP:return
+ # Do not retain corrupt or empty inventories.
+ if not inventory(root,raw):return
+ if now is None:now=time.monotonic()
+ with _LOCK:
+  _CACHE[root]=(now+ttl,raw);_CACHE.move_to_end(root)
+  while len(_CACHE)>3:_CACHE.popitem(last=False)
 def fetch(root):
  origin,_=public_web.validate(root);u=root+"objects.inv"
+ public_web.check_cooldown(origin)
+ cached=cache_get(root)
+ if cached is not None:return root,cached
  for i in range(3):
   host,path=public_web.validate(u)
   if host!=origin or not path.endswith("/objects.inv"):raise ValueError("Niedozwolony adres indeksu")
@@ -44,7 +87,16 @@ def fetch(root):
    if result.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Nieobsługiwane kodowanie")
    raw=result.read(CAP+1)
    if len(raw)>CAP:raise ValueError("Indeks przekracza limit")
-   return u.rsplit("/",1)[0]+"/",raw
+   final=u.rsplit("/",1)[0]+"/"
+   if final==root:
+    # Combine repeated cache-control directives and reject ambiguous age/date.
+    meta={}
+    for key in ("Cache-Control","Age","Date","Set-Cookie","Vary","Pragma"):
+     values=result.headers.get_all(key) or []
+     if values:meta[key]=",".join(values) if len(values)==1 or key not in ("Date","Age") else "invalid"
+    ttl=cache_ttl(meta)
+    if ttl:cache_put(root,raw,ttl)
+   return final,raw
   finally:conn.close()
  raise ValueError("Zbyt wiele przekierowań")
 
