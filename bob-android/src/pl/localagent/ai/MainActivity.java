@@ -1098,15 +1098,25 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final Integer symbolIndex=SymbolPreview054.request(text);
+        if(symbolIndex!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam położenie zapisanej deklaracji…",()->{
+                String projectId=hash(tree.toString());
+                final String answer=SymbolPreview054.preview(this::rawFile,anchor,projectId,symbolIndex);
+                final JSONObject kept=SymbolPreview054.valid(anchor,projectId)?anchor:new JSONObject().put("kind","project_read").put("project",projectId);
+                ui(()->{chatAppendAnchor(answer,null,kept);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String symbol=SymbolFind054.request(text);
         if(symbol!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Szukam deklaracji funkcji w projekcie…",()->{
-                String answer;
+                String answer;JSONArray details=new JSONArray();
                 try{FileListing f=fileListing("");List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
-                    answer=SymbolFind054.run(this::rawFile,paths,f.limited,symbol);}
-                catch(Exception e){answer="Nie udało się sprawdzić deklaracji funkcji.";}
-                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                    answer=SymbolFind054.run(this::rawFile,paths,f.limited,symbol,details);}
+                catch(Exception e){answer="Nie udało się sprawdzić deklaracji funkcji.";details=new JSONArray();}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString())).put("symbol_candidates",details);
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }

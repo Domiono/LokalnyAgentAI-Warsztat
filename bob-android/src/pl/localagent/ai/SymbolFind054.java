@@ -3,6 +3,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.*;
+import org.json.*;
 /** Exact declaration candidates from bounded project text; no execution. */
 final class SymbolFind054 {
  static String request(String text){
@@ -31,7 +32,8 @@ final class SymbolFind054 {
   }
   h.partial|=!state.isEmpty();return h;
  }
- static String run(ProjectAudit052.Reader reader,List<String> files,boolean limited,String name){
+ static String run(ProjectAudit052.Reader reader,List<String> files,boolean limited,String name){return run(reader,files,limited,name,null);}
+ static String run(ProjectAudit052.Reader reader,List<String> files,boolean limited,String name,JSONArray details){
   int eligible=0,scanned=0,failed=0,total=0,matches=0;
   List<String> rows=new ArrayList<>();
   for(String p:files){
@@ -44,7 +46,7 @@ final class SymbolFind054 {
     if(source.startsWith("\ufeff"))source=source.substring(1);scanned++;
     if(source.contains("-----BEGIN ")&&source.contains("PRIVATE KEY-----")){limited=true;continue;}
     Hits h=declarations(source,name,lower.endsWith(".py"));limited|=h.partial;
-    for(int n:h.lines){matches++;if(rows.size()<12)rows.add("• "+ProjectAudit052.label(p)+":"+n);}
+    for(int n:h.lines){matches++;if(rows.size()<12){rows.add("• "+matches+". "+ProjectAudit052.label(p)+":"+n);if(details!=null)details.put(new JSONObject().put("path",p).put("line",n).put("sha",ProjectAudit052.hash(data)));}}
    }catch(Exception e){failed++;}
   }
   String answer="Kandydaci deklaracji funkcji "+name+": "+matches+". Sprawdzono "+scanned+" plików Python/GDScript; niedostępne: "+failed+".";
