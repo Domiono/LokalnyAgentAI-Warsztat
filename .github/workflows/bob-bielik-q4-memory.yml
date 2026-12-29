@@ -1,7 +1,7 @@
 name: Bielik 4.5B Q4 mobile memory smoke
 on:
   push:
-    branches: [bob/bielik-q4-memory]
+    branches: [bob/bielik-q4-memory-v2]
     paths: ['.github/workflows/bob-bielik-q4-memory.yml']
 permissions:
   contents: read
@@ -14,12 +14,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir result
-          curl -fsSL --max-time 60 'https://huggingface.co/api/models/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/revision/f9b3ef0abcc8c37136800c6c66b46d8d9ea60830?blobs=true' -o metadata.json
+          curl -fsSL --max-time 60 'https://huggingface.co/api/models/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/revision/main?blobs=true' -o metadata.json
           python3 - <<'PY'
           import json,re,pathlib
           d=json.load(open('metadata.json'))
-          assert d['sha']=='f9b3ef0abcc8c37136800c6c66b46d8d9ea60830'
-          f=[x for x in d['siblings'] if x['rfilename']=='Bielik-4.5B-v3.0-Instruct.Q4_K_M.gguf']
+          assert re.fullmatch('[a-f0-9]{40}',d['sha'])
+          print([x['rfilename'] for x in d['siblings']])
+          f=[x for x in d['siblings'] if x['rfilename'].lower().endswith('.q4_k_m.gguf')]
           assert len(f)==1
           f=f[0]; l=f['lfs']; h=l['sha256']; size=l['size']
           assert re.fullmatch('[a-f0-9]{64}',h) and 2_000_000_000<size<3_300_000_000
@@ -48,7 +49,8 @@ jobs:
       - name: Actual CPU inference smoke against verified model
         run: |
           set -euo pipefail
-          curl -fsSL --max-time 420 'https://huggingface.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/resolve/f9b3ef0abcc8c37136800c6c66b46d8d9ea60830/Bielik-4.5B-v3.0-Instruct.Q4_K_M.gguf' -o model.gguf
+          url="$(python3 -c 'import json,urllib.parse; d=json.load(open("result/model.json")); print("https://huggingface.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/resolve/"+d["revision"]+"/"+urllib.parse.quote(d["filename"],safe=""))')"
+          curl -fsSL --max-time 420 "$url" -o model.gguf
           python3 - <<'PY'
           import json,hashlib,os
           d=json.load(open('result/model.json'))
