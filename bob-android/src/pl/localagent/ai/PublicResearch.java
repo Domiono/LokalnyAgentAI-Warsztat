@@ -13,22 +13,25 @@ final class PublicResearch {
  static Result run(String q,Progress progress)throws Exception{return run(q,progress,(u,t,b)->{});}
  static Result run(String q,Progress progress,Preview preview)throws Exception{return runQuestion(q,q,progress,preview);}
  static Result runQuestion(String question,String q,Progress progress,Preview preview)throws Exception{
+  return runMore(question,q,progress,preview,Collections.emptySet());
+ }
+ static Result runMore(String question,String q,Progress progress,Preview preview,Set<String> exclude)throws Exception{
   String query=PublicSearchPolicy.check(q);
   JSONObject result;
   progress.report("Szukam publicznych informacji…");
   try{if(!OfficialDocs.roots(query).isEmpty()){try{result=OfficialDocs.search(query);}catch(Exception unavailable){result=PublicSearch.search(query);}}else result=PublicSearch.search(query);}catch(Exception e){return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
-  return readResults(question,query,result,progress,preview);
+  return readResults(question,query,result,progress,preview,exclude);
  }
  static Result readSaved(JSONObject saved,Progress progress,Preview preview)throws Exception{
   String query=PublicSearchPolicy.check(saved.getString("query"));
   progress.report("Czytam zapisane wyniki…");
-  return readResults(query,query,saved,progress,preview);
+  return readResults(query,query,saved,progress,preview,Collections.emptySet());
  }
- private static Result readResults(String question,String query,JSONObject result,Progress progress,Preview preview)throws Exception{
+ private static Result readResults(String question,String query,JSONObject result,Progress progress,Preview preview,Set<String> exclude)throws Exception{
   String provider=result.optString("provider","Publiczne wyniki");provider=provider.substring(0,Math.min(180,provider.length()));
   JSONArray rows=result.optJSONArray("links"),links=new JSONArray(),sources=new JSONArray();List<String> lines=new ArrayList<>();Set<String> seen=new HashSet<>(),actual=new HashSet<>(),blockedHosts=new HashSet<>();int attempts=0,definitionIndex=0;String definition="";long deadline=System.nanoTime()+55_000_000_000L;
-  Map<String,List<String>> formatRows=new HashMap<>();boolean official="official_docs".equals(result.optString("scope"));Set<String> wanted=new HashSet<>(),satisfied=new HashSet<>();if(official)for(JSONObject row:ordered(rows))wanted.add(host(row.optString("url")));
-  List<JSONObject> orderedRows=ordered(rows);Set<String> distinct=new HashSet<>();for(JSONObject row:orderedRows)distinct.add(row.optString("url"));int candidates=distinct.size(),limited=0,failed=0,irrelevant=0,duplicate=0;
+  Map<String,List<String>> formatRows=new HashMap<>();boolean official="official_docs".equals(result.optString("scope"));Set<String> wanted=new HashSet<>(),satisfied=new HashSet<>();if(official)for(JSONObject row:ordered(rows))if(!exclude.contains(row.optString("url")))wanted.add(host(row.optString("url")));
+  List<JSONObject> orderedRows=ordered(rows);orderedRows.removeIf(row->exclude.contains(row.optString("url")));if(!exclude.isEmpty()&&orderedRows.isEmpty())return new Result("Nie znalazłem nowych adresów w dostępnych wynikach. Nie pobierałem ponownie znanych stron.",new JSONArray(),new JSONArray());actual.addAll(exclude);Set<String> distinct=new HashSet<>();for(JSONObject row:orderedRows)distinct.add(row.optString("url"));int candidates=distinct.size(),limited=0,failed=0,irrelevant=0,duplicate=0;
   for(JSONObject row:orderedRows){
    if(official&&!wanted.isEmpty()&&satisfied.containsAll(wanted))break;
    if(attempts>=5||sources.length()>=3||System.nanoTime()>=deadline)break;String url=row.optString("url");try{PublicWeb.validate(new URI(url));}catch(Exception ignored){continue;}if(!seen.add(url)||blockedHosts.contains(host(url)))continue;attempts++;progress.report("Otwieram: "+host(url));

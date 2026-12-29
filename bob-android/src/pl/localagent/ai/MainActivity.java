@@ -1230,12 +1230,22 @@ public class MainActivity extends Activity {
         }
         String capability=CapabilityPolicy.kind(text);
         if(capability!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",CapabilityPolicy.answer(capability,model.isFile(),textRunning(),previewModel(),ghSession!=null,prefs.getBoolean("auto_workshop",false)));return;}
+        if(ResearchMore054.requested(text)){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);final ResearchMore054.Prior prior=ResearchMore054.saved(anchor);
+            if(prior==null){chatAppend("assistant","Najpierw zadaj pytanie wymagające publicznego wyszukiwania.");return;}
+            if(prior.round>=ResearchMore054.MAX_ROUNDS){try{chatAppendAnchor("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",null,ResearchMore054.anchor(prior.query,new PublicResearch.Result("",new JSONArray(),new JSONArray()),prior.seen,prior.round));}catch(Exception e){chatAppend("assistant","Zadaj nowe, dokładniejsze pytanie.");}return;}
+            job("Szukam kolejnych publicznych źródeł…",()->{
+                PublicResearch.Result result=PublicResearch.runMore(prior.query,prior.query,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)),prior.seen);
+                JSONObject evidence=ResearchMore054.anchor(prior.query,result,prior.seen,prior.round+1);
+                ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+            });return;
+        }
         if(ResearchFollow054.requested(text)){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);final JSONObject saved=ResearchFollow054.saved(anchor);
             if(saved==null){chatAppend("assistant","Najpierw wyszukaj publiczne informacje, a potem poproś o przeczytanie wyników.");return;}
             job("Czytam zapisane wyniki…",()->{
                 PublicResearch.Result result=PublicResearch.readSaved(saved,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));
-                JSONObject evidence=result.links.length()==0?anchor:new JSONObject().put("kind","research").put("sources",result.links).put("read_sources",result.readSources);
+                JSONObject evidence=result.links.length()==0?anchor:ResearchMore054.anchor(saved.getString("query"),result,Collections.emptySet(),1);
                 ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
             });return;
         }
@@ -1307,7 +1317,7 @@ public class MainActivity extends Activity {
         if(researchQuery!=null&&(ResearchPolicy.newTopic(text)||anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Szukam publicznych informacji i sprawdzam strony…",()->{
-                PublicResearch.Result result=PublicResearch.runQuestion(text,researchQuery,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));JSONObject evidence=new JSONObject().put("kind","research").put("sources",result.links).put("read_sources",result.readSources);
+                PublicResearch.Result result=PublicResearch.runQuestion(text,researchQuery,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));JSONObject evidence=ResearchMore054.anchor(researchQuery,result,Collections.emptySet(),1);
                 ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
             });return;
         }
