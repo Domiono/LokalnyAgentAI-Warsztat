@@ -8,7 +8,7 @@ import java.util.regex.*;
 import javax.net.ssl.*;
 /** Public HTTPS homepage reader: no cookies, JS, auth, proxy, private address or cross-site redirect. */
 final class PublicWeb {
-    private static final int CAP=512*1024;
+    private static final int CAP=2*1024*1024;
     private static final Pattern DOMAIN=Pattern.compile("(?<![\\w@./-])(?:https://)?(?:www\\.)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+(?:pl|com|org|net|eu|edu|gov|io|dev|info|de|uk|fr|co|app|me|ai|tech)(?![\\w.-])",Pattern.CASE_INSENSITIVE);
     private static String fold(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim();}
     static Set<String> domains(String text){
@@ -84,7 +84,7 @@ final class PublicWeb {
         while(heads.find()&&n<5){String s=strip(heads.group(1),200);if(s.length()<3)continue;out.append(n==0?"\n\nNagłówki: ":" • ").append(s);excerpts.add(s);n++;evidence=true;}
         Matcher para=Pattern.compile("(?is)<p\\b[^>]*>(.*?)</p\\s*>").matcher(h);
         int pn=0;while(para.find()&&pn<8){String s=strip(para.group(1),350);if(s.length()>=30){if(pn==0)out.append("\n\nFragment treści: ").append(s);excerpts.add(s);evidence=true;pn++;}}
-        if(!evidence)throw new IOException("Brak dostępnego tekstu (strona może wymagać JavaScript).");
+        List<String> expanded=VisibleEvidence.extract(raw);if(!evidence&&!expanded.isEmpty()){out.append("\n\nFragment treści: ").append(expanded.get(0));evidence=true;}if(!evidence)throw new IOException("Brak dostępnego tekstu (strona może wymagać JavaScript).");
         List<String[]> links=new ArrayList<>();Set<String> seen=new HashSet<>();
         try{
             URI base=new URI(url);String origin=base.getHost().replaceFirst("^www\\.","");
@@ -97,7 +97,7 @@ final class PublicWeb {
             }catch(Exception ignored){}}
         }catch(Exception ignored){}
         if(!links.isEmpty()){out.append("\n\nLinki na tej stronie (napisz np. otwórz link 1):");for(int i=0;i<links.size();i++)out.append("\n").append(i+1).append(". ").append(links.get(i)[1]).append(" — ").append(links.get(i)[0]);}
-        return new Page(url,out.toString(),links,PageEvidence.snapshot(excerpts));
+        if(!expanded.isEmpty()){if(excerpts.size()>0)expanded.add(0,excerpts.get(0));return new Page(url,out.toString(),links,PageEvidence.snapshot(expanded));}return new Page(url,out.toString(),links,PageEvidence.snapshot(excerpts));
     }
     static String extract(String url,String raw)throws IOException{return extractPage(url,raw).text;}
     static String read(String host)throws Exception{return readPage("https://"+host).text;}

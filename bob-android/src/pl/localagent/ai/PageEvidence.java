@@ -15,7 +15,7 @@ final class PageEvidence {
     }
     static List<String> snapshot(List<String> values){
         LinkedHashSet<String> unique=new LinkedHashSet<>();
-        for(String row:values){if(row==null)continue;String text=clean(row);if(!text.isEmpty())unique.add(text);if(unique.size()>=16)break;}
+        for(String row:values){if(row==null)continue;String text=clean(row);if(!text.isEmpty())unique.add(text);if(unique.size()>=128)break;}
         return new ArrayList<>(unique);
     }
     static String result(String url,List<String> items,String query){
@@ -36,6 +36,6 @@ final class PageEvidence {
         return out.append("Źródło: ").append(url).toString();
     }
     static boolean external(String kind,String text){
-        return Arrays.asList("web","search").contains(kind)||text.startsWith("Odczytałem publiczną stronę:")||text.startsWith("Nie udało się odczytać ")||text.startsWith("Nie udało się wyszukać informacji:")||text.startsWith("Nie udało się wyszukać w tym źródle:")||text.startsWith("Nie udało się otworzyć linku:");
+        return Arrays.asList("web","search","grounded").contains(kind)||text.startsWith("Odczytałem publiczną stronę:")||text.startsWith("Nie udało się odczytać ")||text.startsWith("Nie udało się wyszukać informacji:")||text.startsWith("Nie udało się wyszukać w tym źródle:")||text.startsWith("Nie udało się otworzyć linku:");
     }
 }

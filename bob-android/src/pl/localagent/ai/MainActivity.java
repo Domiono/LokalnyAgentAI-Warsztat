@@ -657,6 +657,29 @@ public class MainActivity extends Activity {
         });
     }
     private String assistantName(){String name=prefs.getString("assistant_name",NaturalChat.DEFAULT_NAME);return NaturalChat.assignedName("nazywasz się "+name)!=null?name:NaturalChat.DEFAULT_NAME;}
+    private List<GroundedEvidence.Source> recentGroundedSources(){
+        List<GroundedEvidence.Source> list=new ArrayList<>();
+        for(int i=chatHistory.length()-1;i>=0&&list.size()<12;i--){
+            JSONObject row=chatHistory.optJSONObject(i);if(row==null)continue;if(row.optBoolean("context_reset",false))break;
+            JSONObject a=row.optJSONObject("anchor");if(a==null||!"web".equals(a.optString("kind")))continue;JSONArray data=a.optJSONArray("excerpts");if(data==null)continue;
+            List<String> rows=new ArrayList<>();for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));
+            list.add(new GroundedEvidence.Source(a.optString("url"),rows));
+        }
+        return list;
+    }
+    private void respondGrounded(String input,String query,JSONObject anchor){
+        hideKeyboard();chatInput.setText("");chatAppend("user",input);
+        try{
+            String prior=anchor!=null&&"grounded".equals(anchor.optString("kind"))?anchor.optString("grounded_question"):"";
+            List<GroundedEvidence.Source> sources=GroundedEvidence.select(recentGroundedSources(),query,prior);
+            if(sources.isEmpty()){chatAppend("assistant","Nie ma odpowiednich zapisanych fragmentów. Najpierw odczytaj publiczną stronę.");return;}
+            String result=GroundedMath.answer(sources,query,prior);
+            if(result==null){StringBuilder b=new StringBuilder("Nie potwierdziłem pełnej odpowiedzi automatycznie. Oto zapisane fragmenty źródeł:");
+                for(int i=0;i<sources.size();i++){List<String> rows=sources.get(i).rows;b.append("\n[S").append(i+1).append("] ");for(int j=0;j<Math.min(3,rows.size());j++){if(j>0)b.append(" • ");b.append(rows.get(j));}}result=b.toString();}
+            JSONObject next=new JSONObject().put("kind","grounded").put("grounded_question",prior.isEmpty()?query:prior);
+            chatAppendAnchor(GroundedEvidence.safeAnswer(result,sources),null,next);
+        }catch(Exception e){chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
+    }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}
         PersonalMemory.Command memoryCommand=PersonalMemory.command(text);
         if(memoryCommand!=null){if(PersonalMemory.commandSensitive(memoryCommand)){chatInput.setText("");chatAppend("assistant","Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.");return;}try{PersonalMemory.Result r=PersonalMemory.apply(personalMemory(),memoryCommand);JSONArray next=ChatProtocol.append(chatHistory,"user",text);if(r.resetContext)next.getJSONObject(next.length()-1).put("context_reset",true);next=ChatProtocol.append(next,"assistant",r.answer);if(!prefs.edit().putString("personal_memory",r.notes.toString()).putString("chat_history",next.toString()).commit())throw new IOException("Zapis niepotwierdzony.");chatHistory=next;chatInput.setText("");renderChat();}catch(Exception e){showChatStatus("Nie udało się zapisać pamięci: "+e.getMessage());}return;}
@@ -698,7 +721,7 @@ public class MainActivity extends Activity {
                 JSONArray stored=anchor!=null&&"web".equals(anchor.optString("kind"))?anchor.optJSONArray("excerpts"):null;
                 String url=stored==null?null:anchor.getString("url");
                 List<String> excerpts=null;
-                if(url!=null){PublicWeb.validate(new java.net.URI(url));excerpts=new ArrayList<>();for(int i=0;i<Math.min(16,stored.length());i++){Object value=stored.opt(i);if(value instanceof String)excerpts.add((String)value);}}
+                if(url!=null){PublicWeb.validate(new java.net.URI(url));excerpts=new ArrayList<>();for(int i=0;i<Math.min(128,stored.length());i++){Object value=stored.opt(i);if(value instanceof String)excerpts.add((String)value);}}
                 answer=PageEvidence.result(url,excerpts,pageQuery);
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
@@ -741,6 +764,9 @@ public class MainActivity extends Activity {
                 readPublicPage(target==null?"https://"+host:target,host,null);
             }catch(Exception e){chatAppend("assistant","Nie udało się odczytać strony: "+e.getMessage()+". Nie będę zgadywać treści.");}return;
         }
+        String groundedQuestion=GroundedEvidence.explicitQuestion(text);
+        if(groundedQuestion!=null){respondGrounded(text,groundedQuestion,anchor);return;}
+        if(!writingIntent&&anchor!=null&&Arrays.asList("web","grounded").contains(anchor.optString("kind"))&&GroundedEvidence.followQuestion(text)){respondGrounded(text,text,anchor);return;}
         if(!writingIntent&&Followup.resumePatch(text)){JSONObject draft=loadPatchDraft();if(draft==null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Nie ma zapisanej poprawki do wznowienia.");}else continueLocalPatch(text,draft.optJSONObject("anchor"));return;}
         if(!writingIntent&&Followup.repairCheck(text)){continueLocalPatch(text,anchor);return;}
         final int followSize=writingIntent?0:Followup.materialSize(text);

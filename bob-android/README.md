@@ -29,3 +29,6 @@ Własna przeglądarka: naturalne polecenie „otwórz stronę example.org w prze
 
 ### Bob 0.35
 Publiczne wyszukiwanie przez HTML DuckDuckGo, bez klucza. Gdy wyszukiwarka nie zwróci wyników, wyraźnie ograniczony odczyt tylko Wikipedii lub publicznych repozytoriów GitHub. Brak obejścia blokad, logowania, CAPTCHA i operacji za pośrednictwem wyników.
+
+### Bob 0.36
+Szerszy odczyt widocznej treści stron (2 MB, do 128 fragmentów), parser HTML jsoup 1.24.1 przypięty SHA i MIT. Odpowiedzi oparte na ostatnich odczytanych źródłach w ograniczonym zakresie: jawne ceny, kaucja, jeden dodatek i wariant bez dodatku, obliczenie skalowania rozdzielczości z warunkiem GPU/CPU. Gdy brak jednoznacznych faktów, pokazuje źródło zamiast zgadywać. Nie jest to ogólny model rozumowania; obliczenia są deterministyczne.

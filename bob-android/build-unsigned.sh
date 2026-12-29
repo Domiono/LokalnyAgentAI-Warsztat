@@ -6,8 +6,11 @@ BT="$ANDROID_HOME/build-tools/36.0.0"; AJ="$ANDROID_HOME/platforms/android-35/an
 OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
 mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/package/lib/arm64-v8a"
 # Use a clean temporary work directory on each invocation.
-javac -encoding UTF-8 -source 8 -target 8 -classpath "$AJ" -d "$OUT/classes" $(find src -name '*.java' -print)
-"$BT/d8" --min-api 28 --lib "$AJ" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class' -print)
+J="$OUT/jsoup-1.24.1.jar"
+curl --fail --location --retry 2 --max-time 60 https://repo.maven.apache.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar -o "$J"
+echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c  '"$J" | sha256sum -c
+javac -encoding UTF-8 -source 8 -target 8 -classpath "$AJ:$J" -d "$OUT/classes" $(find src -name '*.java' -print)
+"$BT/d8" --min-api 28 --lib "$AJ" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class' -print) "$J"
 "$BT/aapt2" compile --dir res -o "$OUT/resources.zip"
 "$BT/aapt2" link -I "$AJ" --manifest AndroidManifest.xml -o "$OUT/unsigned.apk" -A assets "$OUT/resources.zip"
 cp "$OUT/dex/classes.dex" "$OUT/package/"
