@@ -12,6 +12,7 @@ final class OfflineRepair {
  static String kind(String task){
   String t=Normalizer.normalize(task.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","");
   if(!Pattern.compile("\\b(?:popraw|napraw|znajdz|przyczyn)\\w*\\b").matcher(t).find())return null;
+  if(Pattern.compile("\\binterpolacj\\w*\\b").matcher(t).find()&&Pattern.compile("\\bliniow\\w*\\b").matcher(t).find()&&!Pattern.compile("\\b(?:nie|nigdy)\\b.{0,30}\\b(?:biezac\\w*|aktualn\\w*|docelow\\w*)").matcher(t).find()&&Pattern.compile("\\b(?:wadze|wag\\w*)\\s+0\\b.{0,70}\\b(?:biezac\\w*|aktualn\\w*)\\b").matcher(t).find()&&Pattern.compile("\\b(?:przy\\s+)?(?:wadze|wag\\w*)?\\s*1\\b.{0,70}\\bdocelow\\w*\\b").matcher(t).find())return "linear_blend";
   if(Pattern.compile("\\bdzieleni\\w*\\s+przez\\s+(?:zero|0)\\b").matcher(t).find()&&Pattern.compile("\\b(?:ma|powinn\\w*)\\s+zwraca\\w*\\s+(?:zero|0)(?!\\d|[.,]\\d)(?:\\b|$)").matcher(t).find()&&!Pattern.compile("\\b(?:nie|nigdy)\\s+(?:ma|powinn\\w*)\\s+zwraca").matcher(t).find())return "zero_divisor";
   if(Pattern.compile("\\btekst\\w*\\s+[\\\"']?false[\\\"']?\\s+wlacz").matcher(t).find()&&Pattern.compile("\\btekst\\w*\\s+[\\\"']?true[\\\"']?\\s+ma\\s+.*wlacz").matcher(t).find())return "boolean";
   if(Pattern.compile("\\blicznik\\w*\\b").matcher(t).find()&&Pattern.compile("\\bdodaj\\w*\\b").matcher(t).find()&&Pattern.compile("\\bzmniejsza\\w*\\b").matcher(t).find()&&Pattern.compile("\\brosnac\\s+o\\s+jeden\\b").matcher(t).find()&&Pattern.compile("\\blimit\\w*\\b").matcher(t).find())return "counter";
@@ -23,7 +24,7 @@ final class OfflineRepair {
   String p=path.toLowerCase(Locale.ROOT),n=p.substring(p.lastIndexOf('/')+1);
   if(n.startsWith("test_")||n.startsWith("test-"))return false;
   for(String part:p.split("/"))if(Arrays.asList("tests","test","spec","specs").contains(part))return false;
-  return "zero_divisor".equals(kind)?p.endsWith(".gd")||p.endsWith(".py"):p.endsWith(Arrays.asList("coast","clock_wrap","angle_wrap").contains(kind)?".gd":".py");
+  return Arrays.asList("zero_divisor","linear_blend").contains(kind)?p.endsWith(".gd")||p.endsWith(".py"):p.endsWith(Arrays.asList("coast","clock_wrap","angle_wrap").contains(kind)?".gd":".py");
  }
  static boolean identifier(String s){return !Arrays.asList("False","None","True","and","as","assert","async","await","break","class","continue","def","del","elif","else","except","finally","for","from","global","if","import","in","is","lambda","nonlocal","not","or","pass","raise","return","try","while","with","yield").contains(s);}
  static Candidate candidate(String kind,String source){
@@ -41,6 +42,17 @@ final class OfflineRepair {
    if(!m.find())return null;double rate=Double.parseDouble(m.group(1));
    if(!Double.isFinite(rate)||rate<=0||rate>20)return null;
    return new Candidate(c.line,c.speed+" = move_toward("+c.speed+", 0.0, "+m.group(1)+" * "+c.dt+")","Po puszczeniu gazu prędkość pozostaje bez zmian.","Próbki zwalniania w obie strony i brak zmiany pozostałych wierszy. Użyłem istniejącego współczynnika przyspieszenia jako przykładowego tempa zwalniania.",kind,c);
+  }
+  if("linear_blend".equals(kind)){
+   List<Integer> lines=new ArrayList<>();for(int j=0;j<rows.length;j++)if(!rows[j].trim().isEmpty()&&!rows[j].trim().startsWith("#"))lines.add(j);
+   boolean gd=lines.size()==3&&rows[lines.get(0)].trim().equals("extends RefCounted");if(!gd&&lines.size()!=2)return null;int def=lines.get(gd?1:0),ret=lines.get(gd?2:1);
+   String pattern=gd?"func ([A-Za-z_]\\w*)\\(\\s*([A-Za-z_]\\w*)\\s*:\\s*float\\s*,\\s*([A-Za-z_]\\w*)\\s*:\\s*float\\s*,\\s*([A-Za-z_]\\w*)\\s*:\\s*float\\s*\\)\\s*->\\s*float\\s*:":"def\\s+([A-Za-z_]\\w*)\\(\\s*([A-Za-z_]\\w*)\\s*,\\s*([A-Za-z_]\\w*)\\s*,\\s*([A-Za-z_]\\w*)\\s*\\)\\s*:";
+   Matcher f=Pattern.compile(pattern).matcher(rows[def].trim());if(!f.matches())return null;
+   String fn=f.group(1),a=f.group(2),b=f.group(3),w=f.group(4);if(new HashSet<>(Arrays.asList(fn,a,b,w)).size()!=4||!Pattern.compile("blend|lerp|interpol").matcher(fn.toLowerCase(Locale.ROOT)).find())return null;
+   for(String x:Arrays.asList(fn,a,b,w))if(!identifier(x)||Arrays.asList("lerpf","float","func","self","true","false","null","var").contains(x))return null;
+   if(!rows[ret].matches("[ \\t]+return.*")||!rows[ret].replaceAll("\\s+","").equals("return"+a+"+"+b+"*"+w))return null;
+   String replacement=gd?"return lerpf("+a+", "+b+", "+w+")":"return "+a+" + ("+b+" - "+a+") * "+w;
+   return new Candidate(ret,replacement,"Funkcja dodaje wartość docelową zamiast przechodzić do niej liniowo.","Przy wadze 0 pozostaje wartość bieżąca, przy 1 docelowa, przy 0,5 środek.",kind,null);
   }
   if("zero_divisor".equals(kind)){
    List<Integer> lines=new ArrayList<>();for(int j=0;j<rows.length;j++)if(!rows[j].trim().isEmpty()&&!rows[j].trim().startsWith("#"))lines.add(j);
@@ -94,6 +106,7 @@ final class OfflineRepair {
  static boolean verify(String source,String next,Candidate c){
   if(!apply(source,c).equals(next))return false;
   if(c.coast!=null)return CoastingCheck.verify(source,next,c.coast);
+  if("linear_blend".equals(c.kind))return blend(10,20,0)==10&&blend(10,20,1)==20&&blend(10,20,.5)==15&&blend(-4,8,.25)==-1;
   if("zero_divisor".equals(c.kind))return divide(8,2)==4&&divide(8,0)==0&&divide(8,-2)==-4&&divide(0,0)==0&&divide(1,.5)==2;
   if(Arrays.asList("clock_wrap","angle_wrap").contains(c.kind)){
    double lim="clock_wrap".equals(c.kind)?24:360;
@@ -103,6 +116,7 @@ final class OfflineRepair {
   if("boolean".equals(c.kind))return !value("false")&&value("true")&&value("custom")&&!value("");
   return false;
  }
+ static double blend(double a,double b,double w){return a+(b-a)*w;}
  static double divide(double n,double d){return d==0?0:n/d;}
  static double wrap(double x,double limit){return ((x%limit)+limit)%limit;}
  static boolean value(String s){return !"false".equals(s)&&!s.isEmpty();}

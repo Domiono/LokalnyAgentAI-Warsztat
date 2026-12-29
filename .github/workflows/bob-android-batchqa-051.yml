@@ -67,6 +67,8 @@ jobs:
           javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{SourceEvidence050,ProjectReadPolicy,OfflineRepair,CoastingCheck}.java TestSourceEvidence050.java TestZeroDivisor050.java
           java -cp /tmp/bob-test-java pl.localagent.ai.TestSourceEvidence050 | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestZeroDivisor050 | tee -a /tmp/bob-build.log
+          javac -encoding UTF-8 -cp /tmp/bob-test-java -d /tmp/bob-test-java TestLinearBlend051.java
+          java -cp /tmp/bob-test-java pl.localagent.ai.TestLinearBlend051 | tee -a /tmp/bob-build.log
           javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{RecoveryCopy051,Undo050,VerifiedSave049,IdleRelease051,StaticCheck051,GdscriptGuard049}.java TestRecoveryCopy051.java TestIdleRelease051.java TestStaticCheck051.java
           java -cp /tmp/bob-test-java pl.localagent.ai.TestRecoveryCopy051 | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestIdleRelease051 | tee -a /tmp/bob-build.log
@@ -165,6 +167,10 @@ jobs:
            adb('shell','am','start','-W','-n',pkg+'/pl.localagent.ai.MainActivity','--es','qa_case',case)
            node('Model: Bielik 1,5B')
           def localbytes(name):return adb('exec-out','run-as',pkg,'cat','files/'+name)
+          start('offline-blend')
+          send_text('Popraw liniowa interpolacje. Przy wadze 0 ma dac wartosc biezaca, przy wadze 1 docelowa. Pokaz kod bez zapisu.')
+          node('Poprawka bez modelu gotowa.')
+          reveal_in_chat('lerpf(a, b, w)');capture('linear-blend')
           start('offline-syntax')
           send_text('Sprawdz skladnie pliku settings.json')
           reveal_in_chat('Błąd składni JSON');capture('static-json')

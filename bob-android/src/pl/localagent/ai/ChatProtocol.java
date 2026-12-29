@@ -14,7 +14,7 @@ final class ChatProtocol {
         if(has(t,"^(?:tak|ok|dobrze|zatwierdz(?:am)?|potwierdz(?:am)?|wykonaj|zgadzam sie|uruchom|zapisz)[ !?.]*$"))return "confirm_hint";
         if(NaturalChat.writing(text))return "writing";
         String creative=CreativeIntent.explicit(text);if(creative!=null)return creative;
-        if(Arrays.asList("clock_wrap","angle_wrap","zero_divisor").contains(OfflineRepair.kind(text)))return "diagnosis";
+        if(Arrays.asList("clock_wrap","angle_wrap","zero_divisor","linear_blend").contains(OfflineRepair.kind(text)))return "diagnosis";
         if(DiagnosisProtocol.symptom(text)&&!DiagnosisProtocol.named(text))return "diagnosis";
         if(!has(t,"^(?:(?:teraz|a|to|prosze)[, ]+)*(?:czy (?:mozesz|moglbys|moglabys)\\s+|mozesz\\s+|chce (?:abys |zeby )?)?(?:zrob|stworz|wygeneruj|przygotuj|napisz|popraw|napraw|zmien|sprawdz|przeanalizuj|dodaj|utworz|zbuduj|generuj)\\b"))return "chat";
         if(has(t,"\\b(?:kod|skrypt|program|funkcj\\w*|plik\\w*|aplikacj\\w*)\\b|\\.py\\b|\\.gd\\b")||has(t,"^(napraw|popraw|zmien|napisz)\\b"))return "programming";

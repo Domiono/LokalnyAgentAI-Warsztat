@@ -117,3 +117,10 @@ needle='if(qaCase!=null){if(qaCase.startsWith("coder-direct"))'
 assert s.count(needle)==1
 s=s.replace(needle,'''if(qaCase!=null){if("offline-syntax".equals(qaCase)){if(!"settings.json".equals(path))throw new IOException("QA invalid JSON path");return "{\\"a\\":1} trailing".getBytes(StandardCharsets.UTF_8);}if(qaCase.startsWith("coder-direct"))''')
 p.write_text(s)
+
+# Fifth batch feature: exact typed interpolation fixture, no network or writes.
+s=p.read_text()
+needle='if(qaCase!=null){if("offline-syntax".equals(qaCase))'
+assert s.count(needle)==1
+s=s.replace(needle,'if(qaCase!=null){if("offline-blend".equals(qaCase)){if(!"vehicle_controller.gd".equals(path))throw new IOException("QA invalid blend path");return "extends RefCounted\\nfunc step_blend(a: float,b: float,w: float) -> float:\\n    return a + b * w\\n".getBytes(StandardCharsets.UTF_8);}if("offline-syntax".equals(qaCase))')
+p.write_text(s)
