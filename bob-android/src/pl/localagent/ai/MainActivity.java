@@ -307,10 +307,13 @@ public class MainActivity extends Activity {
         worker.submit(()->{boolean success=false;try{op.run();success=true;}catch(Exception e){String msg="Błąd: "+String.valueOf(e.getMessage());ui(()->status.setText(msg));showChatStatus(msg);}finally{busy=false;if(success&&afterSuccess!=null)ui(afterSuccess);}});
     }
     private boolean textRunning(){java.lang.Process p=engine;return engineReady&&p!=null&&p.isAlive();}
-    private void stopEngine(){engineReady=false;java.lang.Process p=engine;engine=null;if(p!=null)p.destroy();}
+    private void stopEngine(){engineReady=false;java.lang.Process p=engine;if(p!=null){p.destroy();if(!p.isAlive()&&engine==p)engine=null;}}
     private void stopEngineAndWait()throws InterruptedException,IOException{
-        java.lang.Process p=engine;stopEngine();
-        if(p!=null&&!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS)){p.destroyForcibly();if(!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS))throw new IOException("Nie zwolniono poprzedniego silnika.");}
+        java.lang.Process p=engine;engineReady=false;
+        if(p==null)return;
+        p.destroy();
+        if(!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS)){p.destroyForcibly();if(!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS))throw new IOException("Nie zwolniono poprzedniego silnika.");}
+        if(engine==p)engine=null;
     }
     private void enterCodingModel(File target)throws Exception{
         if(!CodingProfilePolicy.installed(target.isFile(),target.length()))throw new IOException("Nie ma kompletnego modelu Qwen Coder 7B.");
@@ -323,9 +326,10 @@ public class MainActivity extends Activity {
     private void restoreConversationModel(){
         File previous=conversationModelDuringCoding;
         if(previous==null)return;
-        try{stopEngineAndWait();}catch(InterruptedException e){Thread.currentThread().interrupt();stopEngine();}catch(IOException e){stopEngine();}
+        String warning=null;
+        try{stopEngineAndWait();}catch(InterruptedException e){Thread.currentThread().interrupt();warning="Model kodowania nie został jeszcze zwolniony.";}catch(IOException e){warning=e.getMessage();}
         model=previous;conversationModelDuringCoding=null;
-        showChatStatus("Przywrócono model rozmowy. Napisz wiadomość, a uruchomię go automatycznie.");
+        showChatStatus(warning==null?"Przywrócono model rozmowy. Napisz wiadomość, a uruchomię go automatycznie.":warning+" Przed uruchomieniem rozmowy sprawdzę, czy proces zakończono.");
     }
     private void offerCodingDownload(String resumeText){
         ModelProfiles profile=ModelProfiles.SEVEN;File target=new File(getFilesDir(),profile.filename);
@@ -468,7 +472,7 @@ public class MainActivity extends Activity {
     private void ensureEngine()throws Exception{
         if(textRunning()){showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");return;}
         if(!model.isFile())throw new IOException("Brakuje modelu. Kliknij Włącz rozmowę i wybierz model.");
-        stopEngine();showChatStatus("Uruchamiam model. To może potrwać chwilę…");
+        stopEngineAndWait();showChatStatus("Uruchamiam model. To może potrwać chwilę…");
         try{
             long available=availableRam(),needed=ModelProfiles.estimatedRam(model.length());
             if(available<needed)throw new IOException(String.format(Locale.ROOT,"Za mało dostępnej pamięci (%.2f GiB, potrzeba ok. %.2f). Zamknij inne aplikacje i spróbuj ponownie.",available/1073741824.0,needed/1073741824.0));
@@ -712,7 +716,7 @@ public class MainActivity extends Activity {
         return "Przed:\n"+a+"\nPo:\n"+b;
     }
     private void continueLocalPatch(String text,JSONObject anchor){
-        chatInput.setText("");chatAppend("user",text);
+        hideKeyboard();chatInput.setText("");chatAppend("user",text);
         if(anchor==null||!"patch".equals(anchor.optString("kind"))||tree==null){
             chatAppend("assistant","Którą poprawkę mam sprawdzić? Opisz problem lub podaj plik.");return;
         }
@@ -928,6 +932,7 @@ public class MainActivity extends Activity {
             else{showChatStatus("Aby odpowiedzieć, potrzebuję modelu. Wybierz model Boba.");chooseInitialModel(text);return;}
         }
         if(!temporaryCoding&&ChatStartup.needsModel(intent)&&model.isFile()&&warnLowRam(model.length(),text,false))return;
+        if("programming".equals(intent)||"diagnosis".equals(intent))hideKeyboard();
         chatInput.setText("");chatAppend("user",text);
         if("confirm_hint".equals(intent)){if(ghPlan!=null){chatAppend("assistant","Potwierdź zadanie w oknie rozmowy.");ghApprove();}else if(proposal!=null||groupProposal!=null){chatAppend("assistant","Potwierdź zapis poprawki.");approve();}else chatAppend("assistant","Nie ma zadania do zatwierdzenia.");return;}
         if("status".equals(intent)){chatPoll(true);return;}
@@ -971,7 +976,7 @@ public class MainActivity extends Activity {
             if(tool.equals("diagnosis")||(tool.equals("programming")&&!DiagnosisProtocol.named(text)&&ChatProtocol.has(ChatProtocol.folded(text),"\\b(napraw|popraw|zmien|sprawdz|przeanalizuj)\\b"))){
                 proposal=null;groupProposal=null;seen.clear();String result=diagnoseFromDescription(text);Proposal change=proposal;
                 final JSONObject patchAnchor=change==null||change.old==null||tree==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",change.path).put("old",change.old).put("new",hash(change.text));
-                ui(()->{response.setText(result);if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppendAnchor(result,null,patchAnchor);status.setText("Diagnoza zakończona.");});return;
+                ui(()->{response.setText(result);if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);String displayed=result+(change!=null&&ChatProtocol.folded(text).contains("pokaz popraw")?"\n"+patchSummary(change.oldText,change.text):"");chatAppendAnchor(displayed,null,patchAnchor);status.setText("Diagnoza zakończona.");});return;
             }
             if(tool.equals("programming")){
                 proposal=null;groupProposal=null;seen.clear();String result=runModel(text,useNet);Proposal change=proposal;List<GroupChanges.Change> batch=groupProposal;
@@ -1049,6 +1054,8 @@ public class MainActivity extends Activity {
         else for(int attempt=0;attempt<2;attempt++){try{JSONObject raw=new JSONObject(request("http://127.0.0.1:"+port+"/v1/chat/completions",DiagnosisProtocol.evidenceRequest(c,question),true).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content"));finding=DiagnosisProtocol.evidence(c,raw);break;}catch(Exception ignored){}}
         if(finding==null||!finding.optString("action").equals("repair"))return intro+" Odczytałem "+c.path+", ale nie mam potwierdzonej przyczyny. Nie zmieniam nic.";
         String evidence=finding.getString("evidence"),cause=finding.getString("cause"),fix=finding.getString("fix"),err="";
+        CoastingCheck.Case coast=c.path.endsWith(".gd")?CoastingCheck.detect(question,original):null;
+        if(coast!=null)fix=CoastingCheck.guidance(coast);
         for(int attempt=0;attempt<2;attempt++){try{
             String next;
             if(test!=null){
@@ -1068,10 +1075,12 @@ public class MainActivity extends Activity {
             }
             if(original.replaceAll("\\s+","").equals(next.replaceAll("\\s+","")))throw new IOException("Model zmienił jedynie odstępy; nie naprawił opisanego zachowania.");
             if(!strictText(rawFile(c.path)).equals(original))throw new IOException("Źródło zmieniło się po analizie.");
+            if(coast!=null)next=CoastingCheck.preserveFinalNewline(original,next);
+            if(coast!=null&&!CoastingCheck.verify(original,next,coast))throw new IOException("Zmiana nie przybliza predkosci do zera w obu kierunkach lub narusza pozostale wiersze. "+CoastingCheck.guidance(coast));
             if(test!=null&&!SafeMathCheck.verify(next,test))throw new IOException("Zmiana nadal nie przechodzi podanego przez użytkownika przykładu arytmetycznego.");
             if(c.path.endsWith(".json"))new JSONTokener(next).nextValue();
             proposal=new Proposal(c.path,next,hash(original),original);
-            return intro+" Sam znalazłem "+c.path+". "+(test!=null?"Przyczyna: ":"Możliwa przyczyna: ")+cause+"\nFragment: "+evidence+"\nPrzygotowałem poprawkę do przeglądu. "+(test!=null?"Sprawdziłem arytmetykę bez uruchamiania kodu: "+test.actual+" → "+test.expected+". ":"")+(c.path.endsWith(".json")?"JSON odczytuje się prawidłowo. ":"")+"Nie uruchamiałem projektu ani nie zapisałem zmian.";
+            return intro+" Sam znalazłem "+c.path+". "+(test!=null?"Przyczyna: ":"Możliwa przyczyna: ")+cause+"\nFragment: "+evidence+"\nPrzygotowałem poprawkę do przeglądu. "+(coast!=null?"Sprawdziłem ograniczony przypadek zwalniania w obu kierunkach bez uruchamiania kodu. ":"")+(test!=null?"Sprawdziłem arytmetykę bez uruchamiania kodu: "+test.actual+" → "+test.expected+". ":"")+(c.path.endsWith(".json")?"JSON odczytuje się prawidłowo. ":"")+"Nie uruchamiałem projektu ani nie zapisałem zmian.";
         }catch(Exception e){err=String.valueOf(e.getMessage());}}
         return intro+" Znalazłem możliwe miejsce "+c.path+", ale nie przygotowałem sprawdzonej poprawki. "+err.substring(0,Math.min(err.length(),200))+". Niczego nie zapisałem.";
     }

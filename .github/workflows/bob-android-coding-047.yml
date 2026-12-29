@@ -1,4 +1,4 @@
-name: Bob 0.47 coding profile UI fixture
+name: Bob 0.47 coding profile UI and coast guard
 on:
   push:
     branches: [bob/android-coding-0.47]
@@ -53,6 +53,9 @@ jobs:
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestProviderCooldown | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestResearchPreviewTrace | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestDefinitionEvidence | tee -a /tmp/bob-build.log
+          javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{CodingProfilePolicy,ModelProfiles,CoastingCheck}.java TestCodingProfilePolicy.java TestCoastingCheck.java
+          java -cp /tmp/bob-test-java pl.localagent.ai.TestCodingProfilePolicy | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java pl.localagent.ai.TestCoastingCheck | tee -a /tmp/bob-build.log
           keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass testonly -keypass testonly >/dev/null 2>&1
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
           rm -f /tmp/ephemeral-qa.p12
@@ -114,6 +117,15 @@ jobs:
            (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
            raise RuntimeError('Expected UI not found')
           def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text.casefold() in n.get('text','').casefold() or text.casefold() in n.get('content-desc','').casefold()),None))
+          def reveal_in_chat(text):
+           for _ in range(6):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text.casefold() in n.get('text','').casefold()),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
           def tap(n):
            a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
           def capture(name):
@@ -149,11 +161,13 @@ jobs:
           node('QA synthetic engine failure');node('Model: Bielik 1,5B');capture('engine-failure-restored')
           start('ok')
           send_text(question)
-          node('Brak hamowania po zwolnieniu gazu');node('Model: Bielik 1,5B');capture('proposal-and-restoration')
+          node('Diagnoza zakończona.');node('Przywrócono model rozmowy.');node('Model: Bielik 1,5B');capture('proposal-and-restoration')
+          reveal_in_chat('Brak hamowania po zwolnieniu gazu');capture('proposal-text')
+          reveal_in_chat('speed = move_toward');capture('proposal-diff')
           send_text('Co sie zmienilo? Wyjasnij krotko.')
-          node('speed = move_toward');capture('verified-followup')
+          node('Sprawdzanie zakończone.');reveal_in_chat('Poprawka czeka pod rozmową na zapis');reveal_in_chat('speed = move_toward');capture('verified-followup')
           send_text('Opowiedz mi krotka bajke o sowce')
-          node('QA-ROZMOWA: Bielik dziala.');node('Model: Bielik 1,5B');capture('back-to-conversation')
+          node('Gotowe.');node('Model: Bielik 1,5B');reveal_in_chat('QA-ROZMOWA: Bielik dziala.');capture('back-to-conversation')
           assert not any('Pobierz model kodowania' in n.get('text','') for n in ET.fromstring(dump()).iter('node'))
           print('PASS: actual emulator UI routing with isolated synthetic files and mocked inference; profile restoration, explicit download cancellation, low RAM, engine failure, proposal and follow-up. No real model loaded.',flush=True)
           PYCODE

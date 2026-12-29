@@ -34,6 +34,7 @@ repl(line,line+'''
 ''')
 repl('private boolean textRunning(){java.lang.Process p=engine;', 'private boolean textRunning(){if(qaCase!=null)return qaRunning!=null&&qaRunning.equals(model.getName());java.lang.Process p=engine;')
 repl('private void stopEngine(){engineReady=false;', 'private void stopEngine(){qaRunning=null;engineReady=false;')
+repl('private void stopEngineAndWait()throws InterruptedException,IOException{','private void stopEngineAndWait()throws InterruptedException,IOException{if(qaCase!=null){qaRunning=null;return;}')
 repl('private long availableRam(){','private long availableRam(){if(qaCase!=null)return "low".equals(qaCase)?(long)(4.5*1073741824L):7L*1073741824L;')
 repl('private void ensureEngine()throws Exception{','''private void ensureEngine()throws Exception{
         if(qaCase!=null){
