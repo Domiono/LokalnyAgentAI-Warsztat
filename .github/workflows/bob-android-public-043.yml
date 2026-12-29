@@ -128,8 +128,13 @@ jobs:
           adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
           def send_text(value):
            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
-           adb('shell','input','text',value.replace(' ','%s'));tap(node('↑'))
-          send_text('Czy do przeniesienia modelu z Blendera do Godot 4.8 lepiej uzyc GLB czy osobnych plikow glTF? Chce zachowac tekstury.')
+           import shlex
+           for i in range(0,len(value),24):
+            adb('shell','input','text',shlex.quote(value[i:i+24].replace(' ','%s')));time.sleep(.4)
+           typed=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=30)
+           (OUT/'composer.xml').write_text(dump())
+           tap(node('↑'))
+          send_text('Czy z Blendera do Godot 4.8 lepiej GLB czy glTF z teksturami?')
           answer=wait_for(lambda r:next((n for n in reversed(list(r.iter('node'))) if 'Sprawdziłem publiczne strony (' in n.get('text','') or 'Nie udało mi się uzyskać wyników' in n.get('text','') or 'Nie znalazłem pasującego tekstu' in n.get('text','')),None),timeout=180)
           capture('official-docs-comparison')
           raw=answer.get('text','');print(raw,flush=True)
@@ -138,8 +143,8 @@ jobs:
           assert 'wybrałbym GLB' in raw,raw
           node('Otwórz źródło 1');node('Otwórz źródło 2')
           tap(node('Podgląd pracy'))
-          preview=node('docs.godotengine.org')
-          capture('actual-reader-preview')
+          preview=wait_for(lambda r:next((n for n in r.iter('node') if 'https://docs.godotengine.org' in n.get('text','') and 'Odczytane' not in n.get('text','') and len(n.get('text',''))>80),None))
+          node('Wstrzymaj podgląd');capture('actual-reader-preview')
           print('PASS: actual Android natural question, official two-source evidence comparison and same-fetch text preview',flush=True)
           PYCODE
           python3 ui_test.py | tee result/ui-result.log
