@@ -187,12 +187,15 @@ def diagnose(agent,task):
         except (ValueError,TypeError):continue
     if not finding or finding["action"]!="repair":return intro+" Odczytałem "+path+", ale nie mam potwierdzonej przyczyny. Nie zmieniam nic.",None
     if not hasattr(agent.model,"edit_file"):return intro+" Możliwa przyczyna: "+finding["cause"]+". Nie mam adaptera edycji.",None
+    from coasting_check import detect as coast_detect, guidance as coast_guidance, verify as coast_verify
+    coast=coast_detect(task,source) if Path(path).suffix.lower()==".gd" else None
     err=""
     for _ in range(2):
         try:
-            next_text=arithmetic_edit(agent.model,path,source,case,task,err) if case else agent.model.edit_file(path,source,task+"\nDiagnoza (zweryfikowany fragment): "+finding["evidence"]+"\nProponowana korekta: "+finding["fix"],[],err)
+            next_text=arithmetic_edit(agent.model,path,source,case,task,err) if case else agent.model.edit_file(path,source,task+"\nDiagnoza (zweryfikowany fragment): "+finding["evidence"]+"\nProponowana korekta: "+(coast_guidance(coast) if coast else finding["fix"]),[],err)
             if agent.w.read(path)!=source:raise ValueError("Źródło zmieniło się po analizie.")
             if re.sub(r"\s+","",source)==re.sub(r"\s+","",next_text):raise ValueError("Model zmienił jedynie odstępy; nie naprawił opisanego zachowania.")
+            if coast and not coast_verify(source,next_text,coast):raise ValueError("Zmiana nie przybliza predkosci do zera w obu kierunkach lub narusza pozostale wiersze. "+coast_guidance(coast))
             if case and not verify_patch(next_text,case):raise ValueError("Poprawka nadal nie przechodzi podanego przez użytkownika przykładu arytmetycznego.")
             if Path(path).suffix.lower()==".py":
                 try:preserve_python(source,next_text,finding["line"])
@@ -205,8 +208,8 @@ def diagnose(agent,task):
             agent.seen.add(path)
             proposal=agent.call("propose_file",{"path":path,"text":next_text})
             suffix=Path(path).suffix.lower()
-            check=("Sprawdziłem arytmetykę bez uruchamiania kodu: "+format(case["actual"],".9g")+" → "+format(case["expected"],".9g")+". " if case else "")+("Sprawdziłem składnię proponowanej zmiany." if suffix in (".py",".json") else "Sprawdziłem różnicę źródła; bez testu działania w silniku.")
+            check=("Sprawdziłem ograniczony przypadek zwalniania w obu kierunkach bez uruchamiania kodu. " if coast else "")+("Sprawdziłem arytmetykę bez uruchamiania kodu: "+format(case["actual"],".9g")+" → "+format(case["expected"],".9g")+". " if case else "")+("Sprawdziłem składnię proponowanej zmiany." if suffix in (".py",".json") else "Sprawdziłem różnicę źródła; bez testu działania w silniku.")
             msg=intro+(" Sam znalazłem "+path+". Przyczyna: " if case else " Znalazłem podejrzany plik "+path+". Możliwa przyczyna: ")+finding["cause"].rstrip(".")+".\nFragment: "+finding["evidence"]+"\nPrzygotowałem poprawkę do przeglądu. "+check+" Nie uruchamiałem projektu ani nie zapisałem zmian."
-            return msg,{"path":path,"line":finding["line"],"evidence":finding["evidence"],"cause":finding["cause"],"fix":finding["fix"],"scanned":facts["scanned"],"proposal":proposal["proposal"],"static_checked":suffix in (".py",".json"),"arithmetic_case":({k:v for k,v in case.items() if k!="original"} if case else None)}
+            return msg,{"path":path,"line":finding["line"],"evidence":finding["evidence"],"cause":finding["cause"],"fix":coast_guidance(coast) if coast else finding["fix"],"scanned":facts["scanned"],"proposal":proposal["proposal"],"static_checked":suffix in (".py",".json"),"arithmetic_case":({k:v for k,v in case.items() if k!="original"} if case else None)}
         except (ValueError,SyntaxError,TypeError) as exc:err=str(exc)
     return intro+" Znalazłem możliwe miejsce "+path+", ale model nie przygotował sprawdzonej poprawki. "+err[:200]+". Niczego nie zapisałem.",None

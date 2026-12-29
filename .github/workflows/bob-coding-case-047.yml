@@ -1,4 +1,4 @@
-name: Bob 0.47 local coding sample
+name: Bob 0.47 local coding sample with coast check
 on:
   push:
     branches: [bob/coding-case-0.47]
