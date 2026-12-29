@@ -411,6 +411,9 @@ class ChatAgent:
             try:answer=trace_audit052.run(self.s.w,trace_log)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego raportu."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import model_storage053
+        if model_storage053.request(text):
+            return self.result(model_storage053.report(Path(__file__).resolve().parent))
         import model_integrity052
         if model_integrity052.requested(text):
             try:answer=model_integrity052.run(self.s.agent.model)
