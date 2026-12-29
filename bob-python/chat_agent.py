@@ -557,6 +557,12 @@ class ChatAgent:
         compare_request=research_compare053.request(text)
         if compare_request is not None:
             return self.result(research_compare053.result(a,compare_request),anchor=a if isinstance(a,dict) and a.get("kind")=="research" else None)
+        import research_refresh054
+        refresh_index=research_refresh054.request(text)
+        if refresh_index is not None:
+            if progress:progress("Odczytuję ponownie wskazane źródło…")
+            answer,kept=research_refresh054.run(a,refresh_index)
+            return self.result(answer,anchor=kept)
         import research_source052
         source_request=research_source052.request(text)
         if source_request is not None:
