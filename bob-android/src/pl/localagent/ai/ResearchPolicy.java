@@ -5,8 +5,10 @@ import java.text.Normalizer;
 final class ResearchPolicy {
  static String fold(String t){return Normalizer.normalize(t.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim();}
  private static final Set<String> STOP=new HashSet<>(Arrays.asList("co","to","jest","na","tej","stronie","o","dla","czy","jak","i","w","z","ze","sie","od","do","a","mi","tam","podaj","kto","kiedy","gdzie","ile","jakie","jaki","jaka","powiedz","cos","czym","kim","dlaczego","dziala","wynosi","aktualnie","obecnie","najnowsz","informacje"));
+ static boolean newTopic(String text){return text!=null&&text.length()<=300&&Pattern.compile("^(?:z innej beczki|zmienmy temat|inne pytanie|nowe pytanie|na inny temat)[ ,:]+").matcher(fold(text)).find();}
  static String query(String text){
-  if(text==null||text.length()>300)return null;String t=fold(text);
+  if(text==null||text.length()>300)return null;String t=fold(text);if(newTopic(text))t=t.replaceFirst("^(?:z innej beczki|zmienmy temat|inne pytanie|nowe pytanie|na inny temat)[ ,:]+","");
+
   t=t.replaceFirst("^(?:(?:chce|chcialbym|chcialabym) (?:sie dowiedziec|wiedziec)|czy wiesz|czy moglbys mi powiedziec|czy moglabys mi powiedziec|mozesz mi powiedziec)[ ,:]+(?=(?:co to|czym jest|kim jest|jak dziala|dlaczego|kiedy|gdzie|kto|ile|jakie sa|jaka jest|jaki jest|czy)\\b)","");
   boolean comparison=t.startsWith("czy ") && Pattern.compile("\\b(?:blender\\w*|godot\\w*|gltf|glb|python|java|linux|windows|android)\\b").matcher(t).find() && Pattern.compile("\\b(?:lepiej|roznic\\w*|obsluguj\\w*|dziala|wspier\\w*|format\\w*|czy)\\b").matcher(t.substring(4)).find();
   if((!comparison&&Pattern.compile("\\bplik\\w*\\b").matcher(t).find())||t.contains("/")||t.contains("\\")||Pattern.compile("\\b(?:lokalnyagentai|bob)\\b").matcher(t).find())return null;

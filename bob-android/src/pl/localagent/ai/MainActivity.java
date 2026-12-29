@@ -1188,7 +1188,7 @@ public class MainActivity extends Activity {
         if(groundedQuestion!=null){respondGrounded(text,groundedQuestion,anchor);return;}
         if(!writingIntent&&anchor!=null&&Arrays.asList("web","grounded").contains(anchor.optString("kind"))&&GroundedEvidence.followQuestion(text)){respondGrounded(text,text,anchor);return;}
         final String researchQuery=writingIntent||!"chat".equals(ChatProtocol.intent(text))||DiagnosisProtocol.symptom(text)||Followup.resumePatch(text)||Followup.repairCheck(text)?null:ResearchPolicy.query(text);
-        if(researchQuery!=null&&(anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
+        if(researchQuery!=null&&(ResearchPolicy.newTopic(text)||anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Szukam publicznych informacji i sprawdzam strony…",()->{
                 PublicResearch.Result result=PublicResearch.runQuestion(text,researchQuery,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));JSONObject evidence=new JSONObject().put("kind","research").put("sources",result.links).put("read_sources",result.readSources);
