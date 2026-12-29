@@ -1,0 +1,138 @@
+name: Qwen3 1.7B Q4 GGUF adapter compatibility
+on:
+  push:
+    branches: [experiment/gguf-lora-17b-20261229-01]
+    paths: ['.github/workflows/gguf-lora-17b-20261229-01.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch pilot01 adapter
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '18103276846'
+          path: pilot01
+          github-token: ${{ github.token }}
+          repository: Domiono/LokalnyAgentAI-Warsztat
+          run-id: '52421541261'
+      - name: Fetch pilot02 adapter
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '18108961474'
+          path: pilot02
+          github-token: ${{ github.token }}
+          repository: Domiono/LokalnyAgentAI-Warsztat
+          run-id: '52430324580'
+      - name: Verify exact adapters and runtime model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          for prefix,expected in [('pilot01','694b57cba76a46ad449603e73e0c8633f570522f9e019eabbc7c2daf38f9b830'),('pilot02','bae488a954b85464fe990d78b2c14ffe257e6418e947cc4247100cb2316a5690')]:
+              root=Path(prefix)
+              candidates=list(root.rglob('adapter_config.json'));assert len(candidates)==1
+              p=candidates[0].parent.resolve();assert p.is_relative_to(root.resolve())
+              assert hashlib.sha256((p/'adapter_config.json').read_bytes()).hexdigest()=='19ce800d86d74b2bc75b5b9f311fcc08417fe784612ab8edfbb6f32fb181ab1a'
+              assert hashlib.sha256((p/'adapter_model.safetensors').read_bytes()).hexdigest()==expected
+              Path(prefix+'.path').write_text(str(p))
+          PY
+          curl --fail --retry 2 --max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b13368' -o release.json
+          python3 - <<'PY'
+          import json,pathlib
+          x=json.load(open('release.json'));assert x['tag_name']=='b13368'
+          row=[a for a in x['assets'] if a['name']=='llama-b13368-bin-ubuntu-x64.tar.gz'];assert len(row)==1
+          d=row[0];assert d['browser_download_url']=='https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz'
+          assert d['digest'].startswith('sha256:') and len(d['digest'])==71
+          pathlib.Path('runtime.sha256').write_text(d['digest'][7:]+'  runtime.tar.gz\n')
+          PY
+          curl --fail --location --retry 2 --max-time 240 'https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz' -o runtime.tar.gz
+          sha256sum -c runtime.sha256
+          mkdir runtime
+          tar --extract --gzip --file runtime.tar.gz --directory runtime --no-same-owner
+          curl --fail --location --retry 2 --max-time 600 'https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf' -o model.gguf
+          echo 'd2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5  model.gguf' | sha256sum -c -
+          test "$(stat -c %s model.gguf)" = 1282439264
+      - name: Convert only the exact adapter weights
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch b13368 https://github.com/ggml-org/llama.cpp.git converter
+          test "$(git -C converter describe --tags --exact-match)" = b13368
+          python3 -m venv "$RUNNER_TEMP/convert-env"
+          "$RUNNER_TEMP/convert-env/bin/python" -m pip install --no-cache-dir -r converter/requirements/requirements-convert_lora_to_gguf.txt
+          mkdir -p base-config result
+          curl --fail --location --retry 2 --max-time 120 'https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/config.json' -o base-config/config.json
+          for mode in pilot01 pilot02; do
+            "$RUNNER_TEMP/convert-env/bin/python" converter/convert_lora_to_gguf.py --base base-config --outfile "result/$mode.gguf" --outtype f16 "$(cat "$mode.path")"
+            test "$(head -c4 "result/$mode.gguf")" = GGUF
+            test "$(stat -c %s "result/$mode.gguf")" -lt 10000000
+          done
+          sha256sum result/*.gguf > result/adapter-sha256.txt
+          git -C converter rev-parse HEAD > result/converter-commit.txt
+      - name: Evaluate exact Q4 base and both converted adapters
+        run: |
+          set -euo pipefail
+          cat > evaluate.py <<'PYCODE'
+          import urllib.request,json,time,re,sys,hashlib
+          from pathlib import Path
+          FRESH=[('Sprawdź treść strony https://example.org/pomoc i przytocz najważniejszy nagłówek', 'A'), ('Możesz przeczytać witrynę example.net?', 'A'), ('Zajrzyj pod podany adres https://example.edu/regulamin', 'A'), ('Plik timer.cpp nie odlicza poprawnie czasu, znajdź przyczynę', 'B'), ('Napisz skrypt do sortowania nazw alfabetycznie', 'B'), ('Dodaj zabezpieczenie przed pustą listą w programie', 'B'), ('Zrób realistyczną fotografię altany nad rzeką', 'C'), ('Narysuj wesołą ilustrację rudego kota', 'C'), ('Stwórz zdjęcie fikcyjnego targu kwiatowego w dzień', 'C'), ('Przygotuj materiał PBR dla pomalowanej deski 1024', 'D'), ('Potrzebuję szorstkości i normalnych dla powierzchni betonu', 'D'), ('Wygeneruj bezszwową teksturę żwiru', 'D'), ('Pokaż model 3D taboretu z trzema nogami jako GLB', 'E'), ('Zaprojektuj przestrzenną figurkę małego pingwina', 'E'), ('W Blenderze przygotuj geometryczny model ramki', 'E'), ('Wyjaśnij różnicę między kompresją stratną i bezstratną', 'F'), ('Co to jest wątek programu?', 'F'), ('Dzień dobry, jak działa ekran dotykowy?', 'F'), ('Wymyśl bajkę o zającu, który pomaga przyjacielowi', 'G'), ('Ułóż krótką kartkę z gratulacjami dla koleżanki', 'G'), ('Napisz opowiadanie o spacerze w deszczu', 'G'), ('Poszukaj na GitHubie publicznego przykładu wczytywania OBJ', 'H'), ('Wyszukaj w internecie aktualną dokumentację SQLite', 'H'), ('Znajdź w Wikipedii informacje o historii zegarów', 'H'), ('Przywróć poprzednią wersję i tylko zmniejsz ostrość', 'I'), ('Otwórz czwarty link, który przed chwilą podałeś', 'I'), ('Dokończ to samo zadanie, o którym rozmawialiśmy', 'I'), ('Zapamiętaj że nazywasz się Arlo', 'J'), ('Zmień zapisaną preferencję na odpowiedzi po polsku', 'J'), ('Nie pamiętaj już poprzedniego ulubionego koloru', 'J')]
+          TEST=[('Zajrzyj pod adres https://example.net i podaj tytuł', 'A'), ('Co znajduje się na stronie https://example.edu?', 'A'), ('Odczytaj publiczny URL https://example.com/docs z podaniem źródła', 'A'), ('W skrypcie sort.py liczby trafiają w złej kolejności', 'B'), ('Napisz kod, który układa krótkie opowiadania', 'B'), ('Napraw aplikację, po wybraniu pliku nic się nie dzieje', 'B'), ('Zrób realistyczną fotografię białej chaty na wzgórzu', 'C'), ('Chcę rysunek roweru w stylu akwareli', 'C'), ('Wygeneruj portret fikcyjnej osoby w parku', 'C'), ('Stwórz cztery mapy materiału mokrego asfaltu', 'D'), ('Potrzebuję normal i roughness starej cegły', 'D'), ('Zrób teksturę ziarna piasku 256', 'D'), ('Zrób plik 3D prostej szafki', 'E'), ('Wyeksportuj przestrzenny kosz w formacie GLB', 'E'), ('Zaprojektuj w Blenderze model kubka', 'E'), ('Czy możesz znać aktualności z internetu?', 'F'), ('Co potrafi Blender?', 'F'), ('Witaj, wyjaśnij mi różnicę między JPEG a PNG', 'F'), ('Opowiedz na dobranoc historię o sówce, bez programu', 'G'), ('Zredaguj zwykły list do fikcyjnego klienta', 'G'), ('Wymyśl wierszyk o parku', 'G'), ('Wyszukaj w GitHubie darmowy moduł do Godota, podaj repozytorium', 'H'), ('Sprawdź w sieci aktualne źródła o formacie GLTF', 'H'), ('Znajdź w Wikipedii artykuły dotyczące planet', 'H'), ('A możesz zrobić to samo w mniejszej rozdzielczości?', 'I'), ('Otwórz link numer trzy z poprzednich wyników', 'I'), ('Zachowaj poprzednią wersję, tylko zwiększ kontrast', 'I'), ('Nie nazywaj się już Milo, zapamiętaj imię Niko', 'J'), ('Zmień moją zapisaną preferencję na dłuższe odpowiedzi', 'J'), ('Zapomnij zapis o moim ulubionym kolorze', 'J')]
+          PREVIOUS_TEST=[('Podaj nagłówki widoczne na publicznej stronie example.com', 'A'), ('Otwórz adres https://example.net i przytocz treść', 'A'), ('Przeczytaj firmową witrynę example.org', 'A'), ('Moja funkcja mnożenia zwraca błędny wynik, popraw ją', 'B'), ('Zaprogramuj walidację danych wejściowych', 'B'), ('Stwórz generator opowieści w pliku story.py', 'B'), ('Wygeneruj fotorealistyczny kadr ulicy jesienią', 'C'), ('Narysuj obraz zimowego lasu', 'C'), ('Przygotuj ilustrację czerwonego balonu', 'C'), ('Potrzebuję materiału PBR rdzawego metalu', 'D'), ('Zrób mapę normal dla kafelków', 'D'), ('Wygeneruj teksturę marmuru 512', 'D'), ('Zrób trójwymiarowy model zegarka', 'E'), ('Przygotuj rekwizyt 3D skrzynki', 'E'), ('Wygeneruj model geometryczny w GLB', 'E'), ('Co oznacza format JSON?', 'F'), ('Jak działa procesor?', 'F'), ('Czy możesz mi coś wyjaśnić?', 'F'), ('Opowiedz wymyśloną historię o misiu', 'G'), ('Napisz balladę o morzu', 'G'), ('Ułóż wiadomość z podziękowaniem dla przyjaciela', 'G')]
+          OLD_TEST=[('Powiedz mi co jest na witrynie example.edu', 'A'), ('Przeczytaj stronę https://example.org i podaj jej tytuł', 'A'), ('Nie działa zapis pliku w moim programie', 'B'), ('Popraw funkcję obliczającą rabat w main.py', 'B'), ('Zaprojektuj realistyczną fotografię mostu nocą', 'C'), ('Narysuj portret podróżnika', 'C'), ('Zrób PBR piasku w rozdzielczości 1024', 'D'), ('Potrzebuję bezszwowego materiału kamienia', 'D'), ('Przygotuj model latarni jako GLB', 'E'), ('Wygeneruj trójwymiarową filiżankę', 'E'), ('Co to jest wirtualna pamięć?', 'F'), ('Jak się nazywasz?', 'F')]
+          OLD_PROMPT='Wybierz jedną kategorię polecenia. A=odczyt publicznej witryny; B=programowanie lub usterka; C=obraz; D=tekstura PBR; E=model 3D; F=rozmowa lub pytanie ogólne. Odpowiedz jedną literą.'
+          PREVIOUS_PROMPT='Wybierz jedną kategorię polecenia. A=odczyt publicznej witryny; B=programowanie lub usterka; C=obraz; D=tekstura PBR; E=model 3D; F=rozmowa lub pytanie ogólne; G=pisanie bajki, opowiadania, listu albo innego zwykłego tekstu. Odpowiedz jedną literą.'
+          PROMPT='Wybierz jedną kategorię polecenia. A=odczyt publicznej witryny; B=programowanie lub usterka; C=obraz; D=tekstura PBR; E=model 3D; F=rozmowa lub pytanie ogólne; G=pisanie bajki, opowiadania, listu albo innego zwykłego tekstu. H=wyszukiwanie publicznych informacji lub repozytoriów bez konkretnego URL; I=kontynuacja lub modyfikacja poprzedniego zadania, otwarcie numerowanego wyniku; J=jawna zmiana, korekta lub usunięcie pamięci i imienia. Odpowiedz jedną literą.'
+          def main():
+              mode=sys.argv[1]
+              assert mode in ('base','pilot01','pilot02')
+              start=time.monotonic();out={}
+              scopes={'fresh':(FRESH,PROMPT),'new':(TEST,PROMPT),'previous':(PREVIOUS_TEST,PREVIOUS_PROMPT),'old':(OLD_TEST,OLD_PROMPT)}
+              for k,(rows,prompt) in scopes.items():
+                  answers=[]
+                  for q,gold in rows:
+                      payload={"messages":[{"role":"system","content":prompt},{"role":"user","content":q}],"temperature":0,"max_tokens":12,"seed":45,"chat_template_kwargs":{"enable_thinking":False}}
+                      req=urllib.request.Request('http://127.0.0.1:8080/v1/chat/completions',data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"})
+                      with urllib.request.urlopen(req,timeout=120) as r:
+                          body=json.load(r);message=body['choices'][0]['message'];raw=message.get('content','')
+                      m=re.fullmatch(r'\s*([A-J])\s*[.]?\s*',raw)
+                      guess=m.group(1) if m else None
+                      answers.append({"expected":gold,"answer":raw,"guess":guess,"correct":guess==gold})
+                  out[k]={"count":len(rows),"correct":sum(x['correct'] for x in answers),"rows":answers}
+                  print(mode,k,out[k]['correct'],out[k]['count'],flush=True)
+              data={"mode":mode,"suite":"Exact 93 synthetic held-out intent prompts; actual Q4_K_M model, plain free generation only, no action execution","elapsed_seconds":round(time.monotonic()-start,1),"results":out}
+              Path('result').mkdir(exist_ok=True);Path('result/'+mode+'.json').write_text(json.dumps(data,ensure_ascii=False,indent=2))
+          if __name__=='__main__':main()
+          PYCODE
+          exe="$(find runtime -type f -name llama-server -print -quit)"
+          test -n "$exe"
+          for mode in base pilot01 pilot02; do
+            extra=()
+            if [ "$mode" != base ]; then extra=(--lora "result/$mode.gguf"); fi
+            LD_LIBRARY_PATH="$(dirname "$exe")" "$exe" -m model.gguf --host 127.0.0.1 --port 8080 -c 2048 -t 4 --parallel 1 -ngl 0 --reasoning off "${extra[@]}" > "$mode.log" 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true' EXIT
+            for i in $(seq 1 70); do
+              if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi
+              kill -0 "$pid"
+              sleep 2
+            done
+            curl -fsS http://127.0.0.1:8080/health
+            python3 evaluate.py "$mode"
+            kill "$pid" || true
+            wait "$pid" || true
+            trap - EXIT
+          done
+      - name: Preserve converted adapters and synthetic evaluation only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gguf-lora-17b-polish-eval
+          path: result/
+          retention-days: 1
+          if-no-files-found: warn
