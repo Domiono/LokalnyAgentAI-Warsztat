@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
     private final Runnable chatTick=new Runnable(){public void run(){if(closed)return;if(!busy&&ghSession!=null&&chatFlow.hasRun())chatPoll(false);chatTimer.postDelayed(this,30000);}};
     private final Map<String,String> seen=new HashMap<>();
     private static final Set<String> EXT=new HashSet<>(Arrays.asList("py","js","ts","java","kt","cpp","h","c","cs","gd","json","md","txt","toml","html","css","yaml","yml"));
-    private static final class Proposal {String path,text,old,oldText; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
+    private static final class Proposal {String path,text,old,oldText,undoId; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
     private interface Job {void run() throws Exception;}
 
     @Override public void onCreate(Bundle b){
@@ -729,7 +729,7 @@ public class MainActivity extends Activity {
     }
     private void removeMatchingDraft(Proposal p)throws Exception{
         JSONObject d=loadPatchDraft();JSONObject a=d==null?null:d.optJSONObject("anchor");
-        if(p!=null&&a!=null&&p.path.equals(a.optString("path"))&&a.optString("old").equals(p.old)&&hash(p.text).equals(a.optString("new"))&&tree!=null&&hash(tree.toString()).equals(a.optString("project")))
+        if(p!=null&&p.undoId==null&&a!=null&&p.path.equals(a.optString("path"))&&a.optString("old").equals(p.old)&&hash(p.text).equals(a.optString("new"))&&tree!=null&&hash(tree.toString()).equals(a.optString("project")))
             if(!prefs.edit().remove("local_patch_draft").commit())throw new IOException("Nie potwierdzono usunięcia wersji roboczej.");
     }
     private void discardLocal(){
@@ -835,6 +835,7 @@ public class MainActivity extends Activity {
         }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        if(Undo050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareUndo();return;}
         PersonalMemory.Command memoryCommand=PersonalMemory.command(text);
         if(memoryCommand!=null){if(PersonalMemory.commandSensitive(memoryCommand)){chatInput.setText("");chatAppend("assistant","Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.");return;}try{PersonalMemory.Result r=PersonalMemory.apply(personalMemory(),memoryCommand);JSONArray next=ChatProtocol.append(chatHistory,"user",text);if(r.resetContext)next.getJSONObject(next.length()-1).put("context_reset",true);next=ChatProtocol.append(next,"assistant",r.answer);if(!prefs.edit().putString("personal_memory",r.notes.toString()).putString("chat_history",next.toString()).commit())throw new IOException("Zapis niepotwierdzony.");chatHistory=next;chatInput.setText("");renderChat();}catch(Exception e){showChatStatus("Nie udało się zapisać pamięci: "+e.getMessage());}return;}
         if(NaturalChat.fold(text).replaceFirst("[ .!?]+$","").matches("(?:prosze )?(?:wlacz|wybierz|zmien na|uruchom|pobierz) (?:mi )?(?:polski model(?: bielik)?|bielika?|model bielik)")){chatInput.setText("");chatAppend("user",text);choosePolishModel(null);return;}
@@ -1276,17 +1277,52 @@ public class MainActivity extends Activity {
         if(name.equals("github_repo"))return new JSONObject().put("name",r.optString("full_name")).put("description",r.optString("description")).put("default_branch",r.optString("default_branch"));
         JSONArray input=r.optJSONArray(name.equals("github_runs")?"workflow_runs":"jobs");JSONArray output=new JSONArray();if(input!=null)for(int i=0;i<Math.min(10,input.length());i++){JSONObject x=input.getJSONObject(i),y=new JSONObject().put("id",x.optString("id")).put("name",x.optString("name")).put("status",x.optString("status")).put("conclusion",x.optString("conclusion"));output.put(y);}return output;
     }
+    private Undo050.Store undoStore(){return new Undo050.Store(){
+        public Undo050.Record load()throws Exception{return Undo050.decode(prefs.getString("last_local_edit",""));}
+        public void save(Undo050.Record r)throws Exception{
+            SharedPreferences.Editor edit=prefs.edit();if(r==null)edit.remove("last_local_edit");else edit.putString("last_local_edit",Undo050.encode(r));
+            if(!edit.commit())throw new IOException("Nie potwierdzono lokalnego zapisu kopii.");
+        }
+    };}
+    private String undoProject()throws Exception{if(tree==null||!projectGrantValid())throw new IOException("Projekt niedostępny.");return hash(tree.toString());}
+    private Undo050.Target undoTarget(){return new Undo050.Target(){
+        public String identity(String path)throws Exception{undoProject();Uri u=resolve(path);if(u==null)throw new IOException("Nie znaleziono pliku.");return u.toString();}
+        public byte[] read(String path)throws Exception{undoProject();return rawFile(path);}
+        public OutputStream open(String path,String expected)throws IOException{
+            try{if(!identity(path).equals(expected))throw new IOException("Zmieniono plik.");Uri target=Uri.parse(expected);return getContentResolver().openOutputStream(target,"wt");}
+            catch(IOException e){throw e;}catch(Exception e){throw new IOException("Nie można otworzyć pliku do cofnięcia.",e);}
+        }
+    };}
+    private void prepareUndo(){
+        if(proposal!=null||groupProposal!=null){chatAppend("assistant","Najpierw zapisz lub odrzuć bieżącą propozycję.");return;}
+        job("Sprawdzam ostatnią poprawkę…",()->{
+            try{
+                Undo050.Record r=Undo050.candidate(undoStore(),undoTarget(),undoProject());
+                String current=strictText(rawFile(r.path));Proposal change=new Proposal(r.path,strictText(r.original),hash(current),current);change.undoId=r.id;proposal=change;
+                ui(()->{pending.setText("Cofnięcie: "+r.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppend("assistant","Przygotowałem cofnięcie ostatniej poprawki w "+r.path+". Sprawdź różnice i zatwierdź zapis. Niczego jeszcze nie zmieniłem.");refreshChatActions();});
+            }catch(Exception e){ui(()->chatAppend("assistant","Nie cofnąłem poprawki: "+e.getMessage()));}
+        });
+    }
     private void approve(){
         if(!busy&&groupProposal!=null){
             List<GroupChanges.Change> batch=groupProposal;
             new AlertDialog.Builder(this).setTitle("Zapisać całą grupę?").setMessage(groupPreview(batch)+"\n\nSprawdzimy wszystkie oryginały, zachowamy kopię i spróbujemy cofnąć zapis przy błędzie. To nie jest atomowa transakcja Androida.").setNegativeButton("Anuluj",null).setPositiveButton("Zapisz grupę",(d,w)->job("Sprawdzam i zapisuję grupę…",()->{
-                String id=GroupChanges.apply(groupStore(),batch);groupProposal=null;ui(()->{pending.setText("Brak zmian.");chatAppend("assistant","Zapisano sprawdzoną grupę zmian.");status.setText("Zapisano grupę. Kopia "+id);refreshChatActions();});
+                undoStore().save(null);String id=GroupChanges.apply(groupStore(),batch);groupProposal=null;ui(()->{pending.setText("Brak zmian.");chatAppend("assistant","Zapisano sprawdzoną grupę zmian.");status.setText("Zapisano grupę. Kopia "+id);refreshChatActions();});
             })).show();return;
         }
         if(busy||proposal==null){status.setText("Brak propozycji do zapisania.");return;}Proposal p=proposal;
+        if(p.undoId!=null){
+            new AlertDialog.Builder(this).setTitle("Cofnąć ostatnią poprawkę?").setMessage(p.path+"\nPrzywrócę oryginalną treść tylko po ponownym sprawdzeniu pliku. Zapis zależy od dostawcy plików Androida.").setNegativeButton("Anuluj",null).setPositiveButton("Cofnij",(d,w)->job("Sprawdzam i cofam…",()->{
+                try{Undo050.restore(undoStore(),undoTarget(),undoProject(),p.undoId);}
+                catch(Exception e){ui(()->chatAppend("assistant","Cofnięcie niepotwierdzone: "+e.getMessage()));throw e;}
+                proposal=null;ui(()->{pending.setText("Brak zmian.");chatAppend("assistant","Cofnięto poprawkę w "+p.path+". Ponownie odczytałem plik i potwierdziłem oryginalną treść. Nie uruchamiałem projektu.");status.setText("Cofnięto poprawkę.");refreshChatActions();});
+            })).show();return;
+        }
         new AlertDialog.Builder(this).setTitle("Zapisać zmianę?").setMessage(p.path+"\nPrzejrzyj pełną treść i upewnij się, że masz kopię projektu.").setNegativeButton("Anuluj",null).setPositiveButton("Zapisz",(d,w)->job("Sprawdzam i zapisuję…",()->{
-            Uri u=resolve(p.path);if(u!=null){String s=strictText(rawFile(p.path));if(p.old==null||!hash(s).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");File backups=new File(getFilesDir(),"backups");if(!backups.exists()&&!backups.mkdirs())throw new IOException("Nie utworzono kopii.");java.nio.file.Files.write(new File(backups,System.currentTimeMillis()+"-"+p.old.substring(0,12)+".txt").toPath(),s.getBytes(StandardCharsets.UTF_8));}else{
-                if(p.old!=null)throw new IOException("Plik usunięto po odczycie.");String[] parts=p.path.split("/");Uri parent=rootDoc();for(int i=0;i<parts.length-1;i++){parent=child(parent,parts[i]);if(parent==null)throw new IOException("Nie znaleziono katalogu.");}u=DocumentsContract.createDocument(getContentResolver(),parent,"text/plain",parts[parts.length-1]);if(u==null)throw new IOException("Nie utworzono pliku.");
+            Undo050.Record undoRecord=null;Uri u=resolve(p.path);if(u!=null){byte[] original=rawFile(p.path);String s=strictText(original);if(p.old==null||!hash(s).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");File backups=new File(getFilesDir(),"backups");if(!backups.exists()&&!backups.mkdirs())throw new IOException("Nie utworzono kopii.");java.nio.file.Files.write(new File(backups,System.currentTimeMillis()+"-"+p.old.substring(0,12)+".txt").toPath(),original);undoRecord=Undo050.prepare(undoStore(),undoProject(),p.path,u.toString(),original,p.text.getBytes(StandardCharsets.UTF_8));
+                if(!u.equals(resolve(p.path))||!Arrays.equals(original,rawFile(p.path)))throw new IOException("Plik zmienił się przed zapisem.");
+            }else{
+                undoStore().save(null);if(p.old!=null)throw new IOException("Plik usunięto po odczycie.");String[] parts=p.path.split("/");Uri parent=rootDoc();for(int i=0;i<parts.length-1;i++){parent=child(parent,parts[i]);if(parent==null)throw new IOException("Nie znaleziono katalogu.");}u=DocumentsContract.createDocument(getContentResolver(),parent,"text/plain",parts[parts.length-1]);if(u==null)throw new IOException("Nie utworzono pliku.");
             }
             final Uri target=u;
             boolean verified=VerifiedSave049.writeVerified(p.text.getBytes(StandardCharsets.UTF_8),()->getContentResolver().openOutputStream(target,"wt"),()->rawFile(p.path));
@@ -1294,6 +1330,7 @@ public class MainActivity extends Activity {
                 String warning="Nie potwierdzono zapisu "+p.path+" po ponownym odczycie. Plik mógł się zmienić; sprawdź projekt przed ponownym zapisem.";
                 ui(()->chatAppend("assistant",warning));throw new IOException(warning);
             }
+            if(undoRecord!=null)Undo050.verify(undoStore(),undoTarget(),undoRecord);
             JSONObject savedAnchor=p.old==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",p.path).put("old",p.old).put("new",hash(p.text));
             removeMatchingDraft(p);proposal=null;
             ui(()->{pending.setText("Brak zmian.");chatAppendAnchor("Zapisano "+p.path+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu.",null,savedAnchor);status.setText("Zapisano "+p.path);refreshChatActions();});
@@ -1327,7 +1364,7 @@ public class MainActivity extends Activity {
     private void ghPlanFile(){if(!ghReady())return;
         if(groupProposal!=null){List<GroupChanges.Change> batch=groupProposal;
             job("Porównuję grupę z repozytorium…",()->{for(GroupChanges.Change c:batch)GroupChanges.check(groupStore(),c);ghShow(ghSession.planGroup(batch));});return;}
-        if(proposal==null){ghStatus.setText("Najpierw przygotuj lokalną propozycję.");return;}Proposal p=proposal;if(p.old==null){ghStatus.setText("Ta wersja publikuje tylko zmiany istniejących plików.");return;}
+        if(proposal==null){ghStatus.setText("Najpierw przygotuj lokalną propozycję.");return;}Proposal p=proposal;if(p.undoId!=null){ghStatus.setText("Cofnięcie dotyczy tylko lokalnego pliku.");return;}if(p.old==null){ghStatus.setText("Ta wersja publikuje tylko zmiany istniejących plików.");return;}
         job("Porównuję z repozytorium…",()->{String current=readFile(p.path);if(!hash(current).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");ghShow(ghSession.planFile(p.path,p.text,p.oldText));});}
     private void ghInfo(){if(!ghReady())return;job("Odczyt identyfikatorów…",()->{JSONObject info=ghSession.info();ui(()->ghStatus.setText(info.toString()));});}
     private void ghWorkflows(){if(!ghReady())return;job("Odczyt workflow…",()->{JSONArray x=ghSession.workflows();ui(()->ghStatus.setText(x.toString()));});}
