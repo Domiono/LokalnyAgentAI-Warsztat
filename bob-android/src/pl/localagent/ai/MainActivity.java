@@ -1043,6 +1043,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Kontrola HTML zakończona.");});
             });return;
         }
+        final String[] csvStats=CsvStats054.request(text);
+        if(csvStats!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Obliczam statystyki kolumny CSV…",()->{
+                String answer;
+                try{Uri u=resolveAny(csvStats[0]);if(u==null||!projectAssetExists(csvStats[0]))throw new IOException("Brak CSV.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");ByteArrayOutputStream data=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(data.size()+n>80000)throw new IOException("CSV za duży.");data.write(b,0,n);}answer=CsvStats054.report(strictText(data.toByteArray()),csvStats[1]);}
+                }catch(Exception e){answer="Nie potwierdziłem danych CSV w wybranym pliku.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String csv=CsvCheck053.request(text);
         if(csv!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
