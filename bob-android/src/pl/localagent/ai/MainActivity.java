@@ -1105,6 +1105,9 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if(ModelStorage053.request(text)){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",ModelStorage053.report(getFilesDir()));return;
+        }
         if(ModelIntegrity052.requested(text)){
             chatInput.setText("");chatAppend("user",text);
             final File selected=model;final ModelProfiles profile=ModelProfiles.byFile(selected.getName());
