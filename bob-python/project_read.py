@@ -8,6 +8,10 @@ def command(text):
     if t in ("pokaz pliki projektu","jakie pliki sa w projekcie","jakie sa pliki w projekcie","lista plikow projektu","wyswietl pliki projektu","pokaz liste plikow projektu"):
         return "list",""
     raw=text.strip()
+    m=re.fullmatch(r"(?iu)(?:pokaż|pokaz|odczytaj)\s+(?:wiersz(?:e|y)?|lini(?:ę|e|i))\s+(\d{1,8})(?:\s*(?:–|-|do)\s*(\d{1,8}))?\s+w\s+pliku\s+([^\r\n]+?)[?!]?",raw)
+    if m:
+        start=int(m[1]);end=int(m[2] or m[1]);path=m[3].strip().strip('"\x27')
+        return "range",(path,start,end)
     m=re.fullmatch(r"(?i)(?:znajdź|znajdz|wyszukaj|poszukaj|szukaj)\s+(?:w projekcie|w kodzie|w plikach projektu)\s+([^\r\n]+)",raw)
     if m:return "search",m.group(1).strip().rstrip("?!")
     m=re.fullmatch(r"(?i)(?:pokaż|pokaz|przeczytaj|odczytaj)\s+plik(?: projektu)?\s+([^\r\n]+)",raw)
@@ -38,6 +42,22 @@ def run(work,action,arg):
             row=scrub(x["text"])
             lines.append("• "+x["path"]+(":"+str(x["line"]) if x.get("line") else "")+" — "+row)
         return "Znalezione fragmenty (odczyt, bez zmian):\n"+"\n".join(lines)+f"\nSprawdzono {result['scanned']} plików."+(" Wyniki ograniczone." if result["truncated"] or len(result["matches"])>12 else "")
+    if action=="range":
+        path,start,end=arg
+        if start<1 or end<start or end-start>=40:raise ValueError("Podaj poprawny zakres do 40 wierszy.")
+        work.path(path)
+        content=work.read(path)
+        if "-----BEGIN " in content and "PRIVATE KEY-----" in content:raise ValueError("Plik może zawierać prywatny klucz; nie pokazuję treści.")
+        lines=content.splitlines()
+        if start>len(lines):return f"Plik {path} ma {len(lines)} wierszy; wskazany początek nie istnieje."
+        out=[f"Odczyt wierszy {start}–{end} w pliku {path} (bez zmian):"];limited=end>len(lines)
+        for i in range(start-1,min(end,len(lines))):
+            row=scrub(lines[i]);limited|=len(row)>180
+            shown=f"{i+1}: {row[:180]}"
+            if sum(map(len,out))+len(shown)>2600:limited=True;break
+            out.append(shown)
+        if limited:out.append("Odczyt skrócony do istniejących wierszy i limitu tekstu.")
+        return "\n".join(out)
     if action=="read":
         work.path(arg) # enforce selected project and allowed path
         text=work.read(arg)
