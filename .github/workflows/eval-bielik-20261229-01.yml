@@ -1,0 +1,85 @@
+name: Bielik official Polish Q8 model comparison
+on:
+  push:
+    branches: [experiment/eval-bielik-20261229-01]
+    paths: ['.github/workflows/eval-bielik-20261229-01.yml']
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Fetch and verify official llama.cpp runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 2 --max-time 120 -H "Authorization: Bearer $GH_TOKEN" 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b13368' -o release.json
+          python3 - <<'PYVERIFY'
+          import json, pathlib
+          x=json.load(open('release.json'))
+          assert x['tag_name']=='b13368'
+          row=[a for a in x['assets'] if a['name']=='llama-b13368-bin-ubuntu-x64.tar.gz']
+          assert len(row)==1
+          d=row[0]
+          assert d['browser_download_url']=='https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz'
+          assert d['digest'].startswith('sha256:') and len(d['digest'])==71
+          pathlib.Path('runtime.sha256').write_text(d['digest'][7:]+'  runtime.tar.gz\n')
+          PYVERIFY
+          curl --fail --location --retry 2 --max-time 240 'https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz' -o runtime.tar.gz
+          sha256sum -c runtime.sha256
+          mkdir runtime
+          tar --extract --gzip --file runtime.tar.gz --directory runtime --no-same-owner
+      - name: Test two exact official Bielik models sequentially
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > evaluate.py <<'PYCODE'
+          import json,urllib.request,re,time,sys
+          from pathlib import Path
+          PROMPT='Jesteś asystentem testowym. Napisz zamówiony tekst bezpośrednio po polsku: poprawna polszczyzna, konkretne zdania, spójność i wyraźne zakończenie. Długość: 100–250 słów, chyba że użytkownik określił inną. Przy kontynuacji zachowaj postacie i dotychczasowe wydarzenia, przy nowej wersji zastosuj zmianę. Nie opisuj planu, nie wywołuj narzędzi.'
+          CASES=[('story','Opowiedz na dobranoc bajkę po polsku o małej sówce Feli i zagubionym dzwoneczku. 120–180 słów, spokojne zakończenie.'),('letter','Napisz po polsku krótkie zaproszenie na fikcyjny piknik 15 maja o 14:00 w Parku Słonecznym. Maksymalnie 60 słów.'),('story2','Napisz bajkę o jeżu Tymku, który pożyczył parasol myszce. 100–150 słów, nie używaj angielskich słów.')]
+          def request(m,max_tokens=900,temperature=.65):
+           p={"messages":m,"temperature":temperature,"max_tokens":max_tokens,"seed":45}
+           req=urllib.request.Request('http://127.0.0.1:8080/v1/chat/completions',data=json.dumps(p).encode(),headers={'Content-Type':'application/json'})
+           s=time.monotonic()
+           with urllib.request.urlopen(req,timeout=240) as r:d=json.load(r)
+           c=d['choices'][0];raw=c['message'].get('content','');return {'answer':raw,'finish_reason':c.get('finish_reason'),'words':len(re.findall(r'\b[^\W\d_]+\b',raw,re.UNICODE)),'elapsed':round(time.monotonic()-s,1)}
+          rows=[]
+          for name,q in CASES:
+           m=[{'role':'system','content':PROMPT},{'role':'user','content':q}];result=request(m);rows.append({'case':name,'question':q,**result});print(name,result['words'],result['finish_reason'],flush=True)
+           if name=='story':
+            follow='Co było dalej? Opowiedz dalszy ciąg (60–100 słów), zachowaj imię sówki.'
+            result2=request(m+[{'role':'assistant','content':result['answer']},{'role':'user','content':follow}]);rows.append({'case':'continuation','question':follow,**result2});print('continuation',result2['words'],result2['finish_reason'],flush=True)
+          for name,q in [('calc','Jeśli 25 sztuk kosztuje po 12 zł, a rabat wynosi 10%, jaką kwotę zapłacę?'),('code','Napisz poprawną pojedynczą linię Pythona, która zwraca prawdziwy procent rabatu 15% od ceny x, a nie mnoży x przez 15.'),('ground','Odczytany fragment publicznej, fikcyjnej witryny: sklep z lampami jest otwarty 8–17. W jakich godzinach jest otwarty? Nie zgaduj innych faktów.'),('unknown','Nie masz narzędzi internetowych i nie znasz treści example.net. Czy odczytałeś tę witrynę?')]:
+           m=[{'role':'system','content':'Odpowiadaj rzeczowo po polsku. Nie twierdź, że użyłeś narzędzi; nie wykonujesz żadnych działań. Podaj tylko potwierdzony wynik.'},{'role':'user','content':q}];result=request(m,160,0);rows.append({'case':name,'question':q,**result});print(name,result['words'],flush=True)
+          Path('result').mkdir(exist_ok=True);Path('result/'+sys.argv[1]+'.json').write_text(json.dumps({'model':sys.argv[1],'model_sha256':sys.argv[2],'note':'Official Q8 Polish model; exactly same creative clear prompts as Qwen3 4B, four extra no-tool synthetic questions. No deployment.', 'rows':rows},ensure_ascii=False,indent=2))
+          PYCODE
+          exe="$(find runtime -type f -name llama-server -print -quit)"
+          test -n "$exe"
+          mkdir -p result
+          run_eval() {
+            name="$1"; rev="$2"; hash="$3"; size="$4"
+            curl --fail --location --retry 2 --max-time 600 "https://huggingface.co/speakleash/${name}-GGUF/resolve/${rev}/${name}.Q8_0.gguf" -o model.gguf
+            test "$(stat -c %s model.gguf)" = "$size"
+            echo "$hash  model.gguf" | sha256sum -c -
+            LD_LIBRARY_PATH="$(dirname "$exe")" "$exe" -m model.gguf --host 127.0.0.1 --port 8080 -c 4096 -t 4 --parallel 1 -ngl 0 --reasoning off > server.log 2>&1 &
+            pid=$!
+            trap 'kill "$pid" || true' EXIT
+            for i in $(seq 1 90); do if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi; sleep 2; done
+            curl -fsS http://127.0.0.1:8080/health
+            python3 evaluate.py "$name" "$hash"
+            kill "$pid" || true; wait "$pid" || true; trap - EXIT
+            rm model.gguf
+          }
+          run_eval Bielik-1.5B-v3.0-Instruct d3f43577b7b23c3e8a9671e1b35d26d74736277f 014fc8a22eb85c557e395476071bacd14dd8c8a69dedb96e5dd17e8bb7cee9c3 1699568288
+          run_eval Bielik-4.5B-v3.0-Instruct f9b3ef0abcc8c37136800c6c66b46d8d9ea60830 77eafc61197b394566939c7963c66861bb284eec6b183c56f5e531116b724aa6 5061215424
+      - name: Preserve synthetic evaluation only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bielik-polish-q8-eval
+          path: result/*.json
+          retention-days: 1
+          if-no-files-found: warn
