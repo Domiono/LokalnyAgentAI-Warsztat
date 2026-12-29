@@ -155,6 +155,17 @@ jobs:
            capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
           def tap(n):
            a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def reveal_bottom_button(text):
+           for _ in range(6):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if n.get('class')=='android.widget.Button' and n.get('text','')==text),None)
+            if found is not None:
+             a,b,c,d=map(int,re.findall(r'\d+',found.get('bounds','')))
+             if d-b>55:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(d-30),str(x),str(b+30),'450');time.sleep(1)
+           capture('unrevealed-button');raise RuntimeError('Missing actual button: '+text)
           def capture(name):
            xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
           def send_text(value):
@@ -184,7 +195,7 @@ jobs:
           reveal_in_chat('Przykład niezgodny');capture('sample-fail')
           send_text('Utworz prosty kalkulator HTML w pliku calc.html')
           reveal_in_chat('Zatwierdź zapis nowego pliku');node('Zapisz poprawkę');capture('tool-proposal')
-          tap(button('Odrzuć poprawkę'));reveal_in_chat('Nie zapisano pliku')
+          tap(reveal_bottom_button('Odrzuć poprawkę'));reveal_in_chat('Nie zapisano pliku')
           send_text('Utworz kalkulator HTML w pliku existing.html')
           reveal_in_chat('Plik już istnieje');capture('tool-existing-held')
           print('PASS: Android no-model arithmetic sample, fixed known HTML create-only proposal and existing held, no file write requested.',flush=True)

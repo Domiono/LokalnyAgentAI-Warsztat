@@ -894,7 +894,7 @@ public class MainActivity extends Activity {
         if(NaturalChat.identityQuestion(text)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Mam na imię "+assistantName()+".");return;}
         final StandaloneTools052.Request localTool=StandaloneTools052.requested(text);
         if(localTool!=null){
-            chatInput.setText("");chatAppend("user",text);
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Przygotowuję prosty program HTML bez modelu…",()->{
                 try{
@@ -910,7 +910,7 @@ public class MainActivity extends Activity {
         }
         final NumericSample052.Request sample=NumericSample052.request(text);
         if(sample!=null){
-            chatInput.setText("");chatAppend("user",text);
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam przykład bez uruchamiania kodu…",()->{
                 String answer;
