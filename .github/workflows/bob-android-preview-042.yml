@@ -129,7 +129,7 @@ jobs:
           tap(node('Podgląd pracy'))
           first=node('First real-read fixture');assert 'przeksztalca' in first.get('text','');capture('preview-first')
           tap(node('Wstrzymaj podgląd'))
-          node('Odczytano: example.net')
+          node('Sprawdziłem publiczne strony (2')
           first=node('First real-read fixture');assert 'przeksztalca' in first.get('text','')
           tap(node('Wznów podgląd'))
           second=node('Second real-read fixture');assert 'sloneczne' in second.get('text','');capture('preview-second')
@@ -149,3 +149,4 @@ jobs:
           path: result/
           retention-days: 1
           if-no-files-found: warn
+
