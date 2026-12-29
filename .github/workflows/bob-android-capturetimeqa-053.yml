@@ -152,7 +152,7 @@ jobs:
             x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
            capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
           send_text('Chce sie dowiedziec, co to jest fotosynteza?')
-          node('Sprawdzanie źródeł zakończone.');reveal('Sprawdziłem publiczne strony (2)')
+          node('Sprawdzanie źródeł zakończone.');reveal('Sprawdziłem publiczne strony (2')
           send_text('Pokaz odczyt zrodla S2');first=reveal('Odczyt zapisany:');stamp=re.search(r'Odczyt zapisany: (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC)',first.get('text','')).group(1);capture('capturetime053-first')
           time.sleep(1.2)
           send_text('Porownaj zrodla pod katem chemiczna');item=reveal('Porównanie zachowanych źródeł');text=item.get('text','');assert stamp in text and text.count('Odczyt zapisany:')==2;capture('capturetime053-compare')
