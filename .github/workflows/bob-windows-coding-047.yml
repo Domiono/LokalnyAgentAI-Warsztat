@@ -1,4 +1,4 @@
-name: Bob 0.47 Windows coding profile lifecycle
+name: Bob 0.47 Windows coding profile lifecycle and UI exit
 on:
   push:
     branches: [bob/windows-coding-0.47]
@@ -22,9 +22,10 @@ jobs:
           python -m unittest discover -s tests -q 2>&1 | Tee-Object ../result/regression.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python browser_coding047.py 2>&1 | Tee-Object ../result/ui-result.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item coding-*.png ../result/
-          Copy-Item coding-trace.json ../result/
+          $code=$LASTEXITCODE
+          Copy-Item coding-*.png ../result/ -ErrorAction SilentlyContinue
+          Copy-Item coding-trace.json ../result/ -ErrorAction SilentlyContinue
+          if ($code -ne 0) { exit $code }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

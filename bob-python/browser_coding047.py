@@ -62,6 +62,7 @@ with tempfile.TemporaryDirectory() as td:
    assert not errors,errors
    # App's real local close button, including confirmation, not leaked tokens.
    page.on("dialog",lambda dialog:dialog.accept())
+   page.locator("#tools-toggle").click()
    page.locator("#close").click()
    expect(page.locator("body")).to_contain_text("Agent zakończony")
    browser.close()
@@ -74,4 +75,12 @@ with tempfile.TemporaryDirectory() as td:
   Path(ROOT/"coding-trace.json").write_text(json.dumps(trace,indent=2))
   print("PASS actual Chromium + real subprocess lifecycle, mocked inference. Three sequential engines; original and decoy unchanged, both profiles restored.",flush=True)
  finally:
-  if p.poll() is None:p.terminate();p.wait(timeout=10)
+  if p.poll() is None:
+   try:
+    import urllib.request
+    base,token=url.split("#")
+    req=urllib.request.Request(base+"api/close",data=b"{}",headers={"X-Agent-Token":token,"Content-Type":"application/json"})
+    with urllib.request.urlopen(req,timeout=3):pass
+    p.wait(timeout=15)
+   except (OSError,ValueError,NameError,subprocess.TimeoutExpired):
+    if p.poll() is None:p.terminate();p.wait(timeout=10)
