@@ -951,6 +951,38 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.");}
             });return;
         }
+        final String imports=PythonImports052.request(text);
+        if(imports!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam jawne importy Python…",()->{
+                String answer;
+                try{answer=PythonImports052.report(strictText(rawFile(imports)),imports,p->projectAssetExists(p));}
+                catch(Exception e){answer="Nie udało się odczytać wskazanego pliku Python.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Kontrola importów zakończona.");});
+            });return;
+        }
+        final String html=HtmlAssets052.request(text);
+        if(html!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam jawne zasoby HTML…",()->{
+                String answer;
+                try{answer=HtmlAssets052.report(strictText(rawFile(html)),html,p->projectAssetExists(p));}
+                catch(Exception e){answer="Nie udało się odczytać wskazanego pliku HTML.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Kontrola HTML zakończona.");});
+            });return;
+        }
+        final String png=PngInfo052.request(text);
+        if(png!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam nagłówek PNG bez dekodowania…",()->{
+                String answer;
+                try{Uri u=resolveAny(png);if(u==null||!projectAssetExists(png))throw new IOException("Brak PNG.");long size=-1;
+                    try(Cursor c=getContentResolver().query(u,new String[]{DocumentsContract.Document.COLUMN_SIZE},null,null,null)){if(c!=null&&c.moveToFirst()&&!c.isNull(0))size=c.getLong(0);}
+                    try(InputStream in=getContentResolver().openInputStream(u)){answer=PngInfo052.report(PngInfo052.read(in),size);}
+                }catch(Exception e){answer="Nie potwierdziłem nagłówka PNG w wybranym pliku.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt nagłówka zakończony.");});
+            });return;
+        }
         final String assetScript=ScriptAssets052.request(text);
         if(assetScript!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
