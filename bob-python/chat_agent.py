@@ -369,6 +369,12 @@ class ChatAgent:
             try:proposal,desc=bounded_repair052.prepare(self.s.w,bounded)
             except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.")
             return self.result("Przygotowałem ograniczoną poprawkę "+bounded[1]+" bez modelu. "+desc+" Nie uruchamiałem projektu. Zatwierdź zapis.")
+        import glb_summary053
+        glb=glb_summary053.request(text)
+        if glb is not None:
+            try:answer=glb_summary053.run(self.s.w,glb)
+            except (OSError,ValueError,TypeError,AttributeError,RecursionError):answer="Nie potwierdziłem metadanych GLB 2.0 w wybranym pliku."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_summary053
         if godot_summary053.request(text):
             try:answer=godot_summary053.run(self.s.w)
