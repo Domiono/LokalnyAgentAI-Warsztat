@@ -25,9 +25,9 @@ repl(line,line+'''
             prefs.edit().putString("selected_model",model.getName()).apply();
             tree="no-project".equals(qaCase)?null:Uri.parse("content://qa.synthetic/tree/demo");
             try{
-                if("offline".equals(qaCase)){model.delete();}else new FileOutputStream(model).close();
+                if(qaCase.startsWith("offline")){model.delete();}else new FileOutputStream(model).close();
                 File q=new File(getFilesDir(),ModelProfiles.SEVEN.filename);
-                if("missing".equals(qaCase)||"offline".equals(qaCase)){q.delete();}
+                if("missing".equals(qaCase)||qaCase.startsWith("offline")){q.delete();}
                 else try(RandomAccessFile r=new RandomAccessFile(q,"rw")){r.setLength(ModelProfiles.SEVEN.size);}
             }catch(IOException e){throw new RuntimeException(e);}
         }
@@ -35,10 +35,10 @@ repl(line,line+'''
 repl('private boolean textRunning(){java.lang.Process p=engine;', 'private boolean textRunning(){if(qaCase!=null)return qaRunning!=null&&qaRunning.equals(model.getName());java.lang.Process p=engine;')
 repl('private void stopEngine(){engineReady=false;', 'private void stopEngine(){qaRunning=null;engineReady=false;')
 repl('private void stopEngineAndWait()throws InterruptedException,IOException{','private void stopEngineAndWait()throws InterruptedException,IOException{if(qaCase!=null){qaRunning=null;return;}')
-repl('private long availableRam(){','private long availableRam(){if(qaCase!=null)return "low".equals(qaCase)?(long)(4.5*1073741824L):7L*1073741824L;')
+repl('private long availableRam(){','private long availableRam(){if(qaCase!=null)return ("low".equals(qaCase)||qaCase.endsWith("-low"))?(long)(4.5*1073741824L):10L*1073741824L;')
 repl('private void ensureEngine()throws Exception{','''private void ensureEngine()throws Exception{
         if(qaCase!=null){
-            if("offline".equals(qaCase))throw new IOException("QA offline fixture: inference must not run");
+            if(qaCase.startsWith("offline"))throw new IOException("QA offline fixture: inference must not run");
             qaRunning=model.getName();
             if("engine-error".equals(qaCase)&&qaRunning.equals(ModelProfiles.SEVEN.filename))throw new IOException("QA synthetic engine failure");
             showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");return;

@@ -27,7 +27,7 @@ final class CapabilityPolicy {
             return "Mogę przygotowywać proste modele 3D w Blenderze; renderowanie odbywa się w warsztacie GitHub. "+(!running?engine+start+" ":"")+online;
         }
         if("code".equals(topic)){
-            if(preview)return "Tak. Opisz problem i wybierz folder projektu. Jeśli potrzebny jest Qwen Coder 7B, użyję go tymczasowo, o ile jest zapisany i mieści się w RAM-ie. Bielik pozostanie modelem rozmowy. Zmiany tylko do przeglądu.";
+            if(preview)return "Tak. Opisz problem i wybierz folder projektu. Kilka rozpoznanych prostych usterek poprawiam bez modelu. Jeśli potrzebny jest Qwen Coder 7B, użyję go tymczasowo, o ile jest zapisany i mieści się w RAM-ie. Bielik pozostanie modelem rozmowy. Zmiany tylko do przeglądu.";
             if(!running)return "Mogę odczytywać i wyszukiwać pliki wybranego projektu bez modelu. Do analizy kodu i przygotowania poprawek aplikacja potrzebuje modelu tekstowego. "+engine+start;
             return "Mogę analizować wybrany projekt i przygotować poprawki do zatwierdzenia. "+engine;
         }

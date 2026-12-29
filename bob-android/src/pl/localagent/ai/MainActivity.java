@@ -334,7 +334,17 @@ public class MainActivity extends Activity {
     private void offerCodingDownload(String resumeText){
         ModelProfiles profile=ModelProfiles.SEVEN;File target=new File(getFilesDir(),profile.filename);
         if(busy)return;
-        if(!textRunning()&&!CodingProfilePolicy.fits(availableRam())){showChatStatus("Za mało wolnego RAM-u dla Qwen Coder 7B. Zamknij inne aplikacje lub użyj wersji na Windows. Nie pobieram modelu.");return;}
+        if(textRunning()){
+            job("Sprawdzam RAM po zwolnieniu modelu rozmowy…",()->stopEngineAndWait(),()->{if(ChatStartup.shouldReplay(resumeText,chatInput.getText().toString().trim()))offerCodingDownload(resumeText);});
+            return;
+        }
+        if(!CodingProfilePolicy.fits(availableRam())){
+            if(ChatStartup.shouldReplay(resumeText,chatInput.getText().toString().trim())){
+                hideKeyboard();chatInput.setText("");chatAppend("user",resumeText);
+                chatAppend("assistant",String.format(Locale.ROOT,"Nie pobieram Qwen Coder 7B: wolne %.1f GiB, potrzebne szacunkowo %.1f GiB po zwolnieniu modelu rozmowy. Spróbuj prostego rozpoznanego zadania bez modelu lub wersji Windows. Bielik pozostaje wybrany.",availableRam()/1073741824.0,ModelProfiles.estimatedRam(profile.size)/1073741824.0));
+            }
+            showChatStatus("Za mało wolnego RAM-u na Qwen Coder 7B. Nie pobieram modelu.");return;
+        }
         new AlertDialog.Builder(this).setTitle("Model programistyczny")
             .setMessage(String.format(Locale.ROOT,"Do tego zadania potrzebuję Qwen Coder 7B (plik %.2f GB, RAM ok. %.2f GiB). Pobiorę go tylko za Twoją zgodą. Bielik pozostanie modelem rozmowy.",profile.size/1e9,ModelProfiles.estimatedRam(profile.size)/1073741824.0))
             .setNegativeButton("Później",null).setPositiveButton("Pobierz model kodowania",(d,w)->job("Pobieram model kodowania…",()->{
@@ -484,6 +494,7 @@ public class MainActivity extends Activity {
             boolean compact=ModelProfiles.compact(model.getName());
             List<String> command=new ArrayList<>(Arrays.asList(exe.getAbsolutePath(),"-m",model.getAbsolutePath(),"--host","127.0.0.1","--port",Integer.toString(port),"-c",compact?"2048":"3072","-t","4","--parallel","1","--jinja","--no-ui","--api-key",apiKey));
             if(previewModel()){command.add("--reasoning");command.add("off");}
+            if(ModelProfiles.SEVEN.filename.equals(model.getName()))command.addAll(Arrays.asList("-b","128","-ub","128","-ngl","0"));
             if(compact){
                 File template=new File(getCacheDir(),"bielik-chatml.jinja");
                 try(InputStream in=getAssets().open("bielik-chatml.jinja");FileOutputStream out=new FileOutputStream(template)){

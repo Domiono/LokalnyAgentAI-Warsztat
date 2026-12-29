@@ -1,4 +1,4 @@
-name: Bob 0.48 model-free repair UI
+name: Bob 0.48 model-free repair and lean RAM UI
 on:
   push:
     branches: [bob/android-offline-0.48]
@@ -146,6 +146,9 @@ jobs:
            adb('shell','am','start','-W','-n',pkg+'/pl.localagent.ai.MainActivity','--es','qa_case',case)
            node('Model: Bielik 1,5B')
           question='Po puszczeniu gazu auto dalej jedzie. Znajdz przyczyne i pokaz poprawke, nic nie zapisuj.'
+          start('offline-low')
+          send_text('Napraw kod w vehicle_controller.gd')
+          node('Nie pobieram Qwen Coder 7B');node('8.2 GiB');capture('low-ram-no-download')
           start('offline')
           node('niepobrany');capture('no-model')
           send_text(question)
