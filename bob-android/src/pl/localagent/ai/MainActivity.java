@@ -792,7 +792,7 @@ public class MainActivity extends Activity {
         if(researchQuery!=null&&(anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Szukam publicznych informacji i sprawdzam strony…",()->{
-                PublicResearch.Result result=PublicResearch.run(researchQuery);JSONObject evidence=new JSONObject().put("kind","research").put("sources",result.links).put("read_sources",result.readSources);
+                PublicResearch.Result result=PublicResearch.run(researchQuery,msg->ui(()->{status.setText(msg);if(chatModelStatus!=null)chatModelStatus.setText(msg);}));JSONObject evidence=new JSONObject().put("kind","research").put("sources",result.links).put("read_sources",result.readSources);
                 ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
             });return;
         }
