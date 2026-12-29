@@ -366,6 +366,12 @@ class ChatAgent:
             try:answer=json_shape052.run(self.s.w,shape)
             except (OSError,ValueError,UnicodeError,RecursionError):answer="Nie potwierdziłem struktury: plik brakujący, niepoprawny, zawiera duplikaty lub przekracza limit."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import bounded_repair052
+        bounded=bounded_repair052.request(text)
+        if bounded:
+            try:proposal,desc=bounded_repair052.prepare(self.s.w,bounded)
+            except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.")
+            return self.result("Przygotowałem ograniczoną poprawkę "+bounded[1]+" bez modelu. "+desc+" Nie uruchamiałem projektu. Zatwierdź zapis.")
         import numeric_sample052
         sample=numeric_sample052.request(text)
         if sample:
