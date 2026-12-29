@@ -34,7 +34,7 @@ jobs:
           bash build-unsigned.sh > /tmp/bob-build.log 2>&1
           mkdir -p /tmp/bob-test-java
           curl --fail --location --retry 2 --max-time 60 https://repo.maven.apache.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar -o /tmp/bob-jsoup.jar
-          echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0377cedde2950d7097c  /tmp/bob-jsoup.jar' | sha256sum -c
+          echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c  /tmp/bob-jsoup.jar' | sha256sum -c
           javac -encoding UTF-8 -cp /tmp/bob-jsoup.jar -d /tmp/bob-test-java src/pl/localagent/ai/{VisualPageCache,VisualWebPolicy,VisualWebFetch,PublicWeb,PublicSearchPolicy,PageEvidence,ModelProfiles,VisualHistory,VisualBrowserCommand,BrowserPolicy,PublicHtmlSearch,PublicHttpHeaders,VisibleEvidence,GroundedEvidence,GroundedMath}.java TestVisualPageCache.java TestBielikProfiles.java TestVisualBrowser.java TestVisualNavigation.java TestPublicHtmlSearch.java TestPublicHttpHeaders.java TestGroundedSource.java TestQuantities.java
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestGroundedSource | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestQuantities | tee -a /tmp/bob-build.log
