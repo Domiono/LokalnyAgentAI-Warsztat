@@ -1078,7 +1078,8 @@ public class MainActivity extends Activity {
                         else {StringBuilder hits=new StringBuilder("Znalezione fragmenty (odczyt, bez zmian):");
                             for(int i=0;i<Math.min(12,matches.length());i++){JSONObject row=matches.getJSONObject(i);hits.append("\n• ").append(row.getString("path"));if(row.has("line"))hits.append(":").append(row.getInt("line"));hits.append(" — ").append(ProjectReadPolicy.scrub(row.optString("text")));}
                             answer=hits.append("\nSprawdzono ").append(scanned).append(" plików.").append(data.optBoolean("truncated")||matches.length()>12?" Wyniki ograniczone.":"").toString();}
-                    }else answer=ProjectReadPolicy.preview(projectRead[1],strictText(rawFile(projectRead[1])));
+                    }else if("range".equals(projectRead[0])){int start=Integer.parseInt(projectRead[2]),end=Integer.parseInt(projectRead[3]);ProjectReadPolicy.validateRange(start,end);answer=ProjectReadPolicy.range(projectRead[1],strictText(rawFile(projectRead[1])),start,end);}
+                    else answer=ProjectReadPolicy.preview(projectRead[1],strictText(rawFile(projectRead[1])));
                 }catch(Exception e){answer="Nie udało się odczytać projektu: "+e.getMessage()+".";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
                 ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
