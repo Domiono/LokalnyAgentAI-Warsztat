@@ -17,7 +17,7 @@ final class GroundedEvidence {
   Set<String> terms=words(question);Map<Integer,Integer> score=new LinkedHashMap<>();
   for(int i=0;i<rows.size();i++){Set<String> tokens=words(rows.get(i));int n=0;for(String t:terms){if(tokens.contains(t))n+=2;else if(t.length()>=4)for(String w:tokens){if(w.length()>=4&&w.substring(0,4).equals(t.substring(0,4))){n++;break;}}}if(n>0)score.put(i,n);}
   Map<Integer,Integer> base=new HashMap<>(score);
-  for(int i=0;i<rows.size();i++)if(Pattern.compile("\\d[\\d ,.]*\\s*(?:zł|pln|eur|usd|%|km|cm|mm)\\b",Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE|Pattern.UNICODE_CHARACTER_CLASS).matcher(rows.get(i)).find()){
+  for(int i=0;i<rows.size();i++)if(Pattern.compile("\\d[\\d ,.]*\\s*(?:zł|pln|eur|usd|%|km|cm|mm)(?![\\p{L}\\p{N}_])",Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(rows.get(i)).find()){
     int near=0;for(int j=Math.max(0,i-3);j<Math.min(rows.size(),i+4);j++)near=Math.max(near,base.getOrDefault(j,0));if(near>0)score.put(i,Math.max(score.getOrDefault(i,0),near+1));
   }
   List<Integer> primary=new ArrayList<>(score.keySet());primary.sort((a,b)->{int cmp=Integer.compare(score.get(b),score.get(a));return cmp==0?Integer.compare(a,b):cmp;});

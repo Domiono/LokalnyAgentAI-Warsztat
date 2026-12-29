@@ -4,7 +4,7 @@ import java.util.*;
 import java.util.regex.*;
 /** Narrow, evidence-backed computations only. Unknown or ambiguous facts return null. */
 final class GroundedMath {
- private static final Pattern MONEY=Pattern.compile("(?<![\\d.,])(\\d{1,7}(?:[.,]\\d{1,2})?)\\s*(?:zł|pln)(?![\\w])",Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE|Pattern.UNICODE_CHARACTER_CLASS);
+ private static final Pattern MONEY=Pattern.compile("(?<![\\d.,])(\\d{1,7}(?:[.,]\\d{1,2})?)\\s*(?:zł|pln)(?![\\p{L}\\p{N}_])",Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE);
  private static String fold(String s){return java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),java.text.Normalizer.Form.NFKD).replaceAll("\\p{M}","").replaceAll("\\s+"," ").trim();}
  private static boolean matches(String t,String p){return Pattern.compile(p).matcher(t).find();}
  private static List<BigDecimal> values(String s){List<BigDecimal> out=new ArrayList<>();Matcher m=MONEY.matcher(s);while(m.find())out.add(new BigDecimal(m.group(1).replace(',','.')));return out;}

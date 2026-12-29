@@ -678,7 +678,7 @@ public class MainActivity extends Activity {
                 for(int i=0;i<sources.size();i++){List<String> rows=sources.get(i).rows;b.append("\n[S").append(i+1).append("] ");for(int j=0;j<Math.min(3,rows.size());j++){if(j>0)b.append(" • ");b.append(rows.get(j));}}result=b.toString();}
             JSONObject next=new JSONObject().put("kind","grounded").put("grounded_question",prior.isEmpty()?query:prior);
             chatAppendAnchor(GroundedEvidence.safeAnswer(result,sources),null,next);
-        }catch(Exception e){chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
+        }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}
         PersonalMemory.Command memoryCommand=PersonalMemory.command(text);

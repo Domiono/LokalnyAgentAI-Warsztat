@@ -91,6 +91,7 @@ jobs:
            (OUT/'last-ui.xml').write_text(last)
            try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
            except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
            raise RuntimeError('Expected UI not found')
           def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
           def tap(n):
