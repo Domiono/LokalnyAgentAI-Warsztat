@@ -1056,6 +1056,16 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] diffRequest=TextDiff053.request(text);
+        if(diffRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Porównuję treść dwóch plików…",()->{
+                String answer;
+                try{if(diffRequest[0].equals(diffRequest[1]))throw new IOException("Wybierz dwa różne pliki.");answer=TextDiff053.report(strictText(rawFile(diffRequest[0])),strictText(rawFile(diffRequest[1])));}
+                catch(Exception e){answer="Nie potwierdziłem porównania tekstowego wybranych plików.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] audit=ProjectAudit052.command(text);
         if(audit!=null){
             chatInput.setText("");chatAppend("user",text);
