@@ -155,7 +155,7 @@ jobs:
            adb('shell','pm','clear',pkg)
            adb('shell','am','start','-W','-n',pkg+'/pl.localagent.ai.MainActivity','--es','qa_case',case)
            node('Model: Bielik 1,5B')
-          def button(text):return wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.Button' and n.get('text')==text),None))
+          def button(text):return wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.Button' and n.get('text','').casefold()==text.casefold()),None))
           def restart(case):
            adb('shell','am','force-stop',pkg)
            adb('shell','am','start','-W','-n',pkg+'/pl.localagent.ai.MainActivity','--es','qa_case',case)
