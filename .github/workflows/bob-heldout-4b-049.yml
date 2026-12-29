@@ -1,0 +1,69 @@
+name: Bob 0.49 refreshed 4B model evaluation
+on:
+  push:
+    branches: [bob/heldout-4b-eval-0.49]
+    paths: ['.github/workflows/bob-heldout-4b-049.yml']
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - name: Fetch and verify official llama.cpp runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 2 --max-time 120 -H "Authorization: Bearer $GH_TOKEN" 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b13368' -o release.json
+          python3 - <<'PYVERIFY'
+          import json, pathlib
+          x=json.load(open('release.json'))
+          assert x['tag_name']=='b13368'
+          row=[a for a in x['assets'] if a['name']=='llama-b13368-bin-ubuntu-x64.tar.gz']
+          assert len(row)==1
+          d=row[0]
+          assert d['browser_download_url']=='https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz'
+          assert d['digest'].startswith('sha256:') and len(d['digest'])==71
+          pathlib.Path('runtime.sha256').write_text(d['digest'][7:]+'  runtime.tar.gz\n')
+          PYVERIFY
+          curl --fail --location --retry 2 --max-time 240 'https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz' -o runtime.tar.gz
+          sha256sum -c runtime.sha256
+          mkdir runtime
+          tar --extract --gzip --file runtime.tar.gz --directory runtime --no-same-owner
+      - name: Verify refreshed 4B quantization and evaluate
+        run: |
+          set -euo pipefail
+          mkdir result
+          exe="$(find runtime -type f -name llama-server -print -quit)"
+          test -n "$exe"
+          curl -fsSL --retry 2 --max-time 60 'https://huggingface.co/api/models/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/main?expand=true' -o metadata.json
+          python3 - <<'PYMETA'
+          import json,pathlib
+          rows=json.load(open("metadata.json"))
+          q=next(x for x in rows if x.get("path")=="Qwen3-4B-Instruct-2507-Q4_K_M.gguf")
+          assert q["lfs"]["oid"]=="3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+          assert 2_400_000_000 < q["size"] < 2_600_000_000
+          pathlib.Path("result/metadata.json").write_text(json.dumps({"file":q["path"],"size":q["size"],"sha256":q["lfs"]["oid"]},indent=2))
+          PYMETA
+          expected_size=$(python3 -c 'import json;print(json.load(open("result/metadata.json"))["size"])')
+          curl --fail --location --retry 2 --max-time 600 'https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf' -o model.gguf
+          test "$(stat -c %s model.gguf)" = "$expected_size"
+          echo '3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597  model.gguf' | sha256sum -c -
+          LD_LIBRARY_PATH="$(dirname "$exe")" "$exe" -m model.gguf --host 127.0.0.1 --port 8080 -c 3072 -b 128 -ub 128 -t 4 --parallel 1 -ngl 0 --jinja --reasoning off > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in $(seq 1 90); do if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi; sleep 2; done
+          curl -fsS http://127.0.0.1:8080/health
+          grep -E '^VmHWM:|^VmRSS:' "/proc/$pid/status" > result/heldout4b-start-memory.txt
+          (cd bob-python; python3 heldout049.py heldout4b)
+          grep -E '^VmHWM:|^VmRSS:' "/proc/$pid/status" > result/heldout4b-memory.txt
+          kill "$pid" || true; wait "$pid" || true; trap - EXIT
+      - name: Preserve synthetic evaluation only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bob-heldout-4b-049
+          path: result/
+          retention-days: 1
