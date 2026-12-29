@@ -43,7 +43,7 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 #chat-image{max-width:100%}#tools-toggle{background:#333337;color:#fff;border-radius:12px}
 </style></head><body>
 <header><div><h1>Lokalny Agent AI</h1><small>Programowanie • pamięć • GitHub</small></div><div class="row"><button id="tools-toggle">Narzędzia</button></div></header>
-<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy · odczyt tekstu</summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Tekst z rzeczywiście odczytanej strony, nie graficzna przeglądarka.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość"></textarea><button id="chat-send">↑ Wyślij</button></div><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
+<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy · odczyt tekstu</summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Tekst z rzeczywiście odczytanej strony, nie graficzna przeglądarka.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość"></textarea><button id="chat-send">↑ Wyślij</button></div><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
 <label for="task">Co chcesz zrobić?</label><textarea id="task" placeholder="Np. znajdź błąd w calculator.py i zaproponuj poprawkę"></textarea>
 <div class="row"><button id="send">Wyślij zadanie</button><button class="secondary" id="route-task">Dobierz narzędzie AI</button><pre id="route-result">Nie wybrano narzędzia.</pre><button id="route-use" class="secondary" disabled>Otwórz proponowane narzędzie</button><button class="secondary" id="list">Pokaż pliki</button>
 <label for="search-query">Szukaj w kodzie projektu</label><input id="search-query" placeholder="np. nazwa funkcji"/><label for="search-directory">Podkatalog (opcjonalnie)</label><input id="search-directory" placeholder="np. scripts/"/><button class="secondary" id="search-project">Szukaj fragmentu</button>
@@ -199,6 +199,7 @@ async function run(){
  catch(e){answer(e.message);status("Przerwano.");}finally{busy=false;el("send").disabled=false;}
 }
 function chatRender(rows){
+ el("chat-starters").open=false;el("chat-starter-options").replaceChildren();
  const box=el("chat-history");box.replaceChildren();if(!(rows||[]).length){let welcome=document.createElement("h2");welcome.textContent="Cześć! W czym mogę pomóc?";box.append(welcome);}
  for(const row of rows||[]){const node=document.createElement("div");node.className="bubble "+(row.role==="user"?"user":"assistant");const msg=document.createElement("div");msg.textContent=row.content;const sources=Array.isArray(row.sources)?row.sources.filter(u=>typeof u==="string"&&u.startsWith("https://")).slice(0,4):[];if(sources.length){const marker="Źródła odczytane przez Boba:";const idx=msg.textContent.indexOf(marker);if(idx>=0)msg.textContent=msg.textContent.slice(0,idx).trim();}node.append(msg);
   if(sources.length){for(const [i,url] of sources.entries()){const button=document.createElement("button");button.className="secondary";button.textContent="Otwórz źródło "+(i+1)+" · "+new URL(url).hostname;button.title=url;button.onclick=async()=>{if(busy)return;busy=true;el("chat-send").disabled=true;status("Odczytuję źródło…");resetPreview();try{const r=await api("chat_send",{text:"Otwórz "+url});await chatResult(r);status("Gotowe.")}catch(e){status(e.message)}finally{busy=false;el("chat-send").disabled=false}};node.append(button);}}
@@ -234,6 +235,18 @@ function chatPlan(p){
  yes.onclick=async()=>{if(busy||!confirm(p.warning+"\\n"+p.repo))return;busy=true;yes.disabled=true;try{const r=await api("gh_execute",{id:p.id,confirmation:"TAK"});box.replaceChildren();connected(r.info);if(r.chat)await chatResult(r.chat);status("Operacja GitHub potwierdzona.")}catch(e){status(e.message);info.textContent=e.message}finally{busy=false}};
  const no=document.createElement("button");no.textContent="Odrzuć";no.className="secondary";box.append(no);no.onclick=async()=>{if(busy)return;try{await api("gh_discard",{id:p.id});box.replaceChildren()}catch(e){status(e.message)}};
 }
+el("chat-starters").addEventListener("toggle",async(event)=>{
+ const root=event.currentTarget,box=el("chat-starter-options");if(!root.open||busy)return;
+ box.replaceChildren();let request;
+ try{request=await api("chat_starters")}catch(e){if(root.open)box.textContent="Nie udało się przygotować przykładów.";return;}
+ if(!root.open)return;
+ for(const row of (request.starters||[]).slice(0,3)){
+  const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=row.label;
+  b.onclick=()=>{if(busy)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=row.message;root.open=false;input.focus();status("Opis w polu wiadomości. Wyślij, kiedy chcesz.");};
+  box.append(b);
+ }
+ el("chat-stream").scrollTop=el("chat-stream").scrollHeight;
+});
 el("chat-send").addEventListener("click",async()=>{let t=el("chat-input").value.trim();if(busy||!t)return;busy=true;el("chat-send").disabled=true;status("Agent pracuje…");resetPreview();try{const r=await chatStream(t);el("chat-input").value="";await chatResult(r);status(r.poll_status||"Gotowe.")}catch(e){status(e.message);try{chatRender((await api("chat_history")).history)}catch(_){}}finally{busy=false;el("chat-send").disabled=false}});
 el("chat-clear").addEventListener("click",async()=>{if(!busy&&confirm("Wyczyścić lokalną historię rozmowy?")){await api("chat_clear");resetPreview();previewCache.clear();chatRender([])}});
 window.setInterval(async()=>{if(busy||!ghConnected)return;busy=true;try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}},30000);
@@ -324,6 +337,9 @@ class State:
         return items
     def action(self,name,data):
         if name=="info":return {"project":str(self.w.root),"network":self.agent.network,"proposals":self.proposals()}
+        if name=="chat_starters":
+            import chat_starters053
+            return {"starters":chat_starters053.starters(self.w.root.is_dir(),self.chat.last_anchor())}
         if name=="chat_history":return {"history":self.chat.history(),"auto_workshop":self.chat.auto_enabled()}
         if name=="chat_media":return self.chat.media(data.get("id"))
         if name=="chat_auto":return {"auto_workshop":self.chat.set_auto(data.get("enabled") is True)}
