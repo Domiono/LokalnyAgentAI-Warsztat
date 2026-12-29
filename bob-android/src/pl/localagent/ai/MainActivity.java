@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
     private File materialOutput;
     private ImageView materialPreviewView; private TextView materialInfoView; private int sourceMaterialSize=512;private double sourceMaterialRough=.8,sourceMaterialStrength=1.5;
     private SharedPreferences prefs;
-    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private byte[] pendingRecoveryCopy;private String recoverySourceUri; private volatile boolean engineReady=false;
+    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private LinearLayout starterPanel; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private byte[] pendingRecoveryCopy;private String recoverySourceUri; private volatile boolean engineReady=false;
     private BrowserPanel browserPage;
     private Button resumePatchButton;private JSONArray chatHistory=new JSONArray();private final ChatFlow chatFlow=new ChatFlow();
     private String chatLastUrl;private final android.os.Handler chatTimer=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -110,6 +110,9 @@ public class MainActivity extends Activity {
         chatInput=new EditText(this);chatInput.setHint("Napisz wiadomość");chatInput.setTextColor(Color.WHITE);chatInput.setHintTextColor(Color.rgb(154,158,165));chatInput.setMinLines(1);chatInput.setMaxLines(4);chatInput.setTextSize(16);chatInput.setGravity(android.view.Gravity.TOP);chatInput.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);chatInput.setPadding(dp(14),dp(12),dp(14),dp(12));chatInput.setBackground(round(Color.rgb(45,46,50),20));inputRow.addView(chatInput,new LinearLayout.LayoutParams(0,-2,1));
         Button send=chatButton("↑",v->chatSend());send.setContentDescription("Wyślij wiadomość");send.setTextSize(23);send.setTextColor(Color.rgb(20,21,24));send.setBackground(round(Color.WHITE,24));LinearLayout.LayoutParams sendParams=new LinearLayout.LayoutParams(dp(48),dp(48));sendParams.leftMargin=dp(8);inputRow.addView(send,sendParams);
         chatInput.setOnFocusChangeListener((v,focus)->{if(focus)scrollChatBottom();});
+        Button starterToggle=chatButton("Co możesz teraz zrobić?",v->toggleStarters());starterToggle.setContentDescription("Co możesz teraz zrobić? Przykładowe polecenia");stream.addView(starterToggle);
+        starterPanel=new LinearLayout(this);starterPanel.setOrientation(LinearLayout.VERTICAL);starterPanel.setVisibility(View.GONE);stream.addView(starterPanel);
+
 
         toolsScroll=new ScrollView(this);toolsScroll.setFillViewport(true);panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(18),dp(12),dp(18),dp(24));panel.setBackgroundColor(Color.rgb(25,27,31));toolsScroll.addView(panel);rootLayout.addView(toolsScroll,new LinearLayout.LayoutParams(-1,0,1));toolsScroll.setVisibility(View.GONE);
         browserPage=new BrowserPanel(this,(titleText,answer,evidence)->{if(busy){showChatStatus("Trwa inne zadanie. Spróbuj ponownie za chwilę.");return;}showChat();chatAppend("user","Przenieś do rozmowy odczyt: "+titleText);chatAppendAnchor(answer,null,evidence);});rootLayout.addView(browserPage,new LinearLayout.LayoutParams(-1,0,1));browserPage.setVisibility(View.GONE);
@@ -591,8 +594,21 @@ public class MainActivity extends Activity {
         String id=null;if(tree!=null)try{id=DocumentsContract.getTreeDocumentId(tree);}catch(IllegalArgumentException ignored){}
         return ProjectSelection.label(id,tree!=null,previousProjectUnavailable);
     }
+    private void toggleStarters(){
+        if(busy||starterPanel==null)return;
+        if(starterPanel.getVisibility()==View.VISIBLE){starterPanel.setVisibility(View.GONE);return;}
+        starterPanel.removeAllViews();
+        final java.util.List<ChatStarters053.Starter> options=ChatStarters053.starters(projectGrantValid(),lastChatAnchor());
+        for(ChatStarters053.Starter entry:options)starterPanel.addView(chatButton(entry.label,v->{
+            if(busy)return;
+            if(!chatInput.getText().toString().trim().isEmpty()){showChatStatus("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}
+            chatInput.setText(entry.message);chatInput.setSelection(chatInput.length());starterPanel.setVisibility(View.GONE);chatInput.requestFocus();
+            showChatStatus("Opis w polu wiadomości. Wyślij, kiedy chcesz.");
+        }));
+        starterPanel.setVisibility(View.VISIBLE);scrollChatBottom();
+    }
     private void refreshProjectSelection(){
-        if(chatProject!=null)chatProject.setText(projectSelectionText());if(project!=null)project.setText(projectSelectionText());
+        if(chatProject!=null)chatProject.setText(projectSelectionText());if(project!=null)project.setText(projectSelectionText());if(starterPanel!=null)starterPanel.setVisibility(View.GONE);
     }
     private void checkProjectGrant(){
         if(tree!=null&&!projectGrantValid()){
@@ -720,7 +736,7 @@ public class MainActivity extends Activity {
         ui(()->{pending.setText(text.toString());status.setText("Kopia dostępna. Nie dokonano zapisu.");});
     });}
     private File chatMediaDir(){return new File(getFilesDir(),"chat-previews");}
-    private void renderChat(){if(chatPanel==null)return;chatPanel.removeAllViews();int start=Math.max(0,chatHistory.length()-24);
+    private void renderChat(){if(starterPanel!=null)starterPanel.setVisibility(View.GONE);if(chatPanel==null)return;chatPanel.removeAllViews();int start=Math.max(0,chatHistory.length()-24);
         if(chatHistory.length()==0){TextView welcome=new TextView(this);welcome.setText("Cześć! W czym mogę pomóc?");welcome.setTextColor(Color.WHITE);welcome.setTextSize(24);welcome.setGravity(android.view.Gravity.CENTER);welcome.setPadding(dp(12),dp(28),dp(12),dp(28));chatPanel.addView(welcome);}
         for(int i=start;i<chatHistory.length();i++){JSONObject row=chatHistory.optJSONObject(i);if(row==null)continue;boolean user="user".equals(row.optString("role"));
             LinearLayout bubble=new LinearLayout(this);bubble.setOrientation(LinearLayout.VERTICAL);bubble.setPadding(dp(12),dp(9),dp(12),dp(9));bubble.setBackground(round(user?Color.rgb(53,54,59):Color.rgb(26,27,30),20));
