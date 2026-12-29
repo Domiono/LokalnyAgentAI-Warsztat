@@ -36,3 +36,5 @@ Szerszy odczyt widocznej treści stron (2 MB, do 128 fragmentów), parser HTML j
 Bob 0.37: explicit bounded day and portion counts, contextual no-add-on followup, comparing scales; ambiguous counts refuse. No physical phone test.
 
 Bob 0.38: „przeszukaj zapisane strony ...” uses locally retained public page excerpts, no network/LLM/storage expansion; respects context reset and clear history. Compact verified source buttons explicitly reread inside chat.
+
+Bob 0.39: selected plain Polish public information questions automatically run one search and up to three real page reads. Quotes explicitly scoped, no fabricated synthesis, no model/tool execution from external data; no claim complete web index.

@@ -544,7 +544,7 @@ public class MainActivity extends Activity {
         for(int i=start;i<chatHistory.length();i++){JSONObject row=chatHistory.optJSONObject(i);if(row==null)continue;boolean user="user".equals(row.optString("role"));
             LinearLayout bubble=new LinearLayout(this);bubble.setOrientation(LinearLayout.VERTICAL);bubble.setPadding(dp(12),dp(9),dp(12),dp(9));bubble.setBackground(round(user?Color.rgb(53,54,59):Color.rgb(26,27,30),20));
             List<String> verified=new ArrayList<>();JSONObject a=row.optJSONObject("anchor");
-            if(!user&&a!=null&&Arrays.asList("grounded","history_search").contains(a.optString("kind"))){JSONArray sources=a.optJSONArray("sources");if(sources!=null)for(int j=0;j<Math.min(4,sources.length());j++)try{String uri=sources.getString(j);PublicWeb.validate(new java.net.URI(uri));verified.add(uri);}catch(Exception ignored){}}
+            if(!user&&a!=null&&Arrays.asList("grounded","history_search","research").contains(a.optString("kind"))){JSONArray sources=a.optJSONArray("sources");if(sources!=null)for(int j=0;j<Math.min(4,sources.length());j++)try{String uri=sources.getString(j);PublicWeb.validate(new java.net.URI(uri));verified.add(uri);}catch(Exception ignored){}}
             String displayed=row.optString("content");if(!verified.isEmpty()){int cut=displayed.indexOf("Źródła odczytane przez Boba:");if(cut>=0)displayed=displayed.substring(0,cut).trim();}
             TextView b=new TextView(this);b.setText(displayed);b.setTextColor(Color.rgb(240,242,244));b.setTextSize(16);b.setTextIsSelectable(true);bubble.addView(b,new LinearLayout.LayoutParams(-1,-2));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(user?dp(42):0,dp(5),user?0:dp(22),dp(5));chatPanel.addView(bubble,lp);
@@ -675,9 +675,10 @@ public class MainActivity extends Activity {
         List<GroundedEvidence.Source> list=new ArrayList<>();
         for(int i=chatHistory.length()-1;i>=0&&list.size()<40;i--){
             JSONObject row=chatHistory.optJSONObject(i);if(row==null)continue;if(row.optBoolean("context_reset",false))break;if(!"assistant".equals(row.optString("role")))continue;
-            JSONObject a=row.optJSONObject("anchor");if(a==null||!"web".equals(a.optString("kind")))continue;JSONArray data=a.optJSONArray("excerpts");if(data==null)continue;
-            List<String> rows=new ArrayList<>();for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));
-            list.add(new GroundedEvidence.Source(a.optString("url"),rows));
+            JSONObject a=row.optJSONObject("anchor");if(a==null)continue;
+            List<JSONObject> sourceRows=new ArrayList<>();if("web".equals(a.optString("kind")))sourceRows.add(a);
+            else if("research".equals(a.optString("kind"))){JSONArray sources=a.optJSONArray("read_sources");if(sources!=null)for(int j=0;j<Math.min(3,sources.length());j++){JSONObject rs=sources.optJSONObject(j);if(rs!=null&&"web".equals(rs.optString("kind")))sourceRows.add(rs);}}
+            for(JSONObject src:sourceRows){JSONArray data=src.optJSONArray("excerpts");if(data==null)continue;List<String> rows=new ArrayList<>();for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));list.add(new GroundedEvidence.Source(src.optString("url"),rows));}
         }return list;
     }
     private void respondGrounded(String input,String query,JSONObject anchor){
@@ -787,6 +788,14 @@ public class MainActivity extends Activity {
         String groundedQuestion=GroundedEvidence.explicitQuestion(text);
         if(groundedQuestion!=null){respondGrounded(text,groundedQuestion,anchor);return;}
         if(!writingIntent&&anchor!=null&&Arrays.asList("web","grounded").contains(anchor.optString("kind"))&&GroundedEvidence.followQuestion(text)){respondGrounded(text,text,anchor);return;}
+        final String researchQuery=writingIntent||!"chat".equals(ChatProtocol.intent(text))||DiagnosisProtocol.symptom(text)||Followup.resumePatch(text)||Followup.repairCheck(text)?null:ResearchPolicy.query(text);
+        if(researchQuery!=null&&(anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Szukam publicznych informacji i sprawdzam strony…",()->{
+                PublicResearch.Result result=PublicResearch.run(researchQuery);JSONObject evidence=new JSONObject().put("kind","research").put("sources",result.links).put("read_sources",result.readSources);
+                ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+            });return;
+        }
         if(!writingIntent&&Followup.resumePatch(text)){JSONObject draft=loadPatchDraft();if(draft==null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Nie ma zapisanej poprawki do wznowienia.");}else continueLocalPatch(text,draft.optJSONObject("anchor"));return;}
         if(!writingIntent&&Followup.repairCheck(text)){continueLocalPatch(text,anchor);return;}
         final int followSize=writingIntent?0:Followup.materialSize(text);
