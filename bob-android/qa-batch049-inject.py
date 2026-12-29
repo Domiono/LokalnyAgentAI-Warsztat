@@ -25,7 +25,7 @@ repl(line,line+'''
             prefs.edit().putString("selected_model",model.getName()).apply();
             tree="no-project".equals(qaCase)?null:Uri.parse("content://qa.synthetic/tree/demo");
             try{
-                if(qaCase.startsWith("offline")){model.delete();}else new FileOutputStream(model).close();
+                if(qaCase.startsWith("offline")){model.delete();if(qaCase.equals("offline-wrap-save"))java.nio.file.Files.write(new File(getFilesDir(),"qa-clock.txt").toPath(),"extends RefCounted\\n\\nfunc step_clock(hour: float, delta: float, rate: float) -> float:\\n    return hour + delta * rate\\n".getBytes(StandardCharsets.UTF_8));}else new FileOutputStream(model).close();
                 File q=new File(getFilesDir(),ModelProfiles.SEVEN.filename);
                 if("missing".equals(qaCase)||qaCase.startsWith("offline")){q.delete();}
                 else try(RandomAccessFile r=new RandomAccessFile(q,"rw")){r.setLength(ModelProfiles.SEVEN.size);}
@@ -45,9 +45,9 @@ repl('private void ensureEngine()throws Exception{','''private void ensureEngine
             showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");return;
         }''')
 repl('private FileListing fileListing(String directory)throws Exception{','''private FileListing fileListing(String directory)throws Exception{
-        if(qaCase!=null){FileListing f=new FileListing();f.paths.put("offline-wrap".equals(qaCase)?"weather_clock.gd":"vehicle_controller.gd");return f;}''')
+        if(qaCase!=null){FileListing f=new FileListing();f.paths.put(qaCase.startsWith("offline-wrap")?"weather_clock.gd":"vehicle_controller.gd");return f;}''')
 repl('private byte[] rawFile(String path)throws Exception{','''private byte[] rawFile(String path)throws Exception{
-        if(qaCase!=null){if("offline-wrap".equals(qaCase)){if(!"weather_clock.gd".equals(path))throw new IOException("QA invalid clock fixture path");return ("extends RefCounted\\n\\nfunc step_clock(hour: float, delta: float, rate: float) -> float:\\n    return hour + delta * rate\\n").getBytes(StandardCharsets.UTF_8);}if(!"vehicle_controller.gd".equals(path))throw new IOException("QA invalid fixture path");return QA_SOURCE.getBytes(StandardCharsets.UTF_8);}''')
+        if(qaCase!=null){if("offline-wrap-save".equals(qaCase)){if(!"weather_clock.gd".equals(path))throw new IOException("QA invalid clock fixture path");return java.nio.file.Files.readAllBytes(new File(getFilesDir(),"qa-clock.txt").toPath());}if("offline-wrap".equals(qaCase)){if(!"weather_clock.gd".equals(path))throw new IOException("QA invalid clock fixture path");return ("extends RefCounted\\n\\nfunc step_clock(hour: float, delta: float, rate: float) -> float:\\n    return hour + delta * rate\\n").getBytes(StandardCharsets.UTF_8);}if(!"vehicle_controller.gd".equals(path))throw new IOException("QA invalid fixture path");return QA_SOURCE.getBytes(StandardCharsets.UTF_8);}''')
 repl('private JSONObject request(String url,JSONObject data,boolean local)throws Exception{','''private JSONObject request(String url,JSONObject data,boolean local)throws Exception{
         if(qaCase!=null){
             if(!local||data==null||!url.endsWith("/v1/chat/completions"))throw new IOException("QA prohibits network");
@@ -66,4 +66,6 @@ repl('private JSONObject request(String url,JSONObject data,boolean local)throws
             }
             return new JSONObject().put("choices",new JSONArray().put(new JSONObject().put("message",new JSONObject().put("content",value))));
         }''')
+repl('private Uri resolve(String rel)throws Exception{','private Uri resolve(String rel)throws Exception{if("offline-wrap-save".equals(qaCase)&&"weather_clock.gd".equals(rel))return Uri.parse("content://qa.synthetic/tree/demo/document/clock");')
+repl('()->getContentResolver().openOutputStream(target,"wt"),()->rawFile(p.path)','()->"offline-wrap-save".equals(qaCase)?new FileOutputStream(new File(getFilesDir(),"qa-clock.txt")):getContentResolver().openOutputStream(target,"wt"),()->rawFile(p.path)')
 p.write_text(s)

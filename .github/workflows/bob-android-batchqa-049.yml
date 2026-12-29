@@ -53,13 +53,14 @@ jobs:
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestProviderCooldown | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestResearchPreviewTrace | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestDefinitionEvidence | tee -a /tmp/bob-build.log
-          javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{CodingProfilePolicy,ModelProfiles,CoastingCheck,OfflineRepair,ProjectSelection,GdscriptGuard049}.java TestCodingProfilePolicy.java TestCoastingCheck.java TestOfflineRepair.java TestWrap049.java TestProjectSelection049.java TestGdscriptGuard049.java
+          javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{CodingProfilePolicy,ModelProfiles,CoastingCheck,OfflineRepair,ProjectSelection,GdscriptGuard049,VerifiedSave049}.java TestCodingProfilePolicy.java TestCoastingCheck.java TestOfflineRepair.java TestWrap049.java TestProjectSelection049.java TestGdscriptGuard049.java TestVerifiedSave049.java
           java -cp /tmp/bob-test-java pl.localagent.ai.TestCodingProfilePolicy | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestCoastingCheck | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestOfflineRepair | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestWrap049 | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestProjectSelection049 | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestGdscriptGuard049 | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java pl.localagent.ai.TestVerifiedSave049 | tee -a /tmp/bob-build.log
           keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass testonly -keypass testonly >/dev/null 2>&1
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
           rm -f /tmp/ephemeral-qa.p12
@@ -168,10 +169,15 @@ jobs:
           node('Projekt: demo');capture('selected-project')
           send_text('Zegar po polnocy pokazuje 24, 25. Ma wracac do zakresu 0 do 24. Popraw kod, nic nie zapisuj.')
           node('Poprawka bez modelu gotowa.');reveal_in_chat('fposmod(hour + delta * rate, 24.0)');capture('offline-clock-wrap')
+          start('offline-wrap-save')
+          send_text('Zegar po polnocy pokazuje 24, 25. Ma wracac do zakresu 0 do 24. Popraw kod, nic nie zapisuj.')
+          node('Poprawka bez modelu gotowa.')
+          tap(node('Zapisz poprawkę'));tap(node('Zapisz'))
+          reveal_in_chat('Ponownie odczytałem plik');capture('verified-save-receipt')
           start('offline-revoked')
           send_text('Co potrafisz?')
           node('Projekt niedostępny');capture('revoked-project')
-          print('PASS: actual Android UI, synthetic source without any installed text/coding model, exact offline correction and followup, unsupported code asks for coder. No project write and no inference.',flush=True)
+          print('PASS: actual Android UI, synthetic source without any installed text/coding model, exact offline correction and followup, unsupported code asks for coder. No real project write, no inference; synthetic fixture file written only after explicit approval and readback.',flush=True)
           PYCODE
           python3 ui_test.py | tee result/ui-result.log
       - name: Preserve observable test output only, not APK or key

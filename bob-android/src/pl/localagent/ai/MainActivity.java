@@ -1266,11 +1266,18 @@ public class MainActivity extends Activity {
         }
         if(busy||proposal==null){status.setText("Brak propozycji do zapisania.");return;}Proposal p=proposal;
         new AlertDialog.Builder(this).setTitle("Zapisać zmianę?").setMessage(p.path+"\nPrzejrzyj pełną treść i upewnij się, że masz kopię projektu.").setNegativeButton("Anuluj",null).setPositiveButton("Zapisz",(d,w)->job("Sprawdzam i zapisuję…",()->{
-            Uri u=resolve(p.path);if(u!=null){String s;try(InputStream in=getContentResolver().openInputStream(u)){s=readBounded(in,MAX_FILE);}if(p.old==null||!hash(s).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");File backups=new File(getFilesDir(),"backups");if(!backups.exists()&&!backups.mkdirs())throw new IOException("Nie utworzono kopii.");java.nio.file.Files.write(new File(backups,System.currentTimeMillis()+"-"+p.old.substring(0,12)+".txt").toPath(),s.getBytes(StandardCharsets.UTF_8));}else{
+            Uri u=resolve(p.path);if(u!=null){String s=strictText(rawFile(p.path));if(p.old==null||!hash(s).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");File backups=new File(getFilesDir(),"backups");if(!backups.exists()&&!backups.mkdirs())throw new IOException("Nie utworzono kopii.");java.nio.file.Files.write(new File(backups,System.currentTimeMillis()+"-"+p.old.substring(0,12)+".txt").toPath(),s.getBytes(StandardCharsets.UTF_8));}else{
                 if(p.old!=null)throw new IOException("Plik usunięto po odczycie.");String[] parts=p.path.split("/");Uri parent=rootDoc();for(int i=0;i<parts.length-1;i++){parent=child(parent,parts[i]);if(parent==null)throw new IOException("Nie znaleziono katalogu.");}u=DocumentsContract.createDocument(getContentResolver(),parent,"text/plain",parts[parts.length-1]);if(u==null)throw new IOException("Nie utworzono pliku.");
             }
-            try(OutputStream out=getContentResolver().openOutputStream(u,"wt")){if(out==null)throw new IOException("Nie uzyskano zapisu.");out.write(p.text.getBytes(StandardCharsets.UTF_8));}
-            removeMatchingDraft(p);proposal=null;ui(()->{pending.setText("Brak zmian.");status.setText("Zapisano "+p.path);refreshChatActions();});
+            final Uri target=u;
+            boolean verified=VerifiedSave049.writeVerified(p.text.getBytes(StandardCharsets.UTF_8),()->getContentResolver().openOutputStream(target,"wt"),()->rawFile(p.path));
+            if(!verified){
+                String warning="Nie potwierdzono zapisu "+p.path+" po ponownym odczycie. Plik mógł się zmienić; sprawdź projekt przed ponownym zapisem.";
+                ui(()->chatAppend("assistant",warning));throw new IOException(warning);
+            }
+            JSONObject savedAnchor=p.old==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",p.path).put("old",p.old).put("new",hash(p.text));
+            removeMatchingDraft(p);proposal=null;
+            ui(()->{pending.setText("Brak zmian.");chatAppendAnchor("Zapisano "+p.path+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu.",null,savedAnchor);status.setText("Zapisano "+p.path);refreshChatActions();});
         })).show();
     }
     private GitHubControl.Store makeStore(){return new GitHubControl.Store(){
