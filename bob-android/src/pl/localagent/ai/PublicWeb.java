@@ -73,8 +73,8 @@ final class PublicWeb {
         return r.substring(0,Math.min(n,r.length()));
     }
     static final class Page {
-        final String url,text;final List<String[]> links;final List<String> excerpts;
-        Page(String u,String t,List<String[]> l,List<String> e){url=u;text=t;links=l;excerpts=e;}
+        final String url,text;final List<String[]> links;final List<String> excerpts,body;
+        Page(String u,String t,List<String[]> l,List<String> e,List<String> b){url=u;text=t;links=l;excerpts=e;body=b;}
     }
     static Page extractPage(String url,String raw)throws IOException{
         String h=raw.replaceAll("(?is)<!--.*?-->|<(script|style|noscript|template|svg|iframe)\\b[^>]*>.*?</\\1\\s*>"," ");
@@ -97,7 +97,8 @@ final class PublicWeb {
             }catch(Exception ignored){}}
         }catch(Exception ignored){}
         if(!links.isEmpty()){out.append("\n\nLinki na tej stronie (napisz np. otwórz link 1):");for(int i=0;i<links.size();i++)out.append("\n").append(i+1).append(". ").append(links.get(i)[1]).append(" — ").append(links.get(i)[0]);}
-        if(!expanded.isEmpty()){if(excerpts.size()>0)expanded.add(0,excerpts.get(0));return new Page(url,out.toString(),links,PageEvidence.snapshot(expanded));}return new Page(url,out.toString(),links,PageEvidence.snapshot(excerpts));
+        List<String> mainBody=new ArrayList<>();String title=excerpts.isEmpty()?"":excerpts.get(0);for(String row:expanded)if(!row.equals(title)&&row.length()>=30&&row.split("\\s+").length>=4)mainBody.add(row);
+        if(!expanded.isEmpty()){if(excerpts.size()>0)expanded.add(0,excerpts.get(0));return new Page(url,out.toString(),links,PageEvidence.snapshot(expanded),new ArrayList<>(mainBody.subList(0,Math.min(300,mainBody.size()))));}return new Page(url,out.toString(),links,PageEvidence.snapshot(excerpts),new ArrayList<>(mainBody.subList(0,Math.min(300,mainBody.size()))));
     }
     static String extract(String url,String raw)throws IOException{return extractPage(url,raw).text;}
     static String read(String host)throws Exception{return readPage("https://"+host).text;}
@@ -125,4 +126,28 @@ final class PublicWeb {
         }
         throw new IOException("Za dużo przekierowań.");
     }
+    static final class Inventory {final String root;final byte[] data;Inventory(String r,byte[] d){root=r;data=d;}}
+    static Inventory readInventory(String root)throws Exception{
+        URI url=new URI(root+"objects.inv");validate(url);String origin=url.getHost();long deadline=System.nanoTime()+25_000_000_000L;
+        for(int i=0;i<3;i++){
+            String h=url.getHost(),path=validate(url);
+            if(!h.equals(origin)||!path.endsWith("/objects.inv")||System.nanoTime()>deadline)throw new IOException("Nieprawidłowy indeks dokumentacji.");
+            InetAddress ip=resolvePublic(h);
+            try(Socket raw=new Socket(Proxy.NO_PROXY)){
+                raw.connect(new InetSocketAddress(ip,443),10000);raw.setSoTimeout(10000);
+                SSLSocketFactory factory=(SSLSocketFactory)SSLSocketFactory.getDefault();
+                try(SSLSocket tls=(SSLSocket)factory.createSocket(raw,h,443,true)){
+                    SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");params.setServerNames(Collections.singletonList(new SNIHostName(h)));tls.setSSLParameters(params);tls.startHandshake();
+                    tls.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+h+"\r\nUser-Agent: BobAI/official-docs-index\r\nAccept: application/octet-stream,*/*\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));tls.getOutputStream().flush();
+                    InputStream in=new BufferedInputStream(tls.getInputStream());String[] status=line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("Nieprawidłowa odpowiedź HTTP.");
+                    int code=Integer.parseInt(status[1]);Map<String,String> headers=PublicHttpHeaders.read(in);
+                    if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak przekierowania.");url=url.resolve(loc);continue;}
+                    if(code!=200)throw new IOException("Indeks zwrócił HTTP "+code);
+                    return new Inventory(url.toString().substring(0,url.toString().lastIndexOf('/')+1),body(in,headers));
+                }
+            }
+        }
+        throw new IOException("Za dużo przekierowań.");
+    }
+
 }

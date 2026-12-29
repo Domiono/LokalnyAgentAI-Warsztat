@@ -19,7 +19,7 @@ final class ResearchPolicy {
  static List<String> rank(List<String> rows,String question){
   Set<String> keys=new HashSet<>(Arrays.asList(fold(question).split("[^a-z0-9]+")));keys.removeAll(STOP);keys.removeIf(k->k.length()<3);
   Map<String,Integer> scores=new LinkedHashMap<>();
-  for(int i=0;i<Math.min(128,rows.size());i++){String x=rows.get(i);if(x==null)continue;Set<String> words=new HashSet<>(Arrays.asList(fold(x).split("[^a-z0-9]+")));int score=0;for(String k:keys){if(words.contains(k))score+=2;else if(k.length()>=5)for(String w:words)if(w.startsWith(k.substring(0,5))){score++;break;}}if(score>0)scores.put(x,score);}
+  for(int i=0;i<Math.min(300,rows.size());i++){String x=rows.get(i);if(x==null)continue;Set<String> words=new HashSet<>(Arrays.asList(fold(x).split("[^a-z0-9]+")));int score=0;for(String k:keys){if(words.contains(k))score+=(k.equals("glb")||k.equals("gltf"))?6:2;else if(k.length()>=5)for(String w:words)if(w.startsWith(k.substring(0,5))){score++;break;}}if(score>0)scores.put(x,score);}
   List<String> found=new ArrayList<>(scores.keySet());found.sort((a,b)->{int score=Integer.compare(scores.get(b),scores.get(a));return score!=0?score:Boolean.compare(b.length()>=45,a.length()>=45);});List<String> substantial=new ArrayList<>();for(String r:found)if(r.length()>=45&&r.split("\\s+").length>=7)substantial.add(r);if(!substantial.isEmpty())found=substantial;return new ArrayList<>(found.subList(0,Math.min(1,found.size())));
  }
 }

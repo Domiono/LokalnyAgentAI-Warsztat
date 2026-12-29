@@ -5,7 +5,7 @@ import org.jsoup.nodes.*;
 import org.jsoup.select.*;
 /** Offline HTML parsing only. Network is still handled by Bob's pinned HTTPS reader. */
 final class VisibleEvidence {
- static final int CAP=2*1024*1024,MAX_ROWS=128;
+ static final int CAP=2*1024*1024,MAX_ROWS=300;
  private static final Set<String> BLOCK=new HashSet<>(Arrays.asList("div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr"));
  static List<String> extract(String html){
   if(html==null||html.length()>CAP)throw new IllegalArgumentException("Dokument przekracza limit odczytu.");

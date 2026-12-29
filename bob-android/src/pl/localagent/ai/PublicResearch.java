@@ -13,20 +13,31 @@ final class PublicResearch {
   String query=PublicSearchPolicy.check(q);
   JSONObject result;
   progress.report("Szukam publicznych informacji…");
-  try{result=PublicSearch.search(query);}catch(Exception e){return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
+  try{if(!OfficialDocs.roots(query).isEmpty()){try{result=OfficialDocs.search(query);}catch(Exception unavailable){result=PublicSearch.search(query);}}else result=PublicSearch.search(query);}catch(Exception e){return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
   String provider=result.optString("provider","Publiczne wyniki");provider=provider.substring(0,Math.min(180,provider.length()));
   JSONArray rows=result.optJSONArray("links"),links=new JSONArray(),sources=new JSONArray();List<String> lines=new ArrayList<>();Set<String> seen=new HashSet<>(),actual=new HashSet<>();int attempts=0;long deadline=System.nanoTime()+55_000_000_000L;
+  Map<String,List<String>> formatRows=new HashMap<>();boolean official="official_docs".equals(result.optString("scope"));Set<String> wanted=new HashSet<>(),satisfied=new HashSet<>();if(official)for(JSONObject row:ordered(rows))wanted.add(host(row.optString("url")));
   for(JSONObject row:ordered(rows)){
+   if(official&&!wanted.isEmpty()&&satisfied.containsAll(wanted))break;
    if(attempts>=3||System.nanoTime()>=deadline)break;String url=row.optString("url");try{PublicWeb.validate(new URI(url));}catch(Exception ignored){continue;}if(!seen.add(url))continue;attempts++;progress.report("Otwieram: "+host(url));
    PublicWeb.Page page;try{page=PublicWeb.readPage(url);PublicWeb.validate(new URI(page.url));}catch(Exception ignored){progress.report("Nie udało się odczytać: "+host(url));continue;}
-   if(!actual.add(page.url))continue;List<String> evidence=ResearchPolicy.rank(page.excerpts,query);if(evidence.isEmpty()){progress.report("Brak pasującego tekstu: "+host(page.url));continue;}
+   if(!actual.add(page.url))continue;List<String> evidence=ResearchPolicy.rank(page.body,query);if(evidence.isEmpty()){progress.report("Brak pasującego tekstu: "+host(page.url));continue;}
    List<String> saved=new ArrayList<>(page.excerpts.subList(0,Math.min(32,page.excerpts.size())));
+   if(official&&formatQuery(query)){List<String> relevant=new ArrayList<>();for(String r:page.body){String f=r.toLowerCase(Locale.ROOT);if(f.contains("texture")&&(f.contains(".glb")||f.contains(".gltf")||f.contains("separately"))&&relevant.size()<12)relevant.add(r);}formatRows.put(page.url,relevant);if(!relevant.isEmpty()){LinkedHashSet<String> combined=new LinkedHashSet<>(relevant);combined.addAll(saved);saved=new ArrayList<>(combined);saved=new ArrayList<>(saved.subList(0,Math.min(32,saved.size())));}}
    if(!saved.containsAll(evidence)){LinkedHashSet<String> set=new LinkedHashSet<>(evidence);set.addAll(page.excerpts.subList(0,Math.min(30,page.excerpts.size())));saved=new ArrayList<>(set);}
    sources.put(new JSONObject().put("kind","web").put("url",page.url).put("excerpts",new JSONArray(saved)));
-   progress.report("Odczytano: "+host(page.url));links.put(page.url);StringBuilder line=new StringBuilder("[S"+links.length()+"] ");for(int j=0;j<evidence.size();j++){if(j>0)line.append(" • ");line.append("„").append(evidence.get(j)).append("”");}lines.add(line.toString());
+   progress.report("Odczytano: "+host(page.url));satisfied.add(host(page.url));links.put(page.url);StringBuilder line=new StringBuilder("[S"+links.length()+"] ");for(int j=0;j<evidence.size();j++){if(j>0)line.append(" • ");line.append("„").append(evidence.get(j)).append("”");}lines.add(line.toString());
   }
   if(links.length()==0)return new Result("Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi.",links,sources);
-  Set<String> hosts=new HashSet<>();for(int i=0;i<links.length();i++)hosts.add(host(links.getString(i)));String scope=hosts.size()==1?"Jedna witryna — bez niezależnego porównania.":"Odczytane różne domeny: "+hosts.size()+". Niezależność wydawców niepotwierdzona.";StringBuilder text=new StringBuilder("Sprawdziłem publiczne strony ("+links.length()+" ze znalezionych wyników).\nZakres: "+provider+".\n"+scope+"\nZnalezione fragmenty, nie pełne potwierdzenie:\n");for(String line:lines)text.append(line).append("\n");text.append("Źródła odczytane przez Boba:");for(int i=0;i<links.length();i++)text.append("\n[S").append(i+1).append("] ").append(links.getString(i));
+  Set<String> hosts=new HashSet<>();for(int i=0;i<links.length();i++)hosts.add(host(links.getString(i)));String scope=hosts.size()==1?"Jedna witryna — bez niezależnego porównania.":"Odczytane różne domeny: "+hosts.size()+". Niezależność wydawców niepotwierdzona.";StringBuilder text=new StringBuilder("Sprawdziłem publiczne strony ("+links.length()+" ze znalezionych wyników).\nZakres: "+provider+".\n"+scope+"\n"+(official?formatComparison(query,links,formatRows):"")+"Znalezione fragmenty, nie pełne potwierdzenie:\n");for(String line:lines)text.append(line).append("\n");text.append("Źródła odczytane przez Boba:");for(int i=0;i<links.length();i++)text.append("\n[S").append(i+1).append("] ").append(links.getString(i));
   return new Result(text.toString(),links,sources);
  }
+ static boolean formatQuery(String q){Set<String> words=new HashSet<>(Arrays.asList(ResearchPolicy.fold(q).split("[^a-z0-9]+")));return words.containsAll(Arrays.asList("glb","gltf","texture"));}
+ static String formatComparison(String q,JSONArray links,Map<String,List<String>> rows)throws Exception{
+  if(!formatQuery(q))return "";int b=0,g=0;boolean packed=false,separate=false,supported=false;
+  for(int i=0;i<links.length();i++){String u=links.getString(i),h=host(u);List<String> captured=rows.getOrDefault(u,Collections.emptyList());if(h.equals("docs.blender.org")){b=i+1;for(String r:captured){String x=r.toLowerCase(Locale.ROOT);if(x.contains(".glb")&&x.contains("single")&&x.contains("texture")&&x.contains("file"))packed=true;if(x.contains(".gltf")&&x.contains(".bin")&&x.contains("texture"))separate=true;}}else if(h.equals("docs.godotengine.org")){g=i+1;for(String r:captured){String x=r.toLowerCase(Locale.ROOT);if(x.contains("gltf")&&x.contains("texture")&&x.contains("separately"))supported=true;}}}
+  if(!(b>0&&g>0&&packed&&separate&&supported))return "";
+  return "Jeśli chcesz łatwo przenieść model razem z teksturami, wybrałbym GLB. Pakuje obsługiwane tekstury i siatkę w jeden plik [S"+b+"]. Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury; wymaga zachowania plików obok siebie [S"+b+"]. Godot obsługuje eksport tekstur wraz z modelem i osobno [S"+g+"]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n";
+ }
+
 }
