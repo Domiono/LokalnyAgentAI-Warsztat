@@ -1,6 +1,6 @@
-# Bob AI — Android 0.32
+# Bob AI — Android 0.33
 
-Oddzielny pakiet `pl.localagent.ai.bob`, wersja 32. Kontynuacja Boba 0.30 z tym samym prywatnym podpisem; nie usuwać poprzedniego Lokalnego Agenta AI 0.15. Kod bez modeli, binariów, kluczy i danych użytkownika.
+Oddzielny pakiet `pl.localagent.ai.bob`, wersja 33. Kontynuacja Boba 0.30 z tym samym prywatnym podpisem; nie usuwać poprzedniego Lokalnego Agenta AI 0.15. Kod bez modeli, binariów, kluczy i danych użytkownika.
 
 ## Własna przeglądarka
 
@@ -19,3 +19,7 @@ Bob 0.32 — dodatkowe polskie modele Bielik, bez automatycznego przełączania.
 W Androidzie wybierz „Włącz polski model” w rozmowie lub „Wybierz polski model Bielik” w menu; Windows: wybór 6 lub 7. Oficjalny Bielik 1,5B v3.0 Q8 (1,70 GB) i Bielik 4,5B v3.0 Q8 (5,06 GB) są opcjonalnymi profilami rozmowy, licencja Apache 2.0. Pliki pobierają się tylko po Twoim zatwierdzeniu i są sprawdzane co do rozmiaru/SHA-256. Większy może nie wystartować, jeżeli zabraknie wolnego RAM; telefon fizycznie nie został sprofilowany. Istniejące modele nie są usuwane ani automatycznie wymieniane.
 W rzeczywistych testach na GitHub CPU (16 odpowiedzi) Bielik 4,5B pisał płynniej po polsku niż Qwen3 4B, 1,5B był szybszy lecz częściej zmieniał postacie i powtarzał tekst. Oba nadal popełniają błędy i nie są gotowe do autonomicznych narzędzi. Wybierz 1,5B dla lekkiej rozmowy albo 4,5B dla lepszej polszczyzny po sprawdzeniu RAM. Programowanie i recepty modeli 3D nadal wymagają osobnego dotychczasowego profilu. Jawne bezpieczne odczyty publicznych stron, tekstury i zlecenia zdjęć działają niezależnie od modelu rozmowy.
 163 testy Python; Java test dokładnych profili, zachowania wyboru i rozdzielenia trybu Qwen/Bielik. Kompilacja Android Java/DEX i zasobów, ten sam podpis i pakiet pl.localagent.ai.bob. Przeglądarka wizualna z 0.31 pozostaje w Androidzie. Wersja Windows przenośna zachowuje wcześniejszy czytnik publicznego internetu. Brak fizycznego testu telefonu lub Windows.
+
+## Poprawka 0.33
+
+Główna strona wizualna pochodzi wyłącznie z lokalnej pamięci jednego wcześniej zweryfikowanego publicznego dokumentu HTTPS. Usunięto nawigację data: blokowaną przez bezpieczny filtr zasobów. Status podglądu jest aktualizowany po zakończeniu renderowania, nie po samym pobraniu HTML.
