@@ -6,9 +6,13 @@ from urllib.parse import urlsplit
 import public_web,web_search,page_evidence,docs_discovery,definition_evidence
 
 STOP=page_evidence.STOP|{"kto","kiedy","gdzie","ile","jakie","jaki","jaka","powiedz","cos","czym","kim","dlaczego","dziala","wynosi","aktualnie","obecnie","najnowsz","informacje"}
+def new_topic(text):
+    if not isinstance(text,str) or len(text)>300:return False
+    return bool(re.match(r"^(?:z innej beczki|zmienmy temat|inne pytanie|nowe pytanie|na inny temat)[ ,:]+",web_search.fold(text)))
 def query(text):
     if not isinstance(text,str) or len(text)>300:return None
     t=web_search.fold(text)
+    if new_topic(text):t=re.sub(r"^(?:z innej beczki|zmienmy temat|inne pytanie|nowe pytanie|na inny temat)[ ,:]+","",t,count=1)
     # Natural Polish lead-in, not a separate action; only strip known question wrappers.
     t=re.sub(r"^(?:(?:chce|chcialbym|chcialabym) (?:sie dowiedziec|wiedziec)|czy wiesz|czy moglbys mi powiedziec|czy moglabys mi powiedziec|mozesz mi powiedziec)[ ,:]+(?=(?:co to|czym jest|kim jest|jak dziala|dlaczego|kiedy|gdzie|kto|ile|jakie sa|jaka jest|jaki jest|czy)\b)","",t,count=1)
     # Restrict automatic comparisons to public technology topics, never local file paths.

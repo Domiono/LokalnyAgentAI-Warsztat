@@ -558,7 +558,7 @@ class ChatAgent:
         if isinstance(a,dict) and a.get("kind") in ("web","grounded") and re.match(r"^(?:ile|czy|a bez|co wynika|jak\s+to)\b",folded(text)):
             return self.grounded(text,a,None)
         research_query=research.query(text) if intent(text)=="chat" and not symptom(text) and not follow else None
-        if research_query is not None and (not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
+        if research_query is not None and (research.new_topic(text) or not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
             answer,links,sources=research.run(text,research_query,progress=progress,preview=preview)
             return self.result(answer,anchor={"kind":"research","sources":links,"read_sources":sources})
         if follow=="resume_patch":
