@@ -47,7 +47,7 @@ jobs:
           p=Path('src/pl/localagent/ai/VisualWebFetch.java');s=p.read_text()
           n='static Result get(String address,VisualWebPolicy.Budget budget,boolean page,String requiredHost)throws Exception {'
           assert s.count(n)==1
-          s=s.replace(n,n+'''if(requiredHost==null&&address!=null){if(page&&address.equals("https://example.net/b"))return new Result(address,"text/html","<h1>Synthetic visual source B</h1><p>Actual WebView render</p>".getBytes(java.nio.charset.StandardCharsets.UTF_8));throw new IOException("Unexpected synthetic visual URL");}''')
+          s=s.replace(n,n+'''if(address!=null&&address.startsWith("https://example.net/")){if(page&&address.equals("https://example.net/b"))return new Result(address,"text/html","<h1>Synthetic visual source B</h1><p>Actual WebView render</p>".getBytes(java.nio.charset.StandardCharsets.UTF_8));throw new IOException("Unexpected synthetic visual URL");}''')
           p.write_text(s)
           PY
           bash build-unsigned.sh > /tmp/bob-build.log 2>&1
