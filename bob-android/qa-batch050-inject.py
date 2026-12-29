@@ -16,7 +16,7 @@ func step_speed(speed: float, throttle: float, delta: float) -> float:
     return speed
 """
 quote=lambda x:json.dumps(x,ensure_ascii=True)
-repl("public class MainActivity extends Activity {", "public class MainActivity extends Activity {\n    private String qaCase,qaRunning;\n    private static final String QA_SOURCE="+quote(source)+";")
+repl("public class MainActivity extends Activity {", "public class MainActivity extends Activity {\n    private String qaCase,qaRunning;private int qaGuardRequests;\n    private static final String QA_SOURCE="+quote(source)+";")
 line='if(stored!=null)try{tree=Uri.parse(stored);if(!projectGrantValid()){tree=null;previousProjectUnavailable=true;}}catch(Exception ignored){tree=null;previousProjectUnavailable=true;}'
 repl(line,line+'''
         qaCase=getIntent().getStringExtra("qa_case");
@@ -82,3 +82,32 @@ manifest=Path("AndroidManifest.xml")
 s=manifest.read_text()
 assert 'android:allowBackup="false"' in s
 manifest.write_text(s.replace('android:allowBackup="false"','android:allowBackup="false" android:debuggable="true"'))
+
+# New feature fixtures: direct named-file model retry, stale source, offline zero.
+s=p.read_text()
+needle='if(qaCase!=null){\n            model=new File'
+assert s.count(needle)==1
+# Write only test data, keep it across an app-process restart.
+s=s.replace('if(qaCase!=null){\n            model=new File','if(qaCase!=null){\n            model=new File',1)
+needle='File q=new File(getFilesDir(),ModelProfiles.SEVEN.filename);'
+assert s.count(needle)==1
+s=s.replace(needle, """if(qaCase.startsWith("coder-direct")&&!new File(getFilesDir(),"qa-angle.txt").exists())java.nio.file.Files.write(new File(getFilesDir(),"qa-angle.txt").toPath(),"extends RefCounted\\nfunc turn_angle(angle: float, change: float) -> float:\\n    return angle + change\\n".getBytes(StandardCharsets.UTF_8));
+                File q=new File(getFilesDir(),ModelProfiles.SEVEN.filename);""")
+needle='f.paths.put(qaCase.startsWith("offline-wrap")?"weather_clock.gd":"vehicle_controller.gd")'
+assert s.count(needle)==1
+s=s.replace(needle,'f.paths.put(qaCase.startsWith("offline-wrap")?"weather_clock.gd":qaCase.startsWith("coder-direct")?"angle.gd":qaCase.equals("offline-zero")?"ratio.gd":"vehicle_controller.gd")')
+needle='if(qaCase!=null){if("offline-wrap-save".equals(qaCase))'
+assert s.count(needle)==1
+s=s.replace(needle,'''if(qaCase!=null){if(qaCase.startsWith("coder-direct")){if(!"angle.gd".equals(path))throw new IOException("QA invalid angle path");return java.nio.file.Files.readAllBytes(new File(getFilesDir(),"qa-angle.txt").toPath());}if("offline-zero".equals(qaCase)){if(!"ratio.gd".equals(path))throw new IOException("QA invalid ratio path");return "extends RefCounted\\nfunc ratio(n: float, d: float) -> float:\\n    return n / d\\n".getBytes(StandardCharsets.UTF_8);}if("offline-wrap-save".equals(qaCase))''')
+needle='else if(properties.has("text"))out.put("text",QA_SOURCE.replace'
+assert s.count(needle)==1
+s=s.replace(needle,'''else if(properties.has("text")&&qaCase.startsWith("coder-direct")){
+                    String source="extends RefCounted\\nfunc turn_angle(angle: float, change: float) -> float:\\n    return angle + change\\n";
+                    if(qaCase.endsWith("-stale")&&qaGuardRequests==0)java.nio.file.Files.write(new File(getFilesDir(),"qa-angle.txt").toPath(),(source+"# external edit\\n").getBytes(StandardCharsets.UTF_8));
+                    out.put("text",source.replace("angle + change",qaGuardRequests++==0?"(angle + change) % 360":"fposmod(angle + change, 360.0)"));
+                }
+                else if(properties.has("text"))out.put("text",QA_SOURCE.replace''')
+needle='private Uri resolve(String rel)throws Exception{'
+assert s.count(needle)==1
+s=s.replace(needle,needle+'if(qaCase!=null&&qaCase.startsWith("coder-direct")&&"angle.gd".equals(rel))return Uri.parse("content://qa.synthetic/tree/demo/document/angle");if("offline-zero".equals(qaCase)&&"ratio.gd".equals(rel))return Uri.parse("content://qa.synthetic/tree/demo/document/ratio");')
+p.write_text(s)

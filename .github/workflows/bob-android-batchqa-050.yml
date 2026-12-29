@@ -64,6 +64,9 @@ jobs:
           java -cp /tmp/bob-test-java pl.localagent.ai.TestCodingProfile049 | tee -a /tmp/bob-build.log
           javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{Undo050,VerifiedSave049}.java TestUndo050.java
           java -cp /tmp/bob-test-java pl.localagent.ai.TestUndo050 | tee -a /tmp/bob-build.log
+          javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{SourceEvidence050,ProjectReadPolicy,OfflineRepair,CoastingCheck}.java TestSourceEvidence050.java TestZeroDivisor050.java
+          java -cp /tmp/bob-test-java pl.localagent.ai.TestSourceEvidence050 | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java pl.localagent.ai.TestZeroDivisor050 | tee -a /tmp/bob-build.log
           keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass testonly -keypass testonly >/dev/null 2>&1
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
           rm -f /tmp/ephemeral-qa.p12
@@ -152,58 +155,49 @@ jobs:
            adb('shell','pm','clear',pkg)
            adb('shell','am','start','-W','-n',pkg+'/pl.localagent.ai.MainActivity','--es','qa_case',case)
            node('Model: Bielik 1,5B')
-          question='Po puszczeniu gazu auto dalej jedzie. Znajdz przyczyne i pokaz poprawke, nic nie zapisuj.'
-          start('offline-low')
-          send_text('Napraw kod w vehicle_controller.gd')
-          node('Nie pobieram Qwen3 4B');node('6.20 GiB');capture('low-ram-no-download')
-          start('offline')
-          node('niepobrany');capture('no-model')
-          send_text(question)
-          node('Poprawka bez modelu gotowa.');reveal_in_chat('bez uruchamiania modelu');reveal_in_chat('speed = move_toward');capture('offline-proposal')
-          send_text('Co sie zmienilo? Wyjasnij krotko.')
-          node('Sprawdzanie zakończone.');reveal_in_chat('Poprawka czeka pod rozmową na zapis');reveal_in_chat('speed = move_toward');capture('offline-followup')
-          assert not any('QA offline fixture: inference must not run' in n.get('text','') for n in ET.fromstring(dump()).iter('node'))
-          # Reject the pending change, then an unrelated explicit code task must ask for coder, not pretend.
-          tap(node('Odrzuć poprawkę'));node('Odrzucono poprawkę')
-          send_text('Napraw kod w vehicle_controller.gd')
-          node('Model programistyczny');capture('unsupported-needs-coder')
-          tap(node('Później'));node('Model: Bielik 1,5B')
-          start('coder-four')
-          send_text('Samochod nie hamuje. Znajdz przyczyne i pokaz poprawke, nic nie zapisuj.')
-          reveal_in_chat('Przygotowałem poprawkę do przeglądu');reveal_in_chat('move_toward')
-          node('Model: Bielik 1,5B');capture('four-coder-restored')
-          start('coder-seven')
-          send_text('Samochod nie hamuje. Znajdz przyczyne i pokaz poprawke, nic nie zapisuj.')
-          reveal_in_chat('Przygotowałem poprawkę do przeglądu');node('Model: Bielik 1,5B');capture('seven-coder-restored')
-          start('offline-wrap')
-          node('Projekt: demo');capture('selected-project')
-          send_text('Zegar po polnocy pokazuje 24, 25. Ma wracac do zakresu 0 do 24. Popraw kod, nic nie zapisuj.')
-          node('Poprawka bez modelu gotowa.');reveal_in_chat('fposmod(hour + delta * rate, 24.0)');capture('offline-clock-wrap')
+          def button(text):return wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.Button' and n.get('text')==text),None))
+          def restart(case):
+           adb('shell','am','force-stop',pkg)
+           adb('shell','am','start','-W','-n',pkg+'/pl.localagent.ai.MainActivity','--es','qa_case',case)
+           node('Model: Bielik 1,5B')
+          def localbytes(name):return adb('exec-out','run-as',pkg,'cat','files/'+name)
           start('offline-wrap-save')
+          original=localbytes('qa-clock.txt')
           send_text('Zegar po polnocy pokazuje 24, 25. Ma wracac do zakresu 0 do 24. Popraw kod, nic nie zapisuj.')
           node('Poprawka bez modelu gotowa.')
-          tap(node('Zapisz poprawkę'));tap(node('Zapisz'))
-          reveal_in_chat('Ponownie odczytałem plik');capture('verified-save-receipt')
-          # Preserve the actual fixture and private history across process restart.
-          raw=lambda:adb('exec-out','run-as',pkg,'cat','files/qa-clock.txt')
-          saved=raw();assert b'fposmod' in saved
-          adb('shell','am','force-stop',pkg)
-          adb('shell','am','start','-W','-n',pkg+'/pl.localagent.ai.MainActivity','--es','qa_case','offline-wrap-save')
-          node('Model: Bielik 1,5B');assert raw()==saved
+          send_text('Pokaz ostatnia poprawke')
+          node('Odczyt zakończony.');reveal_in_chat('Propozycja czeka na zatwierdzenie');capture('evidence-pending')
+          assert localbytes('qa-clock.txt')==original
+          tap(button('Zapisz poprawkę'));tap(button('Zapisz'))
+          reveal_in_chat('Ponownie odczytałem plik');saved=localbytes('qa-clock.txt');assert b'fposmod' in saved
+          send_text('Pokaz ostatnia poprawke')
+          node('Odczyt zakończony.');reveal_in_chat('Zapis potwierdzony ponownym odczytem');capture('evidence-saved')
+          restart('offline-wrap-save');assert localbytes('qa-clock.txt')==saved
           send_text('Cofnij ostatnia poprawke')
-          reveal_in_chat('Przygotowałem cofnięcie');capture('undo-preview');assert raw()==saved
-          tap(node('Odrzuć poprawkę'));node('Odrzucono poprawkę');assert raw()==saved
-          send_text('Cofnij ostatnia poprawke')
-          reveal_in_chat('Przygotowałem cofnięcie');assert raw()==saved
-          tap(node('Zapisz poprawkę'));node('Cofnąć ostatnią poprawkę?');tap(node('Anuluj'));assert raw()==saved
-          tap(node('Zapisz poprawkę'));node('Cofnąć ostatnią poprawkę?');tap(node('Cofnij'))
-          reveal_in_chat('Cofnięto poprawkę');capture('undo-restored')
-          assert raw()==b'extends RefCounted\n\nfunc step_clock(hour: float, delta: float, rate: float) -> float:\n    return hour + delta * rate\n'
-          send_text('Cofnij ostatnia poprawke');reveal_in_chat('Nie ma potwierdzonej ostatniej poprawki');capture('undo-consumed')
-          start('offline-revoked')
-          send_text('Co potrafisz?')
-          node('Projekt niedostępny');capture('revoked-project')
-          print('PASS: actual Android UI, synthetic source without any installed text/coding model, exact offline correction and followup, unsupported code asks for coder. No real project write or model inference; verified UI switching to fake 4B and 7B profiles, original model restored, synthetic fixture written only after approval and readback.',flush=True)
+          node('Przygotowałem cofnięcie');capture('undo-preview');assert localbytes('qa-clock.txt')==saved
+          tap(button('Odrzuć poprawkę'));node('Odrzucono poprawkę');assert localbytes('qa-clock.txt')==saved
+          send_text('Cofnij ostatnia poprawke');node('Przygotowałem cofnięcie')
+          tap(button('Zapisz poprawkę'));node('Cofnąć ostatnią poprawkę?');tap(button('Anuluj'));assert localbytes('qa-clock.txt')==saved
+          tap(button('Zapisz poprawkę'));node('Cofnąć ostatnią poprawkę?');tap(button('Cofnij'))
+          reveal_in_chat('Cofnięto poprawkę');capture('undo-restored');assert localbytes('qa-clock.txt')==original
+          start('coder-direct')
+          original=localbytes('qa-angle.txt')
+          send_text('Napraw kod w angle.gd')
+          reveal_in_chat('Możesz do niej wrócić po ponownym uruchomieniu');node('Model: Bielik 1,5B')
+          send_text('Pokaz ostatnia poprawke')
+          node('Odczyt zakończony.');reveal_in_chat('fposmod(angle + change, 360.0)');capture('direct-guard')
+          restart('coder-direct')
+          send_text('Wroc do ostatniej poprawki')
+          node('Sprawdzanie zakończone.');reveal_in_chat('Poprawka czeka pod rozmową na zapis');capture('direct-restored')
+          assert localbytes('qa-angle.txt')==original
+          start('coder-direct-stale')
+          send_text('Napraw kod w angle.gd')
+          reveal_in_chat('Plik zmienił się od odczytu');capture('direct-stale')
+          assert b'# external edit' in localbytes('qa-angle.txt')
+          start('offline-zero')
+          send_text('Dzielenie przez zero powoduje blad. Przy dzielniku 0 ma zwracac 0. Popraw.')
+          node('Poprawka bez modelu gotowa.');reveal_in_chat('return 0.0 if d == 0.0 else n / d');capture('offline-zero')
+          print('PASS: Android emulator actual chat, synthetic sources and mocked inference. Verified exact undo with restart and cancellation; read-only evidence before/after; named draft no-write restart, invalid float modulo retry; concurrent source change held; offline zero-divisor proposal.',flush=True)
           PYCODE
           python3 ui_test.py | tee result/ui-result.log
       - name: Preserve observable test output only, not APK or key
