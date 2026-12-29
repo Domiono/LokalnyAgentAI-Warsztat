@@ -325,6 +325,13 @@ class ChatAgent:
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
+        from undo050 import requested
+        if requested(text):
+            try:
+                path=self.s.undo.propose(self.s.w)
+                return self.result("Przygotowałem cofnięcie ostatniej poprawki w "+path+". Sprawdź różnice i zatwierdź zapis. Niczego jeszcze nie zmieniłem.")
+            except (ValueError,OSError,UnicodeError) as e:
+                return self.result("Nie cofnąłem poprawki: "+str(e)[:250])
         name=natural_chat.named(text)
         if name:
             with self.db:self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('assistant_name',?)",(name,))

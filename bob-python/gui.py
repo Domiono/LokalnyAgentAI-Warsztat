@@ -178,18 +178,18 @@ function answer(s){el("answer").textContent=s;el("answer").classList.remove("mut
 function render(items){
  currentProposals=items;
  const local=el("chat-local");local.replaceChildren();
- for(const item of items){const card=document.createElement("div");card.className="proposal";const title=document.createElement("p");title.textContent="Poprawka gotowa do zapisania";card.append(title);const detail=document.createElement("details");const summary=document.createElement("summary");summary.textContent="Szczegóły: "+item.path;detail.append(summary);const diff=document.createElement("pre");diff.textContent=item.diff;detail.append(diff);card.append(detail);const yes=document.createElement("button");yes.textContent=item.group?"Zapisz grupę":"Zapisz poprawkę";yes.onclick=async()=>{if(busy||!confirm("Zapisać zmianę w "+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history)chatRender(r.history);status("Zapisano poprawkę.")}catch(e){status(e.message)}};card.append(yes);const no=document.createElement("button");no.textContent="Odrzuć";no.className="secondary";no.onclick=async()=>{if(busy)return;try{render((await api("discard",{id:item.id})).proposals);status("Odrzucono.")}catch(e){status(e.message)}};card.append(no);local.append(card)}
+ for(const item of items){const card=document.createElement("div");card.className="proposal";const title=document.createElement("p");title.textContent=item.undo?"Cofnięcie gotowe do zatwierdzenia":"Poprawka gotowa do zapisania";card.append(title);const detail=document.createElement("details");const summary=document.createElement("summary");summary.textContent="Szczegóły: "+item.path;detail.append(summary);const diff=document.createElement("pre");diff.textContent=item.diff;detail.append(diff);card.append(detail);const yes=document.createElement("button");yes.textContent=item.undo?"Cofnij poprawkę":item.group?"Zapisz grupę":"Zapisz poprawkę";yes.onclick=async()=>{if(busy||!confirm((item.undo?"Przywrócić oryginalną treść w ":"Zapisać zmianę w ")+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history)chatRender(r.history);status(item.undo?"Cofnięto poprawkę.":"Zapisano poprawkę.")}catch(e){status(e.message)}};card.append(yes);const no=document.createElement("button");no.textContent="Odrzuć";no.className="secondary";no.onclick=async()=>{if(busy)return;try{render((await api("discard",{id:item.id})).proposals);status("Odrzucono.")}catch(e){status(e.message)}};card.append(no);local.append(card)}
  const box=el("proposals");box.replaceChildren();
  if(!items.length){box.textContent="Brak zmian do zatwierdzenia.";return;}
  for(const item of items){
   const block=document.createElement("div");block.className="proposal";
   const title=document.createElement("strong");title.textContent=item.path;block.append(title);
   const pre=document.createElement("pre");pre.textContent=item.diff;block.append(pre);
-  const approve=document.createElement("button");approve.textContent=item.group?"Zatwierdź całą grupę":"Zatwierdź zapis";
-  approve.addEventListener("click",async()=>{if(busy||!confirm("Zapisać zmianę w "+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history)chatRender(r.history);status(item.group?"Zapisano całą grupę.":"Zapisano plik.");}catch(e){status(e.message)}});block.append(approve);
+  const approve=document.createElement("button");approve.textContent=item.undo?"Zatwierdź cofnięcie":item.group?"Zatwierdź całą grupę":"Zatwierdź zapis";
+  approve.addEventListener("click",async()=>{if(busy||!confirm((item.undo?"Przywrócić oryginalną treść w ":"Zapisać zmianę w ")+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history)chatRender(r.history);status(item.group?"Zapisano całą grupę.":"Zapisano plik.");}catch(e){status(e.message)}});block.append(approve);
   const reject=document.createElement("button");reject.textContent="Odrzuć";reject.className="secondary";
   reject.addEventListener("click",async()=>{if(busy)return;try{render((await api("discard",{id:item.id})).proposals);status("Odrzucono propozycję.");}catch(e){status(e.message)}});block.append(reject);
-  if(ghConnected){const stage=document.createElement("button");stage.className="secondary";stage.textContent=item.group?"Przygotuj wspólny commit GitHub":"Przygotuj nową gałąź GitHub";stage.addEventListener("click",async()=>{if(busy)return;try{showPlan(await api("gh_plan_file",{id:item.id}));}catch(e){el("ghstatus").textContent=e.message;}});block.append(stage)}
+  if(ghConnected&&!item.undo){const stage=document.createElement("button");stage.className="secondary";stage.textContent=item.group?"Przygotuj wspólny commit GitHub":"Przygotuj nową gałąź GitHub";stage.addEventListener("click",async()=>{if(busy)return;try{showPlan(await api("gh_plan_file",{id:item.id}));}catch(e){el("ghstatus").textContent=e.message;}});block.append(stage)}
   box.append(block);
  }
 }
@@ -301,6 +301,8 @@ class State:
         self.photos=PhotoJobs(Path.home()/"LocalAgent"/"photo-jobs")
         self.materials=MaterialJobs(Path.home()/"LocalAgent"/"material-jobs")
         self.sandbox=SandboxJobs(Path.home()/"LocalAgent"/"sandbox-jobs",Path(__file__).resolve().parent/"python")
+        from undo050 import UndoJournal
+        self.undo=UndoJournal(memory.db)
         self.chat=ChatAgent(self)
         self.token=secrets.token_urlsafe(32)
         self.nonce=secrets.token_urlsafe(16)
@@ -310,7 +312,7 @@ class State:
             try:old=self.w.read(row["path"])
             except FileNotFoundError:old=""
             diff="".join(difflib.unified_diff(old.splitlines(True),row["text"].splitlines(True),fromfile="przed",tofile="po"))
-            items.append({"id":key,"path":row["path"],"diff":diff or "(brak różnic)"})
+            items.append({"id":key,"path":row["path"],"undo":bool(row.get("undo")),"diff":diff or "(brak różnic)"})
         for key,rows in self.w.groups.items():
             diff="".join("".join(difflib.unified_diff(r["text"].splitlines(True),r["new_text"].splitlines(True),fromfile=r["path"]+" przed",tofile=r["path"]+" po")) for r in rows)
             items.append({"id":key,"group":True,"path":"GRUPA: "+", ".join(r["path"] for r in rows),"diff":diff})
@@ -333,11 +335,13 @@ class State:
         if name=="apply":
             key=data["id"]
             if key in self.w.groups:
+                self.undo.invalidate()
                 self.w.apply_group(key)
                 with self.m.db:self.chat.drafts.forget(key)
                 return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu.")
             anchor=self.chat.last_anchor()
-            receipt=self.w.apply(key)
+            receipt=self.w.apply(key,self.undo)
+            if receipt.get("undo"):return self.chat.result("Cofnięto poprawkę w "+receipt["path"]+". Ponownie odczytałem plik i potwierdziłem oryginalną treść. Nie uruchamiałem projektu.")
             with self.m.db:self.chat.drafts.forget(key)
             return self.chat.result("Zapisano "+receipt["path"]+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu.",anchor=anchor if isinstance(anchor,dict) and anchor.get("kind")=="patch" and anchor.get("proposal")==key else None)
         if name=="discard":
@@ -381,7 +385,9 @@ class State:
                     rows=self.w.groups[data["id"]]
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))
-                row=self.w.pending[data["id"]];old=self.w.read(row["path"])
+                row=self.w.pending[data["id"]]
+                if row.get("undo"):raise ValueError("Cofnięcie dotyczy tylko lokalnego pliku.")
+                old=self.w.read(row["path"])
                 if digest(old)!=row["old"]:raise ValueError("Plik zmienił się po przeglądzie.")
                 return self.repo.describe(self.repo.plan_file(row["path"],row["text"],old))
             if name=="gh_workflows":return {"workflows":self.repo.workflows()}

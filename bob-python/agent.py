@@ -154,19 +154,38 @@ class Workspace:
         key=digest(path+"\n"+text)[:12]
         self.pending[key]={"path":path,"old":digest(old) if old is not None else None,"text":text}
         return {"proposal":key,"path":path,"message":"Propozycja zapisana w pamięci, plik niezmieniony."}
-    def apply(self,key):
+    def apply(self,key,journal=None):
         row=self.pending[key]
+        if row.get("undo"):
+            if journal is None:raise ValueError("Brak historii cofania.")
+            return journal.restore(self,key)
         p=self.path(row["path"])
         old=self.read(row["path"]) if p.exists() else None
         if (digest(old) if old is not None else None)!=row["old"]: raise ValueError("Plik zmienił się po przeglądzie.")
         if not p.parent.is_dir(): raise ValueError("Najpierw utwórz katalog projektu.")
+        after=row["text"].encode("utf-8")
+        nonce=None
+        original=None
+        if journal is not None:
+            if old is not None:
+                from undo050 import exact
+                _,original,original_id=exact(self,row["path"])
+                if original.decode("utf-8").replace("\r\n","\n").replace("\r","\n")!=old:raise ValueError("Plik zmienił się po przeglądzie.")
+                nonce=journal.prepare(self,row["path"],original,after)
+            else:journal.invalidate()
         with tempfile.NamedTemporaryFile(mode="w",encoding="utf-8",newline="",dir=p.parent,delete=False) as handle:
-            handle.write(row["text"]); name=handle.name
-        try: os.replace(name,p)
+            handle.write(row["text"]); handle.flush();os.fsync(handle.fileno());name=handle.name
+        try:
+            if original is not None:
+                _,live,live_id=exact(self,row["path"])
+                if live!=original or live_id!=original_id:raise ValueError("Plik zmienił się przed zapisem.")
+            elif old is None and p.exists():raise ValueError("Plik powstał przed zapisem.")
+            os.replace(name,p)
         finally:
             if os.path.exists(name): os.unlink(name)
         if self.path(row["path"])!=p or not p.is_file() or p.read_bytes()!=row["text"].encode("utf-8"):
             raise ValueError("Nie potwierdzono zapisu po ponownym odczycie. Plik mógł się zmienić; sprawdź projekt przed ponownym zapisem.")
+        if nonce:journal.verified(self,nonce,row["path"],after)
         del self.pending[key]
         return {"path":row["path"],"verified":True}
 
