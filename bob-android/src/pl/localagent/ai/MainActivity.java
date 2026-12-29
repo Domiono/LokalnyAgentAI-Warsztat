@@ -1001,6 +1001,8 @@ public class MainActivity extends Activity {
         }
         String capability=CapabilityPolicy.kind(text);
         if(capability!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",CapabilityPolicy.answer(capability,model.isFile(),textRunning(),previewModel(),ghSession!=null,prefs.getBoolean("auto_workshop",false)));return;}
+        ResearchSource052.Request sourceRequest=ResearchSource052.request(text);
+        if(sourceRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchSource052.result(anchor,sourceRequest),null,anchor!=null&&"research".equals(anchor.optString("kind"))?anchor:null);return;}
         String historyQuery=PageEvidence.historyCommand(text);
         if(historyQuery!=null){
             chatInput.setText("");chatAppend("user",text);
