@@ -91,14 +91,14 @@ def search(query,fetcher=None):
  fetcher=fetcher or fetch
  selected=selected_roots(query)
  if not selected:raise ValueError("Brak obsługiwanej dokumentacji")
- groups=[];fail=[]
+ groups=[];fail=[];reasons=[]
  for name,root in selected:
   try:
    final,raw=fetcher(root);candidates=select(inventory(final,raw),query)
    if candidates:groups.append((name,candidates))
-   else:fail.append(name)
-  except (ValueError,OSError,TimeoutError,http.client.HTTPException,zlib.error):fail.append(name)
- if not groups:raise ValueError("Nie znaleziono pasujących stron w dokumentacji")
+   else:fail.append(name);reasons.append(name+": brak dopasowania")
+  except (ValueError,OSError,TimeoutError,http.client.HTTPException,zlib.error) as e:fail.append(name);reasons.append(name+": "+type(e).__name__)
+ if not groups:raise ValueError("Nie znaleziono pasujących stron w dokumentacji ("+", ".join(reasons)+")")
  links=[]
  for i in range(2):
   for name,rows in groups:
