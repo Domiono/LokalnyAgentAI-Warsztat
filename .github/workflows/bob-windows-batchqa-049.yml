@@ -25,6 +25,11 @@ jobs:
           $code=$LASTEXITCODE
           Copy-Item offline-*.png ../result/ -ErrorAction SilentlyContinue
           if ($code -ne 0) { exit $code }
+          python browser_coding049.py 2>&1 | Tee-Object ../result/coding-ui.log
+          $code=$LASTEXITCODE
+          Copy-Item coding4-*.png ../result/ -ErrorAction SilentlyContinue
+          Copy-Item coding4-trace.json ../result/ -ErrorAction SilentlyContinue
+          if ($code -ne 0) { exit $code }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

@@ -16,6 +16,9 @@ PROFILES = {
     "4": ModelProfile("Qwen3 4B (podgląd rozmowy, Apache 2.0)", "qwen3-4b-chat.gguf",
         "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf",
         2497280256, "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"),
+    "code4": ModelProfile("Qwen3 4B (programowanie, testowy)", "qwen3-4b-code.gguf",
+        "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        2497281120, "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"),
     "7": ModelProfile("Qwen Coder 7B", "qwen-coder-7b.gguf",
         "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/qwen2.5-coder-7b-instruct-q4_k_m.gguf",
         4683073536, "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c"),
@@ -32,7 +35,7 @@ PROFILES = {
 
 def estimated_ram(size: int) -> int:
     """Conservative advisory, not a guarantee of inference memory."""
-    return max(size + 1536 * 1024**2, int(5.4 * 1024**3) if size == PROFILES["bielik45q4"].size else int(8.2 * 1024**3) if size == PROFILES["7"].size else 0)
+    return max(size + 1536 * 1024**2, int(5.4 * 1024**3) if size == PROFILES["bielik45q4"].size else int(8.2 * 1024**3) if size == PROFILES["7"].size else int(6.2 * 1024**3) if size == PROFILES["code4"].size else 0)
 
 def available_windows_ram():
     import os

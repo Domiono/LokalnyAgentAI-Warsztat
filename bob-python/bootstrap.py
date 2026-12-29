@@ -76,11 +76,13 @@ def main():
         with model.open("rb") as f:
             if f.read(4)!=b"GGUF":raise ValueError("To nie jest plik GGUF.")
     if choice in ("5","6","7","8"):
-        coder=PROFILES["7"];coder_path=ROOT/"models"/coder.filename
-        if not coder_path.exists():
+        coder=PROFILES["code4"];coder_path=ROOT/"models"/coder.filename
+        larger=PROFILES["7"];larger_path=ROOT/"models"/larger.filename
+        use_existing_large=larger_path.is_file() and (available is None or available>=estimated_ram(larger.size))
+        if not coder_path.exists() and not use_existing_large:
             if available is not None and available<estimated_ram(coder.size):
-                print("Model programistyczny wymaga więcej wolnej pamięci. Możesz go dodać następnym razem.")
-            elif input("Pobrać dodatkowy Qwen Coder 7B (4,68 GB), aby Bob sam przełączał profil do kodowania? [TAK/NIE] ").strip().upper()=="TAK":
+                print("Profil kodowania 4B wymaga około 6,2 GiB wolnego RAM-u. Możesz dodać go następnym razem.")
+            elif input("Pobrać dodatkowy Qwen3 4B do kodowania (2,50 GB; testowy profil, RAM ok. 6,2 GiB)? [TAK/NIE] ").strip().upper()=="TAK":
                 import shutil
                 if shutil.disk_usage(ROOT).free<coder.size+256*1024**2:raise ValueError("Za mało wolnego miejsca.")
                 download_model(coder_path,coder)

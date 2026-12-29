@@ -25,7 +25,7 @@ def answer(topic,engine,preview,repo,auto=False,platform="windows",managed=False
         if preview:return "Mogę sam przygotować proste modele 3D, np. ławkę, stół i latarnię, ze sprawdzonych szablonów. Renderowanie wymaga warsztatu GitHub. "+online
         return "Mogę przygotowywać proste modele 3D w Blenderze; renderowanie odbywa się w warsztacie GitHub. "+(engine_line+" " if engine=="offline" else "")+online
     if topic=="code":
-        if preview and managed:return "Tak. Opisz problem w wybranym folderze. Jeśli zapisany Qwen Coder 7B mieści się w RAM-ie, użyję go tylko na czas programowania. Zmiany do przeglądu."
+        if preview and managed:return "Tak. Opisz problem w wybranym folderze. Jeśli zapisany model kodowania Qwen3 4B lub Qwen Coder 7B mieści się w RAM-ie, użyję go tylko na czas programowania. Zmiany do przeglądu."
         if preview:return "Ten profil rozmowy służy do prób rozmowy. Do proponowania kodu wybierz inny profil."
         if engine=="offline":return "Mogę odczytywać pliki wybranego projektu i przygotować kilka rozpoznanych prostych poprawek bez modelu, np. wybrany błąd licznika. Do innych analiz aplikacja potrzebuje modelu tekstowego."+start
         return "Mogę analizować wybrany projekt i przygotować poprawki do zatwierdzenia. "+engine_line

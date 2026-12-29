@@ -12,6 +12,7 @@ class ManagedEngine:
         self.engine=Path(engine).resolve(strict=True)
         self.preferred=Path(preferred).resolve(strict=True)
         self.coder=self.preferred.parent/PROFILES["7"].filename
+        self.compact_coder=self.preferred.parent/PROFILES["code4"].filename
         self.threads=max(1,min(8,threads));self.ram=ram;self.spawn=spawn;self.client_factory=client
         self.health=health or self._health
         self.proc=None;self.client=None;self.active=None;self.logdir=Path(logdir or Path.cwd())
@@ -38,9 +39,9 @@ class ManagedEngine:
         if free is None or free<estimated_ram(path.stat().st_size):
             raise ValueError("Nie potwierdziłem wystarczającego wolnego RAM-u dla "+path.name+". Zamknij inne aplikacje i spróbuj ponownie.")
     def _verify_coder(self):
-        profile=PROFILES["7"];path=self.coder
+        profile=PROFILES["code4"] if self.compact_coder.is_file() else PROFILES["7"];path=self.compact_coder if profile==PROFILES["code4"] else self.coder
         if not path.is_file() or path.is_symlink() or path.resolve().parent!=self.preferred.parent:
-            raise ValueError("Brakuje modelu Qwen Coder 7B. Przy następnym uruchomieniu Boba wybierz dodatkowe pobranie modelu kodowania (4,68 GB). Nic nie pobrałem.")
+            raise ValueError("Brakuje modelu kodowania Qwen3 4B lub Qwen Coder 7B. Przy następnym uruchomieniu wybierz dodatkowe pobranie (2,50 lub 4,68 GB). Nic nie pobrałem.")
         if path.stat().st_size!=profile.size:raise ValueError("Plik modelu kodowania jest niekompletny. Nic nie uruchomiłem.")
         h=hashlib.sha256()
         with path.open("rb") as f:
@@ -69,9 +70,9 @@ class ManagedEngine:
         key=secrets.token_urlsafe(32)
         os.environ["LOCAL_AGENT_API_KEY"]=key;self._mark(path)
         compact=path.name=="bielik-45b-q4-chat.gguf"
-        command=[str(self.engine),"-m",str(path),"--host","127.0.0.1","--port",str(port),"-c","2048" if compact else "3072" if path==self.coder else "4096","-t",str(self.threads),"--parallel","1","--jinja","--no-ui","--api-key",key]
-        if self._mode(path):command.extend(["--reasoning","off"])
-        if path.name==PROFILES["7"].filename:command.extend(["-b","128","-ub","128","-ngl","0"])
+        command=[str(self.engine),"-m",str(path),"--host","127.0.0.1","--port",str(port),"-c","2048" if compact else "3072" if path.name in (PROFILES["7"].filename,PROFILES["code4"].filename) else "4096","-t",str(self.threads),"--parallel","1","--jinja","--no-ui","--api-key",key]
+        if self._mode(path) or path.name==PROFILES["code4"].filename:command.extend(["--reasoning","off"])
+        if path.name in (PROFILES["7"].filename,PROFILES["code4"].filename):command.extend(["-b","128","-ub","128","-ngl","0"])
         if compact:command.extend(["-b","128","-ub","128","-ngl","0","--chat-template-file",str(Path(__file__).with_name("bielik-chatml.jinja"))])
         try:
             with (self.logdir/"local-agent-engine.log").open("w",encoding="utf-8") as log:
