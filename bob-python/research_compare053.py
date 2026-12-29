@@ -1,5 +1,6 @@
 """Side-by-side literal evidence from the current verified research, not a new search."""
 import re
+from capture_time053 import label
 from natural_chat import fold
 from public_web import validate,clean
 from page_evidence import STOP
@@ -22,7 +23,7 @@ def result(anchor,query):
         except (ValueError,TypeError):continue
         excerpts=list(dict.fromkeys(clean(x,350) for x in row["excerpts"][:128] if isinstance(x,str) and clean(x,350)))
         if not excerpts:continue
-        valid+=1;out.append(f"[S{i+1}] {url}")
+        valid+=1;out.append(f"[S{i+1}] {url}");out.append(label(row))
         matches=[]
         for excerpt in excerpts:
             words=set(re.findall(r"[a-z0-9]+",fold(excerpt)))

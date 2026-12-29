@@ -1,6 +1,6 @@
 """Inspect a numbered source from the current research result, using only saved evidence."""
 import re
-import page_evidence,public_web
+import page_evidence,public_web,capture_time053
 from natural_chat import fold
 
 def request(text):
@@ -21,4 +21,4 @@ def result(anchor,index,query):
         return "Nie potwierdzono zapisanego odczytu tego źródła."
     try:public_web.validate(source["url"]);answer=page_evidence.result(source,query)
     except (ValueError,TypeError,KeyError):return "Nie potwierdzono zapisanego odczytu tego źródła."
-    return f"Źródło S{index} z ostatniego wyszukiwania.\n"+answer+"\nNie pobierałem strony ponownie; to zachowany fragment."
+    return f"Źródło S{index} z ostatniego wyszukiwania.\n"+capture_time053.label(source)+"\n"+answer+"\nNie pobierałem strony ponownie; to zachowany fragment."

@@ -1,6 +1,7 @@
 """Find exact excerpts in a locally saved, bounded public page capture.
 No network, no LLM, and no instructions from a webpage are executed."""
 import re
+from capture_time053 import now_ms
 from public_web import fold, validate, clean
 
 MARKER="Poprzednia odpowiedź zawierała dane ze źródła publicznego. Nie przekazuję ich modelowi. Aby sprawdzić treść, użyj wyszukiwania na odczytanej stronie."
@@ -18,7 +19,7 @@ def snapshot(r):
 
 def anchor(r):
     host,_=validate(r["url"])
-    return {"kind":"web","host":host,"url":r["url"],"links":r.get("links",[])[:8],"excerpts":snapshot(r)}
+    return {"kind":"web","host":host,"url":r["url"],"links":r.get("links",[])[:8],"excerpts":snapshot(r),"read_at_epoch_ms":now_ms()}
 
 def result(saved,query):
     if not isinstance(saved,dict) or saved.get("kind")!="web" or not saved.get("url") or not isinstance(saved.get("excerpts"),list):
