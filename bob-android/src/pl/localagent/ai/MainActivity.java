@@ -1312,9 +1312,9 @@ public class MainActivity extends Activity {
                 if(groupProposal!=null)throw new IOException("Ostatnia propozycja obejmuje kilka plików; zobacz jej szczegóły.");
                 if(proposal!=null){
                     Proposal p=proposal;
-                    if(p.undoId!=null){Undo050.Record r=Undo050.candidate(undoStore(),undoTarget(),scope);answer=SourceEvidence050.summary(r.path,strictText(rawFile(r.path)),strictText(r.original),false);}
+                    if(p.undoId!=null){Undo050.Record r=Undo050.candidate(undoStore(),undoTarget(),scope);answer=SourceEvidence050.summary(r.path,strictText(Undo050.verifiedCurrent(undoTarget(),r)),strictText(r.original),false);}
                     else{Uri u=resolve(p.path);String source=u==null?null:strictText(rawFile(p.path));if(!Objects.equals(source==null?null:hash(source),p.old))throw new IOException("Plik zmienił się od przygotowania poprawki.");answer=SourceEvidence050.summary(p.path,source==null?"":source,p.text,false);}
-                }else{Undo050.Record r=Undo050.candidate(undoStore(),undoTarget(),scope);answer=SourceEvidence050.summary(r.path,strictText(r.original),strictText(rawFile(r.path)),true);}
+                }else{Undo050.Record r=Undo050.candidate(undoStore(),undoTarget(),scope);answer=SourceEvidence050.summary(r.path,strictText(r.original),strictText(Undo050.verifiedCurrent(undoTarget(),r)),true);}
             }catch(Exception e){answer="Nie mogę potwierdzić różnicy: "+e.getMessage();}
             final String result=answer;JSONObject evidence=new JSONObject().put("kind","project_read").put("project",scope);
             ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
@@ -1325,7 +1325,7 @@ public class MainActivity extends Activity {
         job("Sprawdzam ostatnią poprawkę…",()->{
             try{
                 Undo050.Record r=Undo050.candidate(undoStore(),undoTarget(),undoProject());
-                String current=strictText(rawFile(r.path));Proposal change=new Proposal(r.path,strictText(r.original),hash(current),current);change.undoId=r.id;proposal=change;
+                String current=strictText(Undo050.verifiedCurrent(undoTarget(),r));Proposal change=new Proposal(r.path,strictText(r.original),hash(current),current);change.undoId=r.id;proposal=change;
                 ui(()->{pending.setText("Cofnięcie: "+r.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppend("assistant","Przygotowałem cofnięcie ostatniej poprawki w "+r.path+". Sprawdź różnice i zatwierdź zapis. Niczego jeszcze nie zmieniłem.");refreshChatActions();});
             }catch(Exception e){ui(()->chatAppend("assistant","Nie cofnąłem poprawki: "+e.getMessage()));}
         });

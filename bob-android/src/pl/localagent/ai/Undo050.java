@@ -32,10 +32,16 @@ final class Undo050 {
   if(current==null||!r.id.equals(current.id)||!t.identity(r.path).equals(r.target)||!sha(t.read(r.path)).equals(r.post))throw new IOException("Nie potwierdzono historii zapisu.");
   s.save(r.verified());
  }
+ static byte[] verifiedCurrent(Target t,Record r)throws Exception{
+  if(!t.identity(r.path).equals(r.target))throw new IOException("Plik zmienił się od zapisu. Nie nadpiszę nowszej treści.");
+  byte[] current=t.read(r.path);
+  if(!sha(current).equals(r.post)||!t.identity(r.path).equals(r.target))throw new IOException("Plik zmienił się od zapisu. Nie nadpiszę nowszej treści.");
+  return current;
+ }
  static Record candidate(Store s,Target t,String project)throws Exception{
   Record r=s.load();if(r==null||!r.verified)throw new IOException("Nie ma potwierdzonej ostatniej poprawki do cofnięcia.");
   if(!r.project.equals(project))throw new IOException("Ostatnia poprawka dotyczy innego projektu.");
-  if(!t.identity(r.path).equals(r.target)||!sha(t.read(r.path)).equals(r.post))throw new IOException("Plik zmienił się od zapisu. Nie nadpiszę nowszej treści.");
+  verifiedCurrent(t,r);
   return r;
  }
  static void restore(Store s,Target t,String project,String id)throws Exception{

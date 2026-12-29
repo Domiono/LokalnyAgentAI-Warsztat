@@ -32,7 +32,7 @@ public final class TestUndo050{
    S restarted=new S();restarted.saved=s.saved;check(Undo050.candidate(restarted,t,"proj").id.equals(r.id));
    fail(()->Undo050.candidate(restarted,t,"other"));t.revoked=true;fail(()->Undo050.restore(restarted,t,"proj",r.id));t.revoked=false;
    t.id="replacement";fail(()->Undo050.restore(restarted,t,"proj",r.id));t.id="doc1";
-   Files.write(p,bytes("external"));fail(()->Undo050.restore(restarted,t,"proj",r.id));check(Files.readString(p).equals("external"));Files.write(p,after);
+   Files.write(p,bytes("external"));fail(()->Undo050.verifiedCurrent(t,r));fail(()->Undo050.restore(restarted,t,"proj",r.id));check(Files.readString(p).equals("external"));Files.write(p,after);
    fail(()->Undo050.restore(restarted,t,"proj","bad nonce"));
    // A non-truncating provider must not report success.
    t.notTruncate=true;fail(()->Undo050.restore(restarted,t,"proj",r.id));check(restarted.load()!=null);check(!Arrays.equals(Files.readAllBytes(p),old));t.notTruncate=false;
