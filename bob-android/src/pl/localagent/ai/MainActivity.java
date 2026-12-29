@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
     private File materialOutput;
     private ImageView materialPreviewView; private TextView materialInfoView; private int sourceMaterialSize=512;private double sourceMaterialRough=.8,sourceMaterialStrength=1.5;
     private SharedPreferences prefs;
-    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport; private volatile boolean engineReady=false;
+    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport; private volatile boolean engineReady=false;
     private BrowserPanel browserPage;
     private Button resumePatchButton;private JSONArray chatHistory=new JSONArray();private final ChatFlow chatFlow=new ChatFlow();
     private String chatLastUrl;private final android.os.Handler chatTimer=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
         recoveryChooseButton=chatButton("Wybierz istniejące wykonanie",v->chooseRecovery());stream.addView(recoveryChooseButton);
         recoveryStopButton=chatButton("Zakończ lokalne sprawdzanie",v->stopRecovery());stream.addView(recoveryStopButton);
         composer=new LinearLayout(this);composer.setOrientation(LinearLayout.VERTICAL);composer.setPadding(dp(12),dp(6),dp(12),dp(10));composer.setBackgroundColor(Color.rgb(26,27,30));chatPage.addView(composer,new LinearLayout.LayoutParams(-1,-2));
-        panel=composer;chatModelStatus=label(model.isFile()?"Model lokalny gotowy":"Do rozmowy wybierz lokalny model",12);chatModelStatus.setTextColor(Color.rgb(163,190,180));chatModelStatus.setPadding(dp(4),0,dp(4),dp(3));
+        panel=composer;chatSelectedModel=label(modelSelectionText(),12);chatSelectedModel.setTextColor(Color.rgb(163,190,180));chatSelectedModel.setPadding(dp(4),0,dp(4),dp(3));chatSelectedModel.setOnClickListener(v->chooseInitialModel(null));chatModelStatus=label(model.isFile()?"Model zapisany. Włącz rozmowę.":"Do rozmowy wybierz lokalny model",12);chatModelStatus.setTextColor(Color.rgb(163,190,180));chatModelStatus.setPadding(dp(4),0,dp(4),dp(3));
         modelStartButton=chatButton("Włącz rozmowę",v->startEngine());composer.addView(modelStartButton);
         LinearLayout inputRow=new LinearLayout(this);inputRow.setOrientation(LinearLayout.HORIZONTAL);inputRow.setGravity(android.view.Gravity.BOTTOM);composer.addView(inputRow);
         chatInput=new EditText(this);chatInput.setHint("Napisz wiadomość");chatInput.setTextColor(Color.WHITE);chatInput.setHintTextColor(Color.rgb(154,158,165));chatInput.setMinLines(1);chatInput.setMaxLines(4);chatInput.setTextSize(16);chatInput.setGravity(android.view.Gravity.TOP);chatInput.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);chatInput.setPadding(dp(14),dp(12),dp(14),dp(12));chatInput.setBackground(round(Color.rgb(45,46,50),20));inputRow.addView(chatInput,new LinearLayout.LayoutParams(0,-2,1));
@@ -297,7 +297,8 @@ public class MainActivity extends Activity {
     private EditText input(String hint,boolean secret){EditText e=new EditText(this);e.setHint(hint);e.setSingleLine(true);if(secret)e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);panel.addView(e);return e;}
     private void button(String t,View.OnClickListener click){Button b=new Button(this);b.setText(t);b.setAllCaps(false);b.setOnClickListener(click);panel.addView(b);}
     private void ui(Runnable r){if(!closed)runOnUiThread(r);}
-    private void showChatStatus(String value){ui(()->{if(chatModelStatus!=null)chatModelStatus.setText(value);if(modelStartButton!=null)modelStartButton.setVisibility(textRunning()?View.GONE:View.VISIBLE);});}
+    private String modelSelectionText(){ModelProfiles p=ModelProfiles.byFile(model.getName());return "Model: "+(p==null?model.getName():p.name)+" · Zmień";}
+    private void showChatStatus(String value){ui(()->{boolean ready=textRunning();if(chatSelectedModel!=null)chatSelectedModel.setText(modelSelectionText());if(chatModelStatus!=null)chatModelStatus.setText(!ready&&value.startsWith("Rozmowa gotowa")?"Model nieuruchomiony. Wybierz model lub włącz rozmowę.":value);if(modelStartButton!=null)modelStartButton.setVisibility(ready?View.GONE:View.VISIBLE);});}
     private void job(String message,Job op){job(message,op,null);}
     private void job(String message,Job op,Runnable afterSuccess){
         if(busy){status.setText("Trwa inne zadanie.");showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}busy=true;status.setText(message);
@@ -313,7 +314,7 @@ public class MainActivity extends Activity {
     }
     private void selectModel(File target){
         model=target;prefs.edit().putString("selected_model",target.getName()).putBoolean("use7b",target.getName().equals("model-7b.gguf")).apply();
-        ui(()->status.setText("Wybrano "+target.getName()+". Uruchom silnik."));
+        ui(()->{status.setText("Wybrano "+target.getName()+". Uruchom silnik.");showChatStatus("Model wybrany. Uruchamiam…");});
     }
     private boolean previewModel(){return ModelProfiles.preview(model.getName());}
     private String modelChoiceLabel(ModelProfiles profile,String label,long free,boolean recommended){
@@ -339,7 +340,7 @@ public class MainActivity extends Activity {
         if(textRunning())return false;
         long free=availableRam(),needed=ModelProfiles.estimatedRam(modelSize);
         if(ModelProfiles.fitsRam(free,modelSize))return false;
-        String reason=String.format(Locale.ROOT,"Wolny RAM: %.1f GiB; model potrzebuje około %.1f GiB.",free/1073741824.0,needed/1073741824.0);
+        String reason=String.format(Locale.ROOT,"Wolny RAM: %.2f GiB; model potrzebuje około %.2f GiB.",free/1073741824.0,needed/1073741824.0);
         showChatStatus(reason+" Wybierz lżejszy model lub zamknij inne aplikacje.");
         new AlertDialog.Builder(this).setTitle("Za mało wolnego RAM-u")
             .setMessage(reason+(downloading?" Nie pobieram dużego pliku, żeby nie marnować transferu.":" Model zapisany w pamięci telefonu pozostanie na miejscu."))
@@ -434,7 +435,7 @@ public class MainActivity extends Activity {
         stopEngine();showChatStatus("Uruchamiam model. To może potrwać chwilę…");
         try{
             long available=availableRam(),needed=ModelProfiles.estimatedRam(model.length());
-            if(available<needed)throw new IOException(String.format(Locale.ROOT,"Za mało dostępnej pamięci (%.1f GiB, potrzeba ok. %.1f). Zamknij inne aplikacje i spróbuj ponownie.",available/1073741824.0,needed/1073741824.0));
+            if(available<needed)throw new IOException(String.format(Locale.ROOT,"Za mało dostępnej pamięci (%.2f GiB, potrzeba ok. %.2f). Zamknij inne aplikacje i spróbuj ponownie.",available/1073741824.0,needed/1073741824.0));
             try(ServerSocket s=new ServerSocket(0,1,InetAddress.getByName("127.0.0.1"))){port=s.getLocalPort();}
             byte[] key=new byte[32];new SecureRandom().nextBytes(key);apiKey=hex(key);
             File libDir=new File(getApplicationInfo().nativeLibraryDir);
@@ -864,6 +865,7 @@ public class MainActivity extends Activity {
             if(fallback.isFile()){stopEngine();selectModel(fallback);}
             else{showChatStatus("Aby odpowiedzieć, potrzebuję modelu. Wybierz model Boba.");chooseInitialModel(text);return;}
         }
+        if(ChatStartup.needsModel(intent)&&model.isFile()&&warnLowRam(model.length(),text,false))return;
         chatInput.setText("");chatAppend("user",text);
         if("confirm_hint".equals(intent)){if(ghPlan!=null){chatAppend("assistant","Potwierdź zadanie w oknie rozmowy.");ghApprove();}else if(proposal!=null||groupProposal!=null){chatAppend("assistant","Potwierdź zapis poprawki.");approve();}else chatAppend("assistant","Nie ma zadania do zatwierdzenia.");return;}
         if("status".equals(intent)){chatPoll(true);return;}
@@ -914,7 +916,7 @@ public class MainActivity extends Activity {
             }
             String answer=request("http://127.0.0.1:"+port+"/v1/chat/completions",ChatProtocol.conversation(context,personalMemory(),assistantName(),"writing".equals(tool)),true).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","").trim();
             if(answer.isEmpty())throw new IOException("Model nie zwrócił odpowiedzi.");if("writing".equals(tool)){final JSONObject writingAnchor=new JSONObject().put("kind","writing");ui(()->{chatAppendAnchor(answer,null,writingAnchor);status.setText("Gotowe.");showChatStatus("Rozmowa gotowa.");});}else chatReply(answer);
-        }catch(Exception e){chatReply("Nie udało się wykonać zadania: "+String.valueOf(e.getMessage()));}});
+        }catch(Exception e){String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}});
     }
     private void chatPoll(boolean explicit){if(busy)return;if(ghSession==null){if(explicit)chatAppend("assistant","Najpierw połącz repozytorium GitHub.");return;}
         if(!chatFlow.hasRun()){if(explicit)chatAppend("assistant","Nie ma bieżącego zadania do sprawdzenia. Ukończone wyniki pozostają w rozmowie.");return;}
