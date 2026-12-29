@@ -1,0 +1,88 @@
+name: Bielik 4.5B Q4 mobile memory smoke
+on:
+  push:
+    branches: [bob/bielik-q4-memory]
+    paths: ['.github/workflows/bob-bielik-q4-memory.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Verify official model metadata
+        run: |
+          set -euo pipefail
+          mkdir result
+          curl -fsSL --max-time 60 'https://huggingface.co/api/models/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/revision/f9b3ef0abcc8c37136800c6c66b46d8d9ea60830?blobs=true' -o metadata.json
+          python3 - <<'PY'
+          import json,re,pathlib
+          d=json.load(open('metadata.json'))
+          assert d['sha']=='f9b3ef0abcc8c37136800c6c66b46d8d9ea60830'
+          f=[x for x in d['siblings'] if x['rfilename']=='Bielik-4.5B-v3.0-Instruct.Q4_K_M.gguf']
+          assert len(f)==1
+          f=f[0]; l=f['lfs']; h=l['sha256']; size=l['size']
+          assert re.fullmatch('[a-f0-9]{64}',h) and 2_000_000_000<size<3_300_000_000
+          assert f['size']==size
+          pathlib.Path('result/model.json').write_text(json.dumps({'revision':d['sha'],'filename':f['rfilename'],'size':size,'sha256':h},indent=2))
+          print(pathlib.Path('result/model.json').read_text())
+          PY
+      - name: Verify llama.cpp runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-time 60 -H "Authorization: Bearer $GH_TOKEN" 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b13368' -o release.json
+          python3 - <<'PY'
+          import json,pathlib
+          x=json.load(open('release.json')); assert x['tag_name']=='b13368'
+          row=[a for a in x['assets'] if a['name']=='llama-b13368-bin-ubuntu-x64.tar.gz']; assert len(row)==1
+          d=row[0]
+          assert d['digest'].startswith('sha256:') and len(d['digest'])==71
+          pathlib.Path('runtime.sha256').write_text(d['digest'][7:]+'  runtime.tar.gz\n')
+          PY
+          curl -fsSL --max-time 180 'https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz' -o runtime.tar.gz
+          sha256sum -c runtime.sha256
+          mkdir runtime
+          tar xzf runtime.tar.gz -C runtime --no-same-owner
+      - name: Actual CPU inference smoke against verified model
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-time 420 'https://huggingface.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/resolve/f9b3ef0abcc8c37136800c6c66b46d8d9ea60830/Bielik-4.5B-v3.0-Instruct.Q4_K_M.gguf' -o model.gguf
+          python3 - <<'PY'
+          import json,hashlib,os
+          d=json.load(open('result/model.json'))
+          assert os.path.getsize('model.gguf')==d['size']
+          with open('model.gguf','rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==d['sha256']
+          PY
+          exe="$(find runtime -type f -name llama-server -print -quit)"
+          test -n "$exe"
+          LD_LIBRARY_PATH="$(dirname "$exe")" "$exe" -m model.gguf --host 127.0.0.1 --port 8080 -c 2048 -t 4 --parallel 1 -ngl 0 --reasoning off > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in $(seq 1 90); do if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi; sleep 2; done
+          curl -fsS http://127.0.0.1:8080/health
+          export BOB_PID="$pid"
+          python3 - <<'PY'
+          import json,urllib.request,os,pathlib,time
+          rows=[]
+          for q in ['Napisz zdanie po polsku o małej sowie.', 'Ile wynosi 25 razy 12 po odjęciu 10% rabatu?']:
+           data={'messages':[{'role':'system','content':'Odpowiedz krótko po polsku.'},{'role':'user','content':q}],'temperature':0,'max_tokens':100}
+           t=time.monotonic()
+           req=urllib.request.Request('http://127.0.0.1:8080/v1/chat/completions',data=json.dumps(data).encode(),headers={'Content-Type':'application/json'})
+           with urllib.request.urlopen(req,timeout=140) as r: v=json.load(r)
+           a=v['choices'][0]['message']['content']; assert a.strip()
+           rows.append({'question':q,'answer':a,'seconds':round(time.monotonic()-t,2)})
+          status=pathlib.Path('/proc/'+os.environ['BOB_PID']+'/status').read_text()
+          mem=[line for line in status.splitlines() if line.startswith(('VmRSS:','VmHWM:'))]
+          pathlib.Path('result/smoke.json').write_text(json.dumps({'rows':rows,'memory_linux_cpu_2k_context':mem,'scope':'Linux CPU proof only; not Android/S25.'},ensure_ascii=False,indent=2))
+          print(pathlib.Path('result/smoke.json').read_text())
+          PY
+      - name: Save generic proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bielik-q4-memory-proof
+          path: result/*.json
+          retention-days: 1
+          if-no-files-found: warn
