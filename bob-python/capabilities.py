@@ -27,7 +27,7 @@ def answer(topic,engine,preview,repo,auto=False,platform="windows",managed=False
     if topic=="code":
         if preview and managed:return "Tak. Opisz problem w wybranym folderze. Jeśli zapisany Qwen Coder 7B mieści się w RAM-ie, użyję go tylko na czas programowania. Zmiany do przeglądu."
         if preview:return "Ten profil rozmowy służy do prób rozmowy. Do proponowania kodu wybierz inny profil."
-        if engine=="offline":return "Mogę odczytywać i wyszukiwać pliki wybranego projektu bez modelu. Do analizy kodu i przygotowania poprawek aplikacja potrzebuje modelu tekstowego."+start
+        if engine=="offline":return "Mogę odczytywać pliki wybranego projektu i przygotować kilka rozpoznanych prostych poprawek bez modelu, np. wybrany błąd licznika. Do innych analiz aplikacja potrzebuje modelu tekstowego."+start
         return "Mogę analizować wybrany projekt i przygotować poprawki do zatwierdzenia. "+engine_line
     if preview:
         return "Rozmawiam, odczytuję strony i wybrane pliki, tworzę tekstury PBR oraz przygotowuję zdjęcia i proste modele 3D. Do automatycznych poprawek kodu potrzebuję profilu programistycznego. "+("Mogę go przełączyć tymczasowo, jeśli jest zapisany i mieści się w RAM-ie. " if managed else "")+online

@@ -29,7 +29,7 @@ def download_model(target, profile):
     finally:
         if partial.exists():partial.unlink()
 def main():
-    print("Lokalny Agent AI 0.47 — przenośna wersja Windows")
+    print("Lokalny Agent AI 0.48 — przenośna wersja Windows")
     if os.name=="nt":
         import ctypes
         try:ctypes.WinDLL("msvcp140.dll")
@@ -37,7 +37,7 @@ def main():
     print("1: Qwen Coder 3B (2,1 GB; licencja badawcza – tylko testy/ewaluacja)")
     print("2: Qwen Coder 7B (4,68 GB; lepszy w naszych czterech próbach kodowania, wolniejszy)")
     print("3: własny model GGUF")
-    print("4: tylko generowanie obrazów (bez włączania modelu tekstowego)")
+    print("4: bez modelu tekstowego (obrazy, proste lokalne poprawki, materiały)")
     print("5: Qwen3 4B (2,50 GB; opcjonalny test rozmowy, bez samodzielnych narzędzi modelu)")
     print("6: Bielik 1,5B (1,70 GB; polska rozmowa, szybszy)")
     print("7: Bielik 4,5B (5,06 GB; polska rozmowa, wolniejszy)")
@@ -46,7 +46,10 @@ def main():
     if choice not in ("1","2","3","4","5","6","7","8"):raise ValueError("Nieznany wybór.")
     if choice=="4":
         default_project=ROOT/"Projekty";default_project.mkdir(exist_ok=True)
-        return subprocess.call([sys.executable,str(ROOT/"gui.py"),"--project",str(default_project),"--port","18080","--photo-only"],cwd=str(ROOT))
+        project_input=input("Folder projektu (Enter = własny pusty folder Projekty): ").strip().strip('"')
+        project=Path(project_input).expanduser().resolve(strict=True) if project_input else default_project
+        if not project.is_dir():raise ValueError("Wybierz folder.")
+        return subprocess.call([sys.executable,str(ROOT/"gui.py"),"--project",str(project),"--port","18080","--photo-only"],cwd=str(ROOT))
     custom=choice=="3"
     profile=None if custom else PROFILES[{"1":"3","2":"7","5":"4","6":"bielik15","7":"bielik45","8":"bielik45q4"}[choice]]
     if custom:

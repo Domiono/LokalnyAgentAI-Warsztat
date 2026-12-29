@@ -447,6 +447,18 @@ class ChatAgent:
                 self.s.creative.prepare(preset)
                 return self.stage(tool,preset,"Prosty model 3D o standardowych wymiarach. ")
             if preview_mode():return self.result("W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.")
+        if tool in ("programming","diagnosis"):
+            from offline_checks import try_offline,request_kind
+            if request_kind(text) and not (self.s.w.pending or self.s.w.groups):
+                quick=try_offline(self.s.agent,text)
+                if quick is not None:
+                    answer,detail=quick
+                    if "pokaz popraw" in folded(text):
+                        import difflib
+                        p=self.s.w.pending[detail["proposal"]];old=self.s.w.read(p["path"])
+                        diff="".join(difflib.unified_diff(old.splitlines(True),p["text"].splitlines(True),fromfile="przed",tofile="po"))
+                        if len(diff)<=1200:answer+="\n"+diff
+                    return self.result(answer,diagnosis=detail,diagnosis_details=answer,anchor=self.diagnosis_anchor(detail))
         if preview_mode() and tool in ("programming","diagnosis") and getattr(self.s.agent.model,"managed_coder",False):return self.temporary_code(tool,text,progress)
         if preview_mode() and tool in ("route","programming","diagnosis","model3d"):
             return self.result("Wybrany profil jest na razie do testowania rozmowy. Do pracy z kodem i modelami 3D wybierz dotychczasowy profil.")
