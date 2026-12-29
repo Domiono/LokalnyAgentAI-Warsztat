@@ -315,10 +315,25 @@ public class MainActivity extends Activity {
         if(!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS)){p.destroyForcibly();if(!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS))throw new IOException("Nie zwolniono poprzedniego silnika.");}
         if(engine==p)engine=null;
     }
+    private boolean coderInstalled(ModelProfiles profile){
+        File file=new File(getFilesDir(),profile.filename);
+        return CodingProfilePolicy.installed(profile,file.isFile(),file.length());
+    }
+    private ModelProfiles chooseCodingProfile(){
+        return CodingProfilePolicy.choose(availableRam(),coderInstalled(ModelProfiles.CODE_FOUR),coderInstalled(ModelProfiles.SEVEN));
+    }
+    private void verifyCodingFile(File target,ModelProfiles profile)throws Exception{
+        if(!CodingProfilePolicy.installed(profile,target.isFile(),target.length())||java.nio.file.Files.isSymbolicLink(target.toPath())||!target.getCanonicalFile().getParentFile().equals(getFilesDir().getCanonicalFile()))throw new IOException("Nie ma kompletnego modelu programowania.");
+        MessageDigest sum=MessageDigest.getInstance("SHA-256");
+        try(FileInputStream in=new FileInputStream(target)){byte[] bytes=new byte[1024*1024];int n;while((n=in.read(bytes))!=-1){if(Thread.currentThread().isInterrupted())throw new IOException("Przerwano sprawdzanie modelu.");sum.update(bytes,0,n);}}
+        if(!hex(sum.digest()).equals(profile.sha))throw new IOException("Model kodowania nie przeszedł kontroli SHA-256.");
+    }
     private void enterCodingModel(File target)throws Exception{
-        if(!CodingProfilePolicy.installed(target.isFile(),target.length()))throw new IOException("Nie ma kompletnego modelu Qwen Coder 7B.");
+        ModelProfiles profile=ModelProfiles.byFile(target.getName());
+        if(profile!=ModelProfiles.CODE_FOUR&&profile!=ModelProfiles.SEVEN)throw new IOException("Nieznany profil kodowania.");
         stopEngineAndWait();
-        if(!CodingProfilePolicy.fits(availableRam()))throw new IOException(String.format(Locale.ROOT,"Po zwolnieniu modelu rozmowy nadal jest za mało RAM-u na Qwen Coder 7B (%.2f GiB wolne, potrzebne ok. %.2f). Zamknij inne aplikacje lub użyj wersji na Windows.",availableRam()/1073741824.0,ModelProfiles.estimatedRam(target.length())/1073741824.0));
+        if(!CodingProfilePolicy.fits(profile,availableRam()))throw new IOException(String.format(Locale.ROOT,"Po zwolnieniu modelu rozmowy nadal jest za mało RAM-u na %s (%.2f GiB wolne, potrzebne ok. %.2f). Zamknij inne aplikacje lub użyj wersji na Windows.",profile.name,availableRam()/1073741824.0,ModelProfiles.estimatedRam(profile.size)/1073741824.0));
+        verifyCodingFile(target,profile);
         conversationModelDuringCoding=model;model=target;
         showChatStatus("Włączam profil programistyczny tylko na czas zadania…");
         ensureEngine();
@@ -332,21 +347,21 @@ public class MainActivity extends Activity {
         showChatStatus(warning==null?"Przywrócono model rozmowy. Napisz wiadomość, a uruchomię go automatycznie.":warning+" Przed uruchomieniem rozmowy sprawdzę, czy proces zakończono.");
     }
     private void offerCodingDownload(String resumeText){
-        ModelProfiles profile=ModelProfiles.SEVEN;File target=new File(getFilesDir(),profile.filename);
+        ModelProfiles profile=ModelProfiles.CODE_FOUR;File target=new File(getFilesDir(),profile.filename);
         if(busy)return;
         if(textRunning()){
             job("Sprawdzam RAM po zwolnieniu modelu rozmowy…",()->stopEngineAndWait(),()->{if(ChatStartup.shouldReplay(resumeText,chatInput.getText().toString().trim()))offerCodingDownload(resumeText);});
             return;
         }
-        if(!CodingProfilePolicy.fits(availableRam())){
+        if(!CodingProfilePolicy.fits(profile,availableRam())){
             if(ChatStartup.shouldReplay(resumeText,chatInput.getText().toString().trim())){
                 hideKeyboard();chatInput.setText("");chatAppend("user",resumeText);
-                chatAppend("assistant",String.format(Locale.ROOT,"Nie pobieram Qwen Coder 7B: wolne %.1f GiB, potrzebne szacunkowo %.1f GiB po zwolnieniu modelu rozmowy. Spróbuj prostego rozpoznanego zadania bez modelu lub wersji Windows. Bielik pozostaje wybrany.",availableRam()/1073741824.0,ModelProfiles.estimatedRam(profile.size)/1073741824.0));
+                chatAppend("assistant",String.format(Locale.ROOT,"Nie pobieram Qwen3 4B: wolne %.2f GiB, potrzebne szacunkowo %.2f GiB po zwolnieniu modelu rozmowy. Spróbuj prostego rozpoznanego zadania bez modelu lub wersji Windows. Bielik pozostaje wybrany.",availableRam()/1073741824.0,ModelProfiles.estimatedRam(profile.size)/1073741824.0));
             }
-            showChatStatus("Za mało wolnego RAM-u na Qwen Coder 7B. Nie pobieram modelu.");return;
+            showChatStatus("Za mało wolnego RAM-u na Qwen3 4B. Nie pobieram modelu.");return;
         }
         new AlertDialog.Builder(this).setTitle("Model programistyczny")
-            .setMessage(String.format(Locale.ROOT,"Do tego zadania potrzebuję Qwen Coder 7B (plik %.2f GB, RAM ok. %.2f GiB). Pobiorę go tylko za Twoją zgodą. Bielik pozostanie modelem rozmowy.",profile.size/1e9,ModelProfiles.estimatedRam(profile.size)/1073741824.0))
+            .setMessage(String.format(Locale.ROOT,"Mogę użyć lżejszego Qwen3 4B do kodowania (plik %.2f GB, RAM ok. %.2f GiB; profil testowy). Pobiorę go tylko za Twoją zgodą. Bielik pozostanie modelem rozmowy.",profile.size/1e9,ModelProfiles.estimatedRam(profile.size)/1073741824.0))
             .setNegativeButton("Później",null).setPositiveButton("Pobierz model kodowania",(d,w)->job("Pobieram model kodowania…",()->{
                 if(new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes()<profile.size+256L*1024*1024)throw new IOException("Za mało wolnego miejsca w pamięci telefonu.");
                 HttpURLConnection c=(HttpURLConnection)new URL(profile.url).openConnection();c.setConnectTimeout(20000);c.setReadTimeout(60000);
@@ -493,8 +508,8 @@ public class MainActivity extends Activity {
             if(!exe.isFile()||!exe.canExecute())throw new IOException("Brak wykonywalnego silnika ARM64.");
             boolean compact=ModelProfiles.compact(model.getName());
             List<String> command=new ArrayList<>(Arrays.asList(exe.getAbsolutePath(),"-m",model.getAbsolutePath(),"--host","127.0.0.1","--port",Integer.toString(port),"-c",compact?"2048":"3072","-t","4","--parallel","1","--jinja","--no-ui","--api-key",apiKey));
-            if(previewModel()){command.add("--reasoning");command.add("off");}
-            if(ModelProfiles.SEVEN.filename.equals(model.getName()))command.addAll(Arrays.asList("-b","128","-ub","128","-ngl","0"));
+            if(previewModel()||ModelProfiles.CODE_FOUR.filename.equals(model.getName())){command.add("--reasoning");command.add("off");}
+            if(ModelProfiles.SEVEN.filename.equals(model.getName())||ModelProfiles.CODE_FOUR.filename.equals(model.getName()))command.addAll(Arrays.asList("-b","128","-ub","128","-ngl","0"));
             if(compact){
                 File template=new File(getCacheDir(),"bielik-chatml.jinja");
                 try(InputStream in=getAssets().open("bielik-chatml.jinja");FileOutputStream out=new FileOutputStream(template)){
@@ -956,7 +971,6 @@ public class MainActivity extends Activity {
         String offlineKind=("programming".equals(intent)||"diagnosis".equals(intent))?OfflineRepair.kind(text):null;
         boolean skipOffline=text.equals(offlineSkipText);offlineSkipText=null;
         final boolean temporaryCoding=CodingProfilePolicy.temporary(intent,previewModel(),tree!=null);
-        final File codingTarget=new File(getFilesDir(),ModelProfiles.SEVEN.filename);
         if((CodingProfilePolicy.explicitCode(intent,previewModel())||offlineKind!=null)&&tree==null){
             pendingCodingFolderText=text;showChatStatus("Wybierz folder źródeł projektu.");Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(pick,PICK_TREE);return;
         }
@@ -964,7 +978,12 @@ public class MainActivity extends Activity {
             if(proposal!=null||groupProposal!=null){showChatStatus("Najpierw zapisz lub odrzuć poprzednią propozycję.");return;}
             offlineChat(text,offlineKind);return;
         }
-        if(temporaryCoding&&!CodingProfilePolicy.installed(codingTarget.isFile(),codingTarget.length())){offerCodingDownload(text);return;}
+        if(temporaryCoding&&textRunning()){
+            job("Sprawdzam pamięć po zwolnieniu rozmowy…",()->stopEngineAndWait(),()->{if(ChatStartup.shouldReplay(text,chatInput.getText().toString().trim())){if(skipOffline)offlineSkipText=text;chatSend();}});return;
+        }
+        final ModelProfiles selectedCoder=temporaryCoding?chooseCodingProfile():null;
+        final File codingTarget=selectedCoder==null?null:new File(getFilesDir(),selectedCoder.filename);
+        if(temporaryCoding&&(!coderInstalled(selectedCoder)||!CodingProfilePolicy.fits(selectedCoder,availableRam()))){offerCodingDownload(text);return;}
         if(!temporaryCoding&&ChatStartup.needsModel(intent)&&!model.isFile()){
             if(previewModel()){downloadConfirm(ModelProfiles.byFile(model.getName()),text);return;}
             File fallback=new File(getFilesDir(),"model.gguf");

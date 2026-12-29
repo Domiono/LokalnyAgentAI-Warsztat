@@ -53,7 +53,7 @@ jobs:
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestProviderCooldown | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestResearchPreviewTrace | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestDefinitionEvidence | tee -a /tmp/bob-build.log
-          javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{CodingProfilePolicy,ModelProfiles,CoastingCheck,OfflineRepair,ProjectSelection,GdscriptGuard049,VerifiedSave049}.java TestCodingProfilePolicy.java TestCoastingCheck.java TestOfflineRepair.java TestWrap049.java TestProjectSelection049.java TestGdscriptGuard049.java TestVerifiedSave049.java
+          javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{CodingProfilePolicy,ModelProfiles,CoastingCheck,OfflineRepair,ProjectSelection,GdscriptGuard049,VerifiedSave049}.java TestCodingProfilePolicy.java TestCoastingCheck.java TestOfflineRepair.java TestWrap049.java TestProjectSelection049.java TestGdscriptGuard049.java TestVerifiedSave049.java TestCodingProfile049.java
           java -cp /tmp/bob-test-java pl.localagent.ai.TestCodingProfilePolicy | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestCoastingCheck | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestOfflineRepair | tee -a /tmp/bob-build.log
@@ -61,6 +61,7 @@ jobs:
           java -cp /tmp/bob-test-java pl.localagent.ai.TestProjectSelection049 | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestGdscriptGuard049 | tee -a /tmp/bob-build.log
           java -cp /tmp/bob-test-java pl.localagent.ai.TestVerifiedSave049 | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java pl.localagent.ai.TestCodingProfile049 | tee -a /tmp/bob-build.log
           keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass testonly -keypass testonly >/dev/null 2>&1
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
           rm -f /tmp/ephemeral-qa.p12
@@ -152,7 +153,7 @@ jobs:
           question='Po puszczeniu gazu auto dalej jedzie. Znajdz przyczyne i pokaz poprawke, nic nie zapisuj.'
           start('offline-low')
           send_text('Napraw kod w vehicle_controller.gd')
-          node('Nie pobieram Qwen Coder 7B');node('8.2 GiB');capture('low-ram-no-download')
+          node('Nie pobieram Qwen3 4B');node('6.20 GiB');capture('low-ram-no-download')
           start('offline')
           node('niepobrany');capture('no-model')
           send_text(question)
@@ -165,6 +166,13 @@ jobs:
           send_text('Napraw kod w vehicle_controller.gd')
           node('Model programistyczny');capture('unsupported-needs-coder')
           tap(node('Później'));node('Model: Bielik 1,5B')
+          start('coder-four')
+          send_text('Samochod nie hamuje. Znajdz przyczyne i pokaz poprawke, nic nie zapisuj.')
+          reveal_in_chat('Przygotowałem poprawkę do przeglądu');reveal_in_chat('move_toward')
+          node('Model: Bielik 1,5B');capture('four-coder-restored')
+          start('coder-seven')
+          send_text('Samochod nie hamuje. Znajdz przyczyne i pokaz poprawke, nic nie zapisuj.')
+          reveal_in_chat('Przygotowałem poprawkę do przeglądu');node('Model: Bielik 1,5B');capture('seven-coder-restored')
           start('offline-wrap')
           node('Projekt: demo');capture('selected-project')
           send_text('Zegar po polnocy pokazuje 24, 25. Ma wracac do zakresu 0 do 24. Popraw kod, nic nie zapisuj.')
@@ -177,7 +185,7 @@ jobs:
           start('offline-revoked')
           send_text('Co potrafisz?')
           node('Projekt niedostępny');capture('revoked-project')
-          print('PASS: actual Android UI, synthetic source without any installed text/coding model, exact offline correction and followup, unsupported code asks for coder. No real project write, no inference; synthetic fixture file written only after explicit approval and readback.',flush=True)
+          print('PASS: actual Android UI, synthetic source without any installed text/coding model, exact offline correction and followup, unsupported code asks for coder. No real project write or model inference; verified UI switching to fake 4B and 7B profiles, original model restored, synthetic fixture written only after approval and readback.',flush=True)
           PYCODE
           python3 ui_test.py | tee result/ui-result.log
       - name: Preserve observable test output only, not APK or key

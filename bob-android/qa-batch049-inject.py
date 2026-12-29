@@ -28,6 +28,7 @@ repl(line,line+'''
                 if(qaCase.startsWith("offline")){model.delete();if(qaCase.equals("offline-wrap-save"))java.nio.file.Files.write(new File(getFilesDir(),"qa-clock.txt").toPath(),"extends RefCounted\\n\\nfunc step_clock(hour: float, delta: float, rate: float) -> float:\\n    return hour + delta * rate\\n".getBytes(StandardCharsets.UTF_8));}else new FileOutputStream(model).close();
                 File q=new File(getFilesDir(),ModelProfiles.SEVEN.filename);
                 if("missing".equals(qaCase)||qaCase.startsWith("offline")){q.delete();}
+                else if("coder-four".equals(qaCase)){q.delete();File small=new File(getFilesDir(),ModelProfiles.CODE_FOUR.filename);try(RandomAccessFile r=new RandomAccessFile(small,"rw")){r.setLength(ModelProfiles.CODE_FOUR.size);}}
                 else try(RandomAccessFile r=new RandomAccessFile(q,"rw")){r.setLength(ModelProfiles.SEVEN.size);}
             }catch(IOException e){throw new RuntimeException(e);}
         }
@@ -36,7 +37,8 @@ repl('private boolean projectGrantValid(){','private boolean projectGrantValid()
 repl('private boolean textRunning(){java.lang.Process p=engine;', 'private boolean textRunning(){if(qaCase!=null)return qaRunning!=null&&qaRunning.equals(model.getName());java.lang.Process p=engine;')
 repl('private void stopEngine(){engineReady=false;', 'private void stopEngine(){qaRunning=null;engineReady=false;')
 repl('private void stopEngineAndWait()throws InterruptedException,IOException{','private void stopEngineAndWait()throws InterruptedException,IOException{if(qaCase!=null){qaRunning=null;return;}')
-repl('private long availableRam(){','private long availableRam(){if(qaCase!=null)return ("low".equals(qaCase)||qaCase.endsWith("-low"))?(long)(4.5*1073741824L):10L*1073741824L;')
+repl('private void verifyCodingFile(File target,ModelProfiles profile)throws Exception{','private void verifyCodingFile(File target,ModelProfiles profile)throws Exception{if(qaCase!=null)return;')
+repl('private long availableRam(){','private long availableRam(){if(qaCase!=null)return ("low".equals(qaCase)||qaCase.endsWith("-low"))?(long)(4.5*1073741824L):"coder-four".equals(qaCase)?(long)(6.4*1073741824L):10L*1073741824L;')
 repl('private void ensureEngine()throws Exception{','''private void ensureEngine()throws Exception{
         if(qaCase!=null){
             if(qaCase.startsWith("offline"))throw new IOException("QA offline fixture: inference must not run");
@@ -56,7 +58,7 @@ repl('private JSONObject request(String url,JSONObject data,boolean local)throws
                 if(!ModelProfiles.BIELIK_SMALL.filename.equals(model.getName())||!model.getName().equals(qaRunning))throw new IOException("QA wrong conversation model");
                 value="QA-ROZMOWA: Bielik dziala.";
             }else{
-                if(!ModelProfiles.SEVEN.filename.equals(model.getName())||!model.getName().equals(qaRunning))throw new IOException("QA wrong coding model");
+                if(!("coder-four".equals(qaCase)?ModelProfiles.CODE_FOUR.filename:ModelProfiles.SEVEN.filename).equals(model.getName())||!model.getName().equals(qaRunning))throw new IOException("QA wrong coding model");
                 JSONObject properties=format.getJSONObject("schema").getJSONObject("properties"),out=new JSONObject();
                 if(properties.has("path"))out.put("path","vehicle_controller.gd").put("reason","QA synthetic");
                 else if(properties.has("action"))out.put("action","repair").put("line",7).put("cause","Brak hamowania po zwolnieniu gazu.").put("fix","Zbliz speed do zera.");
