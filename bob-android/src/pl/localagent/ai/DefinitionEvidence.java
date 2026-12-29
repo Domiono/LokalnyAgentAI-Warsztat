@@ -23,7 +23,7 @@ final class DefinitionEvidence {
   String target=subject(question);if(target==null)return "";String t=ResearchPolicy.fold(title);
   String escaped=Pattern.quote(target);
   if(!t.equals(target)&&!Pattern.compile("^"+escaped+"\\s+[–—\\-|:]\\s+").matcher(t).find())return "";
-  Pattern head=Pattern.compile("^"+escaped+"\\s*(?:\\([^)]{0,100}\\)\\s*)?(?:[–—-]\\s+|(?:to|jest|oznacza)\\s+)");
+  Pattern head=Pattern.compile("^"+escaped+"\\s*(?:\\([^)]{0,100}\\)\\s*)?(?:,\\s*[a-z0-9 ]{2,65}\\s*)?(?:\\[\\s*\\d{1,4}\\s*\\]\\s*)*(?:[–—-]\\s+|(?:to|jest|oznacza)\\s+)");
   for(int i=0;i<Math.min(300,rows.size());i++){String row=rows.get(i);if(row==null||!head.matcher(ResearchPolicy.fold(row)).find())continue;String ex=sentence(row);if(!ex.isEmpty())return ex;}
   return "";
  }

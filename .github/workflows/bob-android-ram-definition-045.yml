@@ -128,7 +128,7 @@ jobs:
            except Exception:pass
            (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
            raise RuntimeError('Expected UI not found')
-          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text.casefold() in n.get('text','').casefold() or text.casefold() in n.get('content-desc','').casefold()),None))
           def tap(n):
            a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
           def capture(name):
