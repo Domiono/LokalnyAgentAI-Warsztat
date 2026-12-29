@@ -23,6 +23,7 @@ with tempfile.TemporaryDirectory() as d:
    assert "Odczytane różne domeny: 2" in t,t
    buttons=answer.locator('button').all_text_contents()
    assert any("docs.blender.org" in x for x in buttons) and any("docs.godotengine.org" in x for x in buttons),buttons
+   assert "wybrałbym GLB" in t,t
    assert not errors,errors
    print("PASS actual Chromium natural question -> official indices -> two live domains -> answer and source buttons",flush=True)
    browser.close()

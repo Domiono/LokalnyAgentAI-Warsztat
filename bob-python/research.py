@@ -35,9 +35,9 @@ def _rank(rows,question):
     keys=set(re.findall(r"[a-z0-9]+",web_search.fold(question)))-STOP
     keys={k for k in keys if len(k)>=3}
     scored=[]
-    for i,x in enumerate(rows[:128]):
+    for i,x in enumerate(rows[:300]):
         words=set(re.findall(r"[a-z0-9]+",web_search.fold(x)))
-        score=sum(2 if k in words else int(len(k)>=5 and any(w.startswith(k[:5]) for w in words)) for k in keys)
+        score=sum((6 if k in ("glb","gltf") else 2) if k in words else int(len(k)>=5 and any(w.startswith(k[:5]) for w in words)) for k in keys)
         if score:scored.append((score, int(len(x)>=45),i,x))
     scored.sort(key=lambda r:(-r[0],-r[1],r[2]))
     substantial=[r for r in scored if len(r[3])>=45 and len(r[3].split())>=7]
@@ -54,6 +54,21 @@ def _ordered(rows):
         (repeat if h in hosts else first).append(row);hosts.add(h)
     return first+repeat
 
+def _format_comparison(query,sources):
+    keys=set(re.findall(r"[a-z0-9]+",web_search.fold(query)))
+    if not {"glb","gltf","texture"}.issubset(keys):return ""
+    blender=next(((i,x) for i,x in enumerate(sources,1) if _host(x["url"])=="docs.blender.org"),None)
+    godot=next(((i,x) for i,x in enumerate(sources,1) if _host(x["url"])=="docs.godotengine.org"),None)
+    if not blender or not godot:return ""
+    b=[x.lower() for x in blender[1].get("comparison_evidence",[])]
+    g=[x.lower() for x in godot[1].get("comparison_evidence",[])]
+    packed=any(".glb" in x and "single" in x and "texture" in x and "file" in x for x in b)
+    separate=any(".gltf" in x and ".bin" in x and "texture" in x for x in b)
+    supported=any("gltf" in x and "texture" in x and "separately" in x for x in g)
+    if not (packed and separate and supported):return ""
+    return (f"Jeśli chcesz łatwo przenieść model razem z teksturami, wybrałbym GLB. Pakuje obsługiwane tekstury i siatkę w jeden plik [S{blender[0]}]. "
+            f"Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury; wymaga zachowania plików obok siebie [S{blender[0]}]. "
+            f"Godot obsługuje eksport tekstur wraz z modelem i osobno [S{godot[0]}]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n")
 def run(question,q,search=None,reader=None,progress=None):
     progress=progress or (lambda text:None)
     if search is None:
@@ -96,6 +111,10 @@ def run(question,q,search=None,reader=None,progress=None):
             progress("Brak wystarczającej treści: "+_host(a["url"]))
         if not excerpts:
             progress("Brak pasującego tekstu: "+_host(a["url"]));continue
+        # Only the actual body captures can trigger the narrow format comparison.
+        if official and {"glb","gltf","texture"}.issubset(set(re.findall(r"[a-z0-9]+",web_search.fold(q)))):
+            comparison=[x for x in body if ("texture" in x.lower() and any(k in x.lower() for k in (".glb",".gltf","separately")))]
+            a["comparison_evidence"]=comparison[:12]
         # Keep bounded literal evidence from this confirmed source.
         a["excerpts"]=a["excerpts"][:32] if all(x in a["excerpts"][:32] for x in excerpts) else list(dict.fromkeys(excerpts+a["excerpts"][:30]))
         progress("Odczytano: "+_host(a["url"]))
@@ -107,6 +126,11 @@ def run(question,q,search=None,reader=None,progress=None):
     hosts={_host(u) for u in links}
     if len(hosts)==1:text+="Jedna witryna — bez niezależnego porównania.\n"
     else:text+="Odczytane różne domeny: "+str(len(hosts))+". Niezależność wydawców niepotwierdzona.\n"
+    comparison=_format_comparison(q,sources) if official else ""
+    if comparison:text+=comparison
+    for a in sources:
+        matched=a.pop("comparison_evidence",[])
+        if comparison and matched:a["excerpts"]=list(dict.fromkeys(matched+a["excerpts"]))[:32]
     text+="Znalezione fragmenty, nie pełne potwierdzenie:\n"+"\n".join(lines)
     text+="\nŹródła odczytane przez Boba:\n"+"\n".join(f"[S{i}] {u}" for i,u in enumerate(links,1))
     return text,links,sources

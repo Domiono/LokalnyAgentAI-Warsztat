@@ -96,7 +96,7 @@ def extract(raw,url):
             if len(links)>=8:break
             seen.add(u);links.append({"url":u,"label":label})
         except (ValueError,TypeError):continue
-    return {"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":parser.paras,"links":links,"evidence":visible_blocks(raw,128)}
+    return {"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":parser.paras,"links":links,"evidence":visible_blocks(raw,300)}
 def read_site(host):return read_url("https://"+host)
 def read_url(url):
     host,_=validate(url);origin=host.lower().removeprefix("www.");deadline=time.monotonic()+25
