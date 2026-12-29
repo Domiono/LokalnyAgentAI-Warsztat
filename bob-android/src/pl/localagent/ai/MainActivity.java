@@ -1255,6 +1255,13 @@ public class MainActivity extends Activity {
         }
         String compareRequest=ResearchCompare053.request(text);
         if(compareRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchCompare053.result(anchor,compareRequest),null,anchor!=null&&"research".equals(anchor.optString("kind"))?anchor:null);return;}
+        final Integer refreshIndex=ResearchRefresh054.request(text);
+        if(refreshIndex!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Odczytuję ponownie wskazane źródło…",()->{
+                ResearchRefresh054.Result result=ResearchRefresh054.run(anchor,refreshIndex);
+                ui(()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         ResearchSource052.Request sourceRequest=ResearchSource052.request(text);
         if(sourceRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchSource052.result(anchor,sourceRequest),null,anchor!=null&&"research".equals(anchor.optString("kind"))?anchor:null);return;}
         String historyQuery=PageEvidence.historyCommand(text);
