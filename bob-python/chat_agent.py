@@ -284,7 +284,7 @@ class ChatAgent:
         elif case:proof=" Treść odpowiada poprawce, której test przeszedł wcześniej."
         answer=("Sprawdziłem "+path+". Zawiera dokładnie wcześniej przygotowaną wersję poprawki." if state=="saved" else "Sprawdziłem "+path+". Poprawka czeka pod rozmową na zapis.")
         return self.result(answer+proof+" Nie uruchamiałem projektu.",anchor=a)
-    def send(self,text):
+    def send(self,text,progress=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
         follow,requested_size=followup.request(text)
@@ -379,7 +379,7 @@ class ChatAgent:
             return self.grounded(text,a,None)
         research_query=research.query(text) if intent(text)=="chat" and not symptom(text) and not follow else None
         if research_query is not None and (not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
-            answer,links,sources=research.run(text,research_query)
+            answer,links,sources=research.run(text,research_query,progress=progress)
             return self.result(answer,anchor={"kind":"research","sources":links,"read_sources":sources})
         if follow=="resume_patch":
             saved=self.drafts.load()

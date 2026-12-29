@@ -144,6 +144,16 @@ async function api(action,data={}){
  const response=await fetch("/api/"+action,{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify(data),credentials:"omit",cache:"no-store"});
  let value=await response.json();if(!response.ok)throw Error(value.error||"Błąd "+response.status);return value;
 }
+async function chatStream(text){
+ const response=await fetch("/api/chat_stream",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify({text}),credentials:"omit",cache:"no-store"});
+ if(!response.ok){let v=await response.json();throw Error(v.error||"Błąd "+response.status)}
+ const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",result=null;
+ while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});let lines=pending.split("\\n");pending=lines.pop();
+  for(const line of lines){if(!line)continue;const event=JSON.parse(line);if(event.progress)status(event.progress);if(event.error)throw Error(event.error);if(event.result)result=event.result}
+  if(done)break;
+ }
+ if(!result)throw Error("Przerwano połączenie z Bobem. Sprawdź historię rozmowy.");return result;
+}
 function status(s){el("status").textContent=s;el("chat-progress").textContent=s}
 function answer(s){el("answer").textContent=s;el("answer").classList.remove("muted")}
 function render(items){
@@ -202,7 +212,7 @@ function chatPlan(p){
  yes.onclick=async()=>{if(busy||!confirm(p.warning+"\\n"+p.repo))return;busy=true;yes.disabled=true;try{const r=await api("gh_execute",{id:p.id,confirmation:"TAK"});box.replaceChildren();connected(r.info);if(r.chat)await chatResult(r.chat);status("Operacja GitHub potwierdzona.")}catch(e){status(e.message);info.textContent=e.message}finally{busy=false}};
  const no=document.createElement("button");no.textContent="Odrzuć";no.className="secondary";box.append(no);no.onclick=async()=>{if(busy)return;try{await api("gh_discard",{id:p.id});box.replaceChildren()}catch(e){status(e.message)}};
 }
-el("chat-send").addEventListener("click",async()=>{let t=el("chat-input").value.trim();if(busy||!t)return;busy=true;el("chat-send").disabled=true;status("Agent pracuje…");try{const r=await api("chat_send",{text:t});el("chat-input").value="";await chatResult(r);status(r.poll_status||"Gotowe.")}catch(e){status(e.message);try{chatRender((await api("chat_history")).history)}catch(_){}}finally{busy=false;el("chat-send").disabled=false}});
+el("chat-send").addEventListener("click",async()=>{let t=el("chat-input").value.trim();if(busy||!t)return;busy=true;el("chat-send").disabled=true;status("Agent pracuje…");try{const r=await chatStream(t);el("chat-input").value="";await chatResult(r);status(r.poll_status||"Gotowe.")}catch(e){status(e.message);try{chatRender((await api("chat_history")).history)}catch(_){}}finally{busy=false;el("chat-send").disabled=false}});
 el("chat-clear").addEventListener("click",async()=>{if(!busy&&confirm("Wyczyścić lokalną historię rozmowy?")){await api("chat_clear");previewCache.clear();chatRender([])}});
 window.setInterval(async()=>{if(busy||!ghConnected)return;busy=true;try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}},30000);
 api("chat_history").then(r=>{chatRender(r.history);autoLabel(r.auto_workshop)}).catch(e=>status(e.message));
@@ -449,11 +459,26 @@ class Handler(BaseHTTPRequestHandler):
             body=json.loads(self.rfile.read(n))
             if not isinstance(body,dict):raise ValueError("Nieprawidłowe dane.")
             name=self.path[5:]
+            if name=="chat_stream":return self.stream_chat(s,body)
             result=s.action(name,body)
             self.output(200,result)
             if name=="close":threading.Thread(target=self.server.shutdown,daemon=True).start()
         except (ValueError,KeyError,OSError,GitHubError) as exc:self.output(400,{"error":str(exc)[:500]})
         except Exception as exc:self.output(500,{"error":"Błąd modelu lub programu: "+str(exc)[:400]})
+
+    def stream_chat(self,s,body):
+        self.send_response(200);self.send_header("Content-Type","application/x-ndjson; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.send_header("Connection","close");self.end_headers()
+        disconnected=False
+        def emit(event):
+            nonlocal disconnected
+            if disconnected:return
+            try:self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode("utf-8"));self.wfile.flush()
+            except (BrokenPipeError,ConnectionResetError):disconnected=True
+        try:
+            result=s.chat.send(body.get("text",""),progress=lambda msg:emit({"progress":msg}))
+            emit({"result":result})
+        except Exception as exc:emit({"error":str(exc)[:400]})
+        finally:self.close_connection=True
 
 class PhotoOnlyModel:
     text_available=False
