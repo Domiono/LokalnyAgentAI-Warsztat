@@ -1,0 +1,84 @@
+name: Bob 0.52 SmolLM3 3B coding candidate evaluation
+on:
+  push:
+    branches: [bob/smollm-coder-eval-0.52]
+    paths: ['.github/workflows/bob-smollm-052.yml']
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: smollm-q4
+            repo: ggml-org/SmolLM3-3B-GGUF
+            model: SmolLM3-Q4_K_M.gguf
+            size: '1915305312'
+            sha: 8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e
+    env:
+      PROFILE: ${{ matrix.id }}
+      MODEL_REPO: ${{ matrix.repo }}
+      MODEL_FILE: ${{ matrix.model }}
+      MODEL_SIZE: ${{ matrix.size }}
+      MODEL_SHA: ${{ matrix.sha }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - name: Fetch and verify official llama.cpp runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 2 --max-time 120 -H "Authorization: Bearer $GH_TOKEN" 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b13368' -o release.json
+          python3 - <<'PYVERIFY'
+          import json, pathlib
+          x=json.load(open('release.json'))
+          assert x['tag_name']=='b13368'
+          row=[a for a in x['assets'] if a['name']=='llama-b13368-bin-ubuntu-x64.tar.gz']
+          assert len(row)==1
+          d=row[0]
+          assert d['browser_download_url']=='https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz'
+          assert d['digest'].startswith('sha256:') and len(d['digest'])==71
+          pathlib.Path('runtime.sha256').write_text(d['digest'][7:]+'  runtime.tar.gz\n')
+          PYVERIFY
+          curl --fail --location --retry 2 --max-time 240 'https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz' -o runtime.tar.gz
+          sha256sum -c runtime.sha256
+          mkdir runtime
+          tar --extract --gzip --file runtime.tar.gz --directory runtime --no-same-owner
+      - name: Evaluate selected low-RAM candidate with reduced context and batch
+        run: |
+          set -euo pipefail
+          mkdir result
+          exe="$(find runtime -type f -name llama-server -print -quit)"
+          test -n "$exe"
+          curl -fsSL --retry 2 --max-time 60 "https://huggingface.co/api/models/$MODEL_REPO/tree/main?expand=true" -o metadata.json
+          python3 - <<'PYMETA'
+          import json,pathlib,os
+          rows=json.load(open("metadata.json"))
+          q=next(x for x in rows if x.get("path")==os.environ["MODEL_FILE"])
+          assert q["lfs"]["oid"]==os.environ["MODEL_SHA"]
+          assert q["size"]==int(os.environ["MODEL_SIZE"])
+          pathlib.Path("result/metadata.json").write_text(json.dumps({"file":q["path"],"size":q["size"],"sha256":q["lfs"]["oid"]},indent=2))
+          PYMETA
+          curl --fail --location --retry 2 --max-time 600 "https://huggingface.co/$MODEL_REPO/resolve/main/$MODEL_FILE" -o model.gguf
+          test "$(stat -c %s model.gguf)" = "$MODEL_SIZE"
+          echo "$MODEL_SHA  model.gguf" | sha256sum -c -
+          LD_LIBRARY_PATH="$(dirname "$exe")" "$exe" -m model.gguf --host 127.0.0.1 --port 8080 -c 2048 -b 64 -ub 64 -t 4 --parallel 1 -ngl 0 --jinja --reasoning off > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in $(seq 1 90); do if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi; sleep 2; done
+          curl -fsS http://127.0.0.1:8080/health
+          grep -E '^VmHWM:|^VmRSS:' "/proc/$pid/status" > result/$PROFILE-start-memory.txt
+          (cd bob-python; for group in base heldout godot fresh; do python3 minimal_eval052.py baseline "$group" "$PROFILE-$group"; done)
+          grep -E '^VmHWM:|^VmRSS:' "/proc/$pid/status" > result/$PROFILE-memory.txt
+          grep -E 'buffer size|compute buffer|KV.*size' server.log | head -35 > result/buffers.txt || true
+          kill "$pid" || true; wait "$pid" || true; trap - EXIT
+      - name: Preserve synthetic evaluation only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bob-smollm-052-${{ matrix.id }}
+          path: result/
+          retention-days: 1
