@@ -94,13 +94,10 @@ class ChatAgent:
             if row["role"]=="assistant":
                 saved=self.db.execute("SELECT detail FROM chat_anchors WHERE message_id=?",(raw[0],)).fetchone()
                 try:
-                    a=json.loads(saved[0]) if saved else {}; links=[]
-                    if a.get("kind") in ("grounded","history_search","research"):
-                        for u in a.get("sources",[])[:4]:
-                            if not isinstance(u,str):continue
-                            try:public_web.validate(u);links.append(u)
-                            except (ValueError,TypeError):pass
-                    if links:row["sources"]=links
+                    import source_links053
+                    a=json.loads(saved[0]) if saved else {}; links=source_links053.verified(a)
+                    if links:
+                        row["sources"]=[url for _,url in links];row["source_numbers"]=[number for number,_ in links]
                 except (ValueError,TypeError,AttributeError):pass
             display.append(row)
         return display
