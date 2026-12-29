@@ -986,6 +986,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Kontrola HTML zakończona.");});
             });return;
         }
+        final String csv=CsvCheck053.request(text);
+        if(csv!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam strukturę CSV…",()->{
+                String answer;
+                try{Uri u=resolveAny(csv);if(u==null||!projectAssetExists(csv))throw new IOException("Brak CSV.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");ByteArrayOutputStream data=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(data.size()+n>MAX_FILE)throw new IOException("CSV za duży.");data.write(b,0,n);}answer=CsvCheck053.report(strictText(data.toByteArray()));}
+                }catch(Exception e){answer="Nie potwierdziłem struktury CSV w wybranym pliku.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String png=PngInfo052.request(text);
         if(png!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
