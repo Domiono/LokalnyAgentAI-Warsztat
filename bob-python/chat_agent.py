@@ -347,6 +347,12 @@ class ChatAgent:
             try:answer=numeric_sample052.run(self.s.w,sample)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się potwierdzić przykładu w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import script_assets052
+        script=script_assets052.request(text)
+        if script is not None:
+            try:answer=script_assets052.run(self.s.w,script)
+            except (OSError,ValueError,UnicodeError):answer="Nie udało się potwierdzić zasobów. Wybierz folder z project.godot i podaj istniejący skrypt."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import trace_audit052
         trace_log=trace_audit052.requested(text)
         if trace_log is not None:
