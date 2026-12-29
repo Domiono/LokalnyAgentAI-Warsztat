@@ -350,6 +350,13 @@ class ChatAgent:
             try:proposal=standalone_tools052.prepare(self.s.w,local_tool)
             except (OSError,ValueError) as e:return self.result("Nie utworzyłem pliku: "+str(e)[:160])
             return self.result("Przygotowałem działający lokalnie szablon HTML "+proposal["path"]+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.")
+        import json_trailing054
+        trailing_path=json_trailing054.request(text)
+        if trailing_path is not None:
+            try:proposal,count=json_trailing054.prepare(self.s.w,trailing_path)
+            except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem wyłącznie końcowych przecinków; JSON nadal niepoprawny, zawiera duplikaty lub przekracza limit. Niczego nie zmieniłem.")
+            if not count:return self.result("JSON jest poprawny i nie ma końcowych przecinków. Niczego nie zapisałem.")
+            return self.result(f"Przygotowałem usunięcie {count} końcowych przecinków z {trailing_path}. Po zmianie JSON przechodzi ścisłą kontrolę, reszta tekstu pozostaje taka sama. Zatwierdź zapis.")
         import json_format052
         fmt=json_format052.request(text)
         if fmt:
