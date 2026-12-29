@@ -940,6 +940,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Porównanie struktury zakończone.");});
             });return;
         }
+        final BoundedRepair052.Request bounded=BoundedRepair052.request(text);
+        if(bounded!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam dokładny wzorzec poprawki…",()->{
+                try{String original=strictText(rawFile(bounded.path));BoundedRepair052.Result r=BoundedRepair052.prepare(bounded,original);validateCodeProposal(bounded.path,original,r.text);
+                    if(!strictText(rawFile(bounded.path)).equals(original))throw new IOException("Plik zmienił się po odczycie.");
+                    final Proposal change=new Proposal(bounded.path,r.text,hash(original),original);
+                    ui(()->{proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: "+bounded.path+"\nPRZED:\n"+original+"\nPO:\n"+r.text);chatAppend("assistant","Przygotowałem ograniczoną poprawkę "+bounded.path+" bez modelu. "+r.desc+" Nie uruchamiałem projektu. Zatwierdź zapis.");status.setText("Poprawka czeka na zapis.");});
+                }catch(Exception e){chatReply("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.");}
+            });return;
+        }
         final String assetScript=ScriptAssets052.request(text);
         if(assetScript!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
