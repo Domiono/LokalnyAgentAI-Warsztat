@@ -27,7 +27,7 @@ class TestCompactCoder(unittest.TestCase):
     with patch.dict(PROFILES,{"code4":fake}):
      m.ensure()
      with m.coding():
-      self.assertEqual(m.active,code);self.assertIn("--reasoning",cmds[-1]);self.assertIn("3072",cmds[-1]);self.assertNotIn("LOCAL_AGENT_MODEL_MODE",os.environ)
-     self.assertEqual(m.active,chat)
-     code.write_bytes(b"wrong");self.assertRaises(ValueError,m._verify_coder);self.assertEqual(m.active,chat)
+      self.assertEqual(m.active,code.resolve());self.assertIn("--reasoning",cmds[-1]);self.assertIn("3072",cmds[-1]);self.assertNotIn("LOCAL_AGENT_MODEL_MODE",os.environ)
+     self.assertEqual(m.active,chat.resolve())
+     code.write_bytes(b"wrong");self.assertRaises(ValueError,m._verify_coder);self.assertEqual(m.active,chat.resolve())
    finally:m.stop();os.environ.clear();os.environ.update(old)
