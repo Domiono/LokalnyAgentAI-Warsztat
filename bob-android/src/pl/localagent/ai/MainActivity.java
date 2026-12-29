@@ -931,6 +931,18 @@ public class MainActivity extends Activity {
         String assigned=NaturalChat.assignedName(text);
         if(assigned!=null){chatInput.setText("");chatAppend("user",text);if(prefs.edit().putString("assistant_name",assigned).commit())chatAppend("assistant","Od teraz mam na imię "+assigned+".");else chatAppend("assistant","Nie potwierdzono zapisu imienia.");return;}
         if(NaturalChat.identityQuestion(text)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Mam na imię "+assistantName()+".");return;}
+        if(PhotoReopen054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam ostatni lokalny podgląd zdjęcia…",()->{
+                JSONObject saved=PhotoReopen054.latest(chatHistory,chatMediaDir());
+                ui(()->{try{
+                    if(saved==null){chatAppend("assistant","Nie ma zachowanego, potwierdzonego zdjęcia w bieżącej historii.");return;}
+                    String answer="Oto ostatnie zapisane wygenerowane zdjęcie. Nie zlecam ponownie generowania.";
+                    JSONArray next=ChatProtocol.append(chatHistory,"assistant",answer);ChatMedia.attach(next.getJSONObject(next.length()-1),saved.optString("image"),saved.optString("result_url"));
+                    if(!prefs.edit().putString("chat_history",next.toString()).commit())throw new IOException("Nie potwierdzono zapisu historii.");
+                    chatHistory=next;renderChat();status.setText("Lokalny podgląd gotowy.");
+                }catch(Exception e){showChatStatus("Nie potwierdzono lokalnego podglądu.");}});
+            });return;
+        }
         final StandaloneTools052.Request localTool=StandaloneTools052.requested(text);
         if(localTool!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
