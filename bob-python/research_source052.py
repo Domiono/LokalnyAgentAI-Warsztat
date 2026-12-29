@@ -14,7 +14,7 @@ def result(anchor,index,query):
     if not isinstance(anchor,dict) or anchor.get("kind")!="research":
         return "Najpierw zadaj pytanie wymagające wyszukiwania. Potem wybierz np. „Pokaż odczyt źródła S2”."
     links=anchor.get("sources");sources=anchor.get("read_sources")
-    if not isinstance(links,list) or not isinstance(sources,list) or not 1<=index<=min(3,len(links),len(sources)):
+    if not isinstance(links,list) or not isinstance(sources,list) or not 1<=index<=min(9 if anchor.get("research_bundle") is True else 3,len(links),len(sources)):
         return "Nie ma takiego odczytanego źródła w ostatniej odpowiedzi."
     source=sources[index-1]
     if not isinstance(source,dict) or source.get("kind")!="web" or source.get("url")!=links[index-1] or not isinstance(source.get("excerpts"),list):

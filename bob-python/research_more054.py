@@ -1,6 +1,6 @@
 """One user-requested additional research pass without rereading known sources."""
 import re
-import web_search,public_web
+import web_search,public_web,research_bundle054
 from natural_chat import fold
 MAX_ROUNDS=3
 def requested(text):
@@ -21,5 +21,6 @@ def saved(anchor):
    except (ValueError,TypeError):continue
    if u not in urls and len(urls)<12:urls.append(u)
  return q,rounds,urls
-def anchor(q,links,sources,prior=(),rounds=1):
- return {"kind":"research","sources":links,"read_sources":sources,"research_query":q,"research_round":rounds,"research_seen":list(dict.fromkeys([*prior,*links]))[:12]}
+def anchor(q,links,sources,prior=(),rounds=1,all_rows=()):
+ if not isinstance(all_rows,(list,tuple)):all_rows=[]
+ return {"kind":"research","sources":links,"read_sources":sources,"research_query":q,"research_round":rounds,"research_seen":list(dict.fromkeys([*prior,*links]))[:12],"research_all":research_bundle054.saved_rows([*all_rows,*sources],q)}

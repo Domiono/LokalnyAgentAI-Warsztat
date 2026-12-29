@@ -6,7 +6,7 @@ def verified(anchor):
     if not isinstance(links,list):return []
     research=anchor["kind"]=="research";rows=anchor.get("read_sources")
     result=[]
-    for i,url in enumerate(links[:3 if research else 4]):
+    for i,url in enumerate(links[:(9 if anchor.get("research_bundle") is True else 3) if research else 4]):
         if not isinstance(url,str):continue
         try:public_web.validate(url)
         except (ValueError,TypeError,AttributeError):continue

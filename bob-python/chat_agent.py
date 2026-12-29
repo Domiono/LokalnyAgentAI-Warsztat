@@ -534,14 +534,18 @@ class ChatAgent:
             if capability=="engine" and engine=="configured" and hasattr(model,"is_ready"):
                 engine="ready" if model.is_ready() else "offline"
             return self.result(capabilities.answer(capability,engine,preview_mode(),self.s.repo is not None,self.auto_enabled(),managed=getattr(model,"managed_coder",False)))
+        import research_bundle054
+        if research_bundle054.requested(text):
+            answer,kept=research_bundle054.combine(a)
+            return self.result(answer,anchor=kept)
         import research_more054
         if research_more054.requested(text):
             prior=research_more054.saved(a)
             if prior is None:return self.result("Najpierw zadaj pytanie wymagające publicznego wyszukiwania.")
             q,rounds,known=prior
-            if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",anchor=research_more054.anchor(q,[],[],known,rounds))
+            if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",anchor=research_more054.anchor(q,[],[],known,rounds,a.get("research_all",[])))
             answer,links,sources=research.run(q,q,progress=progress,preview=preview,exclude=known)
-            return self.result(answer,anchor=research_more054.anchor(q,links,sources,known,rounds+1))
+            return self.result(answer,anchor=research_more054.anchor(q,links,sources,known,rounds+1,a.get("research_all",[])))
         import research_follow054
         if research_follow054.requested(text):
             saved=research_follow054.saved(a)

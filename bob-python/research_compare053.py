@@ -16,7 +16,7 @@ def result(anchor,query):
     links,rows=anchor.get("sources"),anchor.get("read_sources")
     if not isinstance(links,list) or not isinstance(rows,list):return header+" Nie ma potwierdzonych odczytów."
     valid=0;out=[header]
-    for i in range(min(3,len(links),len(rows))):
+    for i in range(min(9 if anchor.get("research_bundle") is True else 3,len(links),len(rows))):
         row,url=rows[i],links[i]
         if not isinstance(row,dict) or row.get("kind")!="web" or not isinstance(url,str) or row.get("url")!=url or not isinstance(row.get("excerpts"),list):continue
         try:validate(url)
