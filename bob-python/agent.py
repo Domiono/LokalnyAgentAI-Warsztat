@@ -100,11 +100,14 @@ class Workspace:
                     p=self.path(rel)
                     if not p.is_file() or p.stat().st_size>MAX_FILE:continue
                     if size+p.stat().st_size>4*1024**2:return {"matches":matches,"scanned":scanned,"skipped":skipped,"truncated":True}
-                    size+=p.stat().st_size;value=self.read(rel);scanned+=1
+                    size+=p.stat().st_size;value=self.read(rel)
+                    from project_read import scrub
+                    if "-----BEGIN " in value and "PRIVATE KEY-----" in value:skipped+=1;continue
+                    scanned+=1
                     # Search results are bounded snippets, not instructions.
                     for lineno,line in enumerate(value.splitlines(),1):
                         if term in line.casefold():
-                            matches.append({"path":rel,"line":lineno,"text":line[:200]})
+                            matches.append({"path":rel,"line":lineno,"text":scrub(line)[:200]})
                             if len(matches)>=30:return {"matches":matches,"scanned":scanned,"skipped":skipped,"truncated":True}
                     if term in rel.casefold() and not any(m["path"]==rel for m in matches):
                         matches.append({"path":rel,"line":None,"text":"pasująca nazwa pliku"})

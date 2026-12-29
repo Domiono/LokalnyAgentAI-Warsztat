@@ -65,7 +65,7 @@ def run(work,action,arg):
         lines=text.splitlines()
         result=[]
         for i,row in enumerate(lines[:40],1):
-            result.append(f"{i}: {scrub(row[:180])}")
+            result.append(f"{i}: {scrub(row)[:180]}")
             if sum(map(len,result))>=2600:break
         return "Odczyt pliku "+arg+" (bez zmian):\n"+"\n".join(result)+("\nPokazano początek pliku." if len(result)<len(lines) or any(len(row)>180 for row in lines[:40]) else "")
     raise ValueError("Nieznany odczyt projektu.")
