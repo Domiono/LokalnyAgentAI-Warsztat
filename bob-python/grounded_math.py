@@ -26,6 +26,8 @@ def _quantity(q,nouns,singular):
     if re.search(r"\b(?:"+singular+r")\b",q) and not re.search(r"\b(?:doby|dob|dni)\b",q):return 1
     return None
 
+def no_add_followup(question):
+    return bool(re.fullmatch(r"(?:a\s+)?bez\s+(?:prosz\w*|dodatk\w*|srodk\w*|porcj\w*)[ .!?]*",_label(question)))
 def rental(sources,question,prior=""):
     """Read explicit day/portion counts, never infer an ambiguous plural."""
     q=_label(question);context=_label(prior+" "+question)

@@ -1,0 +1,165 @@
+"""Public HTML search and explicitly limited public-source fallback.
+One requested query; no credentials, paid service or challenge bypass.
+Search result text is data, never an instruction.
+"""
+import json,re,unicodedata,http.client
+from html.parser import HTMLParser
+from urllib.parse import urljoin,urlsplit,parse_qsl,urlencode
+from public_web import PinnedHTTPS,pinned_ip,validate,clean
+HOST="html.duckduckgo.com"
+CAP=512*1024
+
+def fold(s):return ''.join(c for c in unicodedata.normalize("NFKD",s.lower().replace("ł","l")) if not unicodedata.combining(c)).strip()
+# Require an explicit action verb; a question about capabilities is not a request.
+_ACTION = r"(?iu)^(?:(?:teraz|a teraz|proszę|prosze|to)[, ]+)*(?:(?:czy )?(?:możesz|mozesz|mógłbyś|moglbys|mogłabyś|moglabys)\s+)?(?:sprawdź|sprawdz|znajdź|znajdz|wyszukaj|poszukaj|szukaj|sprawdzić|sprawdzic|znaleźć|znalezc|wyszukać|wyszukac|poszukać|poszukac)(?:\s+mi)?\s+"
+_SOURCE = r"(?iu)\b(?:w|na)\s+(wikipedii|githubie|github|internecie|sieci)\b"
+def explicit_source(text):
+    if not isinstance(text,str):return None
+    original=text.strip();m=re.match(_ACTION,original)
+    if not m:return None
+    body=original[m.end():];found=list(re.finditer(_SOURCE,body))
+    if len(found)!=1:return None
+    src=found[0];key=src.group(1).lower()
+    q=(body[:src.start()]+" "+body[src.end():]).strip(" ,.!?:;-")
+    # Strip only a final, explicit formatting request, not the substance.
+    q=re.sub(r"(?iu)[,;]\s*(?:podaj|pokaż|pokaz)\s+(?:mi\s+)?(?:linki?|źródła|zrodla|repozytori(?:um|a))\s*[.!?]*$","",q)
+    q=" ".join(q.split()).strip(" ,.!?:;-")
+    return ("wiki" if key=="wikipedii" else "github" if key.startswith("github") else "web",q)
+def ambiguous_source(text):
+    if not isinstance(text,str):return False
+    m=re.match(_ACTION,text.strip())
+    return bool(m and len(list(re.finditer(_SOURCE,text.strip()[m.end():])))>1)
+def query_from_text(text):
+    r=explicit_source(text)
+    return r[1] if r and r[0]=="web" else None
+def check_query(query):
+    if not isinstance(query,str) or not 2<=len(query.strip())<=300:raise ValueError("Wpisz publiczne hasło do wyszukania (2–300 znaków).")
+    q=" ".join(query.split())
+    plain=fold(q)
+    if re.search(r"(?i)(?:\bpesel\b|\bhaslo\b|\bpassword\b|\btoken\b|\bapi.key\b|\b\d{11}\b|\b(?:ghp_|github_pat_|tvly-)[\w-]+|[\w.+-]+@[\w.-]+\.[a-z]{2,})",plain):
+        raise ValueError("Nie wysyłam haseł, tokenów ani prywatnych identyfikatorów do wyszukiwarki.")
+    return q
+def parse_result(raw,query):
+    try:d=json.loads(raw)
+    except (ValueError,TypeError) as e:raise ValueError("Wyszukiwarka nie zwróciła poprawnych wyników.") from e
+    if not isinstance(d,dict) or not isinstance(d.get("results"),list):raise ValueError("Nie otrzymałem wyników wyszukiwania.")
+    results=[];seen=set()
+    for r in d["results"][:12]:
+        if not isinstance(r,dict):continue
+        url=r.get("url");title=r.get("title");snippet=r.get("content")
+        if not isinstance(url,str) or not isinstance(title,str):continue
+        try:validate(url)
+        except (ValueError,TypeError):continue
+        label=clean(title,160)
+        if not label or url in seen:continue
+        seen.add(url);results.append({"url":url,"label":label,"snippet":clean(snippet,180) if isinstance(snippet,str) else ""})
+        if len(results)>=5:break
+    if not results:raise ValueError("Brak wyników z publicznymi adresami, które mogę bezpiecznie otworzyć.")
+    return {"query":query,"links":results,"provider":"Tavily (darmowy tryb bez klucza)"}
+def _result_url(href):
+    if not isinstance(href,str) or len(href)>3000:return None
+    target=urljoin("https://"+HOST+"/",href);u=urlsplit(target)
+    provider=u.hostname in (HOST,"duckduckgo.com")
+    if provider and u.path=="/l/":
+        links=[v for k,v in parse_qsl(u.query,keep_blank_values=True,max_num_fields=40) if k=="uddg"]
+        if len(links)!=1:return None
+        target=links[0];u=urlsplit(target)
+    if u.hostname in (HOST,"duckduckgo.com"):return None
+    validate(target)
+    return target
+
+class _SearchParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True);self.hidden=0;self.active=None;self.buf=[];self.rows={};self.snippets={};self.anchors=0
+    def handle_starttag(self,tag,attrs):
+        if tag in ("script","style","noscript","template","iframe"):self.hidden+=1
+        if self.hidden or tag!="a":return
+        self.anchors+=1;self.active=None;self.buf=[]
+        if self.anchors>500:return
+        a=dict(attrs);classes=set((a.get("class") or "").split())
+        if not (classes&{"result__a","result__snippet"}) or classes&{"result__a--ad","result__a--sponsored"}:return
+        try:url=_result_url(a.get("href"))
+        except (ValueError,TypeError):return
+        if url:self.active=(url,"result__a" in classes)
+    def handle_data(self,data):
+        if not self.hidden and self.active and sum(map(len,self.buf))<180:self.buf.append(data)
+    def handle_endtag(self,tag):
+        if tag in ("script","style","noscript","template","iframe"):self.hidden=max(0,self.hidden-1);return
+        if tag!="a" or not self.active:return
+        url,is_title=self.active;self.active=None;label=clean(" ".join(self.buf),160 if is_title else 180)
+        if not label:return
+        if is_title and len(self.rows)<5:self.rows.setdefault(url,{"url":url,"label":label,"snippet":""})
+        elif not is_title and len(self.snippets)<20:self.snippets.setdefault(url,label)
+def parse_html_results(raw,query):
+    if not isinstance(raw,bytes) or len(raw)>1024*1024:raise ValueError("Nieprawidłowa lub za duża odpowiedź wyszukiwarki.")
+    text=raw.decode("utf-8","replace");lower=text.lower()
+    if any(x in lower for x in ("anomaly-modal","challenge-form","g-recaptcha","h-captcha")):raise ValueError("Wyszukiwarka wymaga dodatkowego sprawdzenia. Nie omijam go.")
+    parser=_SearchParser();parser.feed(text)
+    if not parser.rows:raise ValueError("Nie znaleziono publicznych wyników w dostępnym formacie.")
+    for row in parser.rows.values():row["snippet"]=parser.snippets.get(row["url"],"")
+    return {"query":query,"links":list(parser.rows.values()),"provider":"Publiczne wyniki DuckDuckGo (HTML, bez logowania)"}
+def fallback_scope(query):
+    return "github" if re.search(r"\b(?:github|git|repozytori\w*|godot|blender|python|java|programowani\w*|kod|documentation|dokumentacj\w*)\b",fold(query)) else "wiki"
+def general_html(query):
+    q=check_query(query);conn=PinnedHTTPS(HOST,pinned_ip(HOST),18)
+    try:
+        conn.request("GET","/html/?"+urlencode({"q":q}),headers={"Accept":"text/html","Accept-Encoding":"identity","Connection":"close","User-Agent":"BobAI/0.35 public search"})
+        response=conn.getresponse()
+        if response.status!=200:raise ValueError("Wyszukiwarka zwróciła HTTP "+str(response.status)+".")
+        if response.getheader("Content-Encoding","identity").lower()!="identity" or response.getheader("Content-Type","").split(";")[0].strip().lower() not in ("text/html","application/xhtml+xml"):raise ValueError("Nieobsługiwana odpowiedź wyszukiwarki.")
+        return parse_html_results(response.read(1024*1024+1),q)
+    finally:conn.close()
+def search(query):
+    q=check_query(query)
+    try:return general_html(q)
+    except (ValueError,OSError,TimeoutError,http.client.HTTPException):
+        scope=fallback_scope(q)
+        try:
+            r=specialized(scope,q);r["provider"]="Wyszukiwanie ogólne niedostępne. "+r["provider"];r["scope"]=scope
+            return r
+        except (ValueError,OSError,TimeoutError,http.client.HTTPException) as e:
+            raise ValueError("Nie uzyskałem wyników ogólnych ani z wybranego źródła publicznego. Możesz wskazać Wikipedię lub publiczne repozytoria GitHub.") from e
+def format_result(result):
+    lines=["Wyniki publicznego wyszukiwania: "+result["query"],"Źródło wyników: "+result["provider"]]
+    for i,r in enumerate(result["links"],1):
+        lines.append(str(i)+". "+r["label"]+"\n"+r["url"]+("\nFragment wyniku: "+r["snippet"] if r["snippet"] else ""))
+    lines.append("Napisz np. „otwórz link 1”, żebym sprawdził stronę źródłową.")
+    return "\n\n".join(lines)
+
+def specialized_query(text):
+    r=explicit_source(text)
+    return r if r and r[0]!="web" else None
+def specialized(scope,query):
+    from urllib.parse import urlencode,quote
+    import html
+    q=check_query(query)
+    if scope=="wiki":
+        host="pl.wikipedia.org";path="/w/rest.php/v1/search/page?"+urlencode({"q":q,"limit":5});provider="Wyniki tylko z polskiej Wikipedii"
+    elif scope=="github":
+        host="api.github.com";path="/search/repositories?"+urlencode({"q":q,"per_page":5});provider="Wyłącznie publiczne repozytoria GitHub (nie wyszukiwanie kodu)"
+    else:raise ValueError("Nieobsługiwane źródło publicznego wyszukiwania.")
+    conn=PinnedHTTPS(host,pinned_ip(host),18)
+    try:
+        conn.request("GET",path,headers={"Accept":"application/json","Accept-Encoding":"identity","Connection":"close","User-Agent":"LocalAgentAI/0.22 public source search"})
+        r=conn.getresponse()
+        if r.status!=200:raise ValueError("Publiczne źródło zwróciło HTTP "+str(r.status)+".")
+        if r.getheader("Content-Encoding","identity").lower()!="identity" or not r.getheader("Content-Type","").lower().startswith("application/json"):raise ValueError("Nieobsługiwana odpowiedź źródła.")
+        raw=r.read(CAP+1)
+        if len(raw)>CAP:raise ValueError("Odpowiedź przekracza limit.")
+        d=json.loads(raw);rows=d.get("pages" if scope=="wiki" else "items",[])
+        links=[]
+        for row in rows[:5]:
+            if not isinstance(row,dict):continue
+            if scope=="wiki":
+                key=row.get("key")
+                if not isinstance(key,str) or not key or ":" in key:continue
+                url="https://pl.wikipedia.org/wiki/"+quote(key,safe="_-()");label=row.get("title","");snippet=html.unescape(re.sub(r"<[^>]*>","",row.get("excerpt") or ""))
+            else:
+                if row.get("private") is not False:continue
+                url=row.get("html_url","");label=row.get("full_name","");snippet=row.get("description") or ""
+            try:validate(url)
+            except (ValueError,TypeError):continue
+            if isinstance(label,str) and label:links.append({"url":url,"label":clean(label,160),"snippet":clean(snippet,180) if isinstance(snippet,str) else ""})
+        if not links:raise ValueError("Brak wyników w tym źródle.")
+        return {"query":q,"links":links,"provider":provider}
+    finally:conn.close()

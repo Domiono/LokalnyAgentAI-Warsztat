@@ -1,0 +1,33 @@
+"""User-facing capability/readiness answers from facts, not model guesses."""
+import re
+from natural_chat import fold
+
+def kind(text):
+    t=fold(text).rstrip(" ?!.")
+    if re.fullmatch(r"(?:(?:a|to|wiec) )?(?:co (?:potrafisz|umiesz|mozesz)(?: robic| zrobic)?|jakie masz mozliwosci|w czym mozesz pomoc|co umiesz robic)",t):return "general"
+    if re.fullmatch(r"(?:czy )?(?:potrafisz|umiesz|mozesz) (?:programowac|naprawiac kod|pisac kod|tworzyc programy|kodowac|poprawiac aplikacje)",t):return "code"
+    if re.fullmatch(r"(?:czy )?(?:potrafisz|umiesz|mozesz) (?:tworzyc|robic|generowac|wygenerowac) (?:realistyczne )?(?:zdjecia|obrazy|fotografie)",t):return "photo"
+    if re.fullmatch(r"(?:czy )?(?:potrafisz|umiesz|mozesz) (?:tworzyc|robic|generowac|wygenerowac) (?:modele 3d|modele przestrzenne)",t):return "model"
+    if re.fullmatch(r"(?:czy )?(?:potrafisz|umiesz|mozesz) (?:tworzyc|robic|generowac|wygenerowac) (?:tekstury|materialy pbr)",t):return "material"
+    if re.fullmatch(r"(?:czy )?(?:jestes polaczony z githubem|masz dostep do githuba|github jest polaczony)",t):return "github"
+    if re.fullmatch(r"(?:czy )?(?:dziala(?: juz)? model(?: tekstowy)?|model(?: tekstowy)? dziala|rozmowa dziala)",t):return "engine"
+    return None
+
+def answer(topic,engine,preview,repo,auto=False,platform="windows"):
+    online="Wybrano warsztat GitHub. Nie sprawdzałem teraz połączenia." if repo else "GitHub nie jest połączony. Nadaj dostęp w ustawieniach warsztatu."
+    engine_line={"ready":"Model tekstowy działa lokalnie.","offline":"Model tekstowy nie jest uruchomiony.","configured":"Model tekstowy jest skonfigurowany; nie sprawdzałem teraz jego gotowości."}.get(engine,"Model tekstowy nie jest uruchomiony.")
+    start=" Uruchom aplikację ponownie z modelem tekstowym." if platform=="windows" else " Kliknij Włącz rozmowę."
+    if topic=="engine":return engine_line+(" Wybrany model to profil wyłącznie do prób rozmowy." if preview else start if engine=="offline" else "")
+    if topic=="github":return online+(" Automatyczne zadania warsztatu są włączone w wybranym zakresie." if repo and auto else "")
+    if topic=="material":return "Tak. Mogę lokalnie tworzyć tekstury PBR, np. cegłę, beton i drewno, z czterema mapami. Nie potrzebuję do tego modelu tekstowego ani GitHuba."
+    if topic=="photo":return "Mogę przygotować zadanie generatora zdjęć w warsztacie GitHub i pokazać zweryfikowany wynik w czacie. "+online
+    if topic=="model":
+        if preview:return "Ten profil rozmowy służy wyłącznie do rozmowy. Do tworzenia recept modeli 3D przełącz profil."
+        return "Mogę przygotowywać proste modele 3D w Blenderze; renderowanie odbywa się w warsztacie GitHub. "+(engine_line+" " if engine=="offline" else "")+online
+    if topic=="code":
+        if preview:return "Ten profil rozmowy służy do prób rozmowy. Do proponowania kodu wybierz inny profil."
+        if engine=="offline":return "Mogę odczytywać i wyszukiwać pliki wybranego projektu bez modelu. Do analizy kodu i przygotowania poprawek aplikacja potrzebuje modelu tekstowego."+start
+        return "Mogę analizować wybrany projekt i przygotować poprawki do zatwierdzenia. "+engine_line
+    if preview:
+        return "W tym profilu prowadzę rozmowę i piszę teksty, a także obsługuję jawne odczyty stron, tekstury PBR oraz zadania zdjęć. Samodzielne narzędzia programistyczne i modele 3D są zablokowane w tym próbnym profilu rozmowy. "+online
+    return "Mogę rozmawiać po polsku, analizować kod, proponować zmiany, czytać publiczne strony, tworzyć tekstury PBR i zlecać zdjęcia lub proste modele 3D. "+engine_line+(" "+start.strip() if engine=="offline" else "")+" "+online
