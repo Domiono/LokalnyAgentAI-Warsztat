@@ -610,6 +610,13 @@ public class MainActivity extends Activity {
         try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)return null;while(c.moveToNext())if(name.equals(c.getString(1)))return DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0));}return null;
     }
     private Uri resolve(String rel)throws Exception{String[] parts=rel.split("/",-1);if(parts.length>8||!allowedFile(parts[parts.length-1]))throw new IOException("Niedozwolona ścieżka.");Uri p=rootDoc();for(int i=0;i<parts.length;i++){if(!allowedName(parts[i]))throw new IOException("Niedozwolona ścieżka.");p=child(p,parts[i]);if(p==null){if(i!=parts.length-1)throw new IOException("Nie znaleziono katalogu.");return null;}}return p;}
+    private boolean projectAssetExists(String path)throws Exception{
+        Uri u=resolveAny(path);if(u==null)return false;
+        try(Cursor c=getContentResolver().query(u,new String[]{DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
+            if(c==null||!c.moveToFirst())throw new IOException("Brak metadanych dokumentu.");
+            return !DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(0));
+        }
+    }
     private Uri resolveAny(String rel)throws Exception{
         String[] parts=rel.split("/",-1);if(parts.length>8)throw new IOException("Zbyt długa ścieżka.");Uri p=rootDoc();
         for(String part:parts){if(!allowedName(part))throw new IOException("Niedozwolona ścieżka.");p=child(p,part);if(p==null)return null;}return p;
@@ -906,6 +913,16 @@ public class MainActivity extends Activity {
                         chatAppend("assistant","Przygotowałem działający lokalnie szablon HTML "+localTool.path+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.");
                         status.setText("Nowy plik czeka na zapis.");showChatStatus(textRunning()?"Rozmowa gotowa.":"Model nieuruchomiony; plik czeka na zapis.");});
                 }catch(Exception e){chatReply("Nie utworzyłem pliku: "+e.getMessage());}
+            });return;
+        }
+        final String assetScript=ScriptAssets052.request(text);
+        if(assetScript!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam jawne zasoby skryptu Godot…",()->{
+                String answer;
+                try{if(!projectAssetExists("project.godot"))throw new IOException("Nie wybrano katalogu Godot.");answer=ScriptAssets052.report(strictText(rawFile(assetScript)),p->projectAssetExists(p));}
+                catch(Exception e){answer="Nie udało się potwierdzić zasobów. Wybierz folder z project.godot i podaj istniejący skrypt.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Kontrola zasobów zakończona.");});
             });return;
         }
         final NumericSample052.Request sample=NumericSample052.request(text);
