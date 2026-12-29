@@ -9,6 +9,12 @@ MAX_FILE=80_000
 def command(text):
  t=fold(text).rstrip(" ?!.")
  if t in ("sprawdz skladnie projektu","sprawdz skladnie wszystkich plikow","sprawdz bledy skladni w projekcie"):return ("syntax",)
+ # Everyday read-only questions, never broad repair or deletion intents.
+ t2=re.sub(r"\s*,\s*"," ",t)
+ if re.fullmatch(r"(?:(?:mozesz mi |mozesz |prosze )?sprawdz(?:ic)? )?czy (?:w projekcie|w plikach projektu|w moim projekcie) (?:sa|mam) bledy skladni(?:owe)?",t2):return ("syntax",)
+ if re.fullmatch(r"(?:(?:mozesz mi |mozesz |prosze )?sprawdz(?:ic)? )?czy (?:w projekcie|w plikach projektu|w moim projekcie) (?:sa|mam) (?:identyczne pliki|duplikaty plikow|powtarzajace sie pliki)",t2):return ("duplicates",)
+ if re.fullmatch(r"(?:(?:mozesz|prosze) )?(?:znajdz|sprawdz) (?:czy mam |czy sa )?(?:identyczne|powtarzajace sie) pliki w (?:moim )?projekcie",t2):return ("duplicates",)
+
  if t in ("znajdz identyczne pliki projektu","znajdz duplikaty plikow projektu","sprawdz powtarzajace sie pliki projektu"):return ("duplicates",)
  m=re.fullmatch(r"(?iu)(?:porównaj|porownaj)\s+pliki\s+(.+?)\s+(?:i|oraz)\s+(.+?)[?!]?",text.strip())
  if m:
