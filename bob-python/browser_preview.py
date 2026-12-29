@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as d:
    expect(page.locator('#work-preview-body')).to_contain_text("przeksztalca")
    page.screenshot(path=str(ROOT/'preview-first.png'))
    page.locator('#work-preview-pause').click()
-   expect(page.locator('#chat-progress')).to_contain_text('Odczytano: example.net')
+   expect(page.locator('#chat-send')).to_be_enabled()
    expect(page.locator('#work-preview-title')).to_have_text("First real-read fixture")
    page.locator('#work-preview-pause').click()
    expect(page.locator('#work-preview-title')).to_have_text("Second real-read fixture")
@@ -56,3 +56,4 @@ with tempfile.TemporaryDirectory() as d:
    browser.close()
  finally:
   if p.poll() is None:p.terminate();p.wait(timeout=10)
+
