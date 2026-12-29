@@ -915,6 +915,29 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie utworzyłem pliku: "+e.getMessage());}
             });return;
         }
+        final JsonFormat052.Request fmt=JsonFormat052.request(text);
+        if(fmt!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Formatuję JSON bez modelu…",()->{
+                try{
+                    String original=strictText(rawFile(fmt.path));String next=JsonFormat052.format(original,fmt.compact);
+                    if(original.trim().equals(next.trim())){chatReply("Plik ma już ten format. Niczego nie zapisałem.");return;}
+                    if(!strictText(rawFile(fmt.path)).equals(original))throw new IOException("Plik zmienił się po odczycie.");
+                    final Proposal change=new Proposal(fmt.path,next,hash(original),original);
+                    ui(()->{proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: "+fmt.path+"\nPRZED:\n"+original+"\nPO:\n"+next);chatAppend("assistant","Przygotowałem formatowanie "+fmt.path+". Potwierdziłem, że wszystkie znaki danych i wartości zostały zachowane. Zatwierdź zapis; plik nadal niezmieniony.");status.setText("Formatowanie czeka na zapis.");});
+                }catch(Exception e){chatReply("Nie przygotowałem formatowania: plik brakujący, niepoprawny, zawiera duplikaty lub przekracza limit.");}
+            });return;
+        }
+        final String[] shape=JsonShape052.request(text);
+        if(shape!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Porównuję strukturę JSON bez modelu…",()->{
+                String answer;
+                try{answer=JsonShape052.report(strictText(rawFile(shape[0])),strictText(rawFile(shape[1])));}
+                catch(Exception e){answer="Nie potwierdziłem struktury: plik brakujący, niepoprawny, zawiera duplikaty lub przekracza limit.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Porównanie struktury zakończone.");});
+            });return;
+        }
         final String assetScript=ScriptAssets052.request(text);
         if(assetScript!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
