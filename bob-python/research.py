@@ -75,7 +75,7 @@ def _format_comparison(query,sources):
     return (f"Jeśli chcesz łatwo przenieść model razem z teksturami, wybrałbym GLB. Pakuje obsługiwane tekstury i siatkę w jeden plik [S{blender[0]}]. "
             f"Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury; wymaga zachowania plików obok siebie [S{blender[0]}]. "
             f"Godot obsługuje eksport tekstur wraz z modelem i osobno [S{godot[0]}]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n")
-def run(question,q,search=None,reader=None,progress=None,preview=None):
+def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=None):
     progress=progress or (lambda text:None)
     preview=preview or (lambda event:None)
     if search is None:
@@ -93,7 +93,10 @@ def run(question,q,search=None,reader=None,progress=None,preview=None):
     provider=str(result.get("provider","Publiczne wyniki"))[:180];rows=result.get("links",[])
     official=result.get("scope")=="official_docs"
     seen=set();actual=set();blocked_hosts=set();sources=[];lines=[];definition=None;attempts=0;deadline=time.monotonic()+55
-    ordered=_ordered(rows)
+    exclude=set(exclude or ())
+    ordered=[row for row in _ordered(rows) if row["url"] not in exclude]
+    if exclude and not ordered:return "Nie znalazłem nowych adresów w dostępnych wynikach. Nie pobierałem ponownie znanych stron.",[],[]
+    actual.update(exclude)
     candidates=len({x["url"] for x in ordered});limited=failed=irrelevant=duplicate=0
     wanted_hosts={_host(x["url"]) for x in ordered} if official else set()
     # Search result summaries are not used as evidence.

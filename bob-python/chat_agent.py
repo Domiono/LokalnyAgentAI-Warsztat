@@ -534,13 +534,21 @@ class ChatAgent:
             if capability=="engine" and engine=="configured" and hasattr(model,"is_ready"):
                 engine="ready" if model.is_ready() else "offline"
             return self.result(capabilities.answer(capability,engine,preview_mode(),self.s.repo is not None,self.auto_enabled(),managed=getattr(model,"managed_coder",False)))
+        import research_more054
+        if research_more054.requested(text):
+            prior=research_more054.saved(a)
+            if prior is None:return self.result("Najpierw zadaj pytanie wymagające publicznego wyszukiwania.")
+            q,rounds,known=prior
+            if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",anchor=research_more054.anchor(q,[],[],known,rounds))
+            answer,links,sources=research.run(q,q,progress=progress,preview=preview,exclude=known)
+            return self.result(answer,anchor=research_more054.anchor(q,links,sources,known,rounds+1))
         import research_follow054
         if research_follow054.requested(text):
             saved=research_follow054.saved(a)
             if saved is None:return self.result("Najpierw wyszukaj publiczne informacje, a potem poproś o przeczytanie wyników.")
             q,found=saved
             answer,links,sources=research.run(q,q,search=lambda _:found,progress=progress,preview=preview)
-            return self.result(answer,anchor={"kind":"research","sources":links,"read_sources":sources} if links else a)
+            return self.result(answer,anchor=research_more054.anchor(q,links,sources) if links else a)
         import research_compare053
         compare_request=research_compare053.request(text)
         if compare_request is not None:
@@ -620,7 +628,7 @@ class ChatAgent:
         research_query=research.query(text) if intent(text)=="chat" and not symptom(text) and not follow else None
         if research_query is not None and (research.new_topic(text) or not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
             answer,links,sources=research.run(text,research_query,progress=progress,preview=preview)
-            return self.result(answer,anchor={"kind":"research","sources":links,"read_sources":sources})
+            return self.result(answer,anchor=research_more054.anchor(research_query,links,sources))
         if follow=="resume_patch":
             saved=self.drafts.load()
             if not saved:return self.result("Nie ma zapisanej poprawki do wznowienia.")
