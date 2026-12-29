@@ -1,7 +1,7 @@
-name: Bielik 4.5B Q4 mobile memory smoke
+name: Bielik 4.5B Q4 published quantization memory smoke
 on:
   push:
-    branches: [bob/bielik-q4-memory-v2]
+    branches: [bob/bielik-q4-memory-gaia]
     paths: ['.github/workflows/bob-bielik-q4-memory.yml']
 permissions:
   contents: read
@@ -10,22 +10,22 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
-      - name: Verify official model metadata
+      - name: Verify published quantization metadata
         run: |
           set -euo pipefail
           mkdir result
-          curl -fsSL --max-time 60 'https://huggingface.co/api/models/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/revision/main?blobs=true' -o metadata.json
+          curl -fsSL --max-time 60 'https://huggingface.co/api/models/gaianet/Bielik-4.5B-v3.0-Instruct-GGUF/revision/main?blobs=true' -o metadata.json
           python3 - <<'PY'
           import json,re,pathlib
           d=json.load(open('metadata.json'))
           assert re.fullmatch('[a-f0-9]{40}',d['sha'])
-          print([x['rfilename'] for x in d['siblings']])
-          f=[x for x in d['siblings'] if x['rfilename'].lower().endswith('.q4_k_m.gguf')]
+          print([x['rfilename'] for x in d['siblings']]); print(d.get('cardData',{}))
+          f=[x for x in d['siblings'] if x['rfilename'].lower().endswith('-q4_k_m.gguf')]
           assert len(f)==1
           f=f[0]; l=f['lfs']; h=l['sha256']; size=l['size']
           assert re.fullmatch('[a-f0-9]{64}',h) and 2_000_000_000<size<3_300_000_000
           assert f['size']==size
-          pathlib.Path('result/model.json').write_text(json.dumps({'revision':d['sha'],'filename':f['rfilename'],'size':size,'sha256':h},indent=2))
+          pathlib.Path('result/model.json').write_text(json.dumps({'repository':'gaianet/Bielik-4.5B-v3.0-Instruct-GGUF','revision':d['sha'],'filename':f['rfilename'],'size':size,'sha256':h},indent=2))
           print(pathlib.Path('result/model.json').read_text())
           PY
       - name: Verify llama.cpp runtime
@@ -49,7 +49,7 @@ jobs:
       - name: Actual CPU inference smoke against verified model
         run: |
           set -euo pipefail
-          url="$(python3 -c 'import json,urllib.parse; d=json.load(open("result/model.json")); print("https://huggingface.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/resolve/"+d["revision"]+"/"+urllib.parse.quote(d["filename"],safe=""))')"
+          url="$(python3 -c 'import json,urllib.parse; d=json.load(open("result/model.json")); print("https://huggingface.co/gaianet/Bielik-4.5B-v3.0-Instruct-GGUF/resolve/"+d["revision"]+"/"+urllib.parse.quote(d["filename"],safe=""))')"
           curl -fsSL --max-time 420 "$url" -o model.gguf
           python3 - <<'PY'
           import json,hashlib,os
