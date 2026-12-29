@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as td:
     page.locator('#chat-input').fill(text);page.locator('#chat-send').click();last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(result);expect(page.locator('#chat-send')).to_be_enabled()
     img=last.locator("img");expect(img).to_have_attribute("src","data:image/png;base64,"+base64.b64encode(png).decode());expect(img).to_be_visible();page.screenshot(path=str(ROOT/name))
    send("Pokaż ostatni wygenerowany obraz","Nie zlecam ponownie generowania","photoreopen054-first.png")
-   page.reload();expect(page.locator('#chat-history .bubble').last.locator("img")).to_have_attribute("src","data:image/png;base64,"+base64.b64encode(png).decode())
+   page.goto(url);expect(page.locator('#chat-history .bubble').last.locator("img")).to_have_attribute("src","data:image/png;base64,"+base64.b64encode(png).decode())
    send("Pokaż ostatnie zdjęcie","Nie zlecam ponownie generowania","photoreopen054-second.png")
    with sqlite3.connect(db) as con:
     assert con.execute("SELECT COUNT(*) FROM chat_media WHERE png IS NOT NULL").fetchone()[0]==1
