@@ -442,6 +442,12 @@ class ChatAgent:
             try:answer=json_keys052.run(self.s.w,duplicate_key_path)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku JSON."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import symbol_find054
+        symbol=symbol_find054.request(text)
+        if symbol is not None:
+            try:answer=symbol_find054.run(self.s.w,symbol)
+            except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić deklaracji funkcji."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import textdiff053
         diff_request=textdiff053.request(text)
         if diff_request:
