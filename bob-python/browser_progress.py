@@ -38,11 +38,13 @@ with tempfile.TemporaryDirectory() as d:
    assert ans.locator('button').count()==2
    page.screenshot(path=str(ROOT/'result.png'))
    # Normal conversation does not initiate a network request.
-   page.locator('#chat-input').fill("Mam na imię Adam")
+   page.locator('#chat-input').fill("Jak masz na imię?")
    page.locator('#chat-send').click()
    expect(page.locator('#chat-history .bubble')).to_have_count(4)
+   assert 'Bob' in page.locator('#chat-history .bubble').last.inner_text()
    assert not errors,errors
    print("PASS actual Chromium: two distinct host statuses DURING request, result and 2 verified source buttons, conversational followup. Synthetic public search/pages.",flush=True)
    browser.close()
  finally:
   if p.poll() is None:p.terminate();p.wait(timeout=10)
+
