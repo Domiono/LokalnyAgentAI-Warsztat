@@ -1,0 +1,74 @@
+name: Bob 0.48 compact coder evaluation
+on:
+  push:
+    branches: [bob/compact-coder-eval-0.48]
+    paths: ['.github/workflows/bob-compact-coder-048.yml']
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - name: Fetch and verify official llama.cpp runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 2 --max-time 120 -H "Authorization: Bearer $GH_TOKEN" 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b13368' -o release.json
+          python3 - <<'PYVERIFY'
+          import json, pathlib
+          x=json.load(open('release.json'))
+          assert x['tag_name']=='b13368'
+          row=[a for a in x['assets'] if a['name']=='llama-b13368-bin-ubuntu-x64.tar.gz']
+          assert len(row)==1
+          d=row[0]
+          assert d['browser_download_url']=='https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz'
+          assert d['digest'].startswith('sha256:') and len(d['digest'])==71
+          pathlib.Path('runtime.sha256').write_text(d['digest'][7:]+'  runtime.tar.gz\n')
+          PYVERIFY
+          curl --fail --location --retry 2 --max-time 240 'https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz' -o runtime.tar.gz
+          sha256sum -c runtime.sha256
+          mkdir runtime
+          tar --extract --gzip --file runtime.tar.gz --directory runtime --no-same-owner
+      - name: Verify official model metadata and evaluate two coding profiles
+        run: |
+          set -euo pipefail
+          mkdir result
+          exe="$(find runtime -type f -name llama-server -print -quit)"
+          test -n "$exe"
+          curl -fsSL --retry 2 --max-time 60 'https://huggingface.co/api/models/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/tree/main?expand=true' -o metadata.json
+          python3 - <<'PYMETA'
+          import json,pathlib
+          rows=json.load(open("metadata.json"))
+          q=next(x for x in rows if x.get("path")=="qwen2.5-coder-1.5b-instruct-q8_0.gguf")
+          assert q["lfs"]["oid"]=="507de59046601282ba768a9789900e6ccf60ed93ddf346730b7c68eb0715bc47"
+          assert 1_800_000_000 < q["size"] < 2_000_000_000
+          pathlib.Path("result/metadata.json").write_text(json.dumps({"file":q["path"],"size":q["size"],"sha256":q["lfs"]["oid"]},indent=2))
+          PYMETA
+          lite_size=$(python3 -c 'import json;print(json.load(open("result/metadata.json"))["size"])')
+          run_model() {
+            name="$1"; url="$2"; expected_size="$3"; sha="$4"
+            curl --fail --location --retry 2 --max-time 600 "$url" -o model.gguf
+            test "$(stat -c %s model.gguf)" = "$expected_size"
+            echo "$sha  model.gguf" | sha256sum -c -
+            LD_LIBRARY_PATH="$(dirname "$exe")" "$exe" -m model.gguf --host 127.0.0.1 --port 8080 -c 3072 -t 4 --parallel 1 -ngl 0 --jinja > server.log 2>&1 &
+            pid=$!
+            trap 'kill "$pid" || true' EXIT
+            for i in $(seq 1 90); do if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi; sleep 2; done
+            curl -fsS http://127.0.0.1:8080/health
+            (cd bob-python; python3 small_coder_benchmark048.py "$name")
+            grep -E '^VmHWM:|^VmRSS:' "/proc/$pid/status" > "result/$name-memory.txt"
+            kill "$pid" || true; wait "$pid" || true; trap - EXIT
+            rm model.gguf
+          }
+          run_model compact-q8 'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q8_0.gguf' "$lite_size" 507de59046601282ba768a9789900e6ccf60ed93ddf346730b7c68eb0715bc47
+          run_model bigger-q4 'https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/qwen2.5-coder-7b-instruct-q4_k_m.gguf' 4683073536 509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c
+      - name: Preserve synthetic evaluation only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bob-compact-coder-048
+          path: result/
+          retention-days: 1
