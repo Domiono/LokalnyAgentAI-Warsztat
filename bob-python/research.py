@@ -3,7 +3,7 @@ No model/tool execution from page contents; source excerpts are quoted.
 """
 import re,time,http.client
 from urllib.parse import urlsplit
-import public_web,web_search,page_evidence,docs_discovery
+import public_web,web_search,page_evidence,docs_discovery,definition_evidence
 
 STOP=page_evidence.STOP|{"kto","kiedy","gdzie","ile","jakie","jaki","jaka","powiedz","cos","czym","kim","dlaczego","dziala","wynosi","aktualnie","obecnie","najnowsz","informacje"}
 def query(text):
@@ -86,7 +86,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None):
         return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",[],[]
     provider=str(result.get("provider","Publiczne wyniki"))[:180];rows=result.get("links",[])
     official=result.get("scope")=="official_docs"
-    seen=set();blocked_hosts=set();sources=[];lines=[];attempts=0;deadline=time.monotonic()+55
+    seen=set();blocked_hosts=set();sources=[];lines=[];definition=None;attempts=0;deadline=time.monotonic()+55
     wanted_hosts={_host(x["url"]) for x in _ordered(rows)} if official else set()
     # Search result summaries are not used as evidence.
     for link in _ordered(rows):
@@ -110,6 +110,8 @@ def run(question,q,search=None,reader=None,progress=None,preview=None):
         # Give substantive body paragraphs priority; do not treat a page title as proof.
         body=[x for x in body if x!=page.get("title") and x not in page.get("headings",[]) and len(x.split())>=4 and len(x)>=30]
         excerpts=_rank(body,q)
+        precise=definition_evidence.select(question,page.get('title',''),body)
+        if precise:excerpts=[precise]
         # Native text only from the same actual fetch; no second GET or active page scripts.
         display=excerpts or body[:1]
         if display:preview({"url":a["url"],"title":public_web.clean(page.get("title",""),180),"text":public_web.clean(display[0],350)})
@@ -124,7 +126,9 @@ def run(question,q,search=None,reader=None,progress=None,preview=None):
         # Keep bounded literal evidence from this confirmed source.
         a["excerpts"]=a["excerpts"][:32] if all(x in a["excerpts"][:32] for x in excerpts) else list(dict.fromkeys(excerpts+a["excerpts"][:30]))
         progress("Odczytano: "+_host(a["url"]))
-        sources.append(a);lines.append(f"[S{len(sources)}] "+" • ".join("„"+x+"”" for x in excerpts))
+        sources.append(a)
+        if precise and definition is None:definition=(len(sources),precise)
+        lines.append(f"[S{len(sources)}] "+" • ".join("„"+x+"”" for x in excerpts))
     if not sources:
         return "Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi.",[],[]
     links=[a["url"] for a in sources]
@@ -137,7 +141,8 @@ def run(question,q,search=None,reader=None,progress=None,preview=None):
     for a in sources:
         matched=a.pop("comparison_evidence",[])
         if comparison and matched:a["excerpts"]=list(dict.fromkeys(matched+a["excerpts"]))[:32]
-    if not comparison:text+="Znalezione fragmenty, nie pełne potwierdzenie:\n"+"\n".join(lines)
+    if not comparison and definition:text+=f"Krótka definicja z odczytanej strony [S{definition[0]}]: „{definition[1]}”\n"
+    elif not comparison:text+="Znalezione fragmenty, nie pełne potwierdzenie:\n"+"\n".join(lines)
     else:text+="\nŹródła i odczytane fragmenty są dostępne poniżej."
     text+="\nŹródła odczytane przez Boba:\n"+"\n".join(f"[S{i}] {u}" for i,u in enumerate(links,1))
     return text,links,sources
