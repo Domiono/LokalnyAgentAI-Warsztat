@@ -16,7 +16,7 @@ final class ResearchSource052 {
  static String result(JSONObject anchor,Request request){
   if(anchor==null||!"research".equals(anchor.optString("kind")))return "Najpierw zadaj pytanie wymagające wyszukiwania. Potem wybierz np. „Pokaż odczyt źródła S2”.";
   JSONArray links=anchor.optJSONArray("sources"),sources=anchor.optJSONArray("read_sources");int i=request.index;
-  if(links==null||sources==null||i<1||i>Math.min(3,Math.min(links.length(),sources.length())))return "Nie ma takiego odczytanego źródła w ostatniej odpowiedzi.";
+  if(links==null||sources==null||i<1||i>Math.min(anchor.optBoolean("research_bundle",false)?9:3,Math.min(links.length(),sources.length())))return "Nie ma takiego odczytanego źródła w ostatniej odpowiedzi.";
   JSONObject source=sources.optJSONObject(i-1);String url=links.optString(i-1);
   if(source==null||!"web".equals(source.optString("kind"))||!url.equals(source.optString("url"))||source.optJSONArray("excerpts")==null)return "Nie potwierdzono zapisanego odczytu tego źródła.";
   try{PublicWeb.validate(new URI(url));JSONArray data=source.optJSONArray("excerpts");List<String> rows=new ArrayList<>();for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));

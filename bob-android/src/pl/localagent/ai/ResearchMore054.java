@@ -18,8 +18,9 @@ final class ResearchMore054{
    return new Prior(q,rounds,seen);
   }catch(Exception e){return null;}
  }
- static JSONObject anchor(String q,PublicResearch.Result r,Set<String> prior,int rounds)throws JSONException{
+ static JSONObject anchor(String q,PublicResearch.Result r,Set<String> prior,int rounds)throws JSONException{return anchor(q,r,prior,rounds,null);}
+ static JSONObject anchor(String q,PublicResearch.Result r,Set<String> prior,int rounds,JSONArray allRows)throws JSONException{
   LinkedHashSet<String> seen=new LinkedHashSet<>(prior);for(int i=0;i<r.links.length()&&seen.size()<12;i++)seen.add(r.links.optString(i));
-  return new JSONObject().put("kind","research").put("sources",r.links).put("read_sources",r.readSources).put("research_query",q).put("research_round",rounds).put("research_seen",new JSONArray(seen));
+  return new JSONObject().put("kind","research").put("sources",r.links).put("read_sources",r.readSources).put("research_query",q).put("research_round",rounds).put("research_seen",new JSONArray(seen)).put("research_all",ResearchBundle054.rows(allRows,r.readSources,q));
  }
 }

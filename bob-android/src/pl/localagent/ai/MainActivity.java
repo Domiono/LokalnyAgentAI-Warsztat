@@ -1230,13 +1230,17 @@ public class MainActivity extends Activity {
         }
         String capability=CapabilityPolicy.kind(text);
         if(capability!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",CapabilityPolicy.answer(capability,model.isFile(),textRunning(),previewModel(),ghSession!=null,prefs.getBoolean("auto_workshop",false)));return;}
+        if(ResearchBundle054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            try{ResearchBundle054.Result bundle=ResearchBundle054.combine(anchor);chatAppendAnchor(bundle.text,null,bundle.evidence);}
+            catch(Exception e){chatAppend("assistant","Nie potwierdziłem zapisanych odczytów.");}return;
+        }
         if(ResearchMore054.requested(text)){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);final ResearchMore054.Prior prior=ResearchMore054.saved(anchor);
             if(prior==null){chatAppend("assistant","Najpierw zadaj pytanie wymagające publicznego wyszukiwania.");return;}
-            if(prior.round>=ResearchMore054.MAX_ROUNDS){try{chatAppendAnchor("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",null,ResearchMore054.anchor(prior.query,new PublicResearch.Result("",new JSONArray(),new JSONArray()),prior.seen,prior.round));}catch(Exception e){chatAppend("assistant","Zadaj nowe, dokładniejsze pytanie.");}return;}
+            if(prior.round>=ResearchMore054.MAX_ROUNDS){try{chatAppendAnchor("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",null,ResearchMore054.anchor(prior.query,new PublicResearch.Result("",new JSONArray(),new JSONArray()),prior.seen,prior.round,anchor.optJSONArray("research_all")));}catch(Exception e){chatAppend("assistant","Zadaj nowe, dokładniejsze pytanie.");}return;}
             job("Szukam kolejnych publicznych źródeł…",()->{
                 PublicResearch.Result result=PublicResearch.runMore(prior.query,prior.query,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)),prior.seen);
-                JSONObject evidence=ResearchMore054.anchor(prior.query,result,prior.seen,prior.round+1);
+                JSONObject evidence=ResearchMore054.anchor(prior.query,result,prior.seen,prior.round+1,anchor.optJSONArray("research_all"));
                 ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
             });return;
         }

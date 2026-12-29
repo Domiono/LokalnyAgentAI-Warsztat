@@ -1,0 +1,38 @@
+package pl.localagent.ai;
+import java.net.URI;
+import java.util.*;
+import org.json.*;
+/** Current research bundle of bounded previously captured source excerpts; no I/O. */
+final class ResearchBundle054{
+ static final int MAX=9;
+ static boolean requested(String text){return ResearchPolicy.fold(text).matches("(?:(?:podsumuj|zbierz|zestaw|pokaz) (?:wszystkie |laczn(?:e|ie) )?(?:zapisane |odczytane |znalezione )?zrodla (?:z tego researchu|z wszystkich rund|z calego wyszukiwania)|podsumuj wszystkie znalezione zrodla)[.!?]*");}
+ static JSONArray rows(JSONArray old,JSONArray fresh,String q)throws JSONException{
+  JSONArray out=new JSONArray();Set<String> seen=new LinkedHashSet<>();
+  for(JSONArray input:new JSONArray[]{old,fresh}){
+   if(input==null)continue;
+   for(int i=0;i<Math.min(MAX,input.length())&&out.length()<MAX;i++){
+    JSONObject row=input.optJSONObject(i);if(row==null||!"web".equals(row.optString("kind")))continue;
+    String url=row.optString("url");JSONArray values=row.optJSONArray("excerpts");
+    if(values==null||seen.contains(url))continue;
+    try{PublicWeb.validate(new URI(url));}catch(Exception e){continue;}
+    List<String> data=new ArrayList<>();for(int j=0;j<Math.min(32,values.length());j++)if(values.opt(j) instanceof String)data.add(values.optString(j));
+    List<String> clean=PageEvidence.snapshot(data);if(clean.isEmpty())continue;
+    LinkedHashSet<String> selected=new LinkedHashSet<>(ResearchPolicy.rank(clean,q));selected.addAll(clean);
+    JSONArray excerpts=new JSONArray();for(String v:selected){excerpts.put(v);if(excerpts.length()==2)break;}
+    JSONObject saved=new JSONObject().put("kind","web").put("url",url).put("excerpts",excerpts);
+    Object time=row.opt("read_at_epoch_ms");if(time instanceof Number)saved.put("read_at_epoch_ms",time);
+    out.put(saved);seen.add(url);
+   }
+  }return out;
+ }
+ static final class Result {final String text;final JSONObject evidence;Result(String t,JSONObject e){text=t;evidence=e;}}
+ static Result combine(JSONObject a)throws JSONException{
+  if(a==null||!"research".equals(a.optString("kind"))||!(a.opt("research_query") instanceof String))return new Result("Najpierw wykonaj publiczny research.",null);
+  JSONArray rows=rows(a.optJSONArray("research_all"),null,a.getString("research_query"));
+  if(rows.length()==0)return new Result("Nie ma potwierdzonych zapisanych odczytów z tego researchu.",a);
+  JSONArray links=new JSONArray();StringBuilder b=new StringBuilder("Zapisane odczyty z tego researchu: "+rows.length()+" źródeł. Bez ponownego wyszukiwania i bez pobierania stron.");
+  for(int i=0;i<rows.length();i++){JSONObject r=rows.getJSONObject(i);String u=r.getString("url");links.put(u);b.append("\n[S").append(i+1).append("] ").append(u).append("\n").append(CaptureTime053.label(r)).append("\n• „").append(r.getJSONArray("excerpts").getString(0)).append("”");}
+  JSONObject e=new JSONObject(a.toString()).put("sources",links).put("read_sources",rows).put("research_bundle",true);
+  return new Result(b.append("\nTo zebrane wcześniej przeczytane fragmenty, nie nowe potwierdzenie. Nie oceniam automatycznie zgodności lub niezależności źródeł.").toString(),e);
+ }
+}

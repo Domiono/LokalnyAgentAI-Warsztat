@@ -17,7 +17,7 @@ final class ResearchCompare053 {
   if(keys.isEmpty())return header+" Podaj konkretne hasło do porównania.";
   JSONArray links=a.optJSONArray("sources"),rows=a.optJSONArray("read_sources");if(links==null||rows==null)return header+" Nie ma potwierdzonych odczytów.";
   int valid=0;StringBuilder out=new StringBuilder(header);
-  for(int i=0;i<Math.min(3,Math.min(links.length(),rows.length()));i++){
+  for(int i=0;i<Math.min(a.optBoolean("research_bundle",false)?9:3,Math.min(links.length(),rows.length()));i++){
    JSONObject row=rows.optJSONObject(i);Object raw=links.opt(i);if(!(raw instanceof String)||row==null||!"web".equals(row.optString("kind"))||!raw.equals(row.optString("url")))continue;
    String url=(String)raw;JSONArray excerpts=row.optJSONArray("excerpts");if(excerpts==null)continue;try{PublicWeb.validate(new URI(url));}catch(Exception e){continue;}
    List<String> data=new ArrayList<>();for(int j=0;j<Math.min(128,excerpts.length());j++)if(excerpts.opt(j) instanceof String)data.add(excerpts.optString(j));List<String> clean=PageEvidence.snapshot(data);if(clean.isEmpty())continue;
