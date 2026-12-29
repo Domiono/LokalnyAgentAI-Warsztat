@@ -27,7 +27,9 @@ with tempfile.TemporaryDirectory() as td:
    ans=send("Błąd ustawień: tekst false włącza opcję zamiast ją wyłączać, tekst true ma ją włączać. Popraw to, nie zapisuj.",1)
    expect(ans).to_contain_text("bez uruchamiania modelu");expect(ans).to_contain_text("bool('false')")
    page.screenshot(path=str(ROOT/"offline-proposal.png"))
-   ans=send("Co się zmieniło? Wyjaśnij krótko.",2)
+   ans=send("Błąd ustawień: tekst false włącza opcję zamiast ją wyłączać, tekst true ma ją włączać. Popraw to, nie zapisuj.",2)
+   expect(ans).to_contain_text("Najpierw zapisz lub odrzuć");page.screenshot(path=str(ROOT/"offline-pending.png"))
+   ans=send("Co się zmieniło? Wyjaśnij krótko.",3)
    expect(ans).to_contain_text("Poprawka czeka pod rozmową na zapis");expect(ans).to_contain_text("isinstance")
    page.screenshot(path=str(ROOT/"offline-followup.png"))
    assert fixture.read_text()==source

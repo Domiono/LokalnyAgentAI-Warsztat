@@ -449,7 +449,8 @@ class ChatAgent:
             if preview_mode():return self.result("W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.")
         if tool in ("programming","diagnosis"):
             from offline_checks import try_offline,request_kind
-            if request_kind(text) and not (self.s.w.pending or self.s.w.groups):
+            if request_kind(text) and (self.s.w.pending or self.s.w.groups):return self.result("Najpierw zapisz lub odrzuć poprzednią propozycję.",anchor=a if isinstance(a,dict) and a.get("kind")=="patch" else None)
+            if request_kind(text):
                 quick=try_offline(self.s.agent,text)
                 if quick is not None:
                     answer,detail=quick

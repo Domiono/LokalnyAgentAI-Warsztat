@@ -25,11 +25,14 @@ PROFILES = {
     "bielik45": ModelProfile("Bielik 4,5B (polska rozmowa, Apache 2.0)", "bielik-45b-chat.gguf",
         "https://huggingface.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/resolve/f9b3ef0abcc8c37136800c6c66b46d8d9ea60830/Bielik-4.5B-v3.0-Instruct.Q8_0.gguf",
         5061215424, "77eafc61197b394566939c7963c66861bb284eec6b183c56f5e531116b724aa6"),
+    "bielik45q4": ModelProfile("Bielik 4,5B Q4 (konwersja Second State, Apache 2.0)", "bielik-45b-q4-chat.gguf",
+        "https://huggingface.co/gaianet/Bielik-4.5B-v3.0-Instruct-GGUF/resolve/8a83f6c57d59b7fc1407eaa66e2f43186aa1a0fc/Bielik-4.5B-v3.0-Instruct-Q4_K_M.gguf",
+        2878886912, "39fb78db7c5e1582d3ef5bded109cd98606aabd5acbb5c98601155174b6763e1"),
 }
 
 def estimated_ram(size: int) -> int:
     """Conservative advisory, not a guarantee of inference memory."""
-    return size + 1536 * 1024**2
+    return max(size + 1536 * 1024**2, int(5.4 * 1024**3) if size == PROFILES["bielik45q4"].size else int(8.2 * 1024**3) if size == PROFILES["7"].size else 0)
 
 def available_windows_ram():
     import os

@@ -71,6 +71,7 @@ class ManagedEngine:
         compact=path.name=="bielik-45b-q4-chat.gguf"
         command=[str(self.engine),"-m",str(path),"--host","127.0.0.1","--port",str(port),"-c","2048" if compact else "3072" if path==self.coder else "4096","-t",str(self.threads),"--parallel","1","--jinja","--no-ui","--api-key",key]
         if self._mode(path):command.extend(["--reasoning","off"])
+        if path.name==PROFILES["7"].filename:command.extend(["-b","128","-ub","128","-ngl","0"])
         if compact:command.extend(["-b","128","-ub","128","-ngl","0","--chat-template-file",str(Path(__file__).with_name("bielik-chatml.jinja"))])
         try:
             with (self.logdir/"local-agent-engine.log").open("w",encoding="utf-8") as log:

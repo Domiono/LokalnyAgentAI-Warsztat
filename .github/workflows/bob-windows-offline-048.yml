@@ -1,4 +1,4 @@
-name: Bob 0.48 Windows model-free diagnosis
+name: Bob 0.48 Windows model-free diagnosis and final RAM guard
 on:
   push:
     branches: [bob/windows-offline-0.48]

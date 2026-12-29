@@ -38,8 +38,9 @@ def main():
     if bielik:env["LOCAL_AGENT_MODEL_MODE"]="bielik_chat_preview"
     elif qwen3:env["LOCAL_AGENT_MODEL_MODE"]="qwen3_chat_preview"
     # The key authenticates only the temporary local listener; no cloud API.
-    command=[str(engine),"-m",str(model),"--host","127.0.0.1","--port",str(port),"-c","2048" if compact else "4096","-t",str(max(1,min(8,a.threads))),"--parallel","1","--jinja","--no-ui","--api-key",key]
+    command=[str(engine),"-m",str(model),"--host","127.0.0.1","--port",str(port),"-c","2048" if compact else "3072" if model.name=="qwen-coder-7b.gguf" else "4096","-t",str(max(1,min(8,a.threads))),"--parallel","1","--jinja","--no-ui","--api-key",key]
     if preview:command.extend(["--reasoning","off"])
+    if model.name=="qwen-coder-7b.gguf":command.extend(["-b","128","-ub","128","-ngl","0"])
     if compact:command.extend(["-b","128","-ub","128","-ngl","0","--chat-template-file",str(Path(__file__).with_name("bielik-chatml.jinja"))])
     log=Path.cwd()/"local-agent-engine.log"
     with log.open("w",encoding="utf-8") as out:

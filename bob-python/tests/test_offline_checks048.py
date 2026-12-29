@@ -41,6 +41,7 @@ class OfflineChatTests(unittest.TestCase):
    answer=s.action("chat_send",{"text":TASKS["boolean"]})
    self.assertIn("bez uruchamiania modelu",answer["answer"]);self.assertEqual(len(answer["proposals"]),1)
    self.assertEqual(p.read_text(),SOURCES["boolean"])
+   blocked=s.action("chat_send",{"text":TASKS["boolean"]});self.assertIn("Najpierw zapisz",blocked["answer"]);self.assertEqual(len(blocked["proposals"]),1)
    detail=s.action("chat_send",{"text":"Co się zmieniło? Wyjaśnij krótko."})
    self.assertIn("czeka",detail["answer"]);self.assertIn("isinstance",detail["answer"])
    m.db.close()
