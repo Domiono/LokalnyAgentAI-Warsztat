@@ -34,7 +34,11 @@ final class PublicSearch {
                 limited.put("provider",(unavailable instanceof PublicWeb.RateLimit?"Wyszukiwanie ogólne niedostępne (limit odczytów). ":"Wyszukiwanie ogólne niedostępne. ")+limited.getString("provider"));limited.put("scope",scope);
                 return limited;
             }catch(Exception unavailableAlso){
-                throw new IOException("Nie uzyskałem wyników ogólnych ani z wybranego źródła publicznego. Możesz wskazać Wikipedię lub publiczne repozytoria GitHub.");
+                if("github".equals(scope))try{
+                    JSONObject limited=specialized("wiki",q);
+                    limited.put("provider",(unavailable instanceof PublicWeb.RateLimit?"Wyszukiwanie ogólne niedostępne (limit odczytów). ":"Wyszukiwanie ogólne niedostępne. ")+"Publiczne repozytoria GitHub niedostępne. "+limited.getString("provider"));limited.put("scope","wiki");return limited;
+                }catch(Exception last){}
+                throw new IOException("Nie uzyskałem wyników ogólnych ani z dostępnych wybranych źródeł publicznych. Możesz jawnie wskazać Wikipedię lub publiczne repozytoria GitHub.");
             }
         }
     }
