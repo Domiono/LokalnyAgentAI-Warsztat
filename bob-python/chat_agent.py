@@ -422,6 +422,12 @@ class ChatAgent:
             try:answer=json_keys052.run(self.s.w,duplicate_key_path)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku JSON."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import textdiff053
+        diff_request=textdiff053.request(text)
+        if diff_request:
+            try:answer=textdiff053.run(self.s.w,diff_request)
+            except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem porównania tekstowego wybranych plików."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import project_audit052
         audit=project_audit052.command(text)
         if audit:
