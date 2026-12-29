@@ -369,6 +369,12 @@ class ChatAgent:
             try:proposal,desc=bounded_repair052.prepare(self.s.w,bounded)
             except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.")
             return self.result("Przygotowałem ograniczoną poprawkę "+bounded[1]+" bez modelu. "+desc+" Nie uruchamiałem projektu. Zatwierdź zapis.")
+        import scene_summary053
+        scene=scene_summary053.request(text)
+        if scene is not None:
+            try:answer=scene_summary053.run(self.s.w,scene)
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem zasobów wskazanej sceny Godot."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_summary053
         glb=glb_summary053.request(text)
         if glb is not None:
