@@ -472,6 +472,10 @@ class ChatAgent:
             if capability=="engine" and engine=="configured" and hasattr(model,"is_ready"):
                 engine="ready" if model.is_ready() else "offline"
             return self.result(capabilities.answer(capability,engine,preview_mode(),self.s.repo is not None,self.auto_enabled(),managed=getattr(model,"managed_coder",False)))
+        import research_compare053
+        compare_request=research_compare053.request(text)
+        if compare_request is not None:
+            return self.result(research_compare053.result(a,compare_request),anchor=a if isinstance(a,dict) and a.get("kind")=="research" else None)
         import research_source052
         source_request=research_source052.request(text)
         if source_request is not None:
