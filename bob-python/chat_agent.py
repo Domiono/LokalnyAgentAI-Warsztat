@@ -711,6 +711,10 @@ class ChatAgent:
             try:answer=static_check051.result(self.s.w,syntax_path)
             except (ValueError,OSError,UnicodeError) as e:answer="Nie udało się odczytać pliku: "+str(e)[:250]
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import last_edit_check056
+        if last_edit_check056.requested(text):
+            return self.result(last_edit_check056.run(self.s),anchor={"kind":"project_read","project":self.project_key()})
+
         import edit_history051
         if edit_history051.requested(text):
             try:answer=self.s.edit_history.summary(self.s.undo.scope(self.s.w))
