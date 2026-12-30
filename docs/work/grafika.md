@@ -122,3 +122,11 @@ Obie aplikacje tworzą mały obraz 320 × 320 z walidowanego opisu części. Wyk
 - TestSketch059 i cztery testy test_sketch059.py potwierdziły m.in. przesłanianie dwóch brył w obu kierunkach, zachowanie danych recepty, pojedynczy zapis przy ponowieniu tego samego podglądu i odcięcie historii po zmianie kontekstu. Test JVM sprawdził również przerwanie pracy.
 - Porównano 84 pary obrazów z obu wersji. Dziewięć modeli i pięć obróconych pojedynczych brył w sześciu ujęciach dało po obu stronach takie same bufory RGB. Użyto JVM z limitem 40 MiB. Największa zaobserwowana próbka sterty po wygenerowaniu obrazu wyniosła 18 631 KiB. Pomiar nie obejmuje innych procesów ani całego interfejsu Androida.
 - W Chromium przeszło 10/10 scenariuszy szkice.json. W osobnej próbie grafika_blender_ui.py przycisk zachował wpisywaną wiadomość. Po wybraniu kierunku z tyłu pojawił się podgląd. Ponowne otwarcie rozmowy zachowało ten sam JSON. W tej samej sesji przeprowadzono zatwierdzony render w Blenderze 4.3.2, ponownie otwarto wynik oraz odzyskano go po odtworzeniu wcześniejszej bazy. Kompilacja źródeł aplikacji Androida zakończyła się bez błędów.
+
+### Rozszerzona próba szkiców i pamięci
+
+Opcjonalna klasa `qa-work/SketchSweep059.java` uruchomiona z argumentem `stress` dodaje do 84 widoków sześć ujęć sceny z 40 nachodzącymi na siebie torusami. Zapis wyjścia klasy można porównać poleceniem `python qa-work/graphics_sketch059.py --android-log wynik.txt --stress`. Opcja `--previews nazwa_folderu` pozwala obejrzeć obrazy. Opcja `--memory-only` uruchamia osobny pomiar alokacji dwóch szkiców w Pythonie.
+
+- Na współdzielonym komputerze z Linuksem porównano 90/90 buforów RGB. W jednej serii mediana wyniosła 1192,11 ms na obraz w Pythonie i 59,16 ms dla klas Androida na JVM z limitem sterty 40 MiB.
+- Przy ograniczeniu JVM do 24 MiB również uzyskano wszystkie 90 obrazów o identycznych sumach kontrolnych. Największa próbka zajętej sterty po odczytaniu PNG wyniosła 21 679 360 bajtów.
+- Śledzenie alokacji Pythona podczas renderowania ławki i donicy dało maksima 6 270 812 oraz 6 268 453 bajtów. W obu przypadkach zachowano próg testowy 16 MiB. `tracemalloc` nie mierzy pełnej pamięci procesu, a czasy na serwerze nie przewidują szybkości konkretnego telefonu.
