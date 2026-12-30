@@ -540,6 +540,12 @@ class ChatAgent:
             try:answer=wav_check055.run(self.s.w,wav)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem WAV. Wymagany RIFF PCM 16-bit, 1–2 kanały, 8–96 kHz, maks. 8 MB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import png_alpha056
+        alpha=png_alpha056.request(text)
+        if alpha is not None:
+            try:answer=png_alpha056.run(self.s.w,alpha)
+            except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem kanału alfa. Wymagany PNG 8-bit bez przeplotu, palety i tRNS, maks. 1 megapiksel i 8 MiB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import image_palette055
         palette=image_palette055.request(text)
         if palette is not None:
