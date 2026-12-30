@@ -492,6 +492,12 @@ class ChatAgent:
             try:answer=python_imports052.run(self.s.w,imports)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku Python."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import markdown_links056
+        md_links=markdown_links056.request(text)
+        if md_links is not None:
+            try:answer=markdown_links056.run(self.s.w,md_links)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie udało się potwierdzić linków w pliku Markdown."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import html_assets052
         html=html_assets052.request(text)
         if html is not None:
