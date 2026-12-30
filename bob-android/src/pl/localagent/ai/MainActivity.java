@@ -1609,6 +1609,26 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie przygotowałem kopii PNG. Wymagany mniejszy wymiar 16–1024 px, nieprzezroczysty PNG 8-bit i oba boki wyniku co najmniej 16 px.");}
             });return;
         }
+        final String[] wavmono=WavMono059.request(text);
+        if(wavmono!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Konwertuję stereo na mono i zapisuję osobny WAV…",()->{
+                String answer;
+                try{
+                    Uri source=resolveAny(wavmono[0]);if(source==null||!projectAssetExists(wavmono[0])||!allowedName(wavmono[1]))throw new IOException("Brak WAV.");
+                    Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();
+                    try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)throw new IOException("Brak listy.");while(c.moveToNext()){if(ids.size()>=2000)throw new IOException("Zbyt wiele dokumentów.");ids.add(c.getString(0));if(wavmono[1].equalsIgnoreCase(c.getString(1)))throw new java.nio.file.FileAlreadyExistsException(wavmono[1]);}}
+                    WavMono059.Result r;try(InputStream in=getContentResolver().openInputStream(source)){if(in==null)throw new IOException("Brak odczytu.");r=WavMono059.convert(ArtifactPhoto.readBounded(in,WavMono059.LIMIT));}
+                    Uri dest=DocumentsContract.createDocument(getContentResolver(),parent,"audio/wav",wavmono[1]);
+                    if(dest==null||source.equals(dest)||ids.contains(DocumentsContract.getDocumentId(dest))||DocumentsContract.getDocumentId(source).equals(DocumentsContract.getDocumentId(dest)))throw new IOException("Brak nowego pliku.");
+                    try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!wavmono[1].equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona.");}
+                    if(!VerifiedSave049.writeVerified(r.data,()->getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,WavMono059.LIMIT);}}))throw new IOException("Zapis niepotwierdzony.");
+                    answer=WavMono059.report(wavmono,r);
+                }catch(java.nio.file.FileAlreadyExistsException e){answer="Nie nadpisałem istniejącego pliku. Wskaż nową nazwę kopii WAV.";}
+                catch(Exception e){answer="Nie potwierdziłem kopii mono. Wymagany prosty stereo WAV PCM 16-bit, do 8 MiB.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Operacja zakończona.");});
+            });return;
+        }
         final String[] wavpeak=WavPeak058.request(text);
         if(wavpeak!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
