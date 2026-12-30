@@ -998,6 +998,11 @@ public class MainActivity extends Activity {
         }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        String learned=LearningReport056.request(text);
+        if(learned!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            try{chatAppendAnchor(LearningReport056.report(new JSONArray(prefs.getString("lessons","[]")),learned),null,new JSONObject().put("kind","local_chat_history"));}
+            catch(Exception e){chatAppend("assistant","Nie potwierdziłem odczytu lokalnych doświadczeń.");}return;
+        }
         String historyPhrase=LocalHistory052.request(text);
         if(historyPhrase!=null){String result=LocalHistory052.result(chatHistory,historyPhrase);hideKeyboard();chatInput.setText("");chatAppend("user",text);try{chatAppendAnchor(result,null,new JSONObject().put("kind","local_chat_history"));}catch(Exception e){chatAppend("assistant","Nie potwierdzono zapisu wyniku.");}return;}
         if(Undo050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareUndo();return;}
