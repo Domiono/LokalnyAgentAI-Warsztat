@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
     private final Runnable chatTick=new Runnable(){public void run(){if(closed)return;if(!busy&&ghSession!=null&&chatFlow.hasRun())chatPoll(false);chatTimer.postDelayed(this,30000);}};
     private final Map<String,String> seen=new HashMap<>();
     private static final Set<String> EXT=new HashSet<>(Arrays.asList("py","js","ts","java","kt","cpp","h","c","cs","gd","json","md","txt","toml","html","css","yaml","yml"));
-    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
+    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,assetFrom061,assetTo061,assetProject061,assetSourceSha061; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
     private interface Job {void run() throws Exception;}
 
     @Override public void onCreate(Bundle b){
@@ -990,6 +990,30 @@ public class MainActivity extends Activity {
             }
         }
         if(scan.count()>=100)scan.limited=true;
+    }
+    private void walkMatchingAsset061(Uri parent,String prefix,int depth,String filename,FileListing f)throws Exception{
+        if(depth>4||f.paths.length()>1||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
+            if(c==null){f.limited=true;return;}
+            while(c.moveToNext()){
+                if(f.paths.length()>1||f.entries++>=2000){f.limited=true;return;}
+                String name=c.getString(1);if(name==null||!allowedName(name))continue;
+                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))walkMatchingAsset061(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),prefix+name+"/",depth+1,filename,f);
+                else if(name.equalsIgnoreCase(filename)){if(!name.equals(filename)||!AssetRepair061.validRel(prefix+name)){f.limited=true;return;}f.paths.put(prefix+name);}
+            }
+        }
+    }
+    private String uniqueAsset061(String filename)throws Exception{
+        FileListing f=new FileListing();walkMatchingAsset061(rootDoc(),"",0,filename,f);
+        if(f.limited||f.paths.length()!=1)throw new IOException(AssetRepair061.BAD);
+        return f.paths.getString(0);
+    }
+    private void verifyAssetRepair061(Proposal p)throws Exception{
+        if(p.assetProject061==null)return;
+        if(tree==null||!hash(tree.toString()).equals(p.assetProject061)||!ArtifactPhoto.sha(rawFile(p.path)).equals(p.assetSourceSha061))throw new IOException(AssetRepair061.STALE);
+        AssetRepair061.validateTarget(p.assetFrom061,p.assetTo061,this::projectAssetExists,this::uniqueAsset061);
     }
     private void walkSceneRefs(Uri parent,String prefix,int depth,FileListing f)throws Exception{
         if(depth>4||f.paths.length()>40||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
@@ -2171,6 +2195,23 @@ public class MainActivity extends Activity {
                         chatAppend("assistant","Przygotowałem działający lokalnie szablon HTML "+localTool.path+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.");
                         status.setText("Nowy plik czeka na zapis.");showChatStatus(textRunning()?"Rozmowa gotowa.":"Model nieuruchomiony; plik czeka na zapis.");});
                 }catch(Exception e){chatReply("Nie utworzyłem pliku: "+e.getMessage());}
+            });return;
+        }
+        final String assetRepair=AssetRepair061.request(text);
+        if(assetRepair!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            if(proposal!=null||groupProposal!=null){chatAppend("assistant","Najpierw zatwierdź lub odrzuć poprzednią poprawkę.");return;}
+            job("Szukam jednej poprawnej ścieżki brakującego zasobu…",()->{
+                try{
+                    if(!projectAssetExists("project.godot"))throw new IOException(AssetRepair061.BAD);
+                    byte[] raw=rawFile(assetRepair);String original=strictText(raw);
+                    AssetRepair061.Result r=AssetRepair061.repair(original,this::projectAssetExists,this::uniqueAsset061);
+                    validateCodeProposal(assetRepair,r.source,r.candidate);
+                    if(!Arrays.equals(raw,rawFile(assetRepair)))throw new IOException(AssetRepair061.STALE);
+                    Proposal change=new Proposal(assetRepair,r.candidate,hash(r.source),r.source);
+                    change.assetFrom061=r.old;change.assetTo061=r.next;change.assetProject061=hash(folder.toString());change.assetSourceSha061=ArtifactPhoto.sha(raw);
+                    ui(()->{if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant","Projekt lub poprzednia propozycja zmieniły się.");return;}proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: "+assetRepair+"\nPRZED:\n"+r.source+"\nPO:\n"+r.candidate);chatAppend("assistant","Znalazłem jedną pasującą ścieżkę zasobu w wybranym projekcie. Przygotowałem zmianę w "+assetRepair+", wiersz "+r.line+": res://"+r.old+" → res://"+r.next+". Zatwierdź zapis. Nie przenoszę plików ani nie uruchamiam Godot.");status.setText("Poprawka czeka na zapis.");});
+                }catch(Exception e){chatReply(AssetRepair061.BAD);}
             });return;
         }
         final String[] errorEdit=ErrorRepair060.request(text);
@@ -4385,12 +4426,14 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Zapisać zmianę?").setMessage(p.path+"\nPrzejrzyj pełną treść i upewnij się, że masz kopię projektu.").setNegativeButton("Anuluj",null).setPositiveButton("Zapisz",(d,w)->job("Sprawdzam i zapisuję…",()->{
             try{verifyExamples(p);}
             catch(Exception e){chatReply(ExampleRepair059.OUTDATED);throw e;}
+            try{verifyAssetRepair061(p);}catch(Exception e){chatReply(AssetRepair061.STALE);throw e;}
             Undo050.Record undoRecord=null;Uri u=resolve(p.path);if(u!=null){byte[] original=rawFile(p.path);String s=strictText(original);if(p.old==null||!hash(s).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");File backups=new File(getFilesDir(),"backups");if(!backups.exists()&&!backups.mkdirs())throw new IOException("Nie utworzono kopii.");java.nio.file.Files.write(new File(backups,System.currentTimeMillis()+"-"+p.old.substring(0,12)+".txt").toPath(),original);undoRecord=Undo050.prepare(undoStore(),undoProject(),p.path,u.toString(),original,p.text.getBytes(StandardCharsets.UTF_8));
                 if(!u.equals(resolve(p.path))||!Arrays.equals(original,rawFile(p.path)))throw new IOException("Plik zmienił się przed zapisem.");
             }else{
                 undoStore().save(null);if(p.old!=null)throw new IOException("Plik usunięto po odczycie.");String[] parts=p.path.split("/");Uri parent=rootDoc();for(int i=0;i<parts.length-1;i++){parent=child(parent,parts[i]);if(parent==null)throw new IOException("Nie znaleziono katalogu.");}u=DocumentsContract.createDocument(getContentResolver(),parent,p.path.toLowerCase(Locale.ROOT).endsWith(".html")?"text/html":"text/plain",parts[parts.length-1]);if(u==null)throw new IOException("Nie utworzono pliku.");
             }
             final Uri target=u;
+            try{verifyAssetRepair061(p);}catch(Exception e){chatReply(AssetRepair061.STALE);throw e;}
             boolean verified=VerifiedSave049.writeVerified(p.text.getBytes(StandardCharsets.UTF_8),()->getContentResolver().openOutputStream(target,"wt"),()->rawFile(p.path));
             if(!verified){
                 String warning="Nie potwierdzono zapisu "+p.path+" po ponownym odczycie. Plik mógł się zmienić; sprawdź projekt przed ponownym zapisem.";
@@ -4430,7 +4473,7 @@ public class MainActivity extends Activity {
     private void ghPlanFile(){if(!ghReady())return;
         if(groupProposal!=null){List<GroupChanges.Change> batch=groupProposal;
             job("Porównuję grupę z repozytorium…",()->{for(GroupChanges.Change c:batch)GroupChanges.check(groupStore(),c);ghShow(ghSession.planGroup(batch));});return;}
-        if(proposal==null){ghStatus.setText("Najpierw przygotuj lokalną propozycję.");return;}Proposal p=proposal;if(p.undoId!=null){ghStatus.setText("Cofnięcie dotyczy tylko lokalnego pliku.");return;}if(p.old==null){ghStatus.setText("Ta wersja publikuje tylko zmiany istniejących plików.");return;}
+        if(proposal==null){ghStatus.setText("Najpierw przygotuj lokalną propozycję.");return;}Proposal p=proposal;if(p.assetProject061!=null){ghStatus.setText("Ta poprawka lokalnej ścieżki wymaga lokalnego sprawdzenia; nie publikuję jej do repozytorium.");return;}if(p.undoId!=null){ghStatus.setText("Cofnięcie dotyczy tylko lokalnego pliku.");return;}if(p.old==null){ghStatus.setText("Ta wersja publikuje tylko zmiany istniejących plików.");return;}
         job("Porównuję z repozytorium…",()->{verifyExamples(p);String current=readFile(p.path);if(!hash(current).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");ghShow(ghSession.planFile(p.path,p.text,p.oldText));});}
     private void ghInfo(){if(!ghReady())return;job("Odczyt identyfikatorów…",()->{JSONObject info=ghSession.info();ui(()->ghStatus.setText(info.toString()));});}
     private void ghWorkflows(){if(!ghReady())return;job("Odczyt workflow…",()->{JSONArray x=ghSession.workflows();ui(()->ghStatus.setText(x.toString()));});}

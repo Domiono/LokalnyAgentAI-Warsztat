@@ -180,6 +180,9 @@ class Workspace:
         if "exact_old" in row:
             from project_audit052 import read_bytes
             if hashlib.sha256(read_bytes(self,row["path"])).hexdigest()!=row["exact_old"]:raise ValueError("Plik zmienił się po przeglądzie.")
+        if "asset_repair061" in row:
+            from asset_repair061 import validate_target
+            validate_target(self.root,*row["asset_repair061"])
         after=row["text"].encode("utf-8")
         nonce=None
         original=None
@@ -199,6 +202,8 @@ class Workspace:
                 if live!=original or live_id!=original_id:raise ValueError("Plik zmienił się przed zapisem.")
             elif "exact_old" in row and hashlib.sha256(read_bytes(self,row["path"])).hexdigest()!=row["exact_old"]:raise ValueError("Plik zmienił się przed zapisem.")
             elif old is None and p.exists():raise ValueError("Plik powstał przed zapisem.")
+            if "asset_repair061" in row:
+                validate_target(self.root,*row["asset_repair061"])
             os.replace(name,p)
         finally:
             if os.path.exists(name): os.unlink(name)

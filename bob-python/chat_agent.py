@@ -631,6 +631,13 @@ class ChatAgent:
             try:proposal=standalone_tools052.prepare(self.s.w,local_tool)
             except (OSError,ValueError) as e:return self.result("Nie utworzyłem pliku: "+str(e)[:160])
             return self.result("Przygotowałem działający lokalnie szablon HTML "+proposal["path"]+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.")
+        import asset_repair061
+        asset_repair=asset_repair061.request(text)
+        if asset_repair is not None:
+            if self.s.w.pending or self.s.w.groups:return self.result("Najpierw zatwierdź lub odrzuć poprzednią poprawkę.")
+            try:p,old,new,line=asset_repair061.prepare(self.s.w,asset_repair)
+            except (OSError,ValueError,TypeError,KeyError,UnicodeError):return self.result(asset_repair061.BAD)
+            return self.result(f"Znalazłem jedną pasującą ścieżkę zasobu w wybranym projekcie. Przygotowałem zmianę w {p['path']}, wiersz {line}: res://{old} → res://{new}. Zatwierdź zapis. Nie przenoszę plików ani nie uruchamiam Godot.")
         import error_repair060
         literal_edit=error_repair060.request(text)
         if literal_edit is not None:
