@@ -38,5 +38,17 @@
   {
     "input": "Znajdz w zrodle S2 8 GB",
     "expect": "Program wymaga co najmniej 8 GB wolnej pamięci RAM."
+  },
+  {
+    "input": "Porownaj zrodla pod katem dysku",
+    "expect": "Instalacja wymaga 24 GB na dysku."
+  },
+  {
+    "input": "Sprawdz cytat S2: Instalacja wymaga 24 GB na dysku.",
+    "expect": "Znalazłem ten cytat w zapisanym fragmencie [S2]"
+  },
+  {
+    "input": "Znajdz w zrodle S2 91 GB",
+    "expect": "Nie znalazłem pasującego fragmentu"
   }
 ]

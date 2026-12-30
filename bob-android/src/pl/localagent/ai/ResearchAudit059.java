@@ -112,6 +112,32 @@ final class ResearchAudit059 {
         return selected;
     }
 
+    /** Body paragraphs for follow-up queries. Never promote unindexed metadata. */
+    static List<String> passages(JSONObject row) {
+        List<String> primary = quoted(row);
+        if (primary.isEmpty() || !row.has("body_indexes")) return primary;
+        JSONArray indexes = row.optJSONArray("body_indexes"), parts = row.optJSONArray("excerpts");
+        JSONArray cited = row.optJSONArray("citation_indexes");
+        if (indexes == null || indexes.length() < 1 || indexes.length() > parts.length()) return primary;
+        int previous = -1;
+        Set<Integer> seen = new HashSet<>();
+        List<String> all = new ArrayList<>(primary);
+        for (int i = 0; i < indexes.length(); i++) {
+            Object value = indexes.opt(i);
+            if (!(value instanceof Integer || value instanceof Long)) return primary;
+            long index = ((Number)value).longValue();
+            if (index <= previous || index >= parts.length()) return primary;
+            previous = (int)index;
+            seen.add(previous);
+            String line = literal(parts.opt(previous));
+            if (!line.isEmpty() && !all.contains(line)) all.add(line);
+        }
+        for (int i = 0; i < cited.length(); i++) {
+            if (!seen.contains(cited.optInt(i))) return primary;
+        }
+        return all;
+    }
+
     private static final class Source {
         final String host;
         final JSONObject row;
@@ -119,7 +145,7 @@ final class ResearchAudit059 {
         Source(String host, JSONObject row) {
             this.host = host;
             this.row = row;
-            this.parts = quoted(row);
+            this.parts = passages(row);
         }
     }
 

@@ -200,3 +200,17 @@ Przy zbyt wielu hasłach Bob prosi o zawężenie zapytania. W obrębie strony oz
 | Błędne trafienia w sześciu próbach z liczbami i wersjami na każdej ścieżce | 6 | 0 |
 
 Porównanie przed i po przeprowadzono w Pythonie. Odpowiedniki JVM przeszły te same przypadki po zmianie oraz dodatkowe próby znaku, prędkości, ilości z inną jednostką i zakresu pokazywanego podglądu. Na kopii integracyjnej przeszło 581 z 583 testów Pythona, dwa pominięto, a także 21 klas JVM i trzy zestawy Chromium. Zestaw `zrodla.json` ma teraz dziesięć tur, w tym wyszukiwanie 4 i 8 GB w zapisanych źródłach po podsumowaniu. Liczba wywołań czytnika pozostała równa dwóm.
+
+## Kolejne akapity i tytuły w zachowanych odczytach
+
+W kontrolowanym dokumencie pierwsza odpowiedź odwoływała się do 4 GB pamięci, drugi akapit podawał 7 GB przestrzeni na dysku, a nagłówek i tytuł zawierały inne liczby. Dawniej porównanie pokazywało również tytuł i nagłówek. Polecenie sprawdzenia cytatu nie rozpoznawało drugiego akapitu. W skróconym zapisie pozostawał tytuł w miejsce drugiego akapitu.
+
+Nowy zapis rozróżnia pozycje zacytowane w pierwszej odpowiedzi oraz pozostałe odczytane akapity. Zapamiętuje indeksy istniejących fragmentów, bez drugiej kopii strony. Przy porównywaniu, wyszukiwaniu w źródle S1–S9 i sprawdzaniu cytatu nie uznaje samego tytułu, nagłówka, opisu wyszukiwarki ani tekstu ukrytego za potwierdzenie. Polecenie pokazania pełnego zapisu bez hasła nadal pozwala zajrzeć do wcześniejszych pozycji pomocniczych. Starsze odczyty bez oznaczeń są opisane przy porównaniu. Wadliwe dodatkowe indeksy nie zastępują pierwotnego poprawnego cytatu.
+
+Po połączeniu rund zachowany jest dotychczasowy limit dwóch fragmentów na źródło. Pierwszeństwo mają cytaty z pierwszej odpowiedzi, następnie pozostałe akapity. Zapisanie podsumowania nie oznacza zarchiwizowania całej strony.
+
+W kopii integracyjnej przeszły 592 z 594 testów Pythona, dwa pominięto, a także 21 klas JVM i trzy zestawy Chromium. Zestaw `zrodla.json` ma obecnie 13 tur przy dwóch odczytach. W odrębnym lokalnym przebiegu klas Androida z czytnikiem testowym odtworzono te 13 tur z zapisem i ponownym wczytaniem JSON po każdym kroku. Po podsumowaniu znaleziono i sprawdzono drugi akapit o 24 GB, a liczba 91 GB występująca wyłącznie w tytule nie trafiła do wyników. Odtworzenie 13 zarchiwizowanych dokumentów zachowało wcześniejsze skróty w obu parserach. Chromium zaliczył również 12 warunków odczytu, utraty łączności, powrotu, przerwania i zachowania cytatów na lokalnych kopiach stron. Te odtworzenia nie są próbami z aktywnym internetem.
+
+## Zgodność z poprawionymi poleceniami rejestrów Pracusia
+
+W oryginalnym przebiegu Pracusia 52758557271 (zadanie 163293141870) wystąpił taki sam konflikt starszego i nowszego polecenia npm jak w zadaniu wspólnej gałęzi 163299856927. Sprawdzono późniejsze poprawki Pracusia z f04bcf3 oraz cb06835. Zarówno w kopii jego drzew, jak i po zastosowaniu tych samych różnic w tymczasowej kopii 5e5cd91 przeszła kompilacja Javy, dziewięć prób rozdzielenia poleceń, cztery testy Pythona i trzy scenariusze Chromium z kontrolowanymi odpowiedziami transportu. Oryginalny `browser_registry056.py` działa bez zmieniania jego poleceń ani oczekiwań. Nie wprowadzano równoległej implementacji npm lub PyPI.

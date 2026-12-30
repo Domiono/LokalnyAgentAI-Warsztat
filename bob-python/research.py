@@ -209,6 +209,12 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         cited=list(dict.fromkeys(excerpts+a.get("comparison_evidence",[])))[:2]
         a["excerpts"]=list(dict.fromkeys(cited+a["excerpts"][:32]))[:32]
         a["citation_indexes"]=list(range(len(cited)))
+        # Save positions, not another copy of the page. A follow-up may ask
+        # about a different paragraph from the one quoted in the first answer.
+        paragraphs = set(body).union(cited)
+        positions = [i for i, line in enumerate(a["excerpts"]) if line in paragraphs]
+        if len(positions) > len(cited):
+            a["body_indexes"] = positions
         research_stop059.check()
         progress("Odczytano: "+_host(a["url"]))
         sources.append(a)

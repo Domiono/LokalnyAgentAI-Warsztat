@@ -183,10 +183,52 @@ class ResearchAudit(unittest.TestCase):
                     self.assertIn("Nie znalazłem", check(source, phrase))
                 self.assertIn("jeden odczyt", answer(source, "Oceń wiarygodność źródeł"))
 
+    def test_second_paragraph_can_be_checked_without_promoting_titles(self):
+        extra = "Po instalacji aplikacja potrzebuje 7 GB przestrzeni na dysku."
+        heading = extra.replace("7 GB", "88 GB")
+        html = (f"<title>{TITLE}</title><meta name='description' content='{DESCRIPTION}'>"
+                f"<h1>{heading}</h1><p>{FOUR}</p><p hidden>{EIGHT}</p><p>{extra}</p>")
+        url = "https://example.org/a"
+        _, links, rows = research.run(
+            "program RAM", "program RAM", reader=lambda u: public_web.extract(html.encode(), u),
+            search=lambda _: {"links": [{"url": url, "snippet": EIGHT}]})
+        saved = research_more054.anchor("program RAM", links, rows)
+        with patch("public_web.read_url", side_effect=AssertionError), patch("web_search.search", side_effect=AssertionError):
+            for context in (saved, research_bundle054.combine(saved)[1]):
+                row = context["read_sources"][0]
+                self.assertEqual(audit.quoted(row), [FOUR])
+                self.assertEqual(audit.passages(row), [FOUR, extra])
+                for amount, quote in ((4, FOUR), (7, extra), (8, EIGHT),
+                                      (75, DESCRIPTION), (88, heading), (99, TITLE)):
+                    query = f"{amount} GB"
+                    comparison = research_compare053.result(context, query)
+                    single = research_source052.result(context, 1, query)
+                    expected = amount in (4, 7)
+                    self.assertEqual(quote in comparison, expected)
+                    self.assertEqual(quote in single, expected)
+                    self.assertEqual("Znalazłem ten cytat" in check(context, quote), expected)
+
+    def test_corrupt_extra_indexes_preserve_only_the_primary_quotation(self):
+        row = source("https://example.org/a")
+        row["excerpts"].append(EIGHT)
+        self.assertEqual(audit.passages(row), [FOUR])
+        for bad in (None, [], [1, "2"], [1, True], [1, 2.0], [1, 3], [2, 1],
+                    [2], [1, 2, 2], [-1, 1, 2], [1, 2, 3, 4], "1,2"):
+            row["body_indexes"] = bad
+            self.assertEqual(audit.passages(row), [FOUR])
+        row["body_indexes"] = [1, 2]
+        self.assertEqual(audit.passages(row), [FOUR, EIGHT])
+        row.pop("citation_indexes")
+        self.assertEqual(audit.passages(row), [])
+
     def test_end_to_end_fixture_prompts(self):
         cases = json.loads((Path(__file__).resolve().parents[2] / "qa-work/zrodla.json").read_text(encoding="utf-8"))
-        with patch("public_web.read_url", side_effect=lambda url: public_web.extract(
-                f"<p>{FOUR if url.endswith('a') else EIGHT}</p>".encode(), url)) as reader:
+        extra = "Instalacja wymaga 24 GB na dysku."
+        def read(url):
+            html = f"<p>{FOUR}</p>" if url.endswith("a") else (
+                f"<title>Program wykorzystuje 91 GB na dysku.</title><p>{EIGHT}</p><p>{extra}</p>")
+            return public_web.extract(html.encode(), url)
+        with patch("public_web.read_url", side_effect=read) as reader:
             for i, row in enumerate(cases):
                 prompt = row["input"]
                 if i == 0:
@@ -197,8 +239,9 @@ class ResearchAudit(unittest.TestCase):
                     text, saved = research_bundle054.combine(saved)
                 elif research_compare053.request(prompt):
                     text = research_compare053.result(saved, research_compare053.request(prompt))
-                    self.assertIn(FOUR, text)
+                    self.assertIn(FOUR if "4 GB" in prompt else extra, text)
                     self.assertNotIn(EIGHT, text)
+                    self.assertNotIn("91 GB", text)
                 elif research_source052.request(prompt):
                     text = research_source052.result(saved, *research_source052.request(prompt))
                     self.assertIn("Źródło S2", text)
