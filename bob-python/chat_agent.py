@@ -576,6 +576,10 @@ class ChatAgent:
         part_resize=sketch_resize060.request(text)
         if part_resize is not None:
             return sketch_resize060.handle(self,part_resize)
+        import sketch_rotate061
+        rotate=sketch_rotate061.request(text)
+        if rotate is not None:
+            return sketch_rotate061.handle(self,rotate)
         import sketch_remove061
         remove=sketch_remove061.request(text)
         if remove is not None:

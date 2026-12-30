@@ -2157,6 +2157,14 @@ public class MainActivity extends Activity {
             });
             return;
         }
+        final String[] rotate061=SketchRotate061.request(text);
+        if(rotate061!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam obrót części szkicu…",()->{
+                SketchPreview059.Result r=SketchRotate061.handle(chatHistory,chatMediaDir(),rotate061);
+                ui(()->{chatAppendAnchor(r.answer,r.image,r.anchor);status.setText("Szkic 3D");});
+            });return;
+        }
         final String[] remove061=SketchRemove061.request(text);
         if(remove061!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);

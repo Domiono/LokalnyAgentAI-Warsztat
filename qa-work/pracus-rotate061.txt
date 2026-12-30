@@ -1,0 +1,1 @@
+Bob 0.61 supported named vertical sketch rotation, actual history and GLB QA
