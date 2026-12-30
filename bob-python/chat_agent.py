@@ -607,6 +607,16 @@ class ChatAgent:
             if capability=="engine" and engine=="configured" and hasattr(model,"is_ready"):
                 engine="ready" if model.is_ready() else "offline"
             return self.result(capabilities.answer(capability,engine,preview_mode(),self.s.repo is not None,self.auto_enabled(),managed=getattr(model,"managed_coder",False)))
+        import named_link055
+        named=named_link055.request(text)
+        if named is not None:
+            target,message=named_link055.choose(a,named)
+            if target is None:return self.result(message,anchor=a if isinstance(a,dict) and a.get("kind") in ("web","search") else None)
+            try:
+                web=public_web.read_url(target)
+                return self.result(public_web.format_result(web),anchor=page_evidence.anchor(web))
+            except (ValueError,OSError,TimeoutError,http.client.HTTPException):
+                return self.result("Nie udało się odczytać wybranego linku. Zachowałem poprzednią listę.",anchor=a)
         import direct_compare055
         direct=direct_compare055.requested(text)
         if direct is not None:
