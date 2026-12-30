@@ -1331,6 +1331,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String jpeg=JpegInfo056.request(text);
+        if(jpeg!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam nagłówki zdjęcia JPEG…",()->{
+                String answer;
+                try{Uri u=resolveAny(jpeg);if(u==null||!projectAssetExists(jpeg))throw new IOException("Brak JPEG.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=JpegInfo056.report(in);}}
+                catch(Exception e){answer="Nie potwierdziłem nagłówków JPEG w wybranym pliku.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String png=PngInfo052.request(text);
         if(png!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
