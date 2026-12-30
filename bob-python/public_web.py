@@ -63,13 +63,40 @@ def check_cooldown(host,mono=None):
 def public_ipv4(ip):
     x=ipaddress.ip_address(ip)
     return x.version==4 and x.is_global and not x.is_multicast and not x.is_reserved
+def _plain_reference(value):
+    # urlsplit and urljoin discard some raw whitespace and empty delimiters.
+    # Refuse the ambiguous input before that implicit normalization.
+    return (isinstance(value, str) and value.isascii()
+            and not re.search(r"[\x00-\x20\x7f?#]", value))
+
+
 def validate(url):
-    p=urllib.parse.urlsplit(url)
-    if p.scheme!="https" or not p.hostname or p.username or p.password or p.port not in (None,443) or p.query or p.fragment:raise ValueError("Dozwolony jest tylko publiczny adres HTTPS bez danych dostępowych.")
-    host=p.hostname.lower()
-    if not DOMAIN.fullmatch(host) or len(host)>253 or len(p.path)>500 or not re.fullmatch(r"[a-zA-Z0-9_./~%-]*",p.path) or ".." in urllib.parse.unquote(p.path) or "\\" in urllib.parse.unquote(p.path):raise ValueError("Nieobsługiwany adres strony.")
-    if re.search(r"(?:^|/)(?:admin|login|logout|signout|signin|account|konto|checkout|cart|koszyk|delete|remove|token)(?:/|$)",urllib.parse.unquote(p.path),re.I):raise ValueError("Nie odczytuję stron logowania, kont ani operacji.")
-    return host,p.path or "/"
+    if not _plain_reference(url):
+        raise ValueError("Nieobsługiwany adres strony.")
+    p = urllib.parse.urlsplit(url)
+    host = p.hostname
+    if (p.scheme != "https" or not host or p.username is not None or p.password is not None
+            or p.netloc.lower() not in (host, host + ":443") or p.query or p.fragment):
+        raise ValueError("Dozwolony jest tylko publiczny adres HTTPS bez danych dostępowych.")
+    if (len(host) > 253 or not DOMAIN.fullmatch(host) or len(p.path) > 500
+            or not re.fullmatch(r"[a-zA-Z0-9_./~%-]*", p.path)
+            or ("%" in p.path and re.search(r"%(?![a-fA-F0-9]{2})", p.path))):
+        raise ValueError("Nieobsługiwany adres strony.")
+    decoded = urllib.parse.unquote(p.path, errors="strict") if "%" in p.path else p.path
+    if (".." in decoded or re.search(r"[\\?#\ufffd]|%[a-fA-F0-9]{2}", decoded)
+            or ("%" in p.path and any(unicodedata.category(c) in ("Cc", "Cf") for c in decoded))):
+        raise ValueError("Nieobsługiwany adres strony.")
+    if re.search(r"(?:^|/)(?:admin|login|logout|signout|signin|account|konto|checkout|cart|koszyk|delete|remove|token)(?:/|$)", decoded, re.I):
+        raise ValueError("Nie odczytuję stron logowania, kont ani operacji.")
+    return host, p.path or "/"
+
+
+def _resolve(base, link):
+    if not _plain_reference(link):
+        raise ValueError("Nieobsługiwany adres strony.")
+    return urllib.parse.urljoin(base, link)
+
+
 def pinned_ip(host):
     research_stop059.check()
     addresses=socket.getaddrinfo(host,443,socket.AF_INET,socket.SOCK_STREAM)
@@ -162,7 +189,7 @@ def extract(raw,url):
     for href,label in parser.raw_links:
         try:
             if not label or not isinstance(href,str) or not href or href.startswith("#"):continue
-            u=urllib.parse.urljoin(url,href);h,path=validate(u)
+            u=_resolve(url,href);h,path=validate(u)
             if h.removeprefix("www.")!=host.removeprefix("www.") or u==url or u in seen:continue
             if len(links)>=8:break
             seen.add(u);links.append({"url":u,"label":label})
@@ -250,7 +277,7 @@ def read_url(url):
             if r.status in (301,302,303,307,308):
                 location=r.getheader("Location")
                 if not location:raise ValueError("Brak adresu przekierowania.")
-                url=urllib.parse.urljoin(url,location);continue
+                url=_resolve(url,location);continue
             if r.status==429:record_rate_limit(h,r.getheader("Retry-After"))
             if r.status!=200:raise HttpError(r.status)
             if r.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Strona używa nieobsługiwanej kompresji.")

@@ -18,7 +18,7 @@ public final class TestAdvice059 {
             .put("job_id", "opaque-private-id")));
     }
     private static String send(String text, String expected) throws Exception {
-        Advice059.Request request = Advice059.request(text);
+        Advice059.Request request = Advice059.request(text, anchor);
         check(request != null);
         Advice059.Result result = Advice059.apply(request, anchor, lessons, raw);
         if (!result.answer.contains(expected)) throw new AssertionError(text + " -> " + result.answer);
@@ -32,6 +32,39 @@ public final class TestAdvice059 {
         return Advice059.recall(lessons.toString(), raw, query);
     }
 
+    private static void evidence(String source, Object job) throws Exception {
+        lessons.put(new JSONObject().put("task", "Regresja projektu").put("lesson", "Zachowaj prawidłowy wynik.")
+            .put("evidence", new JSONObject().put("result","success").put("source", source)
+                    .put("job_id", job).put("run_id", job).put("repo", "opaque-private-id/repo")));
+    }
+
+    private static void verifyEvidence() throws Exception {
+        check(Advice059.request("Skąd wiesz, że to działa?") == null);
+        check(Advice059.request("Skąd wiesz, że to działa?", new JSONObject().put("kind", "web")) == null);
+        check(Advice059.request("Skąd wiesz, że to działa?", new JSONObject().put("kind", "local_chat_history")) == null);
+        evidence("Local material generator", "opaque-private-id");
+        evidence("GitHub Actions", "opaque-private-id");
+        evidence("GitHub Actions", "opaque-private-id");
+        evidence("GitHub Actions", "opaque-private-id-2");
+        evidence("GitHub Actions", new JSONArray());
+        send("Pokaż sprawdzone rozwiązania dla regresja", "Regresja projektu");
+        String result = send("Ile razy sprawdziłeś rozwiązanie 1?", "2 odrębne wykonania");
+        check(result.contains("Przebieg GitHub Actions"));
+        check(!recall("regresja").contains("opaque-private-id"));
+        String[] source = {"Windows Sandbox guest report (user confirmed)", "GitHub Actions image report",
+                "nieznane opaque-private-id"};
+        String[] expected = {"potwierdził raport z Windows Sandbox", "odbiór obrazu i kontrolę sumy pliku",
+                "Nie ustalę liczby odrębnych wykonań"};
+        for (int i = 0; i < source.length; i++) {
+            evidence(source[i], "opaque-private-id");
+            send("Pokaż sprawdzone rozwiązania dla regresja", "Regresja projektu");
+            send("Pokaż potwierdzenie rozwiązania nr 1", expected[i]);
+        }
+        for (int i = 0; i < 50; i++) add("Test " + i, "Wynik testu");
+        send("Pokaż potwierdzenie rozwiązania 1", "nie jest już aktualna");
+        send("Odrzuć rozwiązanie 1", "Niczego nie zmieniłem");
+    }
+
     public static void main(String[] args) throws Exception {
         String good = "Sprawdzony lokalny generator: cztery mapy, rozdzielczość 256.";
         add("Materiał PBR brick", good);
@@ -41,6 +74,7 @@ public final class TestAdvice059 {
         String report = send("Co się sprawdziło przy generowaniu tekstur?", "1. Materiał PBR brick");
         check(!report.contains("2. Materiał"));
         check(report.contains("lokalny generator materiałów"));
+        check(send("Skąd wiesz, że to działa?", "1 odrębne wykonanie").contains("Nie uruchamiałem teraz testu."));
         send("To rozwiązanie nie działa.", "Wyłączyłem");
         check(!raw.contains("PBR") && !raw.contains("generator"));
         add("Materiał PBR brick", good);
@@ -48,6 +82,7 @@ public final class TestAdvice059 {
         send("Pokaż sprawdzone rozwiązania dla PBR", "Nie mam pasujących");
         check(Advice059.reportRows(lessons, raw).length() == 0);
         send("Pokaż odrzucone rozwiązania", "Odrzucone rozwiązania");
+        send("Jak to sprawdziłeś?", "wyłączony z podpowiedzi");
         send("Przywróć rozwiązanie 1", "Przywróciłem");
         check(new JSONArray(recall("PBR")).length() == 1);
         check(lessons.length() == 3);
@@ -59,7 +94,10 @@ public final class TestAdvice059 {
         send("Pokaż sprawdzone rozwiązania", "PBR wood");
         send("Odrzuć rozwiązanie 3", "Niczego nie zmieniłem");
         send("Pokaż sprawdzone rozwiązania", "PBR wood");
+        send("Co potwierdza test?", "Które rozwiązanie");
+        send("Pokaż dowód dla rozwiązania nr 3", "Które rozwiązanie");
         add("Materiał PBR asphalt", good);
+        send("Jak sprawdziłeś rozwiązanie 2?", "2. Materiał PBR brick");
         send("Odrzuć rozwiązanie 2", "Wyłączyłem");
         check(!recall("PBR").contains("brick"));
         send("Pokaż odrzucone rozwiązania", "brick");
@@ -87,7 +125,7 @@ public final class TestAdvice059 {
             check(recall("PBR").isEmpty());
         }
         raw = "[]";
-        for (int i = 0; i < 50; i++) add("Test " + i, "Wynik testu");
+        verifyEvidence();
         check(recall("PBR").isEmpty());
         check(new JSONArray(recall("test")).length() == 3);
         System.out.println("PASS TestAdvice059 checks=" + checked);

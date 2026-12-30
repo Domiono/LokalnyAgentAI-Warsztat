@@ -35,12 +35,28 @@ final class PublicWeb {
         return null;
     }
     static boolean validHost(String h){return h!=null&&h.length()<=253&&DOMAIN.matcher(h).matches()&&!h.startsWith("https://");}
+    private static final Pattern PATH_TEXT=Pattern.compile("[A-Za-z0-9_./~%-]+");
+    private static final Pattern BAD_ESCAPED_PATH=Pattern.compile("[\\\\?#\ufffd]|%[a-fA-F0-9]{2}");
+    private static final Pattern PRIVATE_OPERATION=Pattern.compile("(?:^|/)(?:admin|login|logout|signout|signin|account|konto|checkout|cart|koszyk|delete|remove|token)(?:/|$)",Pattern.CASE_INSENSITIVE);
     static String validate(URI url)throws Exception{
-        String h=url.getHost(),p=url.getRawPath();if(p==null||p.isEmpty())p="/";
-        String decoded=url.getPath();if(decoded==null)decoded="/";
-        if(!"https".equals(url.getScheme())||!validHost(h)||url.getUserInfo()!=null||(url.getPort()!=-1&&url.getPort()!=443)||url.getQuery()!=null||url.getFragment()!=null||p.length()>500||!p.matches("[A-Za-z0-9_./~%-]+")||decoded.contains("..")||decoded.contains("\\"))throw new IOException("Niedozwolony adres.");
-        if(Pattern.compile("(?:^|/)(?:admin|login|logout|signout|signin|account|konto|checkout|cart|koszyk|delete|remove|token)(?:/|$)",Pattern.CASE_INSENSITIVE).matcher(decoded).find())throw new IOException("Nie odczytuję stron logowania, kont ani operacji.");
-        return p;
+        String host=url.getHost(),path=url.getRawPath(),authority=url.getRawAuthority();
+        if(path==null||path.isEmpty())path="/";
+        if(!"https".equals(url.getScheme())||!validHost(host)||url.getUserInfo()!=null
+                ||!(host.equalsIgnoreCase(authority)||(host+":443").equalsIgnoreCase(authority))
+                ||url.getQuery()!=null||url.getFragment()!=null||path.length()>500
+                ||!PATH_TEXT.matcher(path).matches())throw new IOException("Niedozwolony adres.");
+        String decoded=path.indexOf('%')<0?path:url.getPath();
+        if(decoded.contains("..")||BAD_ESCAPED_PATH.matcher(decoded).find())
+            throw new IOException("Niedozwolony adres.");
+        for(int i=0;i<decoded.length();) {
+            int cp=decoded.codePointAt(i);
+            if(Character.isISOControl(cp)||Character.getType(cp)==Character.FORMAT)
+                throw new IOException("Niedozwolony adres.");
+            i+=Character.charCount(cp);
+        }
+        if(PRIVATE_OPERATION.matcher(decoded).find())
+            throw new IOException("Nie odczytuję stron logowania, kont ani operacji.");
+        return path;
     }
     static final class RateLimit extends IOException {RateLimit(String m){super(m);}}
     private static final Map<String,Long> COOLDOWN=new java.util.concurrent.ConcurrentHashMap<>();

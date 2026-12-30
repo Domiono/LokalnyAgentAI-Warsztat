@@ -8,14 +8,12 @@ def requested(text):
  if not m:return None
  u,v,q=m.groups()
  try:
-  public_web.validate(u);public_web.validate(v)
-  if u==v:raise ValueError("Dwa adresy")
+  if public_web.validate(u)==public_web.validate(v):raise ValueError("Dwa adresy")
   q=web_search.check_query(q.strip(" .!?"))
   return u,v,q
  except (ValueError,TypeError):return ("","","")
 def run(u,v,q,progress=None,preview=None):
- public_web.validate(u);public_web.validate(v)
- if u==v:raise ValueError("Dwa adresy")
+ if public_web.validate(u)==public_web.validate(v):raise ValueError("Dwa adresy")
  result={"query":q,"provider":"Dwa wskazane adresy (bez wyszukiwania)","links":[{"url":u,"label":"S1","snippet":""},{"url":v,"label":"S2","snippet":""}]}
  answer,links,sources=research.run(q,q,search=lambda _:result,progress=progress,preview=preview)
  intro="Porównuję wyłącznie dwa wskazane adresy; nie rozstrzygam zgodności bez pasujących odczytów."

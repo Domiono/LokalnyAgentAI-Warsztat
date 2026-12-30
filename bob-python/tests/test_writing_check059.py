@@ -177,6 +177,18 @@ class WritingCheck(unittest.TestCase):
             self.assertNotIn("private failure", result)
             self.assertEqual(len(model.calls), 2)
 
+    def test_explicit_cancellation_does_not_fall_back_to_draft(self):
+        class Cancelled(Exception):
+            pass
+
+        for initial in ([], [LONG]):
+            stop = Cancelled()
+            model = Writer(*initial, stop)
+            with self.assertRaises(Cancelled) as caught:
+                check.checked(REQUEST, check.request(REQUEST), [], model.write_text)
+            self.assertIs(caught.exception, stop)
+            self.assertEqual(len(model.calls), 1 + len(initial))
+
     def test_optional_grammar_only_for_independent_descriptions(self):
         for words in range(3, 13):
             query = f"Napisz opis lasu w {words} słowach."

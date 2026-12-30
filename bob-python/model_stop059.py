@@ -1,0 +1,79 @@
+"""An abort of this chat stream can stop its own local generation only."""
+from contextlib import contextmanager
+from contextvars import ContextVar
+from threading import Event, Thread
+
+MESSAGE = ("Odpowiedź przerwana. Model został zwolniony z pamięci. "
+           "Włączę go przy kolejnym pytaniu, które wymaga modelu.")
+UNCERTAIN = ("Odpowiedź przerwana. Nie potwierdziłem zwolnienia modelu. "
+             "Sprawdź stan pamięci przed następnym pytaniem.")
+_stream = ContextVar("bob_generation_stream", default=None)
+
+
+class Cancelled(Exception):
+    """Must also escape the optional second attempt to improve a text."""
+
+
+@contextmanager
+def observe(emit, disconnected):
+    handle = _stream.set((emit, disconnected))
+    try:
+        yield
+    finally:
+        _stream.reset(handle)
+
+
+@contextmanager
+def generation(manager):
+    """Use only with the instance owned by this single-threaded chat server.
+
+    Bind a generation to a particular process and client. A late stop can
+    neither reach a replacement nor restart the engine via __getattr__.
+    The observer never touches SQLite, the manager or the browser response.
+    """
+    stream = _stream.get()
+    if stream is None:
+        yield manager
+        return
+    emit, disconnected = stream
+    client = manager.ensure()
+    process = manager.proc
+    if process is None or manager.active != manager.preferred:
+        yield client
+        return
+    done, stopped = Event(), Event()
+
+    def watch():
+        while not done.wait(0.06):
+            if disconnected():
+                stopped.set()
+                if process.poll() is None:
+                    try:
+                        process.terminate()
+                        if not done.wait(1.0) and process.poll() is None:
+                            process.kill()
+                    except OSError:
+                        pass  # A concurrent exit is confirmed by the owning thread.
+                return
+
+    emit({"model_active": True})
+    observer = Thread(target=watch, name="bob-generation-stop", daemon=True)
+    observer.start()
+    try:
+        yield client
+    finally:
+        done.set()
+        observer.join()
+        # This is the end of the cancellation window. Any later disconnect
+        # leaves the completed answer available through the normal history.
+        cancelled = stopped.is_set() or disconnected()
+        if cancelled:
+            message = UNCERTAIN
+            if manager.proc is process:
+                try:
+                    manager.stop()
+                    message = MESSAGE
+                except (OSError, ValueError):
+                    pass
+            raise Cancelled(message) from None
+        emit({"model_active": False})

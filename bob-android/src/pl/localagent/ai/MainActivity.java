@@ -127,6 +127,14 @@ public class MainActivity extends Activity {
         });
         researchStopButton.setVisibility(View.GONE);
         composer.addView(researchStopButton);
+        modelStopButton=chatButton("Przerwij odpowiedź",v->{
+            if(activeGeneration!=null && activeGeneration.request(engine)){
+                modelStopButton.setEnabled(false);
+                modelStopButton.setText("Przerywam odpowiedź i zwalniam model…");
+            }
+        });
+        modelStopButton.setVisibility(View.GONE);
+        composer.addView(modelStopButton);
         LinearLayout inputRow=new LinearLayout(this);inputRow.setOrientation(LinearLayout.HORIZONTAL);inputRow.setGravity(android.view.Gravity.BOTTOM);composer.addView(inputRow);
         final Button quickSetup059=chatButton("⋯",v->showCompactChatOptions());
         quickSetup059.setContentDescription("Projekt i model rozmowy");
@@ -369,6 +377,8 @@ public class MainActivity extends Activity {
     }
     private android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private Button chatButton(String t,View.OnClickListener action){Button b=new Button(this);b.setText(t);b.setTextColor(Color.rgb(240,242,242));b.setTextSize(14);b.setAllCaps(false);b.setPadding(dp(10),dp(7),dp(10),dp(7));b.setBackground(round(Color.rgb(48,50,54),14));b.setOnClickListener(action);b.setMinHeight(dp(44));return b;}
+    private Button modelStopButton;
+    private ModelStop059 activeGeneration;
     private Button researchStopButton;
     private ResearchStop059 activeResearch;
     private void researchEvent(Runnable event){
@@ -1422,7 +1432,7 @@ public class MainActivity extends Activity {
         if(Arrays.asList("image","image_real").contains(CreativeIntent.explicit(text))&&PhotoChat059.sensitive(text)){
             hideKeyboard();chatInput.setText("");chatAppend("assistant",PhotoChat059.PRIVATE);return;
         }
-        Advice059.Request advice = Advice059.request(text);
+        Advice059.Request advice = Advice059.request(text, lastChatAnchor());
         if (advice != null) {
             hideKeyboard();
             chatInput.setText("");
@@ -3069,19 +3079,56 @@ public class MainActivity extends Activity {
                 final JSONObject directAnchor=change==null||change.old==null||tree==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",change.path).put("old",change.old).put("new",hash(change.text));
                 ui(()->{response.setText(result);if(batch!=null)pending.setText(groupPreview(batch));else if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppendAnchor(directAnchor==null?result:"Przygotowałem poprawkę w "+change.path+". Zatwierdź ją po przeglądzie. Nie zapisałem pliku. Możesz do niej wrócić po ponownym uruchomieniu.",null,directAnchor);status.setText("Zadanie zakończone.");});return;
             }
-            boolean writing059 = "writing".equals(tool);
-            JSONObject payload059 = ChatProtocol.conversation(context, personalMemory(), assistantName(), writing059);
-            WritingCheck059.Generator checkedWriter059 = request059 -> {
-                JSONObject choice059 = conversationRequest(request059)
-                        .getJSONArray("choices").getJSONObject(0);
-                if ("length".equals(choice059.optString("finish_reason")))
-                    throw new IOException("Model osiągnął limit odpowiedzi i nie ukończył tekstu.");
-                return choice059.getJSONObject("message").optString("content", "").trim();
-            };
-            boolean constrained059 = writing059 && model != null && ModelProfiles.BIELIK_SMALL.filename.equals(model.getName())
-                    && model.length() == ModelProfiles.BIELIK_SMALL.size;
-            final String answer = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059, constrained059)
-                    : checkedWriter059.write(payload059);
+            final ModelStop059 turn059 = new ModelStop059(engine);
+            ui(()->{
+                activeGeneration=turn059;
+                modelStopButton.setText("Przerwij odpowiedź");
+                modelStopButton.setEnabled(true);
+                modelStopButton.setVisibility(View.VISIBLE);
+            });
+            String generated059=null;
+            Exception failure059=null;
+            try {
+                boolean writing059 = "writing".equals(tool);
+                JSONObject payload059 = ChatProtocol.conversation(ModelStop059.context(context), personalMemory(), assistantName(), writing059);
+                WritingCheck059.Generator checkedWriter059 = request059 -> {
+                    turn059.check();
+                    JSONObject choice059 = conversationRequest(request059)
+                            .getJSONArray("choices").getJSONObject(0);
+                    if ("length".equals(choice059.optString("finish_reason")))
+                        throw new IOException("Model osiągnął limit odpowiedzi i nie ukończył tekstu.");
+                    return choice059.getJSONObject("message").optString("content", "").trim();
+                };
+                boolean constrained059 = writing059 && model != null && ModelProfiles.BIELIK_SMALL.filename.equals(model.getName())
+                        && model.length() == ModelProfiles.BIELIK_SMALL.size;
+                generated059 = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059, constrained059)
+                        : checkedWriter059.write(payload059);
+            } catch (Exception failure) {
+                failure059=failure;
+            }
+            boolean interrupted059=turn059.finish();
+            ui(()->{
+                if(activeGeneration==turn059){
+                    activeGeneration=null;
+                    modelStopButton.setVisibility(View.GONE);
+                }
+            });
+            if(interrupted059){
+                String stopped=ModelStop059.MESSAGE;
+                try { stopEngineAndWait(); }
+                catch(InterruptedException e){Thread.currentThread().interrupt();stopped=ModelStop059.UNCERTAIN;}
+                catch(IOException|RuntimeException e){stopped=ModelStop059.UNCERTAIN;}
+                final String message=stopped;
+                final JSONObject marker=new JSONObject().put("kind",ModelStop059.KIND);
+                ui(()->{
+                    chatAppendAnchor(message,null,marker);
+                    status.setText("Odpowiedź przerwana.");
+                    showChatStatus("Odpowiedź przerwana.");
+                });
+                return;
+            }
+            if(failure059!=null)throw failure059;
+            final String answer=generated059;
             if(answer.isEmpty())throw new IOException("Model nie zwrócił odpowiedzi.");if("writing".equals(tool)){final JSONObject writingAnchor=new JSONObject().put("kind","writing");ui(()->{chatAppendAnchor(answer,null,writingAnchor);status.setText("Gotowe.");showChatStatus("Rozmowa gotowa.");});}else chatReply(answer);
         }catch(Exception e){String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}finally{if(temporaryCoding)restoreConversationModel();}});
     }

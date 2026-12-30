@@ -2,7 +2,7 @@ name: Bob real local engine lifecycle from chat
 on:
   push:
     branches: [work-bob/integracja]
-    paths: ['qa-work/engine_desktop.py', 'qa-work/engine_android.py', '.github/workflows/work-bob-lifecycle.yml', 'qa-work/engine_android.sh']
+    paths: ['qa-work/engine_desktop.py', 'qa-work/engine_interrupt059.py', 'qa-work/engine_android.py', '.github/workflows/work-bob-lifecycle.yml', 'qa-work/engine_android.sh']
 permissions:
   contents: read
 jobs:
@@ -21,6 +21,10 @@ jobs:
           if ((Get-FileHash runtime.zip).Hash -ne '6ddc1b22f4d41c191097cb1474e6ccc64d76f006c2b178cb04c61e64cddc103f') { throw 'runtime mismatch' }
           Expand-Archive runtime.zip -DestinationPath engine
           $exe = (Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1).FullName
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/engine_desktop.py $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

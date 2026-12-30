@@ -10,5 +10,9 @@
   {
     "input": "Pokaz odczyt zrodla S2",
     "expect": "Nie pobierałem strony ponownie"
+  },
+  {
+    "input": "Porownaj strony https://example.org/bob-a i https://Example.org:443/bob-a na temat program RAM",
+    "expect": "Podaj dwa różne publiczne adresy HTTPS i temat porównania."
   }
 ]

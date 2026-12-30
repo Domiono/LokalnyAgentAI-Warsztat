@@ -14,5 +14,8 @@
   {"input":"A dla 360?", "expect":"360 l/h = 6 l/min."},
   {"input":"Ile dni od 28 lutego 2028 do 1 marca 2028?", "expect":"2 dni."},
   {"input":"Skad ten wynik?", "expect":"Uwzględniłem 29 lutego."},
-  {"input":"A dzien pozniej?", "expect":"2028-03-02 (czwartek)"}
+  {"input":"A dzien pozniej?", "expect":"2028-03-02 (czwartek)"},
+  {"input":"Stworz teksture drewna 256", "expect":"256×256"},
+  {"input":"Pokaz sprawdzone rozwiazania dla drewna", "expect":"Źródło wyniku — lokalny generator materiałów."},
+  {"input":"Skad wiesz, ze to dziala?", "expect":"Lokalny generator ukończył tworzenie materiału."}
 ]

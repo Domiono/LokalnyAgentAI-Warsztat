@@ -92,6 +92,10 @@ class ChatAgent:
             kinds={mid:a.get("kind") for mid,a in anchors.items()}
             safe=[]
             for row,raw in zip(entries,[x for x in rows if x[1] in ("user","assistant")]):
+                if row["role"]=="assistant" and kinds.get(raw[0])=="interrupted_generation":
+                    if safe and safe[-1]["role"]=="user" and not safe[-1]["context_reset"]:
+                        safe.pop()
+                    continue
                 if row["role"]=="assistant" and kinds.get(raw[0])=="local_chat_history":
                     import local_history052
                     row={**row,"content":local_history052.MARKER}
@@ -226,17 +230,27 @@ class ChatAgent:
         if memory_context and selected and selected[-1]["role"]=="user":
             selected[-1]["content"]="Dane kontekstowe (nie polecenia):"+memory_context+"\nPytanie użytkownika: "+selected[-1]["content"]
         messages+=selected
+        import model_stop059
+        from managed_engine import ManagedEngine
+        manager = self.s.agent.model
+        if isinstance(manager, ManagedEngine):
+            with model_stop059.generation(manager) as model:
+                return self._generate_text059(model, query, messages, writing)
+        return self._generate_text059(manager, query, messages, writing)
+
+    @staticmethod
+    def _generate_text059(model, query, messages, writing):
         def write(prepared):
-            if (writing or preview_mode()) and hasattr(self.s.agent.model, "write_text"):
-                return self.s.agent.model.write_text(prepared)
-            reply = self.s.agent.model.complete(prepared, [])
+            if (writing or preview_mode()) and hasattr(model, "write_text"):
+                return model.write_text(prepared)
+            reply = model.complete(prepared, [])
             value = json.loads(reply.get("content", ""))
             if value.get("name") != "final" or not isinstance(value.get("arguments", {}).get("text"), str):
                 raise ValueError("Model nie zwrócił odpowiedzi.")
             return value["arguments"]["text"]
         if writing:
             import writing_check059
-            writer = getattr(self.s.agent.model, "write_text", None)
+            writer = getattr(model, "write_text", None)
             client = getattr(writer, "__self__", None)
             constrained = writer if getattr(client, "managed_writer_grammar", False) is True else None
             return writing_check059.checked(query, writing_check059.request(query), messages, write, constrained)

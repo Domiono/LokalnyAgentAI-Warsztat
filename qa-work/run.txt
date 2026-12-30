@@ -1,1 +1,1 @@
-Verify six local sketch directions and resume live source analysis.
+Verify interruption isolation, source ambiguity and remembered evidence.

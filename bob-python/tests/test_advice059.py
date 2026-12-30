@@ -48,6 +48,10 @@ class Advice(unittest.TestCase):
         self.assertNotIn("opaque-private-id", answer)
         self.assertIn("lokalny generator materiałów", answer)
         self.restart()
+        answer = self.send("Skąd wiesz, że to działa?")
+        self.assertIn("1 odrębne wykonanie", answer)
+        self.assertIn("Nie uruchamiałem teraz testu.", answer)
+        self.assertNotIn("opaque-private-id", answer)
         self.assertIn("Wyłączyłem", self.send("To rozwiązanie nie działa."))
         self.restart()
         m = self.memory
@@ -56,12 +60,60 @@ class Advice(unittest.TestCase):
         self.assertIn("Nie mam pasujących", self.send("Pokaż sprawdzone rozwiązania dla PBR"))
         self.assertIn("Nie mam pasujących", self.send("Pokaż doświadczenia związane z PBR"))
         self.assertIn("Odrzucone rozwiązania", self.send("Pokaż odrzucone rozwiązania"))
+        self.assertIn("wyłączony z podpowiedzi", self.send("Jak to sprawdziłeś?"))
         self.assertIn("Przywróciłem", self.send("Przywróć rozwiązanie 1"))
         self.restart()
         self.assertEqual(len(self.memory.recall("pbr")), 1)
         self.assertIn("Materia", self.send("Pokaż sprawdzone rozwiązania"))
         self.assertNotIn("cztery mapy", json.dumps(self.state.chat.history(context_only=True), ensure_ascii=False))
         self.assertEqual(self.memory.db.execute("SELECT COUNT(*) FROM lessons").fetchone()[0], 3)
+
+    def test_evidence_scope_run_count_and_no_metadata(self):
+        secret = "local-private-id"
+        def append(source, job, extra=None):
+            self.memory.add_verified("Regresja projektu", "Zachowaj prawidłowy wynik.", {
+                "source": source, "result": "success", "repo": secret + "/repo",
+                "run_id": job, "job_id": job, "note": secret, **(extra or {})})
+        append("Local material generator", secret)
+        append("GitHub Actions", secret)
+        append("GitHub Actions", secret)
+        append("GitHub Actions", secret + "-2")
+        append("GitHub Actions", [])
+        self.send("Pokaż sprawdzone rozwiązania dla regresja")
+        result = self.send("Ile razy sprawdziłeś rozwiązanie 1?")
+        self.assertIn("2 odrębne wykonania", result)
+        self.assertIn("Przebieg GitHub Actions", result)
+        self.assertNotIn(secret, result)
+        self.assertNotIn(secret, str(self.state.chat.last_anchor()))
+        self.assertNotIn(secret, str(self.memory.recall("regresja")))
+        for key, wanted in (("Windows Sandbox guest report (user confirmed)", "potwierdził raport z Windows Sandbox"),
+                            ("GitHub Actions image report", "odbiór obrazu i kontrolę sumy pliku"),
+                            ("nieznane " + secret, "Nie ustalę liczby odrębnych wykonań")):
+            append(key, secret)
+            self.send("Pokaż sprawdzone rozwiązania")
+            answer = self.send("Pokaż potwierdzenie rozwiązania nr 1")
+            self.assertIn(wanted, answer)
+            self.assertNotIn(secret, answer)
+        self.assertNotIn(secret, str(self.state.chat.history()))
+        self.assertNotIn("Zachowaj", str(self.state.chat.history(context_only=True)))
+
+    def test_evidence_never_switches_target_or_intercepts_unrelated_topic(self):
+        for anchor in (None, {}, {"kind": "web"}, {"kind": "local_chat_history"},
+                       {"kind": "project_read", "solutions059": []}):
+            self.assertIsNone(advice059.request("Skąd wiesz, że to działa?", anchor))
+        add(self.memory)
+        add(self.memory, "Materiał PBR wood")
+        self.send("Pokaż sprawdzone rozwiązania")
+        self.assertIn("Które rozwiązanie", self.send("Co potwierdza test?"))
+        self.assertIn("Które rozwiązanie", self.send("Pokaż dowód dla rozwiązania nr 3"))
+        add(self.memory, "Materiał PBR asphalt")
+        self.assertIn("2. Materiał PBR brick", self.send("Jak sprawdziłeś rozwiązanie 2?"))
+        self.assertIn("Wyłączyłem", self.send("Odrzuć rozwiązanie 2"))
+        self.assertIn("PBR wood", self.send("Pokaż sprawdzone rozwiązania"))
+        self.memory.db.execute("DELETE FROM lessons WHERE task=?", ("Materiał PBR wood",))
+        self.memory.db.commit()
+        self.assertIn("nie jest już aktualna", self.send("Pokaż potwierdzenie rozwiązania 2"))
+        self.assertIn("Niczego nie zmieniłem", self.send("Odrzuć rozwiązanie 1"))
 
     def test_stale_mismatched_and_ambiguous_feedback(self):
         add(self.memory)

@@ -28,6 +28,12 @@ _SOURCES = {
     "GitHub Actions image report": "raport obrazu z GitHub Actions",
     "Windows Sandbox guest report (user confirmed)": "potwierdzony raport Windows Sandbox",
 }
+_SCOPE = {
+    "lokalny generator materiałów": "Lokalny generator ukończył tworzenie materiału. Ocena wyglądu wymaga obejrzenia wyniku.",
+    "zakończony test GitHub Actions": "Przebieg GitHub Actions zakończył się sukcesem. Zakres potwierdzenia zależy od wykonanych testów.",
+    "raport obrazu z GitHub Actions": "Raport potwierdza odbiór obrazu i kontrolę sumy pliku. Nie ocenia zgodności obrazu z opisem.",
+    "potwierdzony raport Windows Sandbox": "Użytkownik potwierdził raport z Windows Sandbox. Wniosek dotyczy tej próby.",
+}
 _STOP = {
     "aby", "albo", "ale", "bez", "chce", "czy", "dla", "gdzie", "jak", "jaka", "jaki",
     "jakie", "jest", "mam", "moje", "mozna", "napraw", "oraz", "podaj", "pokaz", "popraw",
@@ -106,7 +112,7 @@ def report_rows(db):
     return [(t, l, e) for t, l, e in _rows(db) if _key(t, l) not in muted]
 
 
-def _verified(db):
+def _verified(db, runs=None):
     records = {}
     for task, lesson, e in _rows(db):
         if not e or e.get("result") != "success":
@@ -116,6 +122,15 @@ def _verified(db):
         key = _key(task, lesson)
         if key not in records:
             records[key] = (safe(task), safe(lesson), source)
+        if runs is not None and source == records[key][2] and source in _SCOPE:
+            # Only use a local set to count distinct runs at the most recent
+            # source. Never copy IDs or repository names into the chat or model.
+            github = label.startswith("GitHub Actions")
+            token = e.get("run_id" if github else "job_id")
+            if isinstance(token, str) and re.fullmatch(r"[a-zA-Z0-9_.-]{1,128}", token):
+                repo = e.get("repo", "") if github else ""
+                if isinstance(repo, str) and len(repo) <= 200:
+                    runs.setdefault(key, set()).add((repo, token))
     return records
 
 
@@ -157,9 +172,19 @@ _LOOKUP = re.compile(
     r"(?: (?:dla|do|przy|w|na temat|dotyczace|o) (.+))?"
 )
 _FEEDBACK_ACTION = re.compile(r"(odrzuc|nie stosuj|przywroc) rozwiazanie (?:nr )?([1-9][0-9]?)")
+_PROOF = re.compile(
+    r"(?:pokaz (?:mi )?(?:dowod|potwierdzenie) (?:dla )?rozwiazania|"
+    r"(?:jak|ile razy) (?:sprawdziles|sprawdzilas|zweryfikowales|zweryfikowalas) rozwiazanie)"
+    r" (?:nr )?([1-9][0-9]?)"
+)
+_WHY = re.compile(
+    r"(?:a )?(?:skad wiesz,? ze (?:to |to rozwiazanie )?dziala|co potwierdza (?:ten )?test|"
+    r"(?:jak|ile razy) (?:to )?(?:sprawdziles|sprawdzilas|zweryfikowales|zweryfikowalas)"
+    r"(?: to| to rozwiazanie)?|pokaz potwierdzenie)"
+)
 
 
-def request(text):
+def request(text, anchor=None):
     t = everyday059.phrase(text)
     m = _LOOKUP.fullmatch(t)
     if m:
@@ -174,6 +199,12 @@ def request(text):
         return ("restore" if m[1] == "przywroc" else "reject"), int(m[2])
     if t in ("to rozwiazanie nie dziala", "odrzuc to rozwiazanie", "nie stosuj tego rozwiazania"):
         return "reject", 0
+    if isinstance(anchor, dict) and anchor.get("kind") == "local_chat_history" and "solutions059" in anchor:
+        m = _PROOF.fullmatch(t)
+        if m:
+            return "proof", int(m[1])
+        if _WHY.fullmatch(t):
+            return "proof", 0
     return None
 
 
@@ -191,12 +222,38 @@ def _selected(anchor, blocked, position):
     return ids[position-1] if 1 <= position <= len(ids) else None
 
 
+def _proof(anchor, arg, records, muted, runs):
+    evidence = {"kind": "local_chat_history"}
+    blocked = isinstance(anchor, dict) and anchor.get("blocked059") is True
+    first = _selected(anchor, blocked, 1)
+    if not first or any(k not in records or (k in muted) != blocked for k in anchor["solutions059"]):
+        return "Ta lista nie jest już aktualna. Poproś o nią ponownie.", evidence
+    evidence.update(solutions059=anchor["solutions059"], blocked059=blocked)
+    key = _selected(anchor, blocked, arg)
+    if not key:
+        return "Które rozwiązanie mam objaśnić? Napisz np. „Pokaż potwierdzenie rozwiązania 1”.", evidence
+    task, _, source = records[key]
+    meaning = _SCOPE.get(source, "Wpis zawiera wynik „sukces”, ale nie podaje rozpoznawanego źródła.")
+    count = len(runs.get(key, ()))
+    if count:
+        noun = ("odrębne wykonanie" if count == 1 else "odrębne wykonania"
+                if count % 10 in (2, 3, 4) and not 12 <= count <= 14 else "odrębnych wykonań")
+        detail = f"W ostatnich 50 wpisach znalazłem {count} {noun} z tego źródła."
+    else:
+        detail = "Nie ustalę liczby odrębnych wykonań."
+    status = "Ten wniosek jest wyłączony z podpowiedzi. " if blocked else ""
+    return f"{arg or 1}. {task}\n{meaning} {detail}\n{status}Nie uruchamiałem teraz testu.", evidence
+
+
 def apply(db, command, anchor):
     action, arg = command
     evidence = {"kind": "local_chat_history"}
     if action == "invalid":
         return "Podaj krótki temat bez danych osobistych ani dostępowych, np. „Pokaż sprawdzone rozwiązania dla PBR”.", evidence
-    records, muted = _verified(db), _muted(db)
+    runs = {} if action == "proof" else None
+    records, muted = _verified(db, runs), _muted(db)
+    if action == "proof":
+        return _proof(anchor, arg, records, muted, runs)
     blocked = action in ("muted", "restore")
     if action in ("list", "muted"):
         ids = _rank(records, muted, arg, blocked=blocked, strict=True)
@@ -233,7 +290,7 @@ def apply(db, command, anchor):
 
 
 def reply(chat, text, anchor):
-    command = request(text)
+    command = request(text, anchor)
     if command is None:
         return None
     try:

@@ -86,6 +86,10 @@ def verify(url, cases, audit):
                 elif i == 2:
                     expect(chat.last).to_contain_text("https://example.org/bob-c")
                     expect(page.locator("#work-preview")).to_be_hidden()
+                elif i == 3:
+                    expect(page.locator("#work-preview")).to_be_hidden()
+                    expect(chat.last.locator("button")).to_have_count(0)
+                    expect(chat.last).not_to_contain_text("[S1]")
             page.locator("#tools-toggle").click()
             page.locator("#close").click()
             expect(page.locator("body")).to_contain_text("Agent zakończony")
