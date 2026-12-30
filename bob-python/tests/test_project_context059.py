@@ -140,6 +140,20 @@ class LocalFileHistory(unittest.TestCase):
         self.send("Pokaż ostatnie 40 linii")
         self.assertEqual(self.chat.last_anchor()["last"], 104)
 
+    def test_supplementary_characters_use_the_same_budget_as_android(self):
+        self.target.write_text("x" * 179 + "🏁\n", encoding="utf-8")
+        answer = self.send("Pokaż plik mathdemo.py")
+        self.assertIn("x"*179, answer)
+        self.assertNotIn("🏁", answer)
+        self.assertNotIn("\ufffd", answer)
+        self.target.write_text(("🏁"*80 + "\n") * 35, encoding="utf-8")
+        self.send("Pokaż plik mathdemo.py")
+        self.assertEqual(self.chat.last_anchor()["last"], 15)
+        self.send("Pokaż kolejne wiersze")
+        self.assertEqual(self.chat.last_anchor()["first"], 16)
+        self.send("Pokaż poprzednie wiersze")
+        self.assertEqual(self.chat.last_anchor()["last"], 15)
+
     def test_no_read_on_invalid_range_or_forged_context(self):
         self.send("Pokaż plik mathdemo.py")
         anchor = self.chat.last_anchor()
