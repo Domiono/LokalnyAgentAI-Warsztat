@@ -23,7 +23,7 @@ import java.util.concurrent.*;
 import java.util.regex.*;
 
 public class MainActivity extends Activity {
-    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_PHOTO=103, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, PICK_RESEARCH_EXPORT=109, MAX_FILE=80000;
+    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_PHOTO=103, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, PICK_RESEARCH_EXPORT=109, PICK_TABLE_EXPORT=110, MAX_FILE=80000;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile boolean busy=false, closed=false;
     private volatile java.lang.Process engine;
@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
     private File materialOutput;
     private ImageView materialPreviewView; private TextView materialInfoView; private int sourceMaterialSize=512;private double sourceMaterialRough=.8,sourceMaterialStrength=1.5;
     private SharedPreferences prefs;
-    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private LinearLayout starterPanel; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private byte[] pendingRecoveryCopy;private byte[] pendingResearchExport;private String recoverySourceUri; private volatile boolean engineReady=false;
+    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private LinearLayout starterPanel; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private byte[] pendingRecoveryCopy;private byte[] pendingResearchExport;private byte[] pendingTableExport;private String recoverySourceUri; private volatile boolean engineReady=false;
     private BrowserPanel browserPage;
     private Button resumePatchButton;private JSONArray chatHistory=new JSONArray();private final ChatFlow chatFlow=new ChatFlow();
     private String chatLastUrl;private final android.os.Handler chatTimer=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -467,8 +467,16 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(request==BrowserPanel.VISUAL_REQUEST){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&browserPage!=null){showBrowser();browserPage.openFromVisual(data.getData().toString());}return;}
-        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT)pendingResearchExport=null;if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
+        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT)pendingResearchExport=null;if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
         Uri uri=data.getData();
+        if(request==PICK_TABLE_EXPORT){byte[] bytes=pendingTableExport;pendingTableExport=null;if(bytes==null){chatAppend("assistant","Tabela nie jest dostępna w tej sesji. Zapisz ją ponownie z rozmowy.");return;}
+            job("Zapisuję tabelę CSV…",()->{
+                try{boolean ok=VerifiedSave049.writeVerified(bytes,()->getContentResolver().openOutputStream(uri,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Brak odczytu tabeli.");return ArtifactPhoto.readBounded(in,24000);}});
+                    if(!ok)throw new IOException("Nie potwierdzono ponownego odczytu.");
+                    ui(()->{chatAppend("assistant","Tabela CSV zapisana i potwierdzona.");status.setText("Tabela zapisana.");});
+                }catch(Exception e){ui(()->chatAppend("assistant","Nie potwierdziłem zapisu tabeli CSV."));}
+            });return;
+        }
         if(request==PICK_RESEARCH_EXPORT){byte[] bytes=pendingResearchExport;pendingResearchExport=null;if(bytes==null){chatAppend("assistant","Raport nie jest dostępny w tej sesji. Zapisz go ponownie z rozmowy.");return;}
             job("Zapisuję raport źródeł…",()->{
                 try{boolean ok=VerifiedSave049.writeVerified(bytes,()->getContentResolver().openOutputStream(uri,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Brak odczytu raportu.");return ArtifactPhoto.readBounded(in,48000);}});
@@ -786,6 +794,10 @@ public class MainActivity extends Activity {
             TextView b=new TextView(this);b.setText(displayed);b.setTextColor(Color.rgb(240,242,244));b.setTextSize(16);b.setTextIsSelectable(true);bubble.addView(b,new LinearLayout.LayoutParams(-1,-2));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(user?dp(42):0,dp(5),user?0:dp(22),dp(5));chatPanel.addView(bubble,lp);
             for(SourceLinks053.Link entry:verified){final String source=entry.url;final int number=entry.number;try{String host=new java.net.URI(source).getHost();Button link=chatButton("Otwórz źródło "+number+" · "+host,v->{if(busy)return;try{PublicWeb.validate(new java.net.URI(source));chatAppend("user","Otwórz "+source);readPublicPage(source,host,null);}catch(Exception e){showChatStatus("Nieprawidłowy adres źródła.");}});link.setContentDescription("Otwórz źródło "+number+" "+host);bubble.addView(link);try{final String visualAddress=VisualWebPolicy.validate(source).toString();Button view=chatButton("Zobacz stronę S"+number,v->{if(busy)return;try{VisualWebPolicy.validate(visualAddress);if(browserPage!=null)browserPage.openVisual(visualAddress);}catch(Exception e){showChatStatus("Adres niedostępny w publicznym podglądzie.");}});view.setContentDescription("Zobacz stronę S"+number+" "+host+" w wizualnej przeglądarce");bubble.addView(view);}catch(Exception blocked){}}catch(Exception ignored){}}
+            if(!user&&a!=null&&a.opt("table_export_index") instanceof Integer)try{
+                final String data=WebTableExport055.data(a,a.getInt("table_export_index"));
+                if(data!=null&&data.getBytes(StandardCharsets.UTF_8).length<=24000)bubble.addView(chatButton("Zapisz tabelę (CSV)",v->exportTable(data)));
+            }catch(Exception ignored){}
             if(!user&&a!=null&&Boolean.TRUE.equals(a.opt("research_export")))try{
                 final String report=ResearchExport054.report(a);
                 if(report!=null&&report.getBytes(StandardCharsets.UTF_8).length<=48000)bubble.addView(chatButton("Zapisz raport źródeł (TXT)",v->exportResearchReport(report)));
@@ -804,6 +816,7 @@ public class MainActivity extends Activity {
         }
         refreshChatActions();scrollChatBottom();
     }
+    private void exportTable(String data){if(busy)return;byte[] bytes=data.getBytes(StandardCharsets.UTF_8);if(bytes.length>24000)return;pendingTableExport=bytes;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("text/csv");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"Bob-tabela.csv");startActivityForResult(intent,PICK_TABLE_EXPORT);}
     private void exportResearchReport(String report){if(busy)return;byte[] bytes=report.getBytes(StandardCharsets.UTF_8);if(bytes.length>48000)return;pendingResearchExport=bytes;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("text/plain");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"Bob-zrodla.txt");startActivityForResult(intent,PICK_RESEARCH_EXPORT);}
     private void exportChatMaterial(File dir){if(busy||!dir.isDirectory())return;materialOutput=dir;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("application/zip");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"LokalnyAgentAI-material-PBR.zip");startActivityForResult(intent,PICK_MATERIAL);}
     private void exportChatModel(File f){if(busy||!f.isFile())return;pendingModelExport=f;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("application/zip");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"LokalnyAgentAI-model3D.zip");startActivityForResult(intent,PICK_CHAT_MODEL);}
@@ -1342,6 +1355,12 @@ public class MainActivity extends Activity {
                 JSONObject evidence=DirectCompare055.anchor(directCompare[0],directCompare[1],directCompare[2],r);
                 ui(()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
             });return;
+        }
+        final Integer tableExport=WebTableExport055.requested(text);
+        if(tableExport!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            try{if(WebTableExport055.data(anchor,tableExport)==null){chatAppend("assistant","Najpierw odczytaj publiczną stronę i wybierz zachowaną tabelę 1 lub 2.");return;}
+                JSONObject kept=new JSONObject(anchor.toString()).put("table_export_index",tableExport);chatAppendAnchor("Przygotowałem lokalny CSV zapisanej tabeli. Komórki zaczynające się od znaków formuł zabezpieczyłem jako tekst. To tylko zachowane wiersze.",null,kept);
+            }catch(Exception e){chatAppend("assistant","Nie potwierdziłem przygotowania tabeli CSV.");}return;
         }
         if(WebTables055.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             try{chatAppendAnchor(WebTables055.result(anchor),null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);}
