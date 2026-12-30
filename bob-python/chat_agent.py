@@ -409,6 +409,13 @@ class ChatAgent:
             try:proposal=ui_label055.prepare(self.s.w,label)
             except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem jednego prostego przypisania .text w "+label[2]+". Niczego nie zmieniłem.")
             return self.result("Przygotowałem zmianę jednego napisu .text w "+label[2]+". Pozostała treść bez zmian. Zatwierdź zapis; nie uruchamiałem Godot.")
+        import json_dedup056
+        duplicate=json_dedup056.request(text)
+        if duplicate is not None:
+            try:proposal,count=json_dedup056.prepare(self.s.w,duplicate)
+            except (OSError,ValueError,TypeError,UnicodeError,RecursionError):return self.result("Nie przygotowałem zmiany. Duplikaty muszą dotyczyć identycznych niechronionych liczb, true/false lub null na najwyższym poziomie; wynik musi mieć poprawny JSON bez duplikatów.")
+            if not count:return self.result("Nie ma identycznych duplikatów do usunięcia. Niczego nie zapisałem.")
+            return self.result(f"Przygotowałem usunięcie {count} wcześniejszych identycznych wpisów w {duplicate}. Ostatnie wartości zachowane; zatwierdź zapis.")
         import json_scalar055
         setting=json_scalar055.request(text)
         if setting:
