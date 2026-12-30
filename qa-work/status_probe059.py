@@ -1,0 +1,49 @@
+"""Single-call transport observation for a failing candidate route.
+
+No implementation of the watched service here. No retry. No response body,
+headers, query, credentials, IP or exception text in the report. Never label
+an unavailable integration as a passed end-to-end test.
+"""
+from pathlib import Path
+import sys
+import os
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
+import public_web
+import commons_images059 as original
+
+
+def observe():
+    status={"response":False, "parsed":False}
+    read=public_web.PinnedHTTPS.getresponse
+    parse=original.parse
+
+    def intercepted(connection):
+        response=read(connection)
+        status.update(response=True,code=int(response.status),
+                      json=response.getheader("Content-Type","").lower().startswith("application/json"),
+                      identity=response.getheader("Content-Encoding","identity").lower()=="identity",
+                      retry_after=bool(response.getheader("Retry-After")))
+        return response
+
+    def parsed(raw,query):
+        status.update(at_parser=True,within_limit=len(raw)<=original.CAP)
+        data=parse(raw,query)
+        status.update(parsed=True,links=len(data["links"]))
+        return data
+
+    with patch.object(public_web.PinnedHTTPS,"getresponse",intercepted),patch.object(original,"parse",parsed):
+        try:
+            original.run("wood texture")
+        except Exception as error:
+            status.update(error_class=type(error).__name__)
+    print("CANDIDATE TRANSPORT",status,flush=True)
+    if not status["parsed"]:
+        raise SystemExit(1)
+
+
+if __name__=="__main__":
+    if os.getenv("GITHUB_ACTIONS")!="true":
+        raise SystemExit("Only run in a disposable CI checkout.")
+    observe()

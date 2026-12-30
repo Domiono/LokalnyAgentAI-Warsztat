@@ -1,0 +1,16 @@
+name: Bob one-shot candidate metadata status
+on:
+  push:
+    branches: [work-bob/zgodnosc]
+    paths: ['qa-work/status_probe059.py', '.github/workflows/work-bob-status.yml']
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - run: python -B qa-work/status_probe059.py
