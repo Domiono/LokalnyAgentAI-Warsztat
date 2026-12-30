@@ -1022,6 +1022,19 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie utworzyłem pliku: "+e.getMessage());}
             });return;
         }
+        final String[] setting=JsonScalar055.request(text);
+        if(setting!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam parametr JSON…",()->{
+                try{
+                    String original=strictText(rawFile(setting[1]));String next=JsonScalar055.repair(original,setting[0],setting[2]);
+                    if(next.equals(original)){chatReply("Parametr ma już tę wartość. Niczego nie zapisałem.");return;}
+                    if(!strictText(rawFile(setting[1])).equals(original))throw new IOException("Plik zmienił się po odczycie.");
+                    final Proposal change=new Proposal(setting[1],next,hash(original),original);
+                    ui(()->{proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: "+setting[1]+"\nPRZED:\n"+original+"\nPO:\n"+next);chatAppend("assistant","Przygotowałem zmianę parametru "+setting[0]+" w "+setting[1]+". Pozostała treść bez zmian. Zatwierdź zapis.");status.setText("Poprawka czeka na zapis.");});
+                }catch(Exception e){chatReply("Nie zmieniłem JSON: wymagany istniejący klucz najwyższego poziomu, ta sama liczba lub wartość logiczna, poprawny plik bez duplikatów i niechroniony klucz.");}
+            });return;
+        }
         final String trailingPath=JsonTrailing054.request(text);
         if(trailingPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
