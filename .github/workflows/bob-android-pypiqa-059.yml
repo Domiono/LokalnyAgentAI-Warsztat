@@ -129,8 +129,8 @@ jobs:
             a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
             x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
            capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
-          send_text('Sprawdz pakiet godot-parser w PyPI');item=reveal('PyPI — metadane publicznego wydania');body=item.get('text','');assert re.search(r'Wersja według PyPI: [0-9][A-Za-z0-9.]+;',body) and 'wymagany Python:' in body and 'https://pypi.org/project/godot-parser/' in body and 'Niczego nie instaluję' in body,body;capture('pypi-live')
-          send_text('Sprawdz pakiet private_key w PyPI');reveal('Nie potwierdziłem publicznych metadanych PyPI');capture('pypi-held')
+          send_text('Sprawdz dystrybucje pakietu godot-parser w PyPI');item=reveal('PyPI — metadane publicznego wydania');body=item.get('text','');assert re.search(r'Wersja według PyPI: [0-9][A-Za-z0-9.]+;',body) and 'wymagany Python:' in body and 'https://pypi.org/project/godot-parser/' in body and 'Niczego nie instaluję' in body,body;capture('pypi-live')
+          send_text('Sprawdz dystrybucje pakietu private_key w PyPI');reveal('Nie potwierdziłem publicznych metadanych PyPI');capture('pypi-held')
           print('PASS actual Android UI: official PyPI release metadata, Python requirement, distribution types and sensitive name held',flush=True)
           PYCODE
           python3 ui_test.py | tee result/ui-result.log
