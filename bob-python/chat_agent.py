@@ -595,6 +595,12 @@ class ChatAgent:
             try:answer=call_find055.run(self.s.w,call)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić kandydatów wywołań."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import text_encoding056
+        encoding=text_encoding056.request(text)
+        if encoding is not None:
+            try:answer=text_encoding056.run(self.s.w,encoding)
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem kodowania; wymagany dostępny plik tekstowy do 80 kB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import file_diagnosis056
         diagnostic=file_diagnosis056.request(text)
         if diagnostic is not None:
