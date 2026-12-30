@@ -1257,6 +1257,12 @@ class ChatAgent:
             try:answer=texture_budget054.run(self.s.w)
             except (OSError,ValueError):answer="Nie udało się potwierdzić szacunku pamięci tekstur."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import asset_usage061
+        usage=asset_usage061.request(text)
+        if usage is not None:
+            try:answer=asset_usage061.run(self.s.w,usage)
+            except (OSError,ValueError,UnicodeError):answer=asset_usage061.BAD
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import asset_duplicates061
         if asset_duplicates061.request(text):
             try:answer=asset_duplicates061.run(self.s.w)

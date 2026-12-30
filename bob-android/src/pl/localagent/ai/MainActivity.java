@@ -1037,6 +1037,20 @@ public class MainActivity extends Activity {
         if(tree==null||!hash(tree.toString()).equals(p.assetProject061)||!ArtifactPhoto.sha(rawFile(p.path)).equals(p.assetSourceSha061))throw new IOException(AssetRepair061.STALE);
         AssetRepair061.validateTarget(p.assetFrom061,p.assetTo061,this::projectAssetExists,this::uniqueAsset061);
     }
+    private void walkAssetUsage061(Uri parent,String prefix,int depth,FileListing f)throws Exception{
+        if(depth>4||f.paths.length()>=40||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
+            if(c==null){f.limited=true;return;}
+            while(c.moveToNext()){
+                if(f.paths.length()>=40||f.entries++>=2000){f.limited=true;return;}
+                String name=c.getString(1);if(!allowedName(name))continue;
+                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))walkAssetUsage061(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),prefix+name+"/",depth+1,f);
+                else if(name.toLowerCase(Locale.ROOT).matches(".*\\.(tscn|tres|gd)"))f.paths.put(prefix+name);
+            }
+        }
+    }
     private void walkSceneRefs(Uri parent,String prefix,int depth,FileListing f)throws Exception{
         if(depth>4||f.paths.length()>40||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
         Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
@@ -2658,6 +2672,19 @@ public class MainActivity extends Activity {
                 try{if(!projectAssetExists("project.godot"))throw new IOException("Brak konfiguracji.");FileListing f=new FileListing();walkUidRefs(rootDoc(),"",0,f);List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
                     answer=GodotUid059.report(paths,p->{Uri u=resolveAny(p);if(u==null||!p.endsWith(".uid"))throw new IOException("Brak UID.");try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,128);}},this::projectAssetExists,f.limited);}
                 catch(Exception e){answer="Nie potwierdziłem plików UID; wybierz folder zawierający project.godot.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        final String usage061=AssetUsage061.request(text);
+        if(usage061!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Szukam jawnych odwołań do zasobu…",()->{
+                String answer;
+                try{if(!projectAssetExists("project.godot"))throw new IOException(AssetUsage061.BAD);
+                    FileListing f=new FileListing();walkAssetUsage061(rootDoc(),"",0,f);List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
+                    answer=AssetUsage061.run(path->path.toLowerCase(Locale.ROOT).endsWith(".gd")?rawFile(path):rawSceneRef(path),paths,f.limited,usage061,this::projectAssetExists);}
+                catch(Exception e){answer=AssetUsage061.BAD;}
                 final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
@@ -4495,7 +4522,7 @@ public class MainActivity extends Activity {
             if(undoRecord!=null)Undo050.verify(undoStore(),undoTarget(),undoRecord);
             JSONObject savedAnchor=p.old==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",p.path).put("old",p.old).put("new",hash(p.text));
             final String historyWarning=recordEditHistory(p.path,"save");removeMatchingDraft(p);proposal=null;
-            ui(()->{pending.setText("Brak zmian.");chatAppendAnchor("Zapisano "+p.path+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu."+historyWarning,null,savedAnchor);status.setText("Zapisano "+p.path);refreshChatActions();});
+            ui(()->{pending.setText("Brak zmian.");chatAppendAnchor("Zapisano "+p.path+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu."+historyWarning,null,savedAnchor);status.setText("Zapisano "+p.path);showChatStatus(textRunning()?"Rozmowa gotowa.":"Zapis potwierdzony. Model rozmowy nieuruchomiony.");refreshChatActions();});
         })).show();
     }
     private GitHubControl.Store makeStore(){return new GitHubControl.Store(){
