@@ -1,0 +1,12 @@
+[
+  {"input":"Pokaz ostatni szkic 3D","expect":"Nie ma lokalnego szkicu 3D"},
+  {"input":"Wymodeluj lokalnie drewniana szafke 80x40x85 cm","expect":"80 × 40 × 85 cm"},
+  {"input":"Pokaz szkic 3D","expect":"Szkic 3D z ukosa."},
+  {"input":"Wyswietl ostatni szkic 3D z przodu","expect":"Szkic 3D z przodu."},
+  {"input":"Podejrzyj szkic 3D z tylu","expect":"Szkic 3D z tyłu."},
+  {"input":"Wymodeluj lokalnie lawke 200x50x86 cm","expect":"200 × 50 × 86 cm"},
+  {"input":"Pokaz szkic 3D z lewej","expect":"Szkic 3D z lewej."},
+  {"input":"Pokaz szkic 3D z prawej strony","expect":"Szkic 3D z prawej."},
+  {"input":"Pokaz szkic 3D z gory","expect":"Szkic 3D z góry."},
+  {"input":"Pokaz ostatni szkic 3D","expect":"bez uruchamiania Blendera."}
+]
