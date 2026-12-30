@@ -1497,6 +1497,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String zipped=ZipMetadata056.request(text);
+        if(zipped!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam katalog ZIP bez rozpakowywania…",()->{
+                String answer;
+                try{Uri u=resolveAny(zipped);if(u==null||!projectAssetExists(zipped))throw new IOException("Brak ZIP.");
+                    android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException("Brak odczytu.");try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){answer=ZipMetadata056.report(in.getChannel());}}
+                catch(Exception e){answer="Nie potwierdziłem metadanych ZIP; wymagane pojedyncze archiwum bez ZIP64 do 2 GiB, maks. 1000 wpisów i 2 MiB katalogu.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] filehash=FileHash055.request(text);
         if(filehash!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
