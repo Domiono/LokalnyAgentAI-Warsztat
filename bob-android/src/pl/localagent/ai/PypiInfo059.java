@@ -9,7 +9,7 @@ import org.json.*;
 final class PypiInfo059 {
  static final String HOST="pypi.org",NAME="[A-Za-z0-9][A-Za-z0-9._-]{0,79}";static final int CAP=512*1024;
  static final LinkedHashMap<String,GithubIssues056.Entry> cache=new LinkedHashMap<>();
- static String request(String text){Matcher m=Pattern.compile("(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\\s+(?:pakiet|paczkę|paczke|bibliotekę|biblioteke)\\s+("+NAME+")\\s+w\\s+PyPI[?!]?").matcher(text.trim());return m.matches()?m.group(1):null;}
+ static String request(String text){Matcher m=Pattern.compile("(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\\s+(?:dystrybucje\\s+pakietu|pliki\\s+pakietu|paczkę|paczke|bibliotekę|biblioteke)\\s+("+NAME+")\\s+w\\s+PyPI[?!]?").matcher(text.trim());return m.matches()?m.group(1):null;}
  static String check(String name)throws Exception{if(!name.matches(NAME)||name.contains("..")||Pattern.compile("secret|credential|password|token|private[_-]?key",Pattern.CASE_INSENSITIVE).matcher(name).find())throw new IOException("package");return name.replaceAll("[-_.]+","-").toLowerCase(Locale.ROOT);}
  static JSONObject parse(byte[] raw,String name)throws Exception{
   String key=check(name);if(raw.length>CAP)throw new IOException("limit");JSONObject d=new JSONObject(new String(raw,StandardCharsets.UTF_8)),info=d.getJSONObject("info");Object n=info.get("name"),v=info.get("version"),r=info.opt("requires_python");

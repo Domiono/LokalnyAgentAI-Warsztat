@@ -99,6 +99,55 @@ def chat(prompt,expected=None):
     raise RuntimeError("no response before deadline")
 
 
+def interrupt_writing():
+    """Interrupt a real request and preserve an in-progress next draft."""
+    from android_input059 import field, enter
+    prompt="Napisz dluga opowiesc o podrozy zolwia po lesie. Okolo dwustu slow."
+    draft="Przelicz 660 l/h na l/min"
+    guard_memory()
+    start_button()
+    await_model()
+    first=child()
+    assert first
+    size=len(history())
+    count=sandbox("cat","cache/engine.log").count("processing task")
+    send_text(prompt)
+    control("Przerwij odpowiedź")
+    before=time.monotonic()
+    while sandbox("cat","cache/engine.log").count("processing task")<=count:
+        if time.monotonic()-before>35:
+            raise RuntimeError("The engine did not accept the text task")
+        time.sleep(.25)
+    enter(draft)
+    assert child()==first
+    tap(control("Przerwij odpowiedź"))
+    start=time.monotonic()
+    while time.monotonic()-start<20:
+        rows=history()
+        if len(rows)>=size+2:
+            break
+        time.sleep(.2)
+    assert len(rows)==size+2 and rows[-2]["content"]==prompt
+    assert rows[-1]["role"]=="assistant" and rows[-1]["anchor"]["kind"]=="interrupted_generation"
+    assert rows[-1]["content"].startswith("Odpowiedź przerwana. Model został zwolniony z pamięci.")
+    assert child() is None
+    elapsed=time.monotonic()-start
+    field(draft)
+    tap(node("↑"))
+    wait_for(lambda r:any(n.get("text")=="660 l/h = 11 l/min." for n in r.iter("node")),timeout=40)
+    assert history()[-2]["content"]==draft and history()[-1]["content"]=="660 l/h = 11 l/min."
+    assert child() is None
+    guard_memory()
+    length=chat("Napisz opis rzeki w pieciu slowach.")
+    assert length and child() and child()!=first
+    assert "prompt eval time" in sandbox("cat","cache/engine.log")
+    chat("Zwolnij model z RAM","Zatrzymałem lokalny model.")
+    assert not child()
+    print("PASS real text stop, no partial output, preserved draft, history, offline tool and restart",
+          {"stop_with_ui_s":round(elapsed,3),"restarted_chars":length},flush=True)
+    return dict(stop_with_ui_s=round(elapsed,3),restarted_chars=length)
+
+
 def main():
     if os.getenv("GITHUB_ACTIONS")!="true" or adb("shell","getprop","ro.kernel.qemu").strip()!=b"1":
         raise RuntimeError("new CI emulator required")
@@ -179,6 +228,8 @@ def main():
         print("PASS Android chat and process lifecycle",row,flush=True)
         records.append(row)
         (OUT/"engine-android.json").write_text(json.dumps(records),encoding="utf-8")
+    records.append({"interruption":interrupt_writing()})
+    (OUT/"engine-android.json").write_text(json.dumps(records),encoding="utf-8")
     check_model()
 
 

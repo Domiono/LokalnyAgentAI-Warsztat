@@ -82,6 +82,7 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb install /tmp/QA-ONLY.apk
+          failed=0
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -159,7 +160,7 @@ jobs:
           capture('select-exact-source')
           print('PASS actual Android UI: selected one public result from prior actual Wikipedia search, duplicate and stale selection held',flush=True)
           PYCODE
-          (cd result/selectqa-proof; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/selectqa-proof; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE selectqa-proof"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -229,7 +230,7 @@ jobs:
           send_text('Sprawdz jezyki repozytorium test/private_key');reveal('Nie potwierdziłem publicznych statystyk języków');capture('languages-held')
           print('PASS actual Android UI: live public GitHub language byte totals and percentages, cached natural repeat and sensitive repo held',flush=True)
           PYCODE
-          (cd result/languagesqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/languagesqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE languagesqa"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -316,7 +317,7 @@ jobs:
           for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
           print('PASS actual Android UI: actual embedded GLB POSITION interleaved local bounds, misleading declared values and nonfinite held, source unchanged',flush=True)
           PYCODE
-          (cd result/glbboundsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/glbboundsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE glbboundsqa"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -386,7 +387,7 @@ jobs:
           send_text('Wyszukaj w Wikimedia Commons password secret');reveal('Nie potwierdziłem publicznych metadanych obrazów');capture('commons-held')
           print('PASS actual Android UI: live public Commons image page metadata, declared license and dimensions, cached repeat and sensitive query held, no image download',flush=True)
           PYCODE
-          (cd result/commonsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/commonsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE commonsqa"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -479,12 +480,13 @@ jobs:
           for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
           print('PASS actual Android UI: WAV stereo to mono exact sample average and unchanged rate, already mono/existing held, originals unchanged',flush=True)
           PYCODE
-          (cd result/wavmonoqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/wavmonoqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE wavmonoqa"; failed=1; fi
+          if [ "$failed" -ne 0 ]; then exit 1; fi
       - name: Preserve observable test output only, not APK or key
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bob-android-candidate-1-059
+          name: bob-android-candidate-1-compat-059
           path: result/
           retention-days: 1
           if-no-files-found: warn
@@ -1083,6 +1085,7 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb install /tmp/QA-ONLY.apk
+          failed=0
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -1151,7 +1154,7 @@ jobs:
           send_text('Porownaj commity w repozytorium test/private_key c8e777c976c2a8db9130d99f466c5b46ad489f72 z 71bb328536d72567af20b430c4ffc3335ef8f2ab');reveal('Nie potwierdziłem publicznego porównania');capture('compare-held')
           print('PASS actual Android UI: live public GitHub revision comparison, exact ahead and filenames, sensitive repo held',flush=True)
           PYCODE
-          (cd result/compareqa-retry; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/compareqa-retry; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE compareqa-retry"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -1238,7 +1241,7 @@ jobs:
           for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
           print('PASS actual Android UI: actual embedded GLB skin weight audit, single-set normalized integer and float vectors, multi-set held, source unchanged',flush=True)
           PYCODE
-          (cd result/glbweightsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/glbweightsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE glbweightsqa"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -1325,7 +1328,7 @@ jobs:
           for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
           print('PASS actual Android UI: Godot UID duplicate sidecars, orphan and malformed held, source unchanged',flush=True)
           PYCODE
-          (cd result/uidqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/uidqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE uidqa"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -1390,11 +1393,11 @@ jobs:
             a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
             x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
            capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
-          send_text('Sprawdz pakiet godot-parser w PyPI');item=reveal('PyPI — metadane publicznego wydania');body=item.get('text','');assert re.search(r'Wersja według PyPI: [0-9][A-Za-z0-9.]+;',body) and 'wymagany Python:' in body and 'https://pypi.org/project/godot-parser/' in body and 'Niczego nie instaluję' in body,body;capture('pypi-live')
-          send_text('Sprawdz pakiet private_key w PyPI');reveal('Nie potwierdziłem publicznych metadanych PyPI');capture('pypi-held')
+          send_text('Sprawdz dystrybucje pakietu godot-parser w PyPI');item=reveal('PyPI — metadane publicznego wydania');body=item.get('text','');assert re.search(r'Wersja według PyPI: [0-9][A-Za-z0-9.]+;',body) and 'wymagany Python:' in body and 'https://pypi.org/project/godot-parser/' in body and 'Niczego nie instaluję' in body,body;capture('pypi-live')
+          send_text('Sprawdz dystrybucje pakietu private_key w PyPI');reveal('Nie potwierdziłem publicznych metadanych PyPI');capture('pypi-held')
           print('PASS actual Android UI: official PyPI release metadata, Python requirement, distribution types and sensitive name held',flush=True)
           PYCODE
-          (cd result/pypiqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/pypiqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE pypiqa"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -1484,12 +1487,13 @@ jobs:
           for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
           print('PASS actual Android UI: WAV linear edge fade exact stereo samples and unchanged length, overlapping/existing held, originals unchanged',flush=True)
           PYCODE
-          (cd result/wavfadeqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/wavfadeqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE wavfadeqa"; failed=1; fi
+          if [ "$failed" -ne 0 ]; then exit 1; fi
       - name: Preserve observable test output only, not APK or key
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bob-android-candidate-3-059
+          name: bob-android-candidate-3-compat-059
           path: result/
           retention-days: 1
           if-no-files-found: warn
@@ -1564,6 +1568,7 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb install /tmp/QA-ONLY.apk
+          failed=0
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -1650,7 +1655,7 @@ jobs:
           for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
           print('PASS actual Android UI: Godot explicit scene group declarations vs script lookups, instance and malformed held, source unchanged',flush=True)
           PYCODE
-          (cd result/groupsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/groupsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE groupsqa"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -1737,7 +1742,7 @@ jobs:
           for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
           print('PASS actual Android UI: Godot exact directional 32-bit mask comparison and unspecified mask held, source unchanged',flush=True)
           PYCODE
-          (cd result/masksqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/masksqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE masksqa"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -1802,12 +1807,12 @@ jobs:
             a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
             x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
            capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
-          send_text('Sprawdz pakiet vite w npm');item=reveal('npm — publiczne metadane tagu latest');body=item.get('text','');assert re.search(r'Wersja z tagu latest: [0-9][A-Za-z0-9.]+;',body) and 'wymagany Node.js:' in body and 'https://registry.npmjs.org/vite/latest' in body and 'Nie pobieram ani nie instaluję' in body,body;capture('npm-live')
+          send_text('Sprawdz zaleznosci pakietu vite w npm');item=reveal('npm — publiczne metadane tagu latest');body=item.get('text','');assert re.search(r'Wersja z tagu latest: [0-9][A-Za-z0-9.]+;',body) and 'wymagany Node.js:' in body and 'https://registry.npmjs.org/vite/latest' in body and 'Nie pobieram ani nie instaluję' in body,body;capture('npm-live')
           send_text('Sprawdz pakiet @types/node w npm');item=reveal('%40types%2Fnode/latest');assert 'npm — publiczne metadane tagu latest' in item.get('text','');capture('npm-scope')
-          send_text('Sprawdz pakiet private_key w npm');reveal('Nie potwierdziłem publicznych metadanych npm');capture('npm-held')
+          send_text('Sprawdz zaleznosci pakietu private_key w npm');reveal('Nie potwierdziłem publicznych metadanych npm');capture('npm-held')
           print('PASS actual Android UI: official npm latest metadata unscoped/scoped, Node requirement, dependency counts and sensitive name held',flush=True)
           PYCODE
-          (cd result/npmqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/npmqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE npmqa"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -1896,7 +1901,7 @@ jobs:
           for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
           print('PASS actual Android UI: WebP lossy lossless alpha animated canvas metadata, truncated held, source unchanged',flush=True)
           PYCODE
-          (cd result/webpqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/webpqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE webpqa"; failed=1; fi
           adb shell am force-stop pl.localagent.ai.bob
           adb shell pm clear pl.localagent.ai.bob | grep Success
           adb shell rm -rf /sdcard/Documents/BobQA
@@ -1965,17 +1970,18 @@ jobs:
           expected='Sprawdź maski kolizji Player i Prop w scenie masks.tscn';field=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text')==expected),None),timeout=15);capture('catalogsearch-filled')
           root=ET.fromstring(dump());assert not any('Filtry kolizji 3D:' in n.get('text','') for n in root.iter('node'))
           button=reveal('Kształty kolizji Godot');tap(button);wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text')==expected),None),timeout=15);capture('catalogsearch-draft')
-          field=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(field);adb('shell','input','keyevent','KEYCODE_MOVE_END');adb('shell','input','keyevent',*(['67']*(len(expected)+5)));time.sleep(.7)
+          field=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(field);adb('shell','input','keycombination','-t','100','KEYCODE_CTRL_LEFT','KEYCODE_A');adb('shell','input','keyevent','KEYCODE_DEL');time.sleep(.7)
           send_text('Znajdz polecenia do WebP');reveal('Pasujące przykładowe polecenia: 1');reveal('Metadane obrazów WebP');capture('catalogsearch-webp');root=ET.fromstring(dump());assert not any('Maski kolizji Godot'==n.get('text','') for n in root.iter('node'))
           send_text('Znajdz polecenia do qqqxyz');reveal('Nie znalazłem pasującego przykładu');capture('catalogsearch-empty');root=ET.fromstring(dump());assert not any('Metadane obrazów WebP'==n.get('text','') for n in root.iter('node'))
           print('PASS actual Android UI: searchable local catalog, new feature examples, no automatic execution, existing draft kept, stale/no-match controls gone',flush=True)
           PYCODE
-          (cd result/catalogsearchqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          if (cd result/catalogsearchqa; python3 ui_test.py 2>&1 | tee result/ui-result.log); then :; else echo "FAILED_ROUTE catalogsearchqa"; failed=1; fi
+          if [ "$failed" -ne 0 ]; then exit 1; fi
       - name: Preserve observable test output only, not APK or key
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bob-android-candidate-4-059
+          name: bob-android-candidate-4-compat-059
           path: result/
           retention-days: 1
           if-no-files-found: warn
@@ -2160,7 +2166,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bob-android-candidate-upgrade059
+          name: bob-android-candidate-upgradecompat059
           path: result/
           retention-days: 1
           if-no-files-found: warn
@@ -2204,7 +2210,7 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: bob-windows-candidate-new-059
+          name: bob-windows-candidate-new-compat-059
           path: result/
           retention-days: 1
   windows-old-a:
@@ -2290,7 +2296,7 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: bob-windows-candidate-old-b-059
+          name: bob-windows-candidate-old-b-compat-059
           path: result/
           retention-days: 1
   windows-old-c:

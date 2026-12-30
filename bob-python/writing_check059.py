@@ -124,6 +124,12 @@ _SPECIAL = re.compile(
 _SHAPE = re.compile(r"[A-Za-zĆŁÓŚŹŻćłóśźż][a-ząćęłńóśźż]{0,22}(?:,? [A-Za-zĆŁÓŚŹŻćłóśźż][a-ząćęłńóśźż]{0,22}){2,11}[.!?]")
 _SENTENCE = re.compile(r"\b(?:zdanie|jednym zdaniem|w jednym zdaniu)\b")
 _LIST = re.compile(r"[a-z]+(?:\s*[,;•]\s*[a-z]+){2,29}[.!?]?")
+# The constrained decoder sometimes starts a filler fragment with a standalone
+# or doubled ó. Check the original spelling, since folding converts ó into o.
+# Preserve ordinary Polish forms such as ów, ósmy, ósemka and ówczesny.
+_MALFORMED = re.compile(
+    r"([^\W\d_]{1,4})\1\1|[Óó]ó|(?:^| )[Óó](?=[ ,.!?])|(?:^| )ó(?!w(?!iat)|sm|sem|cz)"
+)
 
 
 def word_list(text):
@@ -180,7 +186,7 @@ def usable(text, *, constrained_query=None):
     words = re.findall(r"[a-z]+", clean)
     if not _SHAPE.fullmatch(text) or not words or words[-1] in _UNFINISHED:
         return False
-    if re.search(r"([^\W\d_]{1,4})\1\1|(?:^| )[ąęńĄĘŃ]", text):
+    if _MALFORMED.search(text):
         return False
     if any(len(w) == 1 and w not in "aiouwz" for w in words):
         return False

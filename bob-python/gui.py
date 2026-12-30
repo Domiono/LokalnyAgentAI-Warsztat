@@ -65,7 +65,7 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 }
 </style></head><body>
 <header><div><h1>Bob AI</h1><small>Programowanie • pamięć • GitHub</small></div><div class="row"><button id="tools-toggle">Narzędzia</button></div></header>
-<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
+<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><button id="model-stop" class="secondary" type="button" title="Zatrzymaj tę odpowiedź i zwolnij model z pamięci" hidden>Przerwij odpowiedź</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
 <label for="task">Co chcesz zrobić?</label><textarea id="task" placeholder="Np. znajdź błąd w calculator.py i zaproponuj poprawkę"></textarea>
 <div class="row"><button id="send">Wyślij zadanie</button><button class="secondary" id="route-task">Dobierz narzędzie AI</button><pre id="route-result">Nie wybrano narzędzia.</pre><button id="route-use" class="secondary" disabled>Otwórz proponowane narzędzie</button><button class="secondary" id="list">Pokaż pliki</button>
 <label for="search-query">Szukaj w kodzie projektu</label><input id="search-query" placeholder="np. nazwa funkcji"/><label for="search-directory">Podkatalog (opcjonalnie)</label><input id="search-directory" placeholder="np. scripts/"/><button class="secondary" id="search-project">Szukaj fragmentu</button>
@@ -199,6 +199,19 @@ el("research-stop").onclick=()=>{
  status("Przerywam po bieżącej operacji sieciowej…");
  activeResearch.abort();
 };
+let activeGeneration059=null;
+function modelButton059(control){
+ activeGeneration059=control;
+ el("model-stop").hidden=!control;
+ el("model-stop").disabled=!control;
+ if(control)status("Lokalny model pisze odpowiedź…");
+}
+el("model-stop").onclick=()=>{
+ if(!activeGeneration059||activeGeneration059.signal.aborted)return;
+ el("model-stop").disabled=true;
+ status("Przerywam odpowiedź i zwalniam model…");
+ activeGeneration059.abort();
+};
 async function chatStream(text){
  const control=new AbortController();
  try{
@@ -206,7 +219,7 @@ async function chatStream(text){
  if(!response.ok){let v=await response.json();throw Error(v.error||"Błąd "+response.status)}
  const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",result=null;
  while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});let lines=pending.split("\\n");pending=lines.pop();
-  for(const line of lines){if(!line)continue;const event=JSON.parse(line);if(event.research_active===true)researchButton(control);if(event.research_active===false)researchButton(null);if(event.progress){status(event.progress);previewProgress(event.progress)}if(event.preview)previewPage(event.preview);if(event.error)throw Error(event.error);if(event.result)result=event.result}
+  for(const line of lines){if(!line)continue;const event=JSON.parse(line);if(event.research_active===true)researchButton(control);if(event.research_active===false)researchButton(null);if(event.model_active===true)modelButton059(control);if(event.model_active===false)modelButton059(null);if(event.progress){status(event.progress);previewProgress(event.progress)}if(event.preview)previewPage(event.preview);if(event.error)throw Error(event.error);if(event.result)result=event.result}
   if(done)break;
  }
  if(!result)throw Error("Przerwano połączenie z Bobem. Sprawdź historię rozmowy.");return result;
@@ -218,9 +231,10 @@ async function chatStream(text){
   const snapshot=await api("chat_history");
   const latest=snapshot.history[snapshot.history.length-1];
   snapshot.poll_status=latest?.role==="assistant"&&latest.content.startsWith("Odczyt przerwany.")
-   ?"Odczyt przerwany.":"Sprawdź wynik ostatniej operacji w historii.";
+   ?"Odczyt przerwany.":latest?.role==="assistant"&&latest.content.startsWith("Odpowiedź przerwana.")
+   ?"Odpowiedź przerwana.":"Sprawdź wynik ostatniej operacji w historii.";
   return snapshot;
- }finally{researchButton(null)}
+ }finally{modelButton059(null);researchButton(null)}
 }
 function status(s){el("status").textContent=s;el("chat-progress").textContent=s}
 function answer(s){el("answer").textContent=s;el("answer").classList.remove("muted")}
@@ -628,6 +642,8 @@ class State:
                 with self.m.db:self.chat.drafts.forget(key)
                 return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu.")
             anchor=self.chat.last_anchor()
+            import example_repair059
+            example_repair059.verify(self.chat,self.w.pending[key])
             receipt=self.w.apply(key,self.undo)
             history_warning=""
             try:self.edit_history.record(self.undo.scope(self.w),receipt["path"],"undo" if receipt.get("undo") else "save")
@@ -677,6 +693,8 @@ class State:
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))
                 row=self.w.pending[data["id"]]
+                import example_repair059
+                example_repair059.verify(self.chat,row)
                 if row.get("undo"):raise ValueError("Cofnięcie dotyczy tylko lokalnego pliku.")
                 old=self.w.read(row["path"])
                 if digest(old)!=row["old"]:raise ValueError("Plik zmienił się po przeglądzie.")
@@ -798,14 +816,18 @@ class Handler(BaseHTTPRequestHandler):
             if disconnected:return
             try:self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode("utf-8"));self.wfile.flush()
             except (BrokenPipeError,ConnectionResetError):disconnected=True
-        import research_stop059
+        import research_stop059, model_stop059
         def update(event):
             research_stop059.check()
             emit(event)
         try:
-            with research_stop059.observe(emit,lambda:disconnected or research_stop059.closed(self.connection)):
+            def closed():
+                return disconnected or research_stop059.closed(self.connection)
+            with research_stop059.observe(emit,closed), model_stop059.observe(emit,closed):
                 result=s.chat.send(body.get("text",""),progress=lambda msg:update({"progress":msg}),preview=lambda page:update({"preview":page}))
             emit({"result":result})
+        except model_stop059.Cancelled as cancelled:
+            s.chat.result(str(cancelled),anchor={"kind":"interrupted_generation"})
         except research_stop059.Cancelled:
             s.chat.result(research_stop059.MESSAGE)
         except Exception as exc:emit({"error":str(exc)[:400]})

@@ -7,6 +7,7 @@ from io import BytesIO
 import unittest
 from unittest.mock import patch
 
+import direct_compare055
 import page_evidence
 import public_web
 import research
@@ -52,6 +53,40 @@ def serve(*replies):
 
 
 class Body(unittest.TestCase):
+    def test_public_addresses_are_unambiguous_before_contacting_the_network(self):
+        root = "https://example.org"
+        for url in (root, root + "/", "https://Example.org:443/manual",
+                    root + "/Procent%20i%20%25", root + "/Rozdzia%C5%82", root + "/File%3AWood",
+                    root + "/folder/file-v1.2.html", root + "/%40types/x"):
+            self.assertEqual(public_web.validate(url)[0], "example.org")
+        with patch("public_web.pinned_ip", side_effect=AssertionError("network")):
+            for url in ("https://@example.org/", "https://:x@example.org", root + ":", root + ":0443/",
+                        " " + root, root + "?", root + "#", root + "/bad\tpath",
+                        root + "/control%00", root + "/control%0A", root + "/control%7f", root + "/path%C2%80",
+                        root + "/path%ZZ", root + "/path%", root + "/path%F0", root + "/path%252E",
+                        root + "/path%E2%80%AE", root + "/login", root + "/%6cogin", root + "/admin",
+                        root + "/path%3Fquery", root + "/path%23fragment"):
+                with self.subTest(url=url), self.assertRaises(ValueError):
+                    public_web.read_url(url)
+
+    def test_two_explicit_sources_must_be_distinct(self):
+        root = "https://example.org"
+        text = f"Porownaj strony {root} i https://ExAMple.org:443/ na temat program RAM"
+        self.assertEqual(direct_compare055.requested(text), ("", "", ""))
+        with patch("public_web.read_url", side_effect=AssertionError("network")), self.assertRaises(ValueError):
+            direct_compare055.run(root, "https://ExAMple.org:443/", "program RAM")
+        other = f"Porownaj strony {URL} i {root}/A na temat program RAM"
+        self.assertEqual(direct_compare055.requested(other)[:2], (URL, root + "/A"))
+
+    def test_page_links_and_redirects_do_not_silently_normalize_controls(self):
+        html = PAGE + b"<a href='/a&#x0a;b'>bad</a><a href='/b%00'>bad</a><a href='/b'>good</a>"
+        self.assertEqual(public_web.extract(html, URL)["links"], [{"url": "https://example.org/b", "label": "good"}])
+        redirect = response("Location: /wrong\tpage", b"")
+        redirect.status = 302
+        with serve(redirect) as client, self.assertRaises(ValueError):
+            public_web.read_url(URL)
+        client.getresponse.assert_called_once()
+
     def test_complete_document_with_and_without_active_cancel_control(self):
         for active in (False, True):
             for headers, data in ((SIZE, PAGE), ("", PAGE), (CHUNKS, CHUNK + b"0\r\n\r\n"),

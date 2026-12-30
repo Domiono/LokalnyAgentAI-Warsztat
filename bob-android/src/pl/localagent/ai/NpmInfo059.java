@@ -9,7 +9,7 @@ import org.json.*;
 final class NpmInfo059{
  static final String HOST="registry.npmjs.org",NAME="(?:@[a-z0-9][a-z0-9._-]{0,39}/)?[a-z0-9][a-z0-9._-]{0,79}";static final int CAP=512*1024;
  static final LinkedHashMap<String,GithubIssues056.Entry> cache=new LinkedHashMap<>();
- static String request(String text){Matcher m=Pattern.compile("(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\\s+(?:pakiet|paczkę|paczke|bibliotekę|biblioteke)\\s+("+NAME+")\\s+w\\s+npm[?!]?").matcher(text.trim());return m.matches()?m.group(1):null;}
+ static String request(String text){Matcher m=Pattern.compile("(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\\s+(?:zależności\\s+pakietu|zaleznosci\\s+pakietu|paczkę|paczke|bibliotekę|biblioteke|pakiet(?=\\s+@))\\s+("+NAME+")\\s+w\\s+npm[?!]?").matcher(text.trim());return m.matches()?m.group(1):null;}
  static String check(String name)throws Exception{if(!name.matches(NAME)||name.contains("..")||Pattern.compile("secret|credential|password|token|private[_-]?key",Pattern.CASE_INSENSITIVE).matcher(name).find())throw new IOException("package");return name;}
  static String encoded(String name){return name.replace("@","%40").replace("/","%2F");}
  static JSONObject parse(byte[] raw,String name)throws Exception{

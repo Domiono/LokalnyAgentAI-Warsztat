@@ -43,6 +43,7 @@ final class Advice059 {
     private static final Set<String> SHORT = new HashSet<>(Arrays.asList("ci", "3d", "ai", "gd"));
     private static final Map<String,String> ALIASES = new HashMap<>();
     private static final Map<String,String> SOURCES = new HashMap<>();
+    private static final Map<String,String> SCOPE = new HashMap<>();
 
     private static void aliases(String canonical, String... variants) {
         for (String word : variants) ALIASES.put(word, canonical);
@@ -63,6 +64,10 @@ final class Advice059 {
         SOURCES.put("GitHub Actions", "zakończony test GitHub Actions");
         SOURCES.put("GitHub Actions image report", "raport obrazu z GitHub Actions");
         SOURCES.put("Windows Sandbox guest report (user confirmed)", "potwierdzony raport Windows Sandbox");
+        SCOPE.put("lokalny generator materiałów", "Lokalny generator ukończył tworzenie materiału. Ocena wyglądu wymaga obejrzenia wyniku.");
+        SCOPE.put("zakończony test GitHub Actions", "Przebieg GitHub Actions zakończył się sukcesem. Zakres potwierdzenia zależy od wykonanych testów.");
+        SCOPE.put("raport obrazu z GitHub Actions", "Raport potwierdza odbiór obrazu i kontrolę sumy pliku. Nie ocenia zgodności obrazu z opisem.");
+        SCOPE.put("potwierdzony raport Windows Sandbox", "Użytkownik potwierdził raport z Windows Sandbox. Wniosek dotyczy tej próby.");
     }
     private static Set<String> terms(String text) {
         Set<String> result = new HashSet<>();
@@ -131,7 +136,7 @@ final class Advice059 {
         }
     }
 
-    private static Map<String,Entry> verified(JSONArray lessons) throws Exception {
+    private static Map<String,Entry> verified(JSONArray lessons, Map<String,Set<String>> runs) throws Exception {
         Map<String,Entry> records = new LinkedHashMap<>();
         for (int i = lessons.length()-1; i >= Math.max(0, lessons.length()-MAX_ROWS); i--) {
             JSONObject row = lessons.optJSONObject(i);
@@ -139,7 +144,20 @@ final class Advice059 {
             if (e == null || !"success".equals(e.opt("result")) || !safeRow(row)) continue;
             String task = row.getString("task"), lesson = row.getString("lesson");
             String id = key(task, lesson);
-            if (!records.containsKey(id)) records.put(id, new Entry(task, lesson, e.optString("source", "")));
+            String label = e.optString("source", "");
+            if (!records.containsKey(id)) records.put(id, new Entry(task, lesson, label));
+            if (runs != null && records.get(id).source.equals(SOURCES.get(label))) {
+                // Count distinct runs at the most recent source in memory only.
+                // Do not write run IDs or repository names into the chat or model.
+                boolean github = label.startsWith("GitHub Actions");
+                Object token = e.opt(github ? "run_id" : "job_id");
+                Object repo = github && e.has("repo") ? e.opt("repo") : "";
+                if (token instanceof String && ((String)token).matches("[a-zA-Z0-9_.-]{1,128}")
+                        && repo instanceof String && ((String)repo).length() <= 200) {
+                    if (!runs.containsKey(id)) runs.put(id, new HashSet<>());
+                    runs.get(id).add(repo + "\0" + token);
+                }
+            }
         }
         return records;
     }
@@ -170,7 +188,7 @@ final class Advice059 {
     static String recall(String lessons, String raw, String query) {
         if (query == null || query.trim().isEmpty() || query.length() > 8000) return "";
         try {
-            Map<String,Entry> records = verified(new JSONArray(lessons));
+            Map<String,Entry> records = verified(new JSONArray(lessons), null);
             List<String> ids = rank(records, muted(raw), query, false, false);
             if (ids.isEmpty()) return "";
             JSONArray result = new JSONArray();
@@ -190,7 +208,17 @@ final class Advice059 {
         "(?:(?:pokaz|przypomnij|wyswietl) (?:mi )?(?:sprawdzone|potwierdzone) rozwiazania"
         + "|co sie sprawdzilo|co zadzialalo|jakie rozwiazania sie sprawdzily)"
         + "(?: (?:dla|do|przy|w|na temat|dotyczace|o) (.+))?");
+    private static final Pattern MUTED_LOOKUP = Pattern.compile(
+        "pokaz (?:odrzucone|wylaczone) rozwiazania(?: (?:dla|do|o|dotyczace) (.+))?");
     private static final Pattern ACTION = Pattern.compile("(odrzuc|nie stosuj|przywroc) rozwiazanie (?:nr )?([1-9][0-9]?)");
+    private static final Pattern PROOF = Pattern.compile(
+        "(?:pokaz (?:mi )?(?:dowod|potwierdzenie) (?:dla )?rozwiazania|"
+        + "(?:jak|ile razy) (?:sprawdziles|sprawdzilas|zweryfikowales|zweryfikowalas) rozwiazanie)"
+        + " (?:nr )?([1-9][0-9]?)");
+    private static final Pattern WHY = Pattern.compile(
+        "(?:a )?(?:skad wiesz,? ze (?:to |to rozwiazanie )?dziala|co potwierdza (?:ten )?test|"
+        + "(?:jak|ile razy) (?:to )?(?:sprawdziles|sprawdzilas|zweryfikowales|zweryfikowalas)"
+        + "(?: to| to rozwiazanie)?|pokaz potwierdzenie)");
 
     static final class Request {
         final String action, query;
@@ -203,21 +231,31 @@ final class Advice059 {
     }
 
     static Request request(String text) {
+        return request(text, null);
+    }
+
+    static Request request(String text, JSONObject anchor) {
         String t = Everyday059.phrase(text);
-        Matcher m = LOOKUP.matcher(t);
+        Matcher m = MUTED_LOOKUP.matcher(t);
+        boolean blocked = m.matches();
+        if (!blocked) m = LOOKUP.matcher(t);
         if (m.matches()) {
             String query = m.group(1) == null ? "" : m.group(1);
             if (!query.isEmpty() && (query.length() > 80 || sensitive(query) || terms(query).isEmpty()))
                 return new Request("invalid", "", 0);
-            return new Request("list", query, 0);
+            return new Request(blocked ? "muted" : "list", query, 0);
         }
-        if (t.equals("pokaz odrzucone rozwiazania") || t.equals("pokaz wylaczone rozwiazania"))
-            return new Request("muted", "", 0);
+        if (t.equals("przywroc starsze odrzucone rozwiazania")) return new Request("restore_older", "", 0);
         m = ACTION.matcher(t);
         if (m.matches())
             return new Request("przywroc".equals(m.group(1)) ? "restore" : "reject", "", Integer.parseInt(m.group(2)));
         if (t.equals("to rozwiazanie nie dziala") || t.equals("odrzuc to rozwiazanie") || t.equals("nie stosuj tego rozwiazania"))
             return new Request("reject", "", 0);
+        if (anchor != null && "local_chat_history".equals(anchor.opt("kind")) && anchor.has("solutions059")) {
+            m = PROOF.matcher(t);
+            if (m.matches()) return new Request("proof", "", Integer.parseInt(m.group(1)));
+            if (WHY.matcher(t).matches()) return new Request("proof", "", 0);
+        }
         return null;
     }
 
@@ -243,19 +281,75 @@ final class Advice059 {
         }
     }
 
+    private static Result proof(JSONObject anchor, int position, Map<String,Entry> records,
+                                Set<String> muted, Map<String,Set<String>> runs) throws JSONException {
+        JSONObject evidence = new JSONObject().put("kind", "local_chat_history");
+        boolean blocked = anchor != null && Boolean.TRUE.equals(anchor.opt("blocked059"));
+        String old = "Ta lista nie jest już aktualna. Poproś o nią ponownie.";
+        if (selected(anchor, blocked, 1) == null) return new Result(old, evidence, null);
+        JSONArray ids = anchor.getJSONArray("solutions059");
+        for (int i = 0; i < ids.length(); ++i) {
+            String id = ids.getString(i);
+            if (!records.containsKey(id) || muted.contains(id) != blocked) return new Result(old, evidence, null);
+        }
+        evidence.put("solutions059", ids).put("blocked059", blocked);
+        String id = selected(anchor, blocked, position);
+        if (id == null) {
+            return new Result("Które rozwiązanie mam objaśnić? Napisz np. „Pokaż potwierdzenie rozwiązania 1”.", evidence, null);
+        }
+        Entry entry = records.get(id);
+        String meaning = SCOPE.getOrDefault(entry.source, "Wpis zawiera wynik „sukces”, ale nie podaje rozpoznawanego źródła.");
+        int count = runs.containsKey(id) ? runs.get(id).size() : 0;
+        String detail = "Nie ustalę liczby odrębnych wykonań.";
+        if (count > 0) {
+            String noun = count == 1 ? "odrębne wykonanie"
+                    : count % 10 >= 2 && count % 10 <= 4 && !(count >= 12 && count <= 14) ? "odrębne wykonania" : "odrębnych wykonań";
+            detail = "W ostatnich 50 wpisach znalazłem " + count + " " + noun + " z tego źródła.";
+        }
+        String status = blocked ? "Ten wniosek jest wyłączony z podpowiedzi. " : "";
+        String answer = (position == 0 ? 1 : position) + ". " + entry.task + "\n" + meaning + " " + detail
+                + "\n" + status + "Nie uruchamiałem teraz testu.";
+        return new Result(answer, evidence, null);
+    }
+
+    private static String olderStamp(Set<String> older) throws Exception {
+        List<String> sorted = new ArrayList<>(older);
+        Collections.sort(sorted);
+        return key("older059", String.join(" ", sorted));
+    }
+
     static Result apply(Request request, JSONObject anchor, JSONArray lessons, String raw) throws Exception {
         String action = request.action;
         JSONObject evidence = new JSONObject().put("kind", "local_chat_history");
         if (action.equals("invalid"))
             return new Result("Podaj krótki temat bez danych osobistych ani dostępowych, np. „Pokaż sprawdzone rozwiązania dla PBR”.", evidence, null);
-        Map<String,Entry> records = verified(lessons);
+        Map<String,Set<String>> runs = action.equals("proof") ? new HashMap<>() : null;
+        Map<String,Entry> records = verified(lessons, runs);
         Set<String> muted = muted(raw);
+        if (action.equals("proof")) return proof(anchor, request.position, records, muted, runs);
+        // Never silently evict feedback to make space. The user must have seen
+        // the same set of unavailable entries immediately before restoring it.
+        Set<String> older = new HashSet<>();
+        if ((action.equals("muted") || action.equals("restore_older")) && request.query.isEmpty()) {
+            older.addAll(muted);
+            older.removeAll(records.keySet());
+        }
+        if (action.equals("restore_older")) {
+            if (older.isEmpty() || anchor == null || !"local_chat_history".equals(anchor.opt("kind"))
+                    || !Boolean.TRUE.equals(anchor.opt("blocked059")) || !olderStamp(older).equals(anchor.opt("older059")))
+                return new Result("Najpierw napisz „Pokaż odrzucone rozwiązania”. Niczego nie zmieniłem.", evidence, null);
+            muted.removeAll(older);
+            return new Result("Usunąłem starsze blokady (" + older.size() + "). Wnioski będą dostępne po ponownym potwierdzeniu. "
+                    + "Pozostałe blokady zachowałem.", evidence, new JSONArray(muted).toString());
+        }
         boolean blocked = action.equals("muted") || action.equals("restore");
         if (action.equals("list") || action.equals("muted")) {
             List<String> ids = rank(records, muted, request.query, blocked, true);
-            if (ids.isEmpty())
-                return new Result(blocked ? "Na liście nie ma odrzuconych rozwiązań."
-                        : "Nie mam pasujących, potwierdzonych rozwiązań w ostatnich 50 wpisach.", evidence, null);
+            if (ids.isEmpty() && older.isEmpty()) {
+                if (blocked) return new Result(request.query.isEmpty() ? "Na liście nie ma odrzuconych rozwiązań."
+                        : "Nie znalazłem pasujących odrzuconych rozwiązań.", evidence, null);
+                return new Result("Nie mam pasujących, potwierdzonych rozwiązań w ostatnich 50 wpisach.", evidence, null);
+            }
             StringBuilder lines = new StringBuilder(blocked ? "Odrzucone rozwiązania" : "Rozwiązania z potwierdzonym wynikiem");
             int number = 0;
             for (String key : ids) {
@@ -263,9 +357,16 @@ final class Advice059 {
                 lines.append("\n").append(++number).append(". ").append(row.task).append(" — ").append(row.lesson)
                      .append("\nŹródło wyniku — ").append(row.source).append(".");
             }
-            lines.append(blocked ? "\nAby ponownie korzystać z wniosku, napisz „Przywróć rozwiązanie 1”."
-                    : "\nJeśli wniosek jest błędny, napisz „Odrzuć rozwiązanie 1” z właściwym numerem.");
-            evidence.put("solutions059", new JSONArray(ids)).put("blocked059", blocked);
+            if (!ids.isEmpty()) {
+                lines.append(blocked ? "\nAby ponownie korzystać z wniosku, napisz „Przywróć rozwiązanie 1”."
+                        : "\nJeśli wniosek jest błędny, napisz „Odrzuć rozwiązanie 1” z właściwym numerem.");
+                evidence.put("solutions059", new JSONArray(ids)).put("blocked059", blocked);
+            }
+            if (!older.isEmpty()) {
+                lines.append("\nStarsze blokady bez dostępnego opisu w 50 ostatnich wpisach (").append(older.size())
+                    .append(") nadal obowiązują. Polecenie „Przywróć starsze odrzucone rozwiązania” usuwa wszystkie te starsze blokady.");
+                evidence.put("older059", olderStamp(older)).put("blocked059", true);
+            }
             return new Result(lines.toString(), evidence, null);
         }
         String id = selected(anchor, blocked, request.position);
@@ -278,9 +379,9 @@ final class Advice059 {
             muted.remove(id);
             answer = "Przywróciłem to rozwiązanie do lokalnych podpowiedzi.";
         } else {
-            if (muted.size() >= MAX_MUTED) muted.retainAll(records.keySet());
             if (muted.size() >= MAX_MUTED)
-                return new Result("Lista jest pełna. Najpierw przywróć jeden z odrzuconych wniosków.", evidence, null);
+                return new Result("Lista odrzuceń jest pełna. Niczego nie zmieniłem. "
+                        + "Napisz „Pokaż odrzucone rozwiązania”, aby zwolnić miejsce.", evidence, null);
             muted.add(id);
             answer = "Wyłączyłem to rozwiązanie z lokalnych podpowiedzi. Zachowałem wynik testu. "
                     + "Aby cofnąć decyzję, napisz „Pokaż odrzucone rozwiązania”.";

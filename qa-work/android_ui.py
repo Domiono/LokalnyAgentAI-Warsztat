@@ -1,5 +1,5 @@
 """End-to-end Android project scenarios on disposable synthetic data."""
-from android_controls import adb, capture, dump, node, tap, wait_for, send_text, OUT, last_turn
+from android_controls import verify_project, adb, capture, dump, node, tap, wait_for, send_text, OUT, last_turn
 from scenarios import cases, fixtures, FILE_PAIRS
 import sys, tempfile, time, re, xml.etree.ElementTree as ET
 from pathlib import Path
@@ -61,6 +61,11 @@ for n, row in enumerate(cases(suite)):
     if row.get('exact'): assert row['expect'] == found.get('text','')
     last_turn(row["expect"],exact=row.get("exact",False),
               omitted=value if suite=="obrazy" and "000 000 000" in value else None)
+    if suite=="trace_docs":
+        from trace_fixtures import FILES,MARK
+        assert MARK not in dump()
+        assert MARK.encode() not in adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml")
+        assert all(adb("exec-out","cat","/sdcard/Documents/BobQA/"+name)==v for name,v in FILES.items())
     capture(suite+'-'+str(n))
     if row.get("apply"):
         save=row["apply"]=="save"
@@ -79,7 +84,7 @@ for n, row in enumerate(cases(suite)):
     if row.get("restart"):
         from android_resume059 import pid,start
         start(pid())
-        node("Projekt: BobQA")
+        verify_project()
         last_turn(row["expect"],submitted=value)
         print("PASS actual Android restart after saved regression",n,flush=True)
     print("PASS Android UI", suite, n, row["expect"], flush=True)

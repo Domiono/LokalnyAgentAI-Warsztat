@@ -3,7 +3,7 @@ import re
 import unicodedata
 
 import personal_memory
-from creative_intent import LOCAL_ONLY, local_only, photo_prompt, fold
+from creative_intent import ENGINE, LOCAL_ONLY, engine_choice, local_only, photo_prompt, fold
 from photo_jobs import validate_photo
 
 
@@ -14,25 +14,30 @@ UNAVAILABLE = ("Na komputerze mam lokalny profil SD-Turbo. Nie uruchomiłem inne
                "ani nie wysłałem opisu.")
 NEXT_STEP = ("Zapisz photo.json pod poprzednią odpowiedzią. Na komputerze możesz też "
              "wypełnić formularz SD-Turbo i sprawdzić opis przed zatwierdzeniem.")
-_SEED = re.compile(r"(?i)(?<![\s,;])[\s,;]+(?:ziarno|seed)\b\s*(?:[=:]\s*|numer\s+)?([0-9]{1,10})[.!?]?\Z")
-_BAD_SEED = re.compile(r"(?i)\b(?:ziarno|seed)\b(?=\s*(?:[0-9=:±+\-]|numer\b|$))|[,;]\s*(?:ziarno|seed)\b")
+ENGINE_HELP = "Wybierz jeden profil obrazu, SD-Turbo albo Z-Image. W trybie lokalnym obsługuję SD-Turbo."
+_SEED = re.compile(r"(?iu)(?<![\s,;])[\s,;]+(?:ziarno|seed|z\s+(?:ziarnem|seedem))\b\s*(?:[=:]\s*|numer\s+)?([0-9]{1,10})[.!?]?\Z")
+_BAD_SEED = re.compile(r"(?iu)\b(?:ziarno|seed|z\s+(?:ziarnem|seedem))\b(?=\s*(?:[0-9=:±+\-]|numer\b|$))|[,;]\s*(?:ziarno|seed)\b")
 _EMAIL = re.compile(r"[^\s@]{1,64}@[a-z0-9._-]{1,192}\.[a-z]{2,}")
 _PHONE = re.compile(r"(?<![0-9])(?:\+?48[ .-]?)?(?:[0-9]{3}[ .-]?){2}[0-9]{3}(?![0-9])")
-_OTHER_ENGINE = re.compile(r"\b(?:z-image(?:-turbo)?|(?:bez|nie)\s+sd-turbo)\b")
 
 
 def _clean(text):
-    if local_only(text):
-        text = LOCAL_ONLY.sub(" ", unicodedata.normalize("NFC", text))
+    raw = text = " ".join(unicodedata.normalize("NFC", text).split())
+    text = ENGINE.sub(" ", LOCAL_ONLY.sub(" ", text))
     text = " ".join(text.split())
-    return re.sub(r" [.!?]+$", "", text).strip(" ,;")
+    text = re.sub(r" [.!?]+$", "", text).strip(" ,;")
+    text = re.sub(r" ?[,;][ ,;]*[,;]", ",", text)
+    if LOCAL_ONLY.match(raw) or ENGINE.match(raw):
+        text = re.sub(r"(?i)^i\s+", "", text)
+    return text
 
 
 def sensitive(text):
-    # A legitimate nine-digit seed is not a phone number.
-    plain = fold(_SEED.sub("", _clean(text)))
-    plain = "".join(c for c in plain if unicodedata.category(c) != "Cf")
-    return personal_memory.sensitive(plain) or bool(_EMAIL.search(plain) or _PHONE.search(plain))
+    # Check the whole message before stripping controls that might occur in an email.
+    raw = "".join(c for c in fold(text) if unicodedata.category(c) != "Cf")
+    if personal_memory.sensitive(raw) or ("@" in raw and _EMAIL.search(raw)):
+        return True
+    return bool(re.search("[0-9]", raw) and _PHONE.search(_SEED.sub("", _clean(raw))))
 
 
 def parse(text):
@@ -45,7 +50,10 @@ def parse(text):
         raise ValueError(SEED_HELP)
     if sensitive(text):
         raise ValueError(PRIVATE)
-    if local_only(text) and _OTHER_ENGINE.search(fold(value)):
+    engine = engine_choice(fold(text))
+    if engine == "conflict":
+        raise ValueError(ENGINE_HELP)
+    if local_only(text) and engine == "image_real":
         raise ValueError(UNAVAILABLE)
     prompt, corrected = photo_prompt(value)
     try:

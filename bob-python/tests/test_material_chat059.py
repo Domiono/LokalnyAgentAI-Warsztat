@@ -16,6 +16,7 @@ class TestMaterialChat(unittest.TestCase):
         self.assertEqual(recipe["resolution"], 256)
         self.assertEqual(recipe["roughness"], .65)
         self.assertEqual(recipe["scale"], 4)
+        self.assertIn("Wygenerowałem cztery mapy materiału PBR „drewno” 256×256.", describe(recipe))
         self.assertIn("Kolor #8C552D, szorstkość 65%, skala 4, ziarno 1024", describe(recipe))
         recipe = parse("Wygeneruj teksturę w kolorze brązowym o szorstkości 45%, skali 2, ziarnie 11 "
                        "i rozdzielczości 512x512 px", "stone")

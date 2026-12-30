@@ -7,6 +7,11 @@ public final class TestCreativeControls059 {
 
     public static void main(String[] args) throws Exception {
         for(String command:new String[]{"Zrób model 3D stołu 120x70x75 cm",
+                                        "Zrób lokalnie realistyczny render stołu w Blenderze 120x70x75 cm",
+                                        "Wygeneruj fotorealistyczną wizualizację stołu w Blenderze 120x70x75 cm",
+                                        "Bez dostępu do internetu, zrób studyjny render stołu w Blenderze 120x70x75 cm",
+                                        "Nie używaj GitHuba i wymodeluj stół 120x70x75cm",
+                                        "Zrób model 3D stołu, 120x70x75cm, nie wysyłaj na GitHub",
                                         "Wymodeluj stół o wymiarach 1,2 × 0,7 × 0,75 m!",
                                         "Zrób stół w Blenderze 1200X700X750mm",
                                         "Wygeneruj stół do Blendera, wymiary: 120 x 70 x 75 cm."}){
@@ -26,6 +31,17 @@ public final class TestCreativeControls059 {
             check(TemplatePreset.parse(q)==null&&TemplatePreset.needsSizeHelp(q),q);
         }
         for(String[] pair:new String[][]{
+            {"Zrób realistyczny render szafki w Blenderze","model3d"},
+            {"Zrób zdjęcie renderu w Blenderze","image_real"},
+            {"Zrób realistyczny render domu","image_real"},
+            {"Zrób skrypt do renderu w Blenderze",null},
+            {"Zrób realistyczne zdjęcie lasu w SD Turbo","image"},
+            {"Zrób szybkie zdjęcie lasu w Z Image Turbo","image_real"},
+            {"Zrób portret bez Z-Image","image"},
+            {"Zrób zdjęcie parku, nie korzystaj z SD-Turbo","image_real"},
+            {"Zrób zdjęcie parku, użyj SD-Turbo zamiast Z-Image","image"},
+            {"Użyj SD Turbo i zrób zdjęcie lasu","image"},
+            {"Nie używaj Z-Image, zrób zdjęcie parku","image"},
             {"Zrób zdjęcie szybkiego auta","image_real"},
             {"Wygeneruj realistyczną wizualizację domu","image_real"},
             {"Zrób szybkie zdjęcie domu","image"},

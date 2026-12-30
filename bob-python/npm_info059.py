@@ -5,7 +5,7 @@ import public_web
 HOST='registry.npmjs.org';CAP=512*1024;CACHE={}
 NAME=r'(?:@[a-z0-9][a-z0-9._-]{0,39}/)?[a-z0-9][a-z0-9._-]{0,79}'
 def request(text):
- m=re.fullmatch(r'(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\s+(?:pakiet|paczkę|paczke|bibliotekę|biblioteke)\s+('+NAME+r')\s+w\s+npm[?!]?',text.strip())
+ m=re.fullmatch(r'(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\s+(?:zależności\s+pakietu|zaleznosci\s+pakietu|paczkę|paczke|bibliotekę|biblioteke|pakiet(?=\s+@))\s+('+NAME+r')\s+w\s+npm[?!]?',text.strip())
  return m[1] if m else None
 def check(name):
  if not re.fullmatch(NAME,name) or '..' in name or re.search(r'(?i)secret|credential|password|token|private[_-]?key',name):raise ValueError('package')

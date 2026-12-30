@@ -122,3 +122,33 @@ Obie aplikacje tworzą mały obraz 320 × 320 z walidowanego opisu części. Wyk
 - TestSketch059 i cztery testy test_sketch059.py potwierdziły m.in. przesłanianie dwóch brył w obu kierunkach, zachowanie danych recepty, pojedynczy zapis przy ponowieniu tego samego podglądu i odcięcie historii po zmianie kontekstu. Test JVM sprawdził również przerwanie pracy.
 - Porównano 84 pary obrazów z obu wersji. Dziewięć modeli i pięć obróconych pojedynczych brył w sześciu ujęciach dało po obu stronach takie same bufory RGB. Użyto JVM z limitem 40 MiB. Największa zaobserwowana próbka sterty po wygenerowaniu obrazu wyniosła 18 631 KiB. Pomiar nie obejmuje innych procesów ani całego interfejsu Androida.
 - W Chromium przeszło 10/10 scenariuszy szkice.json. W osobnej próbie grafika_blender_ui.py przycisk zachował wpisywaną wiadomość. Po wybraniu kierunku z tyłu pojawił się podgląd. Ponowne otwarcie rozmowy zachowało ten sam JSON. W tej samej sesji przeprowadzono zatwierdzony render w Blenderze 4.3.2, ponownie otwarto wynik oraz odzyskano go po odtworzeniu wcześniejszej bazy. Kompilacja źródeł aplikacji Androida zakończyła się bez błędów.
+
+### Rozszerzona próba szkiców i pamięci
+
+Opcjonalna klasa `qa-work/SketchSweep059.java` uruchomiona z argumentem `stress` dodaje do 84 widoków sześć ujęć sceny z 40 nachodzącymi na siebie torusami. Zapis wyjścia klasy można porównać poleceniem `python qa-work/graphics_sketch059.py --android-log wynik.txt --stress`. Opcja `--previews nazwa_folderu` pozwala obejrzeć obrazy. Opcja `--memory-only` uruchamia osobny pomiar alokacji dwóch szkiców w Pythonie.
+
+- Na współdzielonym komputerze z Linuksem porównano 90/90 buforów RGB. W jednej serii mediana wyniosła 1192,11 ms na obraz w Pythonie i 59,16 ms dla klas Androida na JVM z limitem sterty 40 MiB.
+- Przy ograniczeniu JVM do 24 MiB również uzyskano wszystkie 90 obrazów o identycznych sumach kontrolnych. Największa próbka zajętej sterty po odczytaniu PNG wyniosła 21 679 360 bajtów.
+- Śledzenie alokacji Pythona podczas renderowania ławki i donicy dało maksima 6 270 812 oraz 6 268 453 bajtów. W obu przypadkach zachowano próg testowy 16 MiB. `tracemalloc` nie mierzy pełnej pamięci procesu, a czasy na serwerze nie przewidują szybkości konkretnego telefonu.
+
+## Mniej pamięci przy generowaniu tekstur PBR
+
+Podczas obliczania normalnych generator przechowuje pięć wierszy wysokości w liczbach zmiennoprzecinkowych. Dla rozmiaru 1024 × 1024 same próbki robocze wymagają 20 500 bajtów zamiast 4 194 304. Cztery wynikowe mapy nadal zajmują łącznie 8 MiB przed kompresją. Kod zapisujący PNG kompresuje wiersze na bieżąco. Python oblicza też raz indeksy sąsiednich próbek i sprawdza sęki tylko w odpowiednich wierszach.
+
+- W teście `GraphicsStress059 120 1024` z JVM `-Xmx24m` przed zmianą zabrakło pamięci przy zapisie PNG. Po zmianie powiodło się utworzenie 120 szkiców, 18 ponownych odczytów, 3 przerwań zapisu z ponowieniem, 8 materiałów i 16 podglądów. Największa zanotowana próbka sterty wyniosła 22 807 944 z 25 165 824 bajtów. Samo przygotowanie i zapis materiału 1024 zajęły 1,48 s w tej próbie.
+- Dodatkowy test `qa-work/MapSweep059.java` uruchomiony z parametrem `1024` również przeszedł na JVM z limitem 24 MiB. Jego wyjście porównano poleceniem `python qa-work/graphics_maps059.py --android-log wynik.txt --max-size 1024`. Wszystkie 96 buforów pikseli, po cztery mapy dla ośmiu materiałów w rozmiarach 256, 512 i 1024, było identycznych w obu implementacjach. Sprawdzono też odczyt PNG oraz ciągłość krawędzi.
+- Na Linuksie porównano starszą i nową wersję w tym samym procesie Pythona. Zmieniano kolejność wersji po każdym materiale. Suma czasu CPU dla ośmiu zestawów 256 wyniosła 6,49 s i 4,60 s. Dla 512 uzyskano 25,62 s i 17,65 s, a dla 1024 odpowiednio 105,84 s i 72,79 s. Każdy z 96 buforów był identyczny przed i po zmianie. Największa zarejestrowana alokacja szczytowa w trakcie kompresji pojedynczej mapy 1024 spadła z 10 968 099 do 4 642 424 bajtów. To pomiar jednego przebiegu na współdzielonym komputerze, poszczególne materiały miały różne czasy.
+- Na kopii po integracji przeszły 62 testy Pythona z włączonym Blenderem, 30/30 poleceń w Chromium i pięć klas JVM obejmujących mapy, zmianę parametrów, ponowienie zapisu oraz oba typy podglądu. Pomiary JVM obejmują wydzielone klasy, pełny proces aplikacji Androida wymaga większej sterty.
+
+## Wybór silnika i polecenia po polsku
+
+„Zrób lokalnie realistyczny render szafki w Blenderze 84x40x90 cm” otwiera ścieżkę modelu 3D. „Zrób zdjęcie modelu 3D w Blenderze” pozostaje prośbą o obraz. Opisy zdjęć przyjmują też „z ziarnem 17”, „bez Z-Image”, „użyj SD Turbo zamiast Z Image”, „nie używaj GitHuba” i „wyłącznie na telefonie”. Instrukcje dotyczące profilu i połączenia nie trafiają do opisu dla generatora. Przy wykluczeniu obu dostępnych silników lub sprzecznych wyborach Bob prosi o jeden profil. Typowe adresy e-mail są sprawdzane przed usunięciem nazw narzędzi.
+
+- W testach szyku zdania odtworzono przypadek wyczerpania stosu JVM przy kilku tysiącach powtórzeń „no ”. Usunięto przyczynę w dopasowywaniu powitania. Dodano regresje dla długich powitań i 7500 przecinków. Po zmianie 42 wejścia blisko limitu długości przeszły przez ścieżki rozpoznawania przy `-Xss512k` bez błędu stosu.
+- Na kopii łączącej `a78112c` z optymalizacją PBR i powyższymi zmianami przeszła kompilacja pełnych źródeł Java, 11 klas testowych, próba `GraphicsStress059 120 1024` przy 24 MiB oraz 62 testy Pythona z włączonym Blenderem. Chromium na Linuksie wykonało 50/50 poleceń z plików grafika, materialy, obrazy, szkice i silniki. Zestaw silniki.json wykorzystuje wyłącznie opisy testowe i nie uruchamia żadnego modelu obrazu.
+
+### Zgodność potwierdzenia utworzenia map
+
+Poprzednie testy pulpitu oczekiwały frazy „Wygenerowałem cztery mapy materiału”. Bob znów używa jej po zapisie na obu platformach. W odpowiedzi zachowuje polską nazwę materiału, rozdzielczość, kolor, szorstkość, skalę i ziarno. Dodano do testów obu implementacji sprawdzenie pełnego pierwszego zdania, nie usuwając starszych asercji.
+
+- Na kopii wspólnego kodu przeszły oryginalne skrypty `browser_pbrverify054.py`, `browser_learning056.py` i `browser_modelreopen054.py`. Chromium działało na Linuksie. Potwierdzono ponowną kontrolę map bez dodatkowego zadania, odrzucenie uszkodzonego archiwum, zachowanie doświadczenia PBR po restarcie i ponowne otwarcie modelu. Po zmianie przeszło też sześć testów Pythona i dwie klasy JVM dotyczące map i ich podglądu.

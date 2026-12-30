@@ -1,1 +1,1 @@
-Combined candidate tests against 965ba19f including both catalog heads, first pass.
+Compatibility candidate f04bcf32 + cb068350, project updates and full catalog regression.

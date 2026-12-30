@@ -132,3 +132,55 @@ Podczas „Odśwież źródło S2” można teraz przerwać trwający odczyt. Zm
 Zadanie 163284855629 przeszło dziewięć pierwszych warunków z rzeczywistym połączeniem internetowym. W tym przebiegu emulator potwierdził odczyt dokumentacji Pythona, Blendera i Godota. Przewinięcie pozwoliło odsłonić panel pod odpowiedzią. Oba cytaty z porównania, liczące 122 i 337 znaków, znalazły się też we właściwych podglądach. Nie potwierdzono przerwania kolejnego pobrania. Próba odtworzenia starej kolejności po tym przerwaniu pozostała niewykonana.
 
 W następnej wersji testu chwilowe ograniczenie łącza korzysta ze sterowania emulatorem, bez zmian danych HTTP. Skrypt sprawdza widoczność przycisku, czas do kliknięcia i zawartość odpowiedzi po przerwaniu. Przywraca wyjściowe ustawienia sieci. W 14 lokalnych testach kryteriów sprawdzono też odtworzenie ustawień po przekroczeniu czasu i zachowanie istniejących niestandardowych parametrów.
+
+## Jednoznaczne adresy do porównania
+
+Dwie pisownie tego samego adresu publicznego nie wystarczają do porównania. Wielkość liter domeny, jawny domyślny port i pusta ścieżka główna nie tworzą nowego źródła. Wielkość liter w samej ścieżce pozostaje istotna. Gdy oba adresy oznaczają ten sam zasób, Bob prosi o dwa różne adresy przed połączeniem z siecią.
+
+Czytniki odrzucają niejednoznaczne adresy zawierające m.in. niepotrzebne pola logowania, niepełne kodowanie znaków, znaki sterujące, znaki zmieniające kierunek pisma i podwójne kodowanie. Testy obejmują 22 odrzucane adresy i 8 prawidłowych, w tym polską literę w postaci zakodowanej. W Pythonie dodatkowa kontrola poprzedza łączenie odsyłaczy i przekierowań z adresem głównym.
+
+W trzech rzeczywistych indeksach dokumentacji sprawdzono łącznie 41 220 wpisów. Liczby i skróty wpisów pozostały takie same po zmianie w obu implementacjach. Zestaw 13 dokumentów HTML także dał takie same skróty odpowiedzi. W kopii integracyjnej przeszły 534 z 536 testów Pythona, dwa pominięto. Przeszło 18 klas JVM. Dodatkowa czwarta tura w **qa-work/internet.json** przeszła w Chromium bez nowego pobrania ani pokazania poprzedniego podglądu jako aktualnego.
+
+## Indeksy dokumentacji Pythona, Blendera i Godota
+
+Przy odczycie objects.inv Bob rozpakowuje kolejne bloki i zachowuje potrzebne pola bieżącego wpisu oraz poprawne odsyłacze. Limit rozmiaru po dekompresji nadal obejmuje cały indeks, także część po setnym tysiącu wierszy. Sprawdza niekompletne zakończenie, uszkodzony strumień i nadmiarowe dane. Umożliwia przerwanie podczas analizy. Jeśli różne rozdziały odnoszą się do tej samej strony, powtórne obliczenie jej adresu nie jest potrzebne. Nie zmieniono sposobu oceny ani wyboru wyników.
+
+Pierwszy odczyt indeksu, który wydawca pozwala krótko przechować, był w Pythonie analizowany dwukrotnie. Teraz przechodzi analizę jednokrotnie. W dotychczasowej pamięci podręcznej pozostają tylko dopuszczone, sprawdzone dane w postaci skompresowanej.
+
+| Indeks | Poprawne wpisy | Szczyt alokacji śledzonych przez tracemalloc przed | Po |
+|---|---:|---:|---:|
+| Blender | 8 095 | 7 586 KiB | 4 834 KiB |
+| Godot | 30 289 | 27 565 KiB | 14 272 KiB |
+| Python | 2 836 | 6 674 KiB | 1 599 KiB |
+
+Próba lokalna bez pobierania danych. Dla każdej strony porównano adres, wewnętrzną nazwę, etykietę i rodzaj wpisu. Pięć kolejnych pełnych przebiegów przed i po zmianie dało identyczne skróty w obu czytnikach. Przy ograniczeniu sterty JVM do 32 MiB i w kolejnej próbie do 24 MiB starsza implementacja kończyła się brakiem pamięci podczas odczytu indeksu Godota. Po zmianie wszystkie trzy rzeczywiste indeksy przeszły obie próby na OpenJDK 21 z Serial GC. Jest to test pojedynczego parsera w izolacji. Nie określa ilości pamięci potrzebnej całej aplikacji na telefonie.
+
+TestInventory059 i test_inventory059 obejmują polskie znaki rozdzielone granicą bloku, duży wiersz, powtórzenia, niewłaściwy zakres wersji, rozmiar, uszkodzony koniec pliku i przerwanie. W kopii integracyjnej przeszły 553 z 555 testów Pythona, dwa pominięto, a także 19 klas JVM i trzy zestawy Chromium.
+
+## Zgodność z równoległymi zmianami 0.59
+
+Sprawdzono osobną, niezmienioną kopię gałęzi zgodności z rewizji 258c185. Lokalnie przeszło 565 z 567 testów Pythona, dwa pominięto, a także 20 klas JVM i trzy zestawy Chromium, w tym 16 tur związanych z przerwaniem i wznowieniem.
+
+W przebiegu GitHub Actions 52758217017 na Windows przeszło 12 z 12 warunków z aktywnym internetem. Na Androidzie zaliczono dziesięć klas odczytu i źródeł w środowisku aplikacji. W próbie z internetem potwierdzono dokumentację Pythona i Godota. Serwer dokumentacji Blendera odpowiedział HTTP 403. Bob nie zapisał tej strony jako źródła. Nie zaliczono porównania obu dokumentacji ani dalszych kroków zależnych od tej pary.
+
+Następna wersja kryteriów wymaga po przerwaniu zarówno zachowania kolejności adresów, jak i obu pierwotnych cytatów pod właściwymi numerami. Gdy Blender zwróci 403, a odczyty Pythona i Godota są potwierdzone, skrypt może dodatkowo wykonać osobną próbę na dwóch publicznych dokumentach o ścieżkach plików. Nie ponawia odrzuconego adresu. Niezależnie od wyniku tej dodatkowej próby podstawowe porównanie i całe wykonanie nadal pozostają niezaliczone. Zachowanie to sprawdzono na lokalnych kopiach stron z symulowaną odmową w Chromium oraz w zestawie 16 testów kryteriów.
+
+W przebiegu 52758907786 zadanie 163294327845 na emulatorze Androida przeszło wszystkie 11 warunków z aktywnym internetem. Kontrolki udostępniły oba odczyty, cytaty miały 122 i 337 znaków. Profil sieci komórkowej włączono na czas zatrzymywania odczytu i przywrócono. Zaliczone zostały zatrzymanie i powrót do poprzedniego porządku źródeł. Wynik dotyczy tej konkretnej rewizji, warunków sieciowych i emulatora.
+
+## Powtarzanie pomiaru indeksów
+
+Plik `qa-work/recorded_indexes059.json` zawiera wyłącznie adresy publicznych indeksów, ich wymiary, liczebności oraz skróty. Przykład na lokalnych kopiach w katalogu zawierającym pliki `Blender.inv`, `Godot.inv` i `Python.inv`
+
+```sh
+python3 qa-work/replay_docs059.py --indexes --folder "$KATALOG" --trace-memory --rounds 3 --java-classpath "$KLASY"
+```
+
+Wartość `KLASY` wskazuje klasy aplikacji oraz biblioteki org.json i jsoup na classpath JVM. Opcja `--download` w miejsce `--folder "$KATALOG"` pobiera aktualne pliki do katalogu tymczasowego. Zmiana zawartości zatrzymuje test. Świadome użycie `--allow-changed` raportuje różnice i porównuje platformy na nowych danych bez uznawania tego za powtórzenie oryginału.
+
+Trzy powtórzenia z lokalnych kopii i jedno ze świeżo pobranych danych potwierdziły zgodność 41 220 wpisów w obu parserach. Pomiar sterty Pythona w oddzielnej próbie powtórzył wartości 4 834, 14 272 i 1 599 KiB. Java działała przy limicie 24 MiB. Kontrole ujemne odrzuciły zmieniony skrót surowego pliku i zmieniony skrót wyniku, także po wpisaniu nieprawidłowej flagi zmiany w lokalnej kopii spisu. Tryb 13 stron HTML nadal zwrócił wcześniejsze skróty odpowiedzi obu implementacji.
+
+## Kolejne rundy i numery źródeł
+
+Na kopii wspólnej gałęzi zgodności 258c185 uruchomiono dodatkowe testy `test_research_rounds059` oraz `TestResearchRounds059` na Pythonie i JVM. Użyto gotowej obsługi wyboru wyników Pracusia. Po wybraniu pozycji 3, 1, 2 i dwóch kolejnych rundach powstało dokładnie dziewięć odczytów, bez powtórnego pobierania tego samego adresu. W każdej rundzie sprawdzono numery lokalne, adresy i dosłowne cytaty. Po połączeniu i wznowieniu sprawdzono komplet S1–S9, czasy, kolejność i spis źródeł do eksportu. Nagłówek z inną wartością i cytat przypisany obcej stronie zostały odrzucone. Kolejna strona kodu z oznaczeniem [S2] w treści nie odziedziczyła odsyłaczy z researchu. Jawny powrót przywrócił komplet.
+
+Próbę wykonano bez sieci na kontrolowanych odczytach z prawdziwymi parserami. Test Pythona korzystał z obsługi wiadomości aplikacji, a test Javy z klas wykorzystywanych przez Androida i zapisu JSON. Test nie zmienia mechanizmu wyboru wyników.

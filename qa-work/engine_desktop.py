@@ -98,6 +98,8 @@ def main():
                 print("PASS chat and process lifecycle",row,flush=True)
                 previous=proc
                 report.append(row)
+            from engine_interrupt059 import check_interrupt
+            report.append({"interruption":check_interrupt(state,manager)})
         finally:
             manager.stop()
             state.m.db.close()

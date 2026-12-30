@@ -39,6 +39,8 @@ jobs:
           if (!$exe) { throw 'No Godot executable' }
           python qa-work/expression_oracle.py --out "$env:RUNNER_TEMP/examples.tsv" --godot $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/repair_oracle059.py --godot $exe --out "$env:RUNNER_TEMP/repairs.tsv"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/division_oracle059.py --godot $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Conversation in a narrow Chromium window
@@ -48,7 +50,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice dopasowanie silniki
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_blender_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -68,6 +70,12 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python bob-python/browser_work_stop.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Check pixel samples from 90 programmatic previews
+        if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[sketch]')
+        shell: pwsh
+        run: |
+          python qa-work/graphics_sketch059.py --stress | Tee-Object result/desktop-sketch.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify the nine independent studio objects in Blender
         if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[studio]')
         shell: pwsh
@@ -85,6 +93,8 @@ jobs:
         shell: pwsh
         run: |
           python qa-work/graphics_stress059.py --drafts 120 --max-size 1024
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/graphics_maps059.py --max-size 1024 | Tee-Object result/desktop-maps.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
@@ -114,6 +124,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/desktop_online059.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/desktop_ui.py trace_docs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
@@ -126,7 +138,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [szkice, online]
+        suite: [trace_docs, silniki, grafika, rozmowa, materialy, kontekst]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -151,20 +163,28 @@ jobs:
           test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
           sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
           mkdir -p result
-          if [[ "${{ matrix.suite }}" == funkcje ]]; then
+          if [[ "${{ matrix.suite }}" == funkcje || "${{ matrix.suite }}" == dopasowanie ]]; then
             curl -fsSL --retry 2 --max-time 240 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/gd.zip
             echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  /tmp/gd.zip' | sha256sum -c
             unzip -q /tmp/gd.zip -d /tmp/bob-gd
-            python3 qa-work/expression_oracle.py --godot /tmp/bob-gd/Godot_v4.8-stable_linux.x86_64 --out /tmp/expr.tsv
-            cp qa-work/ProbeExpression059.java bob-android/src/pl/localagent/ai/
+            if [[ "${{ matrix.suite }}" == funkcje ]]; then
+              python3 qa-work/expression_oracle.py --godot /tmp/bob-gd/Godot_v4.8-stable_linux.x86_64 --out /tmp/expr.tsv
+              cp qa-work/ProbeExpression059.java bob-android/src/pl/localagent/ai/
+            else
+              python3 qa-work/repair_oracle059.py --godot /tmp/bob-gd/Godot_v4.8-stable_linux.x86_64 --out /tmp/repairs.tsv
+              cp qa-work/ProbeRepair059.java bob-android/src/pl/localagent/ai/
+            fi
           fi
           cd bob-android
           # Isolated VM only. Read back the synthetic final chat pair after each visible result.
           sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
           # Include main-method tests only in this throwaway VM copy.
           cp Test*059.java src/pl/localagent/ai/
+          if [[ "${{ matrix.suite }}" == szkice ]]; then
+            cp ../qa-work/SketchSweep059.java src/pl/localagent/ai/
+          fi
           if [[ "${{ matrix.suite }}" == grafika ]]; then
-            cp ../qa-work/GraphicsStress059.java src/pl/localagent/ai/
+            cp ../qa-work/GraphicsStress059.java ../qa-work/MapSweep059.java src/pl/localagent/ai/
           fi
           if [[ "${{ matrix.suite }}" == internet || "${{ matrix.suite }}" == zrodla ]]; then
             BOB_TEST_ONLY=1 python3 qa-research059-inject.py --test-only
@@ -221,7 +241,15 @@ jobs:
             adb push /tmp/expr.tsv /data/local/tmp/bob-expressions.tsv
             adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.ProbeExpression059 /data/local/tmp/bob-expressions.tsv
           fi
+          if [[ "${{ matrix.suite }}" == dopasowanie ]]; then
+            adb push /tmp/repairs.tsv /data/local/tmp/bob-repairs.tsv
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.ProbeRepair059 /data/local/tmp/bob-repairs.tsv
+          fi
           export BOB_DISPOSABLE_HISTORY=1
+          if [[ "${{ matrix.suite }}" == szkice ]]; then
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.SketchSweep059 stress | tee result/android-sketch.txt
+            python3 qa-work/graphics_sketch059.py --stress --android-log result/android-sketch.txt
+          fi
           if [[ "${{ matrix.suite }}" == rozmowa ]]; then
             python3 qa-work/check_conversation059.py --android
           fi
@@ -232,6 +260,8 @@ jobs:
           fi
           if [[ "${{ matrix.suite }}" == grafika ]]; then
             adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.GraphicsStress059 120 1024
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.MapSweep059 1024 | tee result/android-maps.txt
+            python3 qa-work/graphics_maps059.py --android-log result/android-maps.txt --max-size 1024
           fi
           if [[ "${{ matrix.suite }}" == internet ]]; then
             python3 qa-work/android_stop059.py

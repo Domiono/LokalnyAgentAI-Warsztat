@@ -6,6 +6,7 @@ import unittest
 from agent import Memory, Workspace
 import gui
 import natural_chat
+import personal_facts059 as facts
 import personal_memory as memory
 
 
@@ -31,6 +32,125 @@ class PersonalMemory(unittest.TestCase):
 
     def send(self, question):
         return self.chat.send(question)["answer"]
+
+    def put_raw(self, raw):
+        with self.mem.db:
+            self.mem.db.execute("INSERT OR REPLACE INTO chat_options(name, value) VALUES('personal_memory',?)", (raw,))
+
+    def stored_raw(self):
+        return self.mem.db.execute("SELECT value FROM chat_options WHERE name='personal_memory'").fetchone()[0]
+
+    def test_storage_roundtrip_and_read_only_queries(self):
+        notes = ['A "quoted" note.', "Łódź/Śląsk", "linia\nnr 2", "Mój pies ma na imię Łatek."]
+        raw = json.dumps(notes, indent=3, ensure_ascii=True)
+        self.put_raw(raw)
+        for text in ("Co pamiętasz?", "Jak mam na imię?", "Znajdź w pamięci pies",
+                     "Zapomnij, że brak tej notatki", "Zacznijmy od nowa"):
+            self.send(text)
+            self.assertEqual(self.stored_raw(), raw)
+        self.assertEqual(self.chat.remembered(), notes)
+        self.assertIn("Zapamiętałem", self.send("Zapamiętaj, że dodaję wpis."))
+        self.restart()
+        self.assertEqual(self.chat.remembered(), ["dodaję wpis."] + notes)
+        maximum = ["😀" * memory.MAX_NOTE] * memory.MAX_NOTES
+        self.put_raw(json.dumps(maximum, ensure_ascii=True))
+        self.assertEqual(self.chat.remembered(), maximum)
+
+    def test_exact_facts_roundtrip_follow_corrections_and_forget(self):
+        examples = (
+            ("mój pies ma na imię Łatek.", "Jak się nazywa mój pies?", "Twój pies ma na imię Łatek."),
+            ("mój samochód ma kolor zielony.", "Jakiego koloru jest mój samochód?", "Twój samochód ma kolor zielony."),
+            ("moja bluza jest żółta.", "Jaki kolor ma moja bluza?", "Twoja bluza jest żółta."),
+            ("moje oczy są niebieskie.", "Jakiego koloru są moje oczy?", "Twoje oczy są niebieskie."),
+            ("moja ulubiona gra to Gra planszowa.", "Jaka jest moja ulubiona gra?", "Twoja ulubiona gra to Gra planszowa."),
+            ("wolę herbatę z miętą.", "Czy pamiętasz, jaką wolę herbatę?", "Wolisz herbatę z miętą."),
+            ("piję kawę bez cukru.", "Jaką piję kawę?", "Pijesz kawę bez cukru."),
+        )
+        for note, _, _ in examples:
+            self.assertIn("Zapamiętałem", self.send("Zapamiętaj, że " + note))
+        before = self.stored_raw()
+        self.restart()
+        for _, query, expected in examples:
+            self.assertEqual(self.send(query), expected)
+            self.assertEqual(self.chat.last_anchor(), {"kind": "local_chat_history"})
+            self.assertNotIn(expected, str(self.chat.history(context_only=True)))
+            self.assertEqual(before, self.stored_raw())
+        self.assertIn("Poprawiłem pamięć", self.send(
+            "Zamiast piję kawę bez cukru, zapamiętaj, że piję kawę z mlekiem."))
+        self.restart()
+        self.assertEqual(self.send("Jaką kawę piję?"), "Pijesz kawę z mlekiem.")
+        self.assertNotIn("bez cukru", str(self.chat.history(context_only=True)))
+        self.assertIn("Usunąłem", self.send("Zapomnij, że piję kawę z mlekiem."))
+        self.restart()
+        self.assertIn("Nie widzę jednoznacznej odpowiedzi", self.send("Jaką kawę piję?"))
+        self.assertNotIn("z mlekiem", str(self.chat.history(context_only=True)))
+        self.assertEqual(self.send("Jak ma na imię mój pies?"), "Twój pies ma na imię Łatek.")
+        self.send("Usuń zapamiętane informacje")
+        self.assertIn("Nie widzę jednoznacznej odpowiedzi", self.send("Jak ma na imię mój pies?"))
+
+    def test_no_guessing_from_partial_negated_or_conflicting_personal_facts(self):
+        for query, note, conflicting in (
+            ("Jaką kawę piję?", "piję kawę bez cukru.", "piję kawę z mlekiem."),
+            ("Jaką kawę piję?", "piję czarną kawę.", "nie piję kawy."),
+            ("Jak ma na imię mój pies?", "mój pies nazywa się Łatek.", "mój pies nie nazywa się Łatek."),
+            ("Jakiego koloru jest mój rower?", "mój rower jest biały.", "mój rower chyba jest czerwony."),
+            ("Jaki jest mój ulubiony kolor?", "mój ulubiony kolor to czerwony.", "mój ulubiony kolor to zielony."),
+        ):
+            for notes in ([note, conflicting], [conflicting, note]):
+                self.put_raw(json.dumps(notes))
+                self.assertIn("Mam różne zapisy", self.send(query))
+                self.assertEqual(self.chat.remembered(), notes)
+        for query, note in (
+            ("Jaką kawę piję?", "piję kawę i herbatę."),
+            ("Jaką kawę piję?", "piję kawę z"),
+            ("Jaką kawę piję?", "nie piję kawy."),
+            ("Jaki kolor ma mój samochód?", "mój samochód jest zepsuty."),
+            ("Jak się nazywa mój pies?", "mój pies ma na imię token"),
+            ("Jak się nazywa mój pies?", "mój pies ma na imię Łatek jeśli..."),
+            ("Jaka jest moja ulubiona gra?", "moja ulubiona gra to https://example.invalid"),
+            ("Jak się nazywa mój pies?", "mój kot ma na imię Łatek."),
+        ):
+            self.put_raw(json.dumps([note]))
+            self.assertIn("Nie widzę jednoznacznej odpowiedzi", self.send(query))
+            self.assertEqual(self.chat.remembered(), [note])
+        for query in ("Jaki kolor ma projekt Zorza?", "Jak mam na imię?", "Jak masz na imię?",
+                      "Jak nazywa się mój pies? Usuń plik.", "Jaką kawę pijesz?", "Pokaż plik",
+                      "Jakiego koloru jest mój token?", "Jaki kolor ma mój dom" + " " * 200):
+            self.assertIsNone(facts.question(query))
+
+    def test_facts_when_storage_is_unreadable_or_duplicated(self):
+        self.put_raw('["mój pies ma na imię Łatek.", 17]')
+        self.assertEqual(self.send("Jak nazywa się mój pies?"), memory.STORAGE_ERROR)
+        self.assertEqual(self.stored_raw(), '["mój pies ma na imię Łatek.", 17]')
+        values = ["moj pies ma na imie Fado.", "mój pies nazywa się Fado.", "mój pies jest biały."]
+        self.put_raw(json.dumps(values))
+        self.assertEqual(self.send("Jak nazywa się mój pies?"), "Twój pies ma na imię Fado.")
+        self.assertEqual(self.send("Jakiego koloru jest mój pies?"), "Twój pies jest biały.")
+        self.assertEqual(self.chat.remembered(), values)
+
+    def test_malformed_storage_never_leaks_or_becomes_empty_on_read(self):
+        for raw in ('["SYNTHETIC"] trailing', '{"SYNTHETIC":"hidden"}', '"SYNTHETIC"', '["SYNTHETIC", null]',
+                    '["SYNTHETIC", 8]', '["SYNTHETIC", ["nested"]]', '["SYNTHETIC",]',
+                    "['SYNTHETIC']", '["\\q"]', '["\\ud800"]', '["\\ude00"]', '[" "]',
+                    "null", "{}" * 8000, "[" * 18000, " " * 80001 + "[]",
+                    json.dumps(["😀" * 301]), json.dumps(["SYNTHETIC"] * 21), '["SYNTHETIC"]\x00extra',
+                    b'["SYNTHETIC"]', None):
+            self.put_raw(raw)
+            self.assertEqual(self.chat.remembered(), [])
+            for text in ("Co pamiętasz?", "Jak mam na imię?", "Zapamiętaj, że mam na imię Ewa.",
+                         "Zapomnij, że lubię kawę.", "Usuń poufne wpisy z pamięci"):
+                self.assertIn("Niczego nie zmieniłem.", self.send(text))
+                self.assertEqual(self.stored_raw(), raw)
+            self.assertIn("Zaczynamy od nowa.", self.send("Zmieńmy temat"))
+            self.assertEqual(self.stored_raw(), raw)
+        self.assertNotIn("SYNTHETIC", str(self.chat.history()))
+        self.restart()
+        self.assertIn("Niczego nie zmieniłem.", self.send("Co pamiętasz?"))
+        self.assertIn("Usunąłem zapamiętane informacje", self.send("Usuń zapamiętane informacje"))
+        self.assertEqual(self.stored_raw(), "[]")
+        self.assertEqual(self.chat.history(context_only=True), [])
+        self.assertIn("Zapamiętałem", self.send("Zapamiętaj, że mam na imię Ewa."))
+        self.assertEqual(self.send("Jak mam na imię?"), "Masz na imię Ewa.")
 
     def test_explicit_name_is_separate_from_assistant(self):
         self.assertIn("Nie mam zapisanego", self.send("Bob, jak mam na imię?"))

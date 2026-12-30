@@ -25,6 +25,10 @@ public final class ReplayDocs059 {
 
     static String digest(String text) throws Exception {
         byte[] bytes = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+        return hex(bytes);
+    }
+
+    static String hex(byte[] bytes) {
         StringBuilder out = new StringBuilder();
         for (byte b : bytes) out.append(String.format(Locale.ROOT, "%02x", b & 255));
         return out.toString();
@@ -38,10 +42,44 @@ public final class ReplayDocs059 {
         return digest(text.toString());
     }
 
+    static void indexes(Path folder, JSONObject manifest, String[] args, ThreadMXBean clock) throws Exception {
+        if (manifest.length() != 3 || args.length != 7) throw new IllegalArgumentException("Invalid corpus");
+        int position = 4;
+        for (OfficialDocs.Root root : OfficialDocs.roots("Blender Godot Python")) {
+            String name = root.name + ".inv";
+            if (!(root.url + "objects.inv").equals(manifest.getJSONObject(name).getString("url")))
+                throw new IllegalArgumentException("Unexpected index URL");
+            byte[] raw = Files.readAllBytes(folder.resolve(name));
+            String expected = args[position++];
+            int count = 0;
+            List<Long> timings = new ArrayList<>();
+            for (int attempt = 0; attempt < Integer.parseInt(args[2]); attempt++) {
+                long start = clock.getCurrentThreadCpuTime();
+                List<OfficialDocs.Row> records = OfficialDocs.parse(root.url, raw);
+                timings.add((clock.getCurrentThreadCpuTime() - start) / 1_000_000);
+                count = records.size();
+                MessageDigest hash = MessageDigest.getInstance("SHA-256");
+                for (OfficialDocs.Row row : records) {
+                    hash.update((row.url + "\t" + row.name + "\t" + row.label + "\t" + row.kind + "\n")
+                                .getBytes(StandardCharsets.UTF_8));
+                }
+                if (count == 0 || !hex(hash.digest()).equals(expected))
+                    throw new AssertionError("Different records for " + name);
+            }
+            Collections.sort(timings);
+            System.out.println("JVM " + name + " records " + count + " digest " + expected
+                    + " CPU ms median " + timings.get(timings.size()/2));
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Path folder = Paths.get(args[0]);
         JSONObject manifest = new JSONObject(read(Paths.get(args[1])));
         ThreadMXBean clock = ManagementFactory.getThreadMXBean();
+        if (args.length > 3 && "--indexes".equals(args[3])) {
+            indexes(folder, manifest, args, clock);
+            return;
+        }
         Map<String,String> outputs = new TreeMap<>();
         List<Long> totals = new ArrayList<>();
         if (args.length != 18 || manifest.length() != 13) throw new IllegalArgumentException("Invalid corpus");

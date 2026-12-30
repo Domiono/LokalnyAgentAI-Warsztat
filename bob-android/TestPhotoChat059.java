@@ -67,9 +67,23 @@ public final class TestPhotoChat059 {
     }
 
     public static void main(String[] args) throws Exception {
+        StringBuilder repetitions=new StringBuilder();
+        for(int i=0;i<2500;i++)repetitions.append("no ");
+        check("image_real".equals(CreativeIntent.explicit(repetitions+"zrób zdjęcie lasu")),"long greeting");
+        String repeated=new String(new char[7500]).replace('\0',',');
+        check("Zrób zdjęcie, lasu".equals(PhotoChat059.parse("Zrób zdjęcie"+repeated+" lasu")
+                .recipe.getString("prompt")),"repeated punctuation");
         importTests();
         manualTests();
         String[][] cases={
+            {"Nie używaj GitHuba, "," z ziarnem 7","7"},
+            {"Bez dostępu do internetu, "," z ziarnem numer 37.","37"},
+            {"Bez korzystania z sieci, "," z ziarnem 123456789","123456789"},
+            {"Nie łącz się z internetem i ",", seed 15","15"},
+            {"",", nie wysyłaj na GitHub","42"},
+            {"",", wyłącznie na urządzeniu, seed 17","17"},
+            {"",", z ziarnem 17, wyłącznie na telefonie.","17"},
+            {"",", jedynie na komputerze","42"},
             {"Lokalnie, ",", ziarno 17.","17"},
             {""," bez wysyłania do GitHuba, seed=0","0"},
             {"Offline ",", ziarno: 2147483647","2147483647"},
@@ -90,11 +104,37 @@ public final class TestPhotoChat059 {
             check(copy.getInt("seed")==Integer.parseInt(pair[2]),"independent copy");
             check(copy.getInt("width")==512&&copy.getInt("height")==512&&copy.getInt("steps")==4,"profile");
         }
+        for(String text:new String[]{
+            "Zrób zdjęcie lasu lokalnie, bez Z-Image, z ziarnem 17",
+            "Zrób zdjęcie lasu z ziarnem 17, za pomocą SD Turbo, bez GitHuba",
+            "Zrób zdjęcie lasu, użyj SD-Turbo zamiast Z-Image, lokalnie, ziarno 17",
+            "Nie używaj Z Image Turbo, zrób zdjęcie lasu, tylko na telefonie, ziarno 17",
+            "Użyj SD Turbo i zrób zdjęcie lasu, lokalnie z ziarnem 17",
+            "Zrób zdjęcie lasu, z użyciem silnika SD-Turbo, ziarno 17, bez wysyłania",
+            "Zrób zdjęcie lasu, nie korzystaj z modelu Z‑Image, prywatnie, ziarno 17",
+        }) {
+            check("image".equals(CreativeIntent.explicit(text)),text);
+            PhotoChat059 draft=PhotoChat059.parse(text);
+            check(draft.local&&draft.recipe.getInt("seed")==17,text);
+            check("Zrób zdjęcie lasu".equalsIgnoreCase(draft.recipe.getString("prompt")),text);
+        }
+        check(PhotoChat059.parse("Zrób zdjęcie stołu z ziarnem kawy").recipe.optString("prompt")
+                .contains("z ziarnem kawy"),"coffee without control");
         check(!PhotoChat059.parse("Zrób zdjęcie chmury").local,"remote default");
         check(PhotoChat059.parse("Zrób zdjęcie przedstawiające ziarno kawy").recipe.optString("prompt").contains("ziarno kawy"),"coffee");
         String prefix="Zrób zdjęcie lasu, ";
         for(String suffix:new String[]{"ziarno -5","ziarno","ziarno 2147483648","seed 7.3","seed 1, ziarno 2","ziarno 3, z lotu ptaka"})
             reject(prefix+suffix,PhotoChat059.SEED_HELP);
+        reject(prefix+"z ziarnem -3",PhotoChat059.SEED_HELP);
+        reject(prefix+"z ziarnem 1, ziarno 7",PhotoChat059.SEED_HELP);
+        reject(prefix+"test@sd-turbo.invalid",PhotoChat059.PRIVATE);
+        reject(prefix+"test@lokalnie.invalid",PhotoChat059.PRIVATE);
+        reject(prefix+"offline Z Image Turbo",PhotoChat059.UNAVAILABLE);
+        reject(prefix+"tylko na telefonie, nie używaj SD Turbo",PhotoChat059.UNAVAILABLE);
+        reject(prefix+"bez SD-Turbo i bez Z-Image",PhotoChat059.ENGINE_HELP);
+        reject(prefix+"w SD-Turbo i Z-Image",PhotoChat059.ENGINE_HELP);
+        reject(prefix+"użyj SD Turbo, bez SD Turbo",PhotoChat059.ENGINE_HELP);
+        reject(prefix+"lokalnie, Z-Image zamiast Z-Image",PhotoChat059.ENGINE_HELP);
         reject(prefix+new String(new char[1000]).replace('\0','x'),PhotoChat059.PROMPT_HELP);
         reject(prefix+"test@example.invalid",PhotoChat059.PRIVATE);
         reject(prefix+"+48 000 000 000",PhotoChat059.PRIVATE);

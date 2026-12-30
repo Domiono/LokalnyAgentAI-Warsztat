@@ -133,13 +133,46 @@ def run(browser, folder):
         send(page, "Stwórz teksturę cegły 256", "256×256")
         send(page, "Pokaż sprawdzone rozwiązania dla PBR", "Źródło wyniku — lokalny generator materiałów.")
     with session(browser, folder, a, 9) as page:
+        send(page, "Skąd wiesz, że to działa?", "Lokalny generator ukończył tworzenie materiału.")
         send(page, "Odrzuć rozwiązanie 1", "Wyłączyłem to rozwiązanie z lokalnych podpowiedzi.")
     with session(browser, folder, a, 10) as page:
         send(page, "Pokaż sprawdzone rozwiązania dla PBR", "Nie mam pasujących, potwierdzonych rozwiązań")
         send(page, "Pokaż odrzucone rozwiązania", "Aby ponownie korzystać z wniosku")
+        send(page, "Pokaż potwierdzenie rozwiązania 1", "Ten wniosek jest wyłączony z podpowiedzi.")
         send(page, "Przywróć rozwiązanie 1", "Przywróciłem to rozwiązanie do lokalnych podpowiedzi.")
     with session(browser, folder, a, 11) as page:
         send(page, "Pokaż sprawdzone rozwiązania dla PBR", "Źródło wyniku — lokalny generator materiałów.")
+    # Damage a disposable fixture only after the application has closed. A
+    # read, failed update and ordinary restart must preserve its exact bytes.
+    damaged = '{"SYNTHETIC_BROKEN":"incomplete"}'
+    with closing(sqlite3.connect(folder / "memory.sqlite")) as db, db:
+        db.execute("UPDATE chat_options SET value=? WHERE name='personal_memory'", (damaged,))
+    with session(browser, folder, a, 12) as page:
+        send(page, "Co pamiętasz?", "Niczego nie zmieniłem.", forbidden="SYNTHETIC_BROKEN")
+        send(page, "Jaką piję kawę?", "Nie mogę odczytać zapisanych informacji.", forbidden="SYNTHETIC_BROKEN")
+        send(page, "Zapamiętaj, że mam na imię Ola.", "Nie mogę odczytać zapisanych informacji.")
+    with closing(sqlite3.connect(folder / "memory.sqlite")) as db:
+        assert db.execute("SELECT value FROM chat_options WHERE name='personal_memory'").fetchone()[0] == damaged
+    with session(browser, folder, a, 13) as page:
+        send(page, "Jak mam na imię?", "Nie mogę odczytać zapisanych informacji.")
+        send(page, "Usuń zapamiętane informacje", "Usunąłem zapamiętane informacje.")
+        send(page, "Jak mam na imię?", "Nie mam zapisanego imienia.", forbidden="Ola")
+        send(page, "Zapamiętaj, że piję kawę bez cukru.", "Zapamiętałem")
+        send(page, "Zapamiętaj, że mój pies ma na imię Łatek.", "Zapamiętałem")
+    check_disk(folder, ["mój pies ma na imię Łatek.", "piję kawę bez cukru."])
+    with session(browser, folder, b, 14) as page:
+        send(page, "Jaką piję kawę?", "Pijesz kawę bez cukru.", exact=True)
+        send(page, "Jak się nazywa mój pies?", "Twój pies ma na imię Łatek.", exact=True)
+        send(page, "Zamiast piję kawę bez cukru, zapamiętaj, że piję kawę z mlekiem.", "Poprawiłem pamięć")
+    with session(browser, folder, b, 15) as page:
+        send(page, "Jaką kawę piję?", "Pijesz kawę z mlekiem.", exact=True, forbidden="cukru")
+        send(page, "Zapamiętaj, że nie piję kawy.", "Zapamiętałem")
+        send(page, "Jaką piję kawę?", "Mam różne zapisy", forbidden="mlekiem")
+        send(page, "Zapomnij, że mój pies ma na imię Łatek.", "Usunąłem tę informację z pamięci.")
+    with session(browser, folder, a, 16) as page:
+        send(page, "Jak ma na imię mój pies?", "Nie widzę jednoznacznej odpowiedzi", forbidden="Łatek")
+        send(page, "Usuń zapamiętane informacje", "Usunąłem zapamiętane informacje.")
+    check_disk(folder, [])
     assert other.read_bytes() == original_b + b"# zmiana\n"
 
 

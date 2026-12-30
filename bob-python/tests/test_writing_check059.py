@@ -177,6 +177,18 @@ class WritingCheck(unittest.TestCase):
             self.assertNotIn("private failure", result)
             self.assertEqual(len(model.calls), 2)
 
+    def test_explicit_cancellation_does_not_fall_back_to_draft(self):
+        class Cancelled(Exception):
+            pass
+
+        for initial in ([], [LONG]):
+            stop = Cancelled()
+            model = Writer(*initial, stop)
+            with self.assertRaises(Cancelled) as caught:
+                check.checked(REQUEST, check.request(REQUEST), [], model.write_text)
+            self.assertIs(caught.exception, stop)
+            self.assertEqual(len(model.calls), 1 + len(initial))
+
     def test_optional_grammar_only_for_independent_descriptions(self):
         for words in range(3, 13):
             query = f"Napisz opis lasu w {words} słowach."
@@ -214,6 +226,26 @@ class WritingCheck(unittest.TestCase):
         self.assertTrue(result.endswith(LONG))
         self.assertNotIn("Pociąg", result)
         self.assertEqual(1, len(calls))
+
+    def test_fragment_rejection_is_limited_to_constrained_revisions(self):
+        examples = ("Kotek śpi na parapecie óó.", "Las szumi w ciszy nocy ó óó.",
+                    "Spacer w lesie ócie.", "Szybkie pociągi óleją ówiat.",
+                    "Miasto tętni życiem óródło.", "Morze óanie, spokój, głębia, życie.",
+                    "Słońce ó zachodzie świeci.", "Słońce Ó zachodzie świeci.")
+        for text in examples:
+            self.assertFalse(check.usable(text, constrained_query=REQUEST))
+            self.assertTrue(check.usable(text))
+        for text in ("Widziałem ów piękny las.", "Już ósmy raz podziwiam las.",
+                     "Nadjeżdża tramwaj numer ósemka.", "Pamiętam ówczesny radosny gwar.",
+                     "Ólafur śpiewa o lesie."):
+            self.assertTrue(check.usable(text, constrained_query=REQUEST), text)
+
+        model = Writer(LONG)
+        reply = check.checked(REQUEST, check.request(REQUEST), [], model.write_text,
+                              lambda messages, grammar: examples[0])
+        self.assertIn("Nie dotrzymałem", reply)
+        self.assertNotIn("óó", reply)
+        self.assertTrue(reply.endswith(LONG))
 
     def test_managed_chat_retries_only_the_new_turn(self):
         class Managed:

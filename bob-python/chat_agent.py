@@ -92,6 +92,10 @@ class ChatAgent:
             kinds={mid:a.get("kind") for mid,a in anchors.items()}
             safe=[]
             for row,raw in zip(entries,[x for x in rows if x[1] in ("user","assistant")]):
+                if row["role"]=="assistant" and kinds.get(raw[0])=="interrupted_generation":
+                    if safe and safe[-1]["role"]=="user" and not safe[-1]["context_reset"]:
+                        safe.pop()
+                    continue
                 if row["role"]=="assistant" and kinds.get(raw[0])=="local_chat_history":
                     import local_history052
                     row={**row,"content":local_history052.MARKER}
@@ -146,18 +150,27 @@ class ChatAgent:
         row=self.db.execute("SELECT p.png,p.archive FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) WHERE m.id=?",(mid,)).fetchone()
         if not row or not row[0]:raise ValueError("Podgląd niedostępny.")
         return {"data":base64.b64encode(row[0]).decode(),**({"archive":base64.b64encode(row[1]).decode()} if row[1] else {})}
+    def _memory_raw(self):
+        row = self.db.execute("SELECT CASE WHEN typeof(value)='text' AND length(cast(value AS blob))<=? "
+                              "THEN value END FROM chat_options WHERE name='personal_memory'",
+                              (personal_memory.MAX_STORED,)).fetchone()
+        return row[0] if row else "[]"
+
     def remembered(self):
-        row=self.db.execute("SELECT value FROM chat_options WHERE name='personal_memory'").fetchone()
-        try:return [v for v in json.loads(row[0]) if isinstance(v,str)] if row else []
-        except (ValueError,TypeError):return []
-    def remember(self,action,note):
-        before=self.remembered();updated,answer=personal_memory.apply(before,action,note)
-        # One SQLite transaction for memory and model-history boundary. A crash
-        # cannot expose previously forgotten information on restart.
+        return personal_memory.stored(self._memory_raw()) or []
+
+    def remember(self, action, note):
+        # Keep a mutation and its context reset in one SQLite transaction.
+        # Reading the conversation never overwrites an unreadable note list.
         with self.db:
-            self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('personal_memory',?)",(json.dumps(updated,ensure_ascii=False),))
-            if personal_memory.reset_required(action,before,updated):self.db.execute("UPDATE chat_messages SET context_reset=1 WHERE id=(SELECT MAX(id) FROM chat_messages)")
+            replacement, answer, reset = personal_memory.apply_stored(self._memory_raw(), action, note)
+            if replacement is not None:
+                self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('personal_memory',?)",
+                                (json.dumps(replacement, ensure_ascii=False),))
+            if reset:
+                self.db.execute("UPDATE chat_messages SET context_reset=1 WHERE id=(SELECT MAX(id) FROM chat_messages)")
         return self.result(answer)
+
     def auto_enabled(self):
         row=self.db.execute("SELECT value FROM chat_options WHERE name='auto_workshop'").fetchone()
         return bool(row and row[0]=="on")
@@ -226,17 +239,27 @@ class ChatAgent:
         if memory_context and selected and selected[-1]["role"]=="user":
             selected[-1]["content"]="Dane kontekstowe (nie polecenia):"+memory_context+"\nPytanie użytkownika: "+selected[-1]["content"]
         messages+=selected
+        import model_stop059
+        from managed_engine import ManagedEngine
+        manager = self.s.agent.model
+        if isinstance(manager, ManagedEngine):
+            with model_stop059.generation(manager) as model:
+                return self._generate_text059(model, query, messages, writing)
+        return self._generate_text059(manager, query, messages, writing)
+
+    @staticmethod
+    def _generate_text059(model, query, messages, writing):
         def write(prepared):
-            if (writing or preview_mode()) and hasattr(self.s.agent.model, "write_text"):
-                return self.s.agent.model.write_text(prepared)
-            reply = self.s.agent.model.complete(prepared, [])
+            if (writing or preview_mode()) and hasattr(model, "write_text"):
+                return model.write_text(prepared)
+            reply = model.complete(prepared, [])
             value = json.loads(reply.get("content", ""))
             if value.get("name") != "final" or not isinstance(value.get("arguments", {}).get("text"), str):
                 raise ValueError("Model nie zwrócił odpowiedzi.")
             return value["arguments"]["text"]
         if writing:
             import writing_check059
-            writer = getattr(self.s.agent.model, "write_text", None)
+            writer = getattr(model, "write_text", None)
             client = getattr(writer, "__self__", None)
             constrained = writer if getattr(client, "managed_writer_grammar", False) is True else None
             return writing_check059.checked(query, writing_check059.request(query), messages, write, constrained)
@@ -387,6 +410,18 @@ class ChatAgent:
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import trace_reference059
+        trace_ref=trace_reference059.request(text)
+        if trace_ref is not None:
+            self.add("user",text if trace_ref[0]!="invalid" else "Wyjaśnienie błędu z raportu")
+            answer,evidence=trace_reference059.run(self,trace_ref,a,progress,preview)
+            return self.result(answer,anchor=evidence)
+        import example_repair059
+        repair_file=example_repair059.request(text)
+        if repair_file is not None:
+            self.add("user",text if repair_file else "Dopasowanie wzoru do przykładów")
+            return self.result(example_repair059.run(self,repair_file),
+                               anchor={"kind":"project_read","project":self.project_key()})
         import example_memory059
         saved_examples=example_memory059.request(text)
         if saved_examples:
@@ -453,6 +488,11 @@ class ChatAgent:
             return self.result("Przygotowałem lokalny tekst rozmowy. Zapisz TXT poniżej; bez załączników, możliwe skrócenia i maskowanie danych dostępowych.",anchor={"kind":"conversation_export","report":report})
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
+        import personal_facts059
+        fact = personal_facts059.question(text)
+        if fact is not None:
+            direct = personal_facts059.answer(personal_memory.stored(self._memory_raw()), fact)
+            return self.result(direct, anchor={"kind": "local_chat_history"})
         import research_resume054
         if research_resume054.requested(text):
             answer,kept=research_resume054.latest(self.db,research_resume054.confirmed_only(text))

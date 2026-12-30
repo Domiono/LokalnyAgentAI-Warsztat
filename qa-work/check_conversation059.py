@@ -18,6 +18,7 @@ import unicodedata
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bob-python"))
 import natural_chat as natural  # noqa: E402
+import personal_facts059 as facts  # noqa: E402
 import personal_memory as memory  # noqa: E402
 import writing_check059 as writing  # noqa: E402
 
@@ -91,6 +92,82 @@ def cases():
             yield f"notes-{i}", {"text": t, "notes": notes}, target
     yield from windows()
     yield from writing_examples()
+    yield from storage_examples()
+    yield from personal_examples()
+
+
+def personal_examples():
+    # Each query appears paired with and without its supporting note. The
+    # control still contains an unrelated note and a note on a similar topic.
+    missing = ("Nie widzę jednoznacznej odpowiedzi w zapisanych informacjach. "
+               "Napisz „Co pamiętasz?”, żeby je sprawdzić.")
+    conflicting = ("Mam różne zapisy pasujące do pytania. Napisz „Co pamiętasz?”, żeby je sprawdzić. "
+                   "Nie zmieniłem żadnego wpisu.")
+    examples = (
+        ("Jak się nazywa mój pies?", "Mój pies ma na imię Łatek.", "Twój pies ma na imię Łatek."),
+        ("Jak nazywa się mój kot?", "Mój kot nazywa się Mruczek.", "Twój kot nazywa się Mruczek."),
+        ("Jak ma na imię moja siostra?", "Moja siostra ma na imię Ola.", "Twoja siostra ma na imię Ola."),
+        ("Jakie imię ma mój brat?", "Mój brat ma na imię Łukasz.", "Twój brat ma na imię Łukasz."),
+        ("Jak nazywa się moje miasto?", "Moje miasto nazywa się Łódź.", "Twoje miasto nazywa się Łódź."),
+        ("Jak ma na imię moja córka?", "Moja córka ma na imię Anna-Maria.", "Twoja córka ma na imię Anna-Maria."),
+        ("Jakiego koloru jest mój rower?", "Mój rower jest biały.", "Twój rower jest biały."),
+        ("Jaki kolor ma mój samochód?", "Mój samochód ma kolor zielony.", "Twój samochód ma kolor zielony."),
+        ("Jaki ma kolor moja bluza?", "Moja bluza jest różowa.", "Twoja bluza jest różowa."),
+        ("Jakiego koloru są moje oczy?", "Moje oczy są niebieskie.", "Twoje oczy są niebieskie."),
+        ("Jaki kolor mają moje buty?", "Moje buty są czarne.", "Twoje buty są czarne."),
+        ("Jaki mają kolor moje drzwi?", "Moje drzwi są żółte.", "Twoje drzwi są żółte."),
+        ("Jaka jest moja ulubiona gra?", "Moja ulubiona gra to szachy.", "Twoja ulubiona gra to szachy."),
+        ("Jaki jest mój ulubiony kolor?", "Mój ulubiony kolor to złoty.", "Twój ulubiony kolor to złoty."),
+        ("Jakie jest moje ulubione danie?", "Moje ulubione danie to kluski śląskie.", "Twoje ulubione danie to kluski śląskie."),
+        ("Jaki jest mój ulubiony sport?", "Mój ulubiony sport to piłka nożna.", "Twój ulubiony sport to piłka nożna."),
+        ("Jakie jest moje ulubione miasto?", "Moje ulubione miasto to Łódź.", "Twoje ulubione miasto to Łódź."),
+        ("Jaka jest moja ulubiona pora?", "Moja ulubiona pora to wieczór.", "Twoja ulubiona pora to wieczór."),
+        ("Jaką piję kawę?", "Piję kawę bez cukru.", "Pijesz kawę bez cukru."),
+        ("Jaką kawę piję?", "Piję czarną kawę.", "Pijesz czarną kawę."),
+        ("Jaką herbatę wolę?", "Wolę herbatę z miętą.", "Wolisz herbatę z miętą."),
+        ("Jaką jem pizzę?", "Jem pizzę z pieczarkami.", "Jesz pizzę z pieczarkami."),
+        ("Jakie lubię owoce?", "Lubię świeże owoce.", "Lubisz świeże owoce."),
+        ("Jaki chleb wybieram?", "Wybieram chleb żytni.", "Wybierasz chleb żytni."),
+    )
+    distractors = ["Mój chomik ma na imię Fado.", "Moja czapka jest niebieska.", "Piję wodę z cytryną.", NAME]
+    for query, source, answer in examples:
+        for prefix in ("", "Bob, ", "Hej Bobie, przypomnij mi, ", "Czy pamiętasz, "):
+            for form in (str.lower, str.upper, memory.fold, lambda s: unicodedata.normalize("NFD", s)):
+                for gap in (" ", "\u00a0", "\u202f"):
+                    text = form(prefix + query).replace(" ", gap)
+                    note = unicodedata.normalize("NFD", source.replace(" ", gap))
+                    yield "supported", {"text": text, "personal": distractors + [note]}, answer
+                    yield "missing", {"text": text, "personal": distractors}, missing
+    for q, facts_list in (
+        ("Jaką kawę piję?", ["Piję kawę bez cukru.", "Nie piję kawy."]),
+        ("Jak ma na imię mój pies?", ["Mój pies ma na imię Fado.", "Mój pies nazywa się Łatek."]),
+        ("Jak ma na imię mój pies?", ["Mój pies ma na imię Fado.", "Mój pies nie nazywa się Fado."]),
+        ("Jaki kolor ma mój rower?", ["Mój rower jest czerwony.", "Mój rower chyba jest zielony."]),
+        ("Jaki jest mój ulubiony kolor?", ["Mój ulubiony kolor to biały.", "Mój ulubiony kolor to czarny."]),
+    ):
+        for notes in (facts_list, list(reversed(facts_list))):
+            yield "conflict", {"text": q, "personal": notes}, conflicting
+    for q in ("Jak mam na imię?", "Jak masz na imię?", "Jaki kolor ma projekt Zorza?",
+              "Jaką kawę pijesz?", "Jak ma na imię mój pies? Zapisz plik.", "Jaki jest mój token?"):
+        yield "other", {"text": q, "personal": distractors}, None
+
+
+def storage_examples():
+    cases = [
+        ('  ["Łódź", "dąb\\/sosna"]\t', True), ('["A \\"quoted\\" note."]', True),
+        ('["\\ud83d\\ude00"]', True), ('["line\\n\\tbreak"]', True), ("[]", True),
+        ('{"name":"SYNTHETIC"}', False), ('"SYNTHETIC"', False), ('["SYNTHETIC", null]', False),
+        ('["SYNTHETIC", ["nested"]]', False), ('["SYNTHETIC",]', False), ('["SYNTHETIC"] trailing', False),
+        ("['SYNTHETIC']", False), ('["\\q"]', False), ('["\\ud800"]', False), ('["\\ude00"]', False),
+        ('[" "]', False), ("null", False), ("[1]", False), ("[false]", False),
+        (json.dumps(["note"] * 21), False), (json.dumps(["😀" * 301]), False),
+        (json.dumps(["😀" * 300]), True),
+    ]
+    for raw, valid in cases:
+        for text, writes, reset in (("Co pamiętasz?", False, False), ("Zacznijmy od nowa", False, True),
+                                    ("Zapamiętaj, że lubię kawę.", valid, False),
+                                    ("Usuń zapamiętane informacje", True, True)):
+            yield "storage", {"text": text, "storage": raw}, (valid, writes, reset)
 
 
 def writing_examples():
@@ -174,6 +251,13 @@ def windows():
 
 
 def observe(test):
+    if "personal" in test:
+        q = facts.question(test["text"])
+        return {"personal": facts.answer(test["personal"], q), "notes": test["personal"]}
+    if "storage" in test:
+        raw = test["storage"]
+        replacement, answer, reset = memory.apply_stored(raw, *memory.command(test["text"]))
+        return {"valid": memory.stored(raw) is not None, "answer": answer, "reset": reset, "replacement": replacement}
     if "draft" in test:
         text, draft = test["text"], test["draft"]
         limit = writing.request(text)
@@ -200,6 +284,10 @@ def observe(test):
 
 
 def category(out):
+    if "personal" in out:
+        return out["personal"]
+    if "replacement" in out:
+        return out["valid"], out["replacement"] is not None, out["reset"]
     if "limit" in out:
         tags = ",".join(k for k in ("writing", "follow") if out[k])
         return tags, out["limit"], out["count"], out["list"], bool(out["topic"])
@@ -219,7 +307,8 @@ def java_command(args, folder):
         return ["adb", "shell", "-T", "CLASSPATH=/data/local/tmp/bob-tests.apk", "app_process",
                 "/system/bin", CLASS, "--replay"]
     source = ROOT / "bob-android" / "src" / "pl" / "localagent" / "ai"
-    files = [source / f"{n}.java" for n in ("NaturalChat", "PersonalMemory", "LocalTasks058", "WritingCheck059")]
+    files = [source / f"{n}.java" for n in ("NaturalChat", "PersonalMemory", "PersonalFacts059",
+                                         "LocalTasks058", "WritingCheck059")]
     files.append(ROOT / "bob-android" / "TestConversation059.java")
     subprocess.run(["java", "-m", "jdk.compiler/com.sun.tools.javac.Main", "-encoding", "UTF-8", "-d", folder,
                     "-cp", str(args.jar), *(str(p) for p in files)], check=True, timeout=60)

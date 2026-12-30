@@ -5,7 +5,7 @@ access and line navigation. No application data is cleared by this script.
 """
 import argparse
 
-from android_controls import adb, capture, node, send_text, wait_for, last_turn
+from android_controls import verify_project, adb, capture, node, send_text, wait_for, last_turn
 
 PACKAGE = "pl.localagent.ai.bob"
 ACTIVITY = PACKAGE + "/pl.localagent.ai.MainActivity"
@@ -59,10 +59,10 @@ def run(with_project):
     current = start(current)
     send(8, "Jak sie nazywam?", "Nie mam zapisanego imienia.")
     if with_project:
-        node("Projekt: BobQA")
+        verify_project()
         send(9, "Pokaz wiersze 1-2 w pliku mathdemo.py", "return a + b")
         start(current)
-        node("Projekt: BobQA")
+        verify_project()
         send(10, "Pokaz kolejne wiersze", "Odczyt wierszy 3–4")
 
 

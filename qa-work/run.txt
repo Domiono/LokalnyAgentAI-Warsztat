@@ -1,1 +1,1 @@
-Verify six local sketch directions and resume live source analysis.
+Validate exception documentation, material maps, local tool selection and known facts.

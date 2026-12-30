@@ -1,0 +1,35 @@
+[
+  {
+    "input": "Sprawdz ten wyjatek w dokumentacji",
+    "expect": "Najpierw podaj log"
+  },
+  {
+    "input": "Wyjasnij blad z logu wrong.txt",
+    "expect": "Nie potwierdziłem wyjątku w bieżącym kodzie."
+  },
+  {
+    "input": "Sprawdz w dokumentacji blad z logu broken.txt",
+    "expect": "Nie wysłałem zapytania."
+  },
+  {
+    "input": "Co oznacza blad z logu lookup.txt",
+    "expect": "Potwierdziłem zgodność wiersza 2 z raportem.",
+    "restart": true
+  },
+  {
+    "input": "Sprawdz ten wyjatek w dokumentacji",
+    "expect": "Fragment dokumentacji [S1]"
+  },
+  {
+    "input": "Pokaz odczyt zrodla S1",
+    "expect": "Nie pobierałem strony ponownie"
+  },
+  {
+    "input": "Znajdz w dokumentacji rozwiazanie bledu z logu lookup.txt",
+    "expect": "https://docs.python.org/3/"
+  },
+  {
+    "input": "Wyjasnij blad z logu lookup.txt",
+    "expect": "Wskazówka lokalna. Sprawdź obecność"
+  }
+]

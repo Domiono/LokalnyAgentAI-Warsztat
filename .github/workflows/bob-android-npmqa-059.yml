@@ -129,9 +129,9 @@ jobs:
             a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
             x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
            capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
-          send_text('Sprawdz pakiet vite w npm');item=reveal('npm — publiczne metadane tagu latest');body=item.get('text','');assert re.search(r'Wersja z tagu latest: [0-9][A-Za-z0-9.]+;',body) and 'wymagany Node.js:' in body and 'https://registry.npmjs.org/vite/latest' in body and 'Nie pobieram ani nie instaluję' in body,body;capture('npm-live')
+          send_text('Sprawdz zaleznosci pakietu vite w npm');item=reveal('npm — publiczne metadane tagu latest');body=item.get('text','');assert re.search(r'Wersja z tagu latest: [0-9][A-Za-z0-9.]+;',body) and 'wymagany Node.js:' in body and 'https://registry.npmjs.org/vite/latest' in body and 'Nie pobieram ani nie instaluję' in body,body;capture('npm-live')
           send_text('Sprawdz pakiet @types/node w npm');item=reveal('%40types%2Fnode/latest');assert 'npm — publiczne metadane tagu latest' in item.get('text','');capture('npm-scope')
-          send_text('Sprawdz pakiet private_key w npm');reveal('Nie potwierdziłem publicznych metadanych npm');capture('npm-held')
+          send_text('Sprawdz zaleznosci pakietu private_key w npm');reveal('Nie potwierdziłem publicznych metadanych npm');capture('npm-held')
           print('PASS actual Android UI: official npm latest metadata unscoped/scoped, Node requirement, dependency counts and sensitive name held',flush=True)
           PYCODE
           python3 ui_test.py | tee result/ui-result.log

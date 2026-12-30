@@ -16,6 +16,9 @@ PYTHON_ALT = "https://docs.python.org/3.12/builtins/exceptions.html"
 BLENDER = "https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html"
 GODOT = ("https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/"
          "importing_3d_scenes/model_export_considerations.html")
+GODOT_FILES = "https://docs.godotengine.org/en/stable/classes/class_gltfstate.html"
+GLTF_TERMS = (r"\bgltf\b", r"\btextures?\b")
+FILE_TERMS = (r"\bfiles?\b", r"\bpaths?\b")
 ASK_PYTHON = "Co oznacza blad KeyError w Pythonie 3.12?"
 COMPARE = f"Porownaj strony {BLENDER} i {GODOT} na temat glTF texture"
 CANCEL = f"Porownaj strony {GODOT} i {BLENDER} na temat glTF texture"
@@ -53,17 +56,20 @@ def python_url(view):
     return None
 
 
-def source_position(view, url):
+def source_quote(view, number):
+    marker = f"[S{number}]"
+    match = re.search(r"(?m)^" + re.escape(marker) + r" „([^\n]{30,350})”", view.text)
+    return match[1] if match else None
+
+
+def source_position(view, url, terms=GLTF_TERMS):
     """Match both the exact final address in a real read preview and its quote."""
     for position in (1, 2):
         if not button_matches(view, position, url):
             continue
         marker = f"[S{position}]"
-        match = re.search(r"(?m)^" + re.escape(marker) + r" „([^\n]{30,350})”", view.text)
-        if not match:
-            continue
-        quote = match[1]
-        if not re.search(r"\bgltf\b", quote, re.I) or not re.search(r"\btextures?\b", quote, re.I):
+        quote = source_quote(view, position)
+        if not quote or not all(re.search(term, quote, re.I) for term in terms):
             continue
         if any(url in p.splitlines() and "źródło " + marker in p and quote in p for p in view.previews):
             return position
@@ -181,6 +187,59 @@ class Report:
         return 0 if ok else 1
 
 
+def restored_pair(view, original, first, second):
+    if ("Wróciłem do ostatniego zachowanego researchu" not in view.text
+            or "Bez ponownego wyszukiwania" not in view.text):
+        return False
+    # Match the exact previously displayed excerpts within their own source
+    # blocks. Returning two links alone cannot satisfy preservation of evidence.
+    blocks = re.split(r"(?m)^\[S([1-9])\] ", view.text)
+    if len(blocks) != 5 or blocks[1] != "1" or blocks[3] != "2":
+        return False
+    for number, url in enumerate((first, second), 1):
+        block = blocks[2 * number]
+        quote = source_quote(original, number)
+        if not block.startswith(url + "\n") or not quote or "„" + quote + "”" not in block:
+            return False
+    return True
+
+
+def cancel_and_restore(driver, report, pair, prompt, first, second, prefix=""):
+    interrupted = driver.cancel(prompt)
+    did_stop = report.step(prefix+"cancel-active-read", stopped(interrupted),
+                           "no-observed-interruption-or-partial-answer")
+    if not did_stop:
+        report.step(prefix+"restore-previous-order", False, "read-did-not-stop", "NOT_RUN")
+        return
+    prior = driver.send(RESUME, ("Wróciłem do ostatniego zachowanego researchu",
+                                 "Nie ma potwierdzonego researchu"))
+    report.step(prefix+"restore-previous-order", restored_pair(prior, pair, first, second),
+                "lost-evidence-or-wrong-request")
+
+
+def independent_pair(driver, report, python_link):
+    """Test cancellation separately when the Blender request was denied.
+
+    Never retry a blocked host or turn a failed primary pair into a pass.
+    Both URLs are fixed public documents on the two verified origins.
+    """
+    if python_link not in (PYTHON, PYTHON_ALT):
+        return
+    prompt = f"Porownaj strony {python_link} i {GODOT_FILES} na temat file path"
+    reverse = f"Porownaj strony {GODOT_FILES} i {python_link} na temat file path"
+    view = driver.send(prompt, ("Porównuję wyłącznie dwa wskazane adresy",), preview=True)
+    trace_comparison(view)
+    criteria = (source_position(view, python_link, FILE_TERMS) == 1
+                and source_position(view, GODOT_FILES, FILE_TERMS) == 2
+                and "Sprawdziłem publiczne strony (2 " in view.text
+                and "Porównuję wyłącznie dwa wskazane adresy" in view.text)
+    if not report.step("independent-python-godot-pair", criteria, "incomplete-independent-pair"):
+        for name in ("independent-cancel-active-read", "independent-restore-previous-order"):
+            report.step(name, False, "no-independent-pair", "NOT_RUN")
+        return
+    cancel_and_restore(driver, report, view, reverse, python_link, GODOT_FILES, "independent-")
+
+
 def exercise(driver, report):
     warm = driver.send(WARMUP, ("200 bar = 20 MPa.",))
     report.step("chat-before-network", "200 bar = 20 MPa." in warm.text)
@@ -213,23 +272,12 @@ def exercise(driver, report):
 
     pair = driver.send(COMPARE, ("Porównuję wyłącznie dwa wskazane adresy",), preview=True)
     trace_comparison(pair)
-    for url in (BLENDER, GODOT):
-        report.step(urlsplit(url).hostname, source_position(pair, url) is not None,
-                    source_issue(pair, url), "UNVERIFIED")
+    for site in (BLENDER, GODOT):
+        report.step(urlsplit(site).hostname, source_position(pair, site) is not None,
+                    source_issue(pair, site), "UNVERIFIED")
     usable = report.step("two-documented-sources", documented_pair(pair), "incomplete-or-unverified-pair")
     if usable:
-        interrupted = driver.cancel(CANCEL)
-        did_stop = report.step("cancel-active-read", stopped(interrupted),
-                               "no-observed-interruption-or-partial-answer")
-        if did_stop:
-            prior = driver.send(RESUME, ("Wróciłem do ostatniego zachowanego researchu",
-                                         "Nie ma potwierdzonego researchu"))
-            report.step("restore-previous-order", "Wróciłem do ostatniego zachowanego researchu" in prior.text
-                        and "[S1] " + BLENDER in prior.text and "[S2] " + GODOT in prior.text
-                        and "Bez ponownego wyszukiwania" in prior.text,
-                        "lost-evidence-or-wrong-request")
-        else:
-            report.step("restore-previous-order", False, "read-did-not-stop", "NOT_RUN")
+        cancel_and_restore(driver, report, pair, CANCEL, BLENDER, GODOT)
     else:
         # Diagnostic only. Neither local recall nor a direct HTTP probe can
         # replace a missing preview, body, or link in the original UI reply.
@@ -237,3 +285,6 @@ def exercise(driver, report):
             driver.diagnose()
         for name in ("cancel-active-read", "restore-previous-order"):
             report.step(name, False, "no-initial-pair", "NOT_RUN")
+        if (url is not None and source_issue(pair, BLENDER) == "http-403"
+                and source_position(pair, GODOT) == 1):
+            independent_pair(driver, report, url)

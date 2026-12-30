@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
     private final Runnable chatTick=new Runnable(){public void run(){if(closed)return;if(!busy&&ghSession!=null&&chatFlow.hasRun())chatPoll(false);chatTimer.postDelayed(this,30000);}};
     private final Map<String,String> seen=new HashMap<>();
     private static final Set<String> EXT=new HashSet<>(Arrays.asList("py","js","ts","java","kt","cpp","h","c","cs","gd","json","md","txt","toml","html","css","yaml","yml"));
-    private static final class Proposal {String path,text,old,oldText,undoId; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
+    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
     private interface Job {void run() throws Exception;}
 
     @Override public void onCreate(Bundle b){
@@ -127,6 +127,14 @@ public class MainActivity extends Activity {
         });
         researchStopButton.setVisibility(View.GONE);
         composer.addView(researchStopButton);
+        modelStopButton=chatButton("Przerwij odpowiedź",v->{
+            if(activeGeneration!=null && activeGeneration.request(engine)){
+                modelStopButton.setEnabled(false);
+                modelStopButton.setText("Przerywam odpowiedź i zwalniam model…");
+            }
+        });
+        modelStopButton.setVisibility(View.GONE);
+        composer.addView(modelStopButton);
         LinearLayout inputRow=new LinearLayout(this);inputRow.setOrientation(LinearLayout.HORIZONTAL);inputRow.setGravity(android.view.Gravity.BOTTOM);composer.addView(inputRow);
         final Button quickSetup059=chatButton("⋯",v->showCompactChatOptions());
         quickSetup059.setContentDescription("Projekt i model rozmowy");
@@ -369,6 +377,8 @@ public class MainActivity extends Activity {
     }
     private android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private Button chatButton(String t,View.OnClickListener action){Button b=new Button(this);b.setText(t);b.setTextColor(Color.rgb(240,242,242));b.setTextSize(14);b.setAllCaps(false);b.setPadding(dp(10),dp(7),dp(10),dp(7));b.setBackground(round(Color.rgb(48,50,54),14));b.setOnClickListener(action);b.setMinHeight(dp(44));return b;}
+    private Button modelStopButton;
+    private ModelStop059 activeGeneration;
     private Button researchStopButton;
     private ResearchStop059 activeResearch;
     private void researchEvent(Runnable event){
@@ -1207,6 +1217,111 @@ public class MainActivity extends Activity {
         for(int i=Math.max(0,old.length()-49);i<old.length();i++)recent.put(old.get(i));
         recent.put(new JSONObject().put("task",taskText).put("lesson",lessonText).put("evidence",evidence.put("result","success")));prefs.edit().putString("lessons",recent.toString()).apply();
     }
+    private TraceReference059.Verified traceSnapshot(String path)throws Exception{
+        FileListing listing=fileListing("");
+        List<String> files=new ArrayList<>();
+        for(int i=0;i<listing.paths.length();i++)files.add(listing.paths.getString(i));
+        return TraceReference059.inspect(this::rawFile,files,listing.limited,path);
+    }
+    private void verifyTrace(TraceReference059.Request request,JSONObject prior){
+        if("invalid".equals(request.mode)){chatAppend("assistant",TraceReference059.MISSING);return;}
+        boolean follow="follow".equals(request.mode);
+        if(follow&&(prior==null||!"project_read".equals(prior.optString("kind"))
+                ||!TraceReference059.TRACE.equals(prior.optString("scope")))){
+            chatAppend("assistant",TraceReference059.NO_PRIOR);return;
+        }
+        final Uri selected=tree;
+        if(selected==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+        final String path=follow?prior.optString("report"):request.path;
+        if("local".equals(request.mode)){
+            job("Sprawdzam wiersz wskazany w raporcie…",()->{
+                try{
+                    TraceReference059.Verified v=traceSnapshot(path);
+                    String text=DocsLookup059.local(v.item,v.line)+"\n"+TraceReference059.NEXT;
+                    JSONObject evidence=v.anchor(hash(selected.toString()),path);
+                    ui(()->{
+                        if(!selected.equals(tree)){chatAppend("assistant",TraceReference059.STALE);return;}
+                        chatAppendAnchor(text,null,evidence);status.setText("Sprawdzono lokalnie.");
+                    });
+                }catch(Exception e){chatReply(TraceReference059.MISSING);}
+            });
+            return;
+        }
+        researchJob("Porównuję raport z kodem…",()->{
+            final TraceReference059.Verified verified;
+            if(follow&&!hash(selected.toString()).equals(prior.optString("project")))
+                return ()->chatAppend("assistant",TraceReference059.STALE);
+            try{verified=traceSnapshot(path);}
+            catch(Exception e){
+                return ()->chatAppend("assistant",follow?TraceReference059.STALE:TraceReference059.MISSING);
+            }
+            if(!selected.equals(tree)||(follow&&!verified.stamp.equals(prior.optString("stamp"))))
+                return ()->chatAppend("assistant",TraceReference059.STALE);
+            PublicResearch.Result r=DocsLookup059.run(verified.item,
+                    msg->researchEvent(()->researchProgress(msg)),
+                    (url,title,body)->researchEvent(()->researchPreview(url,title,body)),
+                    PublicWeb::readPage,verified.line);
+            boolean valid;
+            try{valid=selected.equals(tree)&&verified.stamp.equals(traceSnapshot(path).stamp);}
+            catch(Exception e){valid=false;}
+            if(!valid)return ()->chatAppend("assistant",TraceReference059.STALE);
+            JSONObject evidence=ResearchMore054.anchor(verified.item.query,r,Collections.emptySet(),1);
+            return ()->{
+                if(!selected.equals(tree)){chatAppend("assistant",TraceReference059.STALE);return;}
+                chatAppendAnchor(r.text,null,evidence);
+                status.setText("Sprawdzanie dokumentacji zakończone.");
+            };
+        });
+    }
+
+    private void verifyExamples(Proposal p)throws Exception{
+        if(p.exampleProject==null)return;
+        if(tree==null||!hash(tree.toString()).equals(p.exampleProject))throw new IOException(ExampleRepair059.OUTDATED);
+        String original=strictText(rawFile(p.path));
+        if(!hash(original).equals(p.old))throw new IOException(ExampleRepair059.OUTDATED);
+        String raw=prefs.getString(ExampleMemory059.KEY,"{}");
+        ExampleRepair059.Result replay=ExampleRepair059.plan(raw,p.exampleProject,p.path,original);
+        if(!p.text.equals(replay.proposal)||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}")))
+            throw new IOException(ExampleRepair059.OUTDATED);
+    }
+
+    private void proposeByExamples(String path){
+        if(path.isEmpty()){chatAppend("assistant",ExampleRepair059.BAD);return;}
+        if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+        if(proposal!=null||groupProposal!=null){chatAppend("assistant",ExampleRepair059.BUSY);return;}
+        final Uri selected=tree;
+        job("Sprawdzam pojedyncze zmiany wzoru…",()->{
+            try{
+                String project=hash(selected.toString());
+                String raw=prefs.getString(ExampleMemory059.KEY,"{}");
+                String source=strictText(rawFile(path));
+                ExampleRepair059.Result result=ExampleRepair059.plan(raw,project,path,source);
+                if(!selected.equals(tree)||!source.equals(strictText(rawFile(path)))||
+                        !raw.equals(prefs.getString(ExampleMemory059.KEY,"{}"))){
+                    chatReply(ExampleMemory059.STALE);return;
+                }
+                Proposal prepared=null;
+                if(result.proposal!=null){
+                    validateCodeProposal(path,source,result.proposal);
+                    prepared=new Proposal(path,result.proposal,hash(source),source);
+                    prepared.exampleProject=project;
+                }
+                final Proposal change=prepared;
+                JSONObject evidence=new JSONObject().put("kind","project_read").put("project",project);
+                ui(()->{
+                    if(!selected.equals(tree)){chatAppend("assistant",ExampleMemory059.STALE);return;}
+                    if(change!=null){
+                        if(proposal!=null||groupProposal!=null){chatAppend("assistant",ExampleRepair059.BUSY);return;}
+                        proposal=change;seen.clear();
+                        pending.setText("Plik: "+path+"\nPRZED:\n"+source+"\nPO:\n"+change.text);
+                    }
+                    chatAppendAnchor(result.answer,null,evidence);
+                    status.setText(change!=null?"Poprawka czeka na zapis.":"Sprawdzanie zakończone.");
+                });
+            }catch(Exception e){chatReply(ExampleRepair059.BAD);}
+        });
+    }
+
     private void runSavedExamples(String text,ExampleMemory059.Request request){
         hideKeyboard();chatInput.setText("");
         if("help".equals(request.mode)){
@@ -1271,7 +1386,18 @@ public class MainActivity extends Activity {
     }
     private void chatReply(String text){ui(()->{chatAppend("assistant",text);status.setText("Gotowe.");if(textRunning())showChatStatus("Rozmowa gotowa.");});}
     private void chatDiscard(){if(busy||ghPlan==null)return;String id=ghPlan.optString("id");if(ghSession!=null)ghSession.discard(id);chatFlow.discard(id);ghPlan=null;chatAction.setText("Odrzucono propozycję.");chatAppend("assistant","Odrzucono. Nie wykonano operacji.");}
-    private JSONArray personalMemory(){try{return new JSONArray(prefs.getString("personal_memory","[]"));}catch(Exception e){return new JSONArray();}}
+    private String personalMemoryRaw() {
+        try {
+            return prefs.getString("personal_memory", "[]");
+        } catch (ClassCastException malformed) {
+            return null;
+        }
+    }
+
+    private JSONArray personalMemory() {
+        JSONArray notes = PersonalMemory.stored(personalMemoryRaw());
+        return notes == null ? new JSONArray() : notes;
+    }
     private JSONObject lastChatAnchor(){
         JSONObject row=chatHistory.optJSONObject(chatHistory.length()-1);
         return row!=null&&"assistant".equals(row.optString("role"))?row.optJSONObject("anchor"):null;
@@ -1431,12 +1557,25 @@ public class MainActivity extends Activity {
         return false;
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        TraceReference059.Request traceRef=TraceReference059.request(text);
+        if(traceRef!=null){
+            final JSONObject before=lastChatAnchor();
+            hideKeyboard();chatInput.setText("");
+            chatAppend("user","invalid".equals(traceRef.mode)?"Wyjaśnienie błędu z raportu":text);
+            verifyTrace(traceRef,before);return;
+        }
+        String repairFile=ExampleRepair059.request(text);
+        if(repairFile!=null){
+            hideKeyboard();chatInput.setText("");
+            chatAppend("user",repairFile.isEmpty()?"Dopasowanie wzoru do przykładów":text);
+            proposeByExamples(repairFile);return;
+        }
         ExampleMemory059.Request savedTests=ExampleMemory059.request(text);
         if(savedTests!=null){runSavedExamples(text,savedTests);return;}
         if(Arrays.asList("image","image_real").contains(CreativeIntent.explicit(text))&&PhotoChat059.sensitive(text)){
             hideKeyboard();chatInput.setText("");chatAppend("assistant",PhotoChat059.PRIVATE);return;
         }
-        Advice059.Request advice = Advice059.request(text);
+        Advice059.Request advice = Advice059.request(text, lastChatAnchor());
         if (advice != null) {
             hideKeyboard();
             chatInput.setText("");
@@ -1541,8 +1680,43 @@ public class MainActivity extends Activity {
         if(EditHistory051.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);showEditHistory();return;}
         if(RecoveryCopy051.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareRecoveryCopy();return;}
         if(SourceEvidence050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);showLastSourceEvidence();return;}
-        PersonalMemory.Command memoryCommand=PersonalMemory.command(text);
-        if(memoryCommand!=null){if(PersonalMemory.commandSensitive(memoryCommand)){chatInput.setText("");chatAppend("assistant","Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.");return;}try{PersonalMemory.Result r=PersonalMemory.apply(personalMemory(),memoryCommand);JSONArray next=ChatProtocol.append(chatHistory,"user",text);if(r.resetContext)next.getJSONObject(next.length()-1).put("context_reset",true);next=ChatProtocol.append(next,"assistant",r.answer);if(!prefs.edit().putString("personal_memory",r.notes.toString()).putString("chat_history",next.toString()).commit())throw new IOException("Zapis niepotwierdzony.");chatHistory=next;chatInput.setText("");renderChat();}catch(Exception e){showChatStatus("Nie udało się zapisać pamięci: "+e.getMessage());}return;}
+        PersonalMemory.Command memoryCommand = PersonalMemory.command(text);
+        if (memoryCommand != null) {
+            if (PersonalMemory.commandSensitive(memoryCommand)) {
+                chatInput.setText("");
+                chatAppend("assistant", "Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.");
+                return;
+            }
+            try {
+                PersonalMemory.Result result = PersonalMemory.applyStored(personalMemoryRaw(), memoryCommand);
+                JSONArray next = ChatProtocol.append(chatHistory, "user", text);
+                if (result.resetContext) next.getJSONObject(next.length()-1).put("context_reset", true);
+                next = ChatProtocol.append(next, "assistant", result.answer);
+                SharedPreferences.Editor edit = prefs.edit().putString("chat_history", next.toString());
+                if (result.notes != null) edit.putString("personal_memory", result.notes.toString());
+                if (!edit.commit()) throw new IOException("Zapis niepotwierdzony.");
+                chatHistory = next;
+                chatInput.setText("");
+                renderChat();
+            } catch (Exception unavailable) {
+                showChatStatus("Nie udało się potwierdzić zapisu pamięci.");
+            }
+            return;
+        }
+        PersonalFacts059.Question fact = PersonalFacts059.question(text);
+        if (fact != null) {
+            String direct = PersonalFacts059.answer(PersonalMemory.stored(personalMemoryRaw()), fact);
+            try {
+                JSONObject factAnchor = new JSONObject().put("kind", "local_chat_history");
+                hideKeyboard();
+                chatInput.setText("");
+                chatAppend("user", text);
+                chatAppendAnchor(direct, null, factAnchor);
+            } catch (org.json.JSONException unavailable) {
+                showChatStatus("Nie udało się przygotować odpowiedzi z pamięci.");
+            }
+            return;
+        }
         if(NaturalChat.fold(text).replaceFirst("[ .!?]+$","").matches("(?:prosze )?(?:wlacz|wybierz|zmien na|uruchom|pobierz) (?:mi )?(?:polski model(?: bielik)?|bielika?|model bielik)")){chatInput.setText("");chatAppend("user",text);choosePolishModel(null);return;}
         try{String visualTarget=VisualBrowserCommand.target(text);if(visualTarget!=null){chatInput.setText("");chatAppend("user",text);showBrowser();browserPage.openVisual(visualTarget);return;}}catch(Exception e){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Nie mogę otworzyć tego adresu: "+e.getMessage());return;}
         if(ConversationExport055.requested(text)){
@@ -3241,19 +3415,56 @@ public class MainActivity extends Activity {
                 final JSONObject directAnchor=change==null||change.old==null||tree==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",change.path).put("old",change.old).put("new",hash(change.text));
                 ui(()->{response.setText(result);if(batch!=null)pending.setText(groupPreview(batch));else if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppendAnchor(directAnchor==null?result:"Przygotowałem poprawkę w "+change.path+". Zatwierdź ją po przeglądzie. Nie zapisałem pliku. Możesz do niej wrócić po ponownym uruchomieniu.",null,directAnchor);status.setText("Zadanie zakończone.");});return;
             }
-            boolean writing059 = "writing".equals(tool);
-            JSONObject payload059 = ChatProtocol.conversation(context, personalMemory(), assistantName(), writing059);
-            WritingCheck059.Generator checkedWriter059 = request059 -> {
-                JSONObject choice059 = conversationRequest(request059)
-                        .getJSONArray("choices").getJSONObject(0);
-                if ("length".equals(choice059.optString("finish_reason")))
-                    throw new IOException("Model osiągnął limit odpowiedzi i nie ukończył tekstu.");
-                return choice059.getJSONObject("message").optString("content", "").trim();
-            };
-            boolean constrained059 = writing059 && model != null && ModelProfiles.BIELIK_SMALL.filename.equals(model.getName())
-                    && model.length() == ModelProfiles.BIELIK_SMALL.size;
-            final String answer = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059, constrained059)
-                    : checkedWriter059.write(payload059);
+            final ModelStop059 turn059 = new ModelStop059(engine);
+            ui(()->{
+                activeGeneration=turn059;
+                modelStopButton.setText("Przerwij odpowiedź");
+                modelStopButton.setEnabled(true);
+                modelStopButton.setVisibility(View.VISIBLE);
+            });
+            String generated059=null;
+            Exception failure059=null;
+            try {
+                boolean writing059 = "writing".equals(tool);
+                JSONObject payload059 = ChatProtocol.conversation(ModelStop059.context(context), personalMemory(), assistantName(), writing059);
+                WritingCheck059.Generator checkedWriter059 = request059 -> {
+                    turn059.check();
+                    JSONObject choice059 = conversationRequest(request059)
+                            .getJSONArray("choices").getJSONObject(0);
+                    if ("length".equals(choice059.optString("finish_reason")))
+                        throw new IOException("Model osiągnął limit odpowiedzi i nie ukończył tekstu.");
+                    return choice059.getJSONObject("message").optString("content", "").trim();
+                };
+                boolean constrained059 = writing059 && model != null && ModelProfiles.BIELIK_SMALL.filename.equals(model.getName())
+                        && model.length() == ModelProfiles.BIELIK_SMALL.size;
+                generated059 = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059, constrained059)
+                        : checkedWriter059.write(payload059);
+            } catch (Exception failure) {
+                failure059=failure;
+            }
+            boolean interrupted059=turn059.finish();
+            ui(()->{
+                if(activeGeneration==turn059){
+                    activeGeneration=null;
+                    modelStopButton.setVisibility(View.GONE);
+                }
+            });
+            if(interrupted059){
+                String stopped=ModelStop059.MESSAGE;
+                try { stopEngineAndWait(); }
+                catch(InterruptedException e){Thread.currentThread().interrupt();stopped=ModelStop059.UNCERTAIN;}
+                catch(IOException|RuntimeException e){stopped=ModelStop059.UNCERTAIN;}
+                final String message=stopped;
+                final JSONObject marker=new JSONObject().put("kind",ModelStop059.KIND);
+                ui(()->{
+                    chatAppendAnchor(message,null,marker);
+                    status.setText("Odpowiedź przerwana.");
+                    showChatStatus("Odpowiedź przerwana.");
+                });
+                return;
+            }
+            if(failure059!=null)throw failure059;
+            final String answer=generated059;
             if(answer.isEmpty())throw new IOException("Model nie zwrócił odpowiedzi.");if("writing".equals(tool)){final JSONObject writingAnchor=new JSONObject().put("kind","writing");ui(()->{chatAppendAnchor(answer,null,writingAnchor);status.setText("Gotowe.");showChatStatus("Rozmowa gotowa.");});}else chatReply(answer);
         }catch(Exception e){String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}finally{if(temporaryCoding)restoreConversationModel();}});
     }
@@ -3682,6 +3893,8 @@ public class MainActivity extends Activity {
             })).show();return;
         }
         new AlertDialog.Builder(this).setTitle("Zapisać zmianę?").setMessage(p.path+"\nPrzejrzyj pełną treść i upewnij się, że masz kopię projektu.").setNegativeButton("Anuluj",null).setPositiveButton("Zapisz",(d,w)->job("Sprawdzam i zapisuję…",()->{
+            try{verifyExamples(p);}
+            catch(Exception e){chatReply(ExampleRepair059.OUTDATED);throw e;}
             Undo050.Record undoRecord=null;Uri u=resolve(p.path);if(u!=null){byte[] original=rawFile(p.path);String s=strictText(original);if(p.old==null||!hash(s).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");File backups=new File(getFilesDir(),"backups");if(!backups.exists()&&!backups.mkdirs())throw new IOException("Nie utworzono kopii.");java.nio.file.Files.write(new File(backups,System.currentTimeMillis()+"-"+p.old.substring(0,12)+".txt").toPath(),original);undoRecord=Undo050.prepare(undoStore(),undoProject(),p.path,u.toString(),original,p.text.getBytes(StandardCharsets.UTF_8));
                 if(!u.equals(resolve(p.path))||!Arrays.equals(original,rawFile(p.path)))throw new IOException("Plik zmienił się przed zapisem.");
             }else{
@@ -3728,7 +3941,7 @@ public class MainActivity extends Activity {
         if(groupProposal!=null){List<GroupChanges.Change> batch=groupProposal;
             job("Porównuję grupę z repozytorium…",()->{for(GroupChanges.Change c:batch)GroupChanges.check(groupStore(),c);ghShow(ghSession.planGroup(batch));});return;}
         if(proposal==null){ghStatus.setText("Najpierw przygotuj lokalną propozycję.");return;}Proposal p=proposal;if(p.undoId!=null){ghStatus.setText("Cofnięcie dotyczy tylko lokalnego pliku.");return;}if(p.old==null){ghStatus.setText("Ta wersja publikuje tylko zmiany istniejących plików.");return;}
-        job("Porównuję z repozytorium…",()->{String current=readFile(p.path);if(!hash(current).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");ghShow(ghSession.planFile(p.path,p.text,p.oldText));});}
+        job("Porównuję z repozytorium…",()->{verifyExamples(p);String current=readFile(p.path);if(!hash(current).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");ghShow(ghSession.planFile(p.path,p.text,p.oldText));});}
     private void ghInfo(){if(!ghReady())return;job("Odczyt identyfikatorów…",()->{JSONObject info=ghSession.info();ui(()->ghStatus.setText(info.toString()));});}
     private void ghWorkflows(){if(!ghReady())return;job("Odczyt workflow…",()->{JSONArray x=ghSession.workflows();ui(()->ghStatus.setText(x.toString()));});}
     private void ghDispatch(){if(!ghReady())return;String w=ghWorkflow.getText().toString().trim(),b=ghBranch.getText().toString().trim();job("Przygotowanie zlecenia…",()->ghShow(ghSession.planDispatch(w,b)));}
