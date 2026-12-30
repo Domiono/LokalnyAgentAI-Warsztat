@@ -596,6 +596,12 @@ class ChatAgent:
             try:answer=wav_check055.run(self.s.w,wav)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem WAV. Wymagany RIFF PCM 16-bit, 1–2 kanały, 8–96 kHz, maks. 8 MB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import tile_edges057
+        edge=tile_edges057.request(text)
+        if edge is not None:
+            try:answer=tile_edges057.run(self.s.w,edge)
+            except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem krawędzi. Wymagany PNG 8-bit bez przeplotu, co najmniej 2 × 2, maks. 1 megapiksel i 8 MiB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import normal_y057
         normal=normal_y057.request(text)
         if normal is not None:
