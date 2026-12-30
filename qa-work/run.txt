@@ -1,1 +1,1 @@
-Validate ambiguous repair choices, remembered missing parameters and source markup.
+Retest recall, desktop session guidance, site charsets, single-note attribution and sketch to PBR.

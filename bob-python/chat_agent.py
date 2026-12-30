@@ -165,11 +165,16 @@ class ChatAgent:
     def remembered(self):
         return personal_memory.stored(self._memory_raw()) or []
 
-    def remember(self, action, note):
+    def remember(self, action, note, *, prior=None):
         # Keep a mutation and its context reset in one SQLite transaction.
         # Reading the conversation never overwrites an unreadable note list.
         with self.db:
-            replacement, answer, reset = personal_memory.apply_stored(self._memory_raw(), action, note)
+            import personal_facts059
+            if personal_facts059.reference(action, note):
+                history = personal_facts059.previous(self.db) if personal_facts059.marked(prior) else []
+                replacement, answer, reset = personal_facts059.correct_stored(self._memory_raw(), history, note[1])
+            else:
+                replacement, answer, reset = personal_memory.apply_stored(self._memory_raw(), action, note)
             if replacement is not None:
                 self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('personal_memory',?)",
                                 (json.dumps(replacement, ensure_ascii=False),))
@@ -510,16 +515,24 @@ class ChatAgent:
             if report is None:return self.result("Nie ma wiadomości w bieżącym kontekście do zapisania.")
             return self.result("Przygotowałem lokalny tekst rozmowy. Zapisz TXT poniżej; bez załączników, możliwe skrócenia i maskowanie danych dostępowych.",anchor={"kind":"conversation_export","report":report})
         self.add("user",text)
-        if memory_command:return self.remember(*memory_command)
+        if memory_command:return self.remember(*memory_command, prior=a)
         import personal_facts059
         fact = personal_facts059.question(text)
+        direct = None
         if fact is not None:
             direct = personal_facts059.answer(personal_memory.stored(self._memory_raw()), fact)
-            return self.result(direct, anchor={"kind": "local_chat_history"})
+        elif personal_facts059.marked(a) and personal_facts059.source_request(text):
+            direct = personal_facts059.source(self._memory_raw(), personal_facts059.previous(self.db))
+        if direct:
+            return self.result(direct, anchor={"kind": "local_chat_history", "personal_fact": True})
         import research_resume054
         if research_resume054.requested(text):
             answer,kept=research_resume054.latest(self.db,research_resume054.confirmed_only(text))
             return self.result(answer or "Nie ma potwierdzonego researchu do wznowienia w bieżącej historii.",anchor=kept)
+        import sketch_material059
+        source = sketch_material059.request(text)
+        if source is not None:
+            return sketch_material059.generate(self, source)
         import material_chat059
         material_edit = material_chat059.change(text)
         if material_edit is not None:

@@ -131,6 +131,70 @@ def run(page):
         assert sizes[0]>=105 and sizes[1]+1>=sizes[2] and sizes[3]>=90 and sizes[4]<=w and sizes[5]<=h, sizes
         page.screenshot(path=str(OUT/("composer-%d-%d.png"%(w,h))))
     print("PASS compact desktop sizes and draft",flush=True)
+    toggle=page.locator("#chat-starters summary")
+    copy=page.get_by_role("button",name="Edytuj kopię ostatniej wiadomości")
+    toggle.click()
+    expect(copy).to_be_visible()
+    copy.click()
+    expect(field).to_have_value(second)
+    expect(replies).to_have_count(4)
+    field.fill("   ")
+    copy.click()
+    expect(field).to_have_value("   ")
+    field.fill("")
+    copy.click()
+    expect(field).to_be_focused()
+    expect(field).to_have_value("A 420?")
+    expect(replies).to_have_count(4)
+    assert calls()==6
+    field.fill("A 480?")
+    field.press("Control+Enter")
+    expect(replies.last).to_contain_text("480 l/h = 8 l/min.")
+    expect(button).to_be_enabled()
+    expect(replies).to_have_count(5)
+    expect(page.locator("#chat-history .bubble.user").nth(3)).to_have_text("A 420?")
+    assert calls()==7 and not errors
+    field.fill("Nowy temat")
+    button.click()
+    expect(button).to_be_enabled()
+    expect(replies).to_have_count(6)
+    toggle.click()
+    expect(page.locator("#chat-starter-options button").first).to_be_visible()
+    expect(copy).to_have_count(0)
+    assert calls()==8 and not errors
+    print("PASS copy to editor only, draft and original unchanged, reset excluded",flush=True)
+
+    # A missing/obsolete local invite gives guidance, without cache or automatic retries.
+    for fragment in ("","#stale-synthetic-qa"):
+        locked=page.context.new_page()
+        unauthorized=[]
+        requests=[]
+        locked.on("response",lambda r:unauthorized.append(r.status) if r.status==403 else None)
+        locked.on("request",lambda r:requests.append(r.method) if "/api/" in r.url else None)
+        try:
+            locked.set_viewport_size({"width":320,"height":480})
+            locked.goto(page.url+fragment)
+            expect(locked.locator("#session-help")).to_be_visible()
+            expect(locked.locator("#session-help")).to_contain_text("pełny adres")
+            expect(locked.locator("#chat-input")).to_be_hidden()
+            expect(locked.locator("#tools-toggle")).to_be_hidden()
+            assert locked.evaluate("()=>[location.hash,localStorage.length,sessionStorage.length]")==["",0,0]
+            if fragment:
+                assert unauthorized
+            else:
+                assert not requests
+            assert not page.context.cookies()
+            assert "A 420?" not in locked.locator("body").inner_text()
+            locked.screenshot(path=str(OUT/"session-guidance.png"))
+        finally:
+            locked.close()
+    expect(page.locator("#session-help")).to_be_hidden()
+    expect(page.locator("#chat-input")).to_be_visible()
+    expect(replies).to_have_count(6)
+    assert calls()==8 and not errors
+    print("PASS session guidance on missing and stale invite, no saved token or cross-tab history",flush=True)
+
+
 
 
 if __name__=="__main__":

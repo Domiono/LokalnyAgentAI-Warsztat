@@ -83,6 +83,27 @@ def run():
     capture("portrait-ctrl")
     print("PASS Android rotation, retained draft, one Ctrl+Enter submit and one persisted response",flush=True)
 
+    def button(title):
+        return wait_for(lambda root:next((n for n in root.iter("node") if
+                n.get("class")=="android.widget.Button" and n.get("text")==title),None),timeout=35)
+    prior=history()
+    label="Edytuj kopię ostatniej wiadomości"
+    tap(button("Co możesz teraz zrobić?"))
+    tap(button(label))
+    field(command)
+    assert history()==prior
+    if b"mInputShown=true" in adb("shell","dumpsys","input_method"):
+        adb("shell","input","keyevent","KEYCODE_BACK")
+    adb("shell","input","keyevent","KEYCODE_MOVE_END")
+    adb("shell","input","keyevent","KEYCODE_DEL")
+    field(command[:-1])
+    tap(button("Co możesz teraz zrobić?"))
+    tap(button(label))
+    field(command[:-1])
+    assert history()==prior
+    print("PASS Android recall, no automatic send, modified draft and history preserved",flush=True)
+
+
 
 if __name__=="__main__":
     run()

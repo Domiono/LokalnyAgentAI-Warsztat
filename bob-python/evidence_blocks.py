@@ -1,5 +1,6 @@
 """Bounded HTML evidence extraction using stdlib parser; never executes markup."""
 import re
+import page_charset059
 from html.parser import HTMLParser
 MAX_BLOCK=18000
 MAX_DEPTH=1024
@@ -71,7 +72,7 @@ class Collector(HTMLParser):
                 self.buf_size += len(chunk)
 def blocks(raw,limit=96,*,body_only=False):
     if not isinstance(raw,bytes) or len(raw)>2*1024*1024:raise ValueError("Strona przekracza limit odczytu.")
-    parser=Collector(body_only);parser.feed(raw.decode("utf-8","replace"));parser.flush()
+    parser=Collector(body_only);parser.feed(page_charset059.decode(raw, "text/html"));parser.flush()
     rows=parser.main_rows if parser.main_rows else parser.rows
     return rows[:limit]
 

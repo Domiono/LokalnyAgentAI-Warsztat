@@ -116,8 +116,11 @@ final class MaterialChat059 {
     }
 
     static JSONObject parse(String text, String kind) throws Exception {
+        return MaterialProtocol.validate(controls(text, MaterialProtocol.preset(kind,512,42), false));
+    }
+
+    static JSONObject controls(String text, JSONObject recipe, boolean strict) throws Exception {
         String folded = NaturalChat.fold(text);
-        JSONObject recipe = MaterialProtocol.preset(kind,512,42);
         Set<String> used = new HashSet<>();
         char[] leftover = folded.toCharArray();
         Matcher field = FIELD.matcher(folded);
@@ -134,7 +137,9 @@ final class MaterialChat059 {
         Matcher size = BARE_SIZE.matcher(rest);
         while (size.find()) store(recipe,used,leftover,"resolution",size,size.start());
         if (INVALID_SIZE.matcher(new String(leftover)).find()) throw invalid("resolution");
-        return MaterialProtocol.validate(recipe);
+        if (strict && !new String(leftover).replaceAll("\\b(?:i|oraz|o|w|z|ze)\\b|[\\s,;.]","").isEmpty())
+            throw new Invalid("Po nazwie szkicu podaj tylko kolor, szorstkość, skalę, ziarno lub rozdzielczość.");
+        return recipe;
     }
 
     static Object controlValue(String key,String text) throws Exception {

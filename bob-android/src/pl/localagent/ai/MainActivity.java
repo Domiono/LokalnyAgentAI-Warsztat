@@ -857,6 +857,21 @@ public class MainActivity extends Activity {
             chatInput.setText(entry.message);chatInput.setSelection(chatInput.length());starterPanel.setVisibility(View.GONE);chatInput.requestFocus();
             showChatStatus("Opis w polu wiadomości. Wyślij, kiedy chcesz.");
         }));
+        String previous=RecallDraft059.last(chatHistory);
+        if(previous!=null){
+            starterPanel.addView(chatButton(RecallDraft059.LABEL,v->{
+                if(busy||!previous.equals(RecallDraft059.last(chatHistory)))return;
+                if(chatInput.length()!=0){
+                    showChatStatus("W polu wiadomości jest już tekst. Nie zastępuję go.");return;
+                }
+                chatInput.setText(previous);
+                chatInput.setSelection(chatInput.length());
+                starterPanel.setVisibility(View.GONE);
+                starterPanel.removeAllViews();
+                chatInput.requestFocus();
+                showChatStatus(RecallDraft059.READY);
+            }));
+        }
         starterPanel.setVisibility(View.VISIBLE);scrollChatBottom();
     }
     private void refreshProjectSelection(){
@@ -1070,7 +1085,7 @@ public class MainActivity extends Activity {
     }
 
     private File chatMediaDir(){return new File(getFilesDir(),"chat-previews");}
-    private void renderChat(){if(starterPanel!=null)starterPanel.setVisibility(View.GONE);if(chatPanel==null)return;chatPreviews.releaseViews();chatPanel.removeAllViews();int start=Math.max(0,chatHistory.length()-24);
+    private void renderChat(){if(starterPanel!=null){starterPanel.setVisibility(View.GONE);starterPanel.removeAllViews();}if(chatPanel==null)return;chatPreviews.releaseViews();chatPanel.removeAllViews();int start=Math.max(0,chatHistory.length()-24);
         if(chatHistory.length()==0){TextView welcome=new TextView(this);welcome.setText("Cześć! W czym mogę pomóc?");welcome.setTextColor(Color.WHITE);welcome.setTextSize(24);welcome.setGravity(android.view.Gravity.CENTER);welcome.setPadding(dp(12),dp(28),dp(12),dp(28));chatPanel.addView(welcome);}
         int previewFloor = chatHistory.length(), previewCount = 0;
         for (int z=chatHistory.length()-1; z>=start && previewCount<PreviewBudget059.MAX_OPEN; --z) {
@@ -1192,6 +1207,9 @@ public class MainActivity extends Activity {
         prefs.edit().putString("chat_history",chatHistory.toString()).apply();renderChat();
     }catch(Exception e){status.setText("Nie zapisano historii.");}}
     private void generateChatMaterial(JSONObject recipe)throws Exception{
+        generateChatMaterial(recipe,"");
+    }
+    private void generateChatMaterial(JSONObject recipe,String note)throws Exception{
         int n=recipe.getInt("resolution");
         String kind=recipe.getString("kind");
         File root=new File(getFilesDir(),"material-jobs");
@@ -1208,7 +1226,7 @@ public class MainActivity extends Activity {
                 new JSONObject().put("source","Local material generator").put("job_id",target.getName()));
         JSONObject materialAnchor=new JSONObject().put("kind","material").put("material",kind)
                 .put("size",n).put("job",target.getName());
-        String answer=MaterialChat059.describe(recipe);
+        String answer=MaterialChat059.describe(recipe)+note;
         ui(()->{
             materialRecipe=recipe;
             materialOutput=target;
@@ -1786,6 +1804,7 @@ public class MainActivity extends Activity {
         if(EditHistory051.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);showEditHistory();return;}
         if(RecoveryCopy051.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareRecoveryCopy();return;}
         if(SourceEvidence050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);showLastSourceEvidence();return;}
+        boolean personalPrior = PersonalFacts059.marked(lastChatAnchor());
         PersonalMemory.Command memoryCommand = PersonalMemory.command(text);
         if (memoryCommand != null) {
             if (PersonalMemory.commandSensitive(memoryCommand)) {
@@ -1794,7 +1813,9 @@ public class MainActivity extends Activity {
                 return;
             }
             try {
-                PersonalMemory.Result result = PersonalMemory.applyStored(personalMemoryRaw(), memoryCommand);
+                PersonalMemory.Result result = PersonalFacts059.reference(memoryCommand)
+                        ? PersonalFacts059.correctStored(personalMemoryRaw(), personalPrior ? chatHistory : null, memoryCommand.replacement)
+                        : PersonalMemory.applyStored(personalMemoryRaw(), memoryCommand);
                 JSONArray next = ChatProtocol.append(chatHistory, "user", text);
                 if (result.resetContext) next.getJSONObject(next.length()-1).put("context_reset", true);
                 next = ChatProtocol.append(next, "assistant", result.answer);
@@ -1810,10 +1831,11 @@ public class MainActivity extends Activity {
             return;
         }
         PersonalFacts059.Question fact = PersonalFacts059.question(text);
-        if (fact != null) {
-            String direct = PersonalFacts059.answer(PersonalMemory.stored(personalMemoryRaw()), fact);
+        if (fact != null || (personalPrior && PersonalFacts059.sourceRequest(text))) {
+            String direct = fact != null ? PersonalFacts059.answer(PersonalMemory.stored(personalMemoryRaw()), fact)
+                    : PersonalFacts059.source(personalMemoryRaw(), chatHistory);
             try {
-                JSONObject factAnchor = new JSONObject().put("kind", "local_chat_history");
+                JSONObject factAnchor = new JSONObject().put("kind", "local_chat_history").put("personal_fact", true);
                 hideKeyboard();
                 chatInput.setText("");
                 chatAppend("user", text);
@@ -1839,6 +1861,17 @@ public class MainActivity extends Activity {
         if(ResearchResume054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             try{ResearchBundle054.Result recovered=ResearchResume054.latest(chatHistory,ResearchResume054.confirmedOnly(text));chatAppendAnchor(recovered.text,null,recovered.evidence);}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem wznowienia zapisanego researchu.");}return;
+        }
+        final String[] sketchMaterial=SketchMaterial059.request(text);
+        if(sketchMaterial!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam materiał szkicu i tworzę mapy…",()->{
+                try{
+                    JSONObject recipe=SketchMaterial059.recipe(chatHistory,sketchMaterial);
+                    generateChatMaterial(recipe,SketchMaterial059.note(sketchMaterial));
+                }catch(MaterialChat059.Invalid e){chatReply(e.getMessage());}
+            });
+            return;
         }
         final String[] materialEdit=MaterialChat059.change(text);
         if(materialEdit!=null){

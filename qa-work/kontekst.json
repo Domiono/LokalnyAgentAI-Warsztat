@@ -32,6 +32,10 @@
   {"input":"Jakiego koloru jest moj rower?", "expect":"Twój rower jest czerwony."},
   {"input":"Zamiast moj rower jest czerwony, zapamietaj, ze moj rower jest zielony.", "expect":"Poprawiłem pamięć"},
   {"input":"Jaki kolor ma moj rower?", "expect":"Twój rower jest zielony."},
-  {"input":"Zapomnij, ze moj rower jest zielony.", "expect":"Usunąłem tę informację z pamięci."},
+  {"input":"Skad o tym wiesz?", "expect":"Skorzystałem z Twojej notatki „moj rower jest zielony”."},
+  {"input":"Zamiast tego zapamietaj, ze moj rower jest szary.", "expect":"Poprawiłem pamięć"},
+  {"input":"Jaki kolor ma moj rower?", "expect":"Twój rower jest szary."},
+  {"input":"Zamiast tego zapamietaj, ze moja bluza jest biala.", "expect":"Niczego nie zmieniłem."},
+  {"input":"Zapomnij, ze moj rower jest szary.", "expect":"Usunąłem tę informację z pamięci."},
   {"input":"Jaki kolor ma moj rower?", "expect":"Nie widzę jednoznacznej odpowiedzi"}
 ]
