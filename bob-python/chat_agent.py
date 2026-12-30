@@ -595,6 +595,12 @@ class ChatAgent:
             try:answer=call_find055.run(self.s.w,call)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić kandydatów wywołań."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import file_hash055
+        filehash=file_hash055.request(text)
+        if filehash is not None:
+            try:answer=file_hash055.run(self.s.w,*filehash)
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem sumy SHA-256; plik musi być dostępny lokalnie i mieć maks. 64 MiB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import duplicate_func055
         dupfunc=duplicate_func055.request(text)
         if dupfunc is not None:
