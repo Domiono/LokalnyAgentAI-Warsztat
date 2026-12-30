@@ -5,11 +5,13 @@ from pathlib import Path
 import sys
 import tempfile
 from time import perf_counter
+import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bob-python"))
 from artifact_model import model_preview
 from creative_recipe import CreativeJobs
 from local_blender059 import archive
+from material_jobs import TYPES, generate, preset
 from png_alpha056 import decode
 from template_preset import parse
 
@@ -27,7 +29,19 @@ CASES = {
 }
 
 
-def render(engine, kind, preview_dir):
+def surface_maps(root, kind, size):
+    from surface_transfer059 import FILENAME, inputs, metadata
+    recipe = preset(kind, size, 17)
+    maps = root / "maps"
+    generate(recipe, maps)
+    path = root / FILENAME
+    with zipfile.ZipFile(path, "x", zipfile.ZIP_DEFLATED) as package:
+        for name in ("basecolor.png", "normal.png", "roughness.png", "height.png", "report.json"):
+            package.write(maps / name, name)
+    return inputs(root, metadata(path.read_bytes(), recipe))
+
+
+def render(engine, kind, preview_dir, material=None, size=256):
     description, expected = CASES[kind]
     recipe = parse("Zrób model 3D " + description)
     if not recipe or recipe.get("name") != kind:
@@ -36,7 +50,8 @@ def render(engine, kind, preview_dir):
     with tempfile.TemporaryDirectory(prefix="bob-studio-qa-") as directory:
         jobs = CreativeJobs(Path(directory) / "jobs")
         job = jobs.prepare(recipe)
-        report = jobs.render(job["job_id"], engine, expected_recipe=recipe)
+        surface = surface_maps(Path(directory), material, size) if material else None
+        report = jobs.render(job["job_id"], engine, expected_recipe=recipe, surface=surface)
         output = Path(job["directory"]) / "output"
         if report["dimensions_m"] != expected or report["objects"] != len(recipe["parts"]):
             raise AssertionError(f"{kind} inconsistent report")
@@ -51,16 +66,23 @@ def render(engine, kind, preview_dir):
         w, h, stride, pixels, _, _ = decode(preview)
         if (w, h) != (720, 540) or len(set(pixels[::stride])) < 16:
             raise AssertionError(f"{kind} empty or invalid preview")
+        if material:
+            from graphics_portable059 import verify_render
+            verify_render(engine, blob)
+        label = f"{kind}-{material}-{size}" if material else kind
         if preview_dir:
-            with (preview_dir / (kind + ".png")).open("xb") as target:
+            with (preview_dir / (label + ".png")).open("xb") as target:
                 target.write(preview)
-        print(f"PASS {kind} {len(recipe['parts'])} parts, ZIP {len(blob)} bytes, "
+        print(f"PASS {label} {len(recipe['parts'])} parts, ZIP {len(blob)} bytes, "
               f"{perf_counter() - started:.2f} s", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--props", nargs="+", choices=list(CASES), default=list(CASES))
+    parser.add_argument("--props", nargs="+", choices=list(CASES))
+    parser.add_argument("--surfaces", nargs="+", choices=list(TYPES),
+                        help="Also test verified PBR sets, UV periods and isolated Blender reimports")
+    parser.add_argument("--size", type=int, choices=(256, 512), default=256)
     parser.add_argument("--previews", type=Path, help="Optional new folder for the synthetic PNG previews only")
     args = parser.parse_args()
     engine = os.environ.get("BOB_QA_BLENDER")
@@ -68,8 +90,10 @@ def main():
         parser.error("Set BOB_QA_BLENDER to a trusted Blender executable")
     if args.previews:
         args.previews.mkdir()
-    for kind in dict.fromkeys(args.props):
+    for kind in dict.fromkeys(args.props or ([] if args.surfaces else CASES)):
         render(engine, kind, args.previews)
+    for material in dict.fromkeys(args.surfaces or []):
+        render(engine, "cabinet", args.previews, material, args.size)
 
 
 if __name__ == "__main__":
