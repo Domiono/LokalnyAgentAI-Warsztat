@@ -1,0 +1,268 @@
+name: Bob Android 0.56 combined long-chat and media tail
+on:
+  push:
+    branches: [bob/android-finalqa-0.56-split]
+    paths: ['bob-android/**', '.github/workflows/bob-android-finalqa-tail-056.yml']
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cd bob-android
+          # Disposable emulator test: set only the initial DocumentsUI selection.
+          # Actual picker, persisted grant, DocumentsContract.createDocument, write and reread are production.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          needle='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(needle)==1
+          s=s.replace(needle,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags(')
+          p.write_text(s)
+          manifest=Path('AndroidManifest.xml');m=manifest.read_text();manifest.write_text(m.replace('<application','<application android:debuggable="true"',1))
+          PY
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1
+          mkdir -p /tmp/bob-test-java
+          curl --fail --location --retry 2 --max-time 60 https://repo.maven.apache.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar -o /tmp/bob-jsoup.jar
+          echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c  /tmp/bob-jsoup.jar' | sha256sum -c
+          javac -encoding UTF-8 -cp /tmp/bob-jsoup.jar -d /tmp/bob-test-java src/pl/localagent/ai/{VisualPageCache,VisualWebPolicy,VisualWebFetch,PublicWeb,PublicSearchPolicy,PageEvidence,ModelProfiles,VisualHistory,VisualBrowserCommand,BrowserPolicy,PublicHtmlSearch,PublicHttpHeaders,InventoryCache,ResearchPreviewTrace,VisibleEvidence,GroundedEvidence,GroundedMath,ResearchPolicy}.java TestVisualPageCache.java TestBielikProfiles.java TestVisualBrowser.java TestVisualNavigation.java TestPublicHtmlSearch.java TestPublicHttpHeaders.java TestGroundedSource.java TestQuantities.java TestHistorySearch.java TestResearchPolicy.java TestRetryAfter.java TestInventoryCache.java TestFormatExtraction.java TestProviderCooldown.java TestResearchPreviewTrace.java
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestGroundedSource | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestQuantities | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestHistorySearch | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestResearchPolicy | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestPublicHttpHeaders | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestPublicHtmlSearch | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestVisualNavigation | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestVisualPageCache | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestBielikProfiles | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestVisualBrowser | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestRetryAfter | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestInventoryCache | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestFormatExtraction | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestProviderCooldown | tee -a /tmp/bob-build.log
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestResearchPreviewTrace | tee -a /tmp/bob-build.log
+          javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{JsonFormat052,JsonShape052,StaticCheck051,GdscriptGuard049}.java TestJsonTools052.java
+          java -cp /tmp/bob-test-java pl.localagent.ai.TestJsonTools052 | tee -a /tmp/bob-build.log
+          javac -encoding UTF-8 -d /tmp/bob-test-java src/pl/localagent/ai/{BoundedRepair052,OfflineRepair,CoastingCheck}.java TestBoundedRepair052.java
+          java -cp /tmp/bob-test-java pl.localagent.ai.TestBoundedRepair052 | tee -a /tmp/bob-build.log
+          javac -encoding UTF-8 -cp /tmp/bob-jsoup.jar -d /tmp/bob-test-java src/pl/localagent/ai/{PythonImports052,HtmlAssets052,PngInfo052}.java TestProjectInspect052.java
+          java -cp /tmp/bob-test-java:/tmp/bob-jsoup.jar pl.localagent.ai.TestProjectInspect052 | tee -a /tmp/bob-build.log
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass testonly -keypass testonly >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Boot emulator and verify manual navigation and chat evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-ONLY.apk
+          cat > ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'));print('CAPTURE '+name,flush=True)
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import struct,zlib
+          def chunk(tag,data):return struct.pack('>I',len(data))+tag+data+struct.pack('>I',zlib.crc32(tag+data))
+          png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',1024,512,8,6,0,0,0))+chunk(b'IDAT',zlib.compress((b'\0'+b'\x00\x00\x00\xff'*1024)*512))+chunk(b'IEND',b'')
+          bad=bytearray(png);bad[32]^=1
+          source=b'import rootmod\nfrom .helper import f\nimport otherlib\n# import ignored\ndef f():\n    import nested\n'
+          html=b'<link rel="stylesheet" href="./style.css?v=2"><img src="missing.png"><script src="https://example.org/a.js"></script><img src="data:image/png;base64,abc"><img src="../token.txt"><a href="ignore.html">link</a><script>var x="<img src=ignore>";</script>'
+          fixtures={'rootmod.py':b'raise RuntimeError("never import")','sub/helper.py':b'raise RuntimeError("never import")','sub/main.py':source,'sub/index.html':html,'sub/style.css':b'body{}','texture.png':png,'bad.png':bytes(bad)}
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA/sub')
+          fixtures.update({'price.py':b'def total(price, discount):\n    return price * (1-discount)\n','a.json':b'{"x":1}', 'b.json':b'{"x":"1","new":true}', 'duplicate.json':b'{"x":1,"x":2}', 'copy.json':b'{"x":1}', 'alpha.gd':b'extends RefCounted\nfunc opacity(v: float) -> float:\n    return v\n','inventory.py':b'def remaining(stock, amount):\n    return stock - amount\n'})
+          import json,struct
+          model={"asset":{"version":"2.0"},"accessors":[{"count":24},{"count":36}],"meshes":[{"primitives":[{"attributes":{"POSITION":0},"indices":1}]}],"materials":[{}],"textures":[{}],"animations":[{},{}],"images":[{"uri":"https://example.invalid/private-token"}]}
+          x=json.dumps(model).encode();x+=b' '*(-len(x)%4)
+          fixtures.update({'project.godot':b'config_version=5\n[application]\nrun/main_scene="res://absent.tscn"\n[autoload]\nGlobal="*res://missing.gd"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n','actor.gd':b'extends Node\n','scene.tscn':b'[gd_scene format=3]\n[ext_resource path="res://actor.gd" type="Script" id="1"]\n[ext_resource path="res://missing.png" type="Texture2D" id="2"]\n[ext_resource path="uid://example" id="3"]\n[ext_resource path="res://token.txt" id="4"]\n[node name="Root" type="Node"]\n[node name="Child" type="Node" parent="."]\n','mesh.glb':struct.pack("<4sII",b'glTF',2,len(x)+20)+struct.pack("<I4s",len(x),b'JSON')+x,'bad.glb':b'wrong','config.py':b"# needle "+b'x'*168+b'ghp_SYNTHETICFAKE\n# needle '+b'y'*188+b'ghp_SYNTHETICFAKE\n# needle safe\n','notes.txt':b'-----BEGIN PRIVATE KEY-----\nneedle FAKEPEMBODY\n-----END PRIVATE KEY-----\n'})
+          fixtures.update({'actor.gd':b'extends Node\n# TODO: test fixture\nfunc Step():\n    if Input.is_action_pressed("missing_jump"):\n        pass\n','average.py':b'def average(a,b):\n    return a + b / 2\n','trailing.json':b'{"items":[1,2,],}', 'data.csv':b'cena;opis\n1,25;a\n2,75;b\n', 'project.godot':fixtures['project.godot']+b'\n[input]\nmove={\n"events":[]\n}\n'})
+          for name,data in fixtures.items():
+           local=OUT/name.replace('/','_');local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          def reveal_media_button(text):
+           # The 5x6 image is rendered into a tall full-width preview. Large swipes can
+           # skip the narrow button between answer and image. Use small steps.
+           for direction in (1,-1,1):
+            for i in range(18):
+             root=ET.fromstring(dump())
+             found=next((n for n in root.iter('node') if text==n.get('text','') and n.get('class')=='android.widget.Button'),None)
+             if found is not None:return found
+             if i in (0,5,12):capture('media-scan-'+str(direction)+'-'+str(i)+'-'+str(int(time.monotonic())))
+             scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+             a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+             x=a+max(8,(c-a)//12);mid=(b+d)//2;delta=max(70,min(150,(d-b)//8))
+             adb('shell','input','swipe',str(x),str(mid),str(x),str(mid-direction*delta),'500');time.sleep(.4)
+           capture('media-unrevealed')
+           # Read only controlled synthetic test data from the disposable debuggable APK.
+           try:
+            import json,html
+            prefs=adb('shell','run-as','pl.localagent.ai.bob','ls','shared_prefs').decode().splitlines()
+            for name in prefs:
+             if name.endswith('.xml'):
+              raw=adb('shell','run-as','pl.localagent.ai.bob','cat','shared_prefs/'+name).decode()
+              root=ET.fromstring(raw);row=next((e for e in root if e.attrib.get('name')=='chat_history'),None)
+              if row is not None:
+               hist=json.loads(row.text);last=hist[-1];print('MEDIA QA last role='+str(last.get('role'))+' anchor='+str(last.get('anchor',{}).get('kind'))+' image marker='+str(bool(last.get('image')))+' history length='+str(len(hist)),flush=True)
+               if last.get('image'):print('MEDIA QA cached list '+adb('shell','run-as','pl.localagent.ai.bob','ls','files/chat-previews').decode()[:300],flush=True)
+           except Exception as e:print('MEDIA QA inspection failed '+str(type(e)),flush=True)
+           raise RuntimeError('Missing actual media button: '+text)
+          tap(node('Projekt:'))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          def push_fixture(name,data):
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          # Populate a real chat exceeding the 24 rendered-row boundary. No model or fake app state.
+          for i in range(14):
+           send_text('Sprawdz wolny RAM');reveal('GiB')
+          import json
+          prefs=adb('shell','run-as','pl.localagent.ai.bob','ls','shared_prefs').decode().splitlines();count=0
+          for name in prefs:
+           if name.endswith('.xml'):
+            root=ET.fromstring(adb('shell','run-as','pl.localagent.ai.bob','cat','shared_prefs/'+name).decode())
+            row=next((e for e in root if e.attrib.get('name')=='chat_history'),None)
+            if row is not None:count=max(count,len(json.loads(row.text)))
+          assert count>=24,count;print('Synthetic UI-created long conversation length='+str(count),flush=True)
+          capture('tail-long-chat')
+          import base64
+          batch56={k:base64.b64decode(v) for k,v in {'diagnose56.json': 'eyJ4IjoxLCJ4IjoyfQ==', 'mixed56.txt': '77u/YWJjDQpmb28KZW5k', 'links56.md': 'W2RvY10ocHJlc2VudDU2LnR4dCkKW2JhZF0obWlzc2luZzU2LnR4dCkKW2V4dGVybmFsXShodHRwczovL2V4YW1wbGUuY29tL3gpClthbmNob3JdKCNhKQpbaG9sZF0oLi4vb3V0c2lkZS50eHQp', 'present56.txt': 'aGVsbG8=', 'photo56.jpg': '/9j/4AAQSkZJRgABAQAAAQABAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAYAAAAAAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wgARCAAgADADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAVAQEBAAAAAAAAAAAAAAAAAAAABf/aAAwDAQACEAMQAAABmi1IAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAED/2gAIAQEAAQUCR//EABQRAQAAAAAAAAAAAAAAAAAAACD/2gAIAQMBAT8BX//EABQRAQAAAAAAAAAAAAAAAAAAACD/2gAIAQIBAT8BX//EABQQAQAAAAAAAAAAAAAAAAAAAED/2gAIAQEABj8CR//EABQQAQAAAAAAAAAAAAAAAAAAAED/2gAIAQEAAT8hR//aAAwDAQACAAMAAAAQ++++++//xAAUEQEAAAAAAAAAAAAAAAAAAAAg/9oACAEDAQE/EF//xAAUEQEAAAAAAAAAAAAAAAAAAAAg/9oACAECAQE/EF//xAAUEAEAAAAAAAAAAAAAAAAAAABA/9oACAEBAAE/EEf/2Q==', 'locate56.gd': 'ZXh0ZW5kcyBOb2RlCmZ1bmMgbW92ZSgpOgoJcGFzcwpmdW5jIG1vdmUoKToKCXBhc3MK', 'alpha56.png': 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAHUlEQVR4nGMQiVrAgA8jc/6jYdIUNFBsAnUUYMUATs1b6UuMaxsAAAAASUVORK5CYII=', 'bad56.png': 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAHUlEQVR4nGMQiVrAgA8jc/6jYdIUNFBsAnUUYMUATs1b6UuMaxs=', 'archive56.zip': 'UEsDBBQAAAAIAAAAIVCGphA2BwAAAAUAAAAKAAAAcmVhZG1lLnR4dMtIzcnJBwBQSwMEFAAAAAgAAAAhUEMRdzoHAAAABQAAAAoAAABSRUFETUUuVFhUK88vykkBAFBLAwQUAAAACAAAACFQVwLEQQsAAAAJAAAADgAAAC4uL291dHNpZGUudHh0K67MK8lILclMBgBQSwMEFAAAAAgAAAAhUAAAAAACAAAAAAAAAAUAAABkb2NzLwMAUEsBAhQDFAAAAAgAAAAhUIamEDYHAAAABQAAAAoAAAAAAAAAAAAAAIABAAAAAHJlYWRtZS50eHRQSwECFAMUAAAACAAAACFQQxF3OgcAAAAFAAAACgAAAAAAAAAAAAAAgAEvAAAAUkVBRE1FLlRYVFBLAQIUAxQAAAAIAAAAIVBXAsRBCwAAAAkAAAAOAAAAAAAAAAAAAACAAV4AAAAuLi9vdXRzaWRlLnR4dFBLAQIUAxQAAAAIAAAAIVAAAAAAAgAAAAAAAAAFAAAAAAAAAAAAAACAAZUAAABkb2NzL1BLBQYAAAAABAAEAN8AAAC6AAAAAAA=', 'dedup56.json': 'eyJmcHMiOjMwLCJmcHMiOjMwLCJlbmFibGVkIjp0cnVlfQ0K', 'price56.py': 'ZGVmIHRvdGFsKHByaWNlLCBkaXNjb3VudCk6CiAgICByZXR1cm4gcHJpY2UgKiAoMSAtIGRpc2NvdW50KQo=', 'cases56.csv': 'YXJnMTthcmcyO2V4cGVjdGVkCjEwMDswLjE7OTAKNTA7MCwyOzQwCjEwOzA7MTEK', 'rgb56.png': 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGNgZGJmYWUDAAA/ABYhutRUAAAAAElFTkSuQmCC', 'model.gltf': 'eyJhc3NldCI6eyJ2ZXJzaW9uIjoiMi4wIn0sImJ1ZmZlcnMiOlt7InVyaSI6Imdvb2QuYmluIiwiYnl0ZUxlbmd0aCI6NH0seyJ1cmkiOiJzaG9ydC5iaW4iLCJieXRlTGVuZ3RoIjo1fV0sImltYWdlcyI6W3sidXJpIjoiYWJzZW50LnBuZyJ9LHsidXJpIjoib2slMjB0ZXgucG5nIn0seyJ1cmkiOiJkYXRhOmltYWdlL3BuZztiYXNlNjQsYWJjIn0seyJidWZmZXJWaWV3IjowfSx7InVyaSI6Imh0dHBzOi8vZXhhbXBsZS5jb20vaW1hZ2UucG5nIn0seyJ1cmkiOiIuLi9vdXRzaWRlLnBuZyJ9XX0=', 'good.bin': 'MTIzNA==', 'short.bin': 'MTI=', 'ok tex.png': 'c3ludGhldGlj', 'icon.svg': 'PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMnB4IiBoZWlnaHQ9IjQ4IiB2aWV3Qm94PSIwIDAgMzIgNDgiIG9ubG9hZD0iaWdub3JlZCI+PHVzZSBocmVmPSIjYSIvPjxpbWFnZSBocmVmPSJodHRwczovL2V4YW1wbGUuY29tL2EucG5nIi8+PGltYWdlIGhyZWY9ImRhdGE6aW1hZ2UvcG5nO2Jhc2U2NCxhYmMiLz48c2NyaXB0Lz48Zm9yZWlnbk9iamVjdC8+PHN0eWxlLz48ZyBzdHlsZT0iaWdub3JlZCIvPjwvc3ZnPg==', 'bad.svg': 'PCFET0NUWVBFIHN2ZyBbPCFFTlRJVFkgeCBTWVNURU0gImZpbGU6Ly8vc3ludGhldGljIj5dPjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4meDs8L3N2Zz4=', 'schema56data.json': 'eyJmcHMiOiIzMCIsImVuYWJsZWQiOnRydWUsIm90aGVyIjo0Mn0=', 'schema56.json': 'eyJ0eXBlIjoib2JqZWN0IiwicHJvcGVydGllcyI6eyJmcHMiOnsidHlwZSI6Im51bWJlciJ9LCJlbmFibGVkIjp7InR5cGUiOiJib29sZWFuIn0sIm5hbWUiOnsidHlwZSI6InN0cmluZyJ9fSwicmVxdWlyZWQiOlsiZnBzIiwibmFtZSJdLCJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2V9', 'schema56bad.json': 'eyJ0eXBlIjoib2JqZWN0IiwiJHJlZiI6Imh0dHBzOi8vZXhhbXBsZS5jb20vc2NoZW1hLmpzb24ifQ=='}.items()}
+          for name,data in batch56.items():push_fixture(name,data)
+          def saved_png(button,filename,confirm,w,h,expected):
+           link=reveal_media_button(button);capture('preview-'+filename);tap(link)
+           save=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='SAVE' and n.get('enabled')=='true'),None),timeout=60)
+           tap(save);reveal(confirm);capture('saved-'+filename)
+           adb('shell','mkdir','-p','/sdcard/Download','/sdcard/Documents')
+           found=adb('shell','find','/sdcard/Download','/sdcard/Documents','-name',filename).decode().splitlines();assert len(found)==1,found
+           data=adb('exec-out','cat',found[0]);assert data[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',data[16:24])==(w,h) and data[24:26]==bytes([8,6])
+           pos=8;blocks=[]
+           while pos+12<=len(data):
+            n=struct.unpack_from('>I',data,pos)[0];kind=data[pos+4:pos+8];payload=data[pos+8:pos+8+n]
+            assert zlib.crc32(kind+payload)&0xffffffff==struct.unpack_from('>I',data,pos+8+n)[0]
+            if kind==b'IDAT':blocks.append(payload)
+            pos+=12+n
+           assert zlib.decompress(b''.join(blocks))==expected
+           (OUT/filename).write_bytes(data)
+          send_text('Przytnij przezroczyste marginesy w pliku alpha56.png');reveal('Przygotowałem przyciętą kopię PNG 8 × 8 → 5 × 6');capture('trim-answer')
+          expected=b''.join(b'\x00'+bytes(c for x in range(1,6) for c in (20,90,160,255 if 2<=x<=5 else 128 if y==3 else 0)) for y in range(1,7))
+          saved_png('Zapisz kopię PNG','Bob-kopia.png','Kopia PNG zapisana i potwierdzona.',5,6,expected)
+
+          send_text('Przetestuj funkcje total w pliku price56.py wedlug pliku cases56.csv');reveal('Testy z CSV: 3; zgodne 2, niezgodne 1, niepotwierdzone 0');capture('final056-matrix')
+          send_text('Zestaw obrazy alpha56.png i rgb56.png obok siebie');reveal('Zestawienie PNG 18 × 8');capture('board-answer')
+          saved_png('Zapisz porównanie PNG','Bob-porownanie.png','Porównanie PNG zapisane i potwierdzone.',18,8,base64.b64decode('ABRaoAAUWqAAFFqgABRaoAAUWqAAFFqgABRaoAAUWqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgP/BAUG/wAUWqAAFFqgABRaoP8UWqD/FFqg/xRaoP8UWqAAFFqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFFqgABRaoAAUWqD/FFqg/xRaoP8UWqD/FFqgABRaoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABRaoAAUWqCAFFqg/xRaoP8UWqD/FFqg/xRaoAAUWqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUWqAAFFqgABRaoP8UWqD/FFqg/xRaoP8UWqAAFFqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFFqgABRaoAAUWqD/FFqg/xRaoP8UWqD/FFqgABRaoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABRaoAAUWqAAFFqg/xRaoP8UWqD/FFqg/xRaoAAUWqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUWqAAFFqgABRaoAAUWqAAFFqgABRaoAAUWqAAFFqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='))
+          send_text('Sprawdz plik SVG icon.svg');reveal('szerokość 32px, wysokość 48; viewBox 0 0 32 48. Elementy 8');capture('final056-svg')
+          send_text('Sprawdz JSON schema56data.json wedlug schematu schema56.json');reveal('brak wymaganych pól 1, błędne typy 1, niedozwolone dodatkowe pola 1');capture('final056-schema')
+          # Verify file sizes and exact bytes with adb pull, including the space in the glTF path.
+          for i,(name,data) in enumerate(batch56.items()):
+           target=OUT/('final056-byte-'+str(i));adb('pull','/sdcard/Documents/BobQA/'+name,str(target));assert target.read_bytes()==data,name
+          send_text('Wyszukaj w Stack Overflow Python list comprehension');item=reveal('Stack Overflow — oficjalne API publicznych pytań');assert 'https://stackoverflow.com/questions/' in item.get('text','');capture('final056-stack')
+          send_text('Sprawdz wersje pakietu sampleproject w PyPI');item=reveal('Pakiet sampleproject — PyPI: wersja');assert 'https://pypi.org/project/sampleproject/' in item.get('text','') and 'Niczego nie instalowałem' in item.get('text','');capture('final056-registry')
+          send_text('Znajdz zgloszenia w repozytorium godotengine/godot dotyczace animation');item=reveal('GitHub — publiczne zgłoszenia');assert 'https://github.com/godotengine/godot/issues/' in item.get('text','');capture('final056-issues')
+          send_text('Sprawdz najnowsze wydanie repozytorium godotengine/godot');item=reveal('GitHub — najnowsze stabilne wydanie');assert 'https://github.com/godotengine/godot/releases/tag/' in item.get('text','');capture('final056-release')
+          print('PASS final Android combined remaining nine 0.56 routes after long real chat, actual SAF exports and exact source bytes, live APIs confirmed; no inference',flush=True)
+          PYCODE
+          python3 ui_test.py | tee result/ui-result.log
+      - name: Preserve observable test output only, not APK or key
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bob-android-finalqa-056-tail
+          path: result/
+          retention-days: 1
+          if-no-files-found: warn
+
