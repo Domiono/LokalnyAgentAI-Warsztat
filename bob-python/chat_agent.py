@@ -560,6 +560,12 @@ class ChatAgent:
             try:answer=wav_check055.run(self.s.w,wav)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem WAV. Wymagany RIFF PCM 16-bit, 1–2 kanały, 8–96 kHz, maks. 8 MB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import trim_png056
+        trim=trim_png056.request(text)
+        if trim is not None:
+            try:png,w,h,tw,th,x,y=trim_png056.run(self.s.w,trim)
+            except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem kopii. Wymagany RGBA PNG 8-bit, bez przeplotu, z widocznymi pikselami i całkowicie przezroczystym marginesem.")
+            return self.result(f"Przygotowałem przyciętą kopię PNG {w} × {h} → {tw} × {th}; początek x {x}, y {y}. Zachowałem dokładne kanały RGBA w obszarze; metadane PNG pominięte. Oryginał bez zmian. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
         import png_alpha056
         alpha=png_alpha056.request(text)
         if alpha is not None:

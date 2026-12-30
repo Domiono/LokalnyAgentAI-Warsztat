@@ -6,7 +6,7 @@ from program_adapters import safe_path
 def request(text):
  m=re.fullmatch(r"(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\s+(?:przezroczystość|przezroczystosc|kanał\s+alfa|kanal\s+alfa)\s+(?:obrazu|tekstury|png)\s+w\s+pliku\s+([A-Za-z0-9_./-]{1,160}\.png)[?!]?",text.strip())
  return m[1] if m else None
-def report(raw):
+def decode(raw):
  if not 33<=len(raw)<=8*1024*1024:raise ValueError("limit")
  w,h,bit,color=header(raw[:33]);channels={0:1,2:3,4:2,6:4}.get(color)
  if not channels or bit!=8 or raw[28]!=0 or w*h>1024*1024:raise ValueError("unsupported")
@@ -31,7 +31,7 @@ def report(raw):
  if not ended or pos!=len(raw) or not blocks:raise ValueError("incomplete")
  stride=w*channels;expected=(stride+1)*h;stream=zlib.decompressobj();scan=stream.decompress(b"".join(blocks),expected+1)
  if len(scan)!=expected or not stream.eof or stream.unconsumed_tail or stream.unused_data:raise ValueError("inflate")
- prev=bytearray(stride);zero=partial=opaque=0;minx=w;miny=h;maxx=maxy=-1
+ prev=bytearray(stride);pixels=bytearray(w*h*channels);zero=partial=opaque=0;minx=w;miny=h;maxx=maxy=-1
  for y in range(h):
   f=scan[y*(stride+1)];line=bytearray(scan[y*(stride+1)+1:(y+1)*(stride+1)])
   if f>4:raise ValueError("filter")
@@ -39,7 +39,7 @@ def report(raw):
    for i in range(stride):
     a=line[i-channels] if i>=channels else 0;b=prev[i];c=prev[i-channels] if i>=channels else 0
     line[i]=(line[i]+(a if f==1 else b if f==2 else (a+b)//2 if f==3 else _paeth(a,b,c)))&255
-  prev=line
+  prev=line;pixels[y*stride:(y+1)*stride]=line
   for x in range(w):
    alpha=line[x*channels+channels-1] if channels in (2,4) else 255
    if alpha==0:zero+=1
@@ -47,6 +47,10 @@ def report(raw):
     if alpha==255:opaque+=1
     else:partial+=1
     minx=min(x,minx);maxx=max(x,maxx);miny=min(y,miny);maxy=max(y,maxy)
+ return w,h,channels,bytes(pixels),(minx,miny,maxx,maxy),(zero,partial,opaque)
+def report(raw):
+ w,h,channels,pixels,box,counts=decode(raw)
+ minx,miny,maxx,maxy=box;zero,partial,opaque=counts
  bbox=f"x {minx}–{maxx}, y {miny}–{maxy}" if maxx>=0 else "brak widocznych pikseli"
  return f"PNG {w} × {h}: całkowicie przezroczyste {zero}, częściowo przezroczyste {partial}, nieprzezroczyste {opaque} (z {w*h}).\nObszar alfa > 0: {bbox}. Współrzędne od zera, lewy górny róg.\nDokładna analiza kanału alfa obsługiwanego PNG; bez przerabiania obrazu."
 def run(w,path):
