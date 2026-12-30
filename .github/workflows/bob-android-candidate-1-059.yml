@@ -1,3 +1,4 @@
+# Root candidate QA group 1; no release or production key.
 name: Bob 0.59 Android candidate group 1
 on:
   push:
