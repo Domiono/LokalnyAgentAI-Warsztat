@@ -1340,6 +1340,20 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Kontrola HTML zakończona.");});
             });return;
         }
+        final String[] match=CsvMatch057.request(text);
+        if(match!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Porównuję klucze dwóch CSV…",()->{
+                String answer;
+                try{Uri u=resolveAny(match[0]),v=resolveAny(match[1]);if(u==null||v==null||u.equals(v)||!projectAssetExists(match[0])||!projectAssetExists(match[1]))throw new IOException("Brak dwóch różnych CSV.");
+                    String a,b;
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");a=strictText(ArtifactPhoto.readBounded(in,80000));}
+                    try(InputStream in=getContentResolver().openInputStream(v)){if(in==null)throw new IOException("Brak odczytu.");b=strictText(ArtifactPhoto.readBounded(in,80000));}
+                    answer=CsvMatch057.report(a,b,match[2]);}
+                catch(Exception e){answer="Nie potwierdziłem porównania kluczy: wymagane dwa różne CSV z jednoznacznym separatorem i wskazanym pojedynczym nagłówkiem.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] keys=CsvKeys057.request(text);
         if(keys!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
