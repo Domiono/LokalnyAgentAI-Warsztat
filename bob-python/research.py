@@ -7,6 +7,24 @@ from urllib.parse import urlsplit
 import public_web,web_search,page_evidence,docs_discovery,definition_evidence,research_coverage054
 
 STOP=page_evidence.STOP|{"kto","kiedy","gdzie","ile","jakie","jaki","jaka","powiedz","cos","czym","kim","dlaczego","dziala","wynosi","aktualnie","obecnie","najnowsz","informacje"}
+# "Przeszukaj internet ..." asks for checked sources, not a bare list.
+# A capability question without a topic or a negated instruction is separate.
+_EXPLICIT_READ = re.compile(
+    r"(?iu)^(?:(?:teraz|proszę|prosze|to)[, ]+)*(?:(?:czy )?(?:możesz|mozesz|mógłbyś|moglbys|mogłabyś|moglabys)\s+)?"
+    r"(?:przeszukaj|przeszukać|przeszukac)(?:\s+mi)?\s+(?:internet|sieć|siec)(?:\s*[,;:]\s*|\s+)(.+)$"
+)
+def explicit_read_query(text):
+    if not isinstance(text,str) or len(text)>350:return None
+    match=_EXPLICIT_READ.fullmatch(text.strip())
+    if not match:return None
+    q=re.sub(r"(?iu)^(?:o|na temat|w poszukiwaniu|w sprawie)\s+","",match[1].strip()).rstrip(" .!?")
+    q=re.sub(r"(?iu)[,;]\s*(?:podaj|pokaż|pokaz)\s+(?:mi\s+)?(?:linki?|źródła|zrodla)$","",q)
+    plain=web_search.fold(q)
+    if re.search(r"\b(?:moj\w*|moi\w*|moja|moje|twoj\w*|twoi\w*|twoja|twoje|nasz\w*|dane osobowe|adres zamieszkania|gdzie mieszka|nr konta|token\w*|hasl\w*|password\w*|pesel\w*)\b|[\\/]",plain):
+        return ""
+    try:return web_search.check_query(q)
+    except ValueError:return ""
+
 def new_topic(text):
     if not isinstance(text,str) or len(text)>300:return False
     return bool(re.match(r"^(?:z innej beczki|zmienmy temat|inne pytanie|nowe pytanie|na inny temat)[ ,:]+",web_search.fold(text)))

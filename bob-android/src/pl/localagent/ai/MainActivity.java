@@ -3456,6 +3456,15 @@ public class MainActivity extends Activity {
         }
         final String[] specialized=PublicSearchPolicy.specializedQuery(text);
         if(specialized!=null){chatInput.setText("");chatAppend("user",text);job("Wyszukuję w wybranym publicznym źródle…",()->{String answer;JSONObject searchAnchor=null;try{JSONObject found=PublicSearch.specialized(specialized[0],specialized[1]);answer=PublicSearch.format(found);searchAnchor=new JSONObject().put("kind","search").put("query",found.getString("query")).put("links",found.getJSONArray("links")).put("scope",specialized[0]);}catch(Exception e){answer="Nie udało się wyszukać w tym źródle: "+e.getMessage()+". Nie będę zgadywać.";}final String result=answer;final JSONObject evidence=searchAnchor;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Wyszukiwanie zakończone.");});});return;}
+        final String explicitResearch=writingIntent?null:ResearchPolicy.explicitReadQuery(text);
+        if(explicitResearch!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(explicitResearch.isEmpty()){chatAppend("assistant","Podaj publiczny temat bez prywatnych danych i ścieżek plików.");return;}
+            researchJob("Szukam publicznych informacji i sprawdzam strony…",()->{
+                PublicResearch.Result result=PublicResearch.runQuestion(text,explicitResearch,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));JSONObject evidence=ResearchMore054.anchor(explicitResearch,result,Collections.emptySet(),1);
+                return ()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+            });return;
+        }
         String webIntent=writingIntent?null:PublicSearchPolicy.queryFromText(text)!=null?"read":PublicWeb.intent(text);
         if("help".equals(webIntent)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Mogę odczytywać publiczne strony oraz wyszukiwać w Wikipedii, publicznych repozytoriach GitHub i pytaniach Stack Overflow. Ogólne wyszukiwanie korzysta z publicznych wyników DuckDuckGo bez logowania. Jeśli jest niedostępne, jawnie ograniczam wyniki do Wikipedii lub publicznych repozytoriów GitHub. Po odczycie strony napisz np. „znajdź na tej stronie cennik”. Nie sprawdziłem teraz połączenia.");return;}
         if("navigate".equals(webIntent)){

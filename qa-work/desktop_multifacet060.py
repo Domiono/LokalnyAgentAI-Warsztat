@@ -14,13 +14,18 @@ def search(q):
 def read(u):
  calls.append(u)
  if u==FAIL:raise OSError("synthetic outage")
+ if u==COMPOST_URL:return public_web.extract(COMPOST_HTML.encode(),COMPOST_URL)
  assert u==URL,u
  return public_web.extract(HTML.encode(),FINAL)
 gui.public_status=lambda:True
 web_search.general_html=search
+def general(q):
+ assert "kompostowania" in q,q
+ return {"links":[{"url":COMPOST_URL,"label":"Poradnik","snippet":"archived 99"}],"provider":"synthetic"}
+web_search.search=general
 public_web.read_url=read
 gui.main()
-assert calls==[URL,FAIL],calls
+assert calls==[URL,FAIL,COMPOST_URL],calls
 """
 with tempfile.TemporaryDirectory() as td:
  env={**os.environ,"HOME":td,"USERPROFILE":td,"PYTHONPATH":str(ROOT/"qa-work"),"PYTHONUTF8":"1","LOCAL_AGENT_MODEL_MODE":"bielik_chat_preview"}
@@ -58,6 +63,12 @@ with tempfile.TemporaryDirectory() as td:
    a=send("możesz wygenerować model 3d krzesła?", "Krzesło 3D z oparciem")
    expect(a.locator("img")).to_be_visible()
    page.screenshot(path=str(OUT/"desktop-chair060.png"))
+   a=send(COMPOST_REQ,COMPOST_TEXT)
+   expect(a.get_by_role("link",name="Zobacz stronę S1 (nowa karta)")).to_have_attribute("href",COMPOST_URL)
+   expect(a).not_to_contain_text("archived 99")
+   a=send("Przeszukaj internet o moim koncie","Podaj publiczny temat bez prywatnych danych")
+   expect(a.locator("button")).to_have_count(0)
+   page.screenshot(path=str(OUT/"desktop-explicit-research060.png"))
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.wait(timeout=20);assert p.returncode==0
   print("PASS Windows actual UI: three current source clauses, canonical preview, literal third quote, outage not asserted",flush=True)

@@ -15,3 +15,14 @@ needle="    static Page readPage(String address)throws Exception{"
 assert s.count(needle)==1 and "QA MULTIFACET" not in s
 stub='\n        // QA MULTIFACET ONLY\n        if(address.equals('+json.dumps(FAIL)+'))throw new UnknownHostException("synthetic outage");\n        if(address.equals('+json.dumps(URL)+'))return extractPage('+json.dumps(FINAL)+','+json.dumps(HTML,ensure_ascii=False)+');'
 p.write_text(s.replace(needle,needle+stub))
+
+p=root/"PublicSearch.java";s=p.read_text()
+needle="    static JSONObject search(String query)throws Exception{"
+assert s.count(needle)==1 and "QA MULTIFACET" not in s
+stub='\n        // QA MULTIFACET ONLY\n        if(query.contains("kompostowania"))return new JSONObject().put("links",new JSONArray().put(new JSONObject().put("url",'+json.dumps(COMPOST_URL)+').put("label","synthetic").put("snippet","archived 99"))).put("provider","synthetic");'
+p.write_text(s.replace(needle,needle+stub))
+p=root/"PublicWeb.java";s=p.read_text()
+needle="    static Page readPage(String address)throws Exception{"
+assert s.count(needle)==1
+stub='\n        // QA COMPOST ONLY\n        if(address.equals('+json.dumps(COMPOST_URL)+'))return extractPage('+json.dumps(COMPOST_URL)+','+json.dumps(COMPOST_HTML,ensure_ascii=False)+');'
+p.write_text(s.replace(needle,needle+stub))

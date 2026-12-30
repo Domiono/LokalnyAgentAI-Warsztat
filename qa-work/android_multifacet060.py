@@ -64,4 +64,12 @@ assert any(p["name"]=="backrest" for p in last["anchor"]["recipe"]["parts"]),las
 assert last.get("image"),last
 capture("android-chair060")
 print("PASS Android chair actual saved recipe with visible image",flush=True)
+send_text(COMPOST_REQ)
+visible(COMPOST_TEXT)
+_,answer=last_turn(COMPOST_TEXT,submitted=COMPOST_REQ)
+assert COMPOST_URL in answer and "archived 99" not in answer,answer
+send_text("Przeszukaj internet o moim koncie")
+visible("Podaj publiczny temat bez prywatnych danych")
+capture("android-explicit-research060")
+print("PASS Android natural explicit public research reads source, private topic held",flush=True)
 print("PASS Android actual UI: three current source clauses, canonical link, exact literal quote, offline refusal",flush=True)

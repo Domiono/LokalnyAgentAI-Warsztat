@@ -8,3 +8,8 @@ OFFLINE="Sprawdz na stronie example.org: cennik niedostepny"
 ROWS=["Doba wynajmu szlifierki FG-250 kosztuje 150 zł.","Kaucja za szlifierkę FG-250 wynosi 800 zł.","Zużycie tarczy do betonu: 50 zł za każde rozpoczęte 0,5 mm.","Odkurzacz przemysłowy kosztuje dodatkowo 40 zł za dobę."]
 OLD="Kaucja 500 zł, zużycie tarczy 40 zł za 0,5 mm."
 HTML="<html><main>"+"".join("<p>"+x+"</p>" for x in ROWS)+"</main></html>"
+
+COMPOST_URL="https://example.org/poradnik-kompost"
+COMPOST_TEXT="Kompostowanie liści wymaga wilgotności, powietrza i czasu."
+COMPOST_HTML="<p>"+COMPOST_TEXT+"</p>"
+COMPOST_REQ="Czy mozesz przeszukac internet na temat kompostowania lisci?"

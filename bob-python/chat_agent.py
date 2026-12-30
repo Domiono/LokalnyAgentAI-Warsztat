@@ -1464,6 +1464,11 @@ class ChatAgent:
         if web_search.ambiguous_source(text):return self.result("Wybierz jedno źródło: publiczne repozytoria GitHub, Wikipedia, Stack Overflow albo ogólne wyszukiwanie.")
         # A plain creative-text request is never an implicit web search.
         if natural_chat.writing(text) or natural_chat.writing_followup(text,a):return self.result(self.conversation(writing=True),anchor={"kind":"writing"})
+        explicit_research=research.explicit_read_query(text)
+        if explicit_research is not None:
+            if not explicit_research:return self.result("Podaj publiczny temat bez prywatnych danych i ścieżek plików.")
+            answer,links,sources=research.run(text,explicit_research,progress=progress,preview=preview)
+            return self.result(answer,anchor=research_more054.anchor(explicit_research,links,sources))
         specialized=web_search.specialized_query(text)
         if specialized:
             if len(specialized[1])<2:return self.result("Co mam wyszukać w tym źródle?")
