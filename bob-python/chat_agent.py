@@ -110,6 +110,7 @@ class ChatAgent:
                         if data:row["conversation_report"]=data
                     if a.get("kind")=="resized_png" and row.get("media_id"):row["resized_png"]=True
                     if a.get("kind")=="diff_png" and row.get("media_id"):row["diff_png"]=True
+                    if a.get("kind")=="comparison_png" and row.get("media_id"):row["comparison_png"]=True
                     if a.get("research_export") is True:
                         import research_export054
                         manifest=research_export054.report(a)
@@ -542,6 +543,12 @@ class ChatAgent:
             try:answer=csv_check053.run(self.s.w,csv)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem struktury CSV w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import board_png056
+        board=board_png056.request(text)
+        if board is not None:
+            try:png,w,h=board_png056.run(self.s.w,*board)
+            except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem zestawienia. Wymagane dwa różne obsługiwane PNG 8-bit, wynik maks. 1 megapiksel.")
+            return self.result(f"Zestawienie PNG {w} × {h}, bez skalowania: pierwszy obraz z lewej, drugi z prawej, 8 px przezroczystej przerwy. Dokładne wartości kanałów; profile kolorów i metadane pominięte. Oryginały bez zmian.",anchor={"kind":"comparison_png"},photo_image=base64.b64encode(png).decode())
         import image_diff055
         image_diff=image_diff055.request(text)
         if image_diff is not None:
