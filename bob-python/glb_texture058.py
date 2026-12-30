@@ -8,7 +8,7 @@ from project_read import scrub
 def request(text):
  m=re.fullmatch(r'(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\s+(?:pamięć|pamiec|budżet|budzet)\s+tekstur\s+GLB\s+w\s+pliku\s+([A-Za-z0-9_./-]{1,160}\.glb)[?!]?',text.strip());return m[1] if m else None
 
-def inspect(read,size):
+def inspect(read,size,metrics=None):
  if not 28<=size<=2**31:raise ValueError('size')
  magic,version,declared=struct.unpack('<4sII',read(0,12));n,kind=struct.unpack('<I4s',read(12,8));off=20+n
  if magic!=b'glTF' or version!=2 or declared!=size or kind!=b'JSON' or n>2_000_000 or n%4 or off+8>size:raise ValueError('header')
@@ -48,9 +48,11 @@ def inspect(read,size):
    name=img.get('name');name=scrub(re.sub(r'[\x00-\x1f]',' ',name))[:80] if isinstance(name,str) and name else f'Obraz {i+1}'
    rows.append((mem,f'{i+1}. {name}: {w} × {h}, RGBA8 {mem} B'))
   except (ValueError,TypeError,IndexError,struct.error,OSError):skipped+=1
- skipped+=max(0,len(images)-100);rows.sort(key=lambda r:(-r[0],r[1]))
+ skipped+=max(0,len(images)-100)
+ if metrics is not None:metrics.update(images=len(images),checked=checked,duplicates=duplicates,skipped=skipped,total=total,mips=mips)
+ rows.sort(key=lambda r:(-r[0],r[1]))
  return '\n'.join([f'GLB: obrazy {len(images)}, potwierdzone unikalne nagłówki {checked}, powielone zakresy {duplicates}, pominięte {skipped}.',f'RGBA8: razem {total} B; z pełnymi mipmapami {mips} B.',*[s for _,s in rows[:10]],'Szacunek pamięci nieskompresowanych obrazów na podstawie osadzonych nagłówków PNG/JPEG, nie rzeczywista pamięć GPU; nie pobieram URI, nie dekoduję obrazów ani nie zmieniam modelu.'])
-def run(w,path):
+def run(w,path,metrics=None):
  p=safe_path(w.root,path,{'.glb'})
  with p.open('rb') as f:
   f.seek(0,2);size=f.tell()
@@ -58,4 +60,4 @@ def run(w,path):
    f.seek(off);data=f.read(n)
    if len(data)!=n:raise ValueError('read')
    return data
-  return inspect(read,size)
+  return inspect(read,size,metrics)

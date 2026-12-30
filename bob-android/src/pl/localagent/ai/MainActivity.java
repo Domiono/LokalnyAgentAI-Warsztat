@@ -2536,6 +2536,20 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] glbTexCompare=GlbTextureCompare061.request(text);
+        if(glbTexCompare!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Porównuję budżet tekstur osadzonych w GLB…",()->{
+                String answer;
+                try{if(glbTexCompare[0].equalsIgnoreCase(glbTexCompare[1]))throw new IOException(GlbTextureCompare061.BAD);
+                    GlbTexture058.Metrics[] m={new GlbTexture058.Metrics(),new GlbTexture058.Metrics()};
+                    for(int j=0;j<2;j++){Uri u=resolveAny(glbTexCompare[j]);if(u==null||!projectAssetExists(glbTexCompare[j]))throw new IOException("Brak GLB.");android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException("Brak odczytu.");try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){GlbTexture058.inspect(in.getChannel(),m[j]);}}
+                    answer=GlbTextureCompare061.report(glbTexCompare[0],glbTexCompare[1],m[0],m[1]);}
+                catch(Exception e){answer=GlbTextureCompare061.BAD;}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String glbTex=GlbTexture058.request(text);
         if(glbTex!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

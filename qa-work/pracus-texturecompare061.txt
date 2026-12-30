@@ -1,0 +1,1 @@
+Verify embedded GLB texture budget comparison, exact estimates, no writes, incomplete input held.

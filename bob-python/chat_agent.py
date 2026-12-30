@@ -786,6 +786,12 @@ class ChatAgent:
             try:answer=glb_transforms058.run(self.s.w,glb_transform)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem transformacji węzłów. Wymagany poprawny GLB 2.0."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import glb_texture_compare061,struct
+        glb_tex_compare=glb_texture_compare061.request(text)
+        if glb_tex_compare is not None:
+            try:answer=glb_texture_compare061.run(self.s.w,*glb_tex_compare)
+            except (OSError,ValueError,TypeError,KeyError,IndexError,UnicodeError,OverflowError,struct.error):answer=glb_texture_compare061.BAD
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_texture058
         glb_tex=glb_texture058.request(text)
         if glb_tex is not None:
