@@ -827,6 +827,14 @@ public class MainActivity extends Activity {
             TextView b=new TextView(this);b.setText(displayed);b.setTextColor(Color.rgb(240,242,244));b.setTextSize(16);b.setTextIsSelectable(true);bubble.addView(b,new LinearLayout.LayoutParams(-1,-2));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(user?dp(42):0,dp(5),user?0:dp(22),dp(5));chatPanel.addView(bubble,lp);
             for(SourceLinks053.Link entry:verified){final String source=entry.url;final int number=entry.number;try{String host=new java.net.URI(source).getHost();Button link=chatButton("Otwórz źródło "+number+" · "+host,v->{if(busy)return;try{PublicWeb.validate(new java.net.URI(source));chatAppend("user","Otwórz "+source);readPublicPage(source,host,null);}catch(Exception e){showChatStatus("Nieprawidłowy adres źródła.");}});link.setContentDescription("Otwórz źródło "+number+" "+host);bubble.addView(link);try{final String visualAddress=VisualWebPolicy.validate(source).toString();Button view=chatButton("Zobacz stronę S"+number,v->{if(busy)return;try{VisualWebPolicy.validate(visualAddress);if(browserPage!=null)browserPage.openVisual(visualAddress);}catch(Exception e){showChatStatus("Adres niedostępny w publicznym podglądzie.");}});view.setContentDescription("Zobacz stronę S"+number+" "+host+" w wizualnej przeglądarce");bubble.addView(view);}catch(Exception blocked){}}catch(Exception ignored){}}
+            if(!user&&i==chatHistory.length()-1&&i>resetFloor)for(SourceLinks053.Link entry:FeedLinks058.links(a)){
+                final String address=entry.url;final int number=entry.number;
+                Button view=chatButton("Zobacz artykuł "+number+" (nieodczytany)",v->{if(busy)return;try{
+                    JSONObject last=chatHistory.optJSONObject(chatHistory.length()-1);boolean current=false;if(last!=null)for(SourceLinks053.Link link:FeedLinks058.links(last.optJSONObject("anchor")))if(number==link.number&&address.equals(link.url))current=true;
+                    if(!current){showChatStatus("Lista artykułów nie jest już aktualna. Odczytaj kanał ponownie.");return;}
+                    VisualWebPolicy.validate(address);if(browserPage!=null)browserPage.openVisual(address);
+                }catch(Exception e){showChatStatus("Adres niedostępny w publicznym podglądzie.");}});view.setContentDescription("Zobacz artykuł "+number+" nieodczytany w wizualnej przeglądarce");bubble.addView(view);
+            }
             if(!user&&a!=null&&a.opt("table_export_index") instanceof Integer)try{
                 final String data=WebTableExport055.data(a,a.getInt("table_export_index"));
                 if(data!=null&&data.getBytes(StandardCharsets.UTF_8).length<=24000)bubble.addView(chatButton("Zapisz tabelę (CSV)",v->exportTable(data)));
