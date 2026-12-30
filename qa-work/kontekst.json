@@ -17,5 +17,11 @@
   {"input":"A dzien pozniej?", "expect":"2028-03-02 (czwartek)"},
   {"input":"Stworz teksture drewna 256", "expect":"256×256"},
   {"input":"Pokaz sprawdzone rozwiazania dla drewna", "expect":"Źródło wyniku — lokalny generator materiałów."},
-  {"input":"Skad wiesz, ze to dziala?", "expect":"Lokalny generator ukończył tworzenie materiału."}
+  {"input":"Skad wiesz, ze to dziala?", "expect":"Lokalny generator ukończył tworzenie materiału."},
+  {"input":"Zapamietaj, ze moj rower jest czerwony.", "expect":"Zapamiętałem"},
+  {"input":"Jakiego koloru jest moj rower?", "expect":"Twój rower jest czerwony."},
+  {"input":"Zamiast moj rower jest czerwony, zapamietaj, ze moj rower jest zielony.", "expect":"Poprawiłem pamięć"},
+  {"input":"Jaki kolor ma moj rower?", "expect":"Twój rower jest zielony."},
+  {"input":"Zapomnij, ze moj rower jest zielony.", "expect":"Usunąłem tę informację z pamięci."},
+  {"input":"Jaki kolor ma moj rower?", "expect":"Nie widzę jednoznacznej odpowiedzi"}
 ]

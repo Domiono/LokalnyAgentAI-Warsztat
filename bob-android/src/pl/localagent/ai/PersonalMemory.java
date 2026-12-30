@@ -10,7 +10,7 @@ final class PersonalMemory {
     // At most 20 notes of 300 code points, even when a supplementary
     // character is represented by two JSON escapes.
     private static final int MAX_STORED = 80000;
-    private static final String STORAGE_ERROR = "Nie mogę odczytać zapisanych informacji. Niczego nie zmieniłem. "
+    static final String STORAGE_ERROR = "Nie mogę odczytać zapisanych informacji. Niczego nie zmieniłem. "
             + "Aby usunąć całą pamięć osobistą, napisz „Usuń zapamiętane informacje”.";
     private static final Pattern JSON_STRING = Pattern.compile(
         "\"(?:[^\"\\\\\\x00-\\x1f]++|\\\\(?:[\"\\\\/bfnrt]|u[0-9a-fA-F]{4}))*+\"");

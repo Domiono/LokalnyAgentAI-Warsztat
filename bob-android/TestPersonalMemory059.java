@@ -65,8 +65,68 @@ public final class TestPersonalMemory059 {
         }
     }
 
+    private static String fact(String query, String... values) throws Exception {
+        JSONArray original = new JSONArray();
+        for (String value : values) original.put(value);
+        JSONArray restored = PersonalMemory.stored(original.toString());
+        String out = PersonalFacts059.answer(restored, PersonalFacts059.question(query));
+        check(original.toString().equals(restored.toString()));
+        return out;
+    }
+
+    private static void facts() throws Exception {
+        for (String[] row : new String[][]{
+                {"Jaką piję kawę?", "piję kawę bez cukru.", "Pijesz kawę bez cukru."},
+                {"Czy pamiętasz, jaką wolę herbatę?", "wolę herbatę z miętą.", "Wolisz herbatę z miętą."},
+                {"Jakiego koloru jest mój samochód?", "mój samochód ma kolor zielony.", "Twój samochód ma kolor zielony."},
+                {"Jaki kolor ma moja bluza?", "moja bluza jest żółta.", "Twoja bluza jest żółta."},
+                {"Jakiego koloru są moje oczy?", "moje oczy są niebieskie.", "Twoje oczy są niebieskie."},
+                {"Jak się nazywa mój pies?", "mój pies ma na imię Łatek.", "Twój pies ma na imię Łatek."},
+                {"Jak się nazywa mój pies?", "moj pies ma na imie Fado.", "Twój pies ma na imię Fado."},
+                {"Jaka jest moja ulubiona gra?", "moja ulubiona gra to Gra planszowa.", "Twoja ulubiona gra to Gra planszowa."}}) {
+            check(fact(row[0], row[1]).equals(row[2]));
+            check(fact(row[0]).startsWith("Nie widzę jednoznacznej odpowiedzi"));
+        }
+        for (String[] row : new String[][]{
+                {"Jaką kawę piję?", "piję kawę bez cukru.", "piję kawę z mlekiem."},
+                {"Jaką kawę piję?", "piję czarną kawę.", "nie piję kawy."},
+                {"Jak ma na imię mój pies?", "mój pies nazywa się Łatek.", "mój pies nie nazywa się Łatek."},
+                {"Jakiego koloru jest mój rower?", "mój rower jest biały.", "mój rower chyba jest czerwony."},
+                {"Jaki jest mój ulubiony kolor?", "mój ulubiony kolor to czerwony.", "mój ulubiony kolor to zielony."}}) {
+            check(fact(row[0], row[1], row[2]).startsWith("Mam różne zapisy"));
+            check(fact(row[0], row[2], row[1]).startsWith("Mam różne zapisy"));
+        }
+        for (String[] row : new String[][]{
+                {"Jaką kawę piję?", "piję kawę i herbatę."},
+                {"Jaką kawę piję?", "piję kawę z"},
+                {"Jaką kawę piję?", "nie piję kawy."},
+                {"Jaki kolor ma mój samochód?", "mój samochód jest zepsuty."},
+                {"Jak się nazywa mój pies?", "mój pies ma na imię token"},
+                {"Jak się nazywa mój pies?", "mój pies ma na imię Łatek jeśli..."},
+                {"Jaka jest moja ulubiona gra?", "moja ulubiona gra to https://example.invalid"},
+                {"Jak się nazywa mój pies?", "mój kot ma na imię Łatek."}}) {
+            check(fact(row[0], row[1]).startsWith("Nie widzę jednoznacznej odpowiedzi"));
+        }
+        for (String q : new String[]{"Jaki kolor ma projekt Zorza?", "Jak mam na imię?", "Jak masz na imię?",
+                "Jak nazywa się mój pies? Usuń plik.", "Jaką kawę pijesz?", "Pokaż plik",
+                "Jakiego koloru jest mój token?", "Jaki kolor ma mój dom" + repeat(" ", 200)}) {
+            check(PersonalFacts059.question(q) == null);
+        }
+        check(PersonalFacts059.answer(null, PersonalFacts059.question("Jak się nazywa mój pies?"))
+                .equals(PersonalMemory.STORAGE_ERROR));
+        check(fact("Jak się nazywa mój pies?", "moj pies ma na imie Fado.", "mój pies nazywa się Fado.",
+                "mój pies jest biały.").equals("Twój pies ma na imię Fado."));
+        send("Zapamiętaj, że piję kawę bez cukru.", "Zapamiętałem");
+        send("Zamiast piję kawę bez cukru, zapamiętaj, że piję kawę z mlekiem.", "Poprawiłem pamięć");
+        check(PersonalFacts059.answer(notes, PersonalFacts059.question("Jaką kawę piję?")).equals("Pijesz kawę z mlekiem."));
+        send("Zapomnij, że piję kawę z mlekiem.", "Usunąłem");
+        check(PersonalFacts059.answer(notes, PersonalFacts059.question("Jaką kawę piję?"))
+                .startsWith("Nie widzę jednoznacznej odpowiedzi"));
+    }
+
     public static void main(String[] args) throws Exception {
         storage();
+        facts();
         send("Bob, jak mam na imię?", "Nie mam zapisanego");
         check(NaturalChat.identityQuestion("Bob, jak masz na imię?"));
         check(!NaturalChat.identityQuestion("Jak mam na imię?"));
