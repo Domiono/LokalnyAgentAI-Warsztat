@@ -412,6 +412,12 @@ class ChatAgent:
             try:proposal=standalone_tools052.prepare(self.s.w,local_tool)
             except (OSError,ValueError) as e:return self.result("Nie utworzyłem pliku: "+str(e)[:160])
             return self.result("Przygotowałem działający lokalnie szablon HTML "+proposal["path"]+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.")
+        import gd_const057
+        const=gd_const057.request(text)
+        if const is not None:
+            try:proposal=gd_const057.prepare(self.s.w,const)
+            except (OSError,ValueError,TypeError,UnicodeError):return self.result("Nie potwierdziłem jednej prostej stałej numerycznej GDScript o podanej starej wartości. Niczego nie zmieniłem.")
+            return self.result("Przygotowałem zmianę stałej "+const[0]+" z "+const[1]+" na "+const[2]+" w "+const[3]+". Pozostała treść bez zmian. Zatwierdź zapis; nie uruchamiałem Godot.")
         import ui_label055
         label=ui_label055.request(text)
         if label is not None:
