@@ -948,6 +948,9 @@ public class MainActivity extends Activity {
             try{ResearchBundle054.Result recovered=ResearchResume054.latest(chatHistory);chatAppendAnchor(recovered.text,null,recovered.evidence);}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem wznowienia zapisanego researchu.");}return;
         }
+        if(PbrVerify054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam zapisane mapy PBR…",()->{final String result=PbrVerify054.latest(chatHistory,new File(getFilesDir(),"material-jobs"),chatMediaDir());ui(()->{chatAppend("assistant",result);status.setText("Sprawdzenie zakończone.");});});return;
+        }
         if(ModelReopen054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam ostatni lokalny model 3D…",()->{
                 JSONObject saved=ModelReopen054.latest(chatHistory,chatMediaDir());
