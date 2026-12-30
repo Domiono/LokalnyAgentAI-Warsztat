@@ -515,6 +515,11 @@ class ChatAgent:
             try:answer=textdiff053.run(self.s.w,diff_request)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem porównania tekstowego wybranych plików."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import texture_budget054
+        if texture_budget054.requested(text):
+            try:answer=texture_budget054.run(self.s.w)
+            except (OSError,ValueError):answer="Nie udało się potwierdzić szacunku pamięci tekstur."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import project_sizes054
         if project_sizes054.request(text):
             try:answer=project_sizes054.run(self.s.w)
