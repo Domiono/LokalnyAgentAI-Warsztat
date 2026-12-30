@@ -60,6 +60,9 @@ final class Advice059 {
         aliases("test", "testy", "testow", "testach", "testowanie", "testowaniu", "testowac");
         aliases("plik", "pliku", "pliki", "plikow", "plikach");
         aliases("blad", "bledu", "bledy", "bledow", "bledzie");
+        SOURCES.put("Verified Godot resource edit","potwierdzone bajty i odwołanie zasobu Godot");
+        SCOPE.put("potwierdzone bajty i odwołanie zasobu Godot","Porównano aktualne bajty z poprawką jednej jawnej ścieżki zasobu. Nie uruchomiono Godot.");
+        PLAIN.put("potwierdzone bajty i odwołanie zasobu Godot","Sprawdziłem zapis i odwołanie w pliku, ale nie działanie gry.");
         SOURCES.put("Local material generator", "lokalny generator materiałów");
         SOURCES.put("GitHub Actions", "zakończony test GitHub Actions");
         SOURCES.put("GitHub Actions image report", "raport obrazu z GitHub Actions");

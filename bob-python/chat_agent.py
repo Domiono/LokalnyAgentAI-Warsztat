@@ -458,6 +458,10 @@ class ChatAgent:
             self.add("user",label.get(saved_examples[0],text))
             answer=example_memory059.handle(self,saved_examples)
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import learn_patch061
+        if learn_patch061.requested(text):
+            self.add("user",text)
+            return self.result(learn_patch061.run(self.s),anchor={"kind":"local_chat_history"})
         follow,requested_size=followup.request(text)
         memory_command=personal_memory.command(text)
         if memory_command and personal_memory.command_sensitive(memory_command):

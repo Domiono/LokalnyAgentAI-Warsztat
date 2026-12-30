@@ -23,18 +23,21 @@ _SENSITIVE = re.compile(
     r"|(?:gh[pousr]_|github_pat_|tvly-|sk-[a-zA-Z0-9]{10})|://[^\s/]*@|[\x00-\x08\x0b-\x1f\x7f])"
 )
 _SOURCES = {
+    "Verified Godot resource edit": "potwierdzone bajty i odwołanie zasobu Godot",
     "Local material generator": "lokalny generator materiałów",
     "GitHub Actions": "zakończony test GitHub Actions",
     "GitHub Actions image report": "raport obrazu z GitHub Actions",
     "Windows Sandbox guest report (user confirmed)": "potwierdzony raport Windows Sandbox",
 }
 _SCOPE = {
+    "potwierdzone bajty i odwołanie zasobu Godot": "Porównano aktualne bajty z poprawką jednej jawnej ścieżki zasobu. Nie uruchomiono Godot.",
     "lokalny generator materiałów": "Lokalny generator ukończył tworzenie materiału. Ocena wyglądu wymaga obejrzenia wyniku.",
     "zakończony test GitHub Actions": "Przebieg GitHub Actions zakończył się sukcesem. Zakres potwierdzenia zależy od wykonanych testów.",
     "raport obrazu z GitHub Actions": "Raport potwierdza odbiór obrazu i kontrolę sumy pliku. Nie ocenia zgodności obrazu z opisem.",
     "potwierdzony raport Windows Sandbox": "Użytkownik potwierdził raport z Windows Sandbox. Wniosek dotyczy tej próby.",
 }
 _PLAIN = {
+    "potwierdzone bajty i odwołanie zasobu Godot": "Sprawdziłem zapis i odwołanie w pliku, ale nie działanie gry.",
     "lokalny generator materiałów": "Generator utworzył materiał. To nie mówi, czy podoba Ci się efekt.",
     "zakończony test GitHub Actions": "Przebieg zakończył się powodzeniem. Potwierdzenie dotyczy tylko wykonanych kroków.",
     "raport obrazu z GitHub Actions": "Dotarł obraz i zgadzała się suma pliku. Zgodność z opisem trzeba ocenić osobno.",

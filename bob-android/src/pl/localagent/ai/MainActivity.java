@@ -1966,6 +1966,26 @@ public class MainActivity extends Activity {
         if(Undo050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareUndo();return;}
         String syntaxPath=StaticCheck051.requested(text);
         if(syntaxPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);checkLocalSyntax(syntaxPath);return;}
+        if(LearnPatch061.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null||proposal!=null||groupProposal!=null){chatAppend("assistant",LearnPatch061.BAD);return;}
+            final Uri folder=tree;
+            job("Sprawdzam rzeczywiste doświadczenie z ostatniej poprawki…",()->{
+                try{
+                    Undo050.Record r=Undo050.candidate(undoStore(),undoTarget(),undoProject());
+                    if(!r.path.toLowerCase(Locale.ROOT).endsWith(".gd"))throw new IOException(LearnPatch061.BAD);
+                    byte[] current=Undo050.verifiedCurrent(undoTarget(),r);
+                    AssetRepair061.Result result=AssetRepair061.repair(strictText(r.original),this::projectAssetExists,this::uniqueAsset061);
+                    if(!Arrays.equals(current,result.candidate.getBytes(StandardCharsets.UTF_8)))throw new IOException(LearnPatch061.BAD);
+                    if(!folder.equals(tree)||!r.id.equals(Undo050.candidate(undoStore(),undoTarget(),undoProject()).id))throw new IOException(LearnPatch061.BAD);
+                    JSONArray prior=new JSONArray(prefs.getString("lessons","[]"));String answer=LearnPatch061.EXISTS;
+                    if(!LearnPatch061.exists(prior)){
+                        if(!prefs.edit().putString("lessons",LearnPatch061.add(prior).toString()).commit())throw new IOException("Nie potwierdzono zapisu.");
+                        answer=LearnPatch061.SAVED;
+                    }
+                    final String done=answer;ui(()->{try{chatAppendAnchor(done,null,new JSONObject().put("kind","local_chat_history"));status.setText("Pamięć sprawdzona.");}catch(Exception e){chatReply(LearnPatch061.BAD);}});
+                }catch(Exception e){chatReply(LearnPatch061.BAD);}
+            });return;
+        }
         if(LastEditCheck056.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam rzeczywiste bajty ostatniej poprawki…",()->{
