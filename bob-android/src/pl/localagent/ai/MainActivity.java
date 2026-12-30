@@ -1068,6 +1068,18 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie utworzyłem pliku: "+e.getMessage());}
             });return;
         }
+        final String[] label=UiLabel055.request(text);
+        if(label!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam dokładny napis interfejsu…",()->{
+                try{
+                    String original=strictText(rawFile(label[2]));String next=UiLabel055.repair(original,label[0],label[1]);
+                    if(!strictText(rawFile(label[2])).equals(original))throw new IOException("Plik zmienił się po odczycie.");
+                    final Proposal change=new Proposal(label[2],next,hash(original),original);
+                    ui(()->{proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: "+label[2]+"\nPRZED:\n"+original+"\nPO:\n"+next);chatAppend("assistant","Przygotowałem zmianę jednego napisu .text w "+label[2]+". Pozostała treść bez zmian. Zatwierdź zapis; nie uruchamiałem Godot.");status.setText("Poprawka czeka na zapis.");});
+                }catch(Exception e){chatReply("Nie potwierdziłem jednego prostego przypisania .text w "+label[2]+". Niczego nie zmieniłem.");}
+            });return;
+        }
         final String[] setting=JsonScalar055.request(text);
         if(setting!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
