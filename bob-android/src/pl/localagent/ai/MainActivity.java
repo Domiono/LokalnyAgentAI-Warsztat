@@ -2222,6 +2222,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String languages=GithubLanguages059.request(text);
+        if(languages!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam statystyki języków…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=GithubLanguages059.run(languages);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","languages");}
+                catch(Exception e){answer="Nie potwierdziłem publicznych statystyk języków. Nie zgaduję składu repozytorium.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String license=GithubLicense057.request(text);
         if(license!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam metadane licencji…",()->{
