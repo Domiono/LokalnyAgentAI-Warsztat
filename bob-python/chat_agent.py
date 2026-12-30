@@ -952,6 +952,12 @@ class ChatAgent:
             except (ValueError,TypeError,KeyError):answer="Nie ma prawidłowego zapisanego odczytu strony."
             retained=a if isinstance(a,dict) and a.get("kind")=="web" else None
             return self.result(answer,anchor=retained)
+        import nbp_rate057
+        rate=nbp_rate057.request(text)
+        if rate is not None:
+            try:answer,url=nbp_rate057.run(*rate)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException,ArithmeticError):return self.result("Nie potwierdziłem kursu średniego NBP tabeli A dla tej waluty. Nie zgaduję kursu.")
+            return self.result(answer,anchor={"kind":"search","query":rate[0],"links":[{"label":"Kurs NBP", "url":url,"snippet":""}],"scope":"nbp"})
         import crossref057
         paper=crossref057.request(text)
         if paper is not None:
