@@ -1,4 +1,4 @@
-name: Bob paired JSON and unconstrained Polish routing without executing tools
+name: Bob paired GBNF and unconstrained Polish routing without executing tools
 on:
   push:
     branches: [work-bob/proby-modeli]
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
-      - name: Run three models with confirmed hashes on synthetic Polish questions
+      - name: Run three profiles with identical fixed grammar and verified hashes on synthetic Polish questions
         shell: pwsh
         run: |
           python qa-work/routing059.py

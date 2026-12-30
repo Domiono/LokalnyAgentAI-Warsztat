@@ -175,8 +175,8 @@ def evaluate(opt, name):
                           peak_kib=peak, median_s=median, passed=score, count=len(results), rows=results)
             if opt.routing:
                 report["note"]="Combined count over two conditions. Compare each condition separately."
-                report["conditions"]=[dict(schema=flag,correct=sum(r["correct"] for r in results if r["schema"]==flag),
-                                          valid=sum(r["valid"] for r in results if r["schema"]==flag)) for flag in (False,True)]
+                report["conditions"]=[dict(constrained=flag,correct=sum(r["correct"] for r in results if r["constrained"]==flag),
+                                          valid=sum(r["valid"] for r in results if r["constrained"]==flag)) for flag in (False,True)]
             if opt.pairs:
                 report["pairs"]=pairs059.summarize(results)
                 report["consistent"]=sum(report["pairs"].values())
