@@ -1233,6 +1233,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Kontrola importów zakończona.");});
             });return;
         }
+        final String mdLinks=MarkdownLinks056.request(text);
+        if(mdLinks!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam lokalne odnośniki Markdown…",()->{
+                String answer;
+                try{answer=MarkdownLinks056.report(strictText(rawFile(mdLinks)),mdLinks,p->projectAssetExists(p));}
+                catch(Exception e){answer="Nie udało się potwierdzić linków w pliku Markdown.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String html=HtmlAssets052.request(text);
         if(html!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
