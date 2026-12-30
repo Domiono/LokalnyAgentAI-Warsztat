@@ -770,6 +770,13 @@ class ChatAgent:
             try:answer=tile_edges057.run(self.s.w,edge)
             except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem krawędzi. Wymagany PNG 8-bit bez przeplotu, co najmniej 2 × 2, maks. 1 megapiksel i 8 MiB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import png_channel059
+        channel=png_channel059.request(text)
+        if channel is not None:
+            try:answer=png_channel059.run(self.s.w,channel)
+            except FileExistsError:answer="Nie nadpisałem istniejącego pliku. Wskaż nową nazwę kopii PNG."
+            except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem wydzielenia kanału. Wymagany obsługiwany PNG 8-bit z tym kanałem."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import pbr_pack057
         packed=pbr_pack057.request(text)
         if packed is not None:
