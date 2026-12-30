@@ -403,6 +403,12 @@ class ChatAgent:
             try:proposal=standalone_tools052.prepare(self.s.w,local_tool)
             except (OSError,ValueError) as e:return self.result("Nie utworzyłem pliku: "+str(e)[:160])
             return self.result("Przygotowałem działający lokalnie szablon HTML "+proposal["path"]+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.")
+        import ui_label055
+        label=ui_label055.request(text)
+        if label is not None:
+            try:proposal=ui_label055.prepare(self.s.w,label)
+            except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem jednego prostego przypisania .text w "+label[2]+". Niczego nie zmieniłem.")
+            return self.result("Przygotowałem zmianę jednego napisu .text w "+label[2]+". Pozostała treść bez zmian. Zatwierdź zapis; nie uruchamiałem Godot.")
         import json_scalar055
         setting=json_scalar055.request(text)
         if setting:
