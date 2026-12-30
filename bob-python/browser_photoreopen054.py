@@ -1,5 +1,5 @@
 """Actual Chromium reopens controlled persisted image without network or new bytes."""
-import sys,os,subprocess,tempfile,shutil,base64,sqlite3
+import sys,os,subprocess,tempfile,shutil,base64,sqlite3,contextlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 sys.path.insert(0,str(Path(__file__).parent/"tests"))
@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as td:
    send("Pokaż ostatni wygenerowany obraz","Nie zlecam ponownie generowania","photoreopen054-first.png")
    page.goto(url);expect(page.locator('#chat-history .bubble').last.locator("img")).to_have_attribute("src","data:image/png;base64,"+base64.b64encode(png).decode())
    send("Pokaż ostatnie zdjęcie","Nie zlecam ponownie generowania","photoreopen054-second.png")
-   with sqlite3.connect(db) as con:
+   with contextlib.closing(sqlite3.connect(db)) as con:
     assert con.execute("SELECT COUNT(*) FROM chat_media WHERE png IS NOT NULL").fetchone()[0]==1
     assert con.execute("SELECT COUNT(*) FROM chat_media_refs").fetchone()[0]==2
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
