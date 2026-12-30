@@ -456,6 +456,13 @@ function chatRender(rows){
   if(Array.isArray(row.unread_feed_links)){for(const entry of row.unread_feed_links.slice(0,5)){if(!Number.isInteger(entry.number)||entry.number<1||entry.number>5||typeof entry.url!=="string"||!entry.url.startsWith("https://"))continue;const visual=document.createElement("a");visual.textContent="Zobacz artykuł "+entry.number+" (nieodczytany, nowa karta)";visual.href=entry.url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=entry.url;visual.onclick=ev=>{if(busy||node!==box.lastElementChild)ev.preventDefault()};node.append(visual);}}
   if(Array.isArray(row.tool_catalog058)){for(const entry of row.tool_catalog058.slice(0,5)){if(typeof entry.label!=="string"||typeof entry.message!=="string"||entry.message.length>300)continue;const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=entry.label;button.onclick=()=>{if(busy||node!==box.lastElementChild)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=entry.message;input.focus();status("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");};node.append(button);}}
   if(row.local_photo)chatPhotoDraft(node,row.local_photo);
+  if(row.silhouette_glb){
+   const b=document.createElement("button"),note=document.createElement("div");b.textContent="Zapisz sylwetkę jako GLB";note.setAttribute("role","status");
+   b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;el("chat-send").disabled=true;
+    try{const r=await api("chat_silhouette_glb",{});const a=document.createElement("a");a.textContent="Pobierz GLB sylwetki";a.download=r.name;a.href="data:model/gltf-binary;base64,"+r.data;note.replaceChildren(a);}
+    catch(e){note.textContent=e.message;}finally{busy=false;b.disabled=false;el("chat-send").disabled=false;}};
+   node.append(b,note);
+  }
   if(row.local_blender)chatBlender(node,row.local_blender);
   if(row.pbr_controls)chatPbrControls(node,row.pbr_controls);
   if(typeof row.table_csv==="string"&&row.table_csv.length<=6000){const a=document.createElement("a");a.textContent="Zapisz tabelę (CSV)";a.download="Bob-tabela.csv";a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(row.table_csv);node.append(a);}
@@ -826,6 +833,9 @@ class State:
                 try:return self.creative.prepare(model_recipe(self.agent.model,data["task"],error))
                 except (ValueError,TypeError) as exc:error=str(exc)
             raise ValueError("Nie przygotowano poprawnej recepty: "+error)
+        if name=="chat_silhouette_glb":
+            import silhouette_glb060
+            return silhouette_glb060.export(self,data)
         if name=="chat_sketch_glb":
             import sketch_glb060
             return sketch_glb060.export(self,data)

@@ -99,7 +99,7 @@ class ChatAgent:
                 if row["role"]=="assistant" and kinds.get(raw[0])=="local_chat_history":
                     import local_history052
                     row={**row,"content":local_history052.MARKER}
-                elif row["role"]=="assistant" and kinds.get(raw[0])=="project_read":
+                elif row["role"]=="assistant" and kinds.get(raw[0]) in ("project_read","silhouette_glb"):
                     row={**row,"content":project_read.MARKER}
                 elif row["role"]=="assistant" and (kinds.get(raw[0]) in ("web","search","grounded","history_search","research") or row["content"].startswith(("Odczytałem publiczną stronę:","Nie udało się odczytać ","Nie udało się wyszukać informacji:","Nie udało się wyszukać w tym źródle:","Nie udało się otworzyć linku:"))):
                     row={**row,"content":page_evidence.MARKER}
@@ -133,6 +133,7 @@ class ChatAgent:
                     if links:
                         row["sources"]=[url for _,url in links];row["source_numbers"]=[number for number,_ in links]
                     if raw[0]==rows[-1][0] and raw[0]>reset_floor:
+                        if a.get("kind")=="silhouette_glb" and a.get("project")==self.project_key():row["silhouette_glb"]=True
                         if a.get("kind") == "material" and row.get("media_id"):
                             sketch = any(mid>reset_floor and item.get("kind")=="local_blender"
                                          for mid,item in anchors.items())
@@ -1031,6 +1032,10 @@ class ChatAgent:
             try:answer=normal_audit059.run(self.s.w,normal_audit)
             except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem wektorów normalnych. Wymagany obsługiwany RGB/RGBA PNG 8-bit."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import silhouette_glb060
+        silhouette=silhouette_glb060.request(text)
+        if silhouette is not None:
+            return silhouette_glb060.handle(self,silhouette)
         import png_alpha056
         alpha=png_alpha056.request(text)
         if alpha is not None:

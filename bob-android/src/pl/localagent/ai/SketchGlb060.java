@@ -83,6 +83,9 @@ final class SketchGlb060 {
         while(data.size()%4!=0)data.write(0);
         JSONObject doc=new JSONObject().put("asset",new JSONObject().put("version","2.0").put("generator","Bob local sketch")).put("scene",0).put("scenes",new JSONArray().put(new JSONObject().put("nodes",roots))).put("nodes",nodes).put("meshes",meshes).put("materials",materials).put("buffers",new JSONArray().put(new JSONObject().put("byteLength",data.size()))).put("bufferViews",views).put("accessors",accessors);
         if(images.length()>0)doc.put("images",images).put("textures",textures);
+        return pack(doc);
+    }
+    byte[] pack(JSONObject doc)throws Exception{
         byte[] js=doc.toString().getBytes(StandardCharsets.UTF_8);int pad=(4-js.length%4)%4,total=28+js.length+pad+data.size();if(total>CAP)throw new IOException("Szkic przekracza limit eksportu GLB.");
         ByteBuffer result=ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN);
         result.putInt(0x46546c67).putInt(2).putInt(total).putInt(js.length+pad).putInt(0x4e4f534a).put(js);for(int i=0;i<pad;i++)result.put((byte)32);

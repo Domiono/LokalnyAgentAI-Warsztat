@@ -1,0 +1,1 @@
+Extruded real alpha silhouette GLB, mesh manifold and source guard via actual UI.

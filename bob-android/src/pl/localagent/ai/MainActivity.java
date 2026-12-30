@@ -1142,6 +1142,23 @@ public class MainActivity extends Activity {
                 final String message=entry[1];Button pick=chatButton(entry[0],v->{if(busy)return;boolean still=false;for(String[] x:ToolCatalog058.current(lastChatAnchor()))if(message.equals(x[1]))still=true;if(!still)return;if(!chatInput.getText().toString().trim().isEmpty()){showChatStatus("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}chatInput.setText(message);chatInput.setSelection(chatInput.length());chatInput.requestFocus();showChatStatus("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");});pick.setContentDescription(entry[0]);bubble.addView(pick);
             }
             if(!user&&i==chatHistory.length()-1&&i>resetFloor&&a!=null){
+                if("silhouette_glb".equals(a.optString("kind"))&&tree!=null)bubble.addView(chatButton("Zapisz sylwetkę jako GLB",v->{
+                    if(busy)return;
+                    job("Sprawdzam źródło sylwetki przed zapisem…",()->{
+                        try{
+                            if(tree==null||!hash(tree.toString()).equals(a.getString("project")))throw new IOException("Inny projekt.");
+                            String path=a.getString("path");Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException("Brak PNG.");
+                            byte[] raw;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");raw=ArtifactPhoto.readBounded(in,8*1024*1024);}
+                            if(!ArtifactPhoto.sha(raw).equals(a.getString("source")))throw new IOException("Źródło zmienione.");
+                            byte[] model=SilhouetteGlb060.build(raw,a.getDouble("width"),a.getDouble("depth")).glb;
+                            ui(()->{
+                                try{pendingChatRecipe=model;Intent pick=new Intent(Intent.ACTION_CREATE_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("model/gltf-binary");pick.putExtra(Intent.EXTRA_TITLE,"Bob-sylwetka.glb");startActivityForResult(pick,SketchGlb060.EXPORT);}
+                                catch(Exception e){pendingChatRecipe=null;showChatStatus("Nie udało się otworzyć zapisu GLB.");}
+                            });
+                        }catch(Exception e){showChatStatus("Źródło PNG lub projekt niepotwierdzone. Wytłocz sylwetkę ponownie.");}
+                    });
+                }));
+
                 if("material".equals(a.optString("kind"))&&row.has("image")){
                     bubble.addView(chatButton("Pokaż na kuli",v->sketchCommand(a,"Pokaż ostatni materiał PBR na kuli")));
                     if(SketchPreview059.latest(chatHistory)!=null)
@@ -2879,6 +2896,23 @@ public class MainActivity extends Activity {
                     String name=ChatMedia.save(chatMediaDir(),r.data);JSONObject evidence=new JSONObject().put("kind","resized_png").put("source_uri",u.toString());String answer="Przygotowałem przyciętą kopię PNG "+r.w+" × "+r.h+" → "+r.tw+" × "+r.th+"; początek x "+r.x+", y "+r.y+". Zachowałem dokładne kanały RGBA w obszarze; metadane PNG pominięte. Oryginał bez zmian. Zapisz kopię poniżej.";
                     ui(()->{chatAppendAnchor(answer,name,evidence);status.setText("Kopia gotowa.");});
                 }catch(Exception e){chatReply("Nie przygotowałem kopii. Wymagany RGBA PNG 8-bit, bez przeplotu, z widocznymi pikselami i całkowicie przezroczystym marginesem.");}
+            });return;
+        }
+        final String[] silhouette=SilhouetteGlb060.request(text);
+        if(silhouette!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(silhouette.length==0){chatAppend("assistant",SilhouetteGlb060.HELP);return;}
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Wytłaczam płaską sylwetkę PNG…",()->{
+                try{
+                    String path=silhouette[0];Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException("Brak PNG.");
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");raw=ArtifactPhoto.readBounded(in,8*1024*1024);}
+                    double width=Double.parseDouble(silhouette[1].replace(',','.'))/100,depth=Double.parseDouble(silhouette[2].replace(',','.'))/100;
+                    SilhouetteGlb060.Result r=SilhouetteGlb060.build(raw,width,depth);
+                    String image=ChatMedia.save(chatMediaDir(),r.preview);
+                    JSONObject a=new JSONObject().put("kind","silhouette_glb").put("project",hash(tree.toString())).put("path",path).put("source",ArtifactPhoto.sha(raw)).put("width",width).put("depth",depth);
+                    ui(()->{chatAppendAnchor(r.answer(),image,a);status.setText("Sylwetka gotowa.");});
+                }catch(Exception e){chatReply(SilhouetteGlb060.BAD);}
             });return;
         }
         final String alpha=PngAlpha056.request(text);
