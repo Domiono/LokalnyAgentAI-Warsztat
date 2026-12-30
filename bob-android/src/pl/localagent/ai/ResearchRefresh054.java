@@ -21,14 +21,35 @@ final class ResearchRefresh054{
  }
  static final class Result{final String text;final JSONObject evidence;Result(String t,JSONObject e){text=t;evidence=e;}}
  static Result run(JSONObject a,int index){
+  return run(a,index,PublicWeb::readPage);
+ }
+ static Result run(JSONObject a,int index,PublicResearch.Reader reader){
   JSONObject old=target(a,index);
   if(old==null)return new Result("Nie ma takiego potwierdzonego źródła do odświeżenia.",a);
   try{
-   PublicWeb.Page page=PublicWeb.readPage(old.getString("url"));PublicWeb.validate(new URI(page.url));
-   JSONArray links=new JSONArray();for(String[] l:page.links)links.put(new JSONObject().put("url",l[0]).put("label",l[1]));
-   JSONObject fresh=new JSONObject().put("kind","web").put("host",new URI(page.url).getHost()).put("url",page.url).put("links",links).put("excerpts",new JSONArray(page.excerpts)).put("read_at_epoch_ms",CaptureTime053.now());
+   ResearchStop059.check();
+   PublicWeb.Page page=reader.read(old.getString("url"));
+   ResearchStop059.check();
+   PublicWeb.validate(new URI(page.url));
+   if(page.body.isEmpty())
+    return failed(a,"brak dostępnego tekstu");
+   if(!old.getString("url").equals(page.url))
+    return failed(a,"zmiana adresu strony");
+   JSONArray links=new JSONArray();
+   for(String[] l:page.links)links.put(new JSONObject().put("url",l[0]).put("label",l[1]));
+   JSONObject fresh=new JSONObject().put("kind","web").put("host",new URI(page.url).getHost())
+    .put("url",page.url).put("links",links).put("excerpts",new JSONArray(page.excerpts))
+    .put("read_at_epoch_ms",CaptureTime053.now());
    return new Result(compare(old,fresh),fresh);
-  }catch(PublicWeb.RateLimit e){return new Result("Limit ponownego odczytu. Zachowuję poprzednie źródło, nie ponawiam automatycznie.",a);}
-  catch(Exception e){return new Result("Nie potwierdziłem ponownego odczytu tego źródła. Zachowuję poprzednie fragmenty.",a);}
+  }catch(ResearchStop059.Cancelled stop){throw stop;}
+  catch(PublicWeb.RateLimit e){return new Result("Limit ponownego odczytu. Zachowuję poprzednie źródło, nie ponawiam automatycznie.",a);}
+  catch(Exception e){
+   ResearchStop059.check();
+   return failed(a,PublicWeb.issue(e));
+  }
+ }
+ static Result failed(JSONObject a,String reason){
+  return new Result("Nie potwierdziłem ponownego odczytu tego źródła ("+reason+"). "
+   +"Zachowuję poprzednie fragmenty.",a);
  }
 }

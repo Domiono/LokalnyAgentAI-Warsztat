@@ -1,6 +1,7 @@
 """Small Polish follow-ups over deterministic local tools. Never replays chat text."""
 import re
-from datetime import timedelta
+from datetime import date, timedelta
+from fractions import Fraction
 
 from natural_chat import fold
 import calendar058
@@ -150,6 +151,7 @@ def _calendar(s, prev):
     until = d and re.fullmatch(r"a (?:ile dni )?do " + _DATE, s)
     offset = _AFTER.fullmatch(s)
     shift = d and _SHIFT.fullmatch(s)
+    evidence = ""
     try:
         if day:
             when = calendar058.parse(day[1])
@@ -158,6 +160,7 @@ def _calendar(s, prev):
             start = calendar058.parse(dates[1] if dates else d)
             when = calendar058.parse(dates[2] if dates else until[1])
             command = f"Ile dni od {start} do {when}"
+            evidence = f" r {start}"
         elif offset or shift:
             rel = offset or shift
             if not rel[1] and rel[2] not in ("dzien", "tydzien"):
@@ -167,6 +170,7 @@ def _calendar(s, prev):
             after = rel[3] in ("po", "pozniej")
             when = start + timedelta(days=n if after else -n)
             command = f"Jaka data {n} dni {'po' if after else 'przed'} {start}"
+            evidence = f" s {start}"
         else:
             return None
     except (ValueError, OverflowError):
@@ -175,16 +179,23 @@ def _calendar(s, prev):
     answer = calendar058.run(command)
     if answer.startswith("1 dni "):
         answer = "1 dzień " + answer[6:]
-    return answer, "d " + when.isoformat()
+    answer = answer.replace(": 1 dni.", ": 1 dzień.").replace(": -1 dni.", ": -1 dzień.")
+    return answer, "d " + when.isoformat() + evidence
 
 
 def _previous(value):
     if not isinstance(value, str) or len(value) > 64:
         return None
     parts = value.split(" ")
-    if len(parts) == 2 and parts[0] == "d" and re.fullmatch(_DATE, parts[1]):
+    if len(parts) in (2, 4) and parts[0] == "d" and re.fullmatch(_DATE, parts[1]):
         try:
-            calendar058.parse(parts[1])
+            end = calendar058.parse(parts[1])
+            if len(parts) == 4:
+                if parts[2] not in ("r", "s") or not re.fullmatch(_DATE, parts[3]):
+                    return None
+                start = calendar058.parse(parts[3])
+                if parts[2] == "s" and abs((end-start).days) > 999999:
+                    return None
             return parts
         except ValueError:
             return None
@@ -205,6 +216,11 @@ _NUMBER_ALONE = re.compile(r"(?:a |teraz |a teraz )?(?:" + _NUMERIC + r")")
 _FULL_ALONE = re.compile(r"(?:a |teraz |a teraz )?(?:z jednostka|z jednostkami|pokaz pelne przeliczenie|pokaz cale przeliczenie)")
 _FORMAT_ERROR = "Nie rozpoznaję jednostek. Podaj np. „Przelicz 180 l/h na l/min”."
 _ONLY_VALUE = re.compile(r".+ = (-?[0-9]+(?:,[0-9]+)?) [^ ]+(?: \(zaokrąglono .+\))?\.")
+_EXPLAIN = re.compile(
+    r"(?:a )?(?:jak (?:to )?(?:licz|policz|oblicz|przelicz|wylicz)(?:yles|ylas)|"
+    r"skad (?:ten |taki )?wynik|(?:pokaz|pokazac|wyjasnij|wyjasnic|rozpisz|rozpisac) (?:mi )?(?:te |ten )?"
+    r"(?:obliczenia|wyliczenia|rachunek|wzor|wynik)|rozpisz (?:to )?krok po kroku)"
+)
 
 
 def _for_output(answer, numeric, conversion):
@@ -220,12 +236,81 @@ def _for_output(answer, numeric, conversion):
     return (match[1] if numeric else answer), f"{mode} {value} {source} {target}"
 
 
+def _explain_units(prev):
+    # Re-run the local unit calculator using only the validated prior tuple.
+    # A model's answer and the visible chat are never a source of operands.
+    _, value, source, target = prev
+    result = units058.run(f"Przelicz {value} {source} na {target}")
+    if not result or not _ONLY_VALUE.fullmatch(result):
+        return None
+    left, right = result.split(" = ")
+    x, a = left.split()
+    b = right.split()[1].rstrip(".")
+    if a == b:
+        return "Jednostka się nie zmienia. " + result
+    compare = " ≈ " if "zaokrąglono" in right else " = "
+    if a in ("°C", "°F", "K"):
+        formulas = {
+            ("°C", "°F"): f"{x} × 9 ÷ 5 + 32", ("°C", "K"): f"{x} + 273,15",
+            ("°F", "°C"): f"({x} − 32) × 5 ÷ 9", ("°F", "K"): f"({x} − 32) × 5 ÷ 9 + 273,15",
+            ("K", "°C"): f"{x} − 273,15", ("K", "°F"): f"({x} − 273,15) × 9 ÷ 5 + 32",
+        }
+        return f"Przeliczenie z {a} na {b}. " + formulas[(a, b)] + compare + right
+    key, target_key = phrase(a), phrase(b)
+    group = next((g for g in units058.GROUPS.values() if key in g and target_key in g), None)
+    if not group:
+        return None
+    factor = Fraction(group[key]) / Fraction(group[target_key])
+    n, d = factor.numerator, factor.denominator
+    relation = f"{d} {a} = {n} {b}. "
+    if n == d:
+        return "Obie jednostki mają tę samą wartość. " + result
+    operation = x + (f" × {n}" if n > 1 else "") + (f" ÷ {d}" if d > 1 else "")
+    return relation + operation + compare + right
+
+
+def _day_text(n):
+    return str(n) + (" dzień" if abs(n) == 1 else " dni")
+
+
+def _leaps(day):
+    """Number of Gregorian leap days up to and including this date."""
+    year = day.year - int((day.month, day.day) < (2, 29))
+    return year // 4 - year // 100 + year // 400
+
+
+def _explain_date(prev):
+    end = calendar058.parse(prev[1])
+    if len(prev) == 2:
+        n = (end - date(2001, 1, 1)).days
+        if not n:
+            return "2001-01-01 to poniedziałek. To moja data odniesienia w kalendarzu gregoriańskim."
+        weeks, remainder = divmod(abs(n), 7)
+        direction = "później" if n >= 0 else "wcześniej"
+        weekday = calendar058.DAYS[end.weekday()]
+        return (f"2001-01-01 to poniedziałek. Data {end} wypada {_day_text(abs(n))} {direction}. "
+                f"{abs(n)} = {weeks} × 7 + {remainder}. Wynik to {weekday}.")
+    start = calendar058.parse(prev[3])
+    delta = (end - start).days
+    if prev[2] == "r":
+        answer = f"{end} − {start} = {_day_text(delta)}. Nie doliczam dnia początkowego."
+    else:
+        answer = f"{start} {'+' if delta >= 0 else '−'} {_day_text(abs(delta))} = {end}."
+    early, late = sorted((start, end))
+    if _leaps(late) - _leaps(early) > int((late.month, late.day) == (2, 29)):
+        answer += " Uwzględniłem 29 lutego."
+    return answer
+
+
 def run(text, previous=None):
     """Return (answer, new context) or None. Only use the immediate tool result."""
     s = phrase(text)
     if not s:
         return None
     prev = _previous(previous)
+    if prev and _EXPLAIN.fullmatch(s):
+        answer = _explain_date(prev) if prev[0] == "d" else _explain_units(prev)
+        return (answer, previous) if answer else None
     request = _NUMBER_PREFIX.sub("", _NUMBER_SUFFIX.sub("", s))
     explicit = request != s
     previous_units = prev and prev[0] in ("u", "n")

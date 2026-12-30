@@ -1,7 +1,10 @@
 package pl.localagent.ai;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -186,6 +189,7 @@ final class Everyday059 {
         Matcher day = DAY.matcher(s), dates = RANGE.matcher(s), until = UNTIL.matcher(s);
         Matcher offset = AFTER.matcher(s), shift = SHIFT.matcher(s), other = OTHER_DAY.matcher(s);
         boolean relative = false;
+        String evidence = "";
         try {
             LocalDate when;
             String command;
@@ -196,6 +200,7 @@ final class Everyday059 {
                 LocalDate start = Calendar058.parse(dates.matches() ? dates.group(1) : d);
                 when = Calendar058.parse(dates.matches() ? dates.group(2) : until.group(1));
                 command = "Ile dni od " + start + " do " + when;
+                evidence = " r " + start;
             } else if (offset.matches() || (d != null && shift.matches())) {
                 relative = true;
                 boolean anchored = offset.matches();
@@ -209,10 +214,12 @@ final class Everyday059 {
                 when = start.plusDays(after ? n : -n);
                 if (when.getYear() < 1 || when.getYear() > 9999) throw new DateTimeException("range");
                 command = "Jaka data " + n + " dni " + (after ? "po" : "przed") + " " + start;
+                evidence = " s " + start;
             } else return null;
             String answer = Calendar058.run(command);
             if (answer.startsWith("1 dni ")) answer = "1 dzień " + answer.substring(6);
-            return new Result(answer, "d " + when);
+            answer = answer.replace(": 1 dni.", ": 1 dzień.").replace(": -1 dni.", ": -1 dzień.");
+            return new Result(answer, "d " + when + evidence);
         } catch (DateTimeException e) {
             return new Result(relative ? "Nieprawidłowa data lub wynik poza zakresem kalendarza."
                     : "Nieprawidłowa data kalendarzowa.", null);
@@ -222,8 +229,16 @@ final class Everyday059 {
     private static String[] previous(String context) {
         if (context == null || context.length() > 64) return null;
         String[] parts = context.split(" ", -1);
-        if (parts.length == 2 && parts[0].equals("d") && parts[1].matches(DATE)) {
-            try { Calendar058.parse(parts[1]); return parts; }
+        if ((parts.length == 2 || parts.length == 4) && parts[0].equals("d") && parts[1].matches(DATE)) {
+            try {
+                LocalDate end = Calendar058.parse(parts[1]);
+                if (parts.length == 4) {
+                    if (!parts[2].matches("[rs]") || !parts[3].matches(DATE)) return null;
+                    LocalDate start = Calendar058.parse(parts[3]);
+                    if (parts[2].equals("s") && Math.abs(ChronoUnit.DAYS.between(start, end)) > 999999) return null;
+                }
+                return parts;
+            }
             catch (DateTimeException e) { return null; }
         }
         if (parts.length == 4 && (parts[0].equals("u") || parts[0].equals("n")) && parts[1].matches(NUMBER)
@@ -252,10 +267,92 @@ final class Everyday059 {
         return new Result(numeric ? value.group(1) : answer, (numeric ? "n " : "u ") + String.join(" ", q));
     }
 
+    private static final Pattern EXPLAIN = Pattern.compile(
+        "(?:a )?(?:jak (?:to )?(?:licz|policz|oblicz|przelicz|wylicz)(?:yles|ylas)|"
+        + "skad (?:ten |taki )?wynik|(?:pokaz|pokazac|wyjasnij|wyjasnic|rozpisz|rozpisac) (?:mi )?(?:te |ten )?"
+        + "(?:obliczenia|wyliczenia|rachunek|wzor|wynik)|rozpisz (?:to )?krok po kroku)");
+
+    // Recompute from the checked tuple. Never parse operands from a previous
+    // chat answer. The calculator supplies the labels, rounding and result.
+    private static String explainUnits(String[] prev) {
+        String result = Units058.run("Przelicz " + prev[1] + " " + prev[2] + " na " + prev[3]);
+        if (result == null || !ONLY_VALUE.matcher(result).matches()) return null;
+        String[] parts = result.split(" = ");
+        String[] left = parts[0].split(" ");
+        String x = left[0], a = left[1], right = parts[1];
+        String b = right.split(" ")[1].replace(".", "");
+        if (a.equals(b)) return "Jednostka się nie zmienia. " + result;
+        String compare = right.contains("zaokrąglono") ? " ≈ " : " = ";
+        if (a.equals("°C") || a.equals("°F") || a.equals("K")) {
+            String operation;
+            if (a.equals("°C")) operation = x + (b.equals("°F") ? " × 9 ÷ 5 + 32" : " + 273,15");
+            else if (a.equals("°F")) operation = "(" + x + " − 32) × 5 ÷ 9" + (b.equals("K") ? " + 273,15" : "");
+            else operation = b.equals("°C") ? x + " − 273,15" : "(" + x + " − 273,15) × 9 ÷ 5 + 32";
+            return "Przeliczenie z " + a + " na " + b + ". " + operation + compare + right;
+        }
+        String key = phrase(a), target = phrase(b);
+        for (Map<String, String> group : Units058.GROUPS) {
+            if (!group.containsKey(key) || !group.containsKey(target)) continue;
+            BigDecimal[] af = Units058.factor(group.get(key)), bf = Units058.factor(group.get(target));
+            BigDecimal num = af[0].multiply(bf[1]), den = af[1].multiply(bf[0]);
+            int scale = Math.max(num.scale(), den.scale());
+            BigInteger n = num.movePointRight(scale).toBigIntegerExact();
+            BigInteger d = den.movePointRight(scale).toBigIntegerExact();
+            BigInteger common = n.gcd(d);
+            n = n.divide(common);
+            d = d.divide(common);
+            if (n.equals(d)) return "Obie jednostki mają tę samą wartość. " + result;
+            String relation = d + " " + a + " = " + n + " " + b + ". ";
+            String operation = x + (n.equals(BigInteger.ONE) ? "" : " × " + n)
+                    + (d.equals(BigInteger.ONE) ? "" : " ÷ " + d);
+            return relation + operation + compare + right;
+        }
+        return null;
+    }
+
+    private static String dayText(long n) {
+        return n + (Math.abs(n) == 1 ? " dzień" : " dni");
+    }
+
+    // Count Gregorian leap days up to and including this date.
+    private static int leaps(LocalDate date) {
+        int year = date.getYear() - (date.getMonthValue() < 3 && !leapDay(date) ? 1 : 0);
+        return year / 4 - year / 100 + year / 400;
+    }
+
+    private static boolean leapDay(LocalDate date) {
+        return date.getMonthValue() == 2 && date.getDayOfMonth() == 29;
+    }
+
+    private static String explainDate(String[] prev) {
+        LocalDate end = Calendar058.parse(prev[1]);
+        if (prev.length == 2) {
+            long delta = ChronoUnit.DAYS.between(LocalDate.of(2001, 1, 1), end);
+            if (delta == 0) return "2001-01-01 to poniedziałek. To moja data odniesienia w kalendarzu gregoriańskim.";
+            long n = Math.abs(delta);
+            String direction = delta >= 0 ? "później" : "wcześniej";
+            String weekday = Calendar058.DAYS[end.getDayOfWeek().getValue() - 1];
+            return "2001-01-01 to poniedziałek. Data " + end + " wypada " + dayText(n) + " " + direction + ". "
+                    + n + " = " + n/7 + " × 7 + " + n%7 + ". Wynik to " + weekday + ".";
+        }
+        LocalDate start = Calendar058.parse(prev[3]);
+        long delta = ChronoUnit.DAYS.between(start, end);
+        String answer = prev[2].equals("r")
+                ? end + " − " + start + " = " + dayText(delta) + ". Nie doliczam dnia początkowego."
+                : start + (delta >= 0 ? " + " : " − ") + dayText(Math.abs(delta)) + " = " + end + ".";
+        LocalDate early = delta >= 0 ? start : end, late = delta >= 0 ? end : start;
+        if (leaps(late) - leaps(early) > (leapDay(late) ? 1 : 0)) answer += " Uwzględniłem 29 lutego.";
+        return answer;
+    }
+
     static Result run(String text, String context) {
         String s = phrase(text);
         if (s.isEmpty()) return null;
         String[] prev = previous(context);
+        if (prev != null && EXPLAIN.matcher(s).matches()) {
+            String answer = prev[0].equals("d") ? explainDate(prev) : explainUnits(prev);
+            return answer == null ? null : new Result(answer, context);
+        }
         String request = NUMBER_PREFIX.matcher(NUMBER_SUFFIX.matcher(s).replaceFirst("")).replaceFirst("");
         boolean explicit = !request.equals(s);
         boolean previousUnits = prev != null && !prev[0].equals("d");

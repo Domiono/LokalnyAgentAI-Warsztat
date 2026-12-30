@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
         TextView title=new TextView(this);title.setText("Bob AI");title.setTextColor(Color.WHITE);title.setTextSize(20);title.setTypeface(null,android.graphics.Typeface.BOLD);title.setGravity(android.view.Gravity.CENTER);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(44),1));
         Button browser=chatButton("WWW",v->showBrowser());browser.setContentDescription("Przeglądarka Boba");header.addView(browser,new LinearLayout.LayoutParams(dp(62),dp(44)));
-        Button back=chatButton("Czat",v->showChat());header.addView(back,new LinearLayout.LayoutParams(dp(68),dp(44)));rootLayout.addView(header);
+        Button back=chatButton("Czat",v->showChat());LinearLayout.LayoutParams chatTab059=new LinearLayout.LayoutParams(dp(68),dp(44));chatTab059.leftMargin=dp(5);header.addView(back,chatTab059);rootLayout.addView(header);
         panel=rootLayout;status=label("Gotowe",12);status.setPadding(dp(16),0,dp(16),dp(3));status.setMaxLines(2);status.setTextColor(Color.rgb(176,183,187));
 
         chatPage=new LinearLayout(this);chatPage.setOrientation(LinearLayout.VERTICAL);rootLayout.addView(chatPage,new LinearLayout.LayoutParams(-1,0,1));
@@ -98,16 +98,27 @@ public class MainActivity extends Activity {
         chatActions.addView(chatButton("Odrzuć",v->chatDiscard()));
         autoEnableButton=chatButton("Włącz automatyczne zadania",v->autoConsent());chatActions.addView(autoEnableButton);
         localActions=new LinearLayout(this);localActions.setOrientation(LinearLayout.VERTICAL);stream.addView(localActions);
-        localActions.addView(chatButton("Zapisz poprawkę",v->approve()));
+        Button savePatch059=chatButton("Zapisz poprawkę",v->approve());
+        savePatch059.setBackground(round(Color.rgb(103,218,191),14));
+        savePatch059.setTextColor(Color.rgb(12,45,38));
+        localActions.addView(savePatch059);
         localActions.addView(chatButton("Pokaż szczegóły poprawki",v->showLocalDiff()));
         localActions.addView(chatButton("Odrzuć poprawkę",v->discardLocal()));
+        for(int i=0;i<localActions.getChildCount();i++){
+            LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(-1,-2);
+            actionParams.bottomMargin=dp(5);
+            localActions.getChildAt(i).setLayoutParams(actionParams);
+        }
         resumePatchButton=chatButton("Wznów ostatnią poprawkę",v->{JSONObject d=loadPatchDraft();if(!busy&&d!=null)continueLocalPatch("Wróć do ostatniej poprawki",d.optJSONObject("anchor"));});stream.addView(resumePatchButton);
         checkRunButton=chatButton("Sprawdź wynik teraz",v->chatPoll(true));stream.addView(checkRunButton);
         recoveryChooseButton=chatButton("Wybierz istniejące wykonanie",v->chooseRecovery());stream.addView(recoveryChooseButton);
         recoveryStopButton=chatButton("Zakończ lokalne sprawdzanie",v->stopRecovery());stream.addView(recoveryStopButton);
         composer=new LinearLayout(this);composer.setOrientation(LinearLayout.VERTICAL);composer.setPadding(dp(12),dp(6),dp(12),dp(10));composer.setBackgroundColor(Color.rgb(26,27,30));chatPage.addView(composer,new LinearLayout.LayoutParams(-1,-2));
-        panel=composer;chatProject=label(projectSelectionText(),12);chatProject.setTextColor(Color.rgb(163,190,180));chatProject.setPadding(dp(4),0,dp(4),dp(3));chatProject.setOnClickListener(v->chooseProjectFolder());chatSelectedModel=label(modelSelectionText(),12);chatSelectedModel.setTextColor(Color.rgb(163,190,180));chatSelectedModel.setPadding(dp(4),0,dp(4),dp(3));chatSelectedModel.setOnClickListener(v->chooseInitialModel(null));chatModelStatus=label(model.isFile()?"Model zapisany. Włącz rozmowę.":"Do rozmowy wybierz lokalny model",12);chatModelStatus.setTextColor(Color.rgb(163,190,180));chatModelStatus.setPadding(dp(4),0,dp(4),dp(3));
-        modelStartButton=chatButton("Włącz rozmowę",v->startEngine());composer.addView(modelStartButton);
+        final LinearLayout chatSetup059=new LinearLayout(this);
+        chatSetup059.setOrientation(LinearLayout.VERTICAL);
+        composer.addView(chatSetup059,new LinearLayout.LayoutParams(-1,-2));
+        panel=chatSetup059;chatProject=label(projectSelectionText(),12);chatProject.setTextColor(Color.rgb(163,190,180));chatProject.setPadding(dp(4),0,dp(4),dp(3));chatProject.setOnClickListener(v->chooseProjectFolder());chatSelectedModel=label(modelSelectionText(),12);chatSelectedModel.setTextColor(Color.rgb(163,190,180));chatSelectedModel.setPadding(dp(4),0,dp(4),dp(3));chatSelectedModel.setOnClickListener(v->chooseInitialModel(null));chatModelStatus=label(model.isFile()?"Model zapisany. Włącz rozmowę.":"Do rozmowy wybierz lokalny model",12);chatModelStatus.setTextColor(Color.rgb(163,190,180));chatModelStatus.setPadding(dp(4),0,dp(4),dp(3));
+        modelStartButton=chatButton("Włącz rozmowę",v->startEngine());chatSetup059.addView(modelStartButton);panel=composer;
         researchStopButton=chatButton("Przerwij odczyt",v->{
             if(activeResearch!=null&&activeResearch.request()){
                 researchStopButton.setEnabled(false);
@@ -117,6 +128,13 @@ public class MainActivity extends Activity {
         researchStopButton.setVisibility(View.GONE);
         composer.addView(researchStopButton);
         LinearLayout inputRow=new LinearLayout(this);inputRow.setOrientation(LinearLayout.HORIZONTAL);inputRow.setGravity(android.view.Gravity.BOTTOM);composer.addView(inputRow);
+        final Button quickSetup059=chatButton("⋯",v->showCompactChatOptions());
+        quickSetup059.setContentDescription("Projekt i model rozmowy");
+        quickSetup059.setTextSize(20);
+        quickSetup059.setVisibility(View.GONE);
+        LinearLayout.LayoutParams setupParams059=new LinearLayout.LayoutParams(dp(46),dp(48));
+        setupParams059.rightMargin=dp(6);
+        inputRow.addView(quickSetup059,setupParams059);
         chatInput=new EditText(this);chatInput.setHint("Napisz wiadomość");chatInput.setTextColor(Color.WHITE);chatInput.setHintTextColor(Color.rgb(154,158,165));chatInput.setMinLines(1);chatInput.setMaxLines(4);chatInput.setTextSize(16);chatInput.setGravity(android.view.Gravity.TOP);chatInput.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);chatInput.setPadding(dp(14),dp(12),dp(14),dp(12));chatInput.setBackground(round(Color.rgb(45,46,50),20));inputRow.addView(chatInput,new LinearLayout.LayoutParams(0,-2,1));
         Button send=chatButton("↑",v->chatSend());send.setContentDescription("Wyślij wiadomość");send.setTextSize(23);send.setTextColor(Color.rgb(20,21,24));send.setBackground(round(Color.WHITE,24));LinearLayout.LayoutParams sendParams=new LinearLayout.LayoutParams(dp(48),dp(48));sendParams.leftMargin=dp(8);inputRow.addView(send,sendParams);
         final TextView chatSize059=new TextView(this);
@@ -147,6 +165,23 @@ public class MainActivity extends Activity {
             return true;
         });
         chatInput.setOnFocusChangeListener((v,focus)->{if(focus)scrollChatBottom();});
+        // When the keyboard or landscape leaves little room, preserve the draft and
+        // access to all setup actions instead of letting the input fall below the fold.
+        chatPage.addOnLayoutChangeListener((v,l,t,r,bottom059,ol,ot,oright,ob)->{
+            int available=bottom059-t;
+            if(available<=0)return;
+            float scale=getResources().getConfiguration().fontScale;
+            boolean compact=available<dp(scale>=1.35f?530:436);
+            boolean tiny=available<dp(242);
+            boolean changed=chatSetup059.getVisibility()!=(compact?View.GONE:View.VISIBLE);
+            if(changed){
+                chatSetup059.setVisibility(compact?View.GONE:View.VISIBLE);
+                quickSetup059.setVisibility(compact?View.VISIBLE:View.GONE);
+            }
+            int maxLines=tiny?1:compact?2:4;
+            if(chatInput.getMaxLines()!=maxLines)chatInput.setMaxLines(maxLines);
+            if(changed&&chatScroll!=null&&chatInput.hasFocus())chatScroll.post(this::scrollChatBottom);
+        });
         Button starterToggle=chatButton("Co możesz teraz zrobić?",v->toggleStarters());starterToggle.setContentDescription("Co możesz teraz zrobić? Przykładowe polecenia");stream.addView(starterToggle);
         starterPanel=new LinearLayout(this);starterPanel.setOrientation(LinearLayout.VERTICAL);starterPanel.setVisibility(View.GONE);stream.addView(starterPanel);
 
@@ -763,6 +798,21 @@ public class MainActivity extends Activity {
         try{for(android.content.UriPermission permission:getContentResolver().getPersistedUriPermissions())if(tree.equals(permission.getUri())&&permission.isReadPermission())return true;}
         catch(SecurityException ignored){}
         return false;
+    }
+    private void showCompactChatOptions(){
+        if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}
+        hideKeyboard();
+        List<String> options=new ArrayList<>();
+        options.add(projectSelectionText());
+        options.add(modelSelectionText());
+        if(!textRunning())options.add("Włącz rozmowę");
+        new AlertDialog.Builder(this).setTitle("Projekt i model rozmowy")
+            .setItems(options.toArray(new String[0]),(dialog,which)->{
+                if(busy)return;
+                if(which==0)chooseProjectFolder();
+                else if(which==1)chooseInitialModel(null);
+                else if(which==2&&!textRunning())startEngine();
+            }).setNegativeButton("Zamknij",null).show();
     }
     private String projectSelectionText(){
         String id=null;if(tree!=null)try{id=DocumentsContract.getTreeDocumentId(tree);}catch(IllegalArgumentException ignored){}
@@ -1479,7 +1529,7 @@ public class MainActivity extends Activity {
         if(assigned!=null){chatInput.setText("");chatAppend("user",text);if(prefs.edit().putString("assistant_name",assigned).commit())chatAppend("assistant","Od teraz mam na imię "+assigned+".");else chatAppend("assistant","Nie potwierdzono zapisu imienia.");return;}
         if(NaturalChat.identityQuestion(text)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Mam na imię "+assistantName()+".");return;}
         if(ResearchResume054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            try{ResearchBundle054.Result recovered=ResearchResume054.latest(chatHistory);chatAppendAnchor(recovered.text,null,recovered.evidence);}
+            try{ResearchBundle054.Result recovered=ResearchResume054.latest(chatHistory,ResearchResume054.confirmedOnly(text));chatAppendAnchor(recovered.text,null,recovered.evidence);}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem wznowienia zapisanego researchu.");}return;
         }
         final String[] materialEdit=MaterialChat059.change(text);
@@ -2662,9 +2712,9 @@ public class MainActivity extends Activity {
         if(compareRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchCompare053.result(anchor,compareRequest),null,anchor!=null&&"research".equals(anchor.optString("kind"))?anchor:null);return;}
         final Integer refreshIndex=ResearchRefresh054.request(text);
         if(refreshIndex!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            job("Odczytuję ponownie wskazane źródło…",()->{
+            researchJob("Odczytuję ponownie wskazane źródło…",()->{
                 ResearchRefresh054.Result result=ResearchRefresh054.run(anchor,refreshIndex);
-                ui(()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Odczyt zakończony.");});
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Odczyt zakończony.");};
             });return;
         }
         ResearchSource052.Request sourceRequest=ResearchSource052.request(text);

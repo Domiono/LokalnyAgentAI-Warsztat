@@ -56,7 +56,17 @@ def run():
         orientation(True)
         field(command)
         assert pid()==process and original==history()
+        options=wait_for(lambda root:next((n for n in root.iter("node") if
+                n.get("content-desc")=="Projekt i model rozmowy"),None),timeout=30)
         capture("landscape-input")
+        tap(options)
+        wait_for(lambda root:any(n.get("text","").startswith("Projekt: BobQA") for n in root.iter("node"))
+                 and any(n.get("text","").startswith("Model:") for n in root.iter("node")),timeout=30)
+        capture("compact-choices")
+        tap(wait_for(lambda root:next((n for n in root.iter("node") if n.get("text","").lower()=="zamknij"),None)))
+        field(command)
+        assert history()==original
+        print("PASS Android compact choices and draft",flush=True)
         adb("shell","wm","user-rotation","lock","0")
         orientation(False)
         field(command)

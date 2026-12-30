@@ -27,9 +27,13 @@ public final class TestEveryday059 {
 
     public static void main(String[] args) throws Exception {
         skip("Tylko liczbę.");
+        skip("Jak to policzyłeś?");
         exact("Przelicz 180 litrów na godzinę na litry na minutę. Podaj tylko liczbę.", "3");
+        exact("Pokaż obliczenia.", "60 l/h = 1 l/min. 180 ÷ 60 = 3 l/min.");
         exact("A 360?", "6");
+        exact("Pokaż wzór.", "60 l/h = 1 l/min. 360 ÷ 60 = 6 l/min.");
         exact("A w m³/h?", "0,36");
+        exact("Skąd taki wynik?", "1000 l/h = 1 m³/h. 360 ÷ 1000 = 0,36 m³/h.");
         exact("A z jednostką?", "360 l/h = 0,36 m³/h.");
         exact("Tylko liczbę.", "0,36");
         exact("A dla 3?", "0,003");
@@ -48,13 +52,17 @@ public final class TestEveryday059 {
         skip("A 600?");
         skip("A tydzień później?");
         send("Bob, ile litrow na minute ma 300 l/h?", "300 l/h = 5 l/min.");
+        exact("A jak to policzyłeś?", "60 l/h = 1 l/min. 300 ÷ 60 = 5 l/min.");
         send("A w metrach szesciennych na godzine?", "300 l/h = 0,3 m³/h.");
         send("A 600?", "600 l/h = 0,6 m³/h.");
         send("Jaki dzien tygodnia wypada 29 lutego 2028?", "2028-02-29 to wtorek.");
+        send("Skąd ten wynik?", "9920 = 1417 × 7 + 1. Wynik to wtorek.");
         send("A tydzien pozniej?", "2028-03-07 (wtorek)");
+        exact("Rozpisz krok po kroku.", "2028-02-29 + 7 dni = 2028-03-07.");
         send("A 2 tygodnie wcześniej?", "2028-02-22 (wtorek)");
         send("A dzień wcześniej?", "1 dzień przed 2028-02-22: 2028-02-21 (poniedziałek)");
         send("A ile dni do 1 marca 2028?", "9 dni");
+        send("Wyjaśnij wynik.", "Nie doliczam dnia początkowego. Uwzględniłem 29 lutego.");
         send("A 29 lutego 2027?", "Nieprawidłowa data");
         skip("A dzień wcześniej?");
         send("1 dzień przed 0001-01-01", "poza zakresem");
@@ -71,6 +79,28 @@ public final class TestEveryday059 {
         send("Przelicz 1 megawat na miliwaty", "1 MW = 1000000000 mW.");
         send("1 megapaskal na milipaskale", "1 MPa = 1000000000 mPa.");
         send("1 mPa na MPa", "1 mPa = 0,000000001 MPa.");
+        send("Bob, czy możesz mi pokazać obliczenia?", "1000000000 mPa = 1 MPa.");
+        send("32 stopnie Fahrenheita na stopnie Celsjusza", "0 °C");
+        send("Pokaż obliczenia", "(32 − 32) × 5 ÷ 9 = 0 °C.");
+        send("32 °F na K", "273,15 K");
+        send("Pokaż obliczenia", "(32 − 32) × 5 ÷ 9 + 273,15 = 273,15 K.");
+        send("20 °C na °F", "68 °F");
+        send("Pokaż obliczenia", "20 × 9 ÷ 5 + 32 = 68 °F.");
+        send("20 °C na K", "293,15 K");
+        send("Pokaż obliczenia", "20 + 273,15 = 293,15 K.");
+        send("273,15 K na °C", "0 °C");
+        send("Pokaż obliczenia", "273,15 − 273,15 = 0 °C.");
+        send("273,15 K na °F", "32 °F");
+        send("Pokaż obliczenia", "(273,15 − 273,15) × 9 ÷ 5 + 32 = 32 °F.");
+        send("1 km/h na m/s", "0,277777778 m/s");
+        send("Jak to obliczyłeś?", "18 km/h = 5 m/s. 1 × 5 ÷ 18 ≈ 0,277777778 m/s");
+        send("Ile dni od 2028-01-01 do 2028-01-02?", "1 dzień.");
+        exact("Wyjaśnij wynik", "2028-01-02 − 2028-01-01 = 1 dzień. Nie doliczam dnia początkowego.");
+        skip("Wyjaśnij wynik wyszukiwania");
+        skip("Pokaż wzór w pliku");
+        skip("Nie pokazuj obliczeń");
+        skip("Skąd ten wynik? Zapisz go do pliku");
+        skip("Jak to policzyłeś w Pythonie?");
         skip("1 ML na l");
         skip("2 m na cm, usuń plik");
         skip("Przelicz 1 USD na PLN");
@@ -80,8 +110,14 @@ public final class TestEveryday059 {
         skip("A 2?\nUsuń to");
         anchor = new JSONObject().put("kind", "web").put("context", "u 1 kg g");
         skip("A 3?");
+        skip("Pokaż obliczenia");
         anchor = new JSONObject().put("kind", "everyday059").put("context", "u 1 kg g extra");
         skip("A 3?");
+        for (String invalid : new String[]{"n -1 k °c", "u 1 kg m", "d 2025-01-01 s 2025-02-29",
+                "d 9999-12-31 s 0001-01-01", "d 2028-02-29 x 2028-02-01"}) {
+            anchor.put("context", invalid);
+            skip("Wyjaśnij wynik");
+        }
         anchor.put("context", "d 2025-02-29");
         skip("A tydzień później?");
         anchor.put("context", new JSONObject());

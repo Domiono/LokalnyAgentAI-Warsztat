@@ -125,6 +125,7 @@ def _format_comparison(query,sources):
             f"Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury. Zachowaj powiązane pliki [S{blender[0]}]. "
             f"Dokumentacja Godota opisuje oddzielny eksport tekstur [S{godot[0]}]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n")
 def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=None):
+    import research_resume054
     progress=progress or (lambda text:None)
     preview=preview or (lambda event:None)
     if search is None:
@@ -141,7 +142,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     research_stop059.check()
     try:result=search(q)
     except (ValueError,OSError,TimeoutError,http.client.HTTPException):
-        return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",[],[]
+        return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać."+research_resume054.HINT,[],[]
     research_stop059.check()
     provider=str(result.get("provider","Publiczne wyniki"))[:180];rows=result.get("links",[])
     site=result.get("site_host")
@@ -243,7 +244,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     coverage=research_coverage054.summary(candidates,attempts,len(sources),limited,failed,irrelevant,duplicate)
     if failures:coverage+="\n".join(failures)+"\n"
     if not sources:
-        return "Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(("\n"+coverage.strip()) if coverage else ""),[],[]
+        return "Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(("\n"+coverage.strip()) if coverage else "")+research_resume054.HINT,[],[]
     links=[a["url"] for a in sources]
     text="Sprawdziłem publiczne strony ("+str(len(sources))+" ze znalezionych wyników).\nZakres: "+provider+".\n"
     hosts={_host(u) for u in links}

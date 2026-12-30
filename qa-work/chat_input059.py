@@ -114,6 +114,23 @@ def run(page):
     assert not errors and calls()==6
     expect(replies).to_have_count(4)
     print("PASS disconnect recovery, identical draft, no double submit and follow-up",flush=True)
+    for w,h in ((320,480),(720,320),(360,640),(1280,720)):
+        page.set_viewport_size({"width":w,"height":h})
+        field.fill(second)
+        expect(field).to_be_in_viewport()
+        expect(button).to_be_in_viewport()
+        expect(field).to_have_value(second)
+        sizes=page.evaluate("""() => {
+            const stream=document.getElementById('chat-stream');
+            const editor=document.getElementById('chat-input');
+            const action=document.getElementById('chat-send');
+            return [stream.clientHeight,stream.clientWidth,stream.scrollWidth,
+                    editor.clientWidth,action.getBoundingClientRect().right,
+                    editor.getBoundingClientRect().bottom];
+        }""")
+        assert sizes[0]>=105 and sizes[1]+1>=sizes[2] and sizes[3]>=90 and sizes[4]<=w and sizes[5]<=h, sizes
+        page.screenshot(path=str(OUT/("composer-%d-%d.png"%(w,h))))
+    print("PASS compact desktop sizes and draft",flush=True)
 
 
 if __name__=="__main__":

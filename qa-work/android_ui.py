@@ -59,7 +59,8 @@ for n, row in enumerate(cases(suite)):
         found = reveal(row['expect'])
     assert row['expect'] in found.get('text','')
     if row.get('exact'): assert row['expect'] == found.get('text','')
-    last_turn(row["expect"],exact=row.get("exact",False))
+    last_turn(row["expect"],exact=row.get("exact",False),
+              omitted=value if suite=="obrazy" and "000 000 000" in value else None)
     capture(suite+'-'+str(n))
     if row.get("apply"):
         save=row["apply"]=="save"

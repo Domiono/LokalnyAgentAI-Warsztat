@@ -455,7 +455,7 @@ class ChatAgent:
         if memory_command:return self.remember(*memory_command)
         import research_resume054
         if research_resume054.requested(text):
-            answer,kept=research_resume054.latest(self.db)
+            answer,kept=research_resume054.latest(self.db,research_resume054.confirmed_only(text))
             return self.result(answer or "Nie ma potwierdzonego researchu do wznowienia w bieżącej historii.",anchor=kept)
         import material_chat059
         material_edit = material_chat059.change(text)

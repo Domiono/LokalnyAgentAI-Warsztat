@@ -7,6 +7,7 @@ Zmiany z gałęzi `work-bob/rozmowa` są przeznaczone do wspólnego drzewa Andro
 | Zakres | Przykład działania | Zabezpieczenie |
 |---|---|---|
 | Przeliczanie i daty | „Przelicz 180 litrów na godzinę na litry na minutę. Podaj tylko liczbę.” daje `3`. „A 240?” daje `4`. „A z jednostką?” powtarza pełny wynik. | Bob zachowuje ostatni prawidłowy wynik narzędzia. Niezgodne wielkości zgłasza użytkownikowi. Nie zgaduje jednostek na podstawie przypadkowych liczb z rozmowy. |
+| Wyjaśnienie obliczeń | Po odpowiedzi „3” na pytanie o 180 l/h prośba „Jak to policzyłeś?” pokazuje przelicznik 60 l/h = 1 l/min i działanie 180 ÷ 60 = 3 l/min. Dla dat Bob wyjaśnia przesunięcie, różnicę dni lub dzień tygodnia. | Bob korzysta z ostatnich sprawdzonych parametrów lokalnego kalkulatora. Nie pobiera liczb z tekstu czatu. Po wyjaśnieniu można dalej zmieniać wartość lub docelową jednostkę. |
 | Sprawdzone rozwiązania | „Pokaż sprawdzone rozwiązania dla PBR” wskazuje pochodzenie lokalnego wyniku. „Odrzuć rozwiązanie 1” usuwa wskazówkę z kolejnych podpowiedzi. „Pokaż odrzucone rozwiązania” i „Przywróć rozwiązanie 1” przywracają ją po potwierdzeniu numeru. | Ręczne notatki i wyniki bez potwierdzenia nie trafiają do zestawienia sprawdzonych rozwiązań. Odrzucenie nie kasuje dowodu. Nie zachodzi trening wag modelu. |
 | Dane użytkownika | „Jak mam na imię?” korzysta z osobistej notatki. „Jak masz na imię?” pyta o asystenta. Przy dwóch różnych zapisanych imionach Bob prosi o wskazanie właściwego wpisu. | Korekta i usunięcie skutecznie zmienionego wpisu wyznaczają początek kontekstu dla modelu. Wcześniejsze wiadomości pozostają widoczne na ekranie. |
 | Zmiana tematu | „Zacznijmy od nowa” odcina starsze wiadomości, przy zachowaniu osobistych notatek. Pomyłki kolejności liter w prostych pytaniach, np. „Jak się nazyawm?”, mają ograniczoną korektę. | Bob wymaga dokładnego polecenia przy zapisie i usuwaniu. „Zmieńmy temat, co to jest fotosynteza?” nadal trafia do obsługi nowego pytania. |
@@ -40,9 +41,10 @@ Lokalne testy eksperymentalne działały w Linuksie na istniejących wagach Biel
 
 | Próba | Wynik lokalny |
 |---|---|
-| `python qa-work/check_dialogue059.py` | 10 388 przykładów w Pythonie i JVM. Zgodne wartości i kontekst dat oraz jednostek po poprawce rozróżnienia wata i przyimka „w”. |
+| `python qa-work/check_dialogue059.py` | 10 963 przykłady w Pythonie i JVM. Zgodne wartości, objaśnienia i kontekst dat oraz jednostek po poprawce rozróżnienia wata i przyimka „w”. |
 | `python qa-work/check_conversation059.py --jar <ścieżka-do-org.json>` | 6670 przypadków zgodnych w obu implementacjach. Zawierają polskie znaki, rozdzielone znaki diakrytyczne, odstępy, odmowy, literówki, przesuwne okna historii, długości i polecenia skrócenia tekstu. Pierwsze porównanie rozszerzonego zestawu wykryło 140 rozbieżności lub złych interpretacji. Naprawiono rozpoznawanie kropki w poleceniu skrócenia, ułamków i twardych spacji. |
 | `python qa-work/desktop_resume059.py` | Playwright z Chromium w Linuksie potwierdził 46 najnowszych odpowiedzi w 11 kolejnych uruchomieniach procesu. Kontrole SQLite potwierdziły limit 40 wiadomości, zachowane notatki po wyczyszczeniu rozmowy i ich usunięcie po wyraźnym poleceniu. |
+| Polecenia w oknie rozmowy | Chromium w Linuksie potwierdził 16 z 16 odpowiedzi z zestawu kontekst. Próby objęły odczyt 6 wierszy pliku, wskazanie użytego narzędzia, wyjaśnienie przeliczenia oraz różnicę dat w roku przestępnym. |
 | Pliki o tej samej nazwie w dwóch projektach | Po ponownym otwarciu kontynuacja przeszła w pierwszym projekcie. Po zmianie projektu i zmianie treści tego samego pliku Bob zażądał ponownego wskazania pliku. |
 
 Próby działają na syntetycznych notatkach, osobnych bazach i plikach testowych. Lokalny test JVM używa implementacji `org.json` z Androida. Wyniki Windows oraz emulatora Androida należy odczytać z testów wspólnego drzewa. Praca na osobistym urządzeniu użytkownika nie była częścią tych prób.
