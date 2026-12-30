@@ -166,7 +166,8 @@ def _joined(text, at, direction):
     if inner.isdecimal():
         if direction == -1 and (outer in ".," or research_checks059.modified(text[:at])):
             return True
-        if direction == 1 and (outer in "%‰‱°" or _RANGE.match(text, outside)):
+        if direction == 1 and (outer in "%‰‱°" or (outer == " " and farther and farther in "%‰‱°")
+                               or _RANGE.match(text, outside)):
             return True
         if outer in ".,:/ '’–—-" and farther.isdecimal():
             return True
@@ -233,13 +234,39 @@ def _compare_pair(sources, pair):
     return "\n".join(out)
 
 
+def _only_previous(anchor):
+    """Keep earlier rounds available for an explicit summary, never as current citations."""
+    if (not isinstance(anchor, dict) or anchor.get("kind") != "research"
+            or anchor.get("sources") != [] or anchor.get("read_sources") != []
+            or "research_bundle" in anchor or "research_direct" in anchor):
+        return False
+    turn = anchor.get("research_round")
+    rows = anchor.get("research_all")
+    if (type(turn) is not int or turn not in (2, 3) or not isinstance(rows, list)
+            or not 1 <= len(rows) <= (3 if turn == 2 else 9)):
+        return False
+    import web_search
+    try:
+        web_search.check_query(anchor.get("research_query"))
+    except ValueError:
+        return False
+    # Require the list of previously seen URLs to match all earlier captures
+    # in the same order, including their original body citation indexes.
+    previous = _sources({"kind": "research", "research_bundle": True,
+                         "sources": anchor.get("research_seen"), "read_sources": rows})
+    return bool(previous) and all(parts for _, _, parts in previous)
+
+
 def result(anchor, item):
     """Return answer and validated context for further local follow-ups."""
     sources = _sources(anchor)
-    keep = anchor if sources else None
+    keep = anchor if sources or _only_previous(anchor) else None
     if item.index is not None and not item.quote:
         return _USAGE, keep
     if not sources:
+        if keep is not None:
+            return ("W ostatnim kroku nie było nowego odczytu. Wcześniejsze fragmenty są nadal zapisane. "
+                    "Napisz „Podsumuj wszystkie znalezione źródła”, aby zobaczyć ich numery."), keep
         return "Potrzebuję odpowiedzi z potwierdzonymi odczytami [S#]. Najpierw porównaj dwie strony.", None
     if item.pair:
         return _compare_pair(sources, item.pair), keep

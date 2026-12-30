@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import evidence_blocks
 import public_web
+import research_audit059
 import web_tables055
 
 
@@ -49,6 +50,37 @@ class VisibleBudget(unittest.TestCase):
         result = page(html)
         self.assertIn("Another paragraph is still available.", result["evidence"])
         self.assertTrue(all(len(item) <= 340 for item in result["evidence"]))
+
+    def test_wrap_does_not_make_a_part_of_a_quantity_verifiable(self):
+        for value, wrong in (
+                ("1 024 PLN", "024 PLN w tym raporcie"),
+                ("1 024 GB", "024 GB w tym raporcie"),
+                ("− 4 GB", "4 GB w tym raporcie"),
+                ("4 – 8 GB", "8 GB w tym raporcie"),
+                ("4 GB / s", "Limit wynosi 4 GB"),
+                ("minus 4 stopnie", "4 stopnie w tym raporcie"),
+                ("1 024,5 GB", "024,5 GB w tym raporcie"),
+                ("0,5 %", "Limit wynosi 0,5"),
+                ("4 °C", "Limit wynosi 4"),
+                ("2 345 678 PLN", "678 PLN w tym raporcie")):
+            for at in range(310, 341):
+                with self.subTest(value=value, at=at):
+                    prefix = ("Opis liniowy " * 35)[:at-14].rstrip() + " Limit wynosi "
+                    suffix = " w tym raporcie z poprzedniego pomiaru."
+                    rows = page("<p>" + prefix + "<b>" + value.replace(" ", "&#8239;") + "</b>"
+                                + suffix + "</p>")["evidence"]
+                    self.assertEqual(" ".join(rows), prefix + value + suffix)
+                    self.assertTrue(all(len(row) <= 340 for row in rows))
+                    self.assertTrue(any(value in row for row in rows))
+                    self.assertFalse(any(research_audit059.contains(row, wrong) for row in rows))
+
+    def test_oversized_number_is_omitted_without_losing_the_next_sentence(self):
+        another = "Dalej zachowany jest pełny tekst następnego opisu."
+        for value in ("1" * 400 + " PLN", "1" + " 000" * 110 + " PLN"):
+            self.assertEqual(page("<p>" + value + " " + another + "</p>")["evidence"], [another])
+        # Do not keep a quantity cut by the block budget.
+        self.assertEqual(list(evidence_blocks._chunks("Ostatni pełny opis. 1 024 G", True)),
+                         ["Ostatni pełny opis."])
 
     def test_never_parse_oversized_input_or_keep_unlimited_nesting(self):
         with patch.object(HTMLParser, "feed", side_effect=AssertionError):

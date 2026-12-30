@@ -13,6 +13,51 @@ final class VisibleEvidence {
  private static final Pattern SPACE=Pattern.compile("[\\s\\p{Z}]+");
  private static final Pattern BREAK=Pattern.compile("\\n\\s*\\n");
  private static final Set<String> BLOCK=new HashSet<>(Arrays.asList("div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr"));
+ // A wrap must not make a suffix of a quantity into a new verifiable number.
+ private static final Pattern UNIT=Pattern.compile(
+   "(?:[kmgt]?i?b|[kmgt]?hz|fps|ms|s|kg|g|km|cm|mm|m|zł|pln|eur|usd|"
+   +"stopni(?:e|a)?|sekund(?:a|y)?|procent(?:y|ów)?)(?![\\p{L}\\p{N}_])",
+   Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE);
+ private static final Pattern SIGN=Pattern.compile(
+   "(?:[-+−±∓~≈<>≤≥–—€$£]|(?<![\\p{L}\\p{N}_])(?:minus|plus))$",Pattern.CASE_INSENSITIVE);
+ private static final Pattern RATE=Pattern.compile("[0-9] ?[a-zA-Z]{0,6}(?: ?[/⁄∕])?$");
+
+ private static boolean quantityGap(String text,int at){
+  if(at<1||at+1>=text.length())return false;
+  char a=text.charAt(at-1),b=text.charAt(at+1);
+  if(Character.isDigit(a)&&(Character.isDigit(b)||"-–—%‰‱°€$£".indexOf(b)>=0
+      ||UNIT.matcher(text).region(at+1,text.length()).lookingAt()))return true;
+  if(Character.isDigit(b)&&SIGN.matcher(text).region(Math.max(0,at-12),at).find())return true;
+  if("/⁄∕".indexOf(a)>=0||"/⁄∕".indexOf(b)>=0)
+   return RATE.matcher(text).region(Math.max(0,at-16),at).find();
+  return a=='°'&&(b=='C'||b=='F');
+ }
+
+ private static void chunks(String value,boolean truncated,Set<String> rows){
+  int start=0;
+  while(start<value.length()&&rows.size()<MAX_ROWS){
+   int end=Math.min(start+340,value.length());
+   if(end<value.length()||truncated){
+    int space=value.lastIndexOf(' ',end),cut=space;
+    while(cut>start&&quantityGap(value,cut))cut=value.lastIndexOf(' ',cut-1);
+    if(cut>start)end=cut;
+    else if(end==value.length())break; // Last token cut by the block budget.
+    else if(space>start||Character.isDigit(value.charAt(end-1))||Character.isDigit(value.charAt(end))){
+     // No complete quantity fits. Omit it rather than invent a suffix.
+     end=value.indexOf(' ',end);
+     while(end>=0&&quantityGap(value,end))end=value.indexOf(' ',end+1);
+     if(end<0)break;
+     start=end+1;
+     continue;
+    }else if(Character.isHighSurrogate(value.charAt(end-1)))end--;
+   }
+   String row=value.substring(start,end).trim();
+   if(!row.isEmpty())rows.add(row);
+   start=end;
+   while(start<value.length()&&value.charAt(start)==' ')start++;
+  }
+ }
+
  static final class Extraction {
   final List<String> rows, format, headings;
   final List<String[]> anchors;
@@ -72,24 +117,13 @@ final class VisibleEvidence {
    heading.tagName("br").empty();
   }
   LinkedHashSet<String> rows=new LinkedHashSet<>();StringBuilder buf=new StringBuilder();
+  final boolean[] truncated={false};
   Runnable flush=()->{
    if(buf.length()==0)return;
    String value=buf.toString().trim();
    buf.setLength(0);
-   if(value.length()<3)return;
-   int start=0;
-   while(start<value.length()&&rows.size()<MAX_ROWS){
-    int end=Math.min(start+340,value.length());
-    if(end<value.length()){
-     int space=value.lastIndexOf(' ',end);
-     if(space>start)end=space;
-     else if(Character.isHighSurrogate(value.charAt(end-1)))end--;
-    }
-    String row=value.substring(start,end).trim();
-    if(!row.isEmpty())rows.add(row);
-    start=end;
-    while(start<value.length()&&value.charAt(start)==' ')start++;
-   }
+   if(value.length()>=3)chunks(value,truncated[0],rows);
+   truncated[0]=false;
   };
   NodeTraversor.traverse(new NodeVisitor(){
    int visited;
@@ -101,13 +135,16 @@ final class VisibleEvidence {
      String[] parts=BREAK.split(((TextNode)node).getWholeText(),-1);
      for(int i=0;i<parts.length;i++){
       if(i>0)flush.run();
-      if(buf.length()>=MAX_BLOCK)continue;
+      if(truncated[0])continue;
       // Inline formatting must not introduce spaces in a name, amount or
       // punctuation. Collapse authored whitespace only, including NBSP.
       String part=SPACE.matcher(parts[i]).replaceAll(" ");
       if(part.startsWith(" ")&&(buf.length()==0||buf.charAt(buf.length()-1)==' '))
        part=part.substring(1);
-      if(!part.isEmpty())buf.append(clip(part,MAX_BLOCK-buf.length()));
+      if(!part.isEmpty()){
+       truncated[0]=part.length()>MAX_BLOCK-buf.length();
+       buf.append(clip(part,MAX_BLOCK-buf.length()));
+      }
      }
     }
    }
