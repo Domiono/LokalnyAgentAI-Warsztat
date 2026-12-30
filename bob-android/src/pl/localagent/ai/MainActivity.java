@@ -1862,6 +1862,15 @@ public class MainActivity extends Activity {
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
         }
+        final String license=GithubLicense057.request(text);
+        if(license!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam metadane licencji…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=GithubLicense057.run(license);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","license");}
+                catch(Exception e){answer="Nie potwierdziłem publicznych metadanych licencji. Nie oznacza to braku licencji.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String release=GithubRelease056.request(text);
         if(release!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam publiczne wydanie repozytorium…",()->{
