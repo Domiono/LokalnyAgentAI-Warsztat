@@ -952,6 +952,12 @@ class ChatAgent:
             except (ValueError,TypeError,KeyError):answer="Nie ma prawidłowego zapisanego odczytu strony."
             retained=a if isinstance(a,dict) and a.get("kind")=="web" else None
             return self.result(answer,anchor=retained)
+        import imgw_weather057
+        station=imgw_weather057.request(text)
+        if station is not None:
+            try:answer,url=imgw_weather057.run(station)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException,ArithmeticError):return self.result("Nie potwierdziłem aktualnego odczytu stacji IMGW. Nie zgaduję pogody.")
+            return self.result(answer,anchor={"kind":"search","query":station,"links":[{"label":"Pomiar IMGW", "url":url,"snippet":""}],"scope":"imgw"})
         import nbp_rate057
         rate=nbp_rate057.request(text)
         if rate is not None:
