@@ -2064,6 +2064,17 @@ public class MainActivity extends Activity {
             });return;
         }
         if(PublicSearchPolicy.ambiguousSource(text)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Wybierz jedno źródło: publiczne repozytoria GitHub, Wikipedia, Stack Overflow albo ogólne wyszukiwanie.");return;}
+        final String switched=SourceSwitch058.request(text);
+        if(switched!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);final String previousQuery=SourceSwitch058.query(anchor);
+            if(previousQuery==null){chatAppend("assistant","Najpierw wyszukaj publiczny temat. Nie przenoszę prywatnych notatek ani innych zadań do wyszukiwarki.");return;}
+            job("Sprawdzam ten sam publiczny temat w nowym źródle…",()->{
+                String answer;JSONObject found=anchor;
+                try{JSONObject result=SourceSwitch058.run(switched,previousQuery);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope",switched);}
+                catch(Exception e){answer="Nie potwierdziłem wyników w nowym źródle. Zachowuję poprzednie wyszukiwanie i nie zgaduję.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Wyszukiwanie zakończone.");});
+            });return;
+        }
         final String[] specialized=PublicSearchPolicy.specializedQuery(text);
         if(specialized!=null){chatInput.setText("");chatAppend("user",text);job("Wyszukuję w wybranym publicznym źródle…",()->{String answer;JSONObject searchAnchor=null;try{JSONObject found=PublicSearch.specialized(specialized[0],specialized[1]);answer=PublicSearch.format(found);searchAnchor=new JSONObject().put("kind","search").put("query",found.getString("query")).put("links",found.getJSONArray("links")).put("scope",specialized[0]);}catch(Exception e){answer="Nie udało się wyszukać w tym źródle: "+e.getMessage()+". Nie będę zgadywać.";}final String result=answer;final JSONObject evidence=searchAnchor;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Wyszukiwanie zakończone.");});});return;}
         String webIntent=writingIntent?null:PublicSearchPolicy.queryFromText(text)!=null?"read":PublicWeb.intent(text);
