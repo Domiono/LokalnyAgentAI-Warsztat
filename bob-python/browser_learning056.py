@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as td:
     try:
      expect(last).to_contain_text(result);expect(page.locator('#chat-send')).to_be_enabled()
     except Exception:
-     print("UI status:",page.locator('#status').inner_text(),flush=True)
+     print("UI status:",ascii(page.locator('#status').inner_text()),flush=True)
      print("Last bubble:",ascii(last.inner_text()),flush=True)
      page.screenshot(path=str(ROOT/"learning056-failure.png"))
      raise
@@ -31,7 +31,11 @@ with tempfile.TemporaryDirectory() as td:
    with contextlib.closing(sqlite3.connect(d/"memory.sqlite")) as db:
     stored=db.execute("SELECT task,lesson,evidence FROM lessons").fetchall()
    assert len(stored)==1 and json.loads(stored[0][2])["result"]=="success"
-   page.reload();expect(page.locator('#chat-send')).to_be_enabled()
+   page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony")
+   p.communicate(timeout=20);assert p.returncode==0
+   p=subprocess.Popen([sys.executable,'-c',script,'--project',td,'--port','18081','--memory',str(d/'memory.sqlite'),'--no-browser','--photo-only'],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env)
+   fresh=p.stdout.readline().strip().split("adres: ",1)[1]
+   page.goto(fresh);expect(page.locator('#chat-send')).to_be_enabled()
    send("Czego się nauczyłeś?","maks. 50): 1.","learning056-persist.png")
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0
