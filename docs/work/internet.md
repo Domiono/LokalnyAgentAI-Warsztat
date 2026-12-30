@@ -287,3 +287,102 @@ Oba programy zachowują poprzednie rundy, gdy ostatni krok nie ma bieżących od
 W obu wersjach zaliczono test przejścia przez trzy rundy ze zmieniającą się kolejnością i mieszanymi kodowaniami UTF-8, Windows-1250 i ISO-8859-2. Test sprawdza oznaczenia każdej rundy, stan bez wyników, podsumowanie, porównanie S9 z S1 i powrót po otwarciu innego pliku. Zaliczone zostały 22 klasy JVM, 668 z 670 testów Pythona z dwoma pominięciami i trzy zestawy Chromium. Dodatkowa lokalna próba Chromium na kontrolowanych odpowiedziach HTTP przeszła 15 tur, sprawdzając kolejność i docelowe adresy przycisków oraz odsyłaczy po każdej z nich. Pierwsze oczekiwanie tej próby skorygowano, gdyż interfejs pokazuje adresy wyników w odsyłaczach i tytułach przycisków. W kolejnej próbie sprawdzano dokładne wartości obu tych pól oraz właściwy cytat w wiadomości.
 
 Wcześniejszy stan integracyjny 85d033fb (52769496808) potwierdził odczyt rzeczywistych dokumentacji na Windows (163330341739) i Androidzie (163330341976). Widoczne były nazwy etapów od przygotowania emulatora do przywrócenia starszego zestawu. Obie wersje potwierdziły cytaty długości 122 i 335 znaków. Zadania Androida z zestawami internet (163330341844) i zrodla (163330342016, wtedy 13 tur) również przeszły, podobnie jak TestPageCharset059. W tym przebiegu nie powiodło się odrębne zadanie kontekst. To nie jest wynik wydania ani późniejszych zmian porównania par i granic liczbowych.
+
+## Sprawdzenie końca pobierania w wersji Windows
+
+W odczycie `Transfer-Encoding: chunked` standardowy czytnik Pythona pomijał dwa bajty separatora i dopuszczał koniec połączenia w sekcji pól końcowych. Bob mógł pokazać cytat, chociaż serwer nie dokończył odpowiedzi. Odtworzono cztery przypadki z takim skutkiem. Poprawka `21dcf1d` wymaga pełnej treści każdego fragmentu, separatora CRLF i pustego wiersza na końcu. Ten sam warunek obowiązuje przy odświeżaniu strony i pobieraniu indeksu dokumentacji. Niepełny odczyt nie zastępuje wcześniejszego. Android odrzucał wszystkie cztery przypadki już przed tą poprawką.
+
+Sprawdzono 58 miejsc podziału jednego akapitu, w tym podział znaku UTF-8. Oba czytniki zachowały treść z rozszerzeniami rozmiaru fragmentu i dodatkowymi polami po ostatnim fragmencie. Zaliczyły też próbę pustej odpowiedzi i odrzucenie sześciu uszkodzonych transmisji. Pusta odpowiedź nie staje się źródłem cytatu. Obowiązuje limit 2 MiB treści, do 80 bajtów wiersza z rozmiarem i rozszerzeniami oraz do 64 KiB sekcji końcowej. Dłuższy wiersz może spowodować odmowę również dla poprawnej strony. Gdy serwer nie podaje długości i kończy odpowiedź zamknięciem połączenia, sam koniec strumienia nie pozwala rozpoznać każdego przerwania.
+
+Dokładniejsze sprawdzenie transmisji ma koszt. Dla całych 2 MiB przesłanych jako jeden fragment szczyt tymczasowych przydziałów pamięci wzrósł z około 4,1 do 6 MiB. Dla tej samej treści przesyłanej po 8 KiB przed zmianą i po niej było to około 4,2 MiB. Pomiar `tracemalloc` w CPythonie 3.12.16 oraz 3.13.5 obejmował tylko odbieranie treści z aktywnym sprawdzaniem przerwania. Nie obejmował przygotowania danych, analizy HTML, przeglądarki ani modelu. Kod Androida nie uległ tu zmianie.
+
+### Tysiąc kombinacji trzech stron
+
+Testy `432b4ab` i `71e587f` podają obu czytnikom te same bajty. Każdy z trzech adresów ma dziesięć wariantów. Trzy mają widoczną, pasującą treść, cztery niekompletną transmisję, jeden błędne kodowanie, jeden przekracza czas oczekiwania, a w ostatnim pasuje jedynie tytuł i nagłówek. Zestaw celowo zawiera dużo usterek. Nie mierzy odsetka awarii publicznych stron.
+
+| Liczba źródeł z potwierdzonym cytatem | Oczekiwane trójki | Python po poprawce | JVM |
+|---|---:|---:|---:|
+| 0 | 343 | 343 | 343 |
+| 1 | 441 | 441 | 441 |
+| 2 | 189 | 189 | 189 |
+| 3 | 27 | 27 | 27 |
+
+Przed poprawką, na lokalnym stanie `4f8ab9b8`, Python uwzględnił 600 niepełnych stron w 488 trójkach. Po poprawce nie uwzględnił żadnej. Zgodne były kolejność prób, pozycje i treść podglądów, cytaty i numery przycisków przed podsumowaniem oraz po nim. Skrót porównanych pól wynosi `516963c69f595303ca2b3fa6ecedb4127a262580677c34bfb7d1f0b600da1d76`. Osobne kontrole obejmują przyczynę pominięcia, odwrotną kolejność porównania, odnośniki i lokalny raport bez treści stron.
+
+W katalogu głównym połączonego projektu można uruchomić następujące polecenia.
+
+```text
+python qa-work/research_matrix059.py
+python qa-work/rounds_ui059.py
+```
+
+Pierwsze wymaga Pythona 3.10 lub nowszego. Opcja `--java-classpath` przyjmuje ścieżkę klas skompilowanej aplikacji, org.json i jsoup dla lokalnego JDK. Opcja `--android` korzysta wyłącznie z jednego lokalnego emulatora potwierdzonego przez `ro.kernel.qemu`. Zadanie `internet` w CI dołącza klasę `ResearchMatrix059` do tymczasowych testów. Skrypt przesyła wygenerowane odpowiedzi, odbiera wyniki i usuwa oba pliki. Drugi test wymaga Playwright i Chromium.
+
+### Kolejne odczyty, przerwanie i restart
+
+Test `5eb701c` przeszedł lokalnie 44 tury rzeczywistego interfejsu Chromium z odpowiedziami HTTP z pamięci. Pierwsze 18 tur obejmuje kolejność 3, 1, 2 wybraną funkcją Pracusia, trzy rundy, kontrolę cytatów i pobranie pliku TXT z dziewięcioma adresami oraz czasami. Dwie kolejne tury sprawdzają wznowienie po ponownym uruchomieniu programu. Dwa zestawy po 12 tur sprawdzają nieudaną drugą rundę i skuteczne ponowienie. Po awarii podgląd nadal pokazuje jej przyczynę. Licznik potwierdza brak odczytanej strony, a pola adresu, tytułu i treści są puste.
+
+W dodatkowej próbie lokalnej okno rozmowy przerwało odczyt pomiędzy fragmentami, w środku treści, przy końcu odpowiedzi oraz w trakcie odświeżenia. We wszystkich czterech przypadkach drugi koniec pary gniazd potwierdził rozłączenie. Na JVM sprawdzono 40 przerwań na opóźnionych strumieniach i 40 ponowień, z zachowaniem starszej odpowiedzi i odrzuceniem spóźnionych podglądów. Zatrzymanie działa przy kolejnym sprawdzeniu stanu operacji. Czas oczekiwania na odpowiedź prawdziwego serwera może być dłuższy niż w tych próbach.
+
+### Odmiana słów i jednostki po wznowieniu
+
+Zapytanie „program tekstura pamięć” dopasowało trzy odmienione wyrazy w zdaniu „Do uruchomienia programu z teksturami potrzeba 1 024 MB wolnej pamięci”. Druga strona podawała 1 GB. Pierwsza para kontrolna zawierała 8 GB i 16 GB. W następnej próbie podgląd pokazał 999 MB. Przerwano ją podczas czytania drugiej strony, dwukrotnie naciskając przycisk. Bob przywrócił wtedy parę 8 GB i 16 GB. Dopiero po ponowieniu przyjął 1 024 MB i 1 GB. Wartość 999 MB nie wróciła w żadnej odpowiedzi.
+
+Na komputerze sprawdzono 24 tury w Chromium, trzy ponowne starty procesu, tę samą tymczasową bazę SQLite i sześć prób pobrania. Po restartach nie było dodatkowych pobrań. Pierwsza wersja testu błędnie oczekiwała 42 widocznych wiadomości po 21 turach. Po sprawdzeniu limitu 40 wiadomości w `chat_agent.py` powtórzono próbę, sprawdzając treść najnowszej odpowiedzi, kolejność i adresy obu przycisków również po przekroczeniu tego limitu. Dla kodu Androida użyto trzech osobnych procesów JVM z przekazywaniem zapisanego stanu JSON. To próba modułu źródeł, bez uruchomienia ekranu Androida.
+
+Drugą serię 24 tur przeprowadzono na tych samych dwóch adresach z treścią zmieniającą się przy kolejnych próbach. We wszystkich czterech sesjach sprawdzono bezpośrednio bazę SQLite. W wiadomościach i danych źródeł nie zapisano ani 999 MB z podglądu, ani 777 GB z niedokończonej strony. Po udanym ponowieniu zawsze dostępne były 1 024 MB oraz 1 GB. Dla tej samej kolejności odpowiedzi również przeszły próby trzech procesów JVM.
+
+**Granica historii.** Kolejna próba Chromium objęła 47 tur. Po 19 niezależnych przeliczeniach jednostek i ponownym starcie nadal można było odtworzyć cytaty. Po kolejnych 20 przeliczeniach od ostatniego przywrócenia żaden z dwóch wariantów polecenia powrotu nie odtworzył źródeł spoza okna 40 wiadomości. W 126 kontrolach JVM sprawdzono od 0 do 41 nowszych wiadomości oraz reset kontekstu. Oba warianty powrotu przestały działać dla wpisu starszego niż 40 ostatnich wiadomości. Reset zawsze odcinał wcześniejsze zapisy.
+
+| Pytanie lub warunek | Wynik w obu implementacjach |
+|---|---|
+| Czy źródła S2 i S1 się zgadzają? | Zachowane oba cytaty w podanej kolejności, bez orzekania równości 1 024 MB i 1 GB. |
+| Sprawdzenie cytatu „1 024 MB wolnej pamięci” w S1 | Trafienie. Wąską spację w liczbie zastępuje zwykły odstęp. |
+| Sprawdzenie w S1 fragmentu „024 MB wolnej pamięci” | Odmowa potwierdzenia samej końcówki liczby. |
+| Sprawdzenie w S1 cytatu „1 GB wolnej pamięci” | Brak w S1 i trafienie w S2. |
+| Porównanie pod kątem „programie tekstury pamięci” | Oba zachowane zdania. |
+| Porównanie pod kątem „1024 MB” albo „1 GiB” | Brak pełnego dopasowania w obydwu zachowanych fragmentach. |
+
+**Ograniczenia.** Dopasowanie odmian opiera się na krótkiej liście końcówek. Nie obejmuje wszystkich form języka polskiego. Porównanie liczb wymaga tej samej jednostki i identycznego opisu. Bob nie przelicza automatycznie MB na GB ani MiB na GiB. Wieloczłonowe liczby rozdzielone odstępami zachowuje w cytatach i pomija przy automatycznym porównaniu. W zwykłym wyszukiwaniu w zapisanych fragmentach pomija wielkość liter, więc „1 024 Mb” może odnaleźć tekst „1 024 MB”. Dosłowne sprawdzenie cytatu odróżnia te zapisy i nie potwierdzi takiego zamiennika.
+
+Na 20 parach zapisów wielkości, czterech wariantach odmiany i obu kolejnościach sprawdzono 160 porównań po odtworzeniu zapisu. Python i JVM dały zgodne podglądy, cytaty oraz wyniki. W 24 przypadkach wykryto różnicę, w 24 równą wartość zapisaną inaczej, w 16 ten sam tekst. W pozostałych 96 przypadkach brakowało podstaw do automatycznego rozstrzygnięcia.
+
+### Dodatkowe kontrole lokalne po połączeniu kodu
+
+W kopii `519b6927f5` przeszło 707 z 709 testów Pythona. Pominięto opcjonalny test Blendera oraz test profilu zdjęć poza wyodrębnionymi katalogami. Przeszły też 22 klasy JVM oraz lokalne scenariusze Chromium dla internetu, cytatów, przerywania i rejestrów npm oraz PyPI. Dla Pythona 3.12.16 oraz 3.13.5 powtórzono po 131 testów czytnika i dokumentacji, po 21 testów warunków zaliczenia próby online oraz 1000 trójek. Wszystkie przeszły. Są to wyniki lokalne na Linuksie.
+
+Poniższe próby korzystały z wcześniej zapisanych publicznych dokumentów o sprawdzonych skrótach. Ich celem było wykrycie zmian w odczycie i cytowaniu przy jednakowych danych. Nie mierzą dostępności witryn. W repozytorium jest skrypt `qa-work/replay_docs059.py` i wykaz plików z sumami kontrolnymi. Próby przerwanych transmisji dokumentacji, cykl odmiany wyrazów i pomiary pamięci wykonano dodatkowymi skryptami roboczymi poza repozytorium. Pliki stron i indeksów nie są dołączone.
+
+- Trzy powtórzenia odczytu 13 stron, po 385 zgodnych akapitów w każdym powtórzeniu i po 41 220 zgodnych rekordów z trzech indeksów dokumentacji. Sprawdzono adresy, nazwy, opisy i rodzaje wpisów.
+- Na tych samych 16 plikach każdy czytnik przyjął 192 z 192 kompletnych transmisji. Odebrano 108 173 760 bajtów dokładnie zgodnych z wejściem. Każdy odrzucił wszystkie 96 urwanych lub źle zakończonych odpowiedzi.
+- Na dwóch dokumentacjach Blender i Godot sprawdzono 72 kombinacje kolejności, sposobu przesłania i awarii. Zalecenie formatu wystąpiło tylko w ośmiu próbach z obiema kompletnymi dokumentacjami. W pozostałych 64 przypadkach Bob go nie przedstawił. Numery i cytaty obu czytników pokrywały się również po podsumowaniu.
+- Dla 15 wyjątków Pythona, trzech wersji podręcznika, trzech pytań, dwóch stanów lokalnej weryfikacji wiersza oraz czterech rodzajów transmisji uzyskano po 1080 odpowiedzi. W 540 był potwierdzony cytat. W 540 po urwaniu transmisji pozostała lokalna podpowiedź bez podglądu i odsyłacza. W obu implementacjach były zgodne odpowiedzi, adresy żądane i wskazane w cytatach, podglądy oraz cytaty po podsumowaniu.
+
+### Wyniki z Windows i emulatora Androida
+
+W [przebiegu 52772885489](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52772885489) na stanie `a4bf7bfd` sprzed końcowej poprawki odbioru fragmentów przeszły próby internetowe Windows (163341899272) oraz Androida (163341900938). Zaliczone były także scenariusze Chromium (163341899807) oraz zestawy Androida `internet` (163341899613), `zrodla` (163341899705) i `trace_docs` (163341899869).
+
+W [przebiegu 52775356977](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977) po poprawce, stan `31ba62df`, sprawdzono czytniki na obu platformach.
+
+| Zadanie | Potwierdzony wynik |
+|---|---|
+| [Windows z siecią](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977/job/163350390907) | 12 z 12 etapów, w tym brak błędów skryptu przeglądarki. |
+| [Android z siecią](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977/job/163350391094) | 11 z 11 etapów. Potwierdzono ponowne włączenie sieci po próbie. |
+| [Windows i Chromium](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977/job/163350390427) | 709 testów Pythona zakończonych wynikiem OK, 1000 trójek o oczekiwanym skrócie, 4 tury zestawu internet, 16 tur zestawu zrodla, scenariusz przerwania i 44 tury z kontynuacją oraz restartem. |
+| [Android i kompletność stron](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977/job/163350390817) | 1000 trójek z identycznym skrótem jak na Windows. Dodatkowo 4 tury interfejsu internet, przywrócenie po utracie łączności, przerwanie, odświeżenie i jawne ponowienie. |
+| [Android i porównania źródeł](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977/job/163350390848) | 16 z 16 tur, łącznie z odwrotną kolejnością S2 i S1, odmową porównania S2 z S2 oraz kontrolą dosłownego cytatu po podsumowaniu. |
+| [Android i dokumentacja wyjątków](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977/job/163350390831) | 8 z 8 tur, również odmowa bez potwierdzonego wiersza, wznowienie po restarcie i ponowne użycie cytatu lokalnie. |
+
+Próby z siecią obejmowały rzeczywiste strony Pythona, Blendera i Godota. Oba interfejsy pokazały dwa podglądy i cytaty o długości 122 oraz 335 znaków. Zaliczono odmowę po utracie łączności, sprawdzenie wcześniejszego cytatu bez sieci, ponowienie po przywróceniu dostępu, zatrzymanie aktywnego odczytu i powrót do poprzedniej kolejności źródeł. Na Androidzie przeszły też testy uruchomione przez `app_process`, w tym `TestReadBody059`, `TestPageCharset059`, `TestResearchRounds059` oraz `TestResearchStop059`.
+
+Wyniki dotyczą wskazanych prób, bez wnioskowania o całej wersji. Odrębny test Pracusia `browser_commons059.py` w [zadaniu Windows 163350390051](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356859/job/163350390051) nie potwierdził oczekiwanego komunikatu Wikimedia Commons. W tej gałęzi nie zmieniano obsługi Commons. Testy Androida korzystały z emulatora. Nie sprawdzono zachowania na fizycznym telefonie z limitem 5 GB dostępnej pamięci.
+
+W [osobnej próbie porównawczej 163361482043](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52778627356/job/163361482043) przekazano tę samą odpowiedź Commons do wersji Pracusia i wersji po połączeniu kodu. Serwer zwrócił HTTP 200 z poprawnym JSON zawierającym błąd API i zero stron z metadanymi. Oba czytniki odrzuciły odpowiedź z tej samej przyczyny. To zadanie pozostało niezaliczone. Sam wynik nie wskazuje szczegółowej przyczyny błędu API ani przyczyny innych nieudanych prób.
+
+### Dłuższy cykl pracy ze źródłami po integracji
+
+Na lokalnym stanie `2f93d7d` przeprowadzono dodatkowe próby robocze, odrębne od testu 100 mieszanych poleceń całego zespołu. Kod rozpoznawania pytań, argumenty poleceń i opisy kontroli cytatów w historii porównano na 7150 wariantach wcześniej obsługiwanych pytań oraz przypadków odmowy. Wyniki Pythona i Javy były zgodne. Po wspólnej optymalizacji końcówek poleceń w Javie nie zmienił się wynik żadnego z tych przykładów. Ta próba nie określa pokrycia wszystkich możliwych sformułowań.
+
+W Chromium wykonano 100 tur związanych z odczytem źródeł, w tym 12 cykli z przerwaniem i ponowieniem. Łącznie były 72 próby pobrania sztucznych odpowiedzi z 1600 dodatkowymi akapitami i trzy ponowne starty procesu. Okno miało od 360 do 1280 pikseli szerokości. Przy kontroli co osiem tur i na końcu widoczne były pole wpisywania oraz przycisk wysłania. Nie stwierdzono poziomego przewijania. Baza SQLite przeszła kontrole spójności, bez powiązań do usuniętych wiadomości i bez niedokończonych cytatów. Od 24. do 96. tury każda próbka miała po 40 wiadomości i 18 zapisów kontekstu zajmujących łącznie 122 555 bajtów.
+
+Dla kodu Androida na JVM powtórzono 100 tur i trzy ponowne starty procesów z zapisem i odczytem JSON oraz rzeczywistą metodą `ChatProtocol.append`. Zestaw przeszedł z limitem sterty 32 MiB. Historia liczyła najwyżej 40 wiadomości, jej maksymalny rozmiar po zapisaniu w UTF-8 wynosił 135 704 bajty. Ten pomiar obejmuje moduł źródeł i historię bez ekranu Androida oraz bez uruchomienia modelu.
