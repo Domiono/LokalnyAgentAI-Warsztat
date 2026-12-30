@@ -468,6 +468,12 @@ class ChatAgent:
             try:answer=scene_summary053.run(self.s.w,scene)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem zasobów wskazanej sceny Godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import gltf_external056
+        gltf=gltf_external056.request(text)
+        if gltf is not None:
+            try:answer=gltf_external056.run(self.s.w,gltf)
+            except (OSError,ValueError,TypeError,UnicodeError,RecursionError):answer="Nie potwierdziłem deklaracji glTF 2.0. Wymagany poprawny JSON do 80 kB bez duplikatów."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_summary053
         glb=glb_summary053.request(text)
         if glb is not None:
