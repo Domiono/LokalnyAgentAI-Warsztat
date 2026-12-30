@@ -585,6 +585,13 @@ class ChatAgent:
             if capability=="engine" and engine=="configured" and hasattr(model,"is_ready"):
                 engine="ready" if model.is_ready() else "offline"
             return self.result(capabilities.answer(capability,engine,preview_mode(),self.s.repo is not None,self.auto_enabled(),managed=getattr(model,"managed_coder",False)))
+        import direct_compare055
+        direct=direct_compare055.requested(text)
+        if direct is not None:
+            u,v,q=direct
+            if not u:return self.result("Podaj dwa różne publiczne adresy HTTPS i temat porównania.")
+            answer,links,sources=direct_compare055.run(u,v,q,progress=progress,preview=preview)
+            return self.result(answer,anchor=direct_compare055.anchor(u,v,q,links,sources))
         import web_tables055
         if web_tables055.requested(text):
             return self.result(web_tables055.result(a),anchor=a if isinstance(a,dict) and a.get("kind")=="web" else None)
@@ -609,6 +616,8 @@ class ChatAgent:
             prior=research_more054.saved(a)
             if prior is None:return self.result("Najpierw zadaj pytanie wymagające publicznego wyszukiwania.")
             q,rounds,known=prior
+            if a.get("research_direct") is not None:
+                return self.result("W tym porównaniu odczytałem tylko wskazane adresy. Podaj dwa nowe adresy albo rozpocznij nowe wyszukiwanie.",anchor=a)
             site=a.get("research_site")
             if site is not None:
                 try:site=site_research055.host(site)
