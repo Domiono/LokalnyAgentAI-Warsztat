@@ -1751,6 +1751,15 @@ public class MainActivity extends Activity {
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
         }
+        final String[] pkg=PackageRegistry056.request(text);
+        if(pkg!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam oficjalny rejestr pakietów…",()->{
+                String answer;JSONObject found=null;
+                try{PackageRegistry056.Result result=PackageRegistry056.run(pkg[0],pkg[1]);answer=result.text;found=new JSONObject().put("kind","search").put("query",pkg[1]).put("links",new JSONArray().put(new JSONObject().put("url",result.url).put("label",pkg[1]).put("snippet",""))).put("scope","package_registry");}
+                catch(Exception e){answer="Nie potwierdziłem danych pakietu w publicznym rejestrze. Niczego nie instalowałem.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         if(PublicSearchPolicy.ambiguousSource(text)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Wybierz jedno źródło: publiczne repozytoria GitHub, Wikipedia, Stack Overflow albo ogólne wyszukiwanie.");return;}
         final String[] specialized=PublicSearchPolicy.specializedQuery(text);
         if(specialized!=null){chatInput.setText("");chatAppend("user",text);job("Wyszukuję w wybranym publicznym źródle…",()->{String answer;JSONObject searchAnchor=null;try{JSONObject found=PublicSearch.specialized(specialized[0],specialized[1]);answer=PublicSearch.format(found);searchAnchor=new JSONObject().put("kind","search").put("query",found.getString("query")).put("links",found.getJSONArray("links")).put("scope",specialized[0]);}catch(Exception e){answer="Nie udało się wyszukać w tym źródle: "+e.getMessage()+". Nie będę zgadywać.";}final String result=answer;final JSONObject evidence=searchAnchor;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Wyszukiwanie zakończone.");});});return;}
