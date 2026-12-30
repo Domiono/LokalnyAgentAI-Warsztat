@@ -150,18 +150,27 @@ class ChatAgent:
         row=self.db.execute("SELECT p.png,p.archive FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) WHERE m.id=?",(mid,)).fetchone()
         if not row or not row[0]:raise ValueError("Podgląd niedostępny.")
         return {"data":base64.b64encode(row[0]).decode(),**({"archive":base64.b64encode(row[1]).decode()} if row[1] else {})}
+    def _memory_raw(self):
+        row = self.db.execute("SELECT CASE WHEN typeof(value)='text' AND length(cast(value AS blob))<=? "
+                              "THEN value END FROM chat_options WHERE name='personal_memory'",
+                              (personal_memory.MAX_STORED,)).fetchone()
+        return row[0] if row else "[]"
+
     def remembered(self):
-        row=self.db.execute("SELECT value FROM chat_options WHERE name='personal_memory'").fetchone()
-        try:return [v for v in json.loads(row[0]) if isinstance(v,str)] if row else []
-        except (ValueError,TypeError):return []
-    def remember(self,action,note):
-        before=self.remembered();updated,answer=personal_memory.apply(before,action,note)
-        # One SQLite transaction for memory and model-history boundary. A crash
-        # cannot expose previously forgotten information on restart.
+        return personal_memory.stored(self._memory_raw()) or []
+
+    def remember(self, action, note):
+        # Keep a mutation and its context reset in one SQLite transaction.
+        # Reading the conversation never overwrites an unreadable note list.
         with self.db:
-            self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('personal_memory',?)",(json.dumps(updated,ensure_ascii=False),))
-            if personal_memory.reset_required(action,before,updated):self.db.execute("UPDATE chat_messages SET context_reset=1 WHERE id=(SELECT MAX(id) FROM chat_messages)")
+            replacement, answer, reset = personal_memory.apply_stored(self._memory_raw(), action, note)
+            if replacement is not None:
+                self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('personal_memory',?)",
+                                (json.dumps(replacement, ensure_ascii=False),))
+            if reset:
+                self.db.execute("UPDATE chat_messages SET context_reset=1 WHERE id=(SELECT MAX(id) FROM chat_messages)")
         return self.result(answer)
+
     def auto_enabled(self):
         row=self.db.execute("SELECT value FROM chat_options WHERE name='auto_workshop'").fetchone()
         return bool(row and row[0]=="on")
@@ -401,6 +410,12 @@ class ChatAgent:
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import example_repair059
+        repair_file=example_repair059.request(text)
+        if repair_file is not None:
+            self.add("user",text if repair_file else "Dopasowanie wzoru do przykładów")
+            return self.result(example_repair059.run(self,repair_file),
+                               anchor={"kind":"project_read","project":self.project_key()})
         import example_memory059
         saved_examples=example_memory059.request(text)
         if saved_examples:

@@ -65,6 +65,44 @@ public final class TestAdvice059 {
         send("Odrzuć rozwiązanie 1", "Niczego nie zmieniłem");
     }
 
+    private static void capacity() throws Exception {
+        raw = "[]";
+        String restore = "Przywróć starsze odrzucone rozwiązania";
+        String listing = "Pokaż odrzucone rozwiązania";
+        // Fill the preference through real decisions. Pass one synthetic row
+        // at a time to keep this test lightweight on the emulator.
+        for (int i = 0; i < 50; i++) {
+            add("Podpowiedź numer" + i, "Wynik testu");
+            JSONArray one = new JSONArray().put(lessons.get(lessons.length() - 1));
+            Advice059.Result view = Advice059.apply(Advice059.request("Pokaż sprawdzone rozwiązania"), null, one, raw);
+            raw = Advice059.apply(Advice059.request("Odrzuć rozwiązanie 1"), view.anchor, one, raw).updated;
+        }
+        String initial = raw;
+        check(new JSONArray(initial).length() == 50);
+        add("Nowe zadanie", "Wynik testu");
+        send("Pokaż sprawdzone rozwiązania", "Nowe zadanie");
+        send("Odrzuć rozwiązanie 1", "Lista odrzuceń jest pełna.");
+        check(raw.equals(initial));
+        send(restore, "Niczego nie zmieniłem");
+        send(listing, "(1) nadal obowiązują");
+        add("Podpowiedź numer0", "Wynik testu");
+        send(restore, "Niczego nie zmieniłem");
+        check(recall("numer0").isEmpty());
+        send(listing + " dla numer0", "numer0");
+        send(restore, "Niczego nie zmieniłem");
+        check(raw.equals(initial));
+        send(listing, "Starsze blokady");
+        send(restore, "Usunąłem starsze blokady (1).");
+        send(restore, "Niczego nie zmieniłem");
+        check(new JSONArray(raw).length() == 49);
+        add("Podpowiedź numer1", "Wynik testu");
+        check(recall("numer1").contains("Podpowiedź numer1"));
+        check(recall("numer0").isEmpty());
+        send(listing + " dla numer0", "numer0");
+        send("Przywróć rozwiązanie 1", "Przywróciłem");
+        check(recall("numer0").contains("Podpowiedź numer0"));
+    }
+
     public static void main(String[] args) throws Exception {
         String good = "Sprawdzony lokalny generator: cztery mapy, rozdzielczość 256.";
         add("Materiał PBR brick", good);
@@ -128,6 +166,7 @@ public final class TestAdvice059 {
         verifyEvidence();
         check(recall("PBR").isEmpty());
         check(new JSONArray(recall("test")).length() == 3);
+        capacity();
         System.out.println("PASS TestAdvice059 checks=" + checked);
     }
 }

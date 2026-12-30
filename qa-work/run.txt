@@ -1,1 +1,1 @@
-Verify interruption isolation, source ambiguity and remembered evidence.
+Compare candidate arithmetic repairs, corrupted note recovery, compact restart controls and matching RGB buffers.

@@ -46,3 +46,18 @@ Raport musi wskazywać aktualny wiersz i funkcję. W Pythonie analizator oczekuj
 - Scenariusze Androida są przeznaczone tylko do jednorazowego emulatora z katalogiem syntetycznych próbek. Automatyzacja odczytuje widoczny wynik oraz ostatnią parę wiadomości i kontroluje zapisane bajty. Nie uruchamiaj na urządzeniu z prywatną historią.
 
 Kod serii `work-bob/proby-modeli` służy wyłącznie do odrębnych pomiarów. Nie należy dołączać go do wydania. Modele nie otrzymują prawa do samodzielnego wykonywania poleceń w ramach porównania.
+
+### Dopasowanie wzoru na podstawie przykładów
+
+1. W pliku `cost.py` z testów znajduje się `return x + y + 7`. Napisz „Zapamiętaj testy w cost.py dla 2 i 3 wynik 13 oraz 4 i 5 wynik 27 oraz 0 i 4 wynik 7”.
+2. Napisz „Dopasuj wzór w cost.py do zapisanych testów”. Bob rozważy zmianę jednego działania lub pary nawiasów i zaproponuje `x * y + 7`, gdy to jedyny wariant spełniający zapisane przykłady.
+3. Napisz „Powtórz testy poprawki”. Przejrzyj różnice. Dopiero po akceptacji Bob ponownie sprawdzi projekt, aktualność kodu i zgodność z bieżącymi przykładami.
+4. Dla kilku możliwych rozwiązań, zbyt małej liczby różnych przypadków, zmienionej sygnatury albo niepoprawnego zapisu pamięci Bob nie przygotowuje zmiany. Ograniczony zbiór testów nie gwarantuje prawidłowych wyników dla pozostałych danych.
+
+Próba `qa-work/repair_oracle059.py` używa 16 stałych funkcji i czterech znanych przykładów na funkcję. W osobnej puli porównuje 21 840 wyników spoza tych przykładów z CPythonem i Godotem. Java odczytuje te same dane w `ProbeRepair059`. Automatyzacja w oknie rozmowy sprawdza także zapis i cofanie obu typów plików z odmiennymi końcami wierszy.
+
+### Pisanie wiadomości i zatrzymanie modelu
+
+Zachowujemy kolejną wiadomość wpisywaną w trakcie odpowiedzi i pozwalamy na wysłanie skrótem Ctrl+Enter. Enter wstawia nowy wiersz. Limit uwzględnia znaki spoza podstawowej płaszczyzny Unicode. Na niskim ekranie Androida przycisk „⋯” otwiera ustawienia projektu i modelu.
+
+Przycisk „Przerwij odpowiedź” działa w trakcie pisania przez silnik tekstowy uruchomiony przez Boba. Zatrzymuje konkretny proces, zachowuje pytanie i status przerwania w historii, pomija tę parę w kolejnej rozmowie z modelem i pozwala użyć narzędzi lokalnych bez ponownego ładowania wag. Osobny przycisk dotyczy pobierania stron. Zatrzymywanie nie obejmuje zadań zewnętrznych. Okno Windows można otworzyć ponownie z adresu uruchomienia. Zwykłe odświeżenie karty po usunięciu jednorazowego fragmentu adresu nie przywraca dostępu.

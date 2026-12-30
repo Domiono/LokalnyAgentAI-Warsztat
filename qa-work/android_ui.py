@@ -1,5 +1,5 @@
 """End-to-end Android project scenarios on disposable synthetic data."""
-from android_controls import adb, capture, dump, node, tap, wait_for, send_text, OUT, last_turn
+from android_controls import verify_project, adb, capture, dump, node, tap, wait_for, send_text, OUT, last_turn
 from scenarios import cases, fixtures, FILE_PAIRS
 import sys, tempfile, time, re, xml.etree.ElementTree as ET
 from pathlib import Path
@@ -79,7 +79,7 @@ for n, row in enumerate(cases(suite)):
     if row.get("restart"):
         from android_resume059 import pid,start
         start(pid())
-        node("Projekt: BobQA")
+        verify_project()
         last_turn(row["expect"],submitted=value)
         print("PASS actual Android restart after saved regression",n,flush=True)
     print("PASS Android UI", suite, n, row["expect"], flush=True)

@@ -1,8 +1,44 @@
 """Local, explicitly supplied facts/preferences; never execution authorization."""
-import re, unicodedata
+import json
+import re
+import unicodedata
 
 MAX_NOTES = 20
 MAX_NOTE = 300
+# Twenty 300-character notes with every supplementary character represented
+# by two JSON escapes still fit. Keep malformed storage out of model context.
+MAX_STORED = 80000
+STORAGE_ERROR = ("Nie mogę odczytać zapisanych informacji. Niczego nie zmieniłem. "
+                 "Aby usunąć całą pamięć osobistą, napisz „Usuń zapamiętane informacje”.")
+
+
+def stored(raw):
+    """Return a validated note list, or None without changing a damaged value."""
+    if not isinstance(raw, str) or len(raw) > MAX_STORED:
+        return None
+    try:
+        notes = json.loads(raw)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(notes, list) or len(notes) > MAX_NOTES:
+        return None
+    for note in notes:
+        if (not isinstance(note, str) or not note.strip() or len(note) > MAX_NOTE
+                or any(0xd800 <= ord(c) <= 0xdfff for c in note)):
+            return None
+    return notes
+
+
+def apply_stored(raw, action, note):
+    """A None replacement means leave the original storage bytes untouched."""
+    before = stored(raw)
+    if before is None:
+        if action not in ("clear", "reset_context"):
+            return None, STORAGE_ERROR, False
+        before = []
+    after, answer = apply(before, action, note)
+    replacement = after if action == "clear" or after != before else None
+    return replacement, answer, reset_required(action, before, after)
 
 def fold(text):
     return ''.join(c for c in unicodedata.normalize('NFKD', text.lower().replace('ł','l')) if not unicodedata.combining(c))

@@ -642,6 +642,8 @@ class State:
                 with self.m.db:self.chat.drafts.forget(key)
                 return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu.")
             anchor=self.chat.last_anchor()
+            import example_repair059
+            example_repair059.verify(self.chat,self.w.pending[key])
             receipt=self.w.apply(key,self.undo)
             history_warning=""
             try:self.edit_history.record(self.undo.scope(self.w),receipt["path"],"undo" if receipt.get("undo") else "save")
@@ -691,6 +693,8 @@ class State:
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))
                 row=self.w.pending[data["id"]]
+                import example_repair059
+                example_repair059.verify(self.chat,row)
                 if row.get("undo"):raise ValueError("Cofnięcie dotyczy tylko lokalnego pliku.")
                 old=self.w.read(row["path"])
                 if digest(old)!=row["old"]:raise ValueError("Plik zmienił się po przeglądzie.")

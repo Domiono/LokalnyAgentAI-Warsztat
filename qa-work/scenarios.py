@@ -14,6 +14,10 @@ def fixtures(folder, suite):
         from mixed059 import prepare
         prepare(folder)
         return
+    if suite == "dopasowanie":
+        for name in ("cost.py","span.gd"):
+            (folder/name).write_bytes(FILE_PAIRS[name][0])
+        (folder/"same.py").write_bytes(b"def same(a,b):\n    return a + b + b\n")
     if suite == "regresja":
         (folder/"math.py").write_bytes(FILE_PAIRS["math.py"][0])
     if suite == "obrazy":
@@ -56,7 +60,11 @@ MEAN=b"def average(x, y):\r\n    return x + y / 2\r\n"
 STOCK=b"extends RefCounted\nfunc stock(a: int, b: int) -> int:\n    return a - b\n"
 RATIO=b"def ratio(a, b):\r\n    return a / b\r\n"
 PIECES=b"extends RefCounted\nfunc pieces(a: int, b: int) -> int:\n    return a / b"
+COST=b"def fee(x,y):\r\n    return x + y + 7\r\n"
+SPAN=b"extends RefCounted\nfunc span(a: int, b: int) -> int:\n    return a + b * 3"
 FILE_PAIRS={
+    "cost.py":(COST,COST.replace(b"x + y",b"x * y")),
+    "span.gd":(SPAN,SPAN.replace(b"a + b",b"(a + b)")),
     "ratio.py":(RATIO,RATIO.replace(b"a / b",b"-1 if b == 0 else a / b")),
     "cases.gd":(PIECES,PIECES.replace(b"a / b",b"17 if b == 0 else a / b")),
     "Game.json":(ORIGINAL,FIXED),

@@ -171,6 +171,7 @@ _LOOKUP = re.compile(
     r"|co sie sprawdzilo|co zadzialalo|jakie rozwiazania sie sprawdzily)"
     r"(?: (?:dla|do|przy|w|na temat|dotyczace|o) (.+))?"
 )
+_MUTED_LOOKUP = re.compile(r"pokaz (?:odrzucone|wylaczone) rozwiazania(?: (?:dla|do|o|dotyczace) (.+))?")
 _FEEDBACK_ACTION = re.compile(r"(odrzuc|nie stosuj|przywroc) rozwiazanie (?:nr )?([1-9][0-9]?)")
 _PROOF = re.compile(
     r"(?:pokaz (?:mi )?(?:dowod|potwierdzenie) (?:dla )?rozwiazania|"
@@ -186,14 +187,15 @@ _WHY = re.compile(
 
 def request(text, anchor=None):
     t = everyday059.phrase(text)
-    m = _LOOKUP.fullmatch(t)
+    blocked = _MUTED_LOOKUP.fullmatch(t)
+    m = blocked or _LOOKUP.fullmatch(t)
     if m:
         query = m[1] or ""
         if query and (len(query) > 80 or _sensitive(query) or not _terms(query)):
             return "invalid", ""
-        return "list", query
-    if t in ("pokaz odrzucone rozwiazania", "pokaz wylaczone rozwiazania"):
-        return "muted", ""
+        return ("muted" if blocked else "list"), query
+    if t == "przywroc starsze odrzucone rozwiazania":
+        return "restore_older", ""
     m = _FEEDBACK_ACTION.fullmatch(t)
     if m:
         return ("restore" if m[1] == "przywroc" else "reject"), int(m[2])
@@ -245,6 +247,15 @@ def _proof(anchor, arg, records, muted, runs):
     return f"{arg or 1}. {task}\n{meaning} {detail}\n{status}Nie uruchamiałem teraz testu.", evidence
 
 
+def _older_stamp(older):
+    return _key("older059", " ".join(sorted(older)))
+
+
+def _store_muted(db, muted):
+    db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES(?,?)",
+               (_FEEDBACK, json.dumps(sorted(muted))))
+
+
 def apply(db, command, anchor):
     action, arg = command
     evidence = {"kind": "local_chat_history"}
@@ -254,19 +265,37 @@ def apply(db, command, anchor):
     records, muted = _verified(db, runs), _muted(db)
     if action == "proof":
         return _proof(anchor, arg, records, muted, runs)
+    # Never discard earlier negative feedback to make room automatically.
+    # An explicit bulk restore applies only to the same set of absent records
+    # described by the immediately preceding unfiltered list.
+    older = muted.difference(records) if action in ("muted", "restore_older") and not arg else set()
+    if action == "restore_older":
+        if (not older or not isinstance(anchor, dict) or anchor.get("kind") != "local_chat_history"
+                or anchor.get("blocked059") is not True or anchor.get("older059") != _older_stamp(older)):
+            return "Najpierw napisz „Pokaż odrzucone rozwiązania”. Niczego nie zmieniłem.", evidence
+        _store_muted(db, muted - older)
+        return (f"Usunąłem starsze blokady ({len(older)}). Wnioski będą dostępne po ponownym potwierdzeniu. "
+                "Pozostałe blokady zachowałem."), evidence
     blocked = action in ("muted", "restore")
     if action in ("list", "muted"):
         ids = _rank(records, muted, arg, blocked=blocked, strict=True)
-        if not ids:
-            return ("Na liście nie ma odrzuconych rozwiązań." if blocked
-                    else "Nie mam pasujących, potwierdzonych rozwiązań w ostatnich 50 wpisach."), evidence
+        if not ids and not older:
+            if blocked:
+                return ("Nie znalazłem pasujących odrzuconych rozwiązań." if arg
+                        else "Na liście nie ma odrzuconych rozwiązań."), evidence
+            return "Nie mam pasujących, potwierdzonych rozwiązań w ostatnich 50 wpisach.", evidence
         lines = ["Odrzucone rozwiązania" if blocked else "Rozwiązania z potwierdzonym wynikiem"]
         for n, key in enumerate(ids, 1):
             task, lesson, source = records[key]
             lines.append(f"{n}. {task} — {lesson}\nŹródło wyniku — {source}.")
-        lines.append("Aby ponownie korzystać z wniosku, napisz „Przywróć rozwiązanie 1”." if blocked
-                     else "Jeśli wniosek jest błędny, napisz „Odrzuć rozwiązanie 1” z właściwym numerem.")
-        evidence.update(solutions059=ids, blocked059=blocked)
+        if ids:
+            lines.append("Aby ponownie korzystać z wniosku, napisz „Przywróć rozwiązanie 1”." if blocked
+                         else "Jeśli wniosek jest błędny, napisz „Odrzuć rozwiązanie 1” z właściwym numerem.")
+            evidence.update(solutions059=ids, blocked059=blocked)
+        if older:
+            lines.append(f"Starsze blokady bez dostępnego opisu w 50 ostatnich wpisach ({len(older)}) nadal obowiązują. "
+                         "Polecenie „Przywróć starsze odrzucone rozwiązania” usuwa wszystkie te starsze blokady.")
+            evidence.update(older059=_older_stamp(older), blocked059=True)
         return "\n".join(lines), evidence
 
     key = _selected(anchor, blocked, arg)
@@ -278,14 +307,12 @@ def apply(db, command, anchor):
         answer = "Przywróciłem to rozwiązanie do lokalnych podpowiedzi."
     else:
         if len(muted) >= _MAX_MUTED:
-            muted.intersection_update(records)
-        if len(muted) >= _MAX_MUTED:
-            return "Lista jest pełna. Najpierw przywróć jeden z odrzuconych wniosków.", evidence
+            return ("Lista odrzuceń jest pełna. Niczego nie zmieniłem. "
+                    "Napisz „Pokaż odrzucone rozwiązania”, aby zwolnić miejsce."), evidence
         muted.add(key)
         answer = ("Wyłączyłem to rozwiązanie z lokalnych podpowiedzi. Zachowałem wynik testu. "
                   "Aby cofnąć decyzję, napisz „Pokaż odrzucone rozwiązania”.")
-    db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES(?,?)",
-               (_FEEDBACK, json.dumps(sorted(muted))))
+    _store_muted(db, muted)
     return answer, evidence
 
 

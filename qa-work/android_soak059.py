@@ -6,7 +6,7 @@ import re
 import tempfile
 import time
 import xml.etree.ElementTree as ET
-from android_controls import adb, capture, node, send_text, wait_for, last_turn, OUT
+from android_controls import verify_project, adb, capture, node, send_text, wait_for, last_turn, OUT
 from android_resume059 import PACKAGE, pid, start
 from mixed059 import turns, prepare, fingerprint, report, restart_after, check_history, COUNT
 
@@ -75,7 +75,7 @@ def run():
             if restart_after(i):
                 current=start(current)
                 restarts+=1
-                node("Projekt: BobQA")
+                verify_project()
                 visible(expected)
                 last_turn(expected,submitted=value)
                 samples.append(snapshot(i+1,plan))

@@ -1,0 +1,75 @@
+[
+  {
+    "input": "Dopasuj wzor w cost.py do zapisanych testow",
+    "expect": "Nie mam zapisanych testów dla tego pliku"
+  },
+  {
+    "input": "Zapamietaj testy funkcji w cost.py dla 2 i 3 wynik 13 oraz 4 i 5 wynik 27",
+    "expect": "Zapamiętałem testy dla cost.py. Zaliczone 0/2."
+  },
+  {
+    "input": "Popraw funkcje w cost.py na podstawie zapisanych przykladow",
+    "expect": "Potrzebuję co najmniej trzech różnych prób."
+  },
+  {
+    "input": "Zapisz testy w cost.py dla 0 i 4 wynik 7",
+    "expect": "Zapamiętałem testy dla cost.py. Zaliczone 0/3.",
+    "restart": true
+  },
+  {
+    "input": "Dopasuj wzor w cost.py do zapisanych testow",
+    "expect": "Przed zmianą 0/3, po zmianie 3/3."
+  },
+  {
+    "input": "Napraw funkcje w span.gd wedlug zapamietanych testow",
+    "expect": "Nie zastąpiłem jej."
+  },
+  {
+    "input": "Powtorz testy poprawki",
+    "expect": "Propozycja cost.py. Zaliczone 3/3.",
+    "apply": "save",
+    "file": "cost.py"
+  },
+  {
+    "input": "Powtorz testy w cost.py",
+    "expect": "Plik cost.py. Zaliczone 3/3."
+  },
+  {
+    "input": "Dopasuj wzor w cost.py do zapisanych testow",
+    "expect": "Bieżący wzór przechodzi wszystkie zapisane testy."
+  },
+  {
+    "input": "Cofnij ostatnia poprawke",
+    "expect": "Przygotowałem cofnięcie ostatniej poprawki w cost.py.",
+    "apply": "undo",
+    "file": "cost.py"
+  },
+  {
+    "input": "Zapisz testy w span.gd dla 2 i 3 wynik 15 oraz 4 i 5 wynik 27 oraz 0 i 4 wynik 12",
+    "expect": "Zapamiętałem testy dla span.gd. Zaliczone 1/3."
+  },
+  {
+    "input": "Dopasuj wzor w span.gd do zapisanych testow",
+    "expect": "Przed zmianą 1/3, po zmianie 3/3.",
+    "apply": "save",
+    "file": "span.gd"
+  },
+  {
+    "input": "Powtorz testy w span.gd",
+    "expect": "Plik span.gd. Zaliczone 3/3."
+  },
+  {
+    "input": "Cofnij ostatnia poprawke",
+    "expect": "Przygotowałem cofnięcie ostatniej poprawki w span.gd.",
+    "apply": "undo",
+    "file": "span.gd"
+  },
+  {
+    "input": "Zapisz testy w same.py dla 2 i 3 wynik 2 oraz 4 i 5 wynik 4 oraz 0 i 4 wynik 0",
+    "expect": "Zapamiętałem testy dla same.py. Zaliczone 0/3."
+  },
+  {
+    "input": "Dopasuj wzor w same.py do zapisanych testow",
+    "expect": "Kilka poprawek pasuje do tych samych wyników."
+  }
+]

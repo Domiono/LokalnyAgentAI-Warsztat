@@ -82,3 +82,22 @@ def last_turn(expected,submitted=None,exact=False,omitted=None):
                 return
         time.sleep(.5)
     raise AssertionError("latest saved synthetic turn did not match the visible response")
+
+
+def verify_project():
+    # The current project may be in the compact sheet while the keyboard is visible.
+    def find(root):
+        entries=list(root.iter("node"))
+        for n in entries:
+            if n.get("text","").startswith("Projekt: BobQA"):
+                return ("direct",n)
+        for n in entries:
+            if n.get("content-desc")=="Projekt i model rozmowy":
+                return ("compact",n)
+    mode,trigger=wait_for(find,timeout=35)
+    if mode=="compact":
+        tap(trigger)
+        wait_for(lambda r:any(n.get("text","").startswith("Projekt: BobQA") for n in r.iter("node")),timeout=25)
+        tap(wait_for(lambda r:next((n for n in r.iter("node") if n.get("text","").casefold()=="zamknij"),None),timeout=25))
+        wait_for(lambda r:any(n.get("class")=="android.widget.EditText" for n in r.iter("node")),timeout=25)
+    print("PASS project after restart",mode,flush=True)
