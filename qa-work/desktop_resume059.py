@@ -164,7 +164,9 @@ def run(browser, folder):
         send(page, "Jaką piję kawę?", "Pijesz kawę bez cukru.", exact=True)
         send(page, "Jak się nazywa mój pies?", "Twój pies ma na imię Łatek.", exact=True)
         send(page, "Zamiast piję kawę bez cukru, zapamiętaj, że piję kawę z mlekiem.", "Poprawiłem pamięć")
+        send(page, "Przelicz 180 litrów na godzinę. Podaj tylko liczbę.", "Na jaką jednostkę przeliczyć 180 l/h?")
     with session(browser, folder, b, 15) as page:
+        send(page, "Na litry na minutę.", "3", exact=True)
         send(page, "Jaką kawę piję?", "Pijesz kawę z mlekiem.", exact=True, forbidden="cukru")
         send(page, "Zapamiętaj, że nie piję kawy.", "Zapamiętałem")
         send(page, "Jaką piję kawę?", "Mam różne zapisy", forbidden="mlekiem")

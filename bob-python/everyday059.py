@@ -69,6 +69,8 @@ for symbol, base in (
 
 _aliases("l/h", "l na godzine", "l/godz", "l/godzine")
 _aliases("l/min", "l na minute", "l/minute")
+_aliases("km/h", "km na godzine", "km/godz", "km/godzine")
+_aliases("m/s", "m na sekunde", "m/sek", "m/sekunde")
 _aliases("m3/h", "m3 na godzine", "m3/godz")
 _aliases("h", "godzina", "godzine", "godziny", "godzin", "godzinach", "godz")
 _aliases("min", "minuta", "minute", "minuty", "minut", "minutach")
@@ -151,7 +153,7 @@ _SINCE = re.compile(_FROM + _DATE + r"(?: do dzis(?:iaj)?)?")
 _YEAR = re.compile(r"(?:(" + _TO + "|a (?:ile dni )?do )|" + _FROM + r")([0-9]{1,2})(?: ("
                    + "|".join(_MONTHS) + r")|\.([0-9]{1,2}))")
 _PENDING_YEAR = re.compile(r"y (do|od) ([0-9]{1,2}\.[0-9]{1,2})(?: ([0-9]{4}-[0-9]{2}-[0-9]{2}))?")
-_SUPPLY_YEAR = re.compile(r"(?:w |chodzi o )?([0-9]{4})(?: roku| r)?")
+_SUPPLY_YEAR = re.compile(r"(?:w |w roku |rok |chodzi o |mam na mysli )?([0-9]{4})(?: roku| r)?")
 
 
 def _days(n, unit):
@@ -287,6 +289,144 @@ def _previous(value):
 
 _SYMBOLS = set(_UNITS.values())
 
+# A question may supply one or two of the three conversion arguments.
+# Store only validated operands, never text to be reinterpreted as a command.
+_PARTIAL = re.compile(r"(?:przelicz|przeliczyc) (?:mi )?(.{1,110})")
+_PAIR = re.compile(r" (?:na|w)(?= )")
+_FILL_PREFIX = re.compile(r"^(?:chodzi o|mam na mysli|wynik w|to bedzie|to jest|to|a) ")
+_HELP = re.compile(r"(?:nie rozumiem|o co chodzi|jak to podac|co mam wpisac|podaj przyklad|pokaz przyklad)")
+_UNCLEAR = re.compile(r"(?:nie rozumiem(?: wyniku| tego| obliczen)?|wyjasnij (?:to )?prosciej|wytlumacz (?:to )?prosciej)")
+
+
+def _fragment(text, target_first):
+    """Keep a compound unit such as 'litry na godzinę' intact."""
+    quantity = _quantity(text)
+    if quantity:
+        return *quantity, "?"
+    if re.fullmatch(_NUMBER, text):
+        return text, "?", "?"
+    unit = _UNITS.get(text)
+    if unit:
+        return ("?", "?", unit) if target_first else ("?", unit, "?")
+    if text.startswith(("na ", "w ")):
+        unit = _UNITS.get(text.split(" ", 1)[1])
+        if unit:
+            return ("?", "?", unit) if target_first or text.startswith("na ") else ("?", unit, "?")
+    for sep in _PAIR.finditer(text):
+        a = text[:sep.start()]
+        b = _UNITS.get(text[sep.end()+1:])
+        if b and a in _UNITS:
+            return "?", _UNITS[a], b
+        if b and re.fullmatch(_NUMBER, a):
+            return a, "?", b
+    return None
+
+
+def _pending(context):
+    if not isinstance(context, str) or not context.startswith("c ") or len(context) > 64:
+        return None
+    parts = context.split(" ")
+    if len(parts) != 5 or parts[1] not in ("u", "n") or parts[2:].count("?") not in (1, 2):
+        return None
+    value, source, target = parts[2:]
+    if value != "?" and not re.fullmatch(_NUMBER, value):
+        return None
+    if any(symbol != "?" and symbol not in _SYMBOLS for symbol in (source, target)):
+        return None
+    if "?" not in (source, target) and not _compatible(source, target):
+        return None
+    return parts[1], (value, source, target)
+
+
+def _compatible(source, target):
+    a, b = phrase(source), phrase(target)
+    return any(a in group and b in group for group in units058.GROUPS.values())
+
+
+def _suggest(symbol):
+    key = phrase(symbol)
+    group = next(group for group in units058.GROUPS.values() if key in group)
+    other = min(unit for unit in group if unit != key)
+    return units058.LABEL.get(other, other)
+
+
+def _ask(args, numeric, help_requested=False):
+    value, source, target = args
+    amount = value.replace(".", ",")
+    a, b = [units058.LABEL.get(symbol, symbol) for symbol in (source, target)]
+    if source == target == "?":
+        question = f"Z jakiej jednostki i na jaką przeliczyć {amount}?"
+        hint = "Podaj obie jednostki, np. „m na cm”."
+    elif value == source == "?":
+        question = f"Co mam przeliczyć na {b}?"
+        hint = f"Podaj liczbę i jednostkę początkową, np. „2,5 {_suggest(b)}”."
+    elif value == target == "?":
+        question = f"Jaką wartość w {a} przeliczyć i na jaką jednostkę?"
+        hint = f"Podaj liczbę i jednostkę docelową, np. „2,5 na {_suggest(a)}”."
+    elif target == "?":
+        question = f"Na jaką jednostkę przeliczyć {amount} {a}?"
+        hint = f"Podaj jednostkę docelową, np. „na {_suggest(a)}”."
+    elif source == "?":
+        question = f"W jakiej jednostce jest {amount}? Wynik podam w {b}."
+        hint = f"Podaj jednostkę początkową, np. „{_suggest(b)}”."
+    else:
+        # Both dimensions must agree even before a number has been supplied.
+        if not _compatible(source, target):
+            return "Nie można przeliczyć jednostek różnych wielkości.", None
+        question = f"Jaką wartość w {a} mam przeliczyć na {b}?"
+        hint = "Podaj samą liczbę, np. „2,5”."
+    return (question + (" " + hint if help_requested else ""), "c " + ("n " if numeric else "u ") + " ".join(args))
+
+
+def _clarify(s, request, context, explicit):
+    start = _PARTIAL.fullmatch(request)
+    if start:
+        body = start[1].removesuffix(" na")
+        fragment = _fragment(body, body.startswith("w "))
+        return _ask(fragment, explicit) if fragment else None
+    reverse = _TARGET_FIRST.fullmatch(request)
+    if reverse and reverse[1] in _UNITS and re.fullmatch(_NUMBER, reverse[2]):
+        return _ask((reverse[2], "?", _UNITS[reverse[1]]), explicit)
+    pending = _pending(context)
+    ask = _CONVERT.fullmatch(request)
+    if ask and (ask[1] != request or (not pending and " na " in request)):
+        quantity = _quantity(ask[1])
+        if quantity:
+            return _ask((*quantity, "?"), explicit)
+    if not pending:
+        return None
+    mode, original = pending
+    numeric = explicit or mode == "n"
+    if _HELP.fullmatch(s):
+        return _ask(original, numeric, True)
+    if _NUMBER_ALONE.fullmatch(s) or _FULL_ALONE.fullmatch(s):
+        return _ask(original, _NUMBER_ALONE.fullmatch(s) is not None)
+    target_first = original[1] != "?" or request.startswith("wynik w ")
+    fragment = _fragment(_FILL_PREFIX.sub("", request, count=1), target_first)
+    if fragment is None:
+        return None
+    for i, (a, b) in enumerate(zip(original, fragment)):
+        if "?" in (a, b):
+            continue
+        if i == 0:
+            same = Fraction(a.replace(",", ".")) == Fraction(b.replace(",", "."))
+        else:
+            same = phrase(a) == phrase(b)
+        if not same:
+            # Conflicting partial values cannot silently replace earlier ones.
+            question, preserved = _ask(original, numeric)
+            return "To nie pasuje do wcześniejszych danych. " + question, preserved
+    values = tuple(b if a == "?" else a for a, b in zip(original, fragment))
+    if "?" in values:
+        return _ask(values, numeric, values == original)
+    answer = units058.run("Przelicz " + " ".join(values[:2]) + " na " + values[2])
+    if not answer:
+        return None
+    if answer.startswith("Nie można przeliczyć"):
+        question, preserved = _ask(original, numeric)
+        return answer + " " + question, preserved
+    return _for_output(answer, numeric, values)
+
 
 _NUMERIC = (r"(?:(?:podaj|pokaz|napisz) )?(?:(?:tylko|wylacznie) (?:liczbe|liczba)"
             r"|sama liczbe|sama liczba|wynik bez jednostki)|odpowiedz (?:tylko |sama )?liczba")
@@ -389,23 +529,33 @@ def run(text, previous=None, *, today=None):
         return None
     if isinstance(previous, str) and previous.startswith("y ") and len(previous) <= 21:
         pending, year = _PENDING_YEAR.fullmatch(previous), _SUPPLY_YEAR.fullmatch(s)
-        if pending and year:
+        if pending and (year or _HELP.fullmatch(s) or re.fullmatch(r"[0-9]{1,3}", s)):
             try:
-                calendar058.parse(pending[2] + ".2000")
+                sample = calendar058.parse(pending[2] + ".2000")
+                start = None
                 if pending[3]:
                     if pending[1] != "do":
                         return None
                     start = calendar058.parse(pending[3])
-                    return _calendar(f"ile dni od {start} do {pending[2]}.{year[1]}", None, today)
             except ValueError:
                 return None
+            if not year:
+                marker = f"{sample.day:02d}.{sample.month:02d}"
+                return f"Potrzebuję pełnego roku dla daty {marker}. Wpisz cztery cyfry.", previous
+            if start:
+                return _calendar(f"ile dni od {start} do {pending[2]}.{year[1]}", None, today)
             return _clock(f"ile dni {pending[1]} {pending[2]}.{year[1]}", None, today)
     prev = _previous(previous)
-    if prev and _EXPLAIN.fullmatch(s):
+    if prev and (_EXPLAIN.fullmatch(s) or _UNCLEAR.fullmatch(s)):
         answer = _explain_date(prev) if prev[0] == "d" else _explain_units(prev)
         return (answer, previous) if answer else None
     request = _NUMBER_PREFIX.sub("", _NUMBER_SUFFIX.sub("", s))
     explicit = request != s
+    if (request.startswith(("przelicz", "zamien", "ile ")) or " na " in request
+            or isinstance(previous, str) and previous.startswith("c ")):
+        clarification = _clarify(s, request, previous, explicit)
+        if clarification:
+            return clarification
     previous_units = prev and prev[0] in ("u", "n")
     if previous_units and (_NUMBER_ALONE.fullmatch(s) or _FULL_ALONE.fullmatch(s)):
         conversion = prev[1:]

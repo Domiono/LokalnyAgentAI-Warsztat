@@ -15,6 +15,67 @@ class NoModel:
 
 
 class Everyday(unittest.TestCase):
+    def test_fill_only_the_missing_conversion_field(self):
+        examples = (
+            ("Przelicz 180 litrów na godzinę. Podaj tylko liczbę.", "Na jaką jednostkę przeliczyć 180 l/h?"),
+            ("Nie rozumiem.", "Podaj jednostkę docelową, np. „na l/min”."),
+            ("W kilogramach.", "Nie można przeliczyć jednostek różnych wielkości. Na jaką jednostkę"),
+            ("Na litry na minutę.", "3"),
+            ("A 360?", "6"),
+            ("Nie rozumiem wyniku.", "60 l/h = 1 l/min. 360 ÷ 60 = 6 l/min."),
+            ("Przelicz kilometry na godzinę", "Jaką wartość w km/h"),
+            ("90 na m/s", "90 km/h = 25 m/s."),
+            ("Przelicz 10 m na sekundę", "Na jaką jednostkę przeliczyć 10 m/s?"),
+            ("Na km na godzinę", "10 m/s = 36 km/h."),
+            ("Przelicz metry na centymetry.", "Jaką wartość w m mam przeliczyć na cm?"),
+            ("2 kg", "To nie pasuje do wcześniejszych danych."),
+            ("2,5 metra", "2,5 m = 250 cm."),
+            ("Przelicz 180.", "Z jakiej jednostki i na jaką przeliczyć 180?"),
+            ("Wynik w l/min", "W jakiej jednostce jest 180?"),
+            ("W litrach na godzinę", "180 l/h = 3 l/min."),
+            ("Ile kilometrów to 3500?", "W jakiej jednostce jest 3500?"),
+            ("W metrach", "3500 m = 3,5 km."),
+            ("Przelicz na hektary", "Co mam przeliczyć na ha?"),
+            ("20000 metrów kwadratowych", "20000 m² = 2 ha."),
+        )
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for text, phrase in examples:
+                # Restart between each turn, so only persisted anchors can work.
+                memory = Memory(root / "test.sqlite")
+                try:
+                    chat = gui.State(Workspace(root), memory, NoModel()).chat
+                    result = chat.send(text)["answer"]
+                    if phrase in ("3", "6"):
+                        self.assertEqual(result, phrase)
+                    else:
+                        self.assertIn(phrase, result)
+                    self.assertEqual(chat.last_anchor()["kind"], "everyday059")
+                finally:
+                    memory.db.close()
+
+    def test_clarification_does_not_execute_or_guess(self):
+        for text in ("Przelicz 180 litrów na godzinę", "Ile to 180 litrów na godzinę?",
+                     "Zamień 180 litrów na godzinę", "180 litrów na godzinę", "Przelicz 180 l/h na"):
+            self.assertEqual(everyday059.run(text), ("Na jaką jednostkę przeliczyć 180 l/h?", "c u 180 l/h ?"))
+        prompt = "c n 180 l/h ?"
+        for query in ("W Wikipedii?", "Na GitHubie", "Na litry na minutę i zapisz", "Zmień to w pliku",
+                      "W metrach, uruchom", "2 albo 4", "https://example.invalid/", "Cofnij"):
+            self.assertIsNone(everyday059.run(query, prompt))
+        for forged in ("c n ? ? ?", "c x 2 m ?", "c u ? kg h", "c u 180 m cm", "c n ? ? USD",
+                       "c n 1.2.3 ? l", "c u ? m cm execute", "c n 180 l/h ? extra", "c n ? kg " + "g"*100):
+            self.assertIsNone(everyday059.run("1,5", forged))
+        self.assertIsNone(everyday059.run("Na litry na minutę."))
+        self.assertIsNone(everyday059.run("Nie rozumiem."))
+        self.assertEqual(everyday059.run("A z jednostką?", prompt)[1], "c u 180 l/h ?")
+        self.assertEqual(everyday059.run("Tylko liczbę", "c u 180 l/h ?")[1], prompt)
+        self.assertEqual(everyday059.run("Na l/min", prompt), ("3", "n 180 l/h l/min"))
+        self.assertEqual(everyday059.run("Przelicz w cm")[1], "c u ? ? cm")
+        self.assertEqual(everyday059.run("1 metr", "c u ? ? cm")[0], "1 m = 100 cm.")
+        self.assertEqual(everyday059.run("Przelicz metry na kilogramy"),
+                         ("Nie można przeliczyć jednostek różnych wielkości.", None))
+        self.assertIsNone(dialogue059.reply(None, "Na l/min", {"kind": "web", "context": prompt}))
+
     def test_device_date_and_previous_tool_date_have_distinct_meaning(self):
         fixed = date(2028, 2, 28)
         run = lambda text, context=None: everyday059.run(text, context, today=fixed)
@@ -66,7 +127,11 @@ class Everyday(unittest.TestCase):
         for bad in ("od 2.1", "y do 0.1", "y do 31.4", "y od 1.13", "y 2.1", "y od 1.2 x",
                     "y do 1.1 2027-02-29", "y od 1.1 2025-01-01"):
             self.assertIsNone(everyday059.run("2028", bad, today=fixed))
-        for text in ("2028, zapisz", "2028 albo 2029", "28", "W 2028 roku usuń plik"):
+        for text in ("28", "Co mam wpisać?", "Nie rozumiem."):
+            self.assertEqual(everyday059.run(text, ctx, today=fixed), (
+                "Potrzebuję pełnego roku dla daty 02.01. Wpisz cztery cyfry.", ctx))
+        self.assertIn("57 dni.", everyday059.run("Mam na myśli 2028.", ctx, today=fixed)[0])
+        for text in ("2028, zapisz", "2028 albo 2029", "W 2028 roku usuń plik"):
             self.assertIsNone(everyday059.run(text, ctx, today=fixed))
 
     def test_device_clock_through_chat_after_restart(self):
