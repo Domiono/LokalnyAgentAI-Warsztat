@@ -168,6 +168,9 @@ class Workspace:
         old=self.read(row["path"]) if p.exists() else None
         if (digest(old) if old is not None else None)!=row["old"]: raise ValueError("Plik zmienił się po przeglądzie.")
         if not p.parent.is_dir(): raise ValueError("Najpierw utwórz katalog projektu.")
+        if "exact_old" in row:
+            from project_audit052 import read_bytes
+            if hashlib.sha256(read_bytes(self,row["path"])).hexdigest()!=row["exact_old"]:raise ValueError("Plik zmienił się po przeglądzie.")
         after=row["text"].encode("utf-8")
         nonce=None
         original=None
@@ -176,6 +179,7 @@ class Workspace:
                 from undo050 import exact
                 _,original,original_id=exact(self,row["path"])
                 if original.decode("utf-8").replace("\r\n","\n").replace("\r","\n")!=old:raise ValueError("Plik zmienił się po przeglądzie.")
+                if "exact_old" in row and hashlib.sha256(original).hexdigest()!=row["exact_old"]:raise ValueError("Plik zmienił się po przeglądzie.")
                 nonce=journal.prepare(self,row["path"],original,after)
             else:journal.invalidate()
         with tempfile.NamedTemporaryFile(mode="w",encoding="utf-8",newline="",dir=p.parent,delete=False) as handle:
@@ -184,6 +188,7 @@ class Workspace:
             if original is not None:
                 _,live,live_id=exact(self,row["path"])
                 if live!=original or live_id!=original_id:raise ValueError("Plik zmienił się przed zapisem.")
+            elif "exact_old" in row and hashlib.sha256(read_bytes(self,row["path"])).hexdigest()!=row["exact_old"]:raise ValueError("Plik zmienił się przed zapisem.")
             elif old is None and p.exists():raise ValueError("Plik powstał przed zapisem.")
             os.replace(name,p)
         finally:

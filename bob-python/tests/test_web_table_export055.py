@@ -8,3 +8,12 @@ class TestTableExport(unittest.TestCase):
   rows=list(csv.reader(io.StringIO(raw.lstrip("\ufeff")),delimiter=";"))
   self.assertEqual(rows,[["Tool","Price"],["Drill","'=1+2"],["Saw","'\u200b+12"],['"quoted"; text',"49 zł"]])
   self.assertIsNone(data(a,2));self.assertIsNone(data({"kind":"research"},1))
+ def test_android_request_id_not_reused(self):
+  from pathlib import Path
+  import re
+  src=Path(__file__).resolve().parents[1]/"android/src/pl/localagent/ai"
+  if not src.is_dir(): self.skipTest("Android source outside this package")
+  ids=re.findall(r"\b(PICK_\w+)\s*=\s*(\d+)",(src/"MainActivity.java").read_text())
+  ids+=re.findall(r"\b(VISUAL_REQUEST)\s*=\s*(\d+)",(src/"BrowserPanel.java").read_text())
+  self.assertGreater(len(ids),10)
+  self.assertEqual(len(ids),len({x[1] for x in ids}),ids)

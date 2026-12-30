@@ -385,6 +385,13 @@ class ChatAgent:
             try:proposal=standalone_tools052.prepare(self.s.w,local_tool)
             except (OSError,ValueError) as e:return self.result("Nie utworzyłem pliku: "+str(e)[:160])
             return self.result("Przygotowałem działający lokalnie szablon HTML "+proposal["path"]+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.")
+        import json_scalar055
+        setting=json_scalar055.request(text)
+        if setting:
+            try:proposal=json_scalar055.prepare(self.s.w,setting)
+            except (OSError,ValueError,UnicodeError,RecursionError):return self.result("Nie zmieniłem JSON: wymagany istniejący klucz najwyższego poziomu, ta sama liczba lub wartość logiczna, poprawny plik bez duplikatów i niechroniony klucz.")
+            if proposal is None:return self.result("Parametr ma już tę wartość. Niczego nie zapisałem.")
+            return self.result("Przygotowałem zmianę parametru "+setting[0]+" w "+setting[1]+". Pozostała treść bez zmian. Zatwierdź zapis.")
         import json_trailing054
         trailing_path=json_trailing054.request(text)
         if trailing_path is not None:
