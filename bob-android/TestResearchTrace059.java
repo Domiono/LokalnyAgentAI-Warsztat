@@ -40,7 +40,31 @@ public final class TestResearchTrace059 {
         return PublicWeb.extractPage(address, "<p>" + body + "</p>");
     }
 
+    static void addresses()throws Exception {
+        for(String url:Arrays.asList(ROOT, ROOT + "/", "https://Example.org:443/manual",
+                ROOT + "/Procent%20i%20%25", ROOT + "/Rozdzia%C5%82", ROOT + "/File%3AWood",
+                ROOT + "/folder/file-v1.2.html", ROOT + "/%40types/x")) {
+            ensure(PublicResearch.resourceKey(url)!=null, "valid public address excluded");
+        }
+        for(String url:Arrays.asList("https://@example.org/", "https://:x@example.org", ROOT + ":",
+                ROOT + ":0443/", " " + ROOT, ROOT + "?", ROOT + "#", ROOT + "/bad\tpath",
+                ROOT + "/control%00", ROOT + "/control%0A", ROOT + "/control%7f", ROOT + "/path%C2%80",
+                ROOT + "/path%ZZ", ROOT + "/path%", ROOT + "/path%F0", ROOT + "/path%252E",
+                ROOT + "/path%E2%80%AE", ROOT + "/login", ROOT + "/%6cogin", ROOT + "/admin",
+                ROOT + "/path%3Fquery", ROOT + "/path%23fragment")) {
+            ensure(PublicResearch.resourceKey(url)==null, "ambiguous public address");
+        }
+        String both="Porownaj strony " + ROOT + " i https://ExAMple.org:443/ na temat program RAM";
+        ensure(DirectCompare055.requested(both)[0].isEmpty(), "same resource accepted as two sources");
+        String distinct="Porownaj strony " + FIRST + " i " + ROOT + "/A na temat program RAM";
+        ensure(FIRST.equals(DirectCompare055.requested(distinct)[0]), "path case lost");
+        PublicWeb.Page page=PublicWeb.extractPage(FIRST, "<p>"+GOOD+"</p>"+
+            "<a href='/a&#x0a;b'>bad</a><a href='/b%00'>bad</a><a href='/b'>good</a>");
+        ensure(page.links.size()==1&&SECOND.equals(page.links.get(0)[0]), "ambiguous links");
+    }
+
     public static void main(String[] args) throws Exception {
+        addresses();
         List<String> urls = Arrays.asList(FIRST, SECOND, THIRD);
         Fixture f = new Fixture(urls, u -> {
             if (u.equals(FIRST)) throw new IOException("Private failure");

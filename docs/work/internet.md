@@ -132,3 +132,11 @@ Podczas „Odśwież źródło S2” można teraz przerwać trwający odczyt. Zm
 Zadanie 163284855629 przeszło dziewięć pierwszych warunków z rzeczywistym połączeniem internetowym. W tym przebiegu emulator potwierdził odczyt dokumentacji Pythona, Blendera i Godota. Przewinięcie pozwoliło odsłonić panel pod odpowiedzią. Oba cytaty z porównania, liczące 122 i 337 znaków, znalazły się też we właściwych podglądach. Nie potwierdzono przerwania kolejnego pobrania. Próba odtworzenia starej kolejności po tym przerwaniu pozostała niewykonana.
 
 W następnej wersji testu chwilowe ograniczenie łącza korzysta ze sterowania emulatorem, bez zmian danych HTTP. Skrypt sprawdza widoczność przycisku, czas do kliknięcia i zawartość odpowiedzi po przerwaniu. Przywraca wyjściowe ustawienia sieci. W 14 lokalnych testach kryteriów sprawdzono też odtworzenie ustawień po przekroczeniu czasu i zachowanie istniejących niestandardowych parametrów.
+
+## Jednoznaczne adresy do porównania
+
+Dwie pisownie tego samego adresu publicznego nie wystarczają do porównania. Wielkość liter domeny, jawny domyślny port i pusta ścieżka główna nie tworzą nowego źródła. Wielkość liter w samej ścieżce pozostaje istotna. Gdy oba adresy oznaczają ten sam zasób, Bob prosi o dwa różne adresy przed połączeniem z siecią.
+
+Czytniki odrzucają niejednoznaczne adresy zawierające m.in. niepotrzebne pola logowania, niepełne kodowanie znaków, znaki sterujące, znaki zmieniające kierunek pisma i podwójne kodowanie. Testy obejmują 22 odrzucane adresy i 8 prawidłowych, w tym polską literę w postaci zakodowanej. W Pythonie dodatkowa kontrola poprzedza łączenie odsyłaczy i przekierowań z adresem głównym.
+
+W trzech rzeczywistych indeksach dokumentacji sprawdzono łącznie 41 220 wpisów. Liczby i skróty wpisów pozostały takie same po zmianie w obu implementacjach. Zestaw 13 dokumentów HTML także dał takie same skróty odpowiedzi. W kopii integracyjnej przeszły 534 z 536 testów Pythona, dwa pominięto. Przeszło 18 klas JVM. Dodatkowa czwarta tura w **qa-work/internet.json** przeszła w Chromium bez nowego pobrania ani pokazania poprzedniego podglądu jako aktualnego.
