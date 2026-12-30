@@ -172,6 +172,44 @@ class IncompleteDocument(ValueError):
     """The HTTP body cannot be treated as a complete source."""
 
 
+class HttpError(ValueError):
+    def __init__(self, status):
+        super().__init__(f"Strona zwróciła HTTP {status}.")
+        self.status = status
+
+
+def issue(error):
+    """Return only local diagnostic labels. Never display arbitrary exception text."""
+    if isinstance(error, RateLimit):
+        return "limit odczytów"
+    if isinstance(error, HttpError) and type(error.status) is int and 100 <= error.status <= 599:
+        return f"HTTP {error.status}"
+    if isinstance(error, socket.gaierror):
+        return "brak adresu serwera"
+    if isinstance(error, TimeoutError):
+        return "przekroczony czas odczytu"
+    if isinstance(error, ssl.SSLError):
+        return "nie udało się potwierdzić połączenia TLS"
+    if isinstance(error, (http.client.IncompleteRead, IncompleteDocument)):
+        return "niepełna odpowiedź serwera"
+    if isinstance(error, OSError):
+        return "brak połączenia z serwerem"
+    if isinstance(error, http.client.HTTPException):
+        return "niepotwierdzona odpowiedź serwera"
+    if isinstance(error, ValueError) and error.args and isinstance(error.args[0], str):
+        labels = {
+            "Adres nie prowadzi wyłącznie do publicznego internetu.": "brak publicznego adresu IPv4",
+            "Strona przekierowuje do innej domeny.": "niepotwierdzone przekierowanie",
+            "Za dużo przekierowań.": "niepotwierdzone przekierowanie",
+            "Strona używa nieobsługiwanej kompresji.": "nieobsługiwana kompresja",
+            "Strona przekracza limit odczytu.": "przekroczony rozmiar strony",
+            "Nie jest to strona tekstowa.": "nieobsługiwany typ odpowiedzi",
+            "Strona nie zawiera dostępnego tekstu (może wymagać JavaScript).": "brak dostępnego tekstu",
+        }
+        return labels.get(error.args[0], "nie potwierdziłem treści")
+    return "nie potwierdziłem treści"
+
+
 def read_body(response, cap, deadline=None):
     """Keep http.client framing, verifying its bounded reads did not stop at an early EOF."""
     length = response.getheader("Content-Length")
@@ -214,7 +252,7 @@ def read_url(url):
                 if not location:raise ValueError("Brak adresu przekierowania.")
                 url=urllib.parse.urljoin(url,location);continue
             if r.status==429:record_rate_limit(h,r.getheader("Retry-After"))
-            if r.status!=200:raise ValueError("Strona zwróciła HTTP "+str(r.status)+".")
+            if r.status!=200:raise HttpError(r.status)
             if r.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Strona używa nieobsługiwanej kompresji.")
             if r.getheader("Content-Type","").split(";")[0].strip().lower() not in ("text/html","application/xhtml+xml","text/plain"):raise ValueError("Nie jest to strona tekstowa.")
             return extract(read_body(r,MAX_BYTES,deadline),url)

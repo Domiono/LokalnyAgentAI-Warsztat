@@ -108,3 +108,11 @@ Test **test_read_body059.py** używa standardowego parsera HTTP Pythona z odpowi
 Oba czytniki sprawdzają limit wielkości, deklarowaną długość i sposób przesłania danych. Kontrolują też czas pomiędzy kolejnymi porcjami pobieranej strony. Android już wcześniej odrzucał zbyt krótkie odpowiedzi o określonej długości. TestReadBody059 obejmuje również skończony i przerwany transfer w częściach, zduplikowane nagłówki, przekroczenie czasu i graniczny rozmiar danych. Bez zapowiedzi długości i bez podziału na części koniec połączenia może prawidłowo oznaczać koniec dokumentu. W takim przypadku nie da się ustalić kompletności samego tekstu na podstawie długości.
 
 W kopii integracyjnej przeszły 402 z 403 testów Pythona, jeden był pominięty. Przeszło 18 klas JVM wraz z wcześniejszym TestPublicHttpHeaders i pięć dodatkowych powtórek TestResearchStop059. Trzy zestawy Chromium zakończyły się powodzeniem. Próby awarii były lokalne i nie wymagały kontaktu z żadną domeną.
+
+## Przyczyna nieudanego odczytu
+
+W zadaniu 163278779480 na emulatorze Androida z pary dokumentów udało się potwierdzić jedynie odczyt Godota. Lokalna kontrola S1 odnalazła drugi oczekiwany adres. S2 nie miał zapisu. Brak podglądu i przycisków w widocznym obszarze długiej odpowiedzi dodatkowo utrudniał ocenę. Wynik pozostał niezaliczony.
+
+- Po zmianie Bob informuje o problemie osobno przy każdej nieodczytanej domenie. Rozróżnia m.in. odpowiedzi HTTP, brak adresu serwera, przekroczenie czasu, niespójne nagłówki i niepełne dane. Komunikaty korzystają z zamkniętej listy. Wyjątki, treści błędów serwera i niepotwierdzone adresy stron nie są wklejane do czatu.
+- Kontrola Androida szuka panelu pod długą odpowiedzią i zachowuje na czas testu wcześniej widoczną treść. Warunek zaliczenia nadal wymaga właściwego cytatu z każdej strony, dokładnego URL w podglądzie i przycisków obu źródeł. Testy rozróżniają problem konkretnej domeny i problem widoczności interfejsu.
+- Przeszło 12 lokalnych sprawdzeń kryteriów w **qa-work/check_online059.py**, 403 z 404 testów Pythona z jednym pominięciem i TestReadBody059 na JVM. Dodatkowo w Chromium odtworzono zestaw 12 warunków na lokalnych kopiach stron. Taki przebieg nie weryfikuje połączenia internetowego.

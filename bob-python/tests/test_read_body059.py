@@ -1,6 +1,8 @@
 """Small in-memory HTTP responses for the public-document reader."""
 from contextlib import contextmanager
 import http.client
+import socket
+import ssl
 from io import BytesIO
 import unittest
 from unittest.mock import patch
@@ -98,6 +100,31 @@ class Body(unittest.TestCase):
             with response(headers, data) as frame:
                 with self.assertRaisesRegex(ValueError, "przekracza limit"):
                     public_web.read_body(frame, len(PAGE)-1)
+
+    def test_report_per_domain_issue_without_exposing_arbitrary_input(self):
+        for error, label in ((public_web.HttpError(403), "HTTP 403"),
+                             (socket.gaierror("hidden"), "brak adresu serwera"),
+                             (TimeoutError("hidden"), "przekroczony czas odczytu"),
+                             (ssl.SSLError("hidden"), "nie udało się potwierdzić połączenia TLS"),
+                             (public_web.IncompleteDocument("hidden"), "niepełna odpowiedź serwera"),
+                             (ConnectionError("hidden"), "brak połączenia z serwerem"),
+                             (ValueError("hidden"), "nie potwierdziłem treści")):
+            ok = "https://example.net/b"
+            messages, previews = [], []
+            def read(url):
+                if url == URL:
+                    raise error
+                return public_web.extract(PAGE, url)
+            text, links, _ = research.run(
+                "program RAM", "program RAM", search=lambda _: {"links": [{"url": URL}, {"url": ok}]},
+                reader=read, progress=messages.append, preview=previews.append)
+            reason = f"Nie odczytałem example.org ({label})."
+            self.assertIn(reason, messages)
+            self.assertIn(reason, text)
+            self.assertNotIn("hidden", text + str(messages))
+            self.assertNotIn(URL, text)
+            self.assertEqual(links, [ok])
+            self.assertEqual([p["url"] for p in previews], [ok])
 
     def test_truncated_refresh_retains_the_original_then_explicit_retry_succeeds(self):
         old = page_evidence.anchor(public_web.extract(PAGE.replace(b"4 GB", b"2 GB"), URL))
