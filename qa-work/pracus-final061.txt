@@ -1,0 +1,1 @@
+Final integrated verification 0.61: all 20 feature gates, upgrade from exact 0.60, Windows regression, real pinned Blender and exact public source snapshot. No release key.

@@ -15,12 +15,16 @@ NEW_EXAMPLES['github'] = [('Przeczytaj publiczne zgłoszenie i komentarze', 'Prz
 NEW_EXAMPLES['grafika'] = [('Stwórz krzesło 3D', 'Możesz wygenerować model 3D krzesła?'), ('Zbuduj własną bryłę', 'Zbuduj szkic 3D z bryły box podstawa 18x18x2 cm'), ('Dołącz część do szkicu', 'Dodaj do szkicu 3D walec slupek 3x3x25 cm na części podstawa'), ('Wytłocz sylwetkę PNG', 'Wytłocz sylwetkę z pliku znak.png szerokość 60 cm grubość 3 cm'), ('Pokaż geometrię GLB', 'Pokaż podgląd GLB z pliku model.glb'), ('Pokaż rzeczywiste tekstury GLB', 'Pokaż kolorowy podgląd GLB z pliku model.glb'), ('Zmierz całą scenę GLB', 'Sprawdź wymiary całej sceny GLB w pliku model.glb')]
 NEW_EXAMPLES['pliki'] = [('Sprawdź połączenia sygnałów', 'Sprawdź połączenia sygnałów w scenie connections.tscn'), ('Sprawdź konflikty klas', 'Sprawdź konflikty globalnych klas Godot'), ('Sprawdź cykle skryptów', 'Sprawdź cykle zależności skryptów Godot'), ('Znajdź komunikat błędu', 'Znajdź komunikat błędu Brak pliku w projekcie'), ('Odczytaj znalezione miejsce', 'Pokaż miejsce 1'), ('Zmień wybrany komunikat', 'Zmień ten komunikat na „Nie znaleziono pliku”')]
 NEW_EXAMPLES['codzienne'] = [('Wykres sum z pliku CSV', 'Zrób wykres kolumny kwota według kolumny kategoria w pliku finanse.csv')]
+LATEST={'internet': [('Zweryfikuj wcześniejszy publiczny temat', 'Sprawdź to w internecie'), ('Zbadaj nowy aspekt poprzedniego tematu', 'A jakie są wymagania sprzętowe?')], 'github': [('Oceń publiczne repozytorium i README', 'Sprawdź repozytorium godotengine/godot czy jest aktywne')], 'grafika': [('Powiel część szkicu', 'Powiel część slupek szkicu 3D jako prawy 20 cm w prawo'), ('Przesuń część szkicu', 'Przesuń część prawy szkicu 3D o 4 cm w prawo'), ('Usuń część szkicu (nie plik)', 'Usuń część prawy ze szkicu 3D'), ('Wytnij prostokąt z PNG', 'Wytnij fragment z pliku atlas.png x 3 y 2 szerokość 6 wysokość 5'), ('Porównaj geometrię modeli GLB', 'Porównaj modele GLB przed.glb i po.glb'), ('Obróć część szkicu', 'Obróć część deska szkicu 3D o 45 stopni wokół pionu'), ('Rozmieść część w narożnikach', 'Rozstaw część slupek szkicu 3D w czterech narożnikach części podstawa z marginesem 5 cm'), ('Porównaj budżet tekstur GLB', 'Porównaj pamięć tekstur GLB przed.glb i po.glb')], 'pliki': [('Znajdź i przygotuj poprawkę brakującego zasobu', 'Napraw brakujący zasób w skrypcie controller.gd'), ('Sprawdź identyczne dane zasobów', 'Znajdź duplikaty zasobów w projekcie'), ('Znajdź użycie zasobu', 'Gdzie używany jest zasób textures/icon.png'), ('Znajdź źródło błędu zasobu Godot', 'Napraw błąd Godot: Failed loading resource: res://old/icon.png'), ('Audyt brakujących zasobów i propozycja poprawki', 'Znajdź i napraw brakujące zasoby Godot'), ('Audyt ustawień eksportu Android', 'Sprawdź eksport Android w Godot'), ('Sprawdź współrzędne UV0', 'Sprawdź UV GLB w pliku model.glb')], 'codzienne': [('Zmierz użycie RAM Boba', 'Ile RAM zużywa Bob?'), ('Zapisz wniosek z potwierdzonej poprawki', 'Zapamiętaj ostatnią poprawkę jako doświadczenie')]}
 QUERIES={'internet':'do internetu','github':'do githuba','grafika':'do grafiki','pliki':'do plików','codzienne':'codzienne'}
 def request(text):
  search=catalog_search059.request(text)
  if search is not None:return search
  t=fold(text).rstrip(' ?!.')
- if t in ('pokaz nowe polecenia','pokaz nowe polecenia 0.60'):return 'new:menu'
+ if t in ('pokaz nowe polecenia','pokaz nowe polecenia 0.61','pokaz polecenia 0.61'):return 'latest:menu'
+ if t=='pokaz nowe polecenia 0.60':return 'new:menu'
+ latest=re.fullmatch(r'pokaz (?:nowe )?polecenia 0\.61(?: do)? (internetu|githuba|grafiki|plikow|codzienne)',t)
+ if latest:return 'latest:'+{'internetu':'internet','githuba':'github','grafiki':'grafika','plikow':'pliki','codzienne':'codzienne'}[latest[1]]
  m=re.fullmatch(r'pokaz nowe polecenia(?: do)? (internetu|githuba|grafiki|plikow|codzienne)',t)
  if m:return 'new:'+{'internetu':'internet','githuba':'github','grafiki':'grafika','plikow':'pliki','codzienne':'codzienne'}[m[1]]
  if t in ('pokaz polecenia','pokaz przykladowe polecenia','jakie polecenia moge wpisac'):return 'menu'
@@ -28,7 +32,9 @@ def request(text):
  if not m:return None
  return {'internetu':'internet','internetem':'internet','githuba':'github','githubem':'github','grafiki':'grafika','grafika':'grafika','plikow':'pliki','plikami':'pliki','codzienne':'codzienne'}[m[1]]
 def rows(cat):
- if isinstance(cat,str) and cat.startswith('search:'):return catalog_search059.rows(cat[7:],[(l,m,k) for table in (EXAMPLES,NEW_EXAMPLES) for k,items in table.items() for l,m in items])
+ if isinstance(cat,str) and cat.startswith('search:'):return catalog_search059.rows(cat[7:],[(l,m,k) for table in (EXAMPLES,NEW_EXAMPLES,LATEST) for k,items in table.items() for l,m in items])
+ if cat=='latest:menu':return [{'label':v,'message':'Pokaż polecenia 0.61 '+QUERIES[k]} for k,v in CATS.items()]
+ if isinstance(cat,str) and cat.startswith('latest:'):return [{'label':l,'message':m} for l,m in LATEST.get(cat[7:],[])]
  if cat=='new:menu':return [{'label':v,'message':'Pokaż nowe polecenia '+QUERIES[k]} for k,v in CATS.items()]
  if isinstance(cat,str) and cat.startswith('new:'):return [{'label':l,'message':m} for l,m in NEW_EXAMPLES.get(cat[4:],[])]
  if cat=='menu':return [{'label':v,'message':'Pokaż polecenia '+QUERIES[k]} for k,v in CATS.items()]
@@ -38,8 +44,10 @@ def answer(cat):
   result=rows(cat)
   if not result:return 'Nie znalazłem pasującego przykładu. Napisz np. „Znajdź polecenia do kolizji Godot” lub „Pokaż polecenia”. Niczego nie uruchamiam.'
   return 'Pasujące przykładowe polecenia: '+str(len(result))+' (maks. 8). Kliknij, dostosuj nazwy i wyślij. Sam wybór niczego nie uruchamia.\n'+'\n'.join(r['message'] for r in result)
+ if cat=='latest:menu':return 'Wybierz temat 20 nowych funkcji i poprawek Boba 0.61. Kliknięcie tylko wstawia polecenie.'
+ if isinstance(cat,str) and cat.startswith('latest:') and cat[7:] in CATS:return 'Przykłady 0.61: '+CATS[cat[7:]]+'. Dostosuj nazwy i wyślij. Sam wybór niczego nie uruchamia.\n'+'\n'.join(r['message'] for r in rows(cat))
  if cat=='new:menu':return 'Wybierz temat nowych poleceń Boba 0.60. Kliknięcie tylko wstawia polecenie do pola wiadomości.'
- if cat=='menu':return 'Wybierz temat przykładów: internet, GitHub, grafika, pliki lub codzienne sprawy. Kliknięcie tylko wstawia polecenie do pola wiadomości. Wyślij je świadomie. Napisz „Pokaż nowe polecenia”, aby zobaczyć funkcje 0.60.'
+ if cat=='menu':return 'Wybierz temat przykładów: internet, GitHub, grafika, pliki lub codzienne sprawy. Kliknięcie tylko wstawia polecenie do pola wiadomości. Wyślij je świadomie. Napisz „Pokaż nowe polecenia”, aby zobaczyć funkcje 0.61.'
  if isinstance(cat,str) and cat.startswith('new:') and cat[4:] in CATS:return 'Nowe przykładowe polecenia 0.60: '+CATS[cat[4:]]+'. Dostosuj nazwy i wyślij. Sam wybór niczego nie uruchamia.\n'+'\n'.join(r['message'] for r in rows(cat))
  lines=['Przykładowe polecenia: '+CATS[cat]+'.','Kliknij przykład, dostosuj nazwy i wyślij. Sam wybór niczego nie uruchamia.']
  if cat in ('grafika','pliki'):lines.append('Przykłady z plikami wymagają wybranego folderu i istniejących plików wejściowych.')
@@ -47,4 +55,4 @@ def answer(cat):
  if cat=='codzienne':lines.append('Lista zadań jest lokalna, nie jest automatycznym harmonogramem.')
  lines.extend(r['message'] for r in rows(cat));return '\n'.join(lines)
 def anchor(cat):return {'kind':'tool_catalog058','category':cat}
-def current(a):return rows(a.get('category')) if isinstance(a,dict) and a.get('kind')=='tool_catalog058' and (a.get('category') in [*CATS,'menu','new:menu',*('new:'+k for k in CATS)] or isinstance(a.get('category'),str) and a['category'].startswith('search:') and len(a['category'])<=67) else []
+def current(a):return rows(a.get('category')) if isinstance(a,dict) and a.get('kind')=='tool_catalog058' and (a.get('category') in [*CATS,'menu','new:menu','latest:menu',*('new:'+k for k in CATS),*('latest:'+k for k in CATS)] or isinstance(a.get('category'),str) and a['category'].startswith('search:') and len(a['category'])<=67) else []
