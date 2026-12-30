@@ -7,6 +7,8 @@ def request(text):
  m=re.fullmatch(r'(?:(?:a|to|teraz)\s+)?(?:(?:sprawdz|poszukaj|wyszukaj|szukaj)(?:\s+(?:tego|to|tez|takze))?\s+)?(?:w|na)\s+(wikipedii|githubie|github|stack\s*overflow|crossref|internecie|sieci)',t)
  if not m:return None
  name=m[1]
+ # Existing bare "sprawdź w internecie" can re-open an explicitly named page.
+ if name in {"internecie","sieci"} and not re.fullmatch(r"a (?:w|na) (?:internecie|sieci)",t):return None
  return "wiki" if name=="wikipedii" else "github" if name.startswith("github") else "stack" if name.startswith("stack") else "crossref" if name=="crossref" else "web"
 def query(anchor):
  if not isinstance(anchor,dict):return None

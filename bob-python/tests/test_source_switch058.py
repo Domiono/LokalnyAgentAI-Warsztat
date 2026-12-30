@@ -7,7 +7,7 @@ class NoModel:
  def complete(self,*a):raise AssertionError
 class SourceSwitch(unittest.TestCase):
  def test_policy(self):
-  self.assertEqual(t.request('A na GitHubie?'),'github');self.assertEqual(t.request('Sprawdź też w Wikipedii'),'wiki');self.assertEqual(t.request('a w Crossref?'),'crossref')
+  self.assertEqual(t.request('A na GitHubie?'),'github');self.assertEqual(t.request('Sprawdź też w Wikipedii'),'wiki');self.assertEqual(t.request('a w Crossref?'),'crossref');self.assertEqual(t.request('a w internecie?'),'web');self.assertIsNone(t.request('sprawdź w internecie'))
   for q in ['Czy masz dostęp do GitHuba?','Wyszukaj w GitHubie Godot','A w GitHubie i Wikipedii?']:self.assertIsNone(t.request(q))
   a={'kind':'search','scope':'wiki','query':'Godot','links':[{'url':'https://example.org/a'}]}
   self.assertEqual(t.query(a),'Godot')
