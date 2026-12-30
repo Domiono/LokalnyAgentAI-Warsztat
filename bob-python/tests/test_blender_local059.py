@@ -1,4 +1,5 @@
 """Renderer packaging plus opt-in end-to-end rendering with an installed Blender."""
+import ast
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,20 @@ from template_preset import parse
 
 
 class TestBlenderLocal(unittest.TestCase):
+    def test_map_periods_match_sketch(self):
+        """Check all tile sizes without importing bpy or executing the renderer."""
+        from sketch_renderer059 import _PERIOD
+        from surface_detail059 import KINDS
+        script = Path(__file__).resolve().parents[1] / "creative_blender.py"
+        tree = ast.parse(script.read_text(encoding="utf-8"))
+        period, = [ast.literal_eval(node.value) for node in tree.body
+                   if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                   and node.targets[0].id == "PERIOD_METRES"]
+        self.assertEqual(set(period), set(KINDS) | {"solid"})
+        for kind in sorted(KINDS):
+            with self.subTest(kind=kind):
+                self.assertEqual(period[kind], _PERIOD[kind])
+
     def test_bundled_renderer(self):
         package = Path(__file__).resolve().parents[1]
         script = package / "creative_blender.py"
