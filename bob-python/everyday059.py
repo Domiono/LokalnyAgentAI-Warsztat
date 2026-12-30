@@ -63,9 +63,12 @@ for symbol, base in (
         word = base + ("e" if ending == "y" and base.endswith("paskal") else ending)
         _aliases(symbol, word)
         if symbol == "l":
-            _aliases("l/min", word + " na minute")
-            _aliases("l/h", word + " na godzine")
+            _aliases("l/min", word + " na minute", word + "/minute", word + "/min")
+            _aliases("l/h", word + " na godzine", word + "/godzine", word + "/h")
 
+_aliases("l/h", "l na godzine", "l/godz", "l/godzine")
+_aliases("l/min", "l na minute", "l/minute")
+_aliases("m3/h", "m3 na godzine", "m3/godz")
 _aliases("h", "godzina", "godzine", "godziny", "godzin", "godzinach", "godz")
 _aliases("min", "minuta", "minute", "minuty", "minut", "minutach")
 _aliases("s", "sekunda", "sekunde", "sekundy", "sekund", "sekundach", "sek")
@@ -78,9 +81,9 @@ _aliases("K", "kelwin", "kelwiny", "kelwinow", "kelwinach")
 
 _NUMBER = r"-?[0-9]{1,9}(?:[.,][0-9]{1,6})?"
 _QUANTITY = re.compile(r"(" + _NUMBER + r") ?([a-z°][a-z0-9°/ ]{0,47})")
-_CONVERT = re.compile(r"(?:(?:przelicz|przeliczyc|zamien|zamienic|ile to|ile to jest|ile wynosi) (?:mi )?)?(" + _NUMBER + r" ?[a-z°][a-z0-9°/ ]{0,105})")
+_CONVERT = re.compile(r"(?:(?:przelicz|przeliczyc|zamien|zamienic|ile to|ile to jest|ile to bedzie|ile wynosi) (?:mi )?)?(" + _NUMBER + r" ?[a-z°][a-z0-9°/ ]{0,105})")
 _TARGET_FIRST = re.compile(r"ile ([a-z°][a-z0-9°/ ]{0,47}) (?:to|ma|maja|jest w|bedzie w|wynosi) (.*)")
-_SEPARATOR = re.compile(r" (?:to ile|ile to|to bedzie ile|na|w) ")
+_SEPARATOR = re.compile(r" (?:to ile|ile to|to bedzie ile|to jest ile|na|w) ")
 
 
 def _quantity(text):
@@ -104,7 +107,7 @@ def _conversion(s, prev):
             target = _UNITS.get(body[sep.end():])
             if q and target:
                 return (*q, target)
-    if not prev or prev[0] != "u":
+    if not prev or prev[0] not in ("u", "n"):
         return None
     _, number, source, target = prev
     m = re.fullmatch(r"(?:a |to |a teraz |teraz )?(?:ile to |ile to bedzie |ile to jest )?(?:w|na) (.+)", s)
@@ -185,7 +188,7 @@ def _previous(value):
             return parts
         except ValueError:
             return None
-    if (len(parts) == 4 and parts[0] == "u" and re.fullmatch(_NUMBER, parts[1])
+    if (len(parts) == 4 and parts[0] in ("u", "n") and re.fullmatch(_NUMBER, parts[1])
             and parts[2] in _SYMBOLS and parts[3] in _SYMBOLS):
         return parts
     return None
@@ -194,17 +197,50 @@ def _previous(value):
 _SYMBOLS = set(_UNITS.values())
 
 
+_NUMERIC = (r"(?:(?:podaj|pokaz|napisz) )?(?:(?:tylko|wylacznie) (?:liczbe|liczba)"
+            r"|sama liczbe|sama liczba|wynik bez jednostki)|odpowiedz (?:tylko |sama )?liczba")
+_NUMBER_SUFFIX = re.compile(r"(?:[.,!?;:] *| +)(?:" + _NUMERIC + r")$")
+_NUMBER_PREFIX = re.compile(r"^(?:" + _NUMERIC + r")[:,] +")
+_NUMBER_ALONE = re.compile(r"(?:a |teraz |a teraz )?(?:" + _NUMERIC + r")")
+_FULL_ALONE = re.compile(r"(?:a |teraz |a teraz )?(?:z jednostka|z jednostkami|pokaz pelne przeliczenie|pokaz cale przeliczenie)")
+_FORMAT_ERROR = "Nie rozpoznaję jednostek. Podaj np. „Przelicz 180 l/h na l/min”."
+_ONLY_VALUE = re.compile(r".+ = (-?[0-9]+(?:,[0-9]+)?) [^ ]+(?: \(zaokrąglono .+\))?\.")
+
+
+def _for_output(answer, numeric, conversion):
+    value, source, target = conversion
+    match = _ONLY_VALUE.fullmatch(answer)
+    if not match:
+        # Incompatible dimensions or invalid temperature. Never extract numbers
+        # from diagnostics, chat history or the model.
+        return answer, None
+    if numeric and match[1] == "0" and "zaokrąglono" in answer:
+        return "Wynik po zaokrągleniu byłby zerem. Wybierz mniejszą jednostkę.", None
+    mode = "n" if numeric else "u"
+    return (match[1] if numeric else answer), f"{mode} {value} {source} {target}"
+
+
 def run(text, previous=None):
     """Return (answer, new context) or None. Only use the immediate tool result."""
     s = phrase(text)
     if not s:
         return None
     prev = _previous(previous)
-    conversion = _conversion(s, prev)
+    request = _NUMBER_PREFIX.sub("", _NUMBER_SUFFIX.sub("", s))
+    explicit = request != s
+    previous_units = prev and prev[0] in ("u", "n")
+    if previous_units and (_NUMBER_ALONE.fullmatch(s) or _FULL_ALONE.fullmatch(s)):
+        conversion = prev[1:]
+        numeric = _NUMBER_ALONE.fullmatch(s) is not None
+    else:
+        conversion = _conversion(request, prev)
+        numeric = explicit or bool(previous_units and prev[0] == "n" and
+                                   _conversion(request, None) is None)
     if conversion:
         value, source, target = conversion
         answer = units058.run(f"Przelicz {value} {source} na {target}")
         if answer:
-            anchor = f"u {value} {source} {target}" if " = " in answer else None
-            return answer, anchor
+            return _for_output(answer, numeric, conversion)
+    if explicit and request.startswith(("przelicz ", "przeliczyc ")) and re.search(r"[0-9]", request):
+        return _FORMAT_ERROR, None
     return _calendar(s, prev)

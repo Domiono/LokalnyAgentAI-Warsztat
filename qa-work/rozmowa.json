@@ -1,4 +1,8 @@
 [
+  {"input": "Przelicz 180 litrow na godzine na litry na minute. Podaj tylko liczbe.", "expect": "3", "exact": true},
+  {"input": "A 240?", "expect": "4", "exact": true},
+  {"input": "A z jednostka?", "expect": "240 l/h = 4 l/min."},
+  {"input": "Przelicz 180 litrow na godzine na kilogramy. Podaj tylko liczbe.", "expect": "Nie można przeliczyć jednostek różnych wielkości."},
   {"input": "Bob, ile litrow na minute ma 300 l/h?", "expect": "300 l/h = 5 l/min."},
   {"input": "A w metrach szesciennych na godzine?", "expect": "300 l/h = 0,3 m³/h."},
   {"input": "A 600?", "expect": "600 l/h = 0,6 m³/h."},
