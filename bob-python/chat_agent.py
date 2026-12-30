@@ -419,6 +419,11 @@ class ChatAgent:
             try:answer=glb_summary053.run(self.s.w,glb)
             except (OSError,ValueError,TypeError,AttributeError,RecursionError):answer="Nie potwierdziłem metadanych GLB 2.0 w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_input_usage054
+        if godot_input_usage054.requested(text):
+            try:answer=godot_input_usage054.run(self.s.w)
+            except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem porównania akcji; wybierz folder zawierający project.godot."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_input054
         if godot_input054.requested(text):
             try:answer=godot_input054.run(self.s.w)
