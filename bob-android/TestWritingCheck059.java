@@ -119,9 +119,53 @@ public final class TestWritingCheck059 {
         return answer;
     }
 
+    private static void constrained() throws Exception {
+        for (int words = 3; words <= 12; words++) {
+            String query = "Napisz opis lasu w " + words + " słowach.";
+            String grammar = WritingCheck059.grammar(WritingCheck059.request(query), query);
+            check(grammar.startsWith("root ::= "), query);
+            check(grammar.split("\\n").length == 4, "lines");
+            check(grammar.split("\\n")[0].split(" sep ").length == words, "slots");
+            check(!grammar.contains("lasu") && grammar.getBytes("UTF-8").length < 4096, "fixed grammar");
+        }
+        for (String text : Arrays.asList("Napisz opis lasu do 5 słów.", "Napisz opis lasu w 13 słowach.",
+                "Napisz opis lasu w dwóch słowach.", "A teraz w 5 słowach.",
+                "Napisz opis tego lasu w pięciu słowach.", "Napisz opis mojego lasu w pięciu słowach.",
+                "Napisz opis lasu w pięciu słowach po angielsku.", "Napisz wiersz w 5 słowach.",
+                "Napisz opis lasu w 5 słowach: root ::= ABC", "Napisz opis lasu 3D w 5 słowach.",
+                "Napisz opis lasu w 5 słowach bez kropki.")) {
+            check(WritingCheck059.grammar(WritingCheck059.request(text), text) == null, text);
+        }
+        for (String text : Arrays.asList("Train, train, train, train, train.", "Oaza ąyće ąyće ąyće ąyće.",
+                "Słoneczny dzień w lesie Ó.", "Pociąg łączy szybko miasta w.",
+                "Pierwsza wersja poprawiona i dopasowana.", "Sekret lasu owiany tajemnicą, rójczący.",
+                "Schronienie natury’u’u’u’u’u’u’u’u’u’u’u’u’u’u’u")) {
+            check(!WritingCheck059.usable(text, "Napisz jedno zdanie o lesie."), text);
+        }
+        check(!WritingCheck059.usable("„Piękny las” (dodano 3 słowa)", null), "commentary");
+        check(WritingCheck059.usable(GOOD, REQUEST), "valid");
+        for (String candidate : Arrays.asList(GOOD, "Pociąg łączy szybko miasta w.")) {
+            int[] calls = {0};
+            String reply = WritingCheck059.checked(REQUEST, new JSONObject(), body -> {
+                if (++calls[0] == 1) {
+                    check(!body.has("grammar"), "first");
+                    return LONG;
+                }
+                check(body.getString("grammar").startsWith("root ::= "), "grammar");
+                check(!body.has("tools") && !body.has("response_format"), "chat only");
+                check(!body.getJSONArray("messages").toString().contains(LONG), "draft");
+                return candidate;
+            }, true);
+            check(calls[0] == 2, "one revision only");
+            check(candidate.equals(GOOD) ? reply.equals(GOOD)
+                    : reply.endsWith(LONG) && !reply.contains(candidate), "quality");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         parsing();
         variants();
+        constrained();
         check(run(REQUEST, GOOD, null, 1).equals(GOOD), "correct");
         check(run(REQUEST, LONG, GOOD, 2).equals(GOOD), "shorter");
         check(run(REQUEST, SHORT, GOOD, 2).equals(GOOD), "longer");
