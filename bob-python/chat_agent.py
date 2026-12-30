@@ -1211,6 +1211,12 @@ class ChatAgent:
             try:result=github_commits057.run(*commits)
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych commitów wskazanego repozytorium lub gałęzi. Nie zgaduję zmian.")
             return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"commits"})
+        import npm_info059
+        package=npm_info059.request(text)
+        if package is not None:
+            try:result=npm_info059.run(package)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych metadanych npm. Nie zgaduję wersji ani nie instaluję pakietu.")
+            return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"npm"})
         import pypi_info059
         package=pypi_info059.request(text)
         if package is not None:
