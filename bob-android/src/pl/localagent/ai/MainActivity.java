@@ -1403,6 +1403,13 @@ public class MainActivity extends Activity {
         }
         String capability=CapabilityPolicy.kind(text);
         if(capability!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",CapabilityPolicy.answer(capability,model.isFile(),textRunning(),previewModel(),ghSession!=null,prefs.getBoolean("auto_workshop",false)));return;}
+        final String named=NamedLink055.request(text);
+        if(named!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            NamedLink055.Result choice=NamedLink055.choose(anchor,named);
+            if(choice.address==null){chatAppendAnchor(choice.text,null,anchor!=null&&Arrays.asList("web","search").contains(anchor.optString("kind"))?anchor:null);return;}
+            try{java.net.URI u=new java.net.URI(choice.address);PublicWeb.validate(u);readPublicPage(choice.address,u.getHost(),anchor);}
+            catch(Exception e){chatAppendAnchor("Nie udało się odczytać wybranego linku. Zachowałem poprzednią listę.",null,anchor);}return;
+        }
         final String[] directCompare=DirectCompare055.requested(text);
         if(directCompare!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(directCompare[0].isEmpty()){chatAppend("assistant","Podaj dwa różne publiczne adresy HTTPS i temat porównania.");return;}
