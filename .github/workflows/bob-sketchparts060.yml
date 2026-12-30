@@ -2,7 +2,7 @@ name: Bob 0.60 custom primitive sketch QA
 on:
   push:
     branches: [bob/develop-0.60]
-    paths: ['qa-work/pracus-sketchparts060.txt']
+    paths: ['qa-work/pracus-sketchparts060.txt', 'qa-work/pracus-final060.txt']
 permissions:
   contents: read
 env:

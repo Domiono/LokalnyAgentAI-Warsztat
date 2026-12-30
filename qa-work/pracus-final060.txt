@@ -1,0 +1,1 @@
+Final integrated verification 0.60: all current feature gates, upgrade from exact 0.59, Windows regression and exact source snapshot. No production code change; no release key.

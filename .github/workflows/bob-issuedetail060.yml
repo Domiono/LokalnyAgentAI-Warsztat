@@ -2,7 +2,7 @@ name: Bob 0.60 public issue details and comments QA
 on:
   push:
     branches: [bob/develop-0.60]
-    paths: ['qa-work/pracus-issuedetail060.txt']
+    paths: ['qa-work/pracus-issuedetail060.txt', 'qa-work/pracus-final060.txt']
 permissions:
   contents: read
 env:

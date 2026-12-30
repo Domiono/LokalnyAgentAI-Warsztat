@@ -2,7 +2,7 @@ name: Bob 0.60 individual primitive resize QA
 on:
   push:
     branches: [bob/develop-0.60]
-    paths: ['qa-work/pracus-sketchresize060.txt']
+    paths: ['qa-work/pracus-sketchresize060.txt', 'qa-work/pracus-final060.txt']
 permissions:
   contents: read
 env:
