@@ -117,6 +117,10 @@ class ChatAgent:
                         if manifest:row["research_report"]=manifest
                     if links:
                         row["sources"]=[url for _,url in links];row["source_numbers"]=[number for number,_ in links]
+                    if raw[0]==rows[-1][0] and raw[0]>reset_floor:
+                        import feed_links058
+                        unread=feed_links058.links(a)
+                        if unread:row["unread_feed_links"]=unread
                 except (ValueError,TypeError,AttributeError):pass
             display.append(row)
         return display
