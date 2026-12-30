@@ -29,13 +29,21 @@ final class PublicResearch {
   String query=PublicSearchPolicy.check(q);
   JSONObject result;
   progress.report("Szukam publicznych informacji…");
-  try{if(!OfficialDocs.roots(query).isEmpty()){try{result=OfficialDocs.search(query);}catch(Exception unavailable){ResearchStop059.check();result=PublicSearch.search(query);}}else result=PublicSearch.search(query);}catch(Exception e){return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
+  try{
+   if(!OfficialDocs.roots(query).isEmpty()){
+    try{result=OfficialDocs.search(query);}
+    catch(Exception unavailable){ResearchStop059.check();result=PublicSearch.search(query);}
+   }else result=PublicSearch.search(query);
+  }catch(Exception e){
+   ResearchStop059.check();
+   return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new JSONArray(),new JSONArray());
+  }
   return readResults(question,query,result,progress,preview,exclude);
  }
  static Result runSite(String site,String q,Progress progress,Preview preview,Set<String> exclude)throws Exception{
   String domain=SiteResearch055.host(site);String query=SiteResearch055.query(q);JSONObject result;
   progress.report("Szukam tylko domeny "+domain+"…");
-  try{result=SiteResearch055.search(domain,query);}catch(Exception e){return new Result("Badam tylko domenę "+domain+". Nie uzyskałem publicznych wyników w tym zakresie. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
+  try{result=SiteResearch055.search(domain,query);}catch(Exception e){ResearchStop059.check();return new Result("Badam tylko domenę "+domain+". Nie uzyskałem publicznych wyników w tym zakresie. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
   Result read=readResults(query,query,result,progress,preview,exclude);
   return new Result("Badam tylko domenę "+domain+".\n"+read.text,read.links,read.readSources);
  }
@@ -92,6 +100,8 @@ final class PublicResearch {
    try{
     page=reader.read(url);
     PublicWeb.validate(new URI(page.url));
+   }catch(ResearchStop059.Cancelled stopped){
+    throw stopped;
    }catch(PublicWeb.RateLimit blocked){
     limited++;blockedHosts.add(domain);
     progress.report("Limit odczytów: "+domain);

@@ -1,4 +1,5 @@
 import io
+import json
 import socket
 import unittest
 from unittest.mock import patch
@@ -6,6 +7,7 @@ from unittest.mock import patch
 import docs_lookup059
 import public_web
 import research
+import research_more054
 import research_stop059 as stop
 
 
@@ -119,6 +121,38 @@ class ResearchStop(unittest.TestCase):
             stop.begin()
             self.assertEqual(stop.read(io.BytesIO(source), 75000), source[:75000])
             self.assertEqual(stop.read(io.BytesIO(source), len(source) + 1), source)
+
+    def test_parser_observes_disconnect_inside_a_large_document(self):
+        disconnected = False
+        with stop.observe(lambda _: None, lambda: disconnected):
+            stop.begin()
+            reader = public_web.Reader()
+            reader.feed("<main>" + "<p>Earlier text.</p>" * 64)
+            disconnected = True
+            with self.assertRaises(stop.Cancelled):
+                reader.feed("<p>More input data.</p>" * 4096 + "</main>")
+            self.assertLessEqual(reader.tags_since_check, 128)
+        stop.check()
+
+    def test_two_large_reads_keep_only_the_selected_evidence(self):
+        filler = b"<p>Another entry about a separate subject with unrelated facts.</p>" * 3600
+        calls, prior = [], []
+        def read(url):
+            calls.append(url)
+            text = HTML if url == A else HTML.replace(b"4 GB", b"8 GB")
+            return public_web.extract(b"<main>" + text + filler + b"</main>", url)
+        for _ in range(2):
+            with stop.observe(lambda _: None, lambda: False):
+                answer, links, rows = research.run("program RAM", "program RAM", search, read)
+                stop.before_save()
+            self.assertIn("[S1] 4 GB, [S2] 8 GB", answer)
+            anchor = research_more054.anchor("program RAM", links, rows)
+            self.assertLess(len(json.dumps(anchor).encode()), 10000)
+            self.assertEqual(links, [A, B])
+            self.assertTrue(all(len(item["excerpts"]) <= 32 for item in rows))
+            prior.append(anchor)
+        self.assertEqual(calls, [A, B, A, B])
+        self.assertEqual([item["sources"] for item in prior], [[A, B], [A, B]])
 
     def test_stop_before_fallback_runs_no_second_search(self):
         disconnected = False

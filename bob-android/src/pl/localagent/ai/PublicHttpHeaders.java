@@ -4,10 +4,20 @@ import java.util.*;
 /** Bounded HTTPS response headers, including longer standard CSP headers. */
 final class PublicHttpHeaders {
  static final int LINE_CAP=16*1024,TOTAL_CAP=64*1024,COUNT_CAP=100;
- private static String line(InputStream in,int max)throws IOException{
-  ByteArrayOutputStream o=new ByteArrayOutputStream();int c;
-  while((c=in.read())!=-1&&c!='\n'){if(o.size()>=max)throw new IOException("Za długi nagłówek HTTP.");if(c!='\r')o.write(c);}
-  if(c==-1)throw new EOFException();return o.toString("ISO-8859-1");
+ static String line(InputStream in,int max)throws IOException{
+  ByteArrayOutputStream out=new ByteArrayOutputStream();
+  while(true){
+   int c=in.read();
+   if(c<0)throw new EOFException();
+   if(c=='\r'){
+    if(in.read()!='\n')throw new IOException("Nieprawidłowy koniec wiersza HTTP.");
+    break;
+   }
+   if(c=='\n')break;
+   if(out.size()>=max)throw new IOException("Za długi nagłówek HTTP.");
+   out.write(c);
+  }
+  return out.toString("ISO-8859-1");
  }
  static Map<String,String> read(InputStream in)throws IOException{
   Map<String,String> headers=new HashMap<>();int total=0;
