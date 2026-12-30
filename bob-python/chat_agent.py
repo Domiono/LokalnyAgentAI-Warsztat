@@ -565,6 +565,12 @@ class ChatAgent:
             try:answer=glb_summary053.run(self.s.w,glb)
             except (OSError,ValueError,TypeError,AttributeError,RecursionError):answer="Nie potwierdziłem metadanych GLB 2.0 w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_collisions059
+        collision=godot_collisions059.request(text)
+        if collision is not None:
+            try:answer=godot_collisions059.run(self.s.w,collision)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji kształtów kolizji. Wymagana prosta scena Godot .tscn UTF-8 do 80 kB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_tracks057
         tracks=godot_tracks057.request(text)
         if tracks is not None:
