@@ -998,6 +998,17 @@ public class MainActivity extends Activity {
         }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        LocalTasks058.Command task=LocalTasks058.request(text);
+        if(task!=null){hideKeyboard();chatInput.setText("");
+            if(task.act.equals("add")&&LocalTasks058.badTitle(task.arg)){chatAppend("assistant","Podaj zwykły opis zadania (maks. 160 znaków, bez danych dostępowych).");return;}
+            try{
+                LocalTasks058.Result r=LocalTasks058.apply(prefs.getString("local_tasks058",LocalTasks058.EMPTY),task);
+                JSONArray next=ChatProtocol.append(chatHistory,"user",text);next=ChatProtocol.append(next,"assistant",r.answer);
+                next.getJSONObject(next.length()-1).put("anchor",new JSONObject().put("kind","local_chat_history"));
+                SharedPreferences.Editor edit=prefs.edit().putString("chat_history",next.toString());if(r.changed)edit.putString("local_tasks058",r.state);if(!edit.commit())throw new IOException("Zapis niepotwierdzony.");
+                chatHistory=next;renderChat();status.setText("Lokalna lista zadań.");
+            }catch(Exception e){chatAppend("assistant","Nie potwierdziłem lokalnego zapisu listy zadań.");}return;
+        }
         String learned=LearningReport056.request(text);
         if(learned!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             try{chatAppendAnchor(LearningReport056.report(new JSONArray(prefs.getString("lessons","[]")),learned),null,new JSONObject().put("kind","local_chat_history"));}
