@@ -40,7 +40,7 @@ final class SketchRenderer059 {
         return unit(KEY);
     }
 
-    private static double[][] rotation(JSONArray angles) throws Exception {
+    static double[][] rotation(JSONArray angles) throws Exception {
         double x=Math.toRadians(angles.getDouble(0)),y=Math.toRadians(angles.getDouble(1));
         double z=Math.toRadians(angles.getDouble(2));
         double a=Math.cos(x),b=Math.cos(y),c=Math.cos(z);
@@ -49,7 +49,7 @@ final class SketchRenderer059 {
         return new double[][]{{b*c,p*q*c-a*r,a*q*c+p*r},{b*r,p*q*r+a*c,a*q*r-p*c},{-q,p*b,a*b}};
     }
 
-    private static synchronized byte[] tones(String kind) throws InterruptedIOException {
+    static synchronized byte[] tones(String kind) throws InterruptedIOException {
         byte[] cached=TONES.get(kind);
         if(cached!=null)return cached;
         byte[] tile=new byte[TILE*TILE];
@@ -112,7 +112,7 @@ final class SketchRenderer059 {
             for(int k=0;k<3;k++)half[k]*=.5;
             JSONArray angles=p.getJSONArray("rotation");
             matrix=rotation(angles);
-            align=material.mapped!=null&&material.mapped.kind.equals("brick")
+            align=material!=null&&material.mapped!=null&&material.mapped.kind.equals("brick")
                     &&angles.getDouble(0)==0&&angles.getDouble(1)==0&&angles.getDouble(2)==0;
             bevel=p.getDouble("bevel");
         }
@@ -161,8 +161,8 @@ final class SketchRenderer059 {
         SketchRenderer059 renderer=new SketchRenderer059(view,parts);
         for(Part part:parts) {
             checkInterrupted();
-            if(part.shape.equals("box"))renderer.box(part);
-            else renderer.curved(part);
+            if(part.shape.equals("box"))box(part,(n,f)->renderer.face(part,n,f));
+            else curved(part,(n,f)->renderer.face(part,n,f));
         }
         return renderer.finish();
     }
@@ -197,7 +197,12 @@ final class SketchRenderer059 {
         depth=new double[side*side];Arrays.fill(depth,Double.NEGATIVE_INFINITY);
     }
 
-    private void box(Part p) throws InterruptedIOException {
+    interface FaceSink {void face(double[] normal,double[][] points)throws InterruptedIOException;}
+    static void emitGeometry(JSONObject p,FaceSink sink)throws Exception{
+        Part part=new Part(p,null,0);
+        if(part.shape.equals("box"))box(part,sink);else curved(part,sink);
+    }
+    private static void box(Part p,FaceSink sink) throws InterruptedIOException {
         double[] h=p.half,in={h[0]-p.bevel,h[1]-p.bevel,h[2]-p.bevel};
         for(int k=0;k<3;k++) {
             int i=(k+1)%3,j=(k+2)%3;
@@ -209,7 +214,7 @@ final class SketchRenderer059 {
                     polygon[m][i]=SIGNS[m][0]*in[i];
                     polygon[m][j]=SIGNS[m][1]*in[j];
                 }
-                face(p,normal,polygon);
+                sink.face(normal,polygon);
             }
             if(p.bevel==0)continue;
             for(int[] edge:SIGNS) {
@@ -222,7 +227,7 @@ final class SketchRenderer059 {
                     polygon[m][i]=edge[0]*(outer?h[i]:in[i]);
                     polygon[m][j]=edge[1]*(outer?in[j]:h[j]);
                 }
-                face(p,unit(normal),polygon);
+                sink.face(unit(normal),polygon);
             }
         }
         if(p.bevel==0)return;
@@ -233,7 +238,7 @@ final class SketchRenderer059 {
                 normal[i]=(n&(4>>i))==0?-1:1;
                 for(int k=0;k<3;k++)polygon[k][i]=normal[i]*(k==i?h[i]:in[i]);
             }
-            face(p,unit(normal),polygon);
+            sink.face(unit(normal),polygon);
         }
     }
 
@@ -242,7 +247,7 @@ final class SketchRenderer059 {
         return new double[]{h[0]*ring[0]*Math.cos(angle),h[1]*ring[0]*Math.sin(angle),h[2]*ring[1]};
     }
 
-    private void curved(Part part) throws InterruptedIOException {
+    private static void curved(Part part,FaceSink sink) throws InterruptedIOException {
         double[] h=part.half;
         double[][] rings;
         boolean caps=false;
@@ -266,14 +271,14 @@ final class SketchRenderer059 {
             double t=j*Math.PI/12,end=(j+1)*Math.PI/12,mid=(t+end)*.5;
             if(caps)for(int k=0;k<rings.length;k+=rings.length-1) {
                 double[] ring=rings[k];
-                if(ring[0]>0)face(part,new double[]{0,0,ring[1]},new double[][]{
+                if(ring[0]>0)sink.face(new double[]{0,0,ring[1]},new double[][]{
                         {0,0,h[2]*ring[1]},point(part,t,ring),point(part,end,ring)});
             }
             for(int i=1;i<rings.length;i++) {
                 double[] a=rings[i-1],b=rings[i];
                 double rise=b[1]-a[1];
                 double[] normal=unit(rise*Math.cos(mid)/h[0],rise*Math.sin(mid)/h[1],(a[0]-b[0])/h[2]);
-                face(part,normal,new double[][]{point(part,t,a),point(part,end,a),point(part,end,b),point(part,t,b)});
+                sink.face(normal,new double[][]{point(part,t,a),point(part,end,a),point(part,end,b),point(part,t,b)});
             }
         }
     }

@@ -636,6 +636,18 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(request==BrowserPanel.VISUAL_REQUEST){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&browserPage!=null){showBrowser();browserPage.openFromVisual(data.getData().toString());}return;}
+        if(request==SketchGlb060.EXPORT){
+            final byte[] bytes=pendingChatRecipe;pendingChatRecipe=null;
+            if(result!=RESULT_OK||data==null||data.getData()==null)return;
+            if(bytes==null){showChatStatus("Wybierz zapis szkicu GLB ponownie.");return;}
+            final Uri dest=data.getData();
+            job("Zapisuję i sprawdzam szkic GLB…",()->{
+                boolean ok=VerifiedSave049.writeVerified(bytes,()->getContentResolver().openOutputStream(dest,"wt"),
+                    ()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,SketchGlb060.CAP);}});
+                String msg=ok?"Zapisano i sprawdzono szkic GLB.":"Nie potwierdziłem treści zapisu GLB.";
+                showChatStatus(msg);ui(()->status.setText(msg));
+            });return;
+        }
         if(request==LocalBlender059.EXPORT||request==PhotoChat059.EXPORT||request==PbrTransfer059.EXPORT){
             final boolean maps=request==PbrTransfer059.EXPORT;
             final boolean photo=request==PhotoChat059.EXPORT;
@@ -1162,6 +1174,23 @@ public class MainActivity extends Activity {
                             .setItems(SketchPreview059.DIRECTIONS,(dialog,picked)->{
                                 sketchCommand(a,"Pokaż ostatni szkic 3D "+SketchPreview059.DIRECTIONS[picked]);
                             }).setNegativeButton("Anuluj",null).show();
+                }));
+                if(!photoDraft&&!a.has("pbr_transfer"))bubble.addView(chatButton("Zapisz szkic jako GLB",v->{
+                    if(busy)return;
+                    job("Tworzę przybliżony model GLB bez Blendera…",()->{
+                        try{
+                            LocalBlender059.bytes(a);
+                            byte[] model=SketchGlb060.build(a.getJSONObject("recipe"));
+                            ui(()->{
+                                try{
+                                    pendingChatRecipe=model;
+                                    Intent pick=new Intent(Intent.ACTION_CREATE_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);
+                                    pick.setType("model/gltf-binary");pick.putExtra(Intent.EXTRA_TITLE,"Bob-szkic.glb");
+                                    startActivityForResult(pick,SketchGlb060.EXPORT);
+                                }catch(Exception e){pendingChatRecipe=null;showChatStatus("Nie udało się otworzyć zapisu GLB.");}
+                            });
+                        }catch(Exception e){showChatStatus("Nie udało się przygotować szkicu GLB.");}
+                    });
                 }));
                 bubble.addView(chatButton(photoDraft?"Zapisz opis obrazu (JSON)":"Zapisz receptę 3D (JSON)",v->{
                     if(busy)return;

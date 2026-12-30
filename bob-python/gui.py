@@ -385,6 +385,23 @@ function chatBlender(node,item){
  summary.textContent="Sprawdź receptę 3D";code.textContent=json;details.append(summary,code);node.append(details);
  const link=document.createElement("a");link.textContent="Zapisz receptę 3D (JSON)";link.download="recipe.json";
  link.href="data:application/json;charset=utf-8,"+encodeURIComponent(json);node.append(link);
+ if(!item.pbr){
+  const glb=document.createElement("button"),glbNote=document.createElement("div");
+  glb.type="button";glb.textContent="Zapisz szkic jako GLB";glbNote.setAttribute("role","status");
+  glb.onclick=async()=>{
+   if(busy||!node.isConnected)return;
+   busy=true;glb.disabled=true;el("chat-send").disabled=true;
+   glbNote.textContent="Tworzę lokalny model szkicu…";
+   try{
+    const r=await api("chat_sketch_glb",{job_id:item.job_id});
+    if(!node.isConnected)return;
+    const a=document.createElement("a");a.textContent="Pobierz GLB szkicu";a.download=r.name;a.href="data:model/gltf-binary;base64,"+r.data;glbNote.replaceChildren(a);
+    glbNote.append(document.createTextNode(" · Przybliżone bryły i powierzchnie szkicu, bez Blendera."));
+   }catch(e){glbNote.textContent=e.message;}
+   finally{busy=false;glb.disabled=false;el("chat-send").disabled=false;}
+  };
+  node.append(glb,glbNote);
+ }
  if(!item.recover&&!item.pbr){
   const view=document.createElement("select"),preview=document.createElement("button");
   view.setAttribute("aria-label","Kierunek szkicu 3D");
@@ -809,6 +826,9 @@ class State:
                 try:return self.creative.prepare(model_recipe(self.agent.model,data["task"],error))
                 except (ValueError,TypeError) as exc:error=str(exc)
             raise ValueError("Nie przygotowano poprawnej recepty: "+error)
+        if name=="chat_sketch_glb":
+            import sketch_glb060
+            return sketch_glb060.export(self,data)
         if name=="chat_blender_render":
             import local_blender059
             return local_blender059.render(self, data)
