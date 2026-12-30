@@ -19,10 +19,95 @@ final class ResearchPolicy {
   else if(m.matches())q=m.group(1).replaceFirst("[ .!?]+$","").trim();else return null;
   try{return PublicSearchPolicy.check(q);}catch(Exception e){return null;}
  }
+ // Require common inflection endings, not just five shared letters.
+ private static final Set<String> SUFFIXES=new HashSet<>(Arrays.asList(
+     "a","e","i","o","u","y","em","ie","om","ow","ami","ach","iem","ej","ego","ych","ym","s","es"));
+ private static final Set<String> FORMATS=new HashSet<>(Arrays.asList("glb","gltf"));
+
+ private static Set<String> terms(String question){
+  Set<String> keys=new HashSet<>(Arrays.asList(fold(question).split("[^a-z0-9]+")));
+  keys.removeAll(STOP);
+  keys.removeIf(k->k.length()<3);
+  return keys;
+ }
+ private static boolean identifier(String key){
+  return key.length()>5&&(key.endsWith("error")||key.endsWith("exception")||key.endsWith("warning"));
+ }
+ private static List<String> roots(String word){
+  if(word.length()<5||identifier(word))return Collections.emptyList();
+  for(int i=0;i<word.length();i++)if(Character.isDigit(word.charAt(i)))return Collections.emptyList();
+  List<String> forms=new ArrayList<>();
+  forms.add(word);
+  for(int n=1;n<=3&&word.length()-n>=5;n++){
+   int cut=word.length()-n;
+   if(SUFFIXES.contains(word.substring(cut)))forms.add(word.substring(0,cut));
+  }
+  return forms;
+ }
+ private static final class Match {
+  int score,exact,similar;
+  boolean substantial;
+  boolean beats(Match previous){
+   if(exact+similar!=previous.exact+previous.similar)return exact+similar>previous.exact+previous.similar;
+   if(score!=previous.score)return score>previous.score;
+   if(exact!=previous.exact)return exact>previous.exact;
+   return substantial&&!previous.substantial;
+  }
+ }
+ private static Match match(String row,Set<String> keys){
+  Set<String> words=new HashSet<>(Arrays.asList(fold(row).split("[^a-z0-9]+")));
+  Set<String> missing=new HashSet<>(),initials=new HashSet<>();
+  boolean needsFormat=false,hasFormat=false,needsId=false,hasId=false;
+  Match result=new Match();
+  for(String key:keys){
+   boolean format=FORMATS.contains(key),id=identifier(key);
+   needsFormat|=format; needsId|=id;
+   if(words.contains(key)){
+    result.score+=format?6:2;
+    result.exact++;
+    hasFormat|=format; hasId|=id;
+   }else if(key.length()>=5){
+    missing.add(key);
+    initials.add(key.substring(0,5));
+   }
+  }
+  if((needsFormat&&!hasFormat)||(needsId&&!hasId))return new Match();
+  if(!missing.isEmpty()){
+   Set<String> candidates=new HashSet<>();
+   for(String word:words)if(word.length()>=5&&initials.contains(word.substring(0,5)))
+    candidates.addAll(roots(word));
+   for(String key:missing)if(!Collections.disjoint(candidates,roots(key))){
+    result.score++;
+    result.similar++;
+   }
+  }
+  result.substantial=row.length()>=45&&row.split("\\s+",7).length>=7;
+  return result;
+ }
+ static String reason(String question,String row,boolean precise){
+  if(precise)return "Tytuł i początek definicji pasują do pytania.";
+  Set<String> keys=terms(question);
+  Match result=match(row,keys);
+  int found=result.exact+result.similar;
+  String message=found==keys.size()?"Pasują wszystkie hasła":"Pasuje część haseł";
+  message+=" ("+found+"/"+keys.size()+").";
+  if(result.similar>0)message+=" Wynik obejmuje też zbliżone formy słów ("+result.similar+").";
+  return message;
+ }
  static List<String> rank(List<String> rows,String question){
-  Set<String> keys=new HashSet<>(Arrays.asList(fold(question).split("[^a-z0-9]+")));keys.removeAll(STOP);keys.removeIf(k->k.length()<3);
-  Map<String,Integer> scores=new LinkedHashMap<>();
-  for(int i=0;i<Math.min(300,rows.size());i++){String x=rows.get(i);if(x==null)continue;Set<String> words=new HashSet<>(Arrays.asList(fold(x).split("[^a-z0-9]+")));int score=0;for(String k:keys){if(words.contains(k))score+=(k.equals("glb")||k.equals("gltf"))?6:2;else if(k.length()>=5)for(String w:words)if(w.startsWith(k.substring(0,5))){score++;break;}}if(score>0)scores.put(x,score);}
-  List<String> found=new ArrayList<>(scores.keySet());found.sort((a,b)->{int score=Integer.compare(scores.get(b),scores.get(a));return score!=0?score:Boolean.compare(b.length()>=45,a.length()>=45);});List<String> substantial=new ArrayList<>();for(String r:found)if(r.length()>=45&&r.split("\\s+").length>=7)substantial.add(r);if(!substantial.isEmpty())found=substantial;return new ArrayList<>(found.subList(0,Math.min(1,found.size())));
+  Set<String> keys=terms(question);
+  if(keys.isEmpty())return Collections.emptyList();
+  Match best=new Match();
+  String quote=null;
+  for(int i=0;i<Math.min(300,rows.size());i++){
+   String row=rows.get(i);
+   if(row==null)continue;
+   Match result=match(row,keys);
+   if(result.score>0&&result.beats(best)){
+    quote=row;
+    best=result;
+   }
+  }
+  return quote==null?Collections.emptyList():Collections.singletonList(quote);
  }
 }
