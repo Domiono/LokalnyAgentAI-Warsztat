@@ -1346,6 +1346,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] masks=GodotMasks059.request(text);
+        if(masks!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam jawne maski kolizji…",()->{
+                String answer;
+                try{answer=GodotMasks059.report(strictText(rawSceneRef(masks[2])),masks[0],masks[1]);}
+                catch(Exception e){answer="Nie potwierdziłem masek kolizji. Wymagane dwa różne jednoznaczne węzły tego samego wymiaru z jawną warstwą i maską.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String collision=GodotCollisions059.request(text);
         if(collision!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
