@@ -1,0 +1,1 @@
+Combined candidate tests against 965ba19f including both catalog heads, first pass.

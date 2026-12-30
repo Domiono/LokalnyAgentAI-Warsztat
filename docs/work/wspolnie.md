@@ -15,3 +15,9 @@ Integracja 220f35e6 oraz równoległe zmiany do WebP włącznie (Android d312500
 ## Punkt kontrolny 3
 
 Połączono integrację 5b2979b5 z kandydatami Android ef7c6d54 i Windows bdc77157, bez zmian w ich gałęziach i bez budowania wydania. Współistnieją wyszukiwarka katalogu, wskazówki kontekstowe oraz podgląd szkicu z sześciu stron. Potwierdzone lokalnie wyniki obejmują 567 testów Pythona, kompilację Java pod API 35 i testy rozmowy w Chromium. Próbę Androida i Windows rozliczamy według wyników Actions. Własne skrypty testowe kandydatów nadal są przypisane do ich oryginalnych gałęzi.
+
+## Weryfikacja wspólnego kandydata
+
+Włączono dokładne funkcjonalne wersje z notatki Pracusia. W drzewie 965ba19f są już ee0da40c i 50f5149e oraz oba zestawy skryptów bdc77157 i ef7c6d54. W przebiegu 52758907786 działania na żywych stronach przeszły na Windows i na emulatorze Androida, w tym odczyt dokumentacji Blendera i Godota, zatrzymanie i przywrócenie wcześniejszej kolejności. Testy zewnętrzne zależą od dostępności serwisów.
+
+Uruchomiono dodatkową kontrolę 151 scenariuszy Windows oraz czterech grup Androida i aktualizacji z 0.58. Procedura używa osobnego pliku work-bob-candidates.yml, przypadkowego podpisu wyłącznie w maszynie testowej i nie zapisuje instalatora. Scenariusze pochodzą z przekazanych skryptów. Na Windowsie po błędzie wywoływane są też pozostałe scenariusze, a grupa ze zgłoszonym błędem nie może przejść. Pierwszy przebieg służy wykryciu niezgodności. Wynik należy odczytać z odpowiedniego zadania Actions.

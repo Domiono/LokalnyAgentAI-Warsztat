@@ -1,0 +1,2329 @@
+# Dedicated verification lane. Pull scripts from the unmodified candidate workflows.
+# Regenerate only for a new candidate set. Never include installers or keys in evidence.
+name: Bob 0.59 joint compatibility and in-place update
+on:
+  push:
+    branches: [work-bob/zgodnosc]
+    paths: ['qa-work/candidate-run.txt', '.github/workflows/work-bob-candidates.yml']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android-1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cd bob-android
+          # Disposable emulator test: set only the initial DocumentsUI selection.
+          # Actual picker, persisted grant, DocumentsContract.createDocument, write and reread are production.
+          python3 - <<'PY'
+          from pathlib import Path
+          m=Path('AndroidManifest.xml');ms=m.read_text();assert ms.count('versionCode="50"')==1 and ms.count('versionName="0.50"')==1
+          m.write_text(ms.replace('versionCode="50"','versionCode="59"').replace('versionName="0.50"','versionName="0.59"'))
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          needle='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(needle)==1
+          s=s.replace(needle,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags(')
+          p.write_text(s)
+          PY
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1 || { cp /tmp/bob-build.log result/; tail -100 /tmp/bob-build.log; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Boot emulator and verify manual navigation and chat evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-ONLY.apk
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/selectqa-proof/result
+          cat > result/selectqa-proof/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          send_text('Przeczytaj wynik 1');reveal('Wybierz od 1 do 3 różnych numerów');capture('select-held')
+          send_text('Wyszukaj w GitHubie Godot');reveal('Wyłącznie publiczne repozytoria GitHub');capture('select-search')
+          send_text('A w Wikipedii?');item=reveal('Wyniki tylko z polskiej Wikipedii');urls=re.findall(r'https://pl\.wikipedia\.org/wiki/[^\s]+',item.get('text',''));assert len(urls)>=2,urls;capture('select-wiki')
+          send_text('Przeczytaj wyniki 1 i 1');reveal('Wybierz od 1 do 3 różnych numerów');capture('select-duplicate')
+          send_text('Przeczytaj wynik 1');item=reveal('Sprawdziłem publiczne strony (1 ze znalezionych wyników)');body=item.get('text','');assert 'Wybrane zapisane publiczne wyniki' in body,body;capture('select-read')
+          from urllib.parse import unquote
+
+          send_text('Przeczytaj wynik 2');reveal('Wybierz od 1 do 3 różnych numerów');capture('select-stale')
+          button=reveal('Otwórz źródło 1 · pl.wikipedia.org');tap(button)
+          exact=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').startswith('Odczytałem publiczną stronę: https://pl.wikipedia.org/wiki/') and unquote(n.get('text','').splitlines()[0].split(': ',1)[1])==unquote(urls[0])),None),timeout=60)
+          capture('select-exact-source')
+          print('PASS actual Android UI: selected one public result from prior actual Wikipedia search, duplicate and stale selection held',flush=True)
+          PYCODE
+          (cd result/selectqa-proof; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/languagesqa/result
+          cat > result/languagesqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          send_text('Sprawdz jezyki repozytorium godotengine/godot');item=reveal('GitHub — statystyka języków publicznego repozytorium');body=item.get('text','');assert re.search(r'C\+\+: [0-9]+ B \([0-9]+\.[0-9]%\)',body) and 'https://github.com/godotengine/godot' in body and 'Nie pobierałem kodu' in body,body;capture('languages-live')
+          send_text('Z jakich jezykow korzysta repozytorium godotengine/godot?');reveal('zapisany odczyt, bez ponownego łączenia');capture('languages-cache')
+          send_text('Sprawdz jezyki repozytorium test/private_key');reveal('Nie potwierdziłem publicznych statystyk języków');capture('languages-held')
+          print('PASS actual Android UI: live public GitHub language byte totals and percentages, cached natural repeat and sensitive repo held',flush=True)
+          PYCODE
+          (cd result/languagesqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/glbboundsqa/result
+          cat > result/glbboundsqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'bounds.glb': 'Z2xURgIAAAAsAgAA4AEAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6NDh9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6MCwiYnl0ZUxlbmd0aCI6MzIsImJ5dGVTdHJpZGUiOjE2fSx7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6MzIsImJ5dGVMZW5ndGgiOjE2LCJieXRlU3RyaWRlIjoxNn1dLCJhY2Nlc3NvcnMiOlt7ImJ1ZmZlclZpZXciOjAsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyLCJ0eXBlIjoiVkVDMyIsIm1pbiI6WzAsMCwwXSwibWF4IjpbOTksOTksOTldfSx7ImJ1ZmZlclZpZXciOjEsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoxLCJ0eXBlIjoiVkVDMyIsIm1pbiI6WzAsMCwwXSwibWF4IjpbMCwwLDBdfV0sIm1lc2hlcyI6W3sicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MH19LHsiYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MX19XX1dfSAwAAAAQklOAAAAgL8AAAAAAAAAQADAeUQAAIA/AABAQAAAwEAAwHlEAADAfwAAAAAAAAAAAMB5RA==', 'bad.glb': 'aW52YWxpZA=='}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Sprawdz wymiary siatek GLB w pliku bounds.glb');item=reveal('potwierdzone wymiary prymitywów 1, niepotwierdzone 1');assert '2.000 × 3.000 × 4.000' in item.get('text','') and 'min/max deklarowane różnią się' in item.get('text','') and '99.000' not in item.get('text','');capture('glbbounds-good')
+          send_text('Sprawdz wymiary siatek GLB w pliku bad.glb');reveal('Nie potwierdziłem wymiarów siatek');capture('glbbounds-held')
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: actual embedded GLB POSITION interleaved local bounds, misleading declared values and nonfinite held, source unchanged',flush=True)
+          PYCODE
+          (cd result/glbboundsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/commonsqa/result
+          cat > result/commonsqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          send_text('Wyszukaj tekstury w Wikimedia Commons wood texture');item=reveal('Wikimedia Commons — publiczne metadane obrazów');body=item.get('text','');assert 'https://commons.wikimedia.org/wiki/File%3A' in body and re.search(r'[0-9]+ × [0-9]+ px; deklarowana licencja:',body) and 'Nie pobrałem obrazu' in body,body;capture('commons-live')
+          send_text('Wyszukaj tekstury w Wikimedia Commons wood texture');reveal('zapisany odczyt, bez ponownego łączenia');capture('commons-cache')
+          send_text('Wyszukaj w Wikimedia Commons password secret');reveal('Nie potwierdziłem publicznych metadanych obrazów');capture('commons-held')
+          print('PASS actual Android UI: live public Commons image page metadata, declared license and dimensions, cached repeat and sensitive query held, no image download',flush=True)
+          PYCODE
+          (cd result/commonsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/wavmonoqa/result
+          cat > result/wavmonoqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'stereo.wav': 'UklGRjgAAABXQVZFZm10IBAAAAABAAIAgD4AAAD6AAAEABAAZGF0YRQAAAD/f/9/AIAAgNAHMPj+////AwACAA==', 'already.wav': 'UklGRigAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQQAAAABAAAA', 'existing.wav': 'UklGRigAAABXQVZFZm10IBAAAAABAAIAgD4AAAD6AAAEABAAZGF0YQQAAADIAAAA'}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Zamien WAV stereo.wav na mono jako output.wav');item=reveal('stereo → mono, 5 ramek, 16000 Hz');assert 'Oszczędzono 10 B' in item.get('text','') and 'przeciwfazowe' in item.get('text','');capture('wavmono-copy')
+          data=adb('exec-out','cat','/sdcard/Documents/BobQA/output.wav');import struct,io,wave
+          with wave.open(io.BytesIO(data),'rb') as f:
+           assert (f.getnchannels(),f.getsampwidth(),f.getframerate(),f.getnframes())==(1,2,16000,5) and struct.unpack('<5h',f.readframes(5))==(32767,-32768,0,-1,2)
+          (OUT/'wavmono059-output.wav').write_bytes(data)
+          send_text('Zamien stereo.wav na mono jako existing.wav');reveal('Nie nadpisałem istniejącego pliku');capture('wavmono-held')
+          send_text('Zamien already.wav na mono jako held.wav');reveal('Nie potwierdziłem kopii mono');capture('wavmono-bad')
+          assert 'held.wav' not in adb('shell','ls','/sdcard/Documents/BobQA').decode()
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: WAV stereo to mono exact sample average and unchanged rate, already mono/existing held, originals unchanged',flush=True)
+          PYCODE
+          (cd result/wavmonoqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+      - name: Preserve observable test output only, not APK or key
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bob-android-candidate-1-059
+          path: result/
+          retention-days: 1
+          if-no-files-found: warn
+  android-2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cd bob-android
+          # Disposable emulator test: set only the initial DocumentsUI selection.
+          # Actual picker, persisted grant, DocumentsContract.createDocument, write and reread are production.
+          python3 - <<'PY'
+          from pathlib import Path
+          m=Path('AndroidManifest.xml');ms=m.read_text();assert ms.count('versionCode="50"')==1 and ms.count('versionName="0.50"')==1
+          m.write_text(ms.replace('versionCode="50"','versionCode="59"').replace('versionName="0.50"','versionName="0.59"'))
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          needle='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(needle)==1
+          s=s.replace(needle,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags(')
+          p.write_text(s)
+          PY
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1 || { cp /tmp/bob-build.log result/; tail -100 /tmp/bob-build.log; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Boot emulator and verify manual navigation and chat evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-ONLY.apk
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/glbindicesqa/result
+          cat > result/glbindicesqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'indices.glb': 'Z2xURgIAAAB8AgAAMAIAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6NDh9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6MCwiYnl0ZUxlbmd0aCI6MzZ9LHsiYnVmZmVyIjowLCJieXRlT2Zmc2V0IjozNiwiYnl0ZUxlbmd0aCI6Nn0seyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjQyLCJieXRlTGVuZ3RoIjo2fV0sImFjY2Vzc29ycyI6W3siYnVmZmVyVmlldyI6MCwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjMsInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoxLCJjb21wb25lbnRUeXBlIjo1MTIzLCJjb3VudCI6MywidHlwZSI6IlNDQUxBUiJ9LHsiYnVmZmVyVmlldyI6MiwiY29tcG9uZW50VHlwZSI6NTEyMywiY291bnQiOjMsInR5cGUiOiJTQ0FMQVIifV0sIm1lc2hlcyI6W3sicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MH0sImluZGljZXMiOjF9LHsiYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MH0sImluZGljZXMiOjJ9LHsiYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MH0sIm1vZGUiOjF9XX1dfTAAAABCSU4AAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAABAAIAAAADAAEA', 'bad.glb': 'aW52YWxpZA=='}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Sprawdz indeksy siatek GLB w pliku indices.glb');item=reveal('poprawne zakresowo 1, błędne 1, niepotwierdzone 1');assert 'największy 3, deklarowane pozycje 3, poza zakresem 1' in item.get('text','');capture('glbindices-good')
+          send_text('Sprawdz indeksy siatek GLB w pliku bad.glb');reveal('Nie potwierdziłem indeksów siatek');capture('glbindices-held')
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: actual embedded GLB TRIANGLES index range, invalid and unsupported held, source unchanged',flush=True)
+          PYCODE
+          (cd result/glbindicesqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/collisionsqa/result
+          cat > result/collisionsqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'collision.tscn': 'W2dkX3NjZW5lIGxvYWRfc3RlcHM9MiBmb3JtYXQ9M10KCltzdWJfcmVzb3VyY2UgdHlwZT0iQm94U2hhcGUzRCIgaWQ9IkJveFNoYXBlM0RfdGVzdCJdCnNpemUgPSBWZWN0b3IzKDEsIDIsIDEpCgpbbm9kZSBuYW1lPSJCb2R5IiB0eXBlPSJTdGF0aWNCb2R5M0QiXQpbbm9kZSBuYW1lPSJHb29kIiB0eXBlPSJDb2xsaXNpb25TaGFwZTNEIiBwYXJlbnQ9Ii4iXQpzaGFwZSA9IFN1YlJlc291cmNlKCJCb3hTaGFwZTNEX3Rlc3QiKQpbbm9kZSBuYW1lPSJFbXB0eSIgdHlwZT0iQ29sbGlzaW9uU2hhcGUzRCIgcGFyZW50PSIuIl0KW25vZGUgbmFtZT0iT2ZmIiB0eXBlPSJDb2xsaXNpb25TaGFwZTNEIiBwYXJlbnQ9Ii4iXQpzaGFwZSA9IFN1YlJlc291cmNlKCJCb3hTaGFwZTNEX3Rlc3QiKQpkaXNhYmxlZCA9IHRydWUKW25vZGUgbmFtZT0iVW5rbm93biIgdHlwZT0iQ29sbGlzaW9uU2hhcGUzRCIgcGFyZW50PSIuIl0Kc2hhcGUgPSBTdWJSZXNvdXJjZSgiTWlzc2luZyIpCg==', 'bad.tscn': 'YnJva2Vu'}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Sprawdz ksztalty kolizji w scenie collision.tscn');item=reveal('węzły 4, jawne odwołania 1, brak jawnego shape 1, wyłączone 1, niepotwierdzone 1');assert 'niepotwierdzone odwołanie shape' in item.get('text','') and 'Nie potwierdzam geometrii' in item.get('text','');capture('collisions-good')
+          send_text('Sprawdz ksztalty kolizji w scenie bad.tscn');reveal('Nie potwierdziłem deklaracji kształtów kolizji');capture('collisions-held')
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: Godot explicit CollisionShape presence/disabled/missing reference and invalid held, source unchanged',flush=True)
+          PYCODE
+          (cd result/collisionsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/objauditqa/result
+          cat > result/objauditqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'model.obj': 'IyB0ZXN0CnYgMCAwIDAKdiAxIDAgMAp2IDAgMSAwCnZ0IDAgMAp2biAwIDAgMQpmIDEvMS8xIDIvMS8xIDMvMS8xCmYgLTMgLTIgLTEKZiAxIDIgNApmIDAgMiAzCmYgMS8yIDIvMSAzLzEK', 'bad.obj': 'aW52YWxpZA=='}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Sprawdz model OBJ w pliku model.obj');item=reveal('poprawnym zakresem indeksów 2, błędne 3');assert 'deklaracje v 3, vt 1, vn 1' in item.get('text','') and 'ścian poprawnych zakresowo (n−2): 2' in item.get('text','');capture('obj-good')
+          send_text('Sprawdz model OBJ w pliku bad.obj');reveal('Nie potwierdziłem modelu OBJ');capture('obj-held')
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: OBJ actual local declaration/index audit, positive/negative indices and invalid held, source unchanged',flush=True)
+          PYCODE
+          (cd result/objauditqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/channelqa/result
+          cat > result/channelqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'rgba.png': 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGklEQVR4nGPgEpFj0DCyaWBwC4j6n5JX8R8AH/IFi3PwFWYAAAAASUVORK5CYII=', 'rgb.png': 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNgYGRiZmFlYGPn4OTiBgABOwBDwl3VSwAAAABJRU5ErkJggg==', 'existing.png': 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNgYGRiZmFlYGPn4OTiBgABOwBDwl3VSwAAAABJRU5ErkJggg=='}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Wydziel kanal G z rgba.png jako green.png');item=reveal('Zapisano osobny PNG green.png: kanał G, 2 × 2');assert 'Dokładne wartości próbek' in item.get('text','');capture('channel-copy')
+          data=adb('exec-out','cat','/sdcard/Documents/BobQA/green.png');import struct,zlib;assert data[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>IIBBBBB',data[16:29])==(2,2,8,0,0,0,0)
+          pos=8;chunks=[]
+          while pos<len(data):
+           n=struct.unpack_from('>I',data,pos)[0];kind=data[pos+4:pos+8];body=data[pos+8:pos+8+n]
+           assert zlib.crc32(kind+body)&0xffffffff==struct.unpack_from('>I',data,pos+8+n)[0]
+           if kind==b'IDAT':chunks.append(body)
+           pos+=12+n
+          assert zlib.decompress(b''.join(chunks))==bytes([0,20,50,0,80,110]);(OUT/'channel059-output.png').write_bytes(data)
+          send_text('Wydziel kanal A z rgba.png jako existing.png');reveal('Nie nadpisałem istniejącego pliku');capture('channel-held')
+          send_text('Wydziel kanal A z rgb.png jako held.png');reveal('Nie potwierdziłem wydzielenia kanału');capture('channel-bad')
+          assert 'held.png' not in adb('shell','ls','/sdcard/Documents/BobQA').decode()
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: exact extraction of green PNG numeric samples, missing alpha/existing held, originals unchanged',flush=True)
+          PYCODE
+          (cd result/channelqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/normalauditqa/result
+          cat > result/normalauditqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'normals.png': 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAHElEQVR4nGNoaPj/vwFEAAFDQwNDAwMQAIX+AwDMFQ53VCLUhgAAAABJRU5ErkJggg==', 'gray.png': 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAAAAABX3VL4AAAADklEQVR4nGNgYGRgYgYAABEAB56iKhIAAAAASUVORK5CYII='}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Sprawdz wektory mapy normalnej RGB w pliku normals.png');item=reveal('długość 0,9–1,1: 2, za krótkie 1, za długie 2');assert 'bliskie zeru (<0,2): 1, ujemne Z: 1' in item.get('text','') and 'częściowo przezroczyste wliczone 1' in item.get('text','');capture('normal-audit-good')
+          send_text('Sprawdz wektory mapy normalnej RGB w pliku gray.png');reveal('Nie potwierdziłem wektorów normalnych');capture('normal-audit-held')
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: raw RGB normal length and negative Z audit, transparency handling and grayscale held, source unchanged',flush=True)
+          PYCODE
+          (cd result/normalauditqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+      - name: Preserve observable test output only, not APK or key
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bob-android-candidate-2-059
+          path: result/
+          retention-days: 1
+          if-no-files-found: warn
+  android-3:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cd bob-android
+          # Disposable emulator test: set only the initial DocumentsUI selection.
+          # Actual picker, persisted grant, DocumentsContract.createDocument, write and reread are production.
+          python3 - <<'PY'
+          from pathlib import Path
+          m=Path('AndroidManifest.xml');ms=m.read_text();assert ms.count('versionCode="50"')==1 and ms.count('versionName="0.50"')==1
+          m.write_text(ms.replace('versionCode="50"','versionCode="59"').replace('versionName="0.50"','versionName="0.59"'))
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          needle='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(needle)==1
+          s=s.replace(needle,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags(')
+          p.write_text(s)
+          PY
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1 || { cp /tmp/bob-build.log result/; tail -100 /tmp/bob-build.log; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Boot emulator and verify manual navigation and chat evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-ONLY.apk
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/compareqa-retry/result
+          cat > result/compareqa-retry/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          send_text('Porownaj commity w repozytorium Domiono/LokalnyAgentAI-Warsztat c8e777c976c2a8db9130d99f466c5b46ad489f72 z 71bb328536d72567af20b430c4ffc3335ef8f2ab');item=reveal('GitHub — porównanie dwóch publicznych rewizji');body=item.get('text','');assert 'do przodu: 1; do tyłu: 0' in body and 'normal_audit059.py (added)' in body and 'Nie wyświetlam treści diffów' in body,body;capture('compare-live')
+          send_text('Porownaj commity w repozytorium test/private_key c8e777c976c2a8db9130d99f466c5b46ad489f72 z 71bb328536d72567af20b430c4ffc3335ef8f2ab');reveal('Nie potwierdziłem publicznego porównania');capture('compare-held')
+          print('PASS actual Android UI: live public GitHub revision comparison, exact ahead and filenames, sensitive repo held',flush=True)
+          PYCODE
+          (cd result/compareqa-retry; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/glbweightsqa/result
+          cat > result/glbweightsqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'weights.glb': 'Z2xURgIAAABsAwAACAMAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6NzJ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6MCwiYnl0ZUxlbmd0aCI6MjR9LHsiYnVmZmVyIjowLCJieXRlT2Zmc2V0IjoyNCwiYnl0ZUxlbmd0aCI6OH0seyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjMyLCJieXRlTGVuZ3RoIjozMn0seyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjY0LCJieXRlTGVuZ3RoIjo4fV0sImFjY2Vzc29ycyI6W3siYnVmZmVyVmlldyI6MCwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjIsInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoxLCJjb21wb25lbnRUeXBlIjo1MTIxLCJjb3VudCI6MiwidHlwZSI6IlZFQzQifSx7ImJ1ZmZlclZpZXciOjIsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyLCJ0eXBlIjoiVkVDNCJ9LHsiYnVmZmVyVmlldyI6MywiY29tcG9uZW50VHlwZSI6NTEyMSwibm9ybWFsaXplZCI6dHJ1ZSwiY291bnQiOjIsInR5cGUiOiJWRUM0In1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjAsIkpPSU5UU18wIjoxLCJXRUlHSFRTXzAiOjJ9fSx7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjAsIkpPSU5UU18wIjoxLCJXRUlHSFRTXzAiOjN9fSx7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjAsIkpPSU5UU18wIjoxLCJXRUlHSFRTXzAiOjIsIldFSUdIVFNfMSI6M319LHsiYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MH19XX1dfSAgIEgAAABCSU4AAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA+AACAPgAAgD4AAIA+AAAAAAAAAAAAAAAAAAAAAIB/AAD/AAAA', 'bad.glb': 'YnJva2Vu'}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Sprawdz wagi szkieletu GLB w pliku weights.glb');item=reveal('wagi w tolerancji 1, z odchyleniami 1, niepotwierdzone 1, bez wag 1');assert 'suma poza 0.98–1.02: 1, zerowe wagi 1' in item.get('text','');capture('glbweights-good')
+          send_text('Sprawdz wagi szkieletu GLB w pliku bad.glb');reveal('Nie potwierdziłem wag szkieletu');capture('glbweights-held')
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: actual embedded GLB skin weight audit, single-set normalized integer and float vectors, multi-set held, source unchanged',flush=True)
+          PYCODE
+          (cd result/glbweightsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/uidqa/result
+          cat > result/uidqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'project.godot': 'Y29uZmlnX3ZlcnNpb249NQo=', 'a.gd': 'ZXh0ZW5kcyBOb2RlCg==', 'b.gd': 'ZXh0ZW5kcyBOb2RlCg==', 'a.gd.uid': 'dWlkOi8vYWJjMTIzCg==', 'b.gd.uid': 'dWlkOi8vYWJjMTIzCg==', 'orphan.gd.uid': 'dWlkOi8vZGVmNDU2Cg==', 'invalid.gd.uid': 'bm90IGEgdWlkCg=='}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Sprawdz duplikaty UID w projekcie Godot');item=reveal('odczytane 3, powtarzające się identyfikatory 1, brak pliku bazowego 1, niepotwierdzone 1');body=item.get('text','');assert 'a.gd.uid' in body and 'b.gd.uid' in body and 'Brak pliku bazowego: orphan.gd.uid' in body;capture('uid-good')
+
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: Godot UID duplicate sidecars, orphan and malformed held, source unchanged',flush=True)
+          PYCODE
+          (cd result/uidqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/pypiqa/result
+          cat > result/pypiqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          send_text('Sprawdz pakiet godot-parser w PyPI');item=reveal('PyPI — metadane publicznego wydania');body=item.get('text','');assert re.search(r'Wersja według PyPI: [0-9][A-Za-z0-9.]+;',body) and 'wymagany Python:' in body and 'https://pypi.org/project/godot-parser/' in body and 'Niczego nie instaluję' in body,body;capture('pypi-live')
+          send_text('Sprawdz pakiet private_key w PyPI');reveal('Nie potwierdziłem publicznych metadanych PyPI');capture('pypi-held')
+          print('PASS actual Android UI: official PyPI release metadata, Python requirement, distribution types and sensitive name held',flush=True)
+          PYCODE
+          (cd result/pypiqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/wavfadeqa/result
+          cat > result/wavfadeqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'edge.wav': 'UklGRnQAAABXQVZFZm10IBAAAAABAAIAQB8AAAB9AAAEABAAZGF0YVAAAABYG6jkWBuo5FgbqORYG6jkWBuo5FgbqORYG6jkWBuo5FgbqORYG6jkWBuo5FgbqORYG6jkWBuo5FgbqORYG6jkWBuo5FgbqORYG6jkWBuo5A==', 'short.wav': 'UklGRjQAAABXQVZFZm10IBAAAAABAAIAQB8AAAB9AAAEABAAZGF0YRAAAABYG6jkWBuo5FgbqORYG6jk', 'existing.wav': 'UklGRnQAAABXQVZFZm10IBAAAAABAAIAQB8AAAB9AAAEABAAZGF0YVAAAAB7ADj+ewA4/nsAOP57ADj+ewA4/nsAOP57ADj+ewA4/nsAOP57ADj+ewA4/nsAOP57ADj+ewA4/nsAOP57ADj+ewA4/nsAOP57ADj+ewA4/g=='}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Dodaj wyciszenie poczatku i konca 1 ms w edge.wav jako output.wav');item=reveal('1 ms (8 ramek na brzeg), 20 ramek, 8000 Hz');assert 'Pierwsza i ostatnia próbka' in item.get('text','');capture('wavfade-copy')
+          data=adb('exec-out','cat','/sdcard/Documents/BobQA/output.wav');assert data==base64.b64decode('UklGRnQAAABXQVZFZm10IBAAAAABAAIAQB8AAAB9AAAEABAAZGF0YVAAAAAAAAAA6AMY/NAHMPi4C0j0oA9g8IgTeOxwF5DoWBuo5FgbqORYG6jkWBuo5FgbqORYG6jkcBeQ6IgTeOygD2DwuAtI9NAHMPjoAxj8AAAAAA==');(OUT/'wavfade059-output.wav').write_bytes(data)
+          send_text('Dodaj wyciszenie poczatku i konca 1 ms w edge.wav jako existing.wav');reveal('Nie nadpisałem istniejącego pliku');capture('wavfade-held')
+          send_text('Dodaj wyciszenie poczatku i konca 1 ms w short.wav jako held.wav');reveal('Nie potwierdziłem kopii z wyciszeniem');capture('wavfade-bad')
+          assert 'held.wav' not in adb('shell','ls','/sdcard/Documents/BobQA').decode()
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: WAV linear edge fade exact stereo samples and unchanged length, overlapping/existing held, originals unchanged',flush=True)
+          PYCODE
+          (cd result/wavfadeqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+      - name: Preserve observable test output only, not APK or key
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bob-android-candidate-3-059
+          path: result/
+          retention-days: 1
+          if-no-files-found: warn
+  android-4:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cd bob-android
+          # Disposable emulator test: set only the initial DocumentsUI selection.
+          # Actual picker, persisted grant, DocumentsContract.createDocument, write and reread are production.
+          python3 - <<'PY'
+          from pathlib import Path
+          m=Path('AndroidManifest.xml');ms=m.read_text();assert ms.count('versionCode="50"')==1 and ms.count('versionName="0.50"')==1
+          m.write_text(ms.replace('versionCode="50"','versionCode="59"').replace('versionName="0.50"','versionName="0.59"'))
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          needle='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(needle)==1
+          s=s.replace(needle,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags(')
+          p.write_text(s)
+          PY
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1 || { cp /tmp/bob-build.log result/; tail -100 /tmp/bob-build.log; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Boot emulator and verify manual navigation and chat evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-ONLY.apk
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/groupsqa/result
+          cat > result/groupsqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'demo.gd': 'ZXh0ZW5kcyBOb2RlCmZ1bmMgdGVzdCgpOgogICAgdmFyIGEgPSBnZXRfdHJlZSgpLmdldF9ub2Rlc19pbl9ncm91cCgicGVkZXN0cmlhbnMiKQogICAgdmFyIGIgPSBnZXRfdHJlZSgpLmdldF9maXJzdF9ub2RlX2luX2dyb3VwKCYibWlzc2luZyIpCiAgICByZXR1cm4gZ2V0X3RyZWUoKS5oYXNfZ3JvdXAoInRyYWZmaWMiKQo=', 'town.tscn': 'W2dkX3NjZW5lIGZvcm1hdD0zXQpbbm9kZSBuYW1lPSJSb290IiB0eXBlPSJOb2RlIl0KW25vZGUgbmFtZT0iQSIgdHlwZT0iTm9kZSIgcGFyZW50PSIuIiBncm91cHM9WyJwZWRlc3RyaWFucyIsICJ0cmFmZmljIl1dCltub2RlIG5hbWU9IkIiIHR5cGU9Ik5vZGUiIHBhcmVudD0iLiIgZ3JvdXBzPVsicGVkZXN0cmlhbnMiXV0KW25vZGUgbmFtZT0iSW5zdGFuY2UiIHBhcmVudD0iLiIgaW5zdGFuY2U9RXh0UmVzb3VyY2UoIjEiKV0K', 'bad.tscn': 'aW52YWxpZA=='}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Sprawdz grupy skryptu demo.gd w scenie town.tscn');item=reveal('scenie: 2, sprawdzone węzły 3, niepotwierdzone nagłówki 1. Wywołania z jawną grupą 2, bez jawnej deklaracji 1');assert 'pedestrians — jawne węzły 2' in item.get('text','') and 'brak deklaracji nie dowodzi błędu' in item.get('text','');capture('groups-good')
+          send_text('Sprawdz grupy skryptu demo.gd w scenie bad.tscn');reveal('Nie potwierdziłem grup');capture('groups-held')
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: Godot explicit scene group declarations vs script lookups, instance and malformed held, source unchanged',flush=True)
+          PYCODE
+          (cd result/groupsqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/masksqa/result
+          cat > result/masksqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'masks.tscn': 'W2dkX3NjZW5lIGZvcm1hdD0zXQpbbm9kZSBuYW1lPSJSb290IiB0eXBlPSJOb2RlM0QiXQpbbm9kZSBuYW1lPSJQbGF5ZXIiIHR5cGU9IkNoYXJhY3RlckJvZHkzRCIgcGFyZW50PSIuIl0KY29sbGlzaW9uX2xheWVyID0gMQpjb2xsaXNpb25fbWFzayA9IDIxNDc0ODM2NTAKW25vZGUgbmFtZT0iUHJvcCIgdHlwZT0iUmlnaWRCb2R5M0QiIHBhcmVudD0iLiJdCmNvbGxpc2lvbl9sYXllciA9IDIxNDc0ODM2NDgKY29sbGlzaW9uX21hc2sgPSA0Cltub2RlIG5hbWU9Ik1pc3NpbmciIHR5cGU9IkFyZWEzRCIgcGFyZW50PSIuIl0KY29sbGlzaW9uX2xheWVyID0gMQo=', 'bad.tscn': 'aW52YWxpZA=='}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Sprawdz maski kolizji Player i Prop w scenie masks.tscn');item=reveal('Maska Player × warstwa Prop: 2147483648 — zgodne bity');assert 'Maska Prop × warstwa Player: 0 — brak wspólnych bitów' in item.get('text','') and 'Nie potwierdzam rzeczywistej kolizji' in item.get('text','');capture('masks-good')
+          send_text('Sprawdz maski kolizji Player i Missing w scenie masks.tscn');reveal('Nie potwierdziłem masek kolizji');capture('masks-held')
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: Godot exact directional 32-bit mask comparison and unspecified mask held, source unchanged',flush=True)
+          PYCODE
+          (cd result/masksqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/npmqa/result
+          cat > result/npmqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          send_text('Sprawdz pakiet vite w npm');item=reveal('npm — publiczne metadane tagu latest');body=item.get('text','');assert re.search(r'Wersja z tagu latest: [0-9][A-Za-z0-9.]+;',body) and 'wymagany Node.js:' in body and 'https://registry.npmjs.org/vite/latest' in body and 'Nie pobieram ani nie instaluję' in body,body;capture('npm-live')
+          send_text('Sprawdz pakiet @types/node w npm');item=reveal('%40types%2Fnode/latest');assert 'npm — publiczne metadane tagu latest' in item.get('text','');capture('npm-scope')
+          send_text('Sprawdz pakiet private_key w npm');reveal('Nie potwierdziłem publicznych metadanych npm');capture('npm-held')
+          print('PASS actual Android UI: official npm latest metadata unscoped/scoped, Node requirement, dependency counts and sensitive name held',flush=True)
+          PYCODE
+          (cd result/npmqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/webpqa/result
+          cat > result/webpqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          import base64
+          fixtures={k:base64.b64decode(v) for k,v in {'lossy.webp': 'UklGRjAAAABXRUJQVlA4ICQAAABQAQCdASoQAAwAAUAmJQBOgCgAAP7r3i5HYQ3YcuuLmyG8AAA=', 'alpha.webp': 'UklGRh4AAABXRUJQVlA4TBEAAAAvBgABEAdQipJVsGSBiOh/AAA=', 'animated.webp': 'UklGRoQAAABXRUJQVlA4WAoAAAACAAAACAAABQAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAAAgAAAUAAGQAAAJWUDhMDwAAAC8IQAEABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAAAgAAAUAAGQAAABWUDhMDwAAAC8IQAEABxDR//4HIqL/AQA=', 'bad.webp': 'UklGRjAAAABXRUJQVlA4ICQAAABQAQCdASoQAAwAAUAmJQBOgCgAAP7r3i5HYQ3YcuuLmyG8AA=='}.items()}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          time.sleep(8)
+          capture('before-picker')
+          for attempt in range(4):
+           root=ET.fromstring(dump())
+           if any('documentsui' in n.get('package','') for n in root.iter('node')):break
+           tap(node('Projekt:'));time.sleep(4);capture('picker-attempt-'+str(attempt))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Sprawdz metadane WebP w pliku lossy.webp');reveal('WebP: 16 × 12 pikseli; tryb stratny; flaga alfa: nie');capture('webp-lossy')
+          send_text('Sprawdz metadane WebP w pliku alpha.webp');reveal('WebP: 7 × 5 pikseli; tryb bezstratny; flaga alfa: tak');capture('webp-alpha')
+          send_text('Sprawdz metadane WebP w pliku animated.webp');reveal('WebP: 9 × 6 pikseli; tryb animowany; flaga alfa: nie; deklarowane klatki ANMF: 2');capture('webp-animated')
+          send_text('Sprawdz metadane WebP w pliku bad.webp');reveal('Nie potwierdziłem nagłówków WebP');capture('webp-held')
+          for name,data in fixtures.items():assert adb('exec-out','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: WebP lossy lossless alpha animated canvas metadata, truncated held, source unchanged',flush=True)
+          PYCODE
+          (cd result/webpqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+          adb shell am force-stop pl.localagent.ai.bob
+          adb shell pm clear pl.localagent.ai.bob | grep Success
+          adb shell rm -rf /sdcard/Documents/BobQA
+          adb shell pm clear com.google.android.documentsui || true
+          adb shell pm clear com.android.documentsui || true
+          mkdir -p result/catalogsearchqa/result
+          cat > result/catalogsearchqa/ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          send_text('Znajdz polecenia do kolizji Godot');reveal('Pasujące przykładowe polecenia: 2');button=reveal('Maski kolizji Godot');tap(button)
+          expected='Sprawdź maski kolizji Player i Prop w scenie masks.tscn';field=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text')==expected),None),timeout=15);capture('catalogsearch-filled')
+          root=ET.fromstring(dump());assert not any('Filtry kolizji 3D:' in n.get('text','') for n in root.iter('node'))
+          button=reveal('Kształty kolizji Godot');tap(button);wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text')==expected),None),timeout=15);capture('catalogsearch-draft')
+          field=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(field);adb('shell','input','keyevent','KEYCODE_MOVE_END');adb('shell','input','keyevent',*(['67']*(len(expected)+5)));time.sleep(.7)
+          send_text('Znajdz polecenia do WebP');reveal('Pasujące przykładowe polecenia: 1');reveal('Metadane obrazów WebP');capture('catalogsearch-webp');root=ET.fromstring(dump());assert not any('Maski kolizji Godot'==n.get('text','') for n in root.iter('node'))
+          send_text('Znajdz polecenia do qqqxyz');reveal('Nie znalazłem pasującego przykładu');capture('catalogsearch-empty');root=ET.fromstring(dump());assert not any('Metadane obrazów WebP'==n.get('text','') for n in root.iter('node'))
+          print('PASS actual Android UI: searchable local catalog, new feature examples, no automatic execution, existing draft kept, stale/no-match controls gone',flush=True)
+          PYCODE
+          (cd result/catalogsearchqa; python3 ui_test.py 2>&1 | tee result/ui-result.log)
+      - name: Preserve observable test output only, not APK or key
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bob-android-candidate-4-059
+          path: result/
+          retention-days: 1
+          if-no-files-found: warn
+  android-upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          ref: e2d81463f4be2d7cb4a7c5703fb4248d0a8a4521
+          path: upgrade-base
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          # Exact previously released 0.58 production source; only versions, disposable
+          # test folder picker and test debuggable flag differ in ephemeral QA builds.
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          export BOB_REPO="$PWD"
+          for ver in 58 59; do
+            if [ "$ver" = 58 ]; then cd "$BOB_REPO/upgrade-base/bob-android"; else cd "$BOB_REPO/bob-android"; fi
+            VER="$ver" python3 - <<'PYCODE'
+          import os
+          from pathlib import Path
+          v=os.environ['VER']
+          p=Path('AndroidManifest.xml');s=p.read_text()
+          assert s.count('versionCode="50"')==1 and s.count('versionName="0.50"')==1
+          s=s.replace('versionCode="50"','versionCode="'+v+'"').replace('versionName="0.50"','versionName="0.'+v+'"').replace('<application','<application android:debuggable="true"',1);p.write_text(s)
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          needle='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(needle)==1
+          s=s.replace(needle,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags(')
+          p.write_text(s)
+          PYCODE
+            bash build-unsigned.sh > "/tmp/bob-build-$ver.log" 2>&1
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out "/tmp/QA-$ver.apk" Bob-AI-unsigned.apk
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "/tmp/QA-$ver.apk" >> "/tmp/bob-build-$ver.log"
+          done
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Boot emulator and verify in-place update
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build-57.log /tmp/bob-build-58.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-58.apk
+          cat > ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          fixtures={'probe.json':b'{"upgrade":true}'}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          tap(node('Projekt:'))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Nazywasz sie Orion');reveal('Orion')
+          send_text('Zapamietaj ze lubie zielone kubki');reveal('zielone kubki');capture('upgrade-old')
+          def run_as(*a):return adb('shell','run-as','pl.localagent.ai.bob',*a)
+          run_as('sh','-c',"'printf QA_MODEL_MARKER > files/model.partial'")
+          marker=run_as('sha256sum','files/model.partial')
+          before=adb('shell','dumpsys','package','pl.localagent.ai.bob').decode()
+          assert 'versionCode=58' in before,before[:2000]
+          adb('shell','am','force-stop','pl.localagent.ai.bob')
+          adb('install','-r','/tmp/QA-59.apk')
+          after=adb('shell','dumpsys','package','pl.localagent.ai.bob').decode()
+          assert 'versionCode=59' in after,after[:2000]
+          assert run_as('sha256sum','files/model.partial')==marker
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          node('Projekt: BobQA');reveal('zielone kubki');capture('upgrade-history')
+          send_text('Jak masz na imie?');reveal('Mam na imię Orion')
+          send_text('Co pamietasz?');reveal('zielone kubki')
+          send_text('Sprawdz skladnie probe.json');reveal('Składnia poprawna');capture('upgrade-new')
+          send_text('Przelicz 200 bar na MPa');reveal('200 bar = 20 MPa.');capture('upgrade-units')
+          send_text('Znajdz polecenia do WebP');reveal('Pasujące przykładowe polecenia: 1');capture('upgrade-search')
+          assert adb('exec-out','cat','/sdcard/Documents/BobQA/probe.json')==fixtures['probe.json']
+          assert run_as('sha256sum','files/model.partial')==marker
+          (OUT/'version-proof.txt').write_text('0.58 versionCode=58 -> 0.59 versionCode=59, same ephemeral QA signature; model marker only.')
+          print('PASS actual Android 0.58 to 0.59 in-place update with same ephemeral signature; persisted SAF grant, name, memory, history and partial model marker unchanged; no inference')
+          PYCODE
+          python3 ui_test.py | tee result/ui-result.log
+      - name: Preserve observable test output only, not APK or key
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bob-android-candidate-upgrade059
+          path: result/
+          retention-days: 1
+          if-no-files-found: warn
+  windows-new:
+    runs-on: windows-2022
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          ref: d925926c12453b5ee01379e3fb49a82cc9c6c1e0
+          path: upgrade-base
+      - shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force result | Out-Null
+          $env:BOB_BASELINE_PYTHON = (Resolve-Path upgrade-base/bob-python).Path
+          cd bob-python
+          python -m unittest discover -s tests -q 2>&1 | Tee-Object ../result/regression.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $scripts = @('browser_catalogsearch059.py','browser_channel059.py','browser_collisions059.py','browser_commons059.py','browser_compare059.py','browser_glbbounds059.py','browser_glbindices059.py','browser_glbweights059.py','browser_groups059.py','browser_languages059.py','browser_masks059.py','browser_normalaudit059.py','browser_npm059.py','browser_objaudit059.py','browser_pypi059.py','browser_select059.py','browser_uid059.py','browser_wavfade059.py','browser_wavmono059.py','browser_webp059.py','browser_upgrade059.py')
+          $failures = @()
+          foreach ($script in $scripts) {
+            Write-Output "RUN $script"
+            python $script 2>&1 | Tee-Object -Append ../result/ui-result.log
+            $code=$LASTEXITCODE
+            Copy-Item *.png ../result/ -ErrorAction SilentlyContinue
+            Copy-Item wavtrim057-copy.wav,wavpeak058-output.wav,wavmono059-output.wav,wavfade059-output.wav ../result/ -ErrorAction SilentlyContinue
+            if ($code -ne 0) { $failures += $script; Write-Output "FAILED $script" }
+            else { Write-Output "PASSED $script" }
+          }
+          if ($failures.Count -gt 0) { Write-Output "Failed routes: $failures"; exit 1 }
+          Write-Output "PASS $($scripts.Count) routes"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bob-windows-candidate-new-059
+          path: result/
+          retention-days: 1
+  windows-old-a:
+    runs-on: windows-2022
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          ref: d925926c12453b5ee01379e3fb49a82cc9c6c1e0
+          path: upgrade-base
+      - shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force result | Out-Null
+          $env:BOB_BASELINE_PYTHON = (Resolve-Path upgrade-base/bob-python).Path
+          cd bob-python
+          python -m unittest discover -s tests -q 2>&1 | Tee-Object ../result/regression.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $scripts = @('browser_batch051.py','browser_audit052.py','browser_diagnostics052.py','browser_sampletools052.py','browser_researchsource052.py','browser_scriptassets052.py','browser_jsontools052.py','browser_historyfallback052.py','browser_bounds052.py','browser_projectinspect052.py','browser_capturetime053.py','browser_chat_starters053.py','browser_csvcheck053.py','browser_ghreadiness053.py','browser_glbsummary053.py','browser_godotsummary053.py','browser_modelstorage053.py','browser_natural_audit053.py','browser_naturalresearch053.py','browser_percent053.py','browser_privacypreview053.py','browser_project_range053.py','browser_researchcompare053.py','browser_scenesummary053.py','browser_secondary_fallback053.py','browser_sourcelinks053.py','browser_textdiff053.py','browser_todo053.py','browser_topic053.py','browser_visualsource053.py','browser_follow054.py','browser_coverage054.py','browser_symbol054.py','browser_mean054.py','browser_trailing054.py','browser_symbolpreview054.py','browser_sizes054.py','browser_csvstats054.py','browser_more054.py','browser_bundle054.py','browser_refresh054.py','browser_photoreopen054.py','browser_modelreopen054.py','browser_todo054.py','browser_export054.py','browser_resume054.py','browser_input054.py','browser_pbrverify054.py','browser_texturebudget054.py','browser_inputusage054.py','browser_site055.py','browser_tables055.py','browser_direct055.py','browser_tableexport055.py','browser_scalar055.py')
+          $failures = @()
+          foreach ($script in $scripts) {
+            Write-Output "RUN $script"
+            python $script 2>&1 | Tee-Object -Append ../result/ui-result.log
+            $code=$LASTEXITCODE
+            Copy-Item *.png ../result/ -ErrorAction SilentlyContinue
+            Copy-Item wavtrim057-copy.wav,wavpeak058-output.wav,wavmono059-output.wav,wavfade059-output.wav ../result/ -ErrorAction SilentlyContinue
+            if ($code -ne 0) { $failures += $script; Write-Output "FAILED $script" }
+            else { Write-Output "PASSED $script" }
+          }
+          if ($failures.Count -gt 0) { Write-Output "Failed routes: $failures"; exit 1 }
+          Write-Output "PASS $($scripts.Count) routes"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bob-windows-candidate-old-a-059
+          path: result/
+          retention-days: 1
+  windows-old-b:
+    runs-on: windows-2022
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          ref: d925926c12453b5ee01379e3fb49a82cc9c6c1e0
+          path: upgrade-base
+      - shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force result | Out-Null
+          $env:BOB_BASELINE_PYTHON = (Resolve-Path upgrade-base/bob-python).Path
+          cd bob-python
+          python -m unittest discover -s tests -q 2>&1 | Tee-Object ../result/regression.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $scripts = @('browser_call055.py','browser_missing055.py','browser_named055.py','browser_convexport055.py','browser_palette055.py','browser_resize055.py','browser_imgdiff055.py','browser_csvgroup055.py','browser_label055.py','browser_deps055.py','browser_wav055.py','browser_dupfunc055.py','browser_animation055.py','browser_hash055.py','browser_credential055.py','browser_diagnosis056.py','browser_encoding056.py','browser_markdown056.py','browser_jpeg056.py','browser_locator056.py','browser_alpha056.py','browser_zip056.py','browser_dedup056.py','browser_stack056.py','browser_registry056.py','browser_issues056.py','browser_learning056.py','browser_editcheck056.py','browser_gltf056.py','browser_trim056.py','browser_matrix056.py','browser_board056.py','browser_svg056.py','browser_schema056.py','browser_release056.py','browser_commits057.py','browser_const057.py','browser_crossref057.py','browser_cycles057.py','browser_edges057.py','browser_exports057.py','browser_imgw057.py','browser_keys057.py','browser_license057.py','browser_match057.py','browser_nbp057.py','browser_nodes057.py','browser_normal057.py','browser_orm057.py','browser_pack057.py','browser_recall057.py','browser_signals057.py','browser_tracks057.py','browser_values057.py','browser_wavtrim057.py')
+          $failures = @()
+          foreach ($script in $scripts) {
+            Write-Output "RUN $script"
+            python $script 2>&1 | Tee-Object -Append ../result/ui-result.log
+            $code=$LASTEXITCODE
+            Copy-Item *.png ../result/ -ErrorAction SilentlyContinue
+            Copy-Item wavtrim057-copy.wav,wavpeak058-output.wav,wavmono059-output.wav,wavfade059-output.wav ../result/ -ErrorAction SilentlyContinue
+            if ($code -ne 0) { $failures += $script; Write-Output "FAILED $script" }
+            else { Write-Output "PASSED $script" }
+          }
+          if ($failures.Count -gt 0) { Write-Output "Failed routes: $failures"; exit 1 }
+          Write-Output "PASS $($scripts.Count) routes"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bob-windows-candidate-old-b-059
+          path: result/
+          retention-days: 1
+  windows-old-c:
+    runs-on: windows-2022
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          ref: d925926c12453b5ee01379e3fb49a82cc9c6c1e0
+          path: upgrade-base
+      - shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force result | Out-Null
+          $env:BOB_BASELINE_PYTHON = (Resolve-Path upgrade-base/bob-python).Path
+          cd bob-python
+          python -m unittest discover -s tests -q 2>&1 | Tee-Object ../result/regression.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $scripts = @('browser_atlas058.py','browser_calendar058.py','browser_catalog058.py','browser_csvjson058.py','browser_feed058.py','browser_feedlinks058.py','browser_githubfile058.py','browser_githubnext058.py','browser_glbtexture058.py','browser_glbtime058.py','browser_glbtransform058.py','browser_heightnormal058.py','browser_mdhtml058.py','browser_scenecycles058.py','browser_switch058.py','browser_tasks058.py','browser_tree058.py','browser_units058.py','browser_wavpeak058.py','browser_zipcompare058.py')
+          $failures = @()
+          foreach ($script in $scripts) {
+            Write-Output "RUN $script"
+            python $script 2>&1 | Tee-Object -Append ../result/ui-result.log
+            $code=$LASTEXITCODE
+            Copy-Item *.png ../result/ -ErrorAction SilentlyContinue
+            Copy-Item wavtrim057-copy.wav,wavpeak058-output.wav,wavmono059-output.wav,wavfade059-output.wav ../result/ -ErrorAction SilentlyContinue
+            if ($code -ne 0) { $failures += $script; Write-Output "FAILED $script" }
+            else { Write-Output "PASSED $script" }
+          }
+          if ($failures.Count -gt 0) { Write-Output "Failed routes: $failures"; exit 1 }
+          Write-Output "PASS $($scripts.Count) routes"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bob-windows-candidate-old-c-059
+          path: result/
+          retention-days: 1
