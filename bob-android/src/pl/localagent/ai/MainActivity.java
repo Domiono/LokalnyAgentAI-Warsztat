@@ -1700,6 +1700,26 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Operacja zakończona.");});
             });return;
         }
+        final String[] wavfade=WavFade059.request(text);
+        if(wavfade!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Wygładzam brzegi i zapisuję osobny WAV…",()->{
+                String answer;
+                try{
+                    Uri source=resolveAny(wavfade[0]);if(source==null||!projectAssetExists(wavfade[0])||!allowedName(wavfade[1]))throw new IOException("Brak WAV.");
+                    Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();
+                    try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)throw new IOException("Brak listy.");while(c.moveToNext()){if(ids.size()>=2000)throw new IOException("Zbyt wiele dokumentów.");ids.add(c.getString(0));if(wavfade[1].equalsIgnoreCase(c.getString(1)))throw new java.nio.file.FileAlreadyExistsException(wavfade[1]);}}
+                    WavFade059.Result r;try(InputStream in=getContentResolver().openInputStream(source)){if(in==null)throw new IOException("Brak odczytu.");r=WavFade059.convert(ArtifactPhoto.readBounded(in,WavFade059.LIMIT),Integer.parseInt(wavfade[2]));}
+                    Uri dest=DocumentsContract.createDocument(getContentResolver(),parent,"audio/wav",wavfade[1]);
+                    if(dest==null||source.equals(dest)||ids.contains(DocumentsContract.getDocumentId(dest))||DocumentsContract.getDocumentId(source).equals(DocumentsContract.getDocumentId(dest)))throw new IOException("Brak nowego pliku.");
+                    try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!wavfade[1].equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona.");}
+                    if(!VerifiedSave049.writeVerified(r.data,()->getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,WavFade059.LIMIT);}}))throw new IOException("Zapis niepotwierdzony.");
+                    answer=WavFade059.report(wavfade,r);
+                }catch(java.nio.file.FileAlreadyExistsException e){answer="Nie nadpisałem istniejącego pliku. Wskaż nową nazwę kopii WAV.";}
+                catch(Exception e){answer="Nie potwierdziłem kopii z wyciszeniem. Wymagany prosty WAV PCM 16-bit mono/stereo do 8 MiB i nienakładające się brzegi 1–5000 ms.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Operacja zakończona.");});
+            });return;
+        }
         final String[] wavmono=WavMono059.request(text);
         if(wavmono!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
