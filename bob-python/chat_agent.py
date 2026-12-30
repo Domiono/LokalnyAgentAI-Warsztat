@@ -474,6 +474,12 @@ class ChatAgent:
             try:answer=godot_summary053.run(self.s.w)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem projektu Godot; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import dependencies055
+        deps=dependencies055.request(text)
+        if deps is not None:
+            try:answer=dependencies055.run(self.s.w,deps)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji zależności w pliku "+deps+"."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import python_imports052
         imports=python_imports052.request(text)
         if imports is not None:
