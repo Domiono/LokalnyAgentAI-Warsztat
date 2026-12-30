@@ -124,9 +124,76 @@ public final class TestPersonalMemory059 {
                 .startsWith("Nie widzę jednoznacznej odpowiedzi"));
     }
 
+    private static JSONArray pair(JSONArray rows, String query, String answer) throws Exception {
+        return rows.put(new JSONObject().put("role", "user").put("content", query))
+                .put(new JSONObject().put("role", "assistant").put("content", answer).put("anchor",
+                        new JSONObject().put("kind", "local_chat_history").put("personal_fact", true)));
+    }
+
+    private static void references() throws Exception {
+        String[][] cases = {
+            {"mój pies ma na imię Łatek.", "Jak się nazywa mój pies?", "mój pies nazywa się Bruno."},
+            {"moja bluza jest żółta.", "Jaki kolor ma moja bluza?", "moja bluza jest biała."},
+            {"moja ulubiona gra to Gra planszowa.", "Jaka jest moja ulubiona gra?", "moja ulubiona gra to Sudoku."},
+            {"piję kawę bez cukru.", "Jaką piję kawę?", "piję kawę z mlekiem."}
+        };
+        for (String[] row : cases) {
+            String note = row[0], query = row[1], replacement = row[2];
+            String raw = new JSONArray().put(note).put("Inna notatka.").toString();
+            JSONArray prior = pair(new JSONArray(), query, fact(query, note));
+            String source = PersonalFacts059.source(raw, prior);
+            check(source.contains("„" + note.substring(0, note.length()-1) + "”"));
+            check(!source.contains("Inna notatka."));
+            for (String question : new String[]{"Bob, skąd o tym wiesz?", "Pokaz mi te notatke."}) {
+                check(PersonalFacts059.sourceRequest(question));
+                pair(prior, question, source);
+                prior = new JSONArray(prior.toString());
+                check(PersonalFacts059.source(raw, prior).equals(source));
+            }
+            PersonalMemory.Result result = PersonalFacts059.correctStored(raw, prior, replacement);
+            check(result.answer.contains("Poprawiłem pamięć") && result.resetContext);
+            check(result.notes.getString(0).equals(replacement) && result.notes.getString(1).equals("Inna notatka."));
+            prior.getJSONObject(1).getJSONObject("anchor").put("personal_fact", "true");
+            check(PersonalFacts059.correctStored(raw, prior, replacement).notes == null);
+            prior.getJSONObject(1).getJSONObject("anchor").put("personal_fact", true);
+            prior.getJSONObject(0).put("context_reset", true);
+            check(PersonalFacts059.correctStored(raw, prior, replacement).notes == null);
+            prior.getJSONObject(0).put("context_reset", false);
+            prior.getJSONObject(3).put("content", "other");
+            check(PersonalFacts059.correctStored(raw, prior, replacement).notes == null);
+        }
+        String note = "piję kawę bez cukru.", query = "Jaką kawę piję?", replacement = "piję kawę z mlekiem.";
+        String raw = new JSONArray().put(note).toString();
+        JSONArray prior = pair(new JSONArray(), query, "Pijesz kawę bez cukru.");
+        for (String wrong : new String[]{"mój pies ma na imię Łatek.", "piję herbatę z mlekiem.", "lubię kawę z mlekiem.",
+                    "piję kawę i herbatę.", "nie piję kawy.", "piję kawę bez", "piję kawę z token", null}) {
+            PersonalMemory.Result r = PersonalFacts059.correctStored(raw, prior, wrong);
+            check(r.notes == null && !r.resetContext && r.answer.contains("Niczego nie zmieniłem"));
+        }
+        for (String changed : new String[]{"[]", new JSONArray().put(note).put(note).toString(),
+                new JSONArray().put(note).put("nie piję kawy.").toString(),
+                new JSONArray().put("piję czarną kawę.").toString()}) {
+            check(PersonalFacts059.source(changed, prior).contains("Nie mogę wskazać"));
+            check(PersonalFacts059.correctStored(changed, prior, replacement).notes == null);
+        }
+        check(PersonalFacts059.correctStored(new JSONArray().put(note).put("tego").toString(), prior, replacement).notes == null);
+        check(PersonalFacts059.source("broken", prior).equals(PersonalMemory.STORAGE_ERROR));
+        check(PersonalFacts059.correctStored("broken", prior, replacement).answer.equals(PersonalMemory.STORAGE_ERROR));
+        check(PersonalFacts059.correctStored(raw, null, replacement).notes == null);
+        for (String pronoun : new String[]{"tego", "tej informacji", "tej notatki"}) {
+            PersonalMemory.Command cmd = PersonalMemory.command("Zamiast " + pronoun + ", zapamiętaj, że " + replacement);
+            check(PersonalFacts059.reference(cmd) && cmd.replacement.equals(replacement));
+        }
+        for (String text : new String[]{"Skąd wiesz, że to działa?", "Pokaż notatki w pliku", "Pokaż wszystkie wpisy",
+                      "Pokaż ten wpis i usuń go.", "Skąd wiesz, że to prawda?", null}) {
+            check(!PersonalFacts059.sourceRequest(text));
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         storage();
         facts();
+        references();
         send("Bob, jak mam na imię?", "Nie mam zapisanego");
         check(NaturalChat.identityQuestion("Bob, jak masz na imię?"));
         check(!NaturalChat.identityQuestion("Jak mam na imię?"));

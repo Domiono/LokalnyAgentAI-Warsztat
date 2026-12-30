@@ -170,9 +170,16 @@ def run(browser, folder):
         send(page, "Jaką kawę piję?", "Pijesz kawę z mlekiem.", exact=True, forbidden="cukru")
         send(page, "Zapamiętaj, że nie piję kawy.", "Zapamiętałem")
         send(page, "Jaką piję kawę?", "Mam różne zapisy", forbidden="mlekiem")
-        send(page, "Zapomnij, że mój pies ma na imię Łatek.", "Usunąłem tę informację z pamięci.")
+        send(page, "Skąd wiesz?", "Nie mogę wskazać jednej aktualnej notatki.", forbidden="cukru")
+        send(page, "Jak się nazywa mój pies?", "Twój pies ma na imię Łatek.", exact=True)
     with session(browser, folder, a, 16) as page:
-        send(page, "Jak ma na imię mój pies?", "Nie widzę jednoznacznej odpowiedzi", forbidden="Łatek")
+        send(page, "Skąd o tym wiesz?", "Skorzystałem z Twojej notatki „mój pies ma na imię Łatek”.")
+    with session(browser, folder, a, 17) as page:
+        send(page, "Zamiast tego zapamiętaj, że mój pies ma na imię Bruno.", "Poprawiłem pamięć")
+        send(page, "Jak ma na imię mój pies?", "Twój pies ma na imię Bruno.", exact=True, forbidden="Łatek")
+        send(page, "Zapomnij, że mój pies ma na imię Bruno.", "Usunąłem tę informację z pamięci.")
+    with session(browser, folder, a, 18) as page:
+        send(page, "Jak ma na imię mój pies?", "Nie widzę jednoznacznej odpowiedzi", forbidden="Bruno")
         send(page, "Usuń zapamiętane informacje", "Usunąłem zapamiętane informacje.")
     check_disk(folder, [])
     assert other.read_bytes() == original_b + b"# zmiana\n"
