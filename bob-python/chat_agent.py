@@ -499,6 +499,12 @@ class ChatAgent:
             try:answer=godot_signals057.run(self.s.w,signal)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem sygnałów; wymagany prosty skrypt UTF-8 do 80 kB bez klas wewnętrznych ani tekstu wielowierszowego."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_exports057
+        exports=godot_exports057.request(text)
+        if exports is not None:
+            try:answer=godot_exports057.run(self.s.w,exports)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem eksportów; wymagany prosty skrypt UTF-8 i jawne powiązanie ze skryptem korzenia sceny."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_missing055
         if godot_missing055.requested(text):
             try:answer=godot_missing055.run(self.s.w)
