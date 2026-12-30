@@ -1041,6 +1041,12 @@ class ChatAgent:
             try:result=crossref057.search(paper)
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych metadanych publikacji. Nie zgaduję wyników.")
             return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"crossref"})
+        import github_file058
+        public_file=github_file058.request(text)
+        if public_file is not None:
+            try:answer=github_file058.run(*public_file)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):answer="Nie potwierdziłem publicznego odczytu kodu. Podaj plik tekstowy do 128 KiB i zakres maks. 20 wierszy; nie pobieram go do projektu."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import github_tree058
         tree_request=github_tree058.request(text)
         if tree_request is not None:
