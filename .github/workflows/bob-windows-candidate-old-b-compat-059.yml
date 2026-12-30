@@ -1,3 +1,4 @@
+# Compatibility root QA old-b; capture every route, no production key.
 name: Bob 0.59 Windows candidate old-b - 55 routes
 on:
   push:
