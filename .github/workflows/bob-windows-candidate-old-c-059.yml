@@ -1,3 +1,4 @@
+# Root candidate QA group old-c; no release or production key.
 name: Bob 0.59 Windows candidate old-c - 20 routes
 on:
   push:
