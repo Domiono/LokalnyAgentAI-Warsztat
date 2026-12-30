@@ -9,6 +9,7 @@ GIB = 1024**3
 GB = 1_000_000_000
 OPTIONS = (
     ("Bielik 1,5B · rozmowa","bielik15"),
+    ("Qwen3 4B · rozmowa","4"),
     ("Bielik 4,5B Q4 · rozmowa","bielik45q4"),
     ("Qwen3 4B · kodowanie","code4"),
     ("Qwen Coder 7B · kodowanie","7"),

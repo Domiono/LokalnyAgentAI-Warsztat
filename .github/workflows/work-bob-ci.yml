@@ -1,14 +1,14 @@
 name: Bob integrated Android and Windows checks
 on:
   push:
-    branches: [work-bob/integracja]
+    branches: [work-bob/integracja, work-bob/zgodnosc]
     paths: ['qa-work/run.txt', '.github/workflows/work-bob-ci.yml']
 permissions:
   contents: read
 jobs:
   desktop:
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
@@ -46,7 +46,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_blender_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -58,11 +58,47 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python bob-python/browser_work_internet.py --zrodla
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python bob-python/browser_work_stop.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Stress material generation and interrupted Blender jobs on Windows
+        if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[graphics]')
+        shell: pwsh
+        run: |
+          python qa-work/graphics_stress059.py --drafts 120 --max-size 1024
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
           name: desktop-evidence
           path: result/
+          retention-days: 2
+  live-desktop:
+    if: contains(github.event.head_commit.message, '[online]')
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Live documentation, source trace, outage, recovery
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/check_online059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/desktop_online059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: actual-desktop-research
+          path: result/research-online-desktop.json
           retention-days: 2
   emulator:
     runs-on: ubuntu-24.04
@@ -70,7 +106,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [kontekst, rozmowa, grafika, pamiec]
+        suite: [online, materialy]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -107,6 +143,9 @@ jobs:
           sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
           # Include main-method tests only in this throwaway VM copy.
           cp Test*059.java src/pl/localagent/ai/
+          if [[ "${{ matrix.suite }}" == grafika ]]; then
+            cp ../qa-work/GraphicsStress059.java src/pl/localagent/ai/
+          fi
           if [[ "${{ matrix.suite }}" == internet || "${{ matrix.suite }}" == zrodla ]]; then
             BOB_TEST_ONLY=1 python3 qa-research059-inject.py --test-only
           fi
@@ -166,7 +205,17 @@ jobs:
           if [[ "${{ matrix.suite }}" == rozmowa ]]; then
             python3 qa-work/check_conversation059.py --android
           fi
-          python3 qa-work/android_ui.py "${{ matrix.suite }}"
+          if [[ "${{ matrix.suite }}" == online ]]; then
+            python3 qa-work/android_online059.py
+          else
+            python3 qa-work/android_ui.py "${{ matrix.suite }}"
+          fi
+          if [[ "${{ matrix.suite }}" == grafika ]]; then
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.GraphicsStress059 120 1024
+          fi
+          if [[ "${{ matrix.suite }}" == internet ]]; then
+            python3 qa-work/android_stop059.py
+          fi
           if [[ "${{ matrix.suite }}" == kontekst ]]; then
             python3 qa-work/android_resume059.py --with-project
           fi

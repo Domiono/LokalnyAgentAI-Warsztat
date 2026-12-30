@@ -4,7 +4,9 @@
   {"input":"Wymodeluj lokalnie drewniana lawke","expect":"receptę JSON"},
   {"input":"Pokaz ostatni material PBR na kuli","expect":"Nie ma zapisanego materiału PBR"},
   {"input":"Zrob teksture PBR metalu 256","expect":"256×256"},
-  {"input":"Pokaz ostatni material PBR na kuli","expect":"Światło z lewej"},
-  {"input":"Pokaz ostatni material PBR na kuli ze swiatlem z prawej","expect":"Światło z prawej"},
-  {"input":"Sprawdz ostatni material PBR","expect":"4/4 z identycznymi"}
+  {"input":"Pokaz ostatni material PBR na kuli","expect":"Światło z lewej","initial_caption":true},
+  {"input":"Pokaz ostatni material PBR na kuli ze swiatlem z prawej","expect":"Światło z prawej","initial_caption":true},
+  {"input":"Sprawdz ostatni material PBR","expect":"4/4 z identycznymi"},
+  {"input":"Wczytaj recepte 3D z pliku Recepta059.json","expect":"Wczytałem lokalną receptę 3D"},
+  {"input":"Wczytaj recepte 3D z pliku Bledna059.json","expect":"Nie wczytałem recepty 3D"}
 ]

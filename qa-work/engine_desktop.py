@@ -13,6 +13,8 @@ from model_profiles import PROFILES
 from managed_engine import ManagedEngine
 from agent import Memory, Workspace
 from gui import State
+import context_window059
+from unittest.mock import patch
 from model_budget059 import IDLE, RELEASED
 
 
@@ -52,15 +54,28 @@ def main():
         try:
             assert send("Zwolnij model z RAM")==IDLE
             previous=None
+            state.chat.add("user","x=3;y=8;z=1; "*265)
+            state.chat.add("assistant","x=2;y=7;z=1; "*265)
             for turn in range(3):
                 start=time.monotonic()
                 if not turn:
                     manager.ensure()
                 prompt=("Napisz jedno krótkie zdanie o lesie. Odpowiedz w pięciu słowach." if turn==1
                         else "Napisz opis lasu w pięciu słowach.")
-                reply=send(prompt)
+                counts=[]
+                measure=context_window059.tokens
+                def observe(*args):
+                    value=measure(*args)
+                    counts.append(value)
+                    return value
+                with patch.object(context_window059,"tokens",side_effect=observe):
+                    reply=send(prompt)
                 elapsed=time.monotonic()-start
                 assert manager.is_ready() and manager.client.is_ready() and len(reply.strip())>0
+                if turn==0:
+                    print("Actual token measurements",counts,flush=True)
+                    assert counts and max(counts)>4096
+                    print("PASS actual desktop template and token count with long previous exchange",counts,flush=True)
                 proc=manager.proc
                 assert previous is None or proc is not previous and previous.poll() is not None
                 assert "LOCAL_AGENT_API_KEY" in os.environ

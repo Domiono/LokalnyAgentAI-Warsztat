@@ -108,6 +108,14 @@ public class MainActivity extends Activity {
         composer=new LinearLayout(this);composer.setOrientation(LinearLayout.VERTICAL);composer.setPadding(dp(12),dp(6),dp(12),dp(10));composer.setBackgroundColor(Color.rgb(26,27,30));chatPage.addView(composer,new LinearLayout.LayoutParams(-1,-2));
         panel=composer;chatProject=label(projectSelectionText(),12);chatProject.setTextColor(Color.rgb(163,190,180));chatProject.setPadding(dp(4),0,dp(4),dp(3));chatProject.setOnClickListener(v->chooseProjectFolder());chatSelectedModel=label(modelSelectionText(),12);chatSelectedModel.setTextColor(Color.rgb(163,190,180));chatSelectedModel.setPadding(dp(4),0,dp(4),dp(3));chatSelectedModel.setOnClickListener(v->chooseInitialModel(null));chatModelStatus=label(model.isFile()?"Model zapisany. Włącz rozmowę.":"Do rozmowy wybierz lokalny model",12);chatModelStatus.setTextColor(Color.rgb(163,190,180));chatModelStatus.setPadding(dp(4),0,dp(4),dp(3));
         modelStartButton=chatButton("Włącz rozmowę",v->startEngine());composer.addView(modelStartButton);
+        researchStopButton=chatButton("Przerwij odczyt",v->{
+            if(activeResearch!=null&&activeResearch.request()){
+                researchStopButton.setEnabled(false);
+                researchStopButton.setText("Przerywam po bieżącej operacji sieciowej…");
+            }
+        });
+        researchStopButton.setVisibility(View.GONE);
+        composer.addView(researchStopButton);
         LinearLayout inputRow=new LinearLayout(this);inputRow.setOrientation(LinearLayout.HORIZONTAL);inputRow.setGravity(android.view.Gravity.BOTTOM);composer.addView(inputRow);
         chatInput=new EditText(this);chatInput.setHint("Napisz wiadomość");chatInput.setTextColor(Color.WHITE);chatInput.setHintTextColor(Color.rgb(154,158,165));chatInput.setMinLines(1);chatInput.setMaxLines(4);chatInput.setTextSize(16);chatInput.setGravity(android.view.Gravity.TOP);chatInput.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);chatInput.setPadding(dp(14),dp(12),dp(14),dp(12));chatInput.setBackground(round(Color.rgb(45,46,50),20));inputRow.addView(chatInput,new LinearLayout.LayoutParams(0,-2,1));
         Button send=chatButton("↑",v->chatSend());send.setContentDescription("Wyślij wiadomość");send.setTextSize(23);send.setTextColor(Color.rgb(20,21,24));send.setBackground(round(Color.WHITE,24));LinearLayout.LayoutParams sendParams=new LinearLayout.LayoutParams(dp(48),dp(48));sendParams.leftMargin=dp(8);inputRow.addView(send,sendParams);
@@ -266,6 +274,48 @@ public class MainActivity extends Activity {
     }
     private android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private Button chatButton(String t,View.OnClickListener action){Button b=new Button(this);b.setText(t);b.setTextColor(Color.rgb(240,242,242));b.setTextSize(14);b.setAllCaps(false);b.setPadding(dp(10),dp(7),dp(10),dp(7));b.setBackground(round(Color.rgb(48,50,54),14));b.setOnClickListener(action);b.setMinHeight(dp(44));return b;}
+    private Button researchStopButton;
+    private ResearchStop059 activeResearch;
+    private void researchEvent(Runnable event){
+        ResearchStop059.deliver(this::ui,event);
+    }
+    private void researchJob(String label,java.util.concurrent.Callable<Runnable> work){
+        if(busy)return;
+        busy=true;
+        status.setText(label);
+        final ResearchStop059 run=new ResearchStop059();
+        activeResearch=run;
+        researchStopButton.setText("Przerwij odczyt");
+        researchStopButton.setEnabled(true);
+        researchStopButton.setVisibility(View.VISIBLE);
+        worker.submit(()->{
+            Runnable action;
+            try{
+                action=run.execute(work);
+            }catch(Exception e){
+                action=()->{
+                    resetResearchPreview();
+                    chatAppend("assistant","Nie potwierdziłem odczytu. Spróbuj ponownie.");
+                    showChatStatus("Nie udało się odczytać stron.");
+                };
+            }
+            final Runnable publish=action;
+            ui(()->{
+                if(activeResearch!=run)return;
+                activeResearch=null;
+                busy=false;
+                researchStopButton.setVisibility(View.GONE);
+                if(run.finish()){
+                    publish.run();
+                }else{
+                    resetResearchPreview();
+                    chatAppend("assistant",ResearchStop059.MESSAGE);
+                    status.setText("Odczyt przerwany.");
+                    showChatStatus("Odczyt przerwany.");
+                }
+            });
+        });
+    }
     private void resetResearchPreview(){previewOpen=false;previewTrace.reset();previewLatestStatus="";if(previewStatus!=null)previewStatus.setText("");if(previewPanel!=null){previewPanel.setVisibility(View.GONE);drawResearchPreview();}}
     private void drawResearchPreview(){if(previewContents==null)return;
         previewToggle.setText(previewTrace.caption(previewOpen,previewLatestStatus));
@@ -963,7 +1013,29 @@ public class MainActivity extends Activity {
                 if(ChatMedia.validUrl(url)){chatLastUrl=url;bubble.addView(chatButton("Pliki wynikowe",v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception ignored){showChatStatus("Pliki dostępne w GitHub.");}}));}
             }
         }
-        refreshChatActions();scrollChatBottom();
+        refreshChatActions();showLatestReply();
+    }
+    private void showLatestReply(){
+        if(chatPanel==null||chatScroll==null)return;
+        final View last=chatPanel.getChildAt(chatPanel.getChildCount()-1);
+        if(last==null){scrollChatBottom();return;}
+        final android.view.ViewTreeObserver observer=chatScroll.getViewTreeObserver();
+        observer.addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener(){
+            @Override public boolean onPreDraw(){
+                if(observer.isAlive())observer.removeOnPreDrawListener(this);
+                else chatScroll.getViewTreeObserver().removeOnPreDrawListener(this);
+                if(last.getParent()!=chatPanel||last!=chatPanel.getChildAt(chatPanel.getChildCount()-1))return true;
+                boolean actions=proposal!=null||groupProposal!=null||ghPlan!=null||chatFlow.hasRun()||chatFlow.hasRecovery();
+                JSONObject row=chatHistory.optJSONObject(chatHistory.length()-1);
+                boolean reply=row!=null&&"assistant".equals(row.optString("role"));
+                int height=chatScroll.getHeight();
+                // A tall image must not put its own explanation above the screen.
+                if(reply&&!actions&&height>0&&last.getHeight()+dp(32)>height){
+                    chatScroll.scrollTo(0,Math.max(0,chatPanel.getTop()+last.getTop()-dp(6)));
+                }else if(chatScroll.getChildCount()>0)chatScroll.scrollTo(0,chatScroll.getChildAt(0).getHeight());
+                return true;
+            }
+        });
     }
     private void exportConversation(String data){if(busy)return;byte[] bytes=data.getBytes(StandardCharsets.UTF_8);if(bytes.length>48000)return;pendingConversationExport=bytes;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("text/plain");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"Bob-rozmowa.txt");startActivityForResult(intent,PICK_CONVERSATION_EXPORT);}
     private void exportTable(String data){if(busy)return;byte[] bytes=data.getBytes(StandardCharsets.UTF_8);if(bytes.length>24000)return;pendingTableExport=bytes;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("text/csv");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"Bob-tabela.csv");startActivityForResult(intent,PICK_TABLE_EXPORT);}
@@ -977,6 +1049,33 @@ public class MainActivity extends Activity {
         chatHistory=ChatProtocol.append(chatHistory,role,content);if("assistant".equals(role)){JSONObject row=ChatMedia.attach(chatHistory.getJSONObject(chatHistory.length()-1),image,url);if(ChatMedia.validArchiveName(archive))row.put("archive",archive);}
         prefs.edit().putString("chat_history",chatHistory.toString()).apply();renderChat();
     }catch(Exception e){status.setText("Nie zapisano historii.");}}
+    private void generateChatMaterial(JSONObject recipe)throws Exception{
+        int n=recipe.getInt("resolution");
+        String kind=recipe.getString("kind");
+        File root=new File(getFilesDir(),"material-jobs");
+        if(!root.isDirectory()&&!root.mkdirs())throw new IOException("Nie utworzono katalogu.");
+        File target=new File(root,UUID.randomUUID().toString());
+        MaterialEngine.write(target,recipe);
+        byte[] base=PbrVerify054.read(target,"basecolor.png",PbrVerify054.CAP);
+        android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeByteArray(base,0,base.length);
+        if(image==null)throw new IOException("Brak podglądu materiału.");
+        String mediaName=ChatMedia.save(chatMediaDir(),base);
+        if(!prefs.edit().putString("last_material_id",target.getName()).commit())
+            throw new IOException("Nie potwierdziłem zapisu identyfikatora materiału.");
+        chatRememberVerified("Materiał PBR "+kind,"Sprawdzony lokalny generator: cztery mapy, rozdzielczość "+n+".",
+                new JSONObject().put("source","Local material generator").put("job_id",target.getName()));
+        JSONObject materialAnchor=new JSONObject().put("kind","material").put("material",kind)
+                .put("size",n).put("job",target.getName());
+        String answer=MaterialChat059.describe(recipe);
+        ui(()->{
+            materialRecipe=recipe;
+            materialOutput=target;
+            materialPreviewView.setImageBitmap(image);
+            materialInfoView.setText("Gotowe: "+recipe.toString());
+            chatAppendAnchor(answer,mediaName,materialAnchor);
+            status.setText("Materiał gotowy.");
+        });
+    }
     private void chatRememberVerified(String taskText,String lessonText,JSONObject evidence)throws Exception{
         JSONArray old=new JSONArray(prefs.getString("lessons","[]")),recent=new JSONArray();
         for(int i=Math.max(0,old.length()-49);i<old.length();i++)recent.put(old.get(i));
@@ -1288,6 +1387,40 @@ public class MainActivity extends Activity {
         if(ResearchResume054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             try{ResearchBundle054.Result recovered=ResearchResume054.latest(chatHistory);chatAppendAnchor(recovered.text,null,recovered.evidence);}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem wznowienia zapisanego researchu.");}return;
+        }
+        final String[] materialEdit=MaterialChat059.change(text);
+        if(materialEdit!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam poprzednie mapy i tworzę nowy wariant…",()->{
+                try{
+                    JSONObject revised=MaterialChat059.revise(chatHistory,
+                            new File(getFilesDir(),"material-jobs"),chatMediaDir(),materialEdit);
+                    generateChatMaterial(revised);
+                }catch(MaterialChat059.Invalid e){chatReply(e.getMessage());}
+            });
+            return;
+        }
+        final String recipePath = RecipeImport059.request(text);
+        if(recipePath!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder projektu z receptą 3D.");return;}
+            if(!RecipeImport059.validPath(recipePath)){chatAppend("assistant",RecipeImport059.HELP);return;}
+            job("Sprawdzam receptę 3D…",()->{
+                try{
+                    Uri file=resolveAny(recipePath);
+                    if(file==null)throw new IOException("Brak pliku.");
+                    JSONObject imported;
+                    try(InputStream in=getContentResolver().openInputStream(file)){
+                        imported=RecipeImport059.read(in);
+                    }
+                    JSONObject draft=LocalBlender059.snapshot(imported);
+                    String message=RecipeImport059.describe(imported);
+                    ui(()->{chatAppendAnchor(message,null,draft);status.setText("Recepta sprawdzona.");});
+                }catch(Exception e){
+                    ui(()->{chatAppend("assistant",RecipeImport059.INVALID);status.setText("Nie wczytano recepty.");});
+                }
+            });
+            return;
         }
         final String sphereSide = PbrSphere059.request(text);
         if(sphereSide!=null){
@@ -1928,6 +2061,26 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Operacja zakończona.");});
             });return;
         }
+        final String[] wavfade=WavFade059.request(text);
+        if(wavfade!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Wygładzam brzegi i zapisuję osobny WAV…",()->{
+                String answer;
+                try{
+                    Uri source=resolveAny(wavfade[0]);if(source==null||!projectAssetExists(wavfade[0])||!allowedName(wavfade[1]))throw new IOException("Brak WAV.");
+                    Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();
+                    try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)throw new IOException("Brak listy.");while(c.moveToNext()){if(ids.size()>=2000)throw new IOException("Zbyt wiele dokumentów.");ids.add(c.getString(0));if(wavfade[1].equalsIgnoreCase(c.getString(1)))throw new java.nio.file.FileAlreadyExistsException(wavfade[1]);}}
+                    WavFade059.Result r;try(InputStream in=getContentResolver().openInputStream(source)){if(in==null)throw new IOException("Brak odczytu.");r=WavFade059.convert(ArtifactPhoto.readBounded(in,WavFade059.LIMIT),Integer.parseInt(wavfade[2]));}
+                    Uri dest=DocumentsContract.createDocument(getContentResolver(),parent,"audio/wav",wavfade[1]);
+                    if(dest==null||source.equals(dest)||ids.contains(DocumentsContract.getDocumentId(dest))||DocumentsContract.getDocumentId(source).equals(DocumentsContract.getDocumentId(dest)))throw new IOException("Brak nowego pliku.");
+                    try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!wavfade[1].equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona.");}
+                    if(!VerifiedSave049.writeVerified(r.data,()->getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,WavFade059.LIMIT);}}))throw new IOException("Zapis niepotwierdzony.");
+                    answer=WavFade059.report(wavfade,r);
+                }catch(java.nio.file.FileAlreadyExistsException e){answer="Nie nadpisałem istniejącego pliku. Wskaż nową nazwę kopii WAV.";}
+                catch(Exception e){answer="Nie potwierdziłem kopii z wyciszeniem. Wymagany prosty WAV PCM 16-bit mono/stereo do 8 MiB i nienakładające się brzegi 1–5000 ms.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Operacja zakończona.");});
+            });return;
+        }
         final String[] wavmono=WavMono059.request(text);
         if(wavmono!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
@@ -2400,20 +2553,20 @@ public class MainActivity extends Activity {
         final DocsLookup059.Request docsRequest=DocsLookup059.request(text);
         if(docsRequest!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            job("Sprawdzam dokumentację Pythona…",()->{
-                PublicResearch.Result r=DocsLookup059.run(docsRequest,msg->ui(()->researchProgress(msg)),
-                    (url,title,body)->ui(()->researchPreview(url,title,body)));
+            researchJob("Sprawdzam dokumentację Pythona…",()->{
+                PublicResearch.Result r=DocsLookup059.run(docsRequest,msg->researchEvent(()->researchProgress(msg)),
+                    (url,title,body)->researchEvent(()->researchPreview(url,title,body)));
                 JSONObject evidence=ResearchMore054.anchor(docsRequest.query,r,Collections.emptySet(),1);
-                ui(()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie dokumentacji zakończone.");});
+                return ()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie dokumentacji zakończone.");};
             });return;
         }
         final String[] directCompare=DirectCompare055.requested(text);
         if(directCompare!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(directCompare[0].isEmpty()){chatAppend("assistant","Podaj dwa różne publiczne adresy HTTPS i temat porównania.");return;}
-            job("Czytam dwa wskazane źródła…",()->{
-                PublicResearch.Result r=DirectCompare055.run(directCompare[0],directCompare[1],directCompare[2],msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));
+            researchJob("Czytam dwa wskazane źródła…",()->{
+                PublicResearch.Result r=DirectCompare055.run(directCompare[0],directCompare[1],directCompare[2],msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
                 JSONObject evidence=DirectCompare055.anchor(directCompare[0],directCompare[1],directCompare[2],r);
-                ui(()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+                return ()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         final Integer tableExport=WebTableExport055.requested(text);
@@ -2429,10 +2582,10 @@ public class MainActivity extends Activity {
         final String[] siteRequest=SiteResearch055.request(text);
         if(siteRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(siteRequest[0].isEmpty()){chatAppend("assistant","Podaj jedną publiczną domenę i bezpieczne hasło wyszukiwania.");return;}
-            job("Szukam informacji we wskazanej domenie…",()->{
-                PublicResearch.Result r=PublicResearch.runSite(siteRequest[0],siteRequest[1],msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)),Collections.emptySet());
+            researchJob("Szukam informacji we wskazanej domenie…",()->{
+                PublicResearch.Result r=PublicResearch.runSite(siteRequest[0],siteRequest[1],msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)),Collections.emptySet());
                 JSONObject evidence=SiteResearch055.anchor(siteRequest[0],siteRequest[1],r,Collections.emptySet(),1,null);
-                ui(()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+                return ()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         if(ResearchExport054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
@@ -2451,36 +2604,36 @@ public class MainActivity extends Activity {
             if(anchor.has("research_site")){
                 final String site;try{site=SiteResearch055.host(anchor.getString("research_site"));}catch(Exception e){chatAppend("assistant","Nie potwierdziłem zakresu ostatniego researchu.");return;}
                 if(prior.round>=ResearchMore054.MAX_ROUNDS){try{chatAppendAnchor("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe pytanie.",null,SiteResearch055.anchor(site,prior.query,new PublicResearch.Result("",new JSONArray(),new JSONArray()),prior.seen,prior.round,anchor.optJSONArray("research_all")));}catch(Exception e){chatAppend("assistant","Zadaj nowe pytanie.");}return;}
-                job("Szukam kolejnych źródeł w tej samej domenie…",()->{
-                    PublicResearch.Result r=PublicResearch.runSite(site,prior.query,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)),prior.seen);
+                researchJob("Szukam kolejnych źródeł w tej samej domenie…",()->{
+                    PublicResearch.Result r=PublicResearch.runSite(site,prior.query,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)),prior.seen);
                     JSONObject evidence=SiteResearch055.anchor(site,prior.query,r,prior.seen,prior.round+1,anchor.optJSONArray("research_all"));
-                    ui(()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+                    return ()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
                 });return;
             }
             if(prior.round>=ResearchMore054.MAX_ROUNDS){try{chatAppendAnchor("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",null,ResearchMore054.anchor(prior.query,new PublicResearch.Result("",new JSONArray(),new JSONArray()),prior.seen,prior.round,anchor.optJSONArray("research_all")));}catch(Exception e){chatAppend("assistant","Zadaj nowe, dokładniejsze pytanie.");}return;}
-            job("Szukam kolejnych publicznych źródeł…",()->{
-                PublicResearch.Result result=PublicResearch.runMore(prior.query,prior.query,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)),prior.seen);
+            researchJob("Szukam kolejnych publicznych źródeł…",()->{
+                PublicResearch.Result result=PublicResearch.runMore(prior.query,prior.query,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)),prior.seen);
                 JSONObject evidence=ResearchMore054.anchor(prior.query,result,prior.seen,prior.round+1,anchor.optJSONArray("research_all"));
-                ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+                return ()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         final int[] selectedResults=ResearchSelect059.request(text);
         if(selectedResults!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);final JSONObject saved=ResearchSelect059.saved(anchor,selectedResults);
             if(saved==null){chatAppendAnchor("Wybierz od 1 do 3 różnych numerów z ostatnich publicznych wyników. Nie otwieram innych stron.",null,anchor);return;}
-            job("Czytam wybrane zapisane wyniki…",()->{
-                PublicResearch.Result result=PublicResearch.readSaved(saved,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));
+            researchJob("Czytam wybrane zapisane wyniki…",()->{
+                PublicResearch.Result result=PublicResearch.readSaved(saved,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
                 JSONObject evidence=result.links.length()==0?anchor:ResearchMore054.anchor(saved.getString("query"),result,Collections.emptySet(),1);
-                ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+                return ()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         if(ResearchFollow054.requested(text)){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);final JSONObject saved=ResearchFollow054.saved(anchor);
             if(saved==null){chatAppend("assistant","Najpierw wyszukaj publiczne informacje, a potem poproś o przeczytanie wyników.");return;}
-            job("Czytam zapisane wyniki…",()->{
-                PublicResearch.Result result=PublicResearch.readSaved(saved,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));
+            researchJob("Czytam zapisane wyniki…",()->{
+                PublicResearch.Result result=PublicResearch.readSaved(saved,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
                 JSONObject evidence=result.links.length()==0?anchor:ResearchMore054.anchor(saved.getString("query"),result,Collections.emptySet(),1);
-                ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+                return ()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         String compareRequest=ResearchCompare053.request(text);
@@ -2578,6 +2731,16 @@ public class MainActivity extends Activity {
                 String answer;JSONObject found=null;
                 try{JSONObject result=GithubCommits057.run(commits[0],commits[1]);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","commits");}
                 catch(Exception e){answer="Nie potwierdziłem publicznych commitów wskazanego repozytorium lub gałęzi. Nie zgaduję zmian.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        final String pythonPackage=PypiInfo059.request(text);
+        if(pythonPackage!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam publiczne metadane PyPI…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=PypiInfo059.run(pythonPackage);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","pypi");}
+                catch(PublicWeb.RateLimit e){answer="PyPI ograniczył odczyty. Poczekam do końca przerwy.";}
+                catch(Exception e){answer="Nie potwierdziłem publicznych metadanych PyPI. Nie zgaduję wersji ani nie instaluję pakietu.";}
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
@@ -2700,9 +2863,9 @@ public class MainActivity extends Activity {
         final String researchQuery=writingIntent||!"chat".equals(ChatProtocol.intent(text))||DiagnosisProtocol.symptom(text)||Followup.resumePatch(text)||Followup.repairCheck(text)?null:ResearchPolicy.query(text);
         if(researchQuery!=null&&(ResearchPolicy.newTopic(text)||anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            job("Szukam publicznych informacji i sprawdzam strony…",()->{
-                PublicResearch.Result result=PublicResearch.runQuestion(text,researchQuery,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));JSONObject evidence=ResearchMore054.anchor(researchQuery,result,Collections.emptySet(),1);
-                ui(()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+            researchJob("Szukam publicznych informacji i sprawdzam strony…",()->{
+                PublicResearch.Result result=PublicResearch.runQuestion(text,researchQuery,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));JSONObject evidence=ResearchMore054.anchor(researchQuery,result,Collections.emptySet(),1);
+                return ()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         if(!writingIntent&&Followup.resumePatch(text)){JSONObject draft=loadPatchDraft();if(draft==null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Nie ma zapisanej poprawki do wznowienia.");}else continueLocalPatch(text,draft.optJSONObject("anchor"));return;}
@@ -2793,13 +2956,14 @@ public class MainActivity extends Activity {
             }
             if(tool.equals("material")){
                 String kind=followSize>0?anchor.optString("material"):ChatProtocol.materialKind(text);if(kind==null||!Arrays.asList("brick","asphalt","concrete","wood","stone","metal","fabric","sand").contains(kind)){chatReply("Jaki materiał wybrać: cegłę, beton, drewno, kamień, asfalt, metal, tkaninę czy piasek?");return;}
-                int n=followSize>0?followSize:text.contains("1024")?1024:text.contains("256")?256:512;JSONObject recipe=MaterialProtocol.preset(kind,n,42);materialRecipe=recipe;
-                File root=new File(getFilesDir(),"material-jobs");if(!root.exists()&&!root.mkdirs())throw new IOException("Nie utworzono katalogu.");
-                File target=new File(root,UUID.randomUUID().toString());MaterialEngine.write(target,recipe);materialOutput=target;prefs.edit().putString("last_material_id",target.getName()).apply();
-                android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeFile(new File(target,"basecolor.png").getAbsolutePath());if(image==null)throw new IOException("Brak podglądu materiału.");
-                chatRememberVerified("Materiał PBR "+kind,"Sprawdzony lokalny generator: cztery mapy, rozdzielczość "+n+".",new JSONObject().put("source","Local material generator").put("job_id",target.getName()));
-                String media=null;try{media=ChatMedia.save(chatMediaDir(),java.nio.file.Files.readAllBytes(new File(target,"basecolor.png").toPath()));}catch(Exception ignored){}final String mediaName=media;
-                ui(()->{materialPreviewView.setImageBitmap(image);materialInfoView.setText("Gotowe: "+recipe.toString());try{JSONObject materialAnchor=new JSONObject().put("kind","material") .put("material",kind).put("size",n).put("job",target.getName());chatAppendAnchor("Gotowe. Materiał "+kind+", "+n+"×"+n+".",mediaName,materialAnchor);}catch(Exception ignored){}status.setText("Materiał gotowy.");});return;
+                try{
+                    JSONObject recipe=followSize>0
+                            ?MaterialChat059.revise(chatHistory,new File(getFilesDir(),"material-jobs"),
+                                    chatMediaDir(),new String[]{"resolution",String.valueOf(followSize)})
+                            :MaterialChat059.parse(text,kind);
+                    generateChatMaterial(recipe);
+                }catch(MaterialChat059.Invalid e){chatReply(e.getMessage());}
+                return;
             }
             if(tool.equals("model3d")){
                 if(!textRunning())throw new IOException("Nie uruchomiono modelu.");
@@ -2825,7 +2989,17 @@ public class MainActivity extends Activity {
                 final JSONObject directAnchor=change==null||change.old==null||tree==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",change.path).put("old",change.old).put("new",hash(change.text));
                 ui(()->{response.setText(result);if(batch!=null)pending.setText(groupPreview(batch));else if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppendAnchor(directAnchor==null?result:"Przygotowałem poprawkę w "+change.path+". Zatwierdź ją po przeglądzie. Nie zapisałem pliku. Możesz do niej wrócić po ponownym uruchomieniu.",null,directAnchor);status.setText("Zadanie zakończone.");});return;
             }
-            String answer=conversationRequest(ChatProtocol.conversation(context,personalMemory(),assistantName(),"writing".equals(tool))).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","").trim();
+            boolean writing059 = "writing".equals(tool);
+            JSONObject payload059 = ChatProtocol.conversation(context, personalMemory(), assistantName(), writing059);
+            WritingCheck059.Generator checkedWriter059 = request059 -> {
+                JSONObject choice059 = conversationRequest(request059)
+                        .getJSONArray("choices").getJSONObject(0);
+                if ("length".equals(choice059.optString("finish_reason")))
+                    throw new IOException("Model osiągnął limit odpowiedzi i nie ukończył tekstu.");
+                return choice059.getJSONObject("message").optString("content", "").trim();
+            };
+            final String answer = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059)
+                    : checkedWriter059.write(payload059);
             if(answer.isEmpty())throw new IOException("Model nie zwrócił odpowiedzi.");if("writing".equals(tool)){final JSONObject writingAnchor=new JSONObject().put("kind","writing");ui(()->{chatAppendAnchor(answer,null,writingAnchor);status.setText("Gotowe.");showChatStatus("Rozmowa gotowa.");});}else chatReply(answer);
         }catch(Exception e){String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}finally{if(temporaryCoding)restoreConversationModel();}});
     }

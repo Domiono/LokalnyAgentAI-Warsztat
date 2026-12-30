@@ -14,7 +14,7 @@ import research
 class CaptureModel:
     def write_text(self, messages):
         self.messages = messages
-        return "Próba zapisu kontekstu"
+        return "To próba zachowania kontekstu rozmowy."
 
     def complete(self, *args):
         raise AssertionError("Unexpected model invocation")

@@ -18,7 +18,10 @@ def reveal(text):
   if found is not None:return found
   scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
   a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
-  x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+  x=(a+c)//2
+  # Overlap adjacent views, preventing a fling past the narrow caption of a tall image.
+  adb('shell','input','swipe',str(x),str(b+(d-b)//4),str(x),str(b+3*(d-b)//4),'900')
+  time.sleep(1)
  capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
 time.sleep(8)
 capture('before-picker')
@@ -46,6 +49,8 @@ for n, row in enumerate(cases(suite)):
             return matches[-1] if matches else None
         found = wait_for(displayed, timeout=36)
     except RuntimeError:
+        if row.get("initial_caption"):
+            raise
         found = reveal(row['expect'])
     assert row['expect'] in found.get('text','')
     if row.get('exact'): assert row['expect'] == found.get('text','')

@@ -85,6 +85,8 @@ class ManagedEngine:
             self.client=self.client_factory(port)
             if type(self.client) is LocalModel:
                 self.client.managed_context=int(command[command.index("-c")+1])
+                self.client.managed_writer_grammar=(path.name==PROFILES["bielik15"].filename and
+                                                    path.stat().st_size==PROFILES["bielik15"].size)
             self.active=path
         except BaseException:
             self.stop()

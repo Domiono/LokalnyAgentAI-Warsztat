@@ -47,3 +47,40 @@ Blender dostaje zatwierdzoną kopię recepty w katalogu roboczym. Przed przenies
 - W grafika_blender_ui.py Chromium sprawdziło wejście do rozmowy, zapis JSON, brak ścieżki, odmowę zgody, zatwierdzenie, obraz i archiwum. Po przywróceniu samej bazy do stanu sprzed renderu odzyskano model z dysku. Plik raportu pozostał bez zmian i nie powstało drugie zadanie. Test wymusza przejście przez pustą stronę, aby za każdym razem wczytać dokument i historię od nowa.
 
 Przy zapisie map PBR obie aplikacje najpierw porównują ponownie odczytane bajty w roboczym katalogu. Zestaw staje się dostępny dopiero po zakończeniu zapisu wszystkich map i raportu. TestMaterialRetry059 oraz dwa przypadki z test_material_retry059.py potwierdziły obsługę błędu podczas zapisu, ponowienie i ochronę istniejących plików. Powtórzono testy kuli i zgodności map.
+
+## Dłuższa próba trwałości i czasu
+
+Próby uruchamia się jawnie. W repozytorium po integracji służą do tego pliki `qa-work/graphics_stress059.py` i `qa-work/GraphicsStress059.java`. Wszystkie dane wejściowe są syntetyczne. Test usuwa swój katalog roboczy po zakończeniu.
+
+- Dla zaufanego Blendera wskazanego przez `BOB_QA_BLENDER` użyto `python qa-work/graphics_stress059.py --drafts 120 --max-size 1024`. Bez tej zmiennej część z Blenderem jest jawnie pomijana.
+- Klasę `pl.localagent.ai.GraphicsStress059` skompilowano z kodem aplikacji w trybie Java 8. Wywołano ją z argumentami `120 1024` i limitem JVM `-Xmx40m`. Do osobnej kompilacji testowej emulatora można dołączyć tę samą klasę. Domyślne argumenty to 96 szkiców i maksymalnie 512 px.
+
+Obie próby ukończyły po 120 różnych szkiców, 18 ponownych odczytów i 16 podglądów ośmiu materiałów. Historia została ograniczona do 40 wiadomości. W Pythonie zamykano bazę i ponownie tworzono stan aplikacji. W Javie zapisywano i odczytywano JSON za pomocą mechanizmu sprawdzania bajtów. W grę nie wchodziła symulacja czasu.
+
+| Operacja na współdzielonym komputerze Linux | Python | Android na JVM |
+| --- | ---: | ---: |
+| Mediana czasu szkicu | 2,92 ms | 3,25 ms |
+| 95. percentyl czasu szkicu | 3,75 ms | 23,18 ms |
+| Mediana podglądu kuli | 851,28 ms | 61,88 ms |
+| Pojedynczy komplet map 1024 × 1024 | 18,92 s | 1,69 s |
+
+Pomiary obejmują różne warstwy aplikacji. Próba Pythona korzysta z całej ścieżki rozmowy, a Java z klas aplikacji bez interfejsu Androida. Nie są to prognozy czasów na telefonie. Największa próbka zajętości sterty JVM po operacji wyniosła 34 467 424 bajty. Odczyt historii 25 razy w Pythonie dał szczyt 55 271 bajtów w samym pomiarze tracemalloc. Te liczby nie obejmują całego procesu ani osobnego Blendera.
+
+Rzeczywisty proces Blendera przerwano w trzech osobnych próbach po zapisaniu pierwszej tekstury, modelu GLB i sceny BLEND. Po każdym przerwaniu zachowano ten sam szkic bez niepełnego wyniku. Ponowienie zakończyło się po 42,27 s. Po wymuszonym błędzie zapisu w bazie odzyskano wynik z dysku w 280 ms. Po 24 ponownych otwarciach w historii pozostało jedno archiwum o rozmiarze 2 367 366 bajtów. Próbę Androida uzupełniły trzy faktyczne przerwania wątku zapisu map, ponowienie i potwierdzony odczyt kompletu.
+
+## Recepta z drugiego urządzenia
+
+Po zapisaniu JSON na telefonie można umieścić go w wybranym projekcie na komputerze i napisać „Wczytaj receptę 3D z pliku recipe.json”. Tak samo działa import na telefonie. Bob tworzy lokalną kopię zweryfikowanych danych. Otwarcie nie uruchamia Blendera, modelu językowego ani zadań GitHuba. Osobne potwierdzenie renderu nadal obowiązuje.
+
+Sprawdzane są UTF-8, limit 64 KiB, ścieżka w projekcie, unikalność pól i schemat części. Nazwy materiałów różniące się tylko wielkością liter są odrzucane, bo na Windows mogłyby prowadzić do tego samego pliku tekstury. Po obu stronach odrzucono dodatkowy kod i uszkodzone dane.
+
+- W lokalnej wymianie Python i Java odczytały dziewięć recept 130 × 55 × 83 cm zapisanych przez drugi język. Po ponownym eksporcie parametry pozostały takie same.
+- TestRecipeImport059 oraz trzy przypadki test_recipe_import059.py przeszły. Na kopii po integracji Chromium potwierdziło 10/10 scenariuszy grafika.json. Oddzielny przebieg z Blenderem przeprowadził pełny eksport i import JSON. Usunięcie pliku transferowego po zatwierdzeniu szkicu nie zablokowało późniejszego renderowania zapisanej kopii.
+
+## Parametry tekstur w rozmowie
+
+Wpis „Zrób teksturę PBR drewna 256, kolor #8C552D, szorstkość 0,65, skala 4, ziarno 1024” tworzy mapy 256 × 256. Liczba 1024 jest tutaj ziarnem wzoru. Bob przyjmuje również kolory nazwane, np. „zielony”, oraz procentowy zapis szorstkości. Powtórzone, niespójne lub zbyt duże wartości otrzymują wyjaśnienie przed rozpoczęciem generowania.
+
+Po wyświetleniu kuli można wpisać „Zmień szorstkość ostatniego materiału PBR na 38%” albo „Zmień kolor ostatniej tekstury na brązowy”. Bob czyta i sprawdza poprzednie mapy, zachowuje pozostałe parametry i tworzy osobny wariant. Podanie samej nowej rozdzielczości bezpośrednio po wygenerowaniu materiału również zachowuje pozostałe ustawienia.
+
+TestMaterialChat059 i trzy przypadki test_material_chat059.py przeszły. Na kopii zintegrowanej gałęzi wykonano z powodzeniem 10/10 scenariuszy materialy.json i 10/10 grafika.json w Chromium. Spośród 45 wybranych testów Pythona 44 przeszły, a test wymagający Blendera uruchamiano oddzielnie z ustawioną zmienną BOB_QA_BLENDER.

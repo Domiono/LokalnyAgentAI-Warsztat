@@ -244,15 +244,24 @@ class LocalModel:
         result=request_json(self.url,{"model":self.model,"messages":prepared,"temperature":0.1,"max_tokens":1600,"response_format":{"type":"json_object","schema":schema}},headers=headers,timeout=180)
         message=result["choices"][0]["message"]
         return message
-    def write_text(self,messages):
+    def write_text(self,messages,*,grammar=None):
         key=os.environ.get("LOCAL_AGENT_API_KEY");headers={"Authorization":"Bearer "+key} if key else None
         body={"model":self.model,"messages":messages,"temperature":0.65,"max_tokens":900}
+        if grammar is not None:
+            # Only the internal writer on the selected managed profile may request GBNF.
+            if (not getattr(self, "managed_writer_grammar", False) or not getattr(self,"managed_context",None)
+                    or not isinstance(grammar, str) or not grammar.startswith("root")
+                    or len(grammar.encode("utf-8"))>4096 or "\x00" in grammar):
+                raise ValueError("Ten tryb pisania wymaga obsługiwanego lokalnego modelu.")
+            body["grammar"]=grammar
         if getattr(self,"managed_context",None):
             from context_window059 import fit,tokens
             port=urllib.parse.urlsplit(self.url).port
             body=fit(request_for_model(self.url,body),self.managed_context,
                      lambda request:tokens(port,key,request))
         r=request_json(self.url,body,headers=headers,timeout=180)
+        if r["choices"][0].get("finish_reason")=="length":
+            raise ValueError("Model osiągnął limit przed dokończeniem tekstu. Poproś o krótszą odpowiedź.")
         text=r["choices"][0]["message"].get("content","").strip()
         if not text or len(text)>8000:raise ValueError("Model nie zwrócił gotowego tekstu.")
         return text

@@ -16,6 +16,8 @@ public final class TestModelBudget059 {
         String simulation=ModelBudget059.summary(5*gb,true,true);
         ok(simulation.contains("5.00 GB (4.66 GiB)"));
         ok(simulation.contains("6.20 GiB, brakuje 1.54 GiB"));
+        ok(simulation.contains("Qwen3 4B · rozmowa · ok. 5.40 GiB, brakuje 0.74 GiB"));
+        ok(!ModelProfiles.fitsRam(5*gb,ModelProfiles.FOUR.size));
         ok(!simulation.contains("Silnik już pracuje"));
         ok(ModelBudget059.summary(5*gb,false,true).contains("Silnik już pracuje"));
         ok(ModelBudget059.summary(0,false,false).contains("Nie odczytałem"));

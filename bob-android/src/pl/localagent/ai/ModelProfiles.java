@@ -28,6 +28,6 @@ final class ModelProfiles {
     static boolean qwen3(String file){return FOUR.filename.equals(file);}
     static boolean preview(String file){return qwen3(file)||BIELIK_SMALL.filename.equals(file)||BIELIK_LARGE.filename.equals(file)||compact(file);}
     static String selected(String file,boolean legacy7){return byFile(file)!=null?file:(legacy7?SEVEN.filename:THREE.filename);}
-    static long estimatedRam(long size){return Math.max(size+1536L*1024*1024,size==BIELIK_COMPACT.size? (long)(5.4*1024*1024*1024):size==SEVEN.size?(long)(8.2*1024*1024*1024):size==CODE_FOUR.size?(long)(6.2*1024*1024*1024):0L);}
+    static long estimatedRam(long size){return Math.max(size+1536L*1024*1024,(size==FOUR.size||size==BIELIK_COMPACT.size)? (long)(5.4*1024*1024*1024):size==SEVEN.size?(long)(8.2*1024*1024*1024):size==CODE_FOUR.size?(long)(6.2*1024*1024*1024):0L);}
     static boolean fitsRam(long available,long modelSize){return available>=estimatedRam(modelSize);}
 }

@@ -35,7 +35,7 @@ PROFILES = {
 
 def estimated_ram(size: int) -> int:
     """Conservative advisory, not a guarantee of inference memory."""
-    return max(size + 1536 * 1024**2, int(5.4 * 1024**3) if size == PROFILES["bielik45q4"].size else int(8.2 * 1024**3) if size == PROFILES["7"].size else int(6.2 * 1024**3) if size == PROFILES["code4"].size else 0)
+    return max(size + 1536 * 1024**2, int(5.4 * 1024**3) if size in (PROFILES["4"].size,PROFILES["bielik45q4"].size) else int(8.2 * 1024**3) if size == PROFILES["7"].size else int(6.2 * 1024**3) if size == PROFILES["code4"].size else 0)
 
 def available_windows_ram():
     import os

@@ -43,6 +43,17 @@ def test_suite(name):
                         else:
                             expect(answer).to_contain_text(row["expect"], timeout=30000)
                         expect(page.locator("#chat-send")).to_be_enabled()
+                        if row.get("initial_caption"):
+                            image=answer.locator("img")
+                            expect(image).to_be_visible(timeout=20000)
+                            page.wait_for_function("""() => {
+                              const bubble=document.querySelector('#chat-history .bubble:last-child');
+                              if(!bubble || !bubble.querySelector('img')?.naturalWidth)return false;
+                              const stream=document.getElementById("chat-stream").getBoundingClientRect();
+                              const caption=bubble.firstElementChild.getBoundingClientRect();
+                              return caption.top >= stream.top-2 && caption.bottom <= stream.bottom+2;
+                            }""", timeout=10000)
+                            print("PASS visible PBR caption",i,flush=True)
                         if row.get("apply"):
                             save=row["apply"]=="save"
                             file=row.get("file","Game.json")

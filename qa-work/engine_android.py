@@ -51,6 +51,19 @@ def available():
                     if row.startswith("MemAvailable:")))
 
 
+def start_button():
+    # The status label also contains the same words when the model is already installed.
+    button=wait_for(lambda root:next((n for n in root.iter("node")
+        if n.get("class")=="android.widget.Button" and n.get("text")=="Włącz rozmowę"
+        and n.get("enabled")=="true" and n.get("clickable")=="true"),None))
+    tap(button)
+
+
+def control(text):
+    return wait_for(lambda root:next((n for n in root.iter("node")
+        if n.get("text","").casefold()==text.casefold()),None),timeout=30)
+
+
 def await_model():
     def status(root):
         items=[v.get("text","") for v in root.iter("node")]
@@ -97,17 +110,23 @@ def main():
         put("files/"+PROFILE.filename,model)
     check_model()
     p=Path("seed.xml")
-    p.write_text('<map><string name="selected_model">'+PROFILE.filename+'</string></map>',encoding="utf-8")
+    seed=ET.Element("map")
+    ET.SubElement(seed,"string",name="selected_model").text=PROFILE.filename
+    # More than 3,072 tokens before trimming, but under the historical character ceiling.
+    old=[{"role":"user","content":"Żółć, ćma, świt! "*195},
+         {"role":"assistant","content":"Łąka, wąż i żółw. "*185}]
+    ET.SubElement(seed,"string",name="chat_history").text=json.dumps(old,ensure_ascii=False)
+    ET.ElementTree(seed).write(p,encoding="utf-8")
     with p.open("rb") as f:
         put(PREF,f)
     adb("shell","am","start","-W","-n",PACKAGE+"/pl.localagent.ai.MainActivity")
     node("Bielik")
     guard_memory()
     if os.getenv("BOB_TRIAL_MODE")=="limited":
-        tap(node("Włącz rozmowę"))
-        node("Za mało wolnego RAM-u")
+        start_button()
+        control("Za mało wolnego RAM-u")
         assert child() is None
-        tap(node("Zamknij inne aplikacje"))
+        tap(control("Zamknij inne aplikacje"))
         chat("Przelicz 180 l/h na l/min","180 l/h = 3 l/min.")
         assert child() is None
         check_model()
@@ -118,18 +137,24 @@ def main():
     for i in range(3):
         start=time.monotonic()
         if i==0:
-            tap(node("Włącz rozmowę"))
+            start_button()
             await_model()
         else:
             guard_memory()
         prompt=("Napisz jedno krotkie zdanie o lesie. Odpowiedz w pieciu slowach." if i==1
                 else "Napisz opis lasu w pieciu slowach.")
         length=chat(prompt)
+        words=len(history()[-1]["content"].split())
         elapsed=time.monotonic()-start
         pid=child()
         assert pid and length, "did not get an inference through the managed engine"
         engine=sandbox("cat","cache/engine.log")
-        assert "/v1/chat/completions" in engine and "200" in engine
+        assert "prompt eval time" in engine
+        if i==0:
+            rows=adb("logcat","-d","-v","raw","-s","BobTokenQA:I").decode().splitlines()
+            counts=[int(v.strip()) for v in rows if v.strip().isdigit()]
+            assert counts and max(counts)>3072
+            print("PASS actual Android template and token count with long previous exchange",counts,flush=True)
         del engine
         before=available()
         stop=time.monotonic()
@@ -141,8 +166,9 @@ def main():
         chat(f"Przelicz {180+i*60} l/h na l/min",f"{180+i*60} l/h = {3+i} l/min.")
         assert child() is None
         assert int(sandbox("stat","-c","%s","files/"+PROFILE.filename))==PROFILE.size
+        assert history()[:2]==old
         row=dict(cycle=i+1,cold_and_reply_with_ui_s=round(elapsed,2),
-                 stop_with_ui_s=round(wait,2),chars=length,available_before_stop_KiB=before,
+                 stop_with_ui_s=round(wait,2),chars=length,words=words,available_before_stop_KiB=before,
                  available_after_stop_KiB=after)
         print("PASS Android chat and process lifecycle",row,flush=True)
         records.append(row)

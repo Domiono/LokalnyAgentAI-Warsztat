@@ -2,7 +2,7 @@
 No model/tool execution from page contents; source excerpts are quoted.
 """
 import re,time,http.client
-import research_checks059, format_support059
+import research_checks059, format_support059, research_stop059
 from urllib.parse import urlsplit
 import public_web,web_search,page_evidence,docs_discovery,definition_evidence,research_coverage054
 
@@ -132,13 +132,17 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             if docs_discovery.selected_roots(q):
                 try:return docs_discovery.search(q)
                 except (ValueError,OSError,TimeoutError,http.client.HTTPException):pass
+            research_stop059.check()
             return web_search.search(q)
     reader=reader or public_web.read_url
     q=web_search.check_query(q)
+    research_stop059.begin()
     progress("Szukam publicznych informacji…")
+    research_stop059.check()
     try:result=search(q)
     except (ValueError,OSError,TimeoutError,http.client.HTTPException):
         return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",[],[]
+    research_stop059.check()
     provider=str(result.get("provider","Publiczne wyniki"))[:180];rows=result.get("links",[])
     site=result.get("site_host")
     if site:
@@ -176,8 +180,11 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             continue
         attempts+=1
         progress("Otwieram: "+_host(url))
+        research_stop059.check()
         try:
-            page=reader(url);a=page_evidence.anchor(page)
+            page=reader(url)
+            research_stop059.check()
+            a=page_evidence.anchor(page)
         except public_web.RateLimit:
             limited+=1;blocked_hosts.add(_host(url));progress("Limit odczytów: "+_host(url));continue
         except (ValueError,OSError,TimeoutError,http.client.HTTPException,KeyError,TypeError):
@@ -220,11 +227,13 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         cited=list(dict.fromkeys(excerpts+a.get("comparison_evidence",[])))[:2]
         a["excerpts"]=list(dict.fromkeys(cited+a["excerpts"][:32]))[:32]
         a["citation_indexes"]=list(range(len(cited)))
+        research_stop059.check()
         progress("Odczytano: "+_host(a["url"]))
         sources.append(a)
         quotes.append(excerpts[0])
         if precise and definition is None:definition=(len(sources),precise)
         lines.append(f"[S{len(sources)}] "+" • ".join("„"+x+"”" for x in excerpts))
+    research_stop059.check()
     coverage=research_coverage054.summary(candidates,attempts,len(sources),limited,failed,irrelevant,duplicate)
     if not sources:
         return "Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(("\n"+coverage.strip()) if coverage else ""),[],[]
