@@ -1454,9 +1454,7 @@ class ChatAgent:
         import commons_images059
         commons=commons_images059.request(text)
         if commons is not None:
-            try:result=commons_images059.run(commons)
-            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych metadanych obrazów Wikimedia Commons. Nie pobierałem obrazów.")
-            return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"commons"})
+            return self.result("W tej wersji wstrzymałem automatyczne metadane obrazów Wikimedia Commons. Możesz otworzyć publiczną stronę w przeglądarce WWW. Nie wysłałem zapytania ani nie pobrałem obrazów.")
         if web_search.ambiguous_source(text):return self.result("Wybierz jedno źródło: publiczne repozytoria GitHub, Wikipedia, Stack Overflow albo ogólne wyszukiwanie.")
         # A plain creative-text request is never an implicit web search.
         if natural_chat.writing(text) or natural_chat.writing_followup(text,a):return self.result(self.conversation(writing=True),anchor={"kind":"writing"})
