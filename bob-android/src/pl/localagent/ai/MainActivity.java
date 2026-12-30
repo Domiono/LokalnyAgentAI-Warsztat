@@ -1202,6 +1202,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String deps=Dependencies055.request(text);
+        if(deps!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam deklaracje zależności…",()->{
+                String answer;
+                try{String body=strictText(rawFile(deps));answer=deps.endsWith("package.json")?Dependencies055.npmReport(body):Dependencies055.reqReport(body);}
+                catch(Exception e){answer="Nie potwierdziłem deklaracji zależności w pliku "+deps+".";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String imports=PythonImports052.request(text);
         if(imports!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
