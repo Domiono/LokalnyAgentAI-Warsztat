@@ -1,0 +1,13 @@
+import copy,unittest
+from custom_recipe060 import convert
+class Custom(unittest.TestCase):
+ def setUp(self):
+  self.r={"name":"phone_stand","materials":[{"id":"wood","color":[.3,.16,.08],"texture":"wood"}],"parts":[{"name":"base","shape":"box","position":[0,0,.03],"size":[.20,.15,.06],"rotation":[0,0,0],"material":"wood"},{"name":"upright","shape":"box","position":[0,.02,.12],"size":[.18,.025,.12],"rotation":[0,0,0],"material":"wood"}]}
+ def test_non_template(self):
+  r=convert(self.r);self.assertEqual(r["name"],"phone_stand");self.assertEqual(len(r["parts"]),2)
+ def test_unsafe_and_malformed(self):
+  for key,val in [("script","print(1)"),("size",[1,2,float("nan")]),("size",[1,2,9]),("position",[9,0,0]),("material","../file")]:
+   r=copy.deepcopy(self.r);r["parts"][0][key]=val
+   with self.assertRaises((ValueError,TypeError)):convert(r)
+  r=copy.deepcopy(self.r);r["parts"]*=5
+  with self.assertRaises(ValueError):convert(r)

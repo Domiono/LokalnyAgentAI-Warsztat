@@ -1,0 +1,62 @@
+name: Bob 0.60 experimental custom geometry
+on:
+  push:
+    branches: [bob/experiment-custom-geometry-060]
+    paths: ['qa-work/custom_geometry060/run.txt']
+permissions:
+  contents: read
+jobs:
+  bielik-geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Validate experimental data format
+        run: PYTHONPATH=bob-python python -m unittest discover -s qa-work/custom_geometry060 -v
+      - name: Verify pinned official model and engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result-custom060 /tmp/bob-geometry060
+          cd /tmp/bob-geometry060
+          curl --fail --location --retry 2 --max-time 60 https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b13368 -o release.json
+          python - <<'PY'
+          import json,re
+          from pathlib import Path
+          r=json.loads(Path('release.json').read_text())
+          assert r['tag_name']=='b13368'
+          a=[x for x in r['assets'] if x['name']=='llama-b13368-bin-ubuntu-x64.tar.gz']
+          assert len(a)==1
+          a=a[0]
+          assert a['browser_download_url']=='https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz'
+          assert re.fullmatch(r'sha256:[a-f0-9]{64}',a['digest'])
+          Path('engine.sha256').write_text(a['digest'].split(':')[1]+'  engine.tar.gz\n')
+          PY
+          curl --fail --location --retry 2 --max-time 240 https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz -o engine.tar.gz
+          sha256sum -c engine.sha256
+          tar -xf engine.tar.gz
+          test "$(find . -type f -name llama-server | wc -l)" = 1
+          curl --fail --location --retry 2 --max-time 480 'https://huggingface.co/speakleash/Bielik-1.5B-v3.0-Instruct-GGUF/resolve/d3f43577b7b23c3e8a9671e1b35d26d74736277f/Bielik-1.5B-v3.0-Instruct.Q8_0.gguf' -o bielik.gguf
+          test "$(stat -c %s bielik.gguf)" = 1699568288
+          echo '014fc8a22eb85c557e395476071bacd14dd8c8a69dedb96e5dd17e8bb7cee9c3  bielik.gguf' | sha256sum -c
+          find . -type f -name llama-server -exec realpath {} \; > engine-path
+      - name: Actual model geometry experiment (no product activation)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          export PYTHONPATH="$GITHUB_WORKSPACE/bob-python:$GITHUB_WORKSPACE/qa-work/custom_geometry060"
+          engine="$(cat /tmp/bob-geometry060/engine-path)"
+          export LD_LIBRARY_PATH="$(dirname "$engine")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          PYTHONUNBUFFERED=1 python qa-work/custom_geometry060/run_custom_geometry060.py "$engine" /tmp/bob-geometry060/bielik.gguf | tee result-custom060/experiment.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: custom-geometry060-evidence
+          path: result-custom060/
+          retention-days: 2
