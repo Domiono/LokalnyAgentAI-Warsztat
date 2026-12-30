@@ -647,6 +647,12 @@ class ChatAgent:
             try:proposal=standalone_tools052.prepare(self.s.w,local_tool)
             except (OSError,ValueError) as e:return self.result("Nie utworzyłem pliku: "+str(e)[:160])
             return self.result("Przygotowałem działający lokalnie szablon HTML "+proposal["path"]+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.")
+        import asset_autoaudit061
+        auto_audit=asset_autoaudit061.request(text)
+        if auto_audit is not None:
+            try:answer=asset_autoaudit061.run(self.s.w,auto_audit)
+            except (OSError,ValueError,TypeError,KeyError,UnicodeError):answer=asset_autoaudit061.BAD
+            return self.result(answer)
         import asset_autolocate061
         auto_asset=asset_autolocate061.request(text)
         if auto_asset is not None:
