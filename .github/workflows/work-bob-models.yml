@@ -1,8 +1,8 @@
-name: Bob synthetic model evaluation on Windows and Android
+name: Bob model regression on 48 new Polish cases
 on:
   push:
     branches: [work-bob/proby-modeli]
-    paths: ['qa-work/bench_models.py', '.github/workflows/work-bob-models.yml', 'qa-work/android-llama.sh']
+    paths: ['qa-work/polish_cases.py', 'qa-work/bench_models.py', '.github/workflows/work-bob-models.yml', 'qa-work/android-llama.sh']
 permissions:
   contents: read
 jobs:
@@ -21,9 +21,9 @@ jobs:
           if ((Get-FileHash runtime.zip).Hash -ne '6ddc1b22f4d41c191097cb1474e6ccc64d76f006c2b178cb04c61e64cddc103f') { throw 'runtime mismatch' }
           Expand-Archive runtime.zip -DestinationPath engine
           $exe = (Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1).FullName
-          python qa-work/bench_models.py --fetch --weights weights --output result --server $exe
+          python qa-work/bench_models.py --extended --fetch --weights weights --output result --server $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/bench_models.py --context 4096 --weights weights --output result --server $exe
+          python qa-work/bench_models.py --extended --context 4096 --weights weights --output result --server $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
@@ -33,7 +33,7 @@ jobs:
           retention-days: 1
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:

@@ -11,6 +11,7 @@ import statistics
 import subprocess
 import time
 import urllib.request
+import polish_cases
 
 PROFILES = {
     "bielik": (
@@ -75,7 +76,7 @@ def peak_memory(pid, android):
     return int(re.search(r"^VmHWM:\s+(\d+)", info, re.M)[1])
 
 
-def infer(url, case):
+def infer(url, case, extended=False):
     key, turns, expected = case
     rows = [{"role": "system", "content": PROMPT}]
     rows.extend({"role": "assistant" if i % 2 else "user", "content": t}
@@ -91,6 +92,8 @@ def infer(url, case):
     elapsed = time.monotonic() - start
     answer = data["choices"][0]["message"]["content"].strip()
     ok = bool(re.fullmatch(expected, answer, re.I))
+    if extended:
+        ok=polish_cases.grade(case, answer)
     print("CASE", key, "PASS" if ok else "MISS", "%.3fs" % elapsed, flush=True)
     return dict(case=key, correct=ok, answer=answer[:500], seconds=round(elapsed, 4),
                 tokens=data.get("usage", {}).get("completion_tokens"))
@@ -138,7 +141,9 @@ def evaluate(opt, name):
             startup = time.monotonic() - start
             pid = int(subprocess.check_output(["adb", "shell", "pidof", "llama-server"],
                                               text=True).strip()) if opt.android else process.pid
-            results = [infer(addr, c) for c in CASES]
+            cases = polish_cases.build() if opt.extended else CASES
+            results = [infer(addr, c, opt.extended) for c in cases]
+            if opt.extended:polish_cases.summary(results)
             peak = peak_memory(pid, opt.android)
             score = sum(int(r["correct"]) for r in results)
             median = round(statistics.median(r["seconds"] for r in results), 3)
@@ -167,6 +172,7 @@ if __name__ == "__main__":
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--server", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--extended", action="store_true")
     parser.add_argument("--android", action="store_true")
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--context", type=int, choices=[2048, 4096], default=2048)
