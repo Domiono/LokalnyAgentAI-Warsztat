@@ -1,0 +1,95 @@
+package pl.localagent.ai;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public final class TestAdvice059 {
+    private static String raw = "[]";
+    private static JSONObject anchor;
+    private static final JSONArray lessons = new JSONArray();
+    private static int checked;
+    private static void check(boolean ok) {
+        if (!ok) throw new AssertionError("case " + (checked+1));
+        checked++;
+    }
+    private static void add(String task, String lesson) throws Exception {
+        lessons.put(new JSONObject().put("task", task).put("lesson", lesson)
+            .put("evidence", new JSONObject().put("result","success").put("source","Local material generator")
+            .put("job_id", "opaque-private-id")));
+    }
+    private static String send(String text, String expected) throws Exception {
+        Advice059.Request request = Advice059.request(text);
+        check(request != null);
+        Advice059.Result result = Advice059.apply(request, anchor, lessons, raw);
+        if (!result.answer.contains(expected)) throw new AssertionError(text + " -> " + result.answer);
+        if (result.updated != null) raw = result.updated;
+        anchor = new JSONObject(result.anchor.toString());
+        check(!result.answer.contains("opaque-private-id"));
+        check(!anchor.toString().contains("opaque-private-id"));
+        return result.answer;
+    }
+    private static String recall(String query) {
+        return Advice059.recall(lessons.toString(), raw, query);
+    }
+
+    public static void main(String[] args) throws Exception {
+        String good = "Sprawdzony lokalny generator: cztery mapy, rozdzielczość 256.";
+        add("Materiał PBR brick", good);
+        add("Materiał PBR brick", good);
+        check(new JSONArray(recall("Jak zrobić teksturę cegły?")).length() == 1);
+        send("Odrzuć rozwiązanie 1", "Niczego nie zmieniłem");
+        String report = send("Co się sprawdziło przy generowaniu tekstur?", "1. Materiał PBR brick");
+        check(!report.contains("2. Materiał"));
+        check(report.contains("lokalny generator materiałów"));
+        send("To rozwiązanie nie działa.", "Wyłączyłem");
+        check(!raw.contains("PBR") && !raw.contains("generator"));
+        add("Materiał PBR brick", good);
+        check(recall("tekstury").isEmpty());
+        send("Pokaż sprawdzone rozwiązania dla PBR", "Nie mam pasujących");
+        check(Advice059.reportRows(lessons, raw).length() == 0);
+        send("Pokaż odrzucone rozwiązania", "Odrzucone rozwiązania");
+        send("Przywróć rozwiązanie 1", "Przywróciłem");
+        check(new JSONArray(recall("PBR")).length() == 1);
+        check(lessons.length() == 3);
+        add("Materiał PBR wood", good);
+        send("Pokaż sprawdzone rozwiązania", "PBR wood");
+        send("To rozwiązanie nie działa", "Niczego nie zmieniłem");
+        send("Pokaż sprawdzone rozwiązania", "PBR wood");
+        send("Przywróć rozwiązanie 1", "Niczego nie zmieniłem");
+        send("Pokaż sprawdzone rozwiązania", "PBR wood");
+        send("Odrzuć rozwiązanie 3", "Niczego nie zmieniłem");
+        send("Pokaż sprawdzone rozwiązania", "PBR wood");
+        add("Materiał PBR asphalt", good);
+        send("Odrzuć rozwiązanie 2", "Wyłączyłem");
+        check(!recall("PBR").contains("brick"));
+        send("Pokaż odrzucone rozwiązania", "brick");
+        send("Przywróć rozwiązanie nr 1", "Przywróciłem");
+        add("Materiał PBR concrete", good);
+        add("Materiał PBR wood", "dane contact@example.invalid");
+        add("Materiał PBR wood", "opis pod koniec Bearer test");
+        lessons.put(new JSONObject().put("task", "Materiał PBR cegły").put("lesson", "ręczny wniosek"));
+        lessons.put(new JSONObject().put("task", "Materiał PBR cegły").put("lesson", "nieudany test")
+                .put("evidence", new JSONObject().put("result","failed")));
+        lessons.put("invalid");
+        JSONArray result = new JSONArray(recall("Tekstura cegły"));
+        check(result.length() == 3);
+        check(result.getJSONObject(0).getString("task").equals("Materiał PBR brick"));
+        check(result.getJSONObject(1).getString("task").equals("Materiał PBR concrete"));
+        check(!result.toString().contains("opaque-private-id"));
+        check(!result.toString().contains("ręczny"));
+        check(!result.toString().contains("example.invalid"));
+        for (String query : new String[]{"PR","PBRx","success","job_id","jak i dla"}) check(recall(query).isEmpty());
+        send("Pokaż sprawdzone rozwiązania dla PBR kosmos", "Nie mam pasujących");
+        check(!send("Pokaż sprawdzone rozwiązania dla tekstury cegły", "PBR brick").contains("PBR wood"));
+        send("Pokaż sprawdzone rozwiązania dla qa@example.invalid", "Podaj krótki temat");
+        for (String bad : new String[]{"{", "{}", "[\"invalid\"]", "[1]", "[] trailing"}) {
+            raw = bad;
+            check(recall("PBR").isEmpty());
+        }
+        raw = "[]";
+        for (int i = 0; i < 50; i++) add("Test " + i, "Wynik testu");
+        check(recall("PBR").isEmpty());
+        check(new JSONArray(recall("test")).length() == 3);
+        System.out.println("PASS TestAdvice059 checks=" + checked);
+    }
+}

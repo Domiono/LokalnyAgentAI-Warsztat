@@ -1,5 +1,5 @@
 """Show actual locally saved verified lessons, distinct from model training."""
-import re,json
+import re
 from natural_chat import fold
 from personal_memory import sensitive
 from project_read import scrub
@@ -29,9 +29,5 @@ def report(rows,q):
  lines.append("To lokalna pamięć wyników, nie trening wag modelu. Nie pobierałem ani nie wysyłałem danych.")
  return "\n".join(lines)
 def run(memory,q):
- rows=[]
- for t,l,e in memory.db.execute("SELECT task,lesson,evidence FROM lessons ORDER BY id DESC LIMIT 50").fetchall():
-  try:e=json.loads(e) if e else None
-  except (ValueError,TypeError):e=None
-  rows.append((t,l,e))
- return report(rows,q)
+ from advice059 import report_rows
+ return report(report_rows(memory.db),q)

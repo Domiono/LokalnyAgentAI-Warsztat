@@ -1,0 +1,153 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+import advice059
+from agent import Memory, Workspace
+import gui
+import learning_report056
+
+
+class NoModel:
+    def complete(self, *args):
+        raise AssertionError("This operation must run without inference")
+
+
+def add(memory, task="Materiał PBR brick", lesson="Sprawdzony lokalny generator: cztery mapy, rozdzielczość 256."):
+    memory.add_verified(task, lesson, {"result": "success", "source": "Local material generator",
+                                       "job_id": "opaque-private-id"})
+
+
+class Advice(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.path = self.root / "test.sqlite"
+        self.restart()
+
+    def restart(self):
+        if hasattr(self, "memory"):
+            self.memory.db.close()
+        self.memory = Memory(self.path)
+        self.addCleanup(self.memory.db.close)
+        self.state = gui.State(Workspace(self.root), self.memory, NoModel())
+
+    def send(self, question):
+        return self.state.action("chat_send", {"text": question})["answer"]
+
+    def test_persistent_mute_restore_and_duplicate(self):
+        m = self.memory
+        add(m)
+        add(m)
+        self.assertEqual(len(m.recall("Jak zrobić teksturę cegły?")), 1)
+        answer = self.send("Co się sprawdziło przy generowaniu tekstur?")
+        self.assertIn("1. Materiał PBR brick", answer)
+        self.assertNotIn("2. Materiał", answer)
+        self.assertNotIn("opaque-private-id", answer)
+        self.assertIn("lokalny generator materiałów", answer)
+        self.restart()
+        self.assertIn("Wyłączyłem", self.send("To rozwiązanie nie działa."))
+        self.restart()
+        m = self.memory
+        add(m)
+        self.assertFalse(m.recall("tekstury"))
+        self.assertIn("Nie mam pasujących", self.send("Pokaż sprawdzone rozwiązania dla PBR"))
+        self.assertIn("Nie mam pasujących", self.send("Pokaż doświadczenia związane z PBR"))
+        self.assertIn("Odrzucone rozwiązania", self.send("Pokaż odrzucone rozwiązania"))
+        self.assertIn("Przywróciłem", self.send("Przywróć rozwiązanie 1"))
+        self.restart()
+        self.assertEqual(len(self.memory.recall("pbr")), 1)
+        self.assertIn("Materia", self.send("Pokaż sprawdzone rozwiązania"))
+        self.assertNotIn("cztery mapy", json.dumps(self.state.chat.history(context_only=True), ensure_ascii=False))
+        self.assertEqual(self.memory.db.execute("SELECT COUNT(*) FROM lessons").fetchone()[0], 3)
+
+    def test_stale_mismatched_and_ambiguous_feedback(self):
+        add(self.memory)
+        add(self.memory, "Materiał PBR wood")
+        self.assertIn("Niczego nie zmieniłem", self.send("Odrzuć rozwiązanie 1"))
+        self.send("Pokaż sprawdzone rozwiązania")
+        self.assertIn("Niczego nie zmieniłem", self.send("To rozwiązanie nie działa"))
+        self.send("Pokaż sprawdzone rozwiązania")
+        self.assertIn("Niczego nie zmieniłem", self.send("Przywróć rozwiązanie 1"))
+        self.send("Pokaż sprawdzone rozwiązania")
+        self.assertIn("Niczego nie zmieniłem", self.send("Odrzuć rozwiązanie 3"))
+        self.send("Pokaż sprawdzone rozwiązania")
+        self.send("Pokaż listę zadań")
+        self.assertIn("Niczego nie zmieniłem", self.send("Odrzuć rozwiązanie 1"))
+        self.send("Pokaż sprawdzone rozwiązania")
+        self.memory.db.execute("DELETE FROM lessons WHERE task=?", ("Materiał PBR wood",))
+        self.memory.db.commit()
+        self.assertIn("Niczego nie zmieniłem", self.send("Odrzuć rozwiązanie 1"))
+        self.assertEqual(len(self.memory.recall("PBR")), 1)
+
+    def test_ranking_exact_words_and_privacy(self):
+        m = self.memory
+        add(m)
+        add(m, "Materiał PBR wood")
+        add(m, "Materiał PBR asphalt")
+        add(m, "Materiał PBR concrete")
+        add(m, "Materiał PBR wood", "dane contact@example.invalid")
+        add(m, "Materiał PBR wood", "opis pod koniec " + "x"*512 + " Bearer test")
+        m.add("Materiał PBR cegły", "ręczny wniosek")
+        m.db.execute("INSERT INTO lessons(task,lesson,evidence) VALUES(?,?,?)",
+                     ("Materiał PBR cegły", "nieudany test", '{"result":"failed"}'))
+        m.db.execute("INSERT INTO lessons(task,lesson,evidence) VALUES(?,?,?)",
+                     ("Materiał PBR cegły", "wadliwy wynik", '{'))
+        m.db.commit()
+        result = m.recall("Tekstura cegły")
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0]["task"], "Materiał PBR brick")
+        self.assertEqual(result[1]["task"], "Materiał PBR concrete")
+        self.assertNotIn("opaque-private-id", str(result))
+        self.assertNotIn("ręczny", str(result))
+        self.assertFalse(m.recall("PR"))
+        self.assertFalse(m.recall("PBRx"))
+        self.assertFalse(m.recall("success"))
+        self.assertFalse(m.recall("job_id"))
+        self.assertFalse(m.recall("jak i dla"))
+        self.assertIn("Nie mam pasujących", self.send("Pokaż sprawdzone rozwiązania dla PBR kosmos"))
+        self.assertIn("PBR brick", self.send("Pokaż sprawdzone rozwiązania dla tekstury cegły"))
+        self.assertNotIn("PBR wood", self.send("Pokaż sprawdzone rozwiązania dla tekstury cegły"))
+        self.assertNotIn("example.invalid", self.send("Pokaż sprawdzone rozwiązania dla PBR"))
+        self.assertNotIn("example.invalid", learning_report056.run(m, "pbr"))
+        self.assertIn("Podaj krótki temat", self.send("Pokaż sprawdzone rozwiązania dla qa@example.invalid"))
+        self.assertNotIn("example.invalid", str(self.state.chat.history()))
+
+    def test_reject_specific_mapping_not_position_in_new_data(self):
+        m = self.memory
+        add(m)
+        add(m, "Materiał PBR wood")
+        self.send("Pokaż sprawdzone rozwiązania")
+        add(m, "Materiał PBR asphalt")
+        self.assertIn("Wyłączyłem", self.send("Odrzuć rozwiązanie 2"))
+        self.assertEqual([r["task"] for r in m.recall("PBR")], ["Materiał PBR asphalt", "Materiał PBR wood"])
+        self.assertIn("brick", self.send("Pokaż odrzucone rozwiązania"))
+        self.assertIn("Przywróciłem", self.send("Przywróć rozwiązanie nr 1"))
+        self.assertEqual(len(m.recall("PBR")), 3)
+
+    def test_bad_feedback_is_not_ignored(self):
+        m = self.memory
+        add(m)
+        for raw in ('{', '{}', '["invalid"]', '[1]', '[] trailing', "x"*4100):
+            m.db.execute("INSERT OR REPLACE INTO chat_options(name, value) VALUES(?, ?)",
+                         (advice059._FEEDBACK, raw))
+            m.db.commit()
+            self.assertFalse(m.recall("PBR"))
+            self.assertIn("Nie potwierdziłem", self.send("Pokaż sprawdzone rozwiązania"))
+
+    def test_limits_and_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = Memory(Path(d)/"cli.sqlite")
+            try:
+                add(m)
+                self.assertEqual(len(m.recall("PBR")), 1)
+                for i in range(50):
+                    add(m, "Test " + str(i), "Wynik testu")
+                self.assertFalse(m.recall("PBR"))
+                self.assertFalse(m.recall("test " * 2000))
+                self.assertFalse(m.recall(None))
+                self.assertEqual(len(m.recall("test")), 3)
+            finally:
+                m.db.close()
