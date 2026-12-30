@@ -2,7 +2,7 @@ name: Bob 0.60 exact public source snapshot
 on:
   push:
     branches: [bob/develop-0.60]
-    paths: ['qa-work/pracus-final060.txt']
+    paths: ['qa-work/pracus-final060.txt', '.github/workflows/bob-final-source-060.yml']
 permissions:
   contents: read
 jobs:
@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
+          fetch-depth: 2
       - run: python3 qa-work/final-source-export059.py snapshots
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
