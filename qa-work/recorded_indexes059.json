@@ -1,0 +1,23 @@
+{
+  "Blender.inv": {
+    "url": "https://docs.blender.org/manual/en/latest/objects.inv",
+    "size": 152432,
+    "sha256": "36bd454a38150b50eda68f31a5462840072d30c24ca852dce4f1416f29753ba3",
+    "records": 8095,
+    "records_sha256": "953d66096cf7340d6e356585a63d334b141d166f6ff8d11a9db801af783b2b4e"
+  },
+  "Godot.inv": {
+    "url": "https://docs.godotengine.org/en/stable/objects.inv",
+    "size": 397758,
+    "sha256": "2d6bfbd64a3d10dbe0ab593c8cfdfbe2e03c3b477a859bc74132b66e35d70676",
+    "records": 30289,
+    "records_sha256": "66040b415b8e8d137f17a4909987c8c67b2cc84d944ad205cd3f2ed7b372eab5"
+  },
+  "Python.inv": {
+    "url": "https://docs.python.org/3/objects.inv",
+    "size": 168809,
+    "sha256": "02d0a527f60e0645d977595bf729453044a23f977a695e42f16741bb386ec4de",
+    "records": 2836,
+    "records_sha256": "adc191a75109b8e427636d3a8f184543c7678d6a12831905debbdb260a1494d8"
+  }
+}
