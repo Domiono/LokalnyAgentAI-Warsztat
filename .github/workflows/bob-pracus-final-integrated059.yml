@@ -1,0 +1,313 @@
+name: Bob 0.59 final integrated Windows and Android
+on:
+  push:
+    branches: [bob/joint-final-0.59]
+    paths: ['qa-work/pracus-final-run059.txt']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Regression suite on Windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          curl.exe -fsSL --retry 2 --max-time 300 https://download.blender.org/release/Blender4.3/blender-4.3.2-windows-x64.zip -o blender.zip
+          if ((Get-FileHash blender.zip).Hash -ne '933a62a770c941e316535f893629ff106ddd2aa5a956f0081ec557439073d4f6') { throw 'Blender archive mismatch' }
+          tar -xf blender.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BOB_QA_BLENDER = (Resolve-Path blender-4.3.2-windows-x64/blender.exe).Path
+          "BOB_QA_BLENDER=$env:BOB_QA_BLENDER" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          cd bob-python
+          python -m unittest discover -s tests -v 2>&1 | Tee-Object ../result/tests.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Compare the local arithmetic evaluator with CPython and native Godot
+        shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 2 --max-time 240 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip -o gd.zip
+          if ((Get-FileHash gd.zip).Hash -ne 'a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001') { throw 'Godot archive mismatch' }
+          Expand-Archive gd.zip -DestinationPath gd
+          $exe = (Get-ChildItem gd -Recurse -Filter '*win64.exe' | Select-Object -First 1).FullName
+          if (!$exe) { throw 'No Godot executable' }
+          python qa-work/expression_oracle.py --out "$env:RUNNER_TEMP/examples.tsv" --godot $exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/repair_oracle059.py --godot $exe --out "$env:RUNNER_TEMP/repairs.tsv"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/division_oracle059.py --godot $exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/godot_timing059.py --godot $exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Replay 213 conversations and 1000 three-page comparisons offline
+        shell: pwsh
+        run: |
+          python qa-work/test_coverage059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/check_followups059.py --python
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/research_matrix059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Conversation in a narrow Chromium window
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice dopasowanie silniki ustawienia edytor powierzchnie zestaw pytania wersje tekstury korekta render
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/grafika_pbr_ui.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/grafika_blender_ui.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/desktop_resume059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/example_restart059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/obrazy_ui.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/chat_input059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/desktop_media.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python bob-python/browser_work_internet.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python bob-python/browser_work_internet.py --zrodla
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python bob-python/browser_work_stop.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/rounds_ui059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Check pixel samples from 90 programmatic previews
+        if: always() && !cancelled() && (github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[sketch]'))
+        shell: pwsh
+        run: |
+          python qa-work/graphics_sketch059.py --stress | Tee-Object result/desktop-sketch.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify the nine independent studio objects in Blender
+        if: always() && !cancelled() && (github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[studio]'))
+        shell: pwsh
+        run: |
+          python qa-work/graphics_studio059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/graphics_studio059.py --surfaces asphalt brick concrete sand
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Exercise one mixed thread across five restarts and 100 requests
+        if: always() && !cancelled() && (github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[mixed]'))
+        shell: pwsh
+        run: |
+          python qa-work/desktop_soak059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Stress material generation and interrupted Blender jobs on Windows
+        if: always() && !cancelled() && (github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[graphics]'))
+        shell: pwsh
+        run: |
+          python qa-work/graphics_stress059.py --drafts 120 --max-size 1024 --mapped | Tee-Object result/desktop-mapped.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/graphics_maps059.py --max-size 1024 | Tee-Object result/desktop-maps.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Validate approved local Blender rendering from the four-map bundle
+        if: always() && !cancelled()
+        shell: pwsh
+        run: |
+          python qa-work/grafika_transfer_ui.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: desktop-evidence
+          path: result/
+          retention-days: 2
+  live-desktop:
+    if: contains(github.event.head_commit.message, '[online]')
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Live documentation, source trace, outage, recovery
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/check_online059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/desktop_online059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/desktop_ui.py trace_docs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: actual-desktop-research
+          path: result/research-online-desktop.json
+          retention-days: 2
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: >-
+          ${{ fromJSON(contains(github.event.head_commit.message, '[targeted]')
+             && '["grafika","rozmowa","internet","online","zrodla","trace_docs","render","powierzchnie","tekstury"]'
+             || '["trwalosc","kontekst","grafika","online","pytania","dopasowanie","zrodla","diagnoza","funkcje","korekta","trace_docs","regresja","render","zestaw","internet","pamiec","edytor","materialy","obrazy","powierzchnie","programowanie","rozmowa","silniki","szkice","tekstury","ustawienia","wersje"]') }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 qa-work/validate_cases059.py
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          mkdir -p result
+          if [[ "${{ matrix.suite }}" == funkcje || "${{ matrix.suite }}" == dopasowanie ]]; then
+            curl -fsSL --retry 2 --max-time 240 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/gd.zip
+            echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  /tmp/gd.zip' | sha256sum -c
+            unzip -q /tmp/gd.zip -d /tmp/bob-gd
+            if [[ "${{ matrix.suite }}" == funkcje ]]; then
+              python3 qa-work/expression_oracle.py --godot /tmp/bob-gd/Godot_v4.8-stable_linux.x86_64 --out /tmp/expr.tsv
+              cp qa-work/ProbeExpression059.java bob-android/src/pl/localagent/ai/
+            else
+              python3 qa-work/repair_oracle059.py --godot /tmp/bob-gd/Godot_v4.8-stable_linux.x86_64 --out /tmp/repairs.tsv
+              cp qa-work/ProbeRepair059.java bob-android/src/pl/localagent/ai/
+            fi
+          fi
+          cd bob-android
+          # Isolated VM only. Read back the synthetic final chat pair after each visible result.
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          # Include main-method tests only in this throwaway VM copy.
+          cp Test*059.java src/pl/localagent/ai/
+          if [[ "${{ matrix.suite }}" == internet ]]; then
+            cp ../qa-work/ResearchMatrix059.java src/pl/localagent/ai/
+          fi
+          if [[ "${{ matrix.suite }}" == szkice ]]; then
+            cp ../qa-work/SketchSweep059.java src/pl/localagent/ai/
+          fi
+          if [[ "${{ matrix.suite }}" == grafika ]]; then
+            cp ../qa-work/GraphicsStress059.java ../qa-work/MapSweep059.java src/pl/localagent/ai/
+          fi
+          if [[ "${{ matrix.suite }}" == internet || "${{ matrix.suite }}" == zrodla ]]; then
+            BOB_TEST_ONLY=1 python3 qa-research059-inject.py --test-only
+          fi
+          # Disposable emulator test: set only the initial DocumentsUI selection.
+          # Actual picker, persisted grant, DocumentsContract.createDocument, write and reread are production.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          needle='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(needle)==1
+          s=s.replace(needle,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags(')
+          p.write_text(s)
+          PY
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1 || { cp /tmp/bob-build.log ../result/; tail -100 /tmp/bob-build.log; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Boot emulator and verify manual navigation and chat evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-ONLY.apk
+          adb push /tmp/QA-ONLY.apk /data/local/tmp/bob-tests.apk
+          adb shell chmod 444 /data/local/tmp/bob-tests.apk
+          for src in bob-android/Test*059.java; do
+            cls=$(basename "$src" .java)
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin "pl.localagent.ai.$cls"
+            echo "PASS Android runtime $cls"
+          done
+          if [[ "${{ matrix.suite }}" == funkcje ]]; then
+            adb push /tmp/expr.tsv /data/local/tmp/bob-expressions.tsv
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.ProbeExpression059 /data/local/tmp/bob-expressions.tsv
+          fi
+          if [[ "${{ matrix.suite }}" == dopasowanie ]]; then
+            adb push /tmp/repairs.tsv /data/local/tmp/bob-repairs.tsv
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.ProbeRepair059 /data/local/tmp/bob-repairs.tsv
+          fi
+          export BOB_DISPOSABLE_HISTORY=1
+          if [[ "${{ matrix.suite }}" == szkice ]]; then
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.SketchSweep059 stress | tee result/android-sketch.txt
+            python3 qa-work/graphics_sketch059.py --stress --android-log result/android-sketch.txt
+          fi
+          if [[ "${{ matrix.suite }}" == rozmowa ]]; then
+            python3 qa-work/check_conversation059.py --android
+            python3 qa-work/check_followups059.py --android
+          fi
+          if [[ "${{ matrix.suite }}" == online ]]; then
+            python3 qa-work/android_online059.py
+          else
+            python3 qa-work/android_ui.py "${{ matrix.suite }}"
+          fi
+          if [[ "${{ matrix.suite }}" == grafika ]]; then
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.GraphicsStress059 120 1024 mapped | tee result/android-mapped.txt
+            python3 qa-work/graphics_stress059.py --drafts 20 --max-size 1024 --mapped --android-log result/android-mapped.txt
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.MapSweep059 1024 | tee result/android-maps.txt
+            python3 qa-work/graphics_maps059.py --android-log result/android-maps.txt --max-size 1024
+          fi
+          if [[ "${{ matrix.suite }}" == internet ]]; then
+            python3 qa-work/android_stop059.py
+            python3 qa-work/research_matrix059.py --android
+          fi
+          if [[ "${{ matrix.suite }}" == pamiec ]]; then
+            python3 qa-work/android_input059.py
+          fi
+          if [[ "${{ matrix.suite }}" == kontekst ]]; then
+            python3 qa-work/android_resume059.py --with-project
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: android-${{ matrix.suite }}
+          path: result/
+          retention-days: 2
