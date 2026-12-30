@@ -52,6 +52,7 @@ final class GlbScene060 {
  final FileChannel ch;final long base,bs;final JSONArray views,acc;
  final Map<Integer,Buffer> cache=new HashMap<>();
  int samples,indexReads,instances,primitives;long used;
+ List<double[][]> triangles; int[] ordered;
  final double[] lo={Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY},hi={Double.NEGATIVE_INFINITY,Double.NEGATIVE_INFINITY,Double.NEGATIVE_INFINITY};
  GlbScene060(FileChannel ch,long base,long bs,JSONArray views,JSONArray acc){this.ch=ch;this.base=base;this.bs=bs;this.views=views;this.acc=acc;}
  Buffer positions(Object index)throws Exception{
@@ -64,27 +65,31 @@ final class GlbScene060 {
   Buffer out=new Buffer(read(ch,base+vo+ao,(int)span),(int)count,(int)stride);used+=span;cache.put(i,out);return out;
  }
  BitSet refs(JSONObject p,int count)throws Exception{
-  BitSet b=new BitSet(count);if(!p.has("indices")){b.set(0,count);return b;}
+  BitSet b=new BitSet(count);if(!p.has("indices")){if(triangles!=null){if(count>60000)throw new IOException("preview limit");ordered=new int[count];for(int j=0;j<count;j++)ordered[j]=j;}b.set(0,count);return b;}
   JSONObject a=acc.getJSONObject(idx(p.get("indices")));int ct=idx(a.get("componentType")),step=ct==5121?1:ct==5123?2:ct==5125?4:0;
   if(step==0||!"SCALAR".equals(a.optString("type"))||a.optBoolean("normalized",false)||a.has("sparse")||ext(a))throw new IOException("indices");
   long n=integer(a.get("count"));JSONObject v=views.getJSONObject(idx(a.get("bufferView")));
   long ao=field(a,"byteOffset",0),vo=field(v,"byteOffset",0),vl=integer(v.get("byteLength"));
   if(n<1||n>300000||n+indexReads>300000||integer(v.get("buffer"))!=0||ext(v)||v.has("byteStride")||ao%step!=0||vo%step!=0||vo+vl>bs||ao+n*step>vl)throw new IOException("indices view");
-  indexReads+=(int)n;ByteBuffer data=read(ch,base+vo+ao,(int)(n*step));
-  for(int j=0;j<n;j++){long x=step==1?Byte.toUnsignedInt(data.get()):step==2?Short.toUnsignedInt(data.getShort()):Integer.toUnsignedLong(data.getInt());if(x>=count)throw new IOException("index range");b.set((int)x);}return b;
+  indexReads+=(int)n;ByteBuffer data=read(ch,base+vo+ao,(int)(n*step));if(triangles!=null){if(n>60000)throw new IOException("preview limit");ordered=new int[(int)n];}
+  for(int j=0;j<n;j++){long x=step==1?Byte.toUnsignedInt(data.get()):step==2?Short.toUnsignedInt(data.getShort()):Integer.toUnsignedLong(data.getInt());if(x>=count)throw new IOException("index range");b.set((int)x);if(triangles!=null)ordered[j]=(int)x;}return b;
  }
  void add(JSONObject p,double[] m)throws Exception{
   if(ext(p)||p.has("targets"))throw new IOException("primitive");
   Buffer v=positions(p.getJSONObject("attributes").get("POSITION"));
   BitSet refs=refs(p,v.count);int n=refs.cardinality();
+  Map<Integer,double[]> vertices=triangles==null?null:new HashMap<>();
+  if(triangles!=null&&(field(p,"mode",4)!=4||ordered.length%3!=0||triangles.size()+ordered.length/3>20000))throw new IOException("preview triangle budget");
   if(samples+n>CAP)throw new IOException("position budget");
   for(int j=refs.nextSetBit(0);j>=0;j=refs.nextSetBit(j+1)){
    int off=j*v.stride;float x=v.data.getFloat(off),y=v.data.getFloat(off+4),z=v.data.getFloat(off+8);
-   for(int a=0;a<3;a++){double t=m[a]*x+m[4+a]*y+m[8+a]*z+m[12+a];if(!Double.isFinite(t)||Math.abs(t)>1e12)throw new IOException("position");lo[a]=Math.min(lo[a],t);hi[a]=Math.max(hi[a],t);}
+   double[] xyz=vertices==null?null:new double[3];for(int a=0;a<3;a++){double t=m[a]*x+m[4+a]*y+m[8+a]*z+m[12+a];if(!Double.isFinite(t)||Math.abs(t)>1e12)throw new IOException("position");lo[a]=Math.min(lo[a],t);hi[a]=Math.max(hi[a],t);if(xyz!=null)xyz[a]=t;}if(vertices!=null)vertices.put(j,xyz);
   }
+  if(triangles!=null)for(int j=0;j<ordered.length;j+=3)triangles.add(new double[][]{vertices.get(ordered[j]),vertices.get(ordered[j+1]),vertices.get(ordered[j+2])});
   samples+=n;primitives++;
  }
- static String inspect(FileChannel ch)throws Exception{
+ static String inspect(FileChannel ch)throws Exception{return inspect(ch,null);}
+ static String inspect(FileChannel ch,List<double[][]> triangles)throws Exception{
   long size=ch.size();if(size<28||size>2147483648L)throw new IOException("size");
   ByteBuffer h=read(ch,0,20);if(h.getInt()!=0x46546c67||h.getInt()!=2||Integer.toUnsignedLong(h.getInt())!=size)throw new IOException("header");
   long n=Integer.toUnsignedLong(h.getInt());if(h.getInt()!=0x4e4f534a||n>2000000||n%4!=0||20+n+8>size)throw new IOException("JSON");
@@ -96,7 +101,7 @@ final class GlbScene060 {
   JSONObject buf=bufs.getJSONObject(0);long bs=integer(buf.get("byteLength"));if(buf.has("uri")||length-bs<0||length-bs>3||scenes.length()==0)throw new IOException("buffer");
   int si=doc.has("scene")?idx(doc.get("scene")):scenes.length()==1?0:-1;if(si<0||si>=scenes.length())throw new IOException("scene");
   JSONObject scene=scenes.getJSONObject(si);if(ext(scene))throw new IOException("extensions");JSONArray roots=scene.getJSONArray("nodes");if(roots.length()==0||roots.length()>1000)throw new IOException("roots");
-  GlbScene060 audit=new GlbScene060(ch,base,bs,views,acc);Set<Integer> seen=new HashSet<>();ArrayDeque<Frame> stack=new ArrayDeque<>();
+  GlbScene060 audit=new GlbScene060(ch,base,bs,views,acc);audit.triangles=triangles;Set<Integer> seen=new HashSet<>();ArrayDeque<Frame> stack=new ArrayDeque<>();
   for(int j=roots.length()-1;j>=0;j--)stack.push(new Frame(idx(roots.get(j)),0,identity()));
   while(!stack.isEmpty()){
    Frame f=stack.pop();if(f.i>=nodes.length()||!seen.add(f.i)||f.depth>64)throw new IOException("hierarchy");

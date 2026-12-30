@@ -1,0 +1,1 @@
+0.60: local orthographic GLB geometry preview with actual Windows and Android chat images.

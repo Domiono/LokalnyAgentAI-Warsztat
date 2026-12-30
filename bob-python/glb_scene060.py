@@ -37,7 +37,7 @@ def point(m,p):
  v=tuple(m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i] for i in range(3))
  if not all(math.isfinite(x) and abs(x)<=1e12 for x in v):raise ValueError("position limit")
  return v
-def inspect(read,size):
+def inspect(read,size,triangles=None):
  if not 28<=size<=2**31:raise ValueError("size")
  magic,version,declared=struct.unpack("<4sII",read(0,12));n,kind=struct.unpack("<I4s",read(12,8));off=20+n
  if magic!=b"glTF" or version!=2 or declared!=size or kind!=b"JSON" or n>2000000 or n%4 or off+8>size:raise ValueError("header")
@@ -69,7 +69,7 @@ def inspect(read,size):
   used+=span;cache[i]=(data,count,stride);return cache[i]
  def references(p,count):
   nonlocal index_reads
-  if "indices" not in p:return range(count)
+  if "indices" not in p:return range(count),range(count)
   a=acc[integer(p["indices"])]
   if not isinstance(a,dict) or a.get("type")!="SCALAR" or a.get("componentType") not in (5121,5123,5125) or a.get("normalized",False) or "sparse" in a or a.get("extensions"):raise ValueError("indices")
   step,code={5121:(1,"B"),5123:(2,"H"),5125:(4,"I")}[a["componentType"]]
@@ -79,9 +79,10 @@ def inspect(read,size):
   index_reads+=n
   data=read(base+vo+ao,n*step)
   if len(data)!=n*step:raise ValueError("truncation")
-  unique={x for (x,) in struct.iter_unpack("<"+code,data)}
+  ordered=[x for (x,) in struct.iter_unpack("<"+code,data)] if triangles is not None else None
+  unique=set(ordered) if ordered is not None else {x for (x,) in struct.iter_unpack("<"+code,data)}
   if max(unique)>=count:raise ValueError("index range")
-  return sorted(unique)
+  return sorted(unique),ordered
  stack=[(integer(root),identity(),0) for root in reversed(roots)]
  while stack:
   i,parent,depth=stack.pop()
@@ -96,11 +97,16 @@ def inspect(read,size):
    for p in ps:
     if not isinstance(p,dict) or p.get("extensions") or "targets" in p or not isinstance(p.get("attributes"),dict):raise ValueError("primitive")
     data,count,stride=positions(p["attributes"].get("POSITION"))
-    refs=references(p,count)
+    refs,ordered=references(p,count)
+    if triangles is not None and (p.get("mode",4)!=4 or len(ordered)%3 or len(triangles)+len(ordered)//3>20000):raise ValueError("preview triangle budget")
+    vertices={} if triangles is not None else None
     if samples+len(refs)>MAX_VERTICES:raise ValueError("instance budget")
     for j in refs:
      xyz=point(m,struct.unpack_from("<3f",data,j*stride))
      for a,v in enumerate(xyz):lo[a]=min(lo[a],v);hi[a]=max(hi[a],v)
+     if vertices is not None:vertices[j]=xyz
+    if triangles is not None:
+     triangles.extend(tuple(vertices[ordered[i+k]] for k in range(3)) for i in range(0,len(ordered),3))
     samples+=len(refs);primitives+=1
   children=node.get("children",[])
   if not isinstance(children,list) or len(children)>1000:raise ValueError("children")
@@ -113,7 +119,7 @@ def inspect(read,size):
          f"Instancje siatek {instances}, prymitywy {primitives}, przeliczone pozycje {samples}. "
          "Y jest osią pionową glTF. Pozycje używane przez prymitywy po hierarchii transformacji w scenie domyślnej; "
          "bez animacji, skinningu, morphów i zmian pliku.")
-def run(w,path):
+def run(w,path,triangles=None):
  p=safe_path(w.root,path,{".glb"})
  with p.open("rb") as f:
   f.seek(0,2);size=f.tell()
@@ -121,4 +127,4 @@ def run(w,path):
    f.seek(off);data=f.read(n)
    if len(data)!=n:raise ValueError("read")
    return data
-  return inspect(read,size)
+  return inspect(read,size,triangles)

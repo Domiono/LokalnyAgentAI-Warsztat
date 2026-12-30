@@ -2357,6 +2357,19 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] glbPreview=GlbPreview060.request(text);
+        if(glbPreview!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Tworzę podgląd rzeczywistej geometrii…",()->{
+                try{
+                    Uri u=resolveAny(glbPreview[0]);if(u==null||!projectAssetExists(glbPreview[0]))throw new IOException("Brak GLB.");
+                    android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException("Brak odczytu.");
+                    GlbPreview060.Result r;try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){r=GlbPreview060.build(in.getChannel(),glbPreview[1]);}
+                    String name=ChatMedia.save(chatMediaDir(),r.png);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,name,evidence);status.setText("Podgląd gotowy.");});
+                }catch(Exception e){chatReply(GlbPreview060.BAD);}
+            });return;
+        }
         final String glbScene=GlbScene060.request(text);
         if(glbScene!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
