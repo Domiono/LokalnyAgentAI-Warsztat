@@ -779,6 +779,12 @@ class ChatAgent:
         preview_glb=glb_preview060.request(text)
         if preview_glb is not None:
             return glb_preview060.handle(self,preview_glb)
+        import glb_compare061,struct
+        compare_glb=glb_compare061.request(text)
+        if compare_glb is not None:
+            try:answer=glb_compare061.run(self.s.w,*compare_glb)
+            except (OSError,ValueError,TypeError,KeyError,IndexError,OverflowError,UnicodeError,struct.error):answer=glb_compare061.BAD
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_scene060
         scene=glb_scene060.request(text)
         if scene is not None:

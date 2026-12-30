@@ -2485,6 +2485,20 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(glbPreview[2].equals("colored")?GlbBaseColor060.BAD:GlbPreview060.BAD);}
             });return;
         }
+        final String[] compareGlb061=GlbCompare061.request(text);
+        if(compareGlb061!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Porównuję rzeczywiste statyczne sceny GLB…",()->{
+                String answer;
+                try{if(compareGlb061[0].equalsIgnoreCase(compareGlb061[1]))throw new IOException(GlbCompare061.BAD);
+                    GlbScene060.Metrics[] m={new GlbScene060.Metrics(),new GlbScene060.Metrics()};
+                    for(int j=0;j<2;j++){Uri u=resolveAny(compareGlb061[j]);if(u==null||!projectAssetExists(compareGlb061[j]))throw new IOException("Brak GLB.");android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException("Brak odczytu.");try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){GlbScene060.inspect(in.getChannel(),null,null,m[j]);}}
+                    answer=GlbCompare061.report(compareGlb061[0],compareGlb061[1],m[0],m[1]);}
+                catch(Exception e){answer=GlbCompare061.BAD;}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String glbScene=GlbScene060.request(text);
         if(glbScene!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

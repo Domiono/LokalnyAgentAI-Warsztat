@@ -37,7 +37,7 @@ def point(m,p):
  v=tuple(m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i] for i in range(3))
  if not all(math.isfinite(x) and abs(x)<=1e12 for x in v):raise ValueError("position limit")
  return v
-def inspect(read,size,triangles=None,surfaces=None):
+def inspect(read,size,triangles=None,surfaces=None,metrics=None):
  if not 28<=size<=2**31:raise ValueError("size")
  magic,version,declared=struct.unpack("<4sII",read(0,12));n,kind=struct.unpack("<I4s",read(12,8));off=20+n
  if magic!=b"glTF" or version!=2 or declared!=size or kind!=b"JSON" or n>2000000 or n%4 or off+8>size:raise ValueError("header")
@@ -57,7 +57,7 @@ def inspect(read,size,triangles=None,surfaces=None):
  roots=scenes[si].get("nodes")
  if not isinstance(roots,list) or not roots or len(roots)>1000:raise ValueError("roots")
  lo=[math.inf]*3;hi=[-math.inf]*3
- seen=set();cache={};samples=used=primitives=instances=index_reads=0
+ seen=set();cache={};samples=used=primitives=instances=index_reads=triangle_count=0;triangle_modes=True
  def positions(index):
   nonlocal used
   i=integer(index)
@@ -74,7 +74,7 @@ def inspect(read,size,triangles=None,surfaces=None):
   used+=span;cache[i]=(data,count,stride);return cache[i]
  def references(p,count):
   nonlocal index_reads
-  if "indices" not in p:return range(count),range(count)
+  if "indices" not in p:return range(count),range(count),count
   a=acc[integer(p["indices"])]
   if not isinstance(a,dict) or a.get("type")!="SCALAR" or a.get("componentType") not in (5121,5123,5125) or a.get("normalized",False) or "sparse" in a or a.get("extensions"):raise ValueError("indices")
   step,code={5121:(1,"B"),5123:(2,"H"),5125:(4,"I")}[a["componentType"]]
@@ -87,7 +87,7 @@ def inspect(read,size,triangles=None,surfaces=None):
   ordered=[x for (x,) in struct.iter_unpack("<"+code,data)] if triangles is not None else None
   unique=set(ordered) if ordered is not None else {x for (x,) in struct.iter_unpack("<"+code,data)}
   if max(unique)>=count:raise ValueError("index range")
-  return sorted(unique),ordered
+  return sorted(unique),ordered,n
  stack=[(integer(root),identity(),0) for root in reversed(roots)]
  while stack:
   i,parent,depth=stack.pop()
@@ -102,7 +102,10 @@ def inspect(read,size,triangles=None,surfaces=None):
    for p in ps:
     if not isinstance(p,dict) or p.get("extensions") or "targets" in p or not isinstance(p.get("attributes"),dict):raise ValueError("primitive")
     data,count,stride=positions(p["attributes"].get("POSITION"))
-    refs,ordered=references(p,count)
+    refs,ordered,draw_count=references(p,count)
+    if metrics is not None:
+     if p.get("mode",4)!=4 or draw_count%3:triangle_modes=False
+     else:triangle_count+=draw_count//3
     if triangles is not None and (p.get("mode",4)!=4 or len(ordered)%3 or len(triangles)+len(ordered)//3>20000):raise ValueError("preview triangle budget")
     vertices={} if triangles is not None else None
     if samples+len(refs)>MAX_VERTICES:raise ValueError("instance budget")
@@ -120,12 +123,13 @@ def inspect(read,size,triangles=None,surfaces=None):
  if not samples:raise ValueError("empty")
  fmt=lambda xyz:" × ".join(f"{0 if abs(x)<.0005 else x:.3f}" for x in xyz)
  dims=[h-l for l,h in zip(lo,hi)]
+ if metrics is not None:metrics.update(bytes=size,dims=dims,lo=lo,hi=hi,instances=instances,primitives=primitives,positions=samples,triangles=triangle_count if triangle_modes else None)
  return (f"GLB: wymiary statycznej sceny XYZ {fmt(dims)} m.\n"
          f"Minimum XYZ {fmt(lo)} m; maksimum XYZ {fmt(hi)} m.\n"
          f"Instancje siatek {instances}, prymitywy {primitives}, przeliczone pozycje {samples}. "
          "Y jest osią pionową glTF. Pozycje używane przez prymitywy po hierarchii transformacji w scenie domyślnej; "
          "bez animacji, skinningu, morphów i zmian pliku.")
-def run(w,path,triangles=None,surfaces=None):
+def run(w,path,triangles=None,surfaces=None,metrics=None):
  p=safe_path(w.root,path,{".glb"})
  with p.open("rb") as f:
   f.seek(0,2);size=f.tell()
@@ -133,4 +137,4 @@ def run(w,path,triangles=None,surfaces=None):
    f.seek(off);data=f.read(n)
    if len(data)!=n:raise ValueError("read")
    return data
-  return inspect(read,size,triangles,surfaces)
+  return inspect(read,size,triangles,surfaces,metrics)
