@@ -1,0 +1,12 @@
+[
+  {"input":"Pokaz ostatni material PBR na szkicu 3D","expect":"Nie ma lokalnego szkicu 3D"},
+  {"input":"Wymodeluj lokalnie drewniana donice 60x40x50 cm","expect":"60 × 40 × 50 cm"},
+  {"input":"Pokaz szkic 3D z materialem PBR","expect":"Nie ma zapisanego materiału PBR"},
+  {"input":"Zrob teksture PBR cegly 256","expect":"Wygenerowałem cztery mapy materiału PBR „cegła” 256×256"},
+  {"input":"Pokaz ostatni material PBR na szkicu 3D","expect":"Na szkicu z ukosa widzisz materiał PBR „cegła”","initial_caption":true},
+  {"input":"Pokaz szkic 3D z ostatnim materialem PBR z tylu","expect":"Na szkicu z tyłu widzisz materiał PBR „cegła”"},
+  {"input":"Sprawdz ostatni material PBR","expect":"4/4 z identycznymi"},
+  {"input":"Zrob teksture PBR metalu 256","expect":"Wygenerowałem cztery mapy materiału PBR „metal” 256×256"},
+  {"input":"Pokaz mi ostatni material PBR na ostatnim szkicu 3D z prawej","expect":"Na szkicu z prawej widzisz materiał PBR „metal”"},
+  {"input":"Pokaz szkic 3D z przodu","expect":"Szkic 3D z przodu."}
+]
