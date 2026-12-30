@@ -108,8 +108,10 @@ class Reader(HTMLParser):
         elif len(s)>=30 and len(self.paras)<8 and s not in self.paras:self.paras.append(s[:350])
 def clean(s,n):return " ".join((s or "").split())[:n]
 def extract(raw,url):
+    from web_tables055 import extract as extract_tables
+    table_capture=extract_tables(raw)
     parser=Reader();parser.feed(raw.decode("utf-8",errors="replace"));parser.finish()
-    if not (parser.title or parser.desc or parser.headings or parser.paras):raise ValueError("Strona nie zawiera dostępnego tekstu (może wymagać JavaScript).")
+    if not (parser.title or parser.desc or parser.headings or parser.paras or table_capture["tables"]):raise ValueError("Strona nie zawiera dostępnego tekstu (może wymagać JavaScript).")
     links=[];host,_=validate(url);seen=set()
     for href,label in parser.raw_links:
         try:
@@ -119,7 +121,7 @@ def extract(raw,url):
             if len(links)>=8:break
             seen.add(u);links.append({"url":u,"label":label})
         except (ValueError,TypeError):continue
-    return {"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":parser.paras,"links":links,"evidence":visible_blocks(raw,300)}
+    return {"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":parser.paras,"links":links,"evidence":visible_blocks(raw,300),"table_capture":table_capture}
 def read_site(host):return read_url("https://"+host)
 def read_url(url):
     host,_=validate(url);origin=host.lower().removeprefix("www.");deadline=time.monotonic()+25

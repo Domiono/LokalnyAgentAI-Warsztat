@@ -1,0 +1,79 @@
+"""Small visible, rectangular public HTML tables; no execution or inferred cells."""
+import re
+from html.parser import HTMLParser
+from evidence_blocks import SKIP,VOID
+from natural_chat import fold
+MAX_TABLES,MAX_ROWS,MAX_COLS,MAX_CELL=2,8,6,80
+class Collector(HTMLParser):
+ def __init__(self):
+  super().__init__(convert_charrefs=True);self.stack=[];self.hidden=0;self.table=None;self.row=None;self.cell=None;self.tables=[];self.skipped=0;self.limited=False
+ def handle_starttag(self,tag,attrs):
+  a=dict(attrs)
+  hidden=tag in SKIP or "hidden" in a or str(a.get("aria-hidden","")).lower()=="true" or bool(re.search(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)",a.get("style") or "",re.I))
+  marker=(tag,hidden)
+  if hidden:self.hidden+=1
+  if tag not in VOID:self.stack.append(marker)
+  if self.hidden:
+   if self.table is not None and tag in ("td","th") and self.row is not None:self.table["bad"]=True
+   if tag in VOID and hidden:self.hidden-=1
+   return
+  if tag=="table":
+   if self.table is not None:self.table["bad"]=True;return
+   if len(self.tables)>=MAX_TABLES:self.limited=True;return
+   self.table={"rows":[],"bad":False,"depth":len(self.stack),"partial":False,"width":None}
+  elif tag=="tr" and self.table is not None:
+   if self.row is not None:self.table["bad"]=True
+   self.row=[]
+  elif tag in ("td","th") and self.table is not None and self.row is not None:
+   if self.cell is not None:self.table["bad"]=True
+   if any(str(a.get(k,"1"))!="1" for k in ("rowspan","colspan")):self.table["bad"]=True
+   self.cell=[]
+  elif tag=="br" and self.cell is not None:self.cell.append(" ")
+ def handle_data(self,data):
+  if self.cell is not None and not self.hidden and sum(map(len,self.cell))<400:self.cell.append(data[:400])
+ def handle_endtag(self,tag):
+  if tag in VOID:return
+  idx=next((i for i in range(len(self.stack)-1,-1,-1) if self.stack[i][0]==tag),None)
+  if idx is None:return
+  if not self.hidden and self.table is not None:
+   if tag in ("td","th") and self.cell is not None and self.row is not None:
+    value=" ".join(" ".join(self.cell).split());self.cell=None
+    if len(value)>MAX_CELL:self.table["partial"]=True
+    self.row.append(value[:MAX_CELL])
+    if len(self.row)>MAX_COLS:self.table["bad"]=True
+   elif tag=="tr" and self.row is not None:
+    if self.cell is not None or not self.row:self.table["bad"]=True;self.cell=None
+    if self.table["width"] is None:self.table["width"]=len(self.row)
+    elif len(self.row)!=self.table["width"]:self.table["bad"]=True
+    if len(self.table["rows"])<MAX_ROWS:self.table["rows"].append(self.row)
+    else:self.table["partial"]=True
+    self.row=None
+   elif tag=="table" and idx+1==self.table["depth"]:
+    rows=self.table["rows"]
+    if self.table["bad"] or self.row is not None or self.cell is not None or len(rows)<2 or not rows[0] or len(rows[0])<2 or any(len(row)!=len(rows[0]) for row in rows):self.skipped+=1
+    else:self.tables.append(rows);self.limited|=self.table["partial"]
+    self.table=None;self.row=None;self.cell=None
+  for _,hidden in self.stack[idx:]:self.hidden-=int(hidden)
+  del self.stack[idx:]
+def extract(raw):
+ if not isinstance(raw,bytes) or len(raw)>2*1024*1024:return {"tables":[],"skipped":0,"limited":True}
+ if b"<table" not in raw.lower():return {"tables":[],"skipped":0,"limited":False}
+ p=Collector();p.feed(raw.decode("utf-8","replace"));return {"tables":p.tables,"skipped":p.skipped+int(p.table is not None),"limited":p.limited}
+def requested(text):
+ return fold(text).rstrip(" ?!.") in ("pokaz tabele z tej strony","pokaz tabele odczytanej strony","odczytaj tabelki z tej strony")
+def result(a):
+ if not isinstance(a,dict) or a.get("kind")!="web" or not isinstance(a.get("table_capture"),dict):return "Najpierw odczytaj publiczną stronę, potem poproś o zapisane tabele."
+ from public_web import validate
+ try:validate(a["url"])
+ except (KeyError,ValueError,TypeError):return "Nie potwierdziłem źródła tabel."
+ saved=a["table_capture"];tables=saved.get("tables",[])
+ if not isinstance(tables,list):return "Nie potwierdziłem zapisanych tabel."
+ out=[]
+ for rows in tables[:MAX_TABLES]:
+  if not isinstance(rows,list) or not 2<=len(rows)<=MAX_ROWS or not all(isinstance(row,list) and 2<=len(row)<=MAX_COLS and all(isinstance(c,str) and len(c)<=MAX_CELL for c in row) for row in rows) or any(len(row)!=len(rows[0]) for row in rows):continue
+  out.append("\n".join(" | ".join(c.replace("|","∣") for c in row) for row in rows))
+ if not out:return "Nie znalazłem prostych, prostokątnych tabel w zapisanym odczycie. Złożone lub dynamiczne tabele mogły zostać pominięte.\nŹródło: "+a["url"]
+ answer="Zapisane tabele (bez ponownego pobierania):"
+ for i,t in enumerate(out,1):answer+=f"\nTabela {i}:\n"+t
+ if saved.get("limited") or saved.get("skipped"):answer+="\nCzęść tabel, wierszy lub dłuższych komórek pominięto."
+ return answer+"\nŹródło: "+a["url"]

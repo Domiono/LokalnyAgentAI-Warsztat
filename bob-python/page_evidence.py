@@ -19,7 +19,9 @@ def snapshot(r):
 
 def anchor(r):
     host,_=validate(r["url"])
-    return {"kind":"web","host":host,"url":r["url"],"links":r.get("links",[])[:8],"excerpts":snapshot(r),"read_at_epoch_ms":now_ms()}
+    a={"kind":"web","host":host,"url":r["url"],"links":r.get("links",[])[:8],"excerpts":snapshot(r),"read_at_epoch_ms":now_ms()}
+    if isinstance(r.get("table_capture"),dict):a["table_capture"]=r["table_capture"]
+    return a
 
 def result(saved,query):
     if not isinstance(saved,dict) or saved.get("kind")!="web" or not saved.get("url") or not isinstance(saved.get("excerpts"),list):
