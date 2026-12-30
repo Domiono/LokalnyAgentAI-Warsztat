@@ -19,3 +19,13 @@ class Compact(unittest.TestCase):
   self.assertEqual(parse_compact(text)["name"],"shelf")
   for bad in [text+"\nRUN anything",text.replace("END",""),text.replace("0.2 0.15","nan 0.15"),text.replace("base box","base shell")]:
    with self.assertRaises((ValueError,TypeError)):parse_compact(bad)
+
+from custom_recipe060 import parse_cm
+class Centimetres(unittest.TestCase):
+ def test_protocol(self):
+  text="NAME shelf\nMAT wood wood 0.4 0.2 0.1\nPART box base 0 0 3 20 15 6 0 0 0 wood\nEND"
+  p=parse_cm(text)["parts"][0]
+  self.assertEqual(p["position"],[0,0,.03])
+  self.assertEqual(p["size"],[.2,.15,.06])
+  for bad in (text.replace("END",""),text.replace("20 15","nan 15"),text.replace("box base","code base")):
+   with self.assertRaises((ValueError,TypeError)):parse_cm(bad)

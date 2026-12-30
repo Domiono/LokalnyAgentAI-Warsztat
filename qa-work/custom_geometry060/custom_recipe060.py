@@ -83,3 +83,38 @@ def parse_compact(text):
             raw["parts"].append({"name":fields[1],"shape":fields[2],"position":vals[:3],"size":vals[3:6],"rotation":vals[6:9],"material":fields[12]})
         else:raise ValueError("Unexpected line or field count")
     return convert(raw)
+
+# Alternate centimetre protocol: simpler numeric representation for a coding model.
+CM_PROMPT = """Create an original simple 3D prop from the user's Polish description. Output ONLY these data lines. No markdown, prose, code or commands. Units: CENTIMETRES. X width, Y depth, Z up. Location is the CENTRE of each part. Width depth height are FULL extents. Rest the object on the ground Z=0. Stack or connect parts by calculating centers; do not put every center at zero. Use distinct names, 1-3 materials and 3-8 parts. RGB 0..1. Rotation degrees. Shape: box/cylinder/sphere/cone/torus.
+NAME object_name
+MAT material_id texture r g b
+PART shape part_name x y z width depth height rx ry rz material_id
+END
+Example (only illustrates positioning for a sign):
+NAME sign
+MAT iron metal 0.3 0.3 0.3
+MAT wood wood 0.5 0.3 0.1
+PART cylinder base 0 0 2 16 16 4 0 0 0 iron
+PART cylinder post 0 0 17 3 3 26 0 0 0 iron
+PART box panel 0 0 35 18 2 10 0 0 0 wood
+END
+Now design the requested object, not the example. Use calculation, clear materials and actual approximate dimensions."""
+def parse_cm(text):
+    if not isinstance(text,str) or len(text)>8000:raise ValueError("Invalid text size")
+    lines=[x.strip() for x in text.strip().splitlines() if x.strip()]
+    if lines and lines[0] in ("```","```text") and lines[-1]=="```":lines=lines[1:-1]
+    if not 4<=len(lines)<=13 or lines[-1]!="END":raise ValueError("Incomplete cm recipe")
+    name=lines[0].split()
+    if len(name)!=2 or name[0]!="NAME":raise ValueError("Missing NAME")
+    raw={"name":name[1],"materials":[],"parts":[]}
+    part_started=False
+    for line in lines[1:-1]:
+        fields=line.split()
+        if fields[0]=="MAT" and len(fields)==6 and not part_started:
+            raw["materials"].append({"id":fields[1],"texture":fields[2],"color":list(map(float,fields[3:6]))})
+        elif fields[0]=="PART" and len(fields)==13:
+            part_started=True
+            vals=list(map(float,fields[3:12]))
+            raw["parts"].append({"shape":fields[1],"name":fields[2],"position":[n/100 for n in vals[:3]],"size":[n/100 for n in vals[3:6]],"rotation":vals[6:9],"material":fields[12]})
+        else:raise ValueError("Unexpected line or field count")
+    return convert(raw)

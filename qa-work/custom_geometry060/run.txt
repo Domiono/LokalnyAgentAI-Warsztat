@@ -1,1 +1,1 @@
-Second experiment: plain text compact data, JSON schema sampler returned HTTP400 in first experiment. Not enabled runtime.
+Third experiment: existing Qwen Coder 3B Q4 profile, centimetre data protocol, same three cases and RAM cap. Not enabled runtime.
