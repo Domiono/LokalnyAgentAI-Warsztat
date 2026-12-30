@@ -15,6 +15,7 @@ import polish_cases
 import pairs059
 import routing059
 import grounding059
+import select_key059
 
 PROFILES = {
     "qwen3-0.6b": (
@@ -144,7 +145,7 @@ def evaluate(opt, name):
     if opt.android:
         cmd = ["adb", "shell", "LD_LIBRARY_PATH=/data/local/tmp/bob-bin"] + cmd
     addr = "http://127.0.0.1:%s" % port
-    label = ("grounding-" if opt.grounding else "routing-" if opt.routing else "pairs-" if opt.pairs else "") + name + "-" + str(opt.context)
+    label = ("schema-" if opt.schema else "grounding-" if opt.grounding else "routing-" if opt.routing else "pairs-" if opt.pairs else "") + name + "-" + str(opt.context)
     start = time.monotonic()
     with (opt.output / (label + ".log")).open("wb") as stream:
         process = subprocess.Popen(cmd, stdout=stream, stderr=subprocess.STDOUT)
@@ -165,7 +166,7 @@ def evaluate(opt, name):
             pid = int(subprocess.check_output(["adb", "shell", "pidof", "llama-server"],
                                               text=True).strip()) if opt.android else process.pid
             cases = pairs059.build() if opt.pairs else polish_cases.build() if opt.extended else CASES
-            results = grounding059.measure(addr,name.startswith("qwen3-")) if opt.grounding else routing059.measure(addr,name.startswith("qwen3-")) if opt.routing else [infer(addr, c, opt.extended, name.startswith("qwen3-"), opt.pairs) for c in cases]
+            results = select_key059.measure(addr,name.startswith("qwen3-")) if opt.schema else grounding059.measure(addr,name.startswith("qwen3-")) if opt.grounding else routing059.measure(addr,name.startswith("qwen3-")) if opt.routing else [infer(addr, c, opt.extended, name.startswith("qwen3-"), opt.pairs) for c in cases]
             if opt.extended:polish_cases.summary(results)
             peak = peak_memory(pid, opt.android)
             if peak*1024>5_000_000_000:
@@ -174,6 +175,9 @@ def evaluate(opt, name):
             median = round(statistics.median(r["seconds"] for r in results), 3)
             report = dict(profile=name, sha256=digest, context=opt.context, startup=round(startup, 3),
                           peak_kib=peak, median_s=median, passed=score, count=len(results), rows=results)
+            if opt.schema:
+                report["note"]="Two key orders, correct field always among four choices, no values in prompt."
+                report["counterfactual"]=select_key059.aggregate(results)
             if opt.grounding:
                 report["note"]="Credit a field only if its changed counterpart also gets a correct abstention."
                 report["supported"]=sum(r["correct"] for r in results if r["present"])
@@ -215,6 +219,7 @@ if __name__ == "__main__":
     parser.add_argument("--extended", action="store_true")
     parser.add_argument("--android", action="store_true")
     parser.add_argument("--pairs", action="store_true")
+    parser.add_argument("--schema",action="store_true")
     parser.add_argument("--grounding",action="store_true")
     parser.add_argument("--routing", action="store_true")
     parser.add_argument("--fetch", action="store_true")
