@@ -748,6 +748,13 @@ class ChatAgent:
             try:png,w,h,tw,th=resize_png055.run(self.s.w,*resize)
             except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem kopii PNG. Wymagany mniejszy wymiar 16–1024 px, nieprzezroczysty PNG 8-bit i oba boki wyniku co najmniej 16 px.")
             return self.result(f"Przygotowałem kopię PNG {w} × {h} → {tw} × {th}, z zachowaniem proporcji po zaokrągleniu. Oryginał bez zmian. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
+        import wav_fade059
+        wavfade=wav_fade059.request(text)
+        if wavfade is not None:
+            try:answer=wav_fade059.run(self.s.w,wavfade)
+            except FileExistsError:answer="Nie nadpisałem istniejącego pliku. Wskaż nową nazwę kopii WAV."
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem kopii z wyciszeniem. Wymagany prosty WAV PCM 16-bit mono/stereo do 8 MiB i nienakładające się brzegi 1–5000 ms."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import wav_mono059
         wavmono=wav_mono059.request(text)
         if wavmono is not None:
