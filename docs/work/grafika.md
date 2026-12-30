@@ -205,3 +205,22 @@ Na komputerze wpisz „Wczytaj receptę 3D z pliku recipe.json”, a następnie 
 ## Długie znaki interpunkcyjne w wiadomości
 
 W sześciu parserach graficznych Androida sprawdzenie końcówki zaczyna się teraz od pierwszego znaku w grupie. Poprzedni wzorzec próbował wielu nakładających się dopasowań, gdy po 7900 znakach zapytania wystąpiła litera. W teście TestGraphicInput059 na kodzie 1d4d996 z i bez tej poprawki czasy trzech powtórzeń zestawu wyniosły odpowiednio 71, 47, 91 ms oraz 1505, 1997, 1486 ms. Pomiar dotyczy rozpoznawania długich poleceń na JVM ze stosem 256 KiB i stertą 24 MiB. Test potwierdza także składnię z ułamkami, końcową interpunkcją i kropkami w nazwie pliku. Odpowiednik test_graphic_input059.py przeszedł na kodzie komputerowym. Po zmianie powtórzono osiem klas JVM obejmujących edycję, cofanie, PBR, zdjęcia oraz import i eksport.
+
+## Szybkie edycje i trwałość historii na kodzie łączonym
+
+Na wspólnym kodzie 1d4d996 powtórzono serię 30 kolejnych poleceń dla każdego z dziewięciu szablonów. Poza wymiarami, materiałem i kolorem sprawdzono trzykrotne cofnięcie i ponowienie, nową zmianę po cofnięciu, powrót do tej samej recepty inną drogą oraz granicę 40 wiadomości w historii. Nie uruchamiano modelu ani renderu Blendera.
+
+| Pomiar | Java na JVM | Python na Linuksie |
+| --- | --- | --- |
+| Polecenia i wiadomości | 270 i 540 | 270 i 540 |
+| Podglądy | 225 | 225 |
+| Ponowny odczyt danych | 54 zapisy i odczyty JSON | 54 ponowne otwarcia bazy SQLite |
+| Mediana czasu jednego polecenia | 30,16 ms | 660,23 ms |
+| 95. percentyl | 131,73 ms | 1772,45 ms |
+| Maksimum | 490,25 ms | 3522,24 ms |
+
+Wszystkie 270 stanów miało zgodne podsumowanie i, gdy był obraz, jego identyczne bajty RGB. Największy zapis JSON w próbie Java miał 81 803 bajty. Największa próbka użycia sterty wyniosła 23 197 088 bajtów przy limicie 24 MiB. SQLite przechowywał jednocześnie maksymalnie dziewięć podglądów PNG. Pomiar czasu Java obejmuje rozpoznanie poleceń graficznych, wygenerowanie odpowiedzi i zapis stanu. W Pythonie objął pełne przejście przez obsługę wiadomości. W obu wypadkach pominięto rysowanie okna i osobne dekodowanie obrazu do porównania. Są to pomiary na współdzielonym komputerze, a nie na telefonie Dominika.
+
+Powtórzenie wymaga skompilowania qa-work/SketchHistorySweep059.java ze źródłami aplikacji i uruchomienia klasy pl.localagent.ai.SketchHistorySweep059 z argumentem 9. Po zapisaniu wyniku w history-java.log na wspólnym kodzie uruchom `python qa-work/graphics_history059.py --templates 9 --android-log history-java.log`. Bez parametrów oba testy wykonują krótszą próbę jednej ławki.
+
+Dodatkowo na tej samej kopii uruchomiono bez zmian skrypty Pracusia windows_transfer059.py i verify.py, korzystając z Linuksa, Chromium, Blendera 4.3.2 i syntetycznego JSON z JVM. Wynik GLB bez dodatkowego materiału zachował dokładnie SHA256 `fd0f41ab9fa7798999431cd4aa17ece6347eb6c9e6f1033fba4d5c532356ed06` z niezależnej próby Pracusia. Odczyt wykazał 15 siatek, 3240 wierzchołków, sześć osadzonych obrazów i sześć odniesień do tekstur.
