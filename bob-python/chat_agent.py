@@ -505,6 +505,11 @@ class ChatAgent:
             try:answer=godot_exports057.run(self.s.w,exports)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem eksportów; wymagany prosty skrypt UTF-8 i jawne powiązanie ze skryptem korzenia sceny."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import import_cycles057
+        if import_cycles057.requested(text):
+            try:answer=import_cycles057.run(self.s.w)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem cykli importów; wybierz folder źródeł Python."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_missing055
         if godot_missing055.requested(text):
             try:answer=godot_missing055.run(self.s.w)
