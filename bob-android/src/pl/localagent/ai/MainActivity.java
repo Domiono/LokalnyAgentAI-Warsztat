@@ -1413,6 +1413,16 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String credential=CredentialCheck055.request(text);
+        if(credential!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam lokalne wzorce danych dostępowych…",()->{
+                String answer;
+                try{answer=CredentialCheck055.report(strictText(rawFile(credential)));}
+                catch(Exception e){answer="Nie potwierdziłem kontroli danych dostępowych w wybranym pliku.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] filehash=FileHash055.request(text);
         if(filehash!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
