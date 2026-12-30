@@ -1358,6 +1358,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String trim=TrimPng056.request(text);
+        if(trim!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Przycinam tylko całkowicie przezroczyste marginesy…",()->{
+                try{Uri u=resolveAny(trim);if(u==null||!projectAssetExists(trim))throw new IOException("Brak PNG.");
+                    TrimPng056.Result r;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");r=TrimPng056.crop(ArtifactPhoto.readBounded(in,8*1024*1024));}
+                    String name=ChatMedia.save(chatMediaDir(),r.data);JSONObject evidence=new JSONObject().put("kind","resized_png").put("source_uri",u.toString());String answer="Przygotowałem przyciętą kopię PNG "+r.w+" × "+r.h+" → "+r.tw+" × "+r.th+"; początek x "+r.x+", y "+r.y+". Zachowałem dokładne kanały RGBA w obszarze; metadane PNG pominięte. Oryginał bez zmian. Zapisz kopię poniżej.";
+                    ui(()->{chatAppendAnchor(answer,name,evidence);status.setText("Kopia gotowa.");});
+                }catch(Exception e){chatReply("Nie przygotowałem kopii. Wymagany RGBA PNG 8-bit, bez przeplotu, z widocznymi pikselami i całkowicie przezroczystym marginesem.");}
+            });return;
+        }
         final String alpha=PngAlpha056.request(text);
         if(alpha!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
