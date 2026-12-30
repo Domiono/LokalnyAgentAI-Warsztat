@@ -1420,6 +1420,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String edge=TileEdges057.request(text);
+        if(edge!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Porównuję przeciwległe krawędzie PNG…",()->{
+                String answer;
+                try{Uri u=resolveAny(edge);if(u==null||!projectAssetExists(edge))throw new IOException("Brak PNG.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=TileEdges057.report(ArtifactPhoto.readBounded(in,8*1024*1024));}}
+                catch(Exception e){answer="Nie potwierdziłem krawędzi. Wymagany PNG 8-bit bez przeplotu, co najmniej 2 × 2, maks. 1 megapiksel i 8 MiB.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String normal=NormalY057.request(text);
         if(normal!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
