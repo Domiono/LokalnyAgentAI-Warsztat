@@ -1082,6 +1082,18 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie utworzyłem pliku: "+e.getMessage());}
             });return;
         }
+        final String[] constEdit=GdConst057.request(text);
+        if(constEdit!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam dokładną stałą numeryczną…",()->{
+                try{
+                    String original=strictText(rawFile(constEdit[3]));String next=GdConst057.repair(original,constEdit[0],constEdit[1],constEdit[2]);
+                    if(!strictText(rawFile(constEdit[3])).equals(original))throw new IOException("Plik zmienił się po odczycie.");
+                    final Proposal change=new Proposal(constEdit[3],next,hash(original),original);
+                    ui(()->{proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: "+constEdit[3]+"\nPRZED:\n"+original+"\nPO:\n"+next);chatAppend("assistant","Przygotowałem zmianę stałej "+constEdit[0]+" z "+constEdit[1]+" na "+constEdit[2]+" w "+constEdit[3]+". Pozostała treść bez zmian. Zatwierdź zapis; nie uruchamiałem Godot.");status.setText("Poprawka czeka na zapis.");});
+                }catch(Exception e){chatReply("Nie potwierdziłem jednej prostej stałej numerycznej GDScript o podanej starej wartości. Niczego nie zmieniłem.");}
+            });return;
+        }
         final String[] label=UiLabel055.request(text);
         if(label!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
