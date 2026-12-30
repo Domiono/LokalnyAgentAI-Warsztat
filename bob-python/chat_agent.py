@@ -99,6 +99,10 @@ class ChatAgent:
                 try:
                     import source_links053
                     a=json.loads(saved[0]) if saved else {}; links=source_links053.verified(a)
+                    if type(a.get("table_export_index")) is int:
+                        import web_table_export055
+                        data=web_table_export055.data(a,a["table_export_index"])
+                        if data:row["table_csv"]=data
                     if a.get("research_export") is True:
                         import research_export054
                         manifest=research_export054.report(a)
@@ -592,6 +596,12 @@ class ChatAgent:
             if not u:return self.result("Podaj dwa różne publiczne adresy HTTPS i temat porównania.")
             answer,links,sources=direct_compare055.run(u,v,q,progress=progress,preview=preview)
             return self.result(answer,anchor=direct_compare055.anchor(u,v,q,links,sources))
+        import web_table_export055
+        table_index=web_table_export055.requested(text)
+        if table_index is not None:
+            data=web_table_export055.data(a,table_index)
+            if not data:return self.result("Najpierw odczytaj publiczną stronę i wybierz zachowaną tabelę 1 lub 2.")
+            return self.result("Przygotowałem lokalny CSV zapisanej tabeli. Komórki zaczynające się od znaków formuł zabezpieczyłem jako tekst. To tylko zachowane wiersze.",anchor={**a,"table_export_index":table_index})
         import web_tables055
         if web_tables055.requested(text):
             return self.result(web_tables055.result(a),anchor=a if isinstance(a,dict) and a.get("kind")=="web" else None)
