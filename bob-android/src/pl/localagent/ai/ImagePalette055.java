@@ -11,7 +11,7 @@ final class ImagePalette055 {
  static String request(String text){
   Matcher m=Pattern.compile("(?iu)(?:pokaż|pokaz|podaj|sprawdź|sprawdz)\\s+(?:dominujące|dominujace)\\s+kolory\\s+(?:obrazu|tekstury|png)\\s+w\\s+pliku\\s+([A-Za-z0-9_./-]{1,160}\\.png)[?!]?").matcher(text.trim());return m.matches()?m.group(1):null;
  }
- static String palette(byte[] raw)throws IOException{
+ static Bitmap decodeOpaque(byte[] raw)throws IOException{
   if(raw.length<33||raw.length>8*1024*1024)throw new IOException("PNG za duży.");
   long[] dims=PngInfo052.dimensions(Arrays.copyOf(raw,33));int w=(int)dims[0],h=(int)dims[1];
   if(w<16||h<16||w>2048||h>2048||dims[2]!=8||!Arrays.asList(0,2,4,6).contains((int)dims[3])||raw[28]!=0)throw new IOException("Nieobsługiwany format PNG.");
@@ -28,11 +28,17 @@ final class ImagePalette055 {
   Bitmap bitmap=BitmapFactory.decodeByteArray(raw,0,raw.length,opts);if(bitmap==null)throw new IOException("Brak obrazu.");
   try{
    if(bitmap.getWidth()!=w||bitmap.getHeight()!=h)throw new IOException("Niezgodny rozmiar.");
+   int[] row=new int[w];for(int y=0;y<h;y++){bitmap.getPixels(row,0,w,0,y,w,1);for(int c:row)if((c>>>24)!=255)throw new IOException("Przezroczystość.");}
+   return bitmap;
+  }catch(Exception e){bitmap.recycle();throw new IOException("Nie potwierdzono nieprzezroczystego PNG.",e);}
+ }
+ static String palette(byte[] raw)throws IOException{
+  Bitmap bitmap=decodeOpaque(raw);int w=bitmap.getWidth(),h=bitmap.getHeight();
+  try{
    int nx=Math.min(w,64),ny=Math.min(h,64),total=nx*ny;int[][] bins=new int[4096][4];int[] row=new int[w];
    int j=0;
    for(int y=0;y<h;y++){
     bitmap.getPixels(row,0,w,0,y,w,1);
-    for(int c:row)if((c>>>24)!=255)throw new IOException("Przezroczystość.");
     if(j>=ny||y!=(2*j+1)*h/(2*ny))continue;
     for(int i=0;i<nx;i++){int c=row[(2*i+1)*w/(2*nx)],r=(c>>>16)&255,g=(c>>>8)&255,b=c&255;int[] v=bins[((r>>4)<<8)|((g>>4)<<4)|(b>>4)];v[0]++;v[1]+=r;v[2]+=g;v[3]+=b;}j++;
    }
