@@ -1137,6 +1137,12 @@ class ChatAgent:
             try:result=github_commits057.run(*commits)
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych commitów wskazanego repozytorium lub gałęzi. Nie zgaduję zmian.")
             return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"commits"})
+        import github_languages059
+        languages=github_languages059.request(text)
+        if languages is not None:
+            try:result=github_languages059.run(languages)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych statystyk języków. Nie zgaduję składu repozytorium.")
+            return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"languages"})
         import github_license057
         license=github_license057.request(text)
         if license is not None:
