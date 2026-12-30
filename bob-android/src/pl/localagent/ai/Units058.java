@@ -1,0 +1,16 @@
+package pl.localagent.ai;
+import java.math.*;
+import java.util.*;
+import java.util.regex.*;
+final class Units058 {
+ static final MathContext MC=new MathContext(34,RoundingMode.HALF_EVEN);static final List<Map<String,String>> GROUPS=new ArrayList<>();static final Map<String,String> LABEL=new HashMap<>();
+ static void group(String... pairs){Map<String,String> m=new HashMap<>();for(int i=0;i<pairs.length;i+=2)m.put(pairs[i],pairs[i+1]);GROUPS.add(m);}
+ static {group("mm","0.001","cm","0.01","m","1","km","1000");group("mm2","0.000001","cm2","0.0001","m2","1","km2","1000000","ha","10000");group("ml","0.001","l","1","m3","1000","cm3","0.001");group("mg","0.001","g","1","kg","1000","t","1000000");group("pa","1","kpa","1000","mpa","1000000","millipa","0.001","bar","100000");group("w","1","kw","1000","mw","1000000","milliw","0.001");group("m/s","1","km/h","1000/3600");group("l/min","1","l/h","1/60","m3/h","1000/60");group("s","1","min","60","h","3600","d","86400");group("°c","1","°f","1","k","1");String[] l={"mm2","mm²","cm2","cm²","m2","m²","km2","km²","m3","m³","cm3","cm³","m3/h","m³/h","pa","Pa","kpa","kPa","mpa","MPa","w","W","kw","kW","mw","MW","millipa","mPa","milliw","mW","°c","°C","°f","°F","k","K"};for(int i=0;i<l.length;i+=2)LABEL.put(l[i],l[i+1]);}
+ static BigDecimal d(String x){return new BigDecimal(x);}
+ static BigDecimal[] factor(String s){String[] x=s.split("/");return new BigDecimal[]{d(x[0]),x.length==1?BigDecimal.ONE:d(x[1])};}
+ static String fmt(BigDecimal b){return b.signum()==0?"0":b.stripTrailingZeros().toPlainString().replace('.',',');}
+ static String run(String text){if(text==null||text.length()>140)return null;text=text.replaceAll("(?<![A-Za-z])mPa(?![A-Za-z])","millipa").replaceAll("(?<![A-Za-z])mW(?![A-Za-z])","milliw");if(Pattern.compile("(?<![A-Za-z])ML(?![A-Za-z])").matcher(text).find())return null;String t=NaturalChat.fold(text).replaceAll("\\s+"," ").replaceAll("[ ?!]+$","");Matcher m=Pattern.compile("(?:przelicz|zamien|ile to) (-?\\d{1,9}(?:[.,]\\d{1,6})?) ([a-z0-9°/]+) (?:na|w) ([a-z0-9°/]+)").matcher(t);if(!m.matches())return null;BigDecimal x=d(m.group(1).replace(',','.'));String a=m.group(2),b=m.group(3);Map<String,String> g=null;for(Map<String,String> v:GROUPS)if(v.containsKey(a)){g=v;break;}if(g==null)return null;if(!g.containsKey(b)){for(Map<String,String> other:GROUPS)if(other.containsKey(b))return "Nie można przeliczyć jednostek różnych wielkości.";return null;}BigDecimal y;
+  if(g.containsKey("°c")){BigDecimal kel=a.equals("°c")?x.add(d("273.15")):a.equals("°f")?x.subtract(d("32")).multiply(d("5"),MC).divide(d("9"),MC).add(d("273.15")):x;if(kel.signum()<0)return "Temperatura poniżej zera absolutnego jest nieprawidłowa.";y=b.equals("°c")?kel.subtract(d("273.15")):b.equals("°f")?kel.subtract(d("273.15")).multiply(d("9"),MC).divide(d("5"),MC).add(d("32")):kel;}else{BigDecimal[] af=factor(g.get(a)),bf=factor(g.get(b));y=x.multiply(af[0],MC).multiply(bf[1],MC).divide(af[1].multiply(bf[0],MC),MC);}
+  BigDecimal v=y.setScale(9,RoundingMode.HALF_EVEN);boolean rounded=v.compareTo(y)!=0;return fmt(x)+" "+LABEL.getOrDefault(a,a)+" = "+fmt(v)+" "+LABEL.getOrDefault(b,b)+(rounded?" (zaokrąglono do 9 miejsc po przecinku)":"")+".";
+ }
+}

@@ -1006,6 +1006,8 @@ public class MainActivity extends Activity {
         }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        String converted=Units058.run(text);
+        if(converted!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",converted);return;}
         String calculated=Calendar058.run(text);
         if(calculated!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",calculated);return;}
         LocalTasks058.Command task=LocalTasks058.request(text);
