@@ -1,3 +1,4 @@
+# Compatibility root QA upgrade; capture every route, no production key.
 name: Bob Android 0.59 in-place upgrade compatibility QA
 on:
   push:
