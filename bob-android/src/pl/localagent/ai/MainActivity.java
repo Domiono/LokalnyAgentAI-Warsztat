@@ -2461,7 +2461,7 @@ public class MainActivity extends Activity {
                     Uri u=resolveAny("project.godot");if(u==null)throw new IOException("Brak konfiguracji.");
                     String config;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");config=strictText(ArtifactPhoto.readBounded(in,80000));}
                     FileListing f=new FileListing();walkGdClasses(rootDoc(),"",0,f);List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
-                    answer=GodotClasses060.report(config,this::rawFile,paths,f.limited);
+                    answer=GodotClasses060.report(config,paths,this::rawFile,f.limited);
                 }catch(Exception e){answer="Nie potwierdziłem klas globalnych; wybierz folder zawierający project.godot.";}
                 final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
