@@ -109,7 +109,7 @@ def result(n, good, seams):
             "Nie oceniam automatycznie wyglądu ani działania materiału w silniku.")
 
 
-def read_latest(db, retain=False, recipe_out=None):
+def read_latest(db, retain=False, recipe_out=None, archive_out=None):
     # First select a reference. Loading the blobs of the last 40 chat entries
     # here used to copy up to hundreds of MiB, even for an unrelated picture.
     rows = db.execute("""SELECT a.detail,COALESCE(r.source_id,m.id)
@@ -128,7 +128,10 @@ def read_latest(db, retain=False, recipe_out=None):
                              (mid, MAX_MAP, MAX_ARCHIVE)).fetchone()
             if row is None:
                 raise ValueError("Brak kompletu map")
-            return _archive(row[1], row[0], retain, recipe_out)
+            result = _archive(row[1], row[0], retain, recipe_out)
+            if archive_out is not None:
+                archive_out.append(row[1])
+            return result
     return None
 
 

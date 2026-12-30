@@ -110,7 +110,7 @@ class CreativeJobs:
                            ("model.glb", "model.blend", "preview.png", "report.json")}
         return report
 
-    def render(self, jid, engine, *, expected_recipe=None, verify_output=None):
+    def render(self, jid, engine, *, expected_recipe=None, verify_output=None, surface=None):
         """Publish a complete job in one rename. Failed renders remain retryable."""
         job = self._job(jid)
         elf = Path(engine).expanduser().resolve(strict=True)
@@ -144,6 +144,21 @@ class CreativeJobs:
             cmd = [str(elf), "--background", "--factory-startup", "--disable-autoexec",
                    "--threads", "4", "--python-exit-code", "1", "--python", str(script),
                    "--", str(source), str(out)]
+            if surface is not None:
+                # The optional override lives in this private render directory. Command
+                # arguments never contain user paths, map filenames or shader scripts.
+                from surface_detail059 import KINDS
+                if (surface["kind"] not in KINDS or surface["resolution"] not in (256, 512)
+                        or recipe["materials"][0]["texture"] == "solid"):
+                    raise ValueError("Nieobsługiwany wariant materiału.")
+                for channel in ("basecolor", "normal", "orm"):
+                    data = surface[channel]
+                    if not isinstance(data, bytes) or not 1 <= len(data) <= 1024*1024:
+                        raise ValueError("Nieprawidłowa mapa materiału.")
+                    with (work / ("pbr_" + channel + ".png")).open("xb") as file:
+                        if file.write(data) != len(data):
+                            raise OSError("Niepełny zapis mapy.")
+                cmd += [surface["kind"], str(surface["resolution"])]
             log = work / "blender.log"
             try:
                 with log.open("xb") as stream:
@@ -157,6 +172,14 @@ class CreativeJobs:
             if result.returncode:
                 raise ValueError("Blender przerwał pracę. Możesz ponowić renderowanie.")
             report = self._inspect(out, recipe)
+            if surface is not None:
+                first = recipe["materials"][0]["id"]
+                if report.get("pbr") != {"kind": surface["kind"], "resolution": surface["resolution"]}:
+                    raise ValueError("Nie potwierdziłem materiału w wyniku.")
+                for channel in ("basecolor", "normal", "orm"):
+                    image = out / (first + "_" + channel + ".png")
+                    if image.stat().st_size != len(surface[channel]) or image.read_bytes() != surface[channel]:
+                        raise ValueError("Nie potwierdziłem zgodności mapy po renderowaniu.")
             if verify_output is not None:
                 verify_output(out, report)
             if validate_recipe(self._read_json(job / "recipe.json")) != recipe:
