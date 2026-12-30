@@ -26,5 +26,17 @@
   {
     "input": "Zweryfikuj cytat S1: Program wymaga co najmniej 4 GB",
     "expect": "Znalazłem ten cytat w zapisanym fragmencie [S1]"
+  },
+  {
+    "input": "Porownaj zrodla pod katem 4 GB",
+    "expect": "Brak fragmentu zawierającego wszystkie hasła"
+  },
+  {
+    "input": "Znajdz w zrodle S2 4 GB",
+    "expect": "Nie znalazłem pasującego fragmentu"
+  },
+  {
+    "input": "Znajdz w zrodle S2 8 GB",
+    "expect": "Program wymaga co najmniej 8 GB wolnej pamięci RAM."
   }
 ]

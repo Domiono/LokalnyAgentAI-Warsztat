@@ -68,6 +68,12 @@ def verify(url, cases, audit):
                         expect(chat.nth(i * 2)).not_to_contain_text("Program wymaga")
                     if i == 2:
                         expect(chat.last).to_contain_text("Nie znalazłem tego cytatu")
+                    if case["input"].startswith("Porownaj zrodla"):
+                        expect(chat.last).to_contain_text("Program wymaga co najmniej 4 GB")
+                        expect(chat.last).not_to_contain_text("8 GB")
+                    if case["input"].startswith("Znajdz w zrodle S2"):
+                        expect(chat.last).to_contain_text("Źródło S2")
+                        expect(chat.last).not_to_contain_text("4 GB")
                     continue
                 if i < 2:
                     expect(chat.last.locator("button")).to_have_count(2)

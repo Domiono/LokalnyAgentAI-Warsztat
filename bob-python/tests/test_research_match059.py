@@ -1,6 +1,8 @@
 """Deliberately misleading names, known inflections and ranking regressions."""
 import unittest
 import research
+import page_evidence
+import research_compare053
 
 BAD = [
     ('TypeError', 'TypeErase'),
@@ -74,6 +76,79 @@ class ResearchMatch(unittest.TestCase):
         self.assertIn("Pasuje część haseł (1/2)", research._reason("program RAM", sentence("RAM"), False))
         self.assertIn("zbliżone formy słów (1)", research._reason("program", sentence("programie"), False))
         self.assertIn("początek definicji", research._reason("grafika", sentence("grafika"), True))
+
+
+
+class SavedMatch(unittest.TestCase):
+    url = "https://example.org/a"
+
+    def saved(self, words):
+        return {"kind": "web", "url": self.url, "excerpts": words}
+
+    def answers(self, query, words):
+        row = self.saved(words)
+        anchor = {"kind": "research", "sources": [self.url], "read_sources": [row]}
+        return (page_evidence.result(row, query),
+                page_evidence.history_search([row], query)[0],
+                research_compare053.result(anchor, query))
+
+    def test_similar_prefixes_and_missing_identifiers(self):
+        for query, term in BAD:
+            with self.subTest(query=query):
+                phrase = sentence(term)
+                for answer in self.answers(query, [phrase]):
+                    self.assertNotIn(phrase, answer)
+
+    def test_variants(self):
+        for query, term in GOOD:
+            if " " in query:
+                continue  # These two cases are intentionally partial live matches.
+            phrase = sentence(term)
+            for answer in self.answers(query, [phrase]):
+                self.assertIn(phrase, answer)
+
+    def test_numbers_signs_decimals_and_versions(self):
+        for query, term in (("4 GB", "14 GB"), ("4 GB", "-4 GB"), ("4 GB", "−4 GB"),
+                            ("4 GB", "0.4 GB"), ("4 GB", "4.1 GB"), ("4 GB", "1 004 GB"),
+                            ("4 GB", "4 aplikacje wymagają 8 GB"), ("4 GB", "4 GB/s"),
+                            ("4 GB", "±4 GB"),
+                            ("Godot 4.2", "Godot 4.1"), ("Godot 4.2", "Godot 4.2.1")):
+            phrase = sentence(term)
+            for answer in self.answers(query, [phrase]):
+                self.assertNotIn(phrase, answer)
+        for answer in self.answers("4 GB", [sentence("4GB")]):
+            self.assertIn(sentence("4GB"), answer)
+        for query in ("4 GB", "Godot 4.2", "3,5 GB", "1 024 GB", "−8 stopni"):
+            phrase = sentence(query)
+            for answer in self.answers(query, [phrase]):
+                self.assertIn(phrase, answer)
+
+    def test_all_terms_and_explicit_partial_matches(self):
+        partial = "Opis programu do tworzenia grafiki."
+        exact = "Ten program zajmuje dużo pamięci RAM."
+        other = "Pojemność karty RAM jest mniejsza."
+        for answer in self.answers("program RAM", [partial, exact, other])[::2]:
+            self.assertIn(exact, answer)
+            self.assertNotIn(partial, answer)
+        page, history, comparison = self.answers("program RAM", [partial, other])
+        self.assertIn("częściowe dopasowania", page)
+        self.assertIn(partial, history)
+        self.assertIn(other, history)
+        self.assertIn("Brak fragmentu zawierającego wszystkie hasła", comparison)
+        for answer in self.answers("alfa beta gama delta omega palma rower miasto dziewiąty",
+                                   ["alfa beta gama delta omega palma rower miasto"]):
+            self.assertIn("najwyżej osiem", answer)
+
+    def test_visible_history_hits_cover_terms_or_say_what_is_missing(self):
+        # A greedy highest-scoring first match would miss omega or tau.
+        rows = ["alfa beta gama delta", "alfa beta omega", "gama delta tau"]
+        _, preview, _ = self.answers("alfa beta gama delta omega tau", rows)
+        self.assertIn(rows[1], preview)
+        self.assertIn(rows[2], preview)
+        self.assertNotIn(rows[0], preview)
+        _, preview, _ = self.answers("alfa beta gama", ["alfa", "beta", "gama"])
+        self.assertIn("2/3 haseł", preview)
+
 
 
 if __name__ == "__main__":

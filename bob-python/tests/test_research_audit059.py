@@ -11,6 +11,8 @@ import public_web
 import research
 import research_audit059 as audit
 import research_bundle054
+import research_compare053
+import research_source052
 import research_more054
 
 FOUR = "Program wymaga co najmniej 4 GB wolnej pamięci RAM."
@@ -193,6 +195,13 @@ class ResearchAudit(unittest.TestCase):
                     saved = direct_compare055.anchor(u, v, q, links, sources)
                 elif research_bundle054.requested(prompt):
                     text, saved = research_bundle054.combine(saved)
+                elif research_compare053.request(prompt):
+                    text = research_compare053.result(saved, research_compare053.request(prompt))
+                    self.assertIn(FOUR, text)
+                    self.assertNotIn(EIGHT, text)
+                elif research_source052.request(prompt):
+                    text = research_source052.result(saved, *research_source052.request(prompt))
+                    self.assertIn("Źródło S2", text)
                 else:
                     text, saved = audit.result(saved, audit.request(prompt))
                 self.assertIn(row["expect"], text)

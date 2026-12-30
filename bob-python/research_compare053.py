@@ -3,7 +3,7 @@ import re
 from capture_time053 import label
 from natural_chat import fold
 from public_web import validate,clean
-from page_evidence import STOP
+import page_evidence
 def request(text):
     t=fold(text.strip()).rstrip(" .!?")
     m=re.fullmatch(r"(?:porownaj|zestaw) (?:odczytane |zapisane )?zrodla(?: pod katem| w sprawie| na temat)?[: ]+(.{1,120})",t)
@@ -11,7 +11,9 @@ def request(text):
 def result(anchor,query):
     header="Porównanie zachowanych źródeł (bez nowego wyszukiwania):"
     if not isinstance(anchor,dict) or anchor.get("kind")!="research":return header+" Najpierw zadaj pytanie wymagające researchu."
-    keys=list(dict.fromkeys(k for k in re.findall(r"[a-z0-9]+",fold(query)) if len(k)>=2 and k not in STOP))[:8]
+    keys = page_evidence.local_keys(query)
+    if len(keys) > page_evidence.MAX_QUERY_TERMS:
+        return header + " " + page_evidence.SHORTEN
     if not keys:return header+" Podaj konkretne hasło do porównania."
     links,rows=anchor.get("sources"),anchor.get("read_sources")
     if not isinstance(links,list) or not isinstance(rows,list):return header+" Nie ma potwierdzonych odczytów."
@@ -24,10 +26,7 @@ def result(anchor,query):
         excerpts=list(dict.fromkeys(clean(x,350) for x in row["excerpts"][:128] if isinstance(x,str) and clean(x,350)))
         if not excerpts:continue
         valid+=1;out.append(f"[S{i+1}] {url}");out.append(label(row))
-        matches=[]
-        for excerpt in excerpts:
-            words=set(re.findall(r"[a-z0-9]+",fold(excerpt)))
-            if all(k in words or len(k)>=5 and any(w.startswith(k[:5]) for w in words) for k in keys):matches.append(excerpt)
+        matches = [text for found, _, text in page_evidence.matches(excerpts, keys) if found == keys]
         out.extend("• „"+v+"”" for v in matches[:2])
         if not matches:out.append("• Brak fragmentu zawierającego wszystkie hasła w zachowanym odczycie.")
     if not valid:return header+" Nie ma potwierdzonych odczytów."

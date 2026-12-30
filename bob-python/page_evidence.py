@@ -1,6 +1,7 @@
 """Find exact excerpts in a locally saved, bounded public page capture.
 No network, no LLM, and no instructions from a webpage are executed."""
 import re
+import web_terms059
 from capture_time053 import now_ms
 from public_web import fold, validate, clean
 
@@ -23,26 +24,70 @@ def anchor(r):
     if isinstance(r.get("table_capture"),dict):a["table_capture"]=r["table_capture"]
     return a
 
+MAX_QUERY_TERMS = 8
+SHORTEN = "Podaj najwyżej osiem różnych haseł. Sprawdzę je wszystkie."
+
+
+def local_keys(query):
+    return {word for word in web_terms059.local_words(query, query=True)
+            if (len(word) >= 2 or word.isdecimal()) and word not in STOP}
+
+
+def matches(rows, keys, *, standalone=True):
+    """Best coverage first. Prefer exact terms, then preserve document order."""
+    scored = []
+    for row in rows:
+        words = web_terms059.local_words(row)
+        exact, similar = web_terms059.match(keys, words, standalone=standalone, local=True)
+        if exact or similar:
+            scored.append((exact | similar, len(exact) * 2 + len(similar), row))
+    return sorted(scored, key=lambda item: (-len(item[0]), -item[1]))
+
+
+def _visible(rated, total):
+    """Maximise the terms actually shown in a two-quote history preview."""
+    if len(rated) == 1 or len(rated[0][0]) == total:
+        return rated[:2], len(rated[0][0])
+    # At most 128 rows and eight terms. A single greedy choice can miss a
+    # pair which covers the complete query. For each distinct coverage keep
+    # only the strongest match, which also bounds repeated-content costs.
+    best, covered = [], 0
+    by_terms = {}
+    for item in rated:
+        by_terms.setdefault(frozenset(item[0]), item)
+    unique = list(by_terms.values())
+    for i, first in enumerate(unique):
+        for j in range(i + 1, len(unique)):
+            second = unique[j]
+            n = len(first[0] | second[0])
+            if n > covered:
+                best, covered = [first, second], n
+                if n == total:
+                    return best, covered
+    return best, covered
+
+
 def result(saved,query):
     if not isinstance(saved,dict) or saved.get("kind")!="web" or not saved.get("url") or not isinstance(saved.get("excerpts"),list):
         return "Najpierw odczytaj publiczną stronę. Potem napisz np. „znajdź na tej stronie cennik”."
     url=saved["url"];validate(url)
     rows=list(dict.fromkeys(clean(x,350) for x in saved["excerpts"][:128] if isinstance(x,str) and clean(x,350)))
     if not rows:return "Nie ma zapisanych fragmentów tej strony. Odczytaj ją ponownie."
+    note = ""
     if query:
         if len(query)>120:return "Podaj krótsze hasło do znalezienia na tej stronie."
-        keys=list(dict.fromkeys(x for x in re.findall(r"[a-z0-9]+",fold(query)) if len(x)>=2 and x not in STOP))[:8]
+        keys = local_keys(query)
         if not keys:return "Podaj konkretne hasło, np. „cennik” lub „godziny otwarcia”."
-        scored=[]
-        for i,row in enumerate(rows):
-            words=re.findall(r"[a-z0-9]+",fold(row))
-            # Conservative inflection matching; never infer or paraphrase.
-            n=sum(any(w==k or len(k)>=5 and w.startswith(k[:5]) for w in words) for k in keys)
-            if n:scored.append((n,i,row))
+        if len(keys) > MAX_QUERY_TERMS:
+            return SHORTEN
+        scored = matches(rows, keys)
         if not scored:return "Nie znalazłem pasującego fragmentu w zapisanym odczycie strony. To nie znaczy, że informacji nie ma na całej witrynie.\nŹródło: "+url
-        rows=[x[2] for x in sorted(scored,key=lambda x:(-x[0],x[1]))[:4]]
+        rows = [text for found, _, text in scored if len(found) == len(keys)][:4]
+        if not rows:
+            note = "Żaden fragment nie zawiera wszystkich haseł. Poniżej pokazuję częściowe dopasowania.\n"
+            rows = [text for _, _, text in scored[:4]]
     else:rows=rows[:8]
-    return "Fragmenty zapisanego odczytu (cytaty ze strony, nie nowe wyszukiwanie):\n"+"\n".join("• „"+r+"”" for r in rows)+"\nŹródło: "+url
+    return note + "Fragmenty zapisanego odczytu (cytaty ze strony, nie nowe wyszukiwanie):\n"+"\n".join("• „"+r+"”" for r in rows)+"\nŹródło: "+url
 
 # Explicit offline retrieval over the existing bounded conversation only.
 # No extra store, no model prompt, no network, no result from a search snippet.
@@ -54,7 +99,9 @@ def history_command(text):
 def history_search(anchors,query):
     header="Lokalne wyszukiwanie przeczytanych stron (bez internetu):"
     if len(query)>120:return header+" Podaj krótsze hasło (do 120 znaków).",[]
-    keys=list(dict.fromkeys(x for x in re.findall(r"[a-z0-9]+",fold(query)) if len(x)>=2 and x not in STOP))[:8]
+    keys = local_keys(query)
+    if len(keys) > MAX_QUERY_TERMS:
+        return header + " " + SHORTEN, []
     if not keys:return header+" Podaj konkretne hasło, np. „cennik”.",[]
     hits=[];seen=set()
     for pos,a in enumerate(anchors[:40]):
@@ -65,22 +112,19 @@ def history_search(anchors,query):
         except (ValueError,TypeError):continue
         seen.add(url)
         rows=list(dict.fromkeys(clean(x,350) for x in a["excerpts"][:128] if isinstance(x,str) and clean(x,350)))
-        rated=[];covered=set()
-        for i,row in enumerate(rows):
-            words=set(re.findall(r"[a-z0-9]+",fold(row)))
-            matched={k for k in keys if k in words or len(k)>=5 and any(w.startswith(k[:5]) for w in words)}
-            if matched:
-                covered.update(matched)
-                score=sum(2 if k in words else 1 for k in matched)
-                rated.append((score,i,row))
-        if len(covered)==len(keys):
-            rated.sort(key=lambda x:(-x[0],x[1]))
-            hits.append((sum(x[0] for x in rated[:2]),pos,url,[x[2] for x in rated[:2]]))
+        rated = matches(rows, keys, standalone=False)
+        if rated and set().union(*(item[0] for item in rated)) == keys:
+            chosen, visible = _visible(rated, len(keys))
+            hits.append((sum(item[1] for item in chosen), pos, url, [item[2] for item in chosen], visible))
     if not hits:return header+" Nie znalazłem wszystkich haseł w zachowanych fragmentach. To nie jest przeszukanie internetu ani całych witryn.",[]
     hits.sort(key=lambda x:(-x[0],x[1]))
     links=[];lines=[header]
-    for i,(_,_,url,rows) in enumerate(hits[:4],1):
-        links.append(url);lines.append(f"[S{i}] "+" • ".join("„"+x+"”" for x in rows))
+    for i, (_, _, url, rows, visible) in enumerate(hits[:4], 1):
+        links.append(url)
+        text = f"[S{i}] " + " • ".join("„" + row + "”" for row in rows)
+        if visible < len(keys):
+            text += f" (w tych fragmentach {visible}/{len(keys)} haseł, reszta w dalszej części odczytu)"
+        lines.append(text)
     lines.append("To zapisany odczyt, nie aktualna treść strony. Źródła odczytane przez Boba:")
     lines.extend(f"[S{i}] {u}" for i,u in enumerate(links,1))
     return "\n".join(lines),links

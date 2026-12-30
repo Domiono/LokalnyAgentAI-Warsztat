@@ -56,8 +56,17 @@ final class ResearchPolicy {
  }
  private static Match match(String row,Set<String> keys){
   Set<String> words=new HashSet<>(Arrays.asList(fold(row).split("[^a-z0-9]+")));
+  return match(row, keys, words, null, true);
+ }
+ // Local history can span paragraphs. Return exactly which terms appear in
+ // this row so the two displayed quotes can cover the whole request.
+ static int coverage(Set<String> keys, Set<String> words, Set<String> found, boolean standalone){
+  Match result=match(null, keys, words, found, standalone);
+  return 2*result.exact + result.similar;
+ }
+ private static Match match(String row,Set<String> keys,Set<String> words,Set<String> found,boolean standalone){
   Set<String> missing=new HashSet<>(),initials=new HashSet<>();
-  boolean needsFormat=false,hasFormat=false,needsId=false,hasId=false;
+  boolean needsFormat=false,hasFormat=false,needsId=false,hasId=false,missingNumber=false;
   Match result=new Match();
   for(String key:keys){
    boolean format=FORMATS.contains(key),id=identifier(key);
@@ -65,13 +74,21 @@ final class ResearchPolicy {
    if(words.contains(key)){
     result.score+=format?6:2;
     result.exact++;
+    if(found!=null)found.add(key);
     hasFormat|=format; hasId|=id;
-   }else if(key.length()>=5){
-    missing.add(key);
-    initials.add(key.substring(0,5));
+   }else{
+    if(found!=null&&standalone)
+     for(int i=0;i<key.length();i++)if(Character.isDigit(key.charAt(i))){missingNumber=true;break;}
+    if(key.length()>=5){
+     missing.add(key);
+     initials.add(key.substring(0,5));
+    }
    }
   }
-  if((needsFormat&&!hasFormat)||(needsId&&!hasId))return new Match();
+  if(standalone&&((needsFormat&&!hasFormat)||(needsId&&!hasId)||missingNumber)){
+   if(found!=null)found.clear();
+   return new Match();
+  }
   if(!missing.isEmpty()){
    Set<String> candidates=new HashSet<>();
    for(String word:words)if(word.length()>=5&&initials.contains(word.substring(0,5)))
@@ -79,9 +96,10 @@ final class ResearchPolicy {
    for(String key:missing)if(!Collections.disjoint(candidates,roots(key))){
     result.score++;
     result.similar++;
+    if(found!=null)found.add(key);
    }
   }
-  result.substantial=row.length()>=45&&row.split("\\s+",7).length>=7;
+  result.substantial=row!=null&&row.length()>=45&&row.split("\\s+",7).length>=7;
   return result;
  }
  static String reason(String question,String row,boolean precise){

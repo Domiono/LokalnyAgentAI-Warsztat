@@ -184,3 +184,19 @@ Trzy powtórzenia z lokalnych kopii i jedno ze świeżo pobranych danych potwier
 Na kopii wspólnej gałęzi zgodności 258c185 uruchomiono dodatkowe testy `test_research_rounds059` oraz `TestResearchRounds059` na Pythonie i JVM. Użyto gotowej obsługi wyboru wyników Pracusia. Po wybraniu pozycji 3, 1, 2 i dwóch kolejnych rundach powstało dokładnie dziewięć odczytów, bez powtórnego pobierania tego samego adresu. W każdej rundzie sprawdzono numery lokalne, adresy i dosłowne cytaty. Po połączeniu i wznowieniu sprawdzono komplet S1–S9, czasy, kolejność i spis źródeł do eksportu. Nagłówek z inną wartością i cytat przypisany obcej stronie zostały odrzucone. Kolejna strona kodu z oznaczeniem [S2] w treści nie odziedziczyła odsyłaczy z researchu. Jawny powrót przywrócił komplet.
 
 Próbę wykonano bez sieci na kontrolowanych odczytach z prawdziwymi parserami. Test Pythona korzystał z obsługi wiadomości aplikacji, a test Javy z klas wykorzystywanych przez Androida i zapisu JSON. Test nie zmienia mechanizmu wyboru wyników.
+
+## Wyszukiwanie w zapisanych fragmentach
+
+Porównanie zachowanych źródeł, odszukiwanie treści w jednej stronie i wyszukiwanie w historii korzystają z tych samych ograniczonych reguł odmiany słów co bieżący research. Wspólny początek nazwy nie wystarcza do powiązania dwóch różnych błędów Pythona. W pytaniach o ilość rozpoznawana liczba i jednostka muszą wystąpić obok siebie. Zdanie o czterech aplikacjach zajmujących 8 GB nie jest trafieniem dla 4 GB. Wersje 4.2 oraz 4.2.1 pozostają odrębnymi hasłami. To pomoc w odnalezieniu tekstu. Nie przelicza jednostek ani nie ustala prawdziwości wypowiedzi.
+
+Przy zbyt wielu hasłach Bob prosi o zawężenie zapytania. W obrębie strony oznacza dopasowanie częściowe. Przy porównaniu źródeł wymaga wszystkich haseł w tym samym fragmencie. Jeśli hasła w historii występują w kilku akapitach, wybiera dwa pokazujące możliwie największą część zapytania. Wyraźnie wskazuje, gdy oba razem nie pokazują całości.
+
+| Próba na kontrolowanych fragmentach | Przed | Po |
+|---|---:|---:|
+| Błędne trafienia dla 20 mylących nazw na pojedynczej stronie | 19 | 0 |
+| Błędne trafienia dla tych samych nazw w historii | 16 | 0 |
+| Błędne trafienia dla tych samych nazw w porównaniach | 16 | 0 |
+| Zachowane prawidłowe odmiany na każdej z trzech ścieżek | 14/14 | 14/14 |
+| Błędne trafienia w sześciu próbach z liczbami i wersjami na każdej ścieżce | 6 | 0 |
+
+Porównanie przed i po przeprowadzono w Pythonie. Odpowiedniki JVM przeszły te same przypadki po zmianie oraz dodatkowe próby znaku, prędkości, ilości z inną jednostką i zakresu pokazywanego podglądu. Na kopii integracyjnej przeszło 581 z 583 testów Pythona, dwa pominięto, a także 21 klas JVM i trzy zestawy Chromium. Zestaw `zrodla.json` ma teraz dziesięć tur, w tym wyszukiwanie 4 i 8 GB w zapisanych źródłach po podsumowaniu. Liczba wywołań czytnika pozostała równa dwóm.
