@@ -1210,6 +1210,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Kontrola HTML zakończona.");});
             });return;
         }
+        final String[] grouped=CsvGroup055.request(text);
+        if(grouped!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sumuję wartości według grup CSV…",()->{
+                String answer;
+                try{Uri u=resolveAny(grouped[0]);if(u==null||!projectAssetExists(grouped[0]))throw new IOException("Brak CSV.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=CsvGroup055.report(strictText(ArtifactPhoto.readBounded(in,80000)),grouped[1],grouped[2]);}}
+                catch(Exception e){answer="Nie potwierdziłem danych CSV do grupowania.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] csvStats=CsvStats054.request(text);
         if(csvStats!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
