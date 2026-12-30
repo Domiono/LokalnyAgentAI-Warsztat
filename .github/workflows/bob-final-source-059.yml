@@ -30,3 +30,5 @@ jobs:
           name: qa-source-059
           path: snapshots/qa-source.zip
           retention-days: 2
+
+# Re-export complete source after restoring the previous release helper.
