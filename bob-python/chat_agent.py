@@ -99,6 +99,10 @@ class ChatAgent:
                 try:
                     import source_links053
                     a=json.loads(saved[0]) if saved else {}; links=source_links053.verified(a)
+                    if a.get("research_export") is True:
+                        import research_export054
+                        manifest=research_export054.report(a)
+                        if manifest:row["research_report"]=manifest
                     if links:
                         row["sources"]=[url for _,url in links];row["source_numbers"]=[number for number,_ in links]
                 except (ValueError,TypeError,AttributeError):pass
@@ -560,6 +564,11 @@ class ChatAgent:
             if capability=="engine" and engine=="configured" and hasattr(model,"is_ready"):
                 engine="ready" if model.is_ready() else "offline"
             return self.result(capabilities.answer(capability,engine,preview_mode(),self.s.repo is not None,self.auto_enabled(),managed=getattr(model,"managed_coder",False)))
+        import research_export054
+        if research_export054.requested(text):
+            manifest=research_export054.report(a)
+            if not manifest:return self.result("Najpierw wykonaj publiczny research z potwierdzonymi odczytami.")
+            return self.result("Przygotowałem lokalny raport odczytanych źródeł. Zapisz TXT poniżej. Nie pobierałem stron ponownie.",anchor={**a,"research_export":True})
         import research_bundle054
         if research_bundle054.requested(text):
             answer,kept=research_bundle054.combine(a)
