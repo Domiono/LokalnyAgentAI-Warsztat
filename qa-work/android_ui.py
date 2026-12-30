@@ -75,4 +75,10 @@ for n, row in enumerate(cases(suite)):
         node("Zapisano "+file if save else "Cofnięto poprawkę w "+file)
         assert disk()==(FIXED if save else ORIGINAL)
         print("PASS disk byte comparison",row["apply"],flush=True)
+    if row.get("restart"):
+        from android_resume059 import pid,start
+        start(pid())
+        node("Projekt: BobQA")
+        last_turn(row["expect"],submitted=value)
+        print("PASS actual Android restart after saved regression",n,flush=True)
     print("PASS Android UI", suite, n, row["expect"], flush=True)

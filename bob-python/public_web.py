@@ -89,11 +89,17 @@ class Reader(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.body=BodyCollector(body_only=True)
         self.tables=tables
+        self.tags_since_check=0
         self.hidden=0;self.hidden_tag=None;self.mode=None
         self.buf=[];self.buf_size=0;self.title="";self.desc="";self.headings=[]
         self.href=None;self.linkbuf=[];self.link_size=0;self.raw_links=[]
 
     def handle_starttag(self,tag,attrs):
+        # A long local parse must not outlive a closed browser stream.
+        self.tags_since_check+=1
+        if self.tags_since_check>=128:
+            research_stop059.check()
+            self.tags_since_check=0
         attrs=dict(attrs);tag=tag.lower()
         self.body.handle_starttag(tag,attrs)
         if self.tables is not None:self.tables.handle_starttag(tag,attrs)
@@ -140,9 +146,11 @@ def extract(raw,url):
     from web_tables055 import Collector as TableCollector
     if not isinstance(raw,bytes) or len(raw)>MAX_BYTES:
         raise ValueError("Strona przekracza limit odczytu.")
+    research_stop059.check()
     tables=TableCollector() if re.search(br"<table",raw,re.I) else None
     parser=Reader(tables)
     parser.feed(raw.decode("utf-8",errors="replace"))
+    research_stop059.check()
     parser.finish();parser.body.flush()
     body=parser.body.main_rows or parser.body.rows
     table_capture=tables.capture() if tables is not None else {"tables":[],"skipped":0,"limited":False}
@@ -160,6 +168,34 @@ def extract(raw,url):
             seen.add(u);links.append({"url":u,"label":label})
         except (ValueError,TypeError):continue
     return {"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":paragraphs,"links":links,"evidence":list(dict.fromkeys(parser.headings+body))[:300],"table_capture":table_capture}
+class IncompleteDocument(ValueError):
+    """The HTTP body cannot be treated as a complete source."""
+
+
+def read_body(response, cap, deadline=None):
+    """Keep http.client framing, verifying its bounded reads did not stop at an early EOF."""
+    length = response.getheader("Content-Length")
+    transfer = response.getheader("Transfer-Encoding")
+    if transfer is not None and (length is not None or transfer.strip().lower() != "chunked"
+                                 or not response.chunked):
+        raise IncompleteDocument("Nie potwierdziłem sposobu przesłania strony.")
+    expected = None
+    if length is not None:
+        # getheader joins duplicate values with a comma. Refuse them even
+        # when both values happen to agree, as on Android.
+        if not re.fullmatch(r"[0-9]{1,18}", length.strip()):
+            raise IncompleteDocument("Nie potwierdziłem długości odpowiedzi.")
+        expected = int(length)
+        if expected > cap:
+            raise ValueError("Strona przekracza limit odczytu.")
+    data = research_stop059.read(response, cap + 1, deadline)
+    if len(data) > cap:
+        raise ValueError("Strona przekracza limit odczytu.")
+    if expected is not None and len(data) != expected:
+        raise IncompleteDocument("Pobieranie zakończyło się przed odebraniem całej odpowiedzi.")
+    return data
+
+
 def read_site(host):return read_url("https://"+host)
 def read_url(url):
     host,_=validate(url);origin=host.lower().removeprefix("www.");deadline=time.monotonic()+25
@@ -181,9 +217,7 @@ def read_url(url):
             if r.status!=200:raise ValueError("Strona zwróciła HTTP "+str(r.status)+".")
             if r.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Strona używa nieobsługiwanej kompresji.")
             if r.getheader("Content-Type","").split(";")[0].strip().lower() not in ("text/html","application/xhtml+xml","text/plain"):raise ValueError("Nie jest to strona tekstowa.")
-            data=research_stop059.read(r,MAX_BYTES+1)
-            if len(data)>MAX_BYTES:raise ValueError("Strona przekracza limit odczytu.")
-            return extract(data,url)
+            return extract(read_body(r,MAX_BYTES,deadline),url)
         finally:conn.close()
     raise ValueError("Za dużo przekierowań.")
 def format_result(r):

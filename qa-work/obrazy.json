@@ -1,0 +1,12 @@
+[
+  {"input":"Zrob lokalnie zdjecie parku, ziarno 17","expect":"Ziarno 17. Nie wysłałem danych"},
+  {"input":"Co dalej","expect":"Zapisz photo.json"},
+  {"input":"Wygeneruj zdjecie lasu bez GitHuba, seed 0","expect":"Ziarno 0. Nie wysłałem danych"},
+  {"input":"Wczytaj opis obrazu z pliku Obraz059.json","expect":"Wczytałem lokalny opis obrazu 512 × 512. Ziarno 137."},
+  {"input":"Zrob zdjecie kawy, ziarno 2147483647, lokalnie","expect":"Ziarno 2147483647."},
+  {"input":"Zrob zdjecie drzewa lokalnie, ziarno 2147483648","expect":"Podaj jedno ziarno"},
+  {"input":"Wczytaj opis obrazu z pliku BlednyObraz059.json","expect":"Nie wczytałem opisu obrazu"},
+  {"input":"Zrob lokalnie zdjecie latarni bez SD-Turbo","expect":"Nie uruchomiłem innego generatora"},
+  {"input":"Stworz prywatnie obraz tablicy z numerem 000 000 000","expect":"Opis może zawierać dane prywatne"},
+  {"input":"Wygeneruj zdjecie lasu, nie wysylaj do chmury","expect":"lokalny opis obrazu 512 × 512"}
+]

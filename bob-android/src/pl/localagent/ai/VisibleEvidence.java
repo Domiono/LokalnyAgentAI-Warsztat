@@ -1,7 +1,10 @@
 package pl.localagent.ai;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.io.IOException;
+import java.io.StringReader;
 import org.jsoup.Jsoup;
+import org.jsoup.parser.Parser;
 import org.jsoup.nodes.*;
 import org.jsoup.select.*;
 /** Offline HTML parsing only. Network is still handled by Bob's pinned HTTPS reader. */
@@ -25,12 +28,25 @@ final class VisibleEvidence {
   if(limit>0&&Character.isHighSurrogate(text.charAt(limit-1)))limit--;
   return text.substring(0,limit);
  }
- static Document parse(String html){
+ static Document parse(String html){return parse(html,null);}
+ static Document parse(String html,Runnable checkpoint){
   if(html==null||html.length()>CAP)throw new IllegalArgumentException("Dokument przekracza limit odczytu.");
-  return Jsoup.parse(html);
+  if(checkpoint==null)return Jsoup.parse(html);
+  // jsoup obtains its own blocks. Stop between them without copying or
+  // reparsing the document when cancellation arrives during a long read.
+  checkpoint.run();
+  StringReader source=new StringReader(html){
+   @Override public int read(char[] dst,int offset,int length)throws IOException{
+    checkpoint.run();
+    return super.read(dst,offset,length);
+   }
+  };
+  return Parser.htmlParser().parseInput(source,"");
  }
  static Extraction detailed(String html){return contentIn(parse(html));}
- static Extraction contentIn(Document doc){
+ static Extraction contentIn(Document doc){return contentIn(doc,()->{});}
+ static Extraction contentIn(Document doc,Runnable checkpoint){
+  checkpoint.run();
   // Remove hidden ancestors before choosing the article. Removing a detached
   // hidden root afterwards would still leave its descendants traversable.
   doc.select("script,style,noscript,template,svg,iframe,[hidden],[aria-hidden=true]").remove();
@@ -76,7 +92,9 @@ final class VisibleEvidence {
    }
   };
   NodeTraversor.traverse(new NodeVisitor(){
+   int visited;
    @Override public void head(Node node,int depth){
+    if((visited++&255)==0)checkpoint.run();
     if(rows.size()>=MAX_ROWS)return;
     if(node instanceof Element&&BLOCK.contains(((Element)node).normalName()))flush.run();
     if(node instanceof TextNode){
@@ -97,7 +115,9 @@ final class VisibleEvidence {
   // Search exact visible paragraphs even after the 300 general rows.
   // Never concatenate different blocks or include hidden/script content.
   LinkedHashSet<String> format=new LinkedHashSet<>(),priority=new LinkedHashSet<>();
+  int paragraphs=0;
   for(Element e:root.select("p,dd,li")){
+   if((paragraphs++&127)==0)checkpoint.run();
    if(priority.size()>=12&&format.size()>=24)break;
    if(!e.normalName().equals("p")&&e.select("p,dd,li").stream().anyMatch(child->child!=e))continue;
    String text=e.text().trim();
@@ -125,7 +145,10 @@ final class VisibleEvidence {
   if(raw==null||raw.length()>CAP)return new TableCapture(new ArrayList<>(),0,true);
   return tablesIn(parse(raw));
  }
- static TableCapture tablesIn(Document doc){
+ static TableCapture tablesIn(Document doc){return tablesIn(doc,()->{});}
+ static TableCapture tablesIn(Document doc,Runnable checkpoint){
+  int examined=0;
+  checkpoint.run();
   List<List<List<String>>> tables=new ArrayList<>();int skipped=0;boolean limited=false;
   for(Element table:doc.select("table")){
    if(tableHidden(table))continue;
@@ -133,6 +156,7 @@ final class VisibleEvidence {
    if(table.select("table").stream().anyMatch(x->x!=table)||table.parents().stream().anyMatch(x->x.normalName().equals("table"))){skipped++;continue;}
    List<List<String>> rows=new ArrayList<>();boolean bad=false,partial=false;int width=-1;
    for(Element tr:table.select("tr")){
+    if((examined++&127)==0)checkpoint.run();
     if(tableHidden(tr))continue;
     List<String> cells=new ArrayList<>();
     for(Element cell:tr.children()){

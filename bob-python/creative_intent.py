@@ -16,8 +16,10 @@ SD = re.compile(r"\bsd-turbo\b")
 
 
 LOCAL_ONLY = re.compile(
-    r"\b(?:lokalnie|offline|bez\s+(?:githuba?|chmury|internetu|wysylania|publikacji)|"
-    r"nie\s+(?:wysylaj|publikuj|udostepniaj))\b")
+    r"(?i)\b(?:lokalnie|offline|prywatnie|tylko\s+na\s+(?:telefonie|komputerze)|"
+    r"bez\s+(?:githuba?|chmury|internetu|sieci|publikacji|"
+    r"(?:wysy[łl]ania|udost[eę]pniania)(?:\s+do\s+(?:githuba?|chmury))?)|"
+    r"nie\s+(?:wysy[łl]aj|publikuj|udost[eę]pniaj)(?:\s+do\s+(?:githuba?|chmury))?)\b")
 
 
 def local_only(text):
@@ -26,6 +28,9 @@ def local_only(text):
 
 def explicit_creative(text):
     t=fold(text.strip()); match=CREATE.match(t)
+    if not match and LOCAL_ONLY.match(t):
+        t = LOCAL_ONLY.sub(" ", t).strip(" ,;")
+        match = CREATE.match(t)
     if not match:return None
     tail=t[match.end():]
     if re.match(r"^(?:zeby|aby|tak\s+zeby|cos\s+(?:ze|z)|co\s+z)\b",tail):

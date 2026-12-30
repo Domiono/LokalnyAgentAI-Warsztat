@@ -1,1 +1,1 @@
-11 local traceback, tested correction, geometry, reading and cancellation
+12 explicit regression cases across restarts, local photo drafts, cancelled long reads

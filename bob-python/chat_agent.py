@@ -1,7 +1,7 @@
 """Bounded conversational dispatcher. Model text never authorizes an external write."""
 import json,re,unicodedata,hashlib,base64,io,zipfile,http.client,zlib,sqlite3
 from auto_workshop import allows as auto_allows,next_matches as auto_next_matches
-from photo_jobs import validate_photo
+import photo_chat059
 from task_router import route
 from model_profiles import preview_mode
 from diagnosis import symptom,named_file,diagnose
@@ -113,6 +113,8 @@ class ChatAgent:
                         import web_table_export055
                         data=web_table_export055.data(a,a["table_export_index"])
                         if data:row["table_csv"]=data
+                    if raw[0]>reset_floor and a.get("kind")=="local_photo":
+                        row["local_photo"]=photo_chat059.checked(a)
                     if raw[0]>reset_floor and a.get("kind")=="conversation_export":
                         import conversation_export055
                         data=conversation_export055.valid(a)
@@ -383,6 +385,14 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
+            return self.result(photo_chat059.PRIVATE)
+        import example_memory059
+        saved_examples=example_memory059.request(text)
+        if saved_examples:
+            self.add("user",text if saved_examples[0]!="help" else "Polecenie testów funkcji")
+            answer=example_memory059.handle(self,saved_examples)
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         follow,requested_size=followup.request(text)
         memory_command=personal_memory.command(text)
         if memory_command and personal_memory.command_sensitive(memory_command):
@@ -451,6 +461,9 @@ class ChatAgent:
         material_edit = material_chat059.change(text)
         if material_edit is not None:
             return material_chat059.generate(self, update=material_edit)
+        photo_path = photo_chat059.import_path(text)
+        if photo_path is not None:
+            return photo_chat059.load(self, photo_path)
         import recipe_import059
         recipe_path = recipe_import059.request(text)
         if recipe_path is not None:
@@ -1332,6 +1345,8 @@ class ChatAgent:
         if follow=="material_size" and (not isinstance(a,dict) or a.get("kind")!="material"):
             return self.result("Który materiał mam wygenerować w tej rozdzielczości?")
         if next_step_question(text):
+            if photo_chat059.checked(a):
+                return self.result(photo_chat059.NEXT_STEP)
             prior=next((x["content"] for x in reversed(previous) if x["role"]=="user"),"")
             if self.flow and self.flow.get("run_id"):return self.result("Zdjęcie lub model jest w trakcie wykonywania. Poczekaj na wynik.")
             if self.flow and self.flow.get("plan_id") and self.s.repo:
@@ -1387,11 +1402,7 @@ class ChatAgent:
             if tool=="analysis":tool="programming"
             if tool=="unclear":return self.result("Doprecyzuj, jaki efekt mam przygotować.")
         if tool in ("image","image_real"):
-            self.ensure_remote_available()
-            prompt,corrected=photo_prompt(text)
-            rec=validate_photo(prompt[:1000],4,42)
-            self.s.photos.prepare(rec["prompt"],rec["steps"],rec["seed"])
-            return self.stage(tool,rec,"Zakładam, że chodzi o zdjęcie blondynki. " if corrected else "")
+            return photo_chat059.plan(self, text, tool)
         if tool=="material":
             k=a["material"] if follow=="material_size" else material_kind(text)
             if k not in MATERIALS.values():return self.result("Jaki materiał wybrać: cegłę, beton, drewno, kamień, asfalt, metal, tkaninę czy piasek?")

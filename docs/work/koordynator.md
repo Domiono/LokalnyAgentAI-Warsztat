@@ -1,0 +1,48 @@
+# Programowanie, pamięć i integracja
+
+## Co można sprawdzić w rozmowie
+
+Wszystkie przykłady dotyczą wydzielonego projektu testowego. Zapis zmiany wymaga zatwierdzenia podglądu. Analizator arytmetyczny obsługuje jedną funkcję z jednym prostym wyrażeniem `return`, jednym lub dwoma argumentami liczbowymi w Pythonie albo ze wskazanymi typami w GDScript. Nie wykonuje obcego kodu.
+
+| Przykładowe polecenie | Wynik |
+| --- | --- |
+| Znajdź konflikty Git w projekcie | Wykrywa pełne i uszkodzone znaczniki, także z wariantem bazowym diff3. |
+| Porównaj strony konfliktu Git w Game.json | Sprawdza każdą stronę, w tym zduplikowane klucze i wartości liczbowe. |
+| Rozwiąż konflikt Git w Game.json wybierz dolną | Przygotowuje podgląd wyłącznie poprawnego, jednoznacznego wariantu. Nie zmienia indeksu Git. |
+| Przetestuj funkcję w pliku math.py dla 8 i 2 wynik 5 oraz 4 i 6 wynik 5 | Pokazuje wynik wyrażenia, oczekiwany wynik i liczbę zgodnych przykładów. |
+| Popraw średnią z dwóch liczb w pliku math.py | Dołącza testy rzeczywistego wyrażenia przed i po zmianie. Podobnie działają poprawki rabatu, stanu magazynowego i przezroczystości. |
+| Przetestuj poprawkę dla 8 i 2 wynik 5 | Sprawdza treść oczekującej propozycji po kontroli aktualności pliku. |
+| Odtwórz błąd z raportu blad.txt | Łączy pełny raport dzielenia przez zero z funkcją i wierszem w wybranym projekcie. Sprawdza dzielenie przez zero i przykład kontrolny. |
+| Napraw dzielenie przez zero z logu blad.txt, zwróć -1 | Proponuje wynik wskazany przez użytkownika. Sprawdza trzy przypadki z zerowym dzielnikiem i pięć wyników kontrolnych. |
+| Zapamiętaj testy funkcji w math.py dla 8 i 2 wynik 5 oraz 4 i 6 wynik 5 | Zachowuje jawnie wskazane dane liczbowe i odróżnia przypadki zaliczone od niepotwierdzonych. |
+| Powtórz testy poprawki | Testuje bieżący szkic bez zapisywania wyniku jako potwierdzonego dla pliku. |
+| Powtórz testy w math.py | Porównuje wyniki z wcześniejszymi po ponownym odczycie pliku. Informuje o powrocie błędu także po cofnięciu zmiany. |
+| Pokaż zapisane testy dla math.py | Pokazuje oczekiwane wyniki oraz informację, czy już się potwierdziły. |
+| Usuń testy w math.py | Usuwa tylko zapisane przypadki dla tego pliku i projektu. |
+| Mam 5 GB RAM, co się zmieści? | Wylicza scenariusz, rozróżnia GB i GiB oraz modele 4B do rozmowy i pisania kodu. |
+| Porównaj modele | Pokazuje szacunki przy aktualnie dostępnej pamięci i stanie uruchomienia. |
+| Zwolnij model z RAM | Zatrzymuje własny silnik przy zachowaniu pliku wag i lokalnych narzędzi. |
+
+### Granice i zachowanie danych
+
+Zestaw testowy zapisuje w prywatnej bazie skrót projektu i pliku, skrót sygnatury funkcji, argumenty, oczekiwane wyniki oraz informację, które przypadki przeszły na zapisanej wersji pliku. Nie przechowuje kodu. W historii rozmowy nadal jest widoczne polecenie użytkownika. Zmiana nazwy lub typów funkcji zatrzymuje automatyczne porównanie. Maksymalnie 12 przykładów na plik i 24 pliki, bez samoczynnego usuwania najstarszych wpisów. Jest to lokalna pamięć przypadków testowych. Wagi modelu pozostają niezmienione.
+
+Raport musi wskazywać aktualny wiersz i funkcję. W Pythonie analizator oczekuje ostatniej ramki ze źródłem. Dla Godota analizuje całkowitoliczbowe dzielenie w skrypcie `extends RefCounted`. Raport z kilkoma wyjątkami, niejednoznacznym adresem, niekompletnym spisem projektu lub niepasującym kodem nie wystarczy do przygotowania zmiany. Funkcja nie odtwarza całej awarii aplikacji.
+
+### Odporność i ekran rozmowy
+
+1. Oba interfejsy od razu pokazują maksymalnie cztery obrazy. Starsze podglądy można otworzyć na żądanie. Limit pamięci podręcznej podglądów wynosi 8 MiB. To część używanej pamięci, a nie pułap całego procesu.
+2. Android ogranicza rozmiar dekodowanego podglądu i zwalnia pamięć po ostrzeżeniu systemu. Na Windows odczyt historii grupuje dane multimedialne i odniesienia do wiadomości.
+3. Dłuższy opis i podpis nad podglądem pozostają na początku odpowiedzi. Interfejs zachowuje dostęp do akcji oczekującej na decyzję.
+4. Własny serwer językowy mierzy dłuższe zapytania przy użyciu szablonu i tokenizatora lokalnego modelu. Bob zachowuje najnowsze polecenie, odrzuca pełne starsze wymiany, zostawia miejsce na odpowiedź i zgłasza zbyt długi tekst. Nie uznaje odpowiedzi przerwanej limitem za gotową.
+5. Ograniczony zapis na podstawie gramatyki dotyczy tylko dodatkowej próby poprawy długości krótkiego tekstu w profilu Bielik 1,5B. Program sam tworzy regułę. Temperatura 0, do 84 tokenów. Trafność tematu trzeba oceniać osobno.
+
+### Jak odtworzyć próby
+
+- `python -m unittest discover -s tests -v` w katalogu `bob-python` uruchamia testy jednostkowe i integracyjne. Zmienna `BOB_QA_BLENDER` wskazuje sprawdzony plik wykonywalny Blendera przy próbach renderowania.
+- `python qa-work/division_oracle059.py --godot <godot>` w katalogu głównym odtwarza wyjątki na stałych próbkach i porównuje po 703 wyniki z natywnymi środowiskami. Przed uruchomieniem porównuje poprawiony kod bajt po bajcie ze znaną próbką.
+- `python qa-work/expression_oracle.py --godot <godot> --out <nowy_plik.tsv>` generuje niezależne wyniki z CPythona i Godota. Klasa `ProbeExpression059` odtwarza je w implementacji Java.
+- `python qa-work/example_restart059.py` i `python qa-work/desktop_soak059.py` wymagają testowego Chromium z Playwright. Sprawdzają oddzielne projekty na jednej bazie i długą sesję po ponownym uruchomieniu.
+- Scenariusze Androida są przeznaczone tylko do jednorazowego emulatora z katalogiem syntetycznych próbek. Automatyzacja odczytuje widoczny wynik oraz ostatnią parę wiadomości i kontroluje zapisane bajty. Nie uruchamiaj na urządzeniu z prywatną historią.
+
+Kod serii `work-bob/proby-modeli` służy wyłącznie do odrębnych pomiarów. Nie należy dołączać go do wydania. Modele nie otrzymują prawa do samodzielnego wykonywania poleceń w ramach porównania.

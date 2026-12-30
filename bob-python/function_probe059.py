@@ -65,6 +65,10 @@ def require(condition):
         raise ValueError("outside supported numeric subset")
 
 
+class ZeroDivisor(ValueError):
+    """Distinguish a reproduced division failure from unsupported syntax."""
+
+
 class Numeric:
     """A number tracks integral operations to preserve GDScript division semantics."""
     def __init__(self,value,whole=False):
@@ -135,7 +139,8 @@ class Expression:
                 v=Numeric(v.v*w.v,v.whole and w.whole)
             elif self.take("/"):
                 w=self.atom(depth)
-                require(w.v!=0)
+                if w.v==0:
+                    raise ZeroDivisor("zero")
                 integer=self.gd and v.whole and w.whole
                 if integer:
                     q=abs(int(v.v))//abs(int(w.v))

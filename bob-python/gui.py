@@ -283,6 +283,25 @@ function attachChatPreview(node,row,initial){
  open.onclick=load;
  if(initial)queueMicrotask(load);
 }
+function chatPhotoDraft(node,recipe){
+ const json=JSON.stringify(recipe,null,2);
+ const details=document.createElement("details"), summary=document.createElement("summary"), code=document.createElement("pre");
+ summary.textContent="Sprawdź opis obrazu";code.textContent=json;details.append(summary,code);node.append(details);
+ const link=document.createElement("a");link.textContent="Zapisz opis obrazu (JSON)";link.download="photo.json";
+ link.href="data:application/json;charset=utf-8,"+encodeURIComponent(json);node.append(link);
+ const button=document.createElement("button");
+ button.type="button";button.textContent="Wypełnij formularz SD-Turbo";node.append(button);
+ button.onclick=()=>{
+  if(busy||!node.isConnected)return;
+  const field=el("photo-task");
+  if(field.value.trim()&&field.value!==recipe.prompt&&!confirm("Zastąpić poprzedni opis w formularzu obrazu?"))return;
+  photoId="";
+  field.value=recipe.prompt;el("photo-seed").value=String(recipe.seed);el("photo-steps").value=String(recipe.steps);
+  el("photo-image").removeAttribute("src");el("photo-image").style.display="none";
+  el("photo-result").textContent="Sprawdź opis i wybierz „Przygotuj zadanie obrazu”.";
+  showTools(true);field.focus();field.scrollIntoView({block:"center"});
+ };
+}
 function chatBlender(node,item){
  if(!/^[a-f0-9]{24}$/.test(item.job_id)||!item.recipe)return;
  const json=JSON.stringify(item.recipe,null,2);
@@ -332,6 +351,7 @@ function chatRender(rows){
   if(sources.length){for(const [i,url] of sources.entries()){const number=Number.isInteger(row.source_numbers?.[i])&&row.source_numbers[i]>0?row.source_numbers[i]:i+1;const button=document.createElement("button");button.className="secondary";button.textContent="Otwórz źródło "+number+" · "+new URL(url).hostname;button.title=url;button.onclick=async()=>{if(busy)return;busy=true;el("chat-send").disabled=true;status("Odczytuję źródło…");resetPreview();try{const r=await api("chat_send",{text:"Otwórz "+url});await chatResult(r);status("Gotowe.")}catch(e){status(e.message)}finally{busy=false;el("chat-send").disabled=false}};node.append(button);const visual=document.createElement("a");visual.textContent="Zobacz stronę S"+number+" (nowa karta)";visual.href=url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=url;node.append(visual);}}
   if(Array.isArray(row.unread_feed_links)){for(const entry of row.unread_feed_links.slice(0,5)){if(!Number.isInteger(entry.number)||entry.number<1||entry.number>5||typeof entry.url!=="string"||!entry.url.startsWith("https://"))continue;const visual=document.createElement("a");visual.textContent="Zobacz artykuł "+entry.number+" (nieodczytany, nowa karta)";visual.href=entry.url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=entry.url;visual.onclick=ev=>{if(busy||node!==box.lastElementChild)ev.preventDefault()};node.append(visual);}}
   if(Array.isArray(row.tool_catalog058)){for(const entry of row.tool_catalog058.slice(0,5)){if(typeof entry.label!=="string"||typeof entry.message!=="string"||entry.message.length>300)continue;const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=entry.label;button.onclick=()=>{if(busy||node!==box.lastElementChild)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=entry.message;input.focus();status("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");};node.append(button);}}
+  if(row.local_photo)chatPhotoDraft(node,row.local_photo);
   if(row.local_blender)chatBlender(node,row.local_blender);
   if(typeof row.table_csv==="string"&&row.table_csv.length<=6000){const a=document.createElement("a");a.textContent="Zapisz tabelę (CSV)";a.download="Bob-tabela.csv";a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(row.table_csv);node.append(a);}
   if(typeof row.conversation_report==="string"&&row.conversation_report.length<=11000){const a=document.createElement("a");a.textContent="Zapisz rozmowę (TXT)";a.download="Bob-rozmowa.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.conversation_report);node.append(a);}

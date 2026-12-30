@@ -20,7 +20,11 @@ final class RecipeImport059 {
             + "Obsługuję UTF-8 do 64 KiB, do 8 materiałów i do 40 części, bez powtórzonych pól.";
 
     static String request(String text) {
-        Matcher match = COMMAND.matcher(text.trim());
+        return request(text, COMMAND);
+    }
+
+    static String request(String text, Pattern command) {
+        Matcher match = command.matcher(text.trim());
         if (!match.matches()) return null;
         String raw = match.group(1)==null ? "" : match.group(1).trim().replaceFirst("[?!]+$","");
         if (raw.endsWith(".")) raw = raw.substring(0, raw.length()-1);
@@ -43,13 +47,17 @@ final class RecipeImport059 {
         return true;
     }
 
-    static JSONObject read(InputStream stream) throws Exception {
+    static JSONObject readData(InputStream stream, int cap) throws Exception {
         if (stream==null) throw new IOException("Brak odczytu recepty.");
-        byte[] raw = ArtifactPhoto.readBounded(stream, LocalBlender059.CAP);
+        byte[] raw = ArtifactPhoto.readBounded(stream, cap);
         String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(raw)).toString();
         if (text.startsWith("\ufeff")) text = text.substring(1);
         JsonFormat052.validate(text);
-        return CreativeProtocol.validate(new JSONObject(text));
+        return new JSONObject(text);
+    }
+
+    static JSONObject read(InputStream stream) throws Exception {
+        return CreativeProtocol.validate(readData(stream, LocalBlender059.CAP));
     }
 
     static String describe(JSONObject recipe) throws Exception {

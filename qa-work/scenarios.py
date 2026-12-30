@@ -14,6 +14,11 @@ def fixtures(folder, suite):
         from mixed059 import prepare
         prepare(folder)
         return
+    if suite == "regresja":
+        (folder/"math.py").write_bytes(FILE_PAIRS["math.py"][0])
+    if suite == "obrazy":
+        import obrazy_fixtures
+        obrazy_fixtures.create(folder)
     if suite == "diagnoza":
         for name in ("cases.gd","ratio.py"):
             (folder/name).write_bytes(FILE_PAIRS[name][0])

@@ -109,6 +109,7 @@ final class DocsLookup059 {
             rows = passage(page.documentRows, item.name);
             if (rows.isEmpty()) throw new IllegalArgumentException("Brak opisu.");
         } catch (Exception unavailable) {
+            ResearchStop059.check();
             progress.report("Nie potwierdziłem wpisu w dokumentacji.");
             return new PublicResearch.Result(
                 hint + "\nNie udało mi się potwierdzić opisu w dokumentacji.",

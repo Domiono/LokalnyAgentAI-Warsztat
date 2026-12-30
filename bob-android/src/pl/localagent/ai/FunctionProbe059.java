@@ -60,6 +60,7 @@ final class FunctionProbe059 {
         if(!value)throw new IOException(UNSUPPORTED);
     }
 
+    static final class ZeroDivisor extends IOException {}
     static final class NumberValue {
         final double v;
         final boolean whole;
@@ -130,7 +131,7 @@ final class FunctionProbe059 {
                     v=new NumberValue(v.v*w.v,v.whole&&w.whole);
                 } else if(take("/")){
                     NumberValue w=atom(depth);
-                    require(w.v!=0);
+                    if(w.v==0)throw new ZeroDivisor();
                     boolean integer=gd&&v.whole&&w.whole;
                     v=new NumberValue(integer?(long)v.v/(long)w.v:v.v/w.v,integer);
                 } else return v;
