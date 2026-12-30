@@ -1049,6 +1049,14 @@ class ChatAgent:
                 return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":switch})
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):
                 return self.result("Nie potwierdziłem wyników w nowym źródle. Zachowuję poprzednie wyszukiwanie i nie zgaduję.",anchor=a)
+        import research_select059
+        selected=research_select059.request(text)
+        if selected is not None:
+            saved=research_select059.saved(a,selected)
+            if saved is None:return self.result("Wybierz od 1 do 3 różnych numerów z ostatnich publicznych wyników. Nie otwieram innych stron.",anchor=a)
+            q,found=saved
+            answer,links,sources=research.run(q,q,search=lambda _:found,progress=progress,preview=preview)
+            return self.result(answer,anchor=research_more054.anchor(q,links,sources) if links else a)
         import research_follow054
         if research_follow054.requested(text):
             saved=research_follow054.saved(a)
