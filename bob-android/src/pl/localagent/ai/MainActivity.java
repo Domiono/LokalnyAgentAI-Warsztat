@@ -2270,6 +2270,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String glbScene=GlbScene060.request(text);
+        if(glbScene!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam rzeczywiste wymiary statycznej sceny GLB…",()->{
+                String answer;try{Uri u=resolveAny(glbScene);if(u==null||!projectAssetExists(glbScene))throw new IOException("Brak GLB.");android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException("Brak odczytu.");try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){answer=GlbScene060.inspect(in.getChannel());}}
+                catch(Exception e){answer="Nie potwierdziłem wymiarów sceny. Obsługuję poprawny statyczny GLB z osadzonymi pozycjami, bez skinningu, morphów i rozszerzeń geometrii.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String glbBounds=GlbBounds059.request(text);
         if(glbBounds!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

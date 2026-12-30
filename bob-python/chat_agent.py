@@ -735,6 +735,12 @@ class ChatAgent:
             try:answer=glb_indices059.run(self.s.w,glb_indices)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem indeksów siatek. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import glb_scene060
+        scene=glb_scene060.request(text)
+        if scene is not None:
+            try:answer=glb_scene060.run(self.s.w,scene)
+            except (OSError,ValueError,TypeError,UnicodeError,IndexError,KeyError):answer="Nie potwierdziłem wymiarów sceny. Obsługuję poprawny statyczny GLB z osadzonymi pozycjami, bez skinningu, morphów i rozszerzeń geometrii."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_bounds059
         glb_bounds=glb_bounds059.request(text)
         if glb_bounds is not None:
