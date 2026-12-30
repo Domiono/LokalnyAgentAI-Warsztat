@@ -2077,11 +2077,20 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if(GithubFile058.nextRequested(text)){
+            final String[] target=GithubFile058.nextRange(anchor);hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(target==null){chatAppend("assistant","Najpierw odczytaj zakres publicznego kodu z repozytorium. Nie zgaduję pliku.");return;}
+            if(target.length==0){chatAppendAnchor("Dotarłem do końca potwierdzonego pliku.",null,anchor);return;}
+            job("Odczytuję kolejne wiersze tej samej wersji…",()->{
+                String answer;JSONObject evidence=anchor;try{GithubFile058.Detail detail=GithubFile058.runDetail(target[0],target[1],Integer.parseInt(target[2]),Integer.parseInt(target[3]),target[4]);answer=detail.answer;evidence=detail.anchor;}catch(Exception e){answer="Nie potwierdziłem kolejnych wierszy tej samej wersji pliku. Zadaj ponownie jawne polecenie odczytu, jeśli kod się zmienił.";}
+                final String result=answer;final JSONObject saved=evidence;ui(()->{chatAppendAnchor(result,null,saved);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] publicFile=GithubFile058.request(text);
         if(publicFile!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Odczytuję publiczny fragment kodu bez zmian…",()->{
-                String answer;try{answer=GithubFile058.run(publicFile[0],publicFile[1],Integer.parseInt(publicFile[2]),Integer.parseInt(publicFile[3]));}catch(Exception e){answer="Nie potwierdziłem publicznego odczytu kodu. Podaj plik tekstowy do 128 KiB i zakres maks. 20 wierszy; nie pobieram go do projektu.";}
-                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read");ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+                String answer;JSONObject evidence=new JSONObject().put("kind","project_read");try{GithubFile058.Detail detail=GithubFile058.runDetail(publicFile[0],publicFile[1],Integer.parseInt(publicFile[2]),Integer.parseInt(publicFile[3]),null);answer=detail.answer;evidence=detail.anchor;}catch(Exception e){answer="Nie potwierdziłem publicznego odczytu kodu. Podaj plik tekstowy do 128 KiB i zakres maks. 20 wierszy; nie pobieram go do projektu.";}
+                final String result=answer;final JSONObject saved=evidence;ui(()->{chatAppendAnchor(result,null,saved);status.setText("Odczyt zakończony.");});
             });return;
         }
         final String[] treeRequest=GithubTree058.request(text);
