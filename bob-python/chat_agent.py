@@ -839,6 +839,12 @@ class ChatAgent:
             except (ValueError,TypeError,KeyError):answer="Nie ma prawidłowego zapisanego odczytu strony."
             retained=a if isinstance(a,dict) and a.get("kind")=="web" else None
             return self.result(answer,anchor=retained)
+        import package_registry056
+        pkg=package_registry056.request(text)
+        if pkg is not None:
+            try:answer,url=package_registry056.run(*pkg)
+            except (OSError,ValueError,TypeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem danych pakietu w publicznym rejestrze. Niczego nie instalowałem.")
+            return self.result(answer,anchor={"kind":"search","query":pkg[1],"links":[{"url":url,"label":pkg[1],"snippet":""}],"scope":"package_registry"})
         if web_search.ambiguous_source(text):return self.result("Wybierz jedno źródło: publiczne repozytoria GitHub, Wikipedia, Stack Overflow albo ogólne wyszukiwanie.")
         # A plain creative-text request is never an implicit web search.
         if natural_chat.writing(text) or natural_chat.writing_followup(text,a):return self.result(self.conversation(writing=True),anchor={"kind":"writing"})
