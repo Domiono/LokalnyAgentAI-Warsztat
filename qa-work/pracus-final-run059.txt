@@ -1,1 +1,3 @@
 Final isolated QA after 4h Work handoff ended at context limit. Runtime unchanged from 033f7179cf8e4ce41a9253f75448c90668fd4215; full regression and compatibility; no signing or release. Public synthetic tests only.
+
+One focused Android follow-up after the cooldown. The two unsuccessful public reads previously declined honestly; verify the real positive routes without changing runtime or suppressing failures.
