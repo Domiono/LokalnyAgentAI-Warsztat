@@ -1862,6 +1862,15 @@ public class MainActivity extends Activity {
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
         }
+        final String paper=Crossref057.request(text);
+        if(paper!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Szukam metadanych publikacji naukowych…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=Crossref057.search(paper);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","crossref");}
+                catch(Exception e){answer="Nie potwierdziłem publicznych metadanych publikacji. Nie zgaduję wyników.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String license=GithubLicense057.request(text);
         if(license!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam metadane licencji…",()->{
