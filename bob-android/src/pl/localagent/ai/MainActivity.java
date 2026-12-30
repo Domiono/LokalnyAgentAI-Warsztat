@@ -1832,6 +1832,15 @@ public class MainActivity extends Activity {
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
         }
+        final String release=GithubRelease056.request(text);
+        if(release!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam publiczne wydanie repozytorium…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=GithubRelease056.run(release);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","release");}
+                catch(Exception e){answer="Nie potwierdziłem publicznego stabilnego wydania. Nie pobrałem plików.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] issues=GithubIssues056.request(text);
         if(issues!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Szukam publicznych zgłoszeń w repozytorium…",()->{
