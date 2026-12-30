@@ -2077,6 +2077,13 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] publicFile=GithubFile058.request(text);
+        if(publicFile!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Odczytuję publiczny fragment kodu bez zmian…",()->{
+                String answer;try{answer=GithubFile058.run(publicFile[0],publicFile[1],Integer.parseInt(publicFile[2]),Integer.parseInt(publicFile[3]));}catch(Exception e){answer="Nie potwierdziłem publicznego odczytu kodu. Podaj plik tekstowy do 128 KiB i zakres maks. 20 wierszy; nie pobieram go do projektu.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read");ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] treeRequest=GithubTree058.request(text);
         if(treeRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam publiczny katalog repozytorium…",()->{
