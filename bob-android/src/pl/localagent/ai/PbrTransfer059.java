@@ -27,7 +27,7 @@ final class PbrTransfer059 {
             +"Tutaj wpisz „Przygotuj render szkicu 3D z PBR”, aby zapisać osobno szkic i mapy.";
 
     static String request(String text) {
-        return RecipeImport059.request(NaturalChat.fold(text).replaceAll("\\s+"," ").replaceFirst("[ .!?]+$",""),COMMAND);
+        return RecipeImport059.request(NaturalChat.fold(text).replaceAll("\\s+"," ").replaceFirst("(?<![ .!?])[ .!?]+$",""),COMMAND);
     }
 
     private static SketchPreview059.Result message(String answer) {

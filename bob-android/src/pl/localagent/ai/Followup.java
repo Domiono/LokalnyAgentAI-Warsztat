@@ -8,7 +8,7 @@ final class Followup {
         return Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim();
     }
     static String normalize(String text) {
-        return folded(text).replaceFirst("[ .!?]+$","").replaceFirst("^(?:(?:ok|dobrze|to|teraz|prosze)[, ]+)+","");
+        return folded(text).replaceFirst("(?<![ .!?])[ .!?]+$","").replaceFirst("^(?:(?:ok|dobrze|to|teraz|prosze)[, ]+)+","");
     }
     static boolean resumePatch(String text){return normalize(text).matches("(?:wroc do|wznow|przywroc) (?:ostatniej poprawki|ostatnia poprawke|poprawke)");}
     static boolean repairCheck(String text) {

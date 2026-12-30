@@ -10,7 +10,7 @@ final class GithubIssues056{
  static final String HOST="api.github.com",REPO="([A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9_.-]{0,79})";static final int CAP=512*1024;
  static final LinkedHashMap<String,Entry> cache=new LinkedHashMap<>();
  static final class Entry{final long at;final String result;Entry(long at,String r){this.at=at;result=r;}}
- static String[] request(String text){Matcher m=Pattern.compile("(?iu)(?:znajdź|znajdz|wyszukaj|sprawdź|sprawdz)\\s+(?:zgłoszenia|zgloszenia|błędy|bledy|issues)\\s+w\\s+repozytorium\\s+"+REPO+"\\s+(?:dotyczące|dotyczace|o)\\s+(.{2,120})[?!]?").matcher(text.trim());return m.matches()?new String[]{m.group(1),m.group(2).replaceFirst("[?!]+$","").trim()}:null;}
+ static String[] request(String text){Matcher m=Pattern.compile("(?iu)(?:znajdź|znajdz|wyszukaj|sprawdź|sprawdz)\\s+(?:zgłoszenia|zgloszenia|błędy|bledy|issues)\\s+w\\s+repozytorium\\s+"+REPO+"\\s+(?:dotyczące|dotyczace|o)\\s+(.{2,120})[?!]?").matcher(text.trim());return m.matches()?new String[]{m.group(1),m.group(2).replaceFirst("(?<![?!])[?!]+$","").trim()}:null;}
  static String query(String repo,String terms)throws Exception{
   if(!repo.matches(REPO)||repo.contains("..")||repo.toLowerCase(Locale.ROOT).matches(".*(?:secret|credential|password|token|private_key).*"))throw new IOException("Niedozwolona nazwa repozytorium.");
   String q=PublicSearchPolicy.check(terms);if(!q.matches("[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż ._-]{2,120}"))throw new IOException("Podaj zwykłe hasło, bez operatorów i kwalifikatorów.");

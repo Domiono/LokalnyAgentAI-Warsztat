@@ -2,7 +2,7 @@ package pl.localagent.ai;
 import java.util.*;
 /** Project-wide PNG header estimates, never decode actual pixels. */
 final class TextureBudget054{
- static boolean requested(String text){return Arrays.asList("sprawdz budzet pamieci tekstur","pokaz najciezsze tekstury w pamieci","sprawdz pamiec tekstur w projekcie").contains(NaturalChat.fold(text).replaceFirst("[ ?!.]+$",""));}
+ static boolean requested(String text){return Arrays.asList("sprawdz budzet pamieci tekstur","pokaz najciezsze tekstury w pamieci","sprawdz pamiec tekstur w projekcie").contains(NaturalChat.fold(text).replaceFirst("(?<![ ?!.])[ ?!.]+$",""));}
  static final class Entry{String path;long x,y,bytes;Entry(String p,long w,long h){path=p;x=w;y=h;bytes=w*h*4;}}
  static final class Scan{List<Entry> known=new ArrayList<>();int dirs,entries,unknown;boolean limited;int count(){return known.size()+unknown;}}
  static String report(Scan s){

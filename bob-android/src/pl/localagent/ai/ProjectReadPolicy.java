@@ -7,12 +7,12 @@ final class ProjectReadPolicy{
     private static String fold(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim();}
     private static final Pattern SECRET=Pattern.compile("(?i)(?:github_pat_[A-Za-z0-9_]+|gh[pousr]_[A-Za-z0-9]+|(?:password|haslo|hasło|token|api[_ .-]?key|secret|private[_ .-]?key)\\s*[\\x22\\x27]?\\s*[:=]\\s*\\S+|-----BEGIN .*PRIVATE KEY-----)");
     static String[] command(String text){
-        String t=fold(text).replaceFirst("[ ?!.]+$","");
+        String t=fold(text).replaceFirst("(?<![ ?!.])[ ?!.]+$","");
         if(Arrays.asList("pokaz pliki projektu","jakie pliki sa w projekcie","jakie sa pliki w projekcie","lista plikow projektu","wyswietl pliki projektu","pokaz liste plikow projektu").contains(t))return new String[]{"list",""};
         Matcher range=Pattern.compile("(?iu)(?:pokaż|pokaz|odczytaj)\\s+(?:wiersz(?:e|y)?|lini(?:ę|e|i))\\s+(\\d{1,8})(?:\\s*(?:–|-|do)\\s*(\\d{1,8}))?\\s+w\\s+pliku\\s+([^\\r\\n]+?)[?!]?").matcher(text.trim());
         if(range.matches())return new String[]{"range",range.group(3).trim().replaceFirst("^[\\x22\\x27]","").replaceFirst("[\\x22\\x27]$",""),range.group(1),range.group(2)==null?range.group(1):range.group(2)};
         Matcher m=Pattern.compile("(?iu)(?:znajdź|znajdz|wyszukaj|poszukaj|szukaj)\\s+(?:w projekcie|w kodzie|w plikach projektu)\\s+([^\\r\\n]+)").matcher(text.trim());
-        if(m.matches())return new String[]{"search",m.group(1).trim().replaceFirst("[?!]+$","")};
+        if(m.matches())return new String[]{"search",m.group(1).trim().replaceFirst("(?<![?!])[?!]+$","")};
         m=Pattern.compile("(?iu)(?:pokaż|pokaz|przeczytaj|odczytaj)\\s+plik(?: projektu)?\\s+([^\\r\\n]+)").matcher(text.trim());
         if(m.matches())return new String[]{"read",m.group(1).trim().replaceFirst("^[\\x22\\x27]","").replaceFirst("[\\x22\\x27]$","")};
         return null;

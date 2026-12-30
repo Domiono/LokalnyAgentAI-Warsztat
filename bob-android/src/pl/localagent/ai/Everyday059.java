@@ -39,7 +39,7 @@ final class Everyday059 {
         String raw = text.replaceAll("(?<![A-Za-z])mPa(?![A-Za-z])", "millipa")
                          .replaceAll("(?<![A-Za-z])mW(?![A-Za-z])", "milliw")
                          .replaceAll("(?<![A-Za-z])ML(?![A-Za-z])", "_ml_");
-        String s = NaturalChat.fold(raw).replaceAll(" +", " ").replaceFirst("[ .!?]+$", "");
+        String s = NaturalChat.fold(raw).replaceAll(" +", " ").replaceFirst("(?<![ .!?])[ .!?]+$", "");
         return POLITE.matcher(s).replaceFirst("").replaceFirst("[, ]+prosze$", "");
     }
 

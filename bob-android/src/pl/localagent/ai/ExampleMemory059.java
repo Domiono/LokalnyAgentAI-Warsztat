@@ -49,7 +49,7 @@ final class ExampleMemory059 {
     }
     static Request request(String text) {
         if(text==null||text.length()>8000)return null;
-        String t=text.trim().replaceAll("[ \\t]+"," ").replaceFirst("[ .!?]+$","");
+        String t=text.trim().replaceAll("[ \\t]+"," ").replaceFirst("(?<![ .!?])[ .!?]+$","");
         if(CHANGE_PREFIX.matcher(t).lookingAt()){
             Matcher change=CHANGE_FORM.matcher(t);
             if(!change.matches()||!FunctionProbe059.safe(change.group(1)))return new Request("change_help",null,null);

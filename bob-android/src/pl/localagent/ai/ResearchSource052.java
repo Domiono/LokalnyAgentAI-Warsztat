@@ -7,7 +7,7 @@ import org.json.*;
 final class ResearchSource052 {
  static final class Request {final int index;final String query;Request(int i,String q){index=i;query=q;}}
  static Request request(String text){
-  String t=NaturalChat.fold(text.trim()).replaceFirst("[ .!?]+$","");
+  String t=NaturalChat.fold(text.trim()).replaceFirst("(?<![ .!?])[ .!?]+$","");
   Matcher m=Pattern.compile("pokaz (?:odczyt|fragmenty) zrodla\\s+s?(\\d{1,2})").matcher(t);
   if(m.matches())return new Request(Integer.parseInt(m.group(1)),"");
   m=Pattern.compile("(?:znajdz|wyszukaj|sprawdz) w zrodle\\s+s?(\\d{1,2})[: ]+(.{1,120})").matcher(t);

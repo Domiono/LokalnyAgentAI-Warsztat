@@ -59,8 +59,10 @@ for n, row in enumerate(cases(suite)):
         found = reveal(row['expect'])
     assert row['expect'] in found.get('text','')
     if row.get('exact'): assert row['expect'] == found.get('text','')
-    last_turn(row["expect"],exact=row.get("exact",False),
+    pair=last_turn(row["expect"],exact=row.get("exact",False),
               omitted=value if suite=="obrazy" and "000 000 000" in value else None)
+    from turn_fingerprint059 import record
+    record("android",suite,n,row,pair)
     if suite=="ustawienia":
         import godot_timing059
         assert "FIXTURE_MARKER_GODOT" not in dump()
@@ -89,6 +91,6 @@ for n, row in enumerate(cases(suite)):
         from android_resume059 import pid,start
         start(pid())
         verify_project()
-        last_turn(row["expect"],submitted=value)
+        assert last_turn(row["expect"],submitted=value,exact=row.get("exact",False))==pair
         print("PASS actual Android restart after saved regression",n,flush=True)
     print("PASS Android UI", suite, n, row["expect"], flush=True)

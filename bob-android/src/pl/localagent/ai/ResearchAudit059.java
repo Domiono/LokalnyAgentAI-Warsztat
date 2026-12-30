@@ -97,7 +97,7 @@ final class ResearchAudit059 {
         text = text.trim();
         int sep = text.indexOf(':');
         String head = SPACE.matcher(NaturalChat.fold(sep < 0 ? text : text.substring(0, sep)))
-            .replaceAll(" ").replaceFirst("[ .!?]+$", "");
+            .replaceAll(" ").replaceFirst("(?<![ .!?])[ .!?]+$", "");
         if (sep < 0 && REVIEW.matcher(head).matches()) return new Request(-1, "");
         if (sep < 0) {
             Matcher pair = PAIR.matcher(head);
@@ -228,6 +228,7 @@ final class ResearchAudit059 {
             if (left && (".,".indexOf(outer) >= 0 || ResearchChecks059.modified(text.substring(0, at))))
                 return true;
             if (!left && ("%‰‱°".indexOf(outer) >= 0
+                    || (outer == ' ' && "%‰‱°".indexOf(farther) >= 0)
                     || RANGE.matcher(text).region(at, text.length()).lookingAt())) return true;
             if (".,:/ '’–—-".indexOf(outer) >= 0 && Character.isDigit(farther)) return true;
         }
@@ -299,10 +300,39 @@ final class ResearchAudit059 {
             .toString();
     }
 
+    /** An explicit summary can reopen earlier rounds, without treating them as current. */
+    private static boolean onlyPrevious(JSONObject anchor) {
+        if (anchor == null || !"research".equals(anchor.opt("kind")) || anchor.has("research_bundle")
+                || anchor.has("research_direct") || !(anchor.opt("research_query") instanceof String))
+            return false;
+        JSONArray links = anchor.optJSONArray("sources"), current = anchor.optJSONArray("read_sources");
+        JSONArray rows = anchor.optJSONArray("research_all");
+        Object turn = anchor.opt("research_round");
+        if (links == null || links.length() != 0 || current == null || current.length() != 0
+                || rows == null || rows.length() < 1 || !(turn instanceof Integer || turn instanceof Long))
+            return false;
+        long n = ((Number)turn).longValue();
+        if ((n != 2 && n != 3) || rows.length() > (n == 2 ? 3 : 9)) return false;
+        try {
+            PublicSearchPolicy.check(anchor.getString("research_query"));
+            // All previously seen URLs must still match each earlier citation, in order.
+            List<Source> previous = sources(new JSONObject().put("kind", "research")
+                .put("research_bundle", true).put("sources", anchor.optJSONArray("research_seen"))
+                .put("read_sources", rows));
+            for (Source source : previous) if (source.parts.isEmpty()) return false;
+            return !previous.isEmpty();
+        } catch (org.json.JSONException | java.io.IOException invalid) {
+            return false;
+        }
+    }
+
     static Result result(JSONObject anchor, Request item) {
         List<Source> sources = sources(anchor);
-        JSONObject keep = sources.isEmpty() ? null : anchor;
+        JSONObject keep = !sources.isEmpty() || onlyPrevious(anchor) ? anchor : null;
         if (item.index >= 0 && item.quote.isEmpty()) return new Result(USAGE, keep);
+        if (sources.isEmpty() && keep != null) return new Result(
+            "W ostatnim kroku nie było nowego odczytu. Wcześniejsze fragmenty są nadal zapisane. "
+            + "Napisz „Podsumuj wszystkie znalezione źródła”, aby zobaczyć ich numery.", keep);
         if (sources.isEmpty()) return new Result(
             "Potrzebuję odpowiedzi z potwierdzonymi odczytami [S#]. Najpierw porównaj dwie strony.", null);
         if (item.first >= 0) return new Result(comparePair(sources, item.first, item.second), keep);

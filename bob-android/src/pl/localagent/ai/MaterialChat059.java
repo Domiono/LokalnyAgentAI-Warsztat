@@ -104,7 +104,7 @@ final class MaterialChat059 {
     }
 
     static String[] change(String text) {
-        Matcher match = CHANGE.matcher(NaturalChat.fold(text).replaceFirst("[ .!?]+$",""));
+        Matcher match = CHANGE.matcher(NaturalChat.fold(text).replaceFirst("(?<![ .!?])[ .!?]+$",""));
         return match.matches() ? new String[]{key(match.group(1)),match.group(2)} : null;
     }
 

@@ -55,6 +55,11 @@ def validate_range(start, end):
         raise ValueError("Podaj poprawny zakres do 40 wierszy.")
 
 
+def display_units(value):
+    """Use the Android UTF-16 budget without splitting supplementary characters."""
+    return len(value) if value.isascii() else len(value.encode("utf-16-le", errors="surrogatepass")) // 2
+
+
 def render(path, content, start, end, *, preview=False, backwards=False):
     """Return display text plus actual shown line numbers. Never parse rendered source."""
     validate_range(start, end)
@@ -68,20 +73,24 @@ def render(path, content, start, end, *, preview=False, backwards=False):
         return f"Plik {path} ma {total} wierszy; wskazany początek nie istnieje.", 0, 0, total
     final = min(end, total)
     header = f"Odczyt pliku {path} (bez zmian):" if preview else f"Odczyt wierszy {start}–{end} w pliku {path} (bez zmian):"
-    used = len(header)
+    used = display_units(header)
     shown = []
     limited = total > end if preview else total < end
     # Keep adjacent rows visible even when the previous page contains long lines.
     indices = range(final, start-1, -1) if backwards else range(start, final+1)
     for n in indices:
         safe = scrub(lines[n-1])
-        limited |= len(safe) > 180
-        line = f"{n}: {safe[:180]}"
-        if used + len(line) + 1 > 2600:
+        prefix = safe[:180]
+        if display_units(prefix) > 180:
+            prefix = prefix.encode("utf-16-le")[:360].decode("utf-16-le", errors="ignore")
+        limited |= len(safe) > len(prefix)
+        line = f"{n}: {prefix}"
+        cost = display_units(line) + 1
+        if used + cost > 2600:
             limited = True
             break
         shown.append((n, line))
-        used += len(line) + 1
+        used += cost
     if not shown:
         return "Nie mogę wyświetlić fragmentu w limicie tekstu.", 0, 0, total
     if backwards:

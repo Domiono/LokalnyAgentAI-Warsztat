@@ -10,7 +10,7 @@ final class LocalTasks058{
  static final class Command{final String act,arg;Command(String a,String b){act=a;arg=b;}}
  static Command request(String text){
   if(text==null||text.length()>8000)return null;Matcher m=Pattern.compile("(?ius)(?:dodaj|zapisz)\\s+zadanie\\s+do\\s+listy\\s*:\\s*(.*)").matcher(text.trim());if(m.matches())return new Command("add",m.group(1).trim());
-  String t=fold(text).replaceFirst("[ .!?]+$","");
+  String t=fold(text).replaceFirst("(?<![ .!?])[ .!?]+$","");
   if(Arrays.asList("pokaz liste zadan","pokaz moje zadania","moja lista zadan").contains(t))return new Command("list","");
   m=Pattern.compile("(?:oznacz zadanie (\\d{1,9}) jako wykonane|zakoncz zadanie z listy (\\d{1,9}))").matcher(t);if(m.matches())return new Command("done",m.group(1)!=null?m.group(1):m.group(2));
   m=Pattern.compile("(?:otworz ponownie|przywroc) zadanie z listy (\\d{1,9})").matcher(t);if(m.matches())return new Command("reopen",m.group(1));

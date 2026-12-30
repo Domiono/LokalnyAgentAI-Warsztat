@@ -2,6 +2,7 @@ package pl.localagent.ai;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import org.jsoup.nodes.Document;
 
 /** Offline reader budget and document-sharing tests. */
@@ -27,7 +28,49 @@ public final class TestVisibleBudget059 {
         return true;
     }
 
+    static void quantities() throws Exception {
+        String lead = repeat("Opis liniowy ", 35);
+        for (String[] pair : new String[][]{
+            {"1 024 PLN", "024 PLN w tym raporcie"},
+            {"1 024 GB", "024 GB w tym raporcie"},
+            {"− 4 GB", "4 GB w tym raporcie"},
+            {"4 – 8 GB", "8 GB w tym raporcie"},
+            {"4 GB / s", "Limit wynosi 4 GB"},
+            {"minus 4 stopnie", "4 stopnie w tym raporcie"},
+            {"1 024,5 GB", "024,5 GB w tym raporcie"},
+            {"0,5 %", "Limit wynosi 0,5"},
+            {"4 °C", "Limit wynosi 4"},
+            {"2 345 678 PLN", "678 PLN w tym raporcie"}
+        }) {
+            for (int at = 310; at <= 340; ++at) {
+                String prefix = lead.substring(0, at-14).trim() + " Limit wynosi ";
+                String suffix = " w tym raporcie z poprzedniego pomiaru.";
+                String html = "<p>" + prefix + "<b>" + pair[0].replace(" ", "&#8239;") + "</b>" + suffix + "</p>";
+                List<String> rows = PublicWeb.extractPage(URL, html).documentRows;
+                ensure(String.join(" ", rows).equals(prefix + pair[0] + suffix), "lost text");
+                boolean complete = false;
+                for (String row : rows) {
+                    ensure(row.length() <= 340, "unbounded number");
+                    ensure(!ResearchAudit059.contains(row, pair[1]), "verified part of amount");
+                    if (row.contains(pair[0])) complete = true;
+                }
+                ensure(complete, "wrap within quantity");
+            }
+        }
+        String another = "Dalej zachowany jest pełny tekst następnego opisu.";
+        for (String value : new String[]{repeat("1", 400) + " PLN", "1" + repeat(" 000", 110) + " PLN"}) {
+            List<String> rows = PublicWeb.extractPage(URL, "<p>" + value + " " + another + "</p>").documentRows;
+            ensure(rows.equals(Collections.singletonList(another)), "numeric suffix retained");
+        }
+        String part = "1 024 G";
+        String padding = repeat("Opis wstępny. ", 1500).substring(0, VisibleEvidence.MAX_BLOCK-part.length()-1);
+        String html = "<p>" + padding + " " + part + "B wolnej pamięci.</p><p>" + another + "</p>";
+        List<String> rows = PublicWeb.extractPage(URL, html).documentRows;
+        ensure(!rows.toString().contains("024") && rows.contains(another), "part cut at block limit");
+    }
+
     public static void main(String[] args) throws Exception {
+        quantities();
         String html = "<title>Test docs</title><nav><a href='/next'>Continue</a></nav><main>"
             + "<h2>Section</h2><p>Long enough paragraph for testing the reader.</p>"
             + HEAD + ROW + "</table></main>";

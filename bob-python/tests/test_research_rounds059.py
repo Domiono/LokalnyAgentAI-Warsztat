@@ -1,4 +1,5 @@
 """Research citations after ordered selection, pagination, aggregation and restore."""
+import copy
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -51,11 +52,31 @@ class ResearchRounds(unittest.TestCase):
                 self.assertIs(kept, anchor)
         return anchor
 
+    def assert_pending_integrity(self, pending):
+        first = copy.deepcopy(pending)
+        first["research_round"] = 2
+        first["research_all"] = first["research_all"][:3]
+        first["research_seen"] = first["research_seen"][:3]
+        self.assertIs(audit.result(first, audit.Request())[1], first)
+        for key, value in (("research_round", 1), ("research_round", 2), ("research_round", 3.0),
+                           ("research_query", None), ("research_query", "password test"),
+                           ("research_bundle", True), ("research_direct", []),
+                           ("research_seen", pending["research_seen"][::-1]),
+                           ("sources", None), ("read_sources", [{}]), ("research_all", [])):
+            with self.subTest(key=key):
+                text, kept = audit.result({**pending, key: value}, audit.Request())
+                self.assertIsNone(kept)
+                self.assertNotIn("https:", text)
+        bad = copy.deepcopy(first)
+        bad["research_all"][0].pop("citation_indexes")
+        self.assertIsNone(audit.result(bad, audit.Request())[1])
+
     def test_round_numbers_keep_their_own_links_and_saved_citations(self):
         def read(url):
             n = int(url.split("-")[-1])
             html = f"<title>{META}</title><p>{sentence(n)}</p>"
-            return public_web.extract(html.encode(), url)
+            encoding = ("utf-8", "cp1250", "iso-8859-2")[n % 3]
+            return public_web.extract(html.encode(encoding), url, "text/html; charset=" + encoding)
 
         with tempfile.TemporaryDirectory() as work:
             memory = Memory(":memory:")
@@ -82,8 +103,22 @@ class ResearchRounds(unittest.TestCase):
                     for i, n in enumerate(expected, 1):
                         self.assertIn(f"[S{i}] {ADDRESS}{n}", text)
                         self.assertIn(f"[S{i}] „{sentence(n)}”", text)
+                    pair = send("Czy źródła S3 i S1 się zgadzają?")
+                    self.assertIn(f"[S3] {expected[2]} GB, [S1] {expected[0]} GB", pair)
+                    self.assertNotIn(META, pair)
+                    self.assertEqual(self.assert_sources(state, expected), current)
                 self.assertIn("trzy ograniczone rundy", send("Szukaj dalej"))
-                self.assertEqual(state.chat.last_anchor()["read_sources"], [])
+                pending = state.chat.last_anchor()
+                self.assertEqual(pending["read_sources"], [])
+                for prompt in ("Czy źródła S3 i S1 się zgadzają?", "Sprawdź cytat S1: " + sentence(3)):
+                    notice = send(prompt)
+                    self.assertIn("nie było nowego odczytu", notice)
+                    self.assertIn("Podsumuj wszystkie znalezione źródła", notice)
+                    self.assertNotIn("https:", notice)
+                    self.assertNotIn("GB", notice)
+                    self.assertEqual(state.chat.last_anchor(), pending)
+                    self.assertEqual(source_links053.verified(pending), [])
+                self.assert_pending_integrity(pending)
                 self.assertEqual(reader.call_count, 9)
                 self.assertEqual([call.args[0] for call in reader.call_args_list],
                                  [ADDRESS + str(n) for n in previous])
@@ -97,6 +132,10 @@ class ResearchRounds(unittest.TestCase):
                     self.assertEqual([row["read_at_epoch_ms"] for row in combined["read_sources"]], times)
                     manifest = research_export054.report(combined)
                     self.assertNotIn(META, text)
+                    pair = send("Porównaj wiarygodność S9 i S1")
+                    self.assertIn("[S9] 9 GB, [S1] 3 GB", pair)
+                    self.assertIn(f"[S1] {ADDRESS}3", pair)
+                    self.assertEqual(self.assert_sources(state, previous), combined)
                     for i, n in enumerate(previous, 1):
                         self.assertIn(f"[S{i}] {ADDRESS}{n}", text)
                         self.assertIn(f"[S{i}] {ADDRESS}{n}", manifest)

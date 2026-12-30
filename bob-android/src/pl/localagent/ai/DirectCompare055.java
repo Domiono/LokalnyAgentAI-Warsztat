@@ -11,7 +11,7 @@ final class DirectCompare055{
  static String[] requested(String text){
   Matcher m=Pattern.compile("(?iu)(?:porównaj|porownaj|zestaw)\\s+(?:strony|źródła|zrodla)\\s+(https://[^\\s<>\\x22\\x27]+)\\s+(?:i|oraz|z)\\s+(https://[^\\s<>\\x22\\x27]+)\\s+(?:pod\\s+kątem|pod\\s+katem|w\\s+sprawie|na\\s+temat)\\s+(.+)").matcher(text.trim());
   if(!m.matches())return null;
-  try{String u=m.group(1),v=m.group(2);validatePair(u,v);return new String[]{u,v,PublicSearchPolicy.check(m.group(3).replaceFirst("[ .!?]+$",""))};}
+  try{String u=m.group(1),v=m.group(2);validatePair(u,v);return new String[]{u,v,PublicSearchPolicy.check(m.group(3).replaceFirst("(?<![ .!?])[ .!?]+$",""))};}
   catch(Exception e){return new String[]{"","",""};}
  }
  static PublicResearch.Result run(String u,String v,String q,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{

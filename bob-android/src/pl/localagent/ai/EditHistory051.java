@@ -6,7 +6,7 @@ import org.json.*;
 final class EditHistory051{
  static final int MAX_ROWS=30;
  static boolean requested(String text){
-  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceAll("[ .!?]+$","");
+  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceAll("(?<![ .!?])[ .!?]+$","");
   return t.matches("(?:prosze )?(?:pokaz|wyswietl|podaj) (?:mi )?(?:historie zmian|historie poprawek|historie zmian projektu|ostatnie zapisane zmiany)");
  }
  static JSONArray append(JSONArray old,String project,String path,String operation,String created)throws Exception{

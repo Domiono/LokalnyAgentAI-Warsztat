@@ -29,7 +29,7 @@ final class MergeReview059 {
     static Request request(String text) {
         if (text == null || text.length() > 250) return null;
         text=text.trim();
-        String t=ChatProtocol.folded(text).replaceFirst("[ .!?]+$","");
+        String t=ChatProtocol.folded(text).replaceFirst("(?<![ .!?])[ .!?]+$","");
         if (t.matches("(?:znajdz|sprawdz|pokaz) (?:nierozwiazane )?konflikty (?:git|scalania)(?: w projekcie)?"))
             return new Request("scan",null);
         Matcher check=CHECK.matcher(text);

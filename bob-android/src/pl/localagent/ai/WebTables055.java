@@ -11,7 +11,7 @@ final class WebTables055{
   JSONArray tables=new JSONArray();for(List<List<String>> table:c.tables){JSONArray rows=new JSONArray();for(List<String> cell:table)rows.put(new JSONArray(cell));tables.put(rows);}
   return new JSONObject().put("tables",tables).put("skipped",c.skipped).put("limited",c.limited);
  }
- static boolean requested(String text){return Arrays.asList("pokaz tabele z tej strony","pokaz tabele odczytanej strony","odczytaj tabelki z tej strony").contains(NaturalChat.fold(text).replaceFirst("[ ?!.]+$",""));}
+ static boolean requested(String text){return Arrays.asList("pokaz tabele z tej strony","pokaz tabele odczytanej strony","odczytaj tabelki z tej strony").contains(NaturalChat.fold(text).replaceFirst("(?<![ ?!.])[ ?!.]+$",""));}
  static String result(JSONObject a)throws Exception{
   if(a==null||!"web".equals(a.optString("kind"))||a.optJSONObject("table_capture")==null)return "Najpierw odczytaj publiczną stronę, potem poproś o zapisane tabele.";
   String url=a.optString("url");try{PublicWeb.validate(new URI(url));}catch(Exception e){return "Nie potwierdziłem źródła tabel.";}

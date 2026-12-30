@@ -22,7 +22,7 @@ final class ModelBudget059 {
             +"(?: wolnego)? ram(?:-?u)?(?:[, ?]+(?:co uruchomie|jaki model wybrac|co sie zmiesci))?");
     static Request request(String text) {
         if(text==null || text.length()>140)return null;
-        String t=ChatProtocol.folded(text).trim().replaceAll("\\s+"," ").replaceFirst("[ .?!]+$","")
+        String t=ChatProtocol.folded(text).trim().replaceAll("\\s+"," ").replaceFirst("(?<![ .?!])[ .?!]+$","")
                 .replaceFirst("^(?:bob,? |prosze )+","");
         switch(t){
             case "zwolnij model z ram": case "zwolnij model z ram-u": case "zwolnij ram modelu":

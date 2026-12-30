@@ -6,7 +6,7 @@ import java.util.regex.*;
 /** Model-free explicit input usage cross-check against project.godot. */
 final class GodotInputUsage054{
  static final Pattern CALL=Pattern.compile("(?<![A-Za-z0-9_.])Input\\s*\\.\\s*(?:is_action_pressed|is_action_just_pressed|is_action_just_released|get_action_strength|get_action_raw_strength)\\s*\\(\\s*&?(\"|')([A-Za-z_][A-Za-z0-9_.-]{0,79})\\1\\s*[,)]");
- static boolean requested(String text){return Arrays.asList("sprawdz brakujace akcje sterowania godot","sprawdz akcje input w skryptach godot","porownaj akcje sterowania ze skryptami godot").contains(NaturalChat.fold(text).replaceFirst("[ ?!.]+$",""));}
+ static boolean requested(String text){return Arrays.asList("sprawdz brakujace akcje sterowania godot","sprawdz akcje input w skryptach godot","porownaj akcje sterowania ze skryptami godot").contains(NaturalChat.fold(text).replaceFirst("(?<![ ?!.])[ ?!.]+$",""));}
  static final class Hit{int line;String action;Hit(int l,String a){line=l;action=a;}}
  static final class Hits{List<Hit> rows=new ArrayList<>();boolean partial;}
  static Hits usages(String body){

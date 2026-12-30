@@ -72,7 +72,7 @@ final class PersonalFacts059 {
 
     static Question question(String text) {
         if (text == null || text.isEmpty() || text.length() > 160) return null;
-        String t = NaturalChat.fold(text).replaceAll("[\\s\\p{Z}]+", " ").replaceFirst("[ .!?]+$", "");
+        String t = NaturalChat.fold(text).replaceAll("[\\s\\p{Z}]+", " ").replaceFirst("(?<![ .!?])[ .!?]+$", "");
         t = PREFIX.matcher(t).replaceFirst("");
         if (PersonalMemory.sensitive(t)) return null;
         Matcher m = NAME.matcher(t);
@@ -193,7 +193,7 @@ final class PersonalFacts059 {
 
     static boolean sourceRequest(String text) {
         if (text == null || text.isEmpty() || text.length() > 160) return false;
-        String clean = NaturalChat.fold(text).replaceAll("[\\s\\p{Z}]+", " ").replaceFirst("[ .!?]+$", "");
+        String clean = NaturalChat.fold(text).replaceAll("[\\s\\p{Z}]+", " ").replaceFirst("(?<![ .!?])[ .!?]+$", "");
         return SOURCE.matcher(PREFIX.matcher(clean).replaceFirst("")).matches();
     }
 

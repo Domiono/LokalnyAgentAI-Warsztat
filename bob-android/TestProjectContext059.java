@@ -89,6 +89,17 @@ public final class TestProjectContext059 {
         check(anchor.getInt("last") == last);
         send("Pokaż ostatnie 40 linii", "Odczyt wierszy");
         check(anchor.getInt("last") == 104);
+        content = new String(new char[179]).replace((char)0,'x') + "🏁\n";
+        String clipped = send("Pokaż plik mathdemo.py", "Pokazano początek pliku.");
+        check(!clipped.contains("🏁") && !clipped.contains("\ufffd"));
+        content = String.join("", java.util.Collections.nCopies(35,
+                String.join("", java.util.Collections.nCopies(80, "🏁")) + "\n"));
+        send("Pokaż plik mathdemo.py", "Pokazano początek pliku.");
+        check(anchor.getInt("last") == 15);
+        send("Pokaż kolejne wiersze", "Odczyt wierszy");
+        check(anchor.getInt("first") == 16);
+        send("Pokaż poprzednie wiersze", "Odczyt wierszy");
+        check(anchor.getInt("last") == 15);
         content = "api_key = \"SyntheticOnly\"\nreturn a + b\n";
         check(!send("Pokaż wiersze od 1 do 2 w pliku „zażółć.py”.", "ukryto wiersz").contains("SyntheticOnly"));
         send("Który to plik?", "zażółć.py");

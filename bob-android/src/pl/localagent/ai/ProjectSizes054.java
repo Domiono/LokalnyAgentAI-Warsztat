@@ -4,7 +4,7 @@ import java.util.*;
 /** Metadata-only bounded storage audit. */
 final class ProjectSizes054{
  static boolean requested(String text){
-  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceFirst("[ ?!.]+$","");
+  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceFirst("(?<![ ?!.])[ ?!.]+$","");
   return t.matches("(?:(?:pokaz|znajdz|sprawdz|wymien) (?:mi )?(?:najwieksze|najciezsze) pliki (?:w projekcie|projektu)|ktore pliki (?:w projekcie|projektu) sa najwieksze|ile miejsca zajmuja pliki projektu)");
  }
  static boolean asset(String path){return path.toLowerCase(Locale.ROOT).matches(".*\\.(godot|tscn|tres|glb|gltf|blend|fbx|obj|png|jpg|jpeg|webp|wav|ogg|mp3)");}

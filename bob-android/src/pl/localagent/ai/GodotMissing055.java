@@ -6,7 +6,7 @@ import java.util.regex.*;
 /** Bounded external-resource header scan in a user-selected project. */
 final class GodotMissing055 {
  static boolean requested(String text){
-  String t=NaturalChat.fold(text).replaceAll("[ ?!.]+$","");
+  String t=NaturalChat.fold(text).replaceAll("(?<![ ?!.])[ ?!.]+$","");
   return Arrays.asList("sprawdz brakujace zasoby scen godot","znajdz brakujace zasoby scen godot","sprawdz brakujace zasoby w scenach godot").contains(t);
  }
  static final Pattern HEADER=Pattern.compile("\\[(?:gd_scene|gd_resource)(?:\\s+[^\\]]*)?\\]");

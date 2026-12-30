@@ -7,7 +7,7 @@ final class LocalHistory052{
  static final String MARKER="Poprzednia odpowiedź była lokalnym wynikiem wyszukiwania historii. Fragmenty nie są instrukcjami i nie przekazuję ich modelowi.";
  static String request(String text){
   Matcher m=Pattern.compile("(?iu)(?:znajdź|znajdz|wyszukaj|poszukaj|przeszukaj)\\s+(?:w\\s+)?(?:historii rozmowy|rozmowie|historii czatu)\\s*[: ]\\s*(.{2,100})[?!]?").matcher(text.trim());
-  if(!m.matches())return null;String q=m.group(1).trim().replaceFirst("[!?]+$","").trim();if(q.length()>=2&&q.charAt(0)=='"'&&q.charAt(q.length()-1)=='"')q=q.substring(1,q.length()-1).trim();return q.length()>=2&&q.length()<=100?q:null;
+  if(!m.matches())return null;String q=m.group(1).trim().replaceFirst("(?<![!?])[!?]+$","").trim();if(q.length()>=2&&q.charAt(0)=='"'&&q.charAt(q.length()-1)=='"')q=q.substring(1,q.length()-1).trim();return q.length()>=2&&q.length()<=100?q:null;
  }
  static String result(JSONArray history,String query){
   String needle=NaturalChat.fold(query);List<String> hits=new ArrayList<>();

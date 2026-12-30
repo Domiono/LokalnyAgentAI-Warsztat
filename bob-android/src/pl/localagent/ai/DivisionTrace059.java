@@ -36,7 +36,7 @@ final class DivisionTrace059 {
     }
     static Request request(String text) {
         if(text==null||text.length()>520||text.contains("\n")||text.contains("\r"))return null;
-        Matcher m=ASK.matcher(text.trim().replaceAll("[ \\t]+"," ").replaceFirst("[ .!?]+$",""));
+        Matcher m=ASK.matcher(text.trim().replaceAll("[ \\t]+"," ").replaceFirst("(?<![ .!?])[ .!?]+$",""));
         if(!m.matches())return null;
         String path=m.group(2);
         Request refuse=new Request("refuse",null,null);

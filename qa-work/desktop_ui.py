@@ -1,7 +1,9 @@
 """Run the desktop chat through Chromium on the same fixtures as Android."""
 from pathlib import Path
 import os
-import subprocess
+from contextlib import ExitStack
+from desktop_resume059 import session
+from turn_fingerprint059 import desktop_pair,record
 import sys
 import tempfile
 
@@ -10,27 +12,16 @@ from scenarios import cases, fixtures, FILE_PAIRS
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "result"
-WINDOWS = ROOT / "bob-python"
 
 
 def test_suite(name):
     with tempfile.TemporaryDirectory() as td:
         folder = Path(td)
         fixtures(folder, name)
-        env = {**os.environ, "HOME": td, "USERPROFILE": td, "PYTHONUTF8": "1"}
-        child = subprocess.Popen(
-            [sys.executable, "-c", "import gui;gui.public_status=lambda:True;gui.main()",
-             "--project", td, "--port", "18175", "--memory", str(folder/"memory.sqlite"),
-             "--no-browser", "--photo-only"],
-            cwd=WINDOWS, stdout=subprocess.PIPE, text=True, encoding="utf-8", env=env)
-        try:
-            url = child.stdout.readline().strip().split("adres: ", 1)[1]
-            with sync_playwright() as pw:
-                options = {}
-                browser = pw.chromium.launch(headless=True, **options)
-                page = browser.new_page(viewport={"width": 460, "height": 860})
-                page.on("dialog", lambda dialog: dialog.accept())
-                page.goto(url)
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            with ExitStack() as active:
+                page=active.enter_context(session(browser,folder,folder,name))
                 for i, row in enumerate(cases(name)):
                     if os.name!="nt" and row.get("linux"):
                         row={**row,"expect":row["linux"]}
@@ -43,6 +34,8 @@ def test_suite(name):
                         else:
                             expect(answer).to_contain_text(row["expect"], timeout=30000)
                         expect(page.locator("#chat-send")).to_be_enabled()
+                        pair=desktop_pair(folder,name=="obrazy" and "000 000 000" in row["input"])
+                        record("desktop",name,i,row,pair)
                         if name=="ustawienia":
                             import godot_timing059
                             assert "FIXTURE_MARKER_GODOT" not in page.locator("#chat-history").inner_text()
@@ -84,16 +77,13 @@ def test_suite(name):
                         print("PASS Chromium", name, i, row["expect"], flush=True)
                     finally:
                         page.screenshot(path=str(OUT / f"{name}-{i}.png"))
-                page.locator("#tools-toggle").click()
-                page.locator("#close").click()
-                expect(page.locator("body")).to_contain_text("Agent zakończony")
-                browser.close()
-            child.communicate(timeout=20)
-            assert child.returncode == 0
-        finally:
-            if child.poll() is None:
-                child.terminate()
-                child.wait(timeout=10)
+                    if row.get("restart"):
+                        active.close()
+                        page=active.enter_context(session(browser,folder,folder,f"{name}-{i}-restored"))
+                        expect(page.locator("#chat-history .bubble.assistant").last).to_contain_text(row["expect"])
+                        assert desktop_pair(folder)==pair
+                        print("PASS actual desktop restart and identical saved exchange",name,i,flush=True)
+            browser.close()
 
 
 if __name__ == "__main__":

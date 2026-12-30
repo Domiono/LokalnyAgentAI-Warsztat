@@ -6,7 +6,7 @@ final class GodotInput054{
  static final Pattern HEADER=Pattern.compile("^\\s*\\[([A-Za-z0-9_./-]+)\\]\\s*(?:;.*)?$");
  static final Pattern ACTION=Pattern.compile("^\\s*([A-Za-z_][A-Za-z0-9_.-]{0,79})\\s*=\\s*\\{\\s*$");
  static final Pattern EVENTS=Pattern.compile("^\\s*\"events\"\\s*:\\s*\\[");
- static boolean requested(String text){return Arrays.asList("sprawdz sterowanie w projekcie godot","pokaz akcje sterowania godota","sprawdz mapowanie przyciskow w godot","pokaz input map godot").contains(NaturalChat.fold(text).replaceFirst("[ ?!.]+$",""));}
+ static boolean requested(String text){return Arrays.asList("sprawdz sterowanie w projekcie godot","pokaz akcje sterowania godota","sprawdz mapowanie przyciskow w godot","pokaz input map godot").contains(NaturalChat.fold(text).replaceFirst("(?<![ ?!.])[ ?!.]+$",""));}
  static boolean validBody(List<String> body){
   Deque<Character> stack=new ArrayDeque<>();stack.push('{');boolean quote=false;
   for(String line:body){boolean escaped=false;for(int i=0;i<line.length();i++){char c=line.charAt(i);

@@ -7,7 +7,7 @@ import java.nio.charset.*;
 final class ImportCycles057{
  static final String NAME="[A-Za-z_][A-Za-z0-9_]*";
  static final Pattern FILE=Pattern.compile("("+NAME+")\\.py"),IMP=Pattern.compile("import\\s+("+NAME+")(?:\\s+as\\s+"+NAME+")?\\s*(?:#.*)?$"),FROM=Pattern.compile("from\\s+("+NAME+")\\s+import\\s+[^#]+(?:#.*)?$");
- static boolean requested(String text){return Arrays.asList("sprawdz cykle importow python","znajdz cykle importow python","sprawdz zapetlone importy python").contains(NaturalChat.fold(text).replaceAll("[ ?!.]+$",""));}
+ static boolean requested(String text){return Arrays.asList("sprawdz cykle importow python","znajdz cykle importow python","sprawdz zapetlone importy python").contains(NaturalChat.fold(text).replaceAll("(?<![ ?!.])[ ?!.]+$",""));}
  static class Scan{Set<String> names=new TreeSet<>();boolean partial;}
  static Scan imports(String text)throws Exception{
   String[] lines=text.split("\\r\\n|\\n|\\r");if(lines.length>5000)throw new IOException("limit");Scan result=new Scan();String doc=null;

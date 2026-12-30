@@ -55,6 +55,37 @@ public final class TestResearchRounds059 {
         }
     }
 
+    static void priorOnly(JSONObject exhausted) throws Exception {
+        String snapshot = exhausted.toString();
+        for (String prompt : Arrays.asList("Czy źródła S3 i S1 się zgadzają?", "Sprawdź cytat S1: " + sentence(3))) {
+            ResearchAudit059.Result result = ResearchAudit059.result(exhausted, ResearchAudit059.request(prompt));
+            ensure(result.anchor == exhausted && snapshot.equals(exhausted.toString()), "lost prior rounds");
+            ensure(result.answer.contains("nie było nowego odczytu")
+                && result.answer.contains("Podsumuj wszystkie znalezione źródła")
+                && !result.answer.contains("https:") && !result.answer.contains("GB")
+                && SourceLinks053.verified(exhausted).isEmpty(), "older source presented as new");
+        }
+        ResearchAudit059.Request review = ResearchAudit059.request("Oceń wiarygodność źródeł");
+        JSONObject first = new JSONObject(snapshot).put("research_round", 2);
+        for (String key : Arrays.asList("research_all", "research_seen")) {
+            JSONArray previous = exhausted.getJSONArray(key);
+            first.put(key, new JSONArray().put(previous.get(0)).put(previous.get(1)).put(previous.get(2)));
+        }
+        ensure(ResearchAudit059.result(first, review).anchor == first, "empty second round");
+        for (Object[] change : new Object[][]{
+                {"research_round", 1}, {"research_round", 2}, {"research_round", 3.0},
+                {"research_query", null}, {"research_query", "password test"},
+                {"research_bundle", true}, {"research_direct", new JSONArray()},
+                {"research_seen", new JSONArray().put(ADDRESS + 1)}, {"sources", null},
+                {"read_sources", new JSONArray().put(new JSONObject())}, {"research_all", new JSONArray()}}) {
+            JSONObject invalid = new JSONObject(snapshot).put((String)change[0], change[1]);
+            ensure(ResearchAudit059.result(invalid, review).anchor == null, "kept malformed prior data");
+        }
+        JSONObject bad = new JSONObject(first.toString());
+        bad.getJSONArray("research_all").getJSONObject(0).remove("citation_indexes");
+        ensure(ResearchAudit059.result(bad, review).anchor == null, "kept unmarked prior excerpts");
+    }
+
     public static void main(String[] args) throws Exception {
         int[] chosen = ResearchSelect059.request("Przeczytaj wyniki 3, 1 i 2");
         JSONObject first = ResearchSelect059.saved(page(1,2,3,4,5), chosen);
@@ -70,13 +101,20 @@ public final class TestResearchRounds059 {
                 s -> {}, (u,t,p) -> {}, seen, url -> {
                     int n = Integer.parseInt(url.substring(ADDRESS.length()));
                     reads.add(n);
-                    return PublicWeb.extractPage(url, "<title>" + META + "</title><p>" + sentence(n) + "</p>");
+                    String html = "<title>" + META + "</title><p>" + sentence(n) + "</p>";
+                    String encoding = new String[]{"UTF-8", "windows-1250", "ISO-8859-2"}[n % 3];
+                    return PublicWeb.extractDocument(url, html.getBytes(encoding), "text/html; charset=" + encoding);
                 });
             anchor = ResearchMore054.anchor(QUERY, result, seen, i + 1,
                 anchor == null ? null : anchor.getJSONArray("research_all"));
             // Simulate persistence in the app's JSON history.
             anchor = new JSONObject(anchor.toString());
             sources(anchor, parts[i], null);
+            ResearchAudit059.Result pair = ResearchAudit059.result(anchor,
+                ResearchAudit059.request("Czy źródła S3 i S1 się zgadzają?"));
+            ensure(pair.anchor == anchor && !pair.answer.contains(META)
+                && pair.answer.contains("[S3] " + parts[i][2] + " GB, [S1] " + parts[i][0] + " GB"),
+                "comparison from wrong round");
             ensure(ResearchMore054.saved(anchor).round == i + 1, "round number");
             ensure(anchor.getJSONArray("research_all").length() == (i+1)*3, "missing older sources");
             for (int j = 0; j < 3; j++) {
@@ -94,11 +132,16 @@ public final class TestResearchRounds059 {
             new PublicResearch.Result("", new JSONArray(), new JSONArray()), prior.seen, prior.round,
             anchor.getJSONArray("research_all"));
         ensure(exhausted.getJSONArray("read_sources").length() == 0, "stale source from last round");
+        priorOnly(exhausted);
         JSONArray history = new JSONArray().put(new JSONObject().put("role", "assistant")
             .put("anchor", exhausted));
         for (ResearchBundle054.Result summary : Arrays.asList(
                 ResearchBundle054.combine(exhausted), ResearchResume054.latest(history))) {
             sources(summary.evidence, all, times);
+            ResearchAudit059.Result pair = ResearchAudit059.result(summary.evidence,
+                ResearchAudit059.request("Porównaj wiarygodność S9 i S1"));
+            ensure(pair.anchor == summary.evidence && pair.answer.contains("[S9] 9 GB, [S1] 3 GB")
+                && pair.answer.contains("[S1] " + ADDRESS + "3"), "comparison after restore");
             String report = ResearchExport054.report(summary.evidence);
             ensure(!summary.text.contains(META), "included metadata");
             for (int i = 0; i < all.length; i++) {

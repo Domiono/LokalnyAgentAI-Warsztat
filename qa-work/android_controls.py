@@ -72,14 +72,14 @@ def last_turn(expected,submitted=None,exact=False,omitted=None):
             if (items and items[-1].get("role")=="assistant" and expected in items[-1].get("content","")
                     and (len(items)==1 or items[-2].get("role")=="assistant")):
                 print("PASS private request absent from Android history and preferences",flush=True)
-                return
+                return "",items[-1]["content"]
             time.sleep(.5)
             continue
         if len(items)>=2 and items[-2].get("role")=="user" and items[-1].get("role")=="assistant":
             answer=items[-1].get("content","")
             if (submitted is None or submitted==items[-2].get("content")) and (
                     answer==expected if exact else expected in answer):
-                return
+                return items[-2]["content"],answer
         time.sleep(.5)
     raise AssertionError("latest saved synthetic turn did not match the visible response")
 

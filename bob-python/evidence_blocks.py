@@ -16,23 +16,71 @@ def hidden_element(tag, attrs):
             or "hidden" in attrs
             or str(attrs.get("aria-hidden","")).strip().lower()=="true"
             or bool(re.search(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)", attrs.get("style") or "", re.I)))
+
+
+# Soft wrapping must not turn a suffix of "1 024 GB" or "− 4 °C" into a
+# separate number that the follow-up citation checker can then confirm.
+_UNIT = re.compile(
+    r"(?:[kmgt]?i?b|[kmgt]?hz|fps|ms|s|kg|g|km|cm|mm|m|zł|pln|eur|usd|"
+    r"stopni(?:e|a)?|sekund(?:a|y)?|procent(?:y|ów)?)(?!\w)", re.I)
+_SIGN = re.compile(r"(?:[-+−±∓~≈<>≤≥–—€$£]|(?<!\w)(?:minus|plus))$", re.I)
+_RATE = re.compile(r"[0-9] ?[a-zA-Z]{0,6}(?: ?[/⁄∕])?$")
+
+
+def _quantity_gap(text, at):
+    """True for a space inside a quantity, range or rate after whitespace folding."""
+    if at < 1 or at + 1 >= len(text):
+        return False
+    a, b = text[at-1], text[at+1]
+    if a.isdecimal() and (b.isdecimal() or b in "-–—%‰‱°€$£" or _UNIT.match(text, at+1)):
+        return True
+    if b.isdecimal() and _SIGN.search(text[max(0, at-12):at]):
+        return True
+    if a in "/⁄∕" or b in "/⁄∕":
+        return bool(_RATE.search(text[max(0, at-16):at]))
+    return a == "°" and b in "CF"
+
+
+def _chunks(text, truncated):
+    start = 0
+    for _ in range(41):
+        if start >= len(text):
+            break
+        end = min(start + 340, len(text))
+        if end < len(text) or truncated:
+            space = text.rfind(" ", start, end)
+            cut = space
+            while cut > start and _quantity_gap(text, cut):
+                cut = text.rfind(" ", start, cut)
+            if cut > start:
+                end = cut
+            elif end >= len(text):
+                break  # The last token was cut by the block budget.
+            elif space > start or text[end-1].isdecimal() or text[end].isdecimal():
+                # No complete quantity fits. Omit it rather than invent a suffix.
+                end = text.find(" ", end)
+                while end >= 0 and _quantity_gap(text, end):
+                    end = text.find(" ", end+1)
+                if end < 0:
+                    break
+                start = end+1
+                continue
+        yield text[start:end]
+        start = end + int(end < len(text) and text[end] == " ")
+
+
 class Collector(HTMLParser):
     def __init__(self,body_only=False):
         self.body_only=body_only
+        self.truncated=False
         super().__init__(convert_charrefs=True);self.stack=[];self.hidden=0;self.main=0;self.main_seen=False;self.buf=[];self.buf_size=0;self.rows=[];self.main_rows=[];self.seen=set()
     def flush(self):
         if not self.buf:return
         text="".join(self.buf).strip();self.buf=[];self.buf_size=0
+        truncated, self.truncated = self.truncated, False
         if len(text)<3:return
-        # Word-safe chunks with bounded length; preserve short price/list rows.
-        chunks=[];rest=text
-        while len(rest)>340 and len(chunks)<40:
-            cut=rest.rfind(" ",0,340)
-            if cut<1:cut=340
-            chunks.append(rest[:cut].strip());rest=rest[cut:].strip()
-        if rest:chunks.append(rest[:340])
         target=self.main_rows if self.main else self.rows
-        for row in chunks:
+        for row in _chunks(text, truncated):
             key=(bool(self.main),row)
             if row and key not in self.seen and len(target)<300:
                 self.seen.add(key);target.append(row)
@@ -60,16 +108,18 @@ class Collector(HTMLParser):
         if self.hidden or len(self.main_rows if self.main else self.rows)>=300:return
         for index,part in enumerate(PARAGRAPH_BREAK.split(data)):
             if index:self.flush()
-            if self.buf_size>=MAX_BLOCK:continue
+            if self.truncated:continue
             # A formatting tag creates a text node, not a word boundary.
             # Preserve authored spaces while avoiding indentation-only nodes.
             chunk = INLINE_SPACE.sub(" ", part)
             if chunk.startswith(" ") and (not self.buf or self.buf[-1].endswith(" ")):
                 chunk = chunk[1:]
             if chunk:
+                self.truncated = len(chunk) > MAX_BLOCK-self.buf_size
                 chunk = chunk[:MAX_BLOCK-self.buf_size]
-                self.buf.append(chunk)
-                self.buf_size += len(chunk)
+                if chunk:
+                    self.buf.append(chunk)
+                    self.buf_size += len(chunk)
 def blocks(raw,limit=96,*,body_only=False):
     if not isinstance(raw,bytes) or len(raw)>2*1024*1024:raise ValueError("Strona przekracza limit odczytu.")
     parser=Collector(body_only);parser.feed(page_charset059.decode(raw, "text/html"));parser.flush()

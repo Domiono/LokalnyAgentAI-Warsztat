@@ -7,7 +7,7 @@ import org.json.*;
 final class NamedLink055 {
  static String request(String text){
   if(PublicWeb.selection(text)>0)return null;
-  Matcher m=Pattern.compile("(?:teraz )?(?:otworz|przeczytaj|odczytaj|wejdz w) (?:link|odnosnik|pozycje o nazwie)\\s+(.{1,100})").matcher(NaturalChat.fold(text).replaceFirst("[ .!?]+$",""));
+  Matcher m=Pattern.compile("(?:teraz )?(?:otworz|przeczytaj|odczytaj|wejdz w) (?:link|odnosnik|pozycje o nazwie)\\s+(.{1,100})").matcher(NaturalChat.fold(text).replaceFirst("(?<![ .!?])[ .!?]+$",""));
   return m.matches()?m.group(1).replaceFirst("^[ \"„”]+","").replaceFirst("[ \"„”]+$",""):null;
  }
  static List<String> words(String t){List<String> out=new ArrayList<>();Matcher m=Pattern.compile("[a-z0-9]+").matcher(NaturalChat.fold(t));while(m.find())out.add(m.group());return out;}
