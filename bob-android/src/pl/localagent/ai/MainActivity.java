@@ -1080,6 +1080,19 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie potwierdziłem jednego prostego przypisania .text w "+label[2]+". Niczego nie zmieniłem.");}
             });return;
         }
+        final String duplicate=JsonDedup056.request(text);
+        if(duplicate!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam identyczne powtórzenia JSON…",()->{
+                try{
+                    String original=strictText(rawFile(duplicate));JsonDedup056.Result result=JsonDedup056.repair(original);
+                    if(result.count==0){chatReply("Nie ma identycznych duplikatów do usunięcia. Niczego nie zapisałem.");return;}
+                    if(!strictText(rawFile(duplicate)).equals(original))throw new IOException("Plik zmienił się po odczycie.");
+                    final Proposal change=new Proposal(duplicate,result.text,hash(original),original);
+                    ui(()->{proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: "+duplicate+"\nPRZED:\n"+original+"\nPO:\n"+result.text);chatAppend("assistant","Przygotowałem usunięcie "+result.count+" wcześniejszych identycznych wpisów w "+duplicate+". Ostatnie wartości zachowane; zatwierdź zapis.");status.setText("Poprawka czeka na zapis.");});
+                }catch(Exception e){chatReply("Nie przygotowałem zmiany. Duplikaty muszą dotyczyć identycznych niechronionych liczb, true/false lub null na najwyższym poziomie; wynik musi mieć poprawny JSON bez duplikatów.");}
+            });return;
+        }
         final String[] setting=JsonScalar055.request(text);
         if(setting!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
