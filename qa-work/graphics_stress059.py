@@ -98,7 +98,68 @@ class Probe:
         self.report["unique_drafts"] = len(ids)
         self.report["draft_history_rows"] = self.db.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0]
 
-    def interruptions(self, engine, count):
+    def paired(self, engine, count, size):
+        """Cross-check a locally generated map set, interrupted renders and a lost DB commit."""
+        import io
+        import zipfile
+        from surface_transfer059 import FILENAME, inputs
+
+        self.chat.send("Wymodeluj lokalnie drewnianą ławkę 130x55x83 cm")
+        self.chat.send(f"Zrób teksturę PBR drewna {size} skala 4 ziarno 17")
+        source = self.db.execute("SELECT archive FROM chat_media WHERE archive IS NOT NULL").fetchone()[0]
+        self.chat.send("Przygotuj render szkicu 3D z PBR")
+        self.restart()
+        anchor = self.chat.last_anchor()
+        task = current(self.chat, anchor)
+        assert task["pbr"]["sha256"] == hashlib.sha256(source).hexdigest()
+        assert task["pbr"]["resolution"] == size
+        job = self.state.creative._job(task["job_id"])
+        path = job / FILENAME
+        assert path.read_bytes() == source
+        expected = inputs(job, task["pbr"])
+        path.write_bytes(source[:-1])
+        request = {"job_id": task["job_id"], "engine": engine, "confirmation": True}
+        with patch("creative_recipe.subprocess.run", side_effect=AssertionError("Unverified input")):
+            try:
+                render(self.state, request)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("A changed bundle was accepted")
+        path.write_bytes(source)
+        assert current(self.chat, anchor) == task and not (job / "output").exists()
+        # A system Blender installation may switch working directories at startup.
+        # Never allow a camera, map or output to depend on that directory.
+        work = self.path / "próba 3D z odstępem"
+        work.mkdir()
+        run = subprocess.run
+
+        def relocated(cmd, **kwargs):
+            kwargs["cwd"] = work
+            return run(cmd, **kwargs)
+
+        with patch("creative_recipe.subprocess.run", side_effect=relocated):
+            self.interruptions(engine, count, paired=True)
+        assert not list(work.iterdir())
+        assert path.read_bytes() == source
+        blob = self.db.execute("SELECT archive FROM chat_media WHERE archive IS NOT NULL").fetchone()[0]
+        with zipfile.ZipFile(io.BytesIO(blob)) as package:
+            info = json.loads(package.read("report.json"))
+            assert info["pbr"] == {"kind": "wood", "resolution": size}
+            assert info["dimensions_m"] == [1.3, .55, .83]
+            for key in ("basecolor", "normal", "orm"):
+                assert package.read("primary_"+key+".png") == expected[key]
+            for name in package.namelist():
+                data = package.read(name)
+                for marker in (work.name, task["job_id"], self.path.parent.name):
+                    assert marker.encode("utf-8") not in data, name
+        from graphics_portable059 import verify_render
+        self.timed("isolated_reimport", verify_render, engine, blob)
+        assert not list(self.project.iterdir())
+        self.report["paired_material"] = {"size": size, "map_archive_bytes": len(source),
+                                            "reimported": ["blend", "glb"]}
+
+    def interruptions(self, engine, count, paired=False):
         task = current(self.chat, self.chat.last_anchor())
         req = {"job_id": task["job_id"], "engine": engine, "confirmation": True}
         job = self.state.creative._job(task["job_id"])
@@ -107,7 +168,7 @@ class Probe:
 
         def interrupt(cmd, **kwargs):
             limit = time.monotonic() + min(180, kwargs.pop("timeout"))
-            marker = Path(cmd[-1]) / milestones[len(observed) % len(milestones)]
+            marker = Path(cmd[-3] if paired else cmd[-1]) / milestones[len(observed) % len(milestones)]
             reached = False
             with subprocess.Popen(cmd, **kwargs) as child:
                 try:
@@ -139,7 +200,7 @@ class Probe:
             assert not (job / "output").exists() and not list(job.glob("render-*"))
             self.restart()
             assert current(self.chat, self.chat.last_anchor()) == task
-            assert self.db.execute("SELECT COUNT(*) FROM chat_media").fetchone()[0] == 0
+            assert self.db.execute("SELECT COUNT(*) FROM chat_media").fetchone()[0] == (2 if paired else 0)
 
         self.report["interrupted_at"] = observed
         with patch.object(self.chat, "add", side_effect=OSError("test database interruption")):
@@ -223,12 +284,15 @@ def main():
     parser.add_argument("--drafts", type=int, default=96, choices=range(20, 501), metavar="20..500")
     parser.add_argument("--interruptions", type=int, default=3, choices=range(0, 11))
     parser.add_argument("--max-size", type=int, default=512, choices=(256, 512, 1024))
+    parser.add_argument("--paired", action="store_true", help="Use a real PBR archive in the Blender resilience run")
     parser.add_argument("--mapped", action="store_true", help="Render eight verified PBR sets on local sketches")
     parser.add_argument("--android-log", type=Path, help="Compare mapped_sketch_rgb from GraphicsStress059")
     args = parser.parse_args()
     if args.android_log and not args.mapped:
         parser.error("--android-log requires --mapped")
     engine = os.environ.get("BOB_QA_BLENDER")
+    if args.paired and not engine:
+        parser.error("--paired requires BOB_QA_BLENDER pointing at a trusted Blender executable")
     if engine:
         assert Path(engine).is_file()
     with tempfile.TemporaryDirectory(prefix="bob-graphics-qa-") as directory:
@@ -237,7 +301,18 @@ def main():
             probe.drafts(args.drafts)
             print("PASS drafts", args.drafts, flush=True)
             if engine:
-                probe.interruptions(engine, args.interruptions)
+                if args.paired:
+                    root = Path(directory) / "paired"
+                    root.mkdir()
+                    pair = Probe(root)
+                    try:
+                        pair.paired(engine, args.interruptions, min(512, args.max_size))
+                        probe.report.update(pair.report)
+                        probe.times.update(pair.times)
+                    finally:
+                        pair.db.close()
+                else:
+                    probe.interruptions(engine, args.interruptions)
                 print("PASS real Blender interruptions, retry, recovery, storage", flush=True)
             else:
                 print("SKIP Blender: BOB_QA_BLENDER unset", flush=True)

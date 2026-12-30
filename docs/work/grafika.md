@@ -1,8 +1,119 @@
 # Grafika i modele 3D w warsztacie 0.59
 
-Wkład do wspólnego wydania. Nie zawiera osobnego APK, modelu AI, plików użytkownika ani kluczy. Do obliczeń służą istniejące narzędzia Boba, biblioteki standardowe Pythona i Androida oraz zainstalowany Blender. GitHub i zewnętrzne generatory nie uczestniczą w opisanych poniżej testach renderowania.
+Wkład do wspólnego wydania Boba. Opisane polecenia lokalne korzystają z bibliotek Pythona i Androida oraz z zainstalowanego Blendera. Nie wymagają wysłania szkicu do GitHuba. Próby na obu systemach wykonano z danymi syntetycznymi. Nie przygotowano osobnego wydania APK.
 
-## Co można sprawdzić w rozmowie
+## Od szkicu na telefonie do modelu na Windows
+
+Do szkicu i tekstur wystarczy rozmowa. Nie trzeba instalować modelu AI. Ostatni krok wykonuje zainstalowany na komputerze Blender. Przykład wykorzystuje lokalne polecenia i ręczne przenoszenie dwóch plików.
+
+1. Na telefonie wpisz „Wymodeluj lokalnie drewnianą ławkę 130×55×83 cm”. Kolejność wymiarów to szerokość, głębokość i wysokość całkowita.
+2. Obejrzyj kształt poleceniem „Pokaż ostatni szkic 3D z lewej”. Wypróbuj „Zmień szerokość szkicu 3D na 135 cm”, „Porównaj szkic 3D z poprzednią wersją” i „Cofnij zmianę szkicu 3D”. Ławka wróci do 130 cm.
+3. Wpisz „Przygotuj teksturę PBR dla szkicu 3D”. Bob tworzy zestaw PBR z czterech map. Opisują kolor, kierunek powierzchni, szorstkość i wysokość. Możesz napisać „Zmień szorstkość ostatniego materiału PBR na 38%” i „Pokaż ostatni materiał PBR na szkicu 3D”. Szkic służy do szybkiego porównania. Perspektywa, miękkie cienie i odbicia w Blenderze zmieniają wygląd.
+4. Wpisz „Przygotuj render szkicu 3D z PBR”. W tej samej odpowiedzi użyj kolejno przycisków **Zapisz receptę 3D (JSON)** i **Zapisz mapy PBR (ZIP)**. Przenieś `recipe.json` i `Material-PBR.zip` do folderu wybranego projektu na komputerze. Zachowaj ZIP w całości. Jeśli system dopisał numer kopii do nazwy, użyj faktycznej nazwy w kolejnym poleceniu.
+5. Na komputerze napisz „Wczytaj receptę 3D z pliku recipe.json”, a następnie „Przygotuj render szkicu 3D z PBR z pliku Material-PBR.zip”. Sprawdź podgląd i wpisz pełną ścieżkę do zainstalowanego `blender.exe`. Kliknij **Wyrenderuj lokalnie** i potwierdź.
+6. Wybierz **Zapisz pliki (ZIP)**. W archiwum znajdziesz scenę `model.blend`, przenośny model `model.glb`, tekstury, podgląd `preview.png` oraz raport. Wpis „Pokaż ostatni model 3D” otwiera istniejący wynik bez powtórnego renderu.
+
+Jeśli przygotowujesz szkic i mapy na tym samym komputerze, pomiń transfer i import. Po „Przygotuj render szkicu 3D z PBR” możesz od razu wskazać Blender.
+
+| Sytuacja | Co zrobić |
+| --- | --- |
+| Masz tylko plik JSON | Możesz użyć zwykłego renderowania po imporcie. Własne mapy wymagają osobnego ZIP. |
+| Bob odrzuca teksturę 1024 px | Wpisz „Zmień rozdzielczość ostatniego materiału PBR na 512” i ponownie przygotuj wariant z PBR. Do renderu obsługiwane są 256 i 512 px. |
+| Bob nie potwierdził czterech map | Sprawdź nazwę i folder. Jeśli archiwum jest niepełne lub zmienione, zapisz je ponownie z tej samej odpowiedzi. |
+| Blender nie dokończył renderu | Ponów próbę z tego samego szkicu. Jeśli pliki powstały, a zapis odpowiedzi został przerwany, po ponownym otwarciu rozmowy użyj **Odzyskaj zapisany model**. |
+| Chcesz zachować wariant na później | Zapisz pliki od razu. Cofanie i porównanie wymagają poprzedniej wersji w dostępnej historii rozmowy. |
+
+Dla zdjęcia zamiast modelu użyj np. „Zrób lokalnie zdjęcie parku, ziarno 17”. Bob przygotowuje `photo.json` z opisem i parametrami. To osobny plik do formularza obrazu na komputerze. Samo przygotowanie opisu nie generuje zdjęcia i nie pobiera silnika.
+
+## Stan weryfikacji
+
+Próby kodu łączonego i urządzeń opisano poniżej. Dokładne polecenia i wcześniejsze iteracje pozostawiono na końcu jako historię prac. Liczby z kolejnych przebiegów dotyczą częściowo tych samych przypadków i nie należy ich sumować.
+
+| Obszar | Sprawdzone wyniki |
+| --- | --- |
+| Okno rozmowy | W [przebiegu 52772885489](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52772885489) odczytano po 100/100 potwierdzeń z emulatora Androida oraz [Chromium w Windows](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52772885489/job/163341899807). Sprawdzono po dziesięć wpisów z grup grafika, materiały, obrazy, szkice, silniki, edytor, powierzchnie, wersje, tekstury i render. Każdy wpis to pojedynczy krok rozmowy. |
+| Komputer | Na wspólnym kodzie eda1a0d 92/92 prób modułów graficznych Pythona i ich zależności przeszło na Linuksie z Blenderem 4.3.2. W Windows [krok kontroli Blendera](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977/job/163350390427) objął dziewięć podstawowych modeli i cztery dodatkowe powierzchnie. |
+| Telefon | W [zadaniu Androida](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977/job/163350390968) wykonano 16 klas testujących grafikę. W tym samym przebiegu ponowiono scenariusze grafika, powierzchnie, tekstury i render z wynikiem 40/40. Po zmianie kontroli powiązania map na JVM przeszło 17/17 klas, w tym TestTemplatePreset. |
+| Mała sterta | W próbie na JVM z limitem 24 MiB i 120 szkicami, mapami do 1024 px, trzema przerwanymi zapisami i 16 podglądami kuli największa próbka zajętości sterty miała 22 017 544 bajty. Odrębna próba z mapami na szkicach miała maksimum 24 799 120 bajtów. We wszystkich ośmiu wariantach kolory RGB w podglądzie były identyczne z wynikiem Pythona. Próbki dotyczą wyłącznie sterty. Pozostaje pomiar pamięci całej aplikacji na fizycznym telefonie. |
+| Materiały i oświetlenie | W Blenderze Cycles powstały rzeczywiste rendery przed i po zmianie skali. Dla każdej z ośmiu tekstur 256 × 256 dołączono i sprawdzono trzy obrazy powierzchni. GLB oraz wszystkie kanały RGB podglądu pozostały identyczne dla czterech niezmienionych materiałów. Szybki szkic CPU pokazywał ciemniejszą powierzchnię, szczególnie drewna, piasku i betonu. Do oceny końcowego oświetlenia służy render. |
+| Opisy zdjęć | Polecenia sterujące wyborem i wykluczeniem profilu, prywatny opis, ziarno, odrzucenie danych testowych, eksport, import oraz zmiana formularza po przygotowaniu zadania są odrębne od generowania obrazu. Próba obrazy_ui.py sprawdza wręcz brak pliku image.png. Nie instalowano nowego modelu w aplikacji ani generatora zdjęć w telefonie. |
+
+### Podgląd i pamięć na emulatorze Androida
+
+W [próbie obciążenia na emulatorze](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977/job/163350391128) uruchomiono GraphicsStress059 przez app_process. Powstało 120 szkiców oraz zestawy materiałów do 1024 px. Największa odnotowana próbka sterty procesu testowego miała 27 301 248 bajtów przy limicie 201 326 592 bajtów. W teście sprawdzono 96/96 surowych map z wynikiem odniesienia Pythona. W [osobnej próbie szkiców](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52772885489/job/163341899739) potwierdzono identyczne bufory RGB dla 90/90 widoków.
+
+Bezpośrednie porównanie pól `mapped_sketch_rgb` z logów emulatora oraz [Windows](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977/job/163350390427) wykazało zgodność wszystkich ośmiu podglądów z PBR. Mediany wyniosły 24,33 ms dla wywołania funkcji podglądu Androida i 531,11 ms dla obsługi pełnego polecenia przez kod rozmowy na Windows. Zakresy pomiaru i komputery testowe różnią się. Żaden wynik nie określa czasu wyświetlenia na ekranie fizycznego telefonu.
+
+## Rzeczywista próba obrazu z opisu
+
+W [próbie 52776920469](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52776920469) sprawdzono istniejący profil SD-Turbo Q4 na CPU w Windows. [Emulator Androida](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52776920469/job/163355672654) zapisał i ponownie odczytał 182 bajty `photo.json` z opisem czerwonego czajnika na drewnianym stole. [Test na komputerze](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52776920469/job/163358349564) sprawdził sumy opisu i profilu, wczytał plik do rozmowy, wypełnił formularz i wywołał lokalny generator. Przy ziarnie 17 i czterech krokach powstał w 71,032 s PNG 512 × 512 o rozmiarze 599 726 bajtów. W widocznym podglądzie Chromium odczytano te same bajty i 81 053 różne kolory RGB. Suma SHA-256 obrazu wyniosła `38fb2a8ef02bb6cc25069f8f12f0f16023524f29d60648a3ddfdbbc1b455178d`.
+
+To jedna próba techniczna. Nie oceniano zgodności treści obrazu z opisem ani fotorealizmu. W testach Z-Image sprawdzano rozpoznawanie profilu i wykluczenia w poleceniach. Nie generowano tym modelem. Telefon przygotował opis. Profil fotograficzny i silnik pobrano tylko na czas osobnej próby w tymczasowym środowisku testowym Windows.
+
+## Rzeczywisty transfer z emulatora do Windows i Blendera
+
+Pierwsze próby z mapami PBR w Windows zakończyły się błędem Blendera. Zwykła recepta Pracusia nadal działała. W teście kontrolnym podmieniono wyłącznie katalog roboczy procesu Blendera. Dawny skrypt zgłosił brak pliku, nowy pobrał mapy z prywatnego katalogu zatwierdzonej recepty. Próba z polskimi znakami i odstępami w nazwie zakończyła się zapisem prawidłowego ZIP. Po rozpakowaniu nie znaleziono w wynikach identyfikatora zadania ani nazwy próbnego katalogu. Zmiana 301cad9 zachowuje względne nazwy już spakowanych tekstur i skraca rozpoznanie błędu w teście okna do chwili pojawienia się komunikatu. Diagnostyka wypisuje tylko ustalone nazwy kroków i klas wyjątków.
+
+Po tej zmianie przeszedł [wspólny przebieg 52772885346](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52772885346). Po dopasowaniu wielkości powtórzeń map ponownie zaliczono [transfer 52775357016](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775357016).
+
+- [Emulator Androida](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52772885346/job/163341898722) zachował receptę ławki 130 × 55 × 83 cm o długości 5385 bajtów. Wygenerował materiał drewna, pokazał go na szkicu i zapisał przez systemowe okno plik ZIP 267 344 bajty. Odczytany plik przeszedł porównanie. Suma SHA-256 tego konkretnego archiwum wyniosła `500e9f89cd27c9e2be22932d107d9a17f7ec1c6783b051fa98a7cd0aa6175e9d`.
+- [Windows](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52772885346/job/163344567284) wczytał oba rzeczywiste pliki z emulatora. Próba obejmowała brak archiwum, usunięcie plików wejściowych po imporcie, odświeżenie okna, odmowę zgody, zatwierdzenie renderu i ponowne otwarcie wyniku. Kolor, normalne i szorstkość porównano z danymi z telefonu także w osadzonych obrazach GLB.
+- W tym samym przebiegu niezależny test Pracusia bez dodatkowych map zachował poprzednie sumy recepty i GLB. Zmienne bajty metadanych ZIP i różna kompresja między systemami oznaczają, że do porównania kolejnych eksportów należy użyć zawartości map. Przy odczycie konkretnego pliku Bob sprawdza jego własną sumę.
+
+Po dodaniu potwierdzenia zgodności map i recepty w historii Androida uruchomiono ponownie [próbę 52776920469](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52776920469). Przeszedł test klasy TestPbrTransfer059, eksport przez okno systemowe oraz [ponowne otwarcie wyniku po rzeczywistym renderze na Windows](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52776920469/job/163358349370). Długości dokumentów pozostały równe 5385 i 267 344 bajty. Osobna próba bez dodatkowych map zachowała dokładnie ten sam GLB Pracusia.
+
+## Skala map na szkicu i w Blenderze
+
+Porównano osiem materiałów na szafce 80 × 40 × 85 cm. W Blenderze na froncie mieściło się więcej rzędów cegieł niż na szybkim szkicu. Pomiar powtórzeń wzoru w zapisanej scenie wykazał rozbieżności dla czterech materiałów. Test test_map_periods_match_sketch zwrócił przed poprawką cztery błędy. Po ujednoliceniu przeszedł dla wszystkich ośmiu materiałów. W zmianie 5310cbc dopasowano w Blenderze wielkość jednego powtórzenia tekstury wyrażoną w metrach. Nie zmienia bajtów map ani formatu recepty.
+
+| Materiał | Poprzedni okres w Blenderze | Okres zgodny ze szkicem |
+| --- | --- | --- |
+| Cegła | 0,85 m | 1,56 m |
+| Asfalt | 1,00 m | 0,65 m |
+| Beton | 1,00 m | 0,95 m |
+| Piasek | 0,85 m | 0,52 m |
+
+Użyj `python qa-work/graphics_studio059.py --surfaces asphalt brick concrete sand` po ustawieniu `BOB_QA_BLENDER` na zaufany Blender 4.3.2. Skrypt tworzy z wbudowanych przykładów cztery pełne rendery. Dla każdej szafki odczytuje z zapisanej sceny wymiary płaskich ścianek, porównuje składowe UV z okresem wzoru na szkicu i ponownie otwiera pliki. Każdy model BLEND i GLB trafia przy tym do oddzielnego katalogu bez sąsiednich tekstur PNG. Kontrola obejmuje przypisanie obu materiałów, sześć osadzonych obrazów, bajty plików, ścieżki względne sceny i użycie przestrzeni sRGB dla koloru oraz danych liniowych dla normalnych i szorstkości. Opcja `--size 512` pozwala powtórzyć test dla większych map. Cztery pozostałe materiały można sprawdzić przez `--surfaces wood stone metal fabric`.
+
+[W Windows](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52775356977/job/163350390427) dla cegły potwierdzono 72 odstępy wzdłuż osi U i 64 wzdłuż V, dla każdego z pozostałych trzech zmienionych materiałów odpowiednio 112 i 24. Razem sprawdzono 544/544 odstępy. Render, odczyt i kontrola jednego wariantu przy 256 px zajęły od 14,55 do 17,01 s. Ten sam przebieg potwierdził test przerwanych renderów, kontrolę 32 map dla każdej z trzech rozdzielczości i widoczny podgląd po zatwierdzeniu wariantu z archiwum.
+
+Na Linuksie sprawdzono także pełną serię ośmiu powierzchni 512 × 512, ziarno 17. Obejrzano osiem podglądów i otwarto modele samodzielnie w obu formatach. Wszystkie 1088 odstępów powierzchni odpowiadało rozmiarom w szkicu. Archiwa miały od 2 138 354 do 4 625 879 bajtów. Przy współdzielonym procesorze całkowity czas próby jednego wariantu z kontrolnym importem wahał się od 47 do 203 s.
+
+## Zgodność i trwałość połączenia map ze szkicem
+
+Polecenia z krótkiej instrukcji sprawdzono na kodzie Androida na JVM i w pełnej rozmowie kodu komputerowego na Linuksie. Po każdym poleceniu ponownie odczytano historię. Próba objęła zmianę szerokości, porównanie, cofnięcie, materiał pobrany ze szkicu, zmianę szorstkości, podgląd i transfer. Cztery mapy miały identyczne dane pikseli, recepty identyczne parametry, a podglądy po obu stronach identyczną SHA256 bufora RGB `abddd7956215c6bd7db59526f7b5acb09d6719bc127adc9f9761cf04cc26ad13`. Nazwy `recipe (1).json` i `Material-PBR (1).zip` także przeszły import. Usunięcie wejściowej pary po imporcie nie zmieniło widoku.
+
+- Zmiana szerokości, wysokości, koloru, materiału lub wszystkich trzech wymiarów usuwa bieżące powiązanie ze starym ZIP. Cofnięcie i ponowienie każdej z pięciu edycji zachowuje właściwą geometrię. Nie przenoszą one dawnego zatwierdzenia renderu. W próbie komputerowej sprawdzono też odrzucenie żądania ze starym identyfikatorem i podmiany pliku na inną poprawną receptę. Blender nie został uruchomiony. Dawna niezmieniona para w historii pozostaje dostępna jako oryginał. Ten sam materiał można dobrać ponownie celowym poleceniem.
+- Na Androidzie zwykła edycja tworzy nową wersję. Osobny test ręcznie zastąpił w dawnej wiadomości receptę ławki poprawną receptą szafki, zachowując poprzedni wpis map. Wcześniej eksport sprawdzał poprawność JSON i zgodność map, lecz nie wykrywał tej podmiany. Od zmiany 6b05d59 wewnętrzny wpis zawiera również sumę recepty. Próba zapisu ZIP po takiej podmianie jest odrzucana. Porównanie wykrywa niespójność danych w historii.
+- **Starsze dane** pozostają na miejscu. Samodzielne JSON i ZIP są nadal odczytywane. Gdy wcześniejsza robocza wiadomość 0.59 nie ma w historii sumy recepty, zapis JSON pozostaje możliwy. Ponowny eksport powiązanego ZIP wymaga sprawdzenia bieżącego szkicu i materiału oraz ponowienia „Przygotuj render szkicu 3D z PBR”. W teście powstał nowy działający wpis. Stary wpis nie został przepisany. Wcześniejsze wersje bez funkcji parowania nie wymagają migracji.
+- Przed i po zmianie dla map 256 i 512 na JVM porównano po 5385 bajtów pliku JSON, cztery pliki PNG oraz raport w ZIP. Wszystkie wpisy miały dokładnie tę samą zawartość. Nowe pole jest częścią prywatnej historii. Formaty obu dokumentów użytkownika pozostały bez zmian. Rozmiar 1024 nadal został odrzucony dla renderu z przeniesionym zestawem.
+
+### Zmiana pomiędzy renderowaniem a zatwierdzeniem wyniku
+
+Na kopii c0cb5d8 zaimportowano parę z kodu Androida po 6b05d59. W teście pełny proces Blendera przygotował ławkę 130 cm. Tuż przed sprawdzeniem wyniku test wprowadził w rozmowie zmianę na 135 cm. Aplikacja odrzuciła ukończony, już nieaktualny model. Po ponownym uruchomieniu nie było ani archiwum, ani częściowych wyników. Oryginalny plik materiału pozostał nienaruszony. Ponowna próba użycia poprzedniej zgody nie uruchomiła programu. Dopiero po ponownym wskazaniu pary i zatwierdzeniu powstało pojedyncze archiwum z właściwą ławką 135 × 55 × 83 cm. Sprawdzono zgodność map oraz ponowne otwarcie modeli BLEND i GLB. Zmianę zasymulowano bezpośrednio w kodzie rozmowy na potrzeby sprawdzenia kolejności zdarzeń.
+
+### Przerwanie i odzyskanie renderu z własną teksturą
+
+Dodatkową próbę uruchamia `python qa-work/graphics_stress059.py --drafts 120 --max-size 512 --paired --interruptions 3` z ustawionym `BOB_QA_BLENDER`. Test korzysta wyłącznie z przykładów tymczasowych i kończy tylko własne procesy potomne.
+
+Na kopii 519b692 z dodatkowym skryptem testowym utworzono 120 szkiców i utrzymano limit 40 wiadomości. W oddzielnej rozmowie badano ławkę z mapami drewna 512 × 512. Ucięte archiwum odrzucono przed uruchomieniem programu. Trzy procesy Blendera 4.3.2 przerwano odpowiednio po zapisie pierwszej mapy, pliku GLB i pliku BLEND. Po każdym przerwaniu usunięto niepełne wyniki i odczytano dane na nowo. Pełny render po ponowieniu przy innym katalogu roboczym trwał 39,79 s. Następnie wymuszono błąd zapisu odpowiedzi w bazie. Odzyskanie zweryfikowanego wyniku zajęło 374 ms. Po 24 ponownych otwarciach pozostał jeden ZIP modelu o rozmiarze 4 072 678 bajtów, mediana ponownego otwarcia wyniosła 66 ms. Oba pliki modelu ponownie otwarto w osobnych katalogach bez dodatkowych PNG. Potwierdzono sumy sześciu tekstur oraz 112 odstępów UV na deskach. Czasy zmierzono na współdzielonym komputerze z Linuksem.
+
+## Format plików z wcześniejszej wersji 0.58
+
+W dodatkowej próbie lokalnej użyto wcześniejszych źródeł testów końcowych 0.58 dla Androida e2d8146 i Windows d925926. Dane utworzono od nowa przy pomocy tych generatorów. Nie używano prywatnych plików ani instalacji produkcyjnej.
+
+| Przykłady z 0.58 | Odczyt w 0.59 na JVM i w Pythonie |
+| --- | --- |
+| Po dziewięć recept modeli z każdej wersji | 18/18 recept przyjęto i zachowano parametry po ponownym eksporcie. Szkice wszystkich 18 obiektów miały identyczne dane RGB w obu implementacjach. |
+| Po jednym opisie obrazu z każdej wersji | 2/2 odczytano z niezmienionym tekstem, rozmiarem, liczbą kroków i ziarnem. |
+| Po osiem zestawów materiałów z każdej wersji | 16/16 zestawów odczytano i pokazano na starszym szkicu ławki. Dla drewna użyto 512 px, dla pozostałych 256 px. Po ponownym zapisie wszystkie 80 wpisów ZIP zachowało identyczne bajty. Otrzymano 16/16 zgodnych buforów RGB podglądu powierzchni. |
+| Sprawdzenie w drugą stronę | Walidatory kodu 0.58 dla Javy i Pythona przyjęły trzy nowe recepty 3D i rozpoznały pełne cztery mapy oraz ciągłość krawędzi w każdym zestawie. Nie sprawdzano wyświetlania nowych poleceń w starszej aplikacji. |
+
+**Ważne przy edycji starszej pracy.** Wszystkie 18 starych modeli ma inną konstrukcję niż aktualne szablony. Oba programy zachowały ich części. Automatyczna zmiana wymiarów i materiału przez przebudowanie szablonu jest dostępna dla nowych szkiców Boba. Aby skorzystać z niej przy starszym obiekcie, przygotuj z opisu nowy szkic obok oryginału. Nie trzeba zmieniać oryginalnego pliku.
+
+W osobnej próbie na c0cb5d8 zaimportowano starą receptę ławki utworzoną przez kod Androida i drewniane mapy 512 px ze starszego generatora komputerowego. Po dwóch ponownych odczytach rozmowy Blender 4.3.2 przygotował archiwum 2 857 618 bajtów. Zachowano wszystkie 11 części i dawne rzeczywiste wymiary 1,5 × 0,5113 × 0,895 m, w tym różnicę względem nominalnego rozmiaru starszego szablonu. Oba pliki modelu ponownie otwarto, potwierdzając zgodność map. Źródłowe pliki pozostały nienaruszone.
+
+## Dodatkowe polecenia i wcześniejsze próby
 
 | Polecenie | Oczekiwany efekt |
 | --- | --- |
@@ -21,7 +132,7 @@ Wkład do wspólnego wydania. Nie zawiera osobnego APK, modelu AI, plików użyt
 - Do dystrybucji komputerowej przywrócono brakujący skrypt Blendera. Zapisuje model, scenę, podgląd i mapy przy użyciu przenośnych nazw. Tekstury są też osadzone w modelu. Blender nie dodaje ścieżki sceny do metadanych podglądu.
 - Tekstury drewna, kamienia, metalu i tkaniny mają wspólne źródło detali dla map PBR i Blendera. Kolor, relief oraz szorstkość reagują na ten sam wzór. Naprawiono regularną siatkę widoczną na kamieniu i pasy na metalowych cylindrach. Układ UV uwzględnia długość deski, zaokrąglenie słupka i płaskie końcówki cylindra.
 - Podgląd w Blenderze wykorzystuje perspektywę z ogniskową 80 mm, automatyczny kadr z narożników wszystkich części, miękkie światło główne, wypełnienie i chłodne odbicie na krawędzi. Oświetlenie i podłoga są w osobnej kolekcji poza wyeksportowanym modelem.
-- Osiem presetów PBR korzysta ze wspólnej metody próbkowania. Wymiar, ziarno, kolor i szorstkość są uwzględniane na obu platformach. Nowe mapy różnią się od tych z poprzedniego generatora. Zapisane wcześniej pliki pozostają bez zmian. Python trzyma jedną tablicę zmiennoprzecinkową zamiast trzech, co przy 1024² oszczędza 8 MiB na tym etapie.
+- Osiem presetów PBR korzysta ze wspólnej metody próbkowania. Wymiar, ziarno, kolor i szorstkość są uwzględniane na obu platformach. Nowe mapy różnią się od tych z poprzedniego generatora. Zapisane wcześniej pliki pozostają bez zmian. W pierwszym kroku liczba pełnych tablic zmiennoprzecinkowych w Pythonie spadła z trzech do jednej. W kolejnej zmianie zastąpiono także tę ostatnią buforem pięciu wierszy.
 - Kula podglądowa 320 × 320 działa lokalnie i wykorzystuje odczytane, sprawdzone mapy. Przywracanie materiału na komputerze odczytuje tylko jedną paczkę z SQLite. Android nie łączy skompresowanych bloków w osobny bufor. Uszkodzony podgląd, błędna suma kontrolna, niepełny materiał albo reset kontekstu zatrzymują wznowienie.
 
 ## Lokalne dowody testów
@@ -30,7 +141,7 @@ Poniższe wyniki dotyczą Linuksa z Blenderem 4.3.2, Chromium i JVM z implementa
 
 | Zakres | Wynik |
 | --- | --- |
-| Geometria przed eksportem | Po 81 recept w Pythonie i Javie. Dla każdej nazwy przetestowano rozmiar domyślny oraz osiem kombinacji skrajnych parametrów. Sprawdzono kontakt powierzchni, spójność i pełne gabaryty. |
+| Geometria przed eksportem | Po 81 recept w Pythonie i Javie. Dla każdego szablonu przetestowano rozmiar domyślny oraz osiem kombinacji skrajnych parametrów. Sprawdzono kontakt powierzchni, spójność i pełne gabaryty. |
 | Rzeczywiste rendery Blender | Dziewięć podstawowych modeli przeszło kontrolę po naprawie przenośności. W kolejnej serii obejrzano 16 kombinacji materiału, koloru i wielkości, dziewięć wariantów po zmianie detali i cztery ujęcia po zmianie perspektywy. Wszystkie 29 archiwów z tej serii odczytano również przez kod podglądu Androida na JVM z limitem sterty 40 MiB. |
 | Powtarzalność map | Dla ośmiu presetów porównano po cztery surowe mapy przy rozdzielczościach 256, 512 i 1024. Przy 1024 poprawiono jedno zaokrąglenie składowej normalnej cegły. Powtórzenie wykazało zgodność wszystkich 32 buforów tej rozdzielczości. |
 | Podgląd materiału | Sprawdzono 16 wizualizacji ośmiu materiałów pod dwoma kątami. Testy automatyczne mierzą m.in. przeniesienie odblasku, brak nowego katalogu materiału oraz odmowę po uszkodzeniu lub wyczyszczeniu kontekstu. |
@@ -202,7 +313,7 @@ Na komputerze wpisz „Wczytaj receptę 3D z pliku recipe.json”, a następnie 
 - Rzeczywiste rendery szafki z materiałami cegły i metalu 256 oraz drewna i tkaniny 512 w Blenderze 4.3.2 przeszły walidację, a ich podglądy obejrzano. W każdym GLB trzy obrazy powierzchni miały identyczne kanały pikseli jak przygotowane wejście. Wygenerowane paczki miały od 1 786 065 do 4 521 380 bajtów.
 - Kopia 56e9c0a ze zmianami przeszła kompilację źródeł Androida, 16 klas testowych JVM, próbę 120/1024 przy 24 MiB oraz 20/20 poleceń Chromium z render.json i tekstury.json. Test grafika_transfer_ui.py wczytał pliki kodu Androida 512, objął brakujące źródło, usunięcie plików wejściowych po imporcie, restart widoku, anulowanie, rzeczywiste uruchomienie Blendera i ponowne otwarcie wyniku. Porównano osadzone piksele GLB z mapami z Androida, sprawdzono wymiary 130 × 55 × 83 cm oraz brak lokalnej ścieżki w ZIP. Cztery testy test_surface_transfer059.py objęły także przerwany zapis rozmowy i odzyskanie wyniku bez drugiego uruchomienia.
 
-## Długie znaki interpunkcyjne w wiadomości
+## Długie ciągi znaków interpunkcyjnych w wiadomości
 
 W sześciu parserach graficznych Androida sprawdzenie końcówki zaczyna się teraz od pierwszego znaku w grupie. Poprzedni wzorzec próbował wielu nakładających się dopasowań, gdy po 7900 znakach zapytania wystąpiła litera. W teście TestGraphicInput059 na kodzie 1d4d996 z i bez tej poprawki czasy trzech powtórzeń zestawu wyniosły odpowiednio 71, 47, 91 ms oraz 1505, 1997, 1486 ms. Pomiar dotyczy rozpoznawania długich poleceń na JVM ze stosem 256 KiB i stertą 24 MiB. Test potwierdza także składnię z ułamkami, końcową interpunkcją i kropkami w nazwie pliku. Odpowiednik test_graphic_input059.py przeszedł na kodzie komputerowym. Po zmianie powtórzono osiem klas JVM obejmujących edycję, cofanie, PBR, zdjęcia oraz import i eksport.
 
