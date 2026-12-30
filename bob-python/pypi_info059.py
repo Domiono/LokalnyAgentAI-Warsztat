@@ -4,7 +4,7 @@ import public_web
 HOST='pypi.org';CAP=512*1024;CACHE={}
 NAME=r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}'
 def request(text):
- m=re.fullmatch(r'(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\s+(?:pakiet|paczkę|paczke|bibliotekę|biblioteke)\s+('+NAME+r')\s+w\s+PyPI[?!]?',text.strip())
+ m=re.fullmatch(r'(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\s+(?:dystrybucje\s+pakietu|pliki\s+pakietu|paczkę|paczke|bibliotekę|biblioteke)\s+('+NAME+r')\s+w\s+PyPI[?!]?',text.strip())
  return m[1] if m else None
 def check(name):
  if not re.fullmatch(NAME,name) or '..' in name or re.search(r'(?i)secret|credential|password|token|private[_-]?key',name):raise ValueError('package')

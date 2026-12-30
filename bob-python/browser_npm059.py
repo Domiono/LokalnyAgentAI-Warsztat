@@ -14,12 +14,12 @@ with tempfile.TemporaryDirectory() as td:
    page=browser.new_page(viewport={'width':480,'height':920});page.on("dialog",lambda x:x.accept());page.goto(url);expect.set_options(timeout=60000)
    def send(text,result,name):
     page.locator('#chat-input').fill(text);page.locator('#chat-send').click();last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(result);expect(page.locator('#chat-send')).to_be_enabled();page.screenshot(path=str(ROOT/name));return last
-   last=send('Sprawdz pakiet vite w npm','npm — publiczne metadane tagu latest',"npm059-live.png")
+   last=send('Sprawdz zaleznosci pakietu vite w npm','npm — publiczne metadane tagu latest',"npm059-live.png")
    import re
    body=last.inner_text();assert re.search(r"Wersja z tagu latest: [0-9][A-Za-z0-9.]+;",body) and "wymagany Node.js:" in body and "https://registry.npmjs.org/vite/latest" in body and "Nie pobieram ani nie instaluję" in body,body
    last=send('Sprawdz pakiet @types/node w npm','npm — publiczne metadane tagu latest',"npm059-scope.png");assert "%40types%2Fnode/latest" in last.inner_text()
-   send('Sprawdz pakiet vite w npm',"zapisany odczyt, bez ponownego łączenia","npm059-cache.png")
-   send('Sprawdz pakiet private_key w npm','Nie potwierdziłem publicznych metadanych npm',"npm059-held.png")
+   send('Sprawdz zaleznosci pakietu vite w npm',"zapisany odczyt, bez ponownego łączenia","npm059-cache.png")
+   send('Sprawdz zaleznosci pakietu private_key w npm','Nie potwierdziłem publicznych metadanych npm',"npm059-held.png")
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0
   print("PASS actual Windows UI: official npm latest metadata unscoped/scoped, Node requirement, dependency counts, cache and sensitive name held")

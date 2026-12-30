@@ -7,4 +7,4 @@ class PyPI(unittest.TestCase):
   with self.assertRaises(ValueError):t.parse(json.dumps(raw).encode(),'another')
   with self.assertRaises(ValueError):t.check('private_key')
  def test_request(self):
-  self.assertEqual(t.request('Sprawdź pakiet godot-parser w PyPI'),'godot-parser');self.assertIsNone(t.request('Zainstaluj pakiet godot-parser w PyPI'))
+  self.assertEqual(t.request('Sprawdź dystrybucje pakietu godot-parser w PyPI'),'godot-parser');self.assertIsNone(t.request('Zainstaluj pakiet godot-parser w PyPI'));self.assertIsNone(t.request('Sprawdź pakiet godot-parser w PyPI'))

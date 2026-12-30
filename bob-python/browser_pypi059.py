@@ -14,11 +14,11 @@ with tempfile.TemporaryDirectory() as td:
    page=browser.new_page(viewport={'width':480,'height':920});page.on("dialog",lambda x:x.accept());page.goto(url);expect.set_options(timeout=60000)
    def send(text,result,name):
     page.locator('#chat-input').fill(text);page.locator('#chat-send').click();last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(result);expect(page.locator('#chat-send')).to_be_enabled();page.screenshot(path=str(ROOT/name));return last
-   last=send('Sprawdz pakiet godot-parser w PyPI','PyPI — metadane publicznego wydania',"pypi059-live.png")
+   last=send('Sprawdz dystrybucje pakietu godot-parser w PyPI','PyPI — metadane publicznego wydania',"pypi059-live.png")
    import re
    body=last.inner_text();assert re.search(r"Wersja według PyPI: [0-9][A-Za-z0-9.]+;",body) and "wymagany Python:" in body and "https://pypi.org/project/godot-parser/" in body and "Niczego nie instaluję" in body,body
-   send('Sprawdz pakiet godot-parser w PyPI',"zapisany odczyt, bez ponownego łączenia","pypi059-cache.png")
-   send('Sprawdz pakiet private_key w PyPI','Nie potwierdziłem publicznych metadanych PyPI',"pypi059-held.png")
+   send('Sprawdz dystrybucje pakietu godot-parser w PyPI',"zapisany odczyt, bez ponownego łączenia","pypi059-cache.png")
+   send('Sprawdz dystrybucje pakietu private_key w PyPI','Nie potwierdziłem publicznych metadanych PyPI',"pypi059-held.png")
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0
   print("PASS actual Windows UI: official PyPI release metadata, Python requirement, distribution types, cache and sensitive name held")

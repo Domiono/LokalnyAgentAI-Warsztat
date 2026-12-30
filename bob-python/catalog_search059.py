@@ -15,11 +15,11 @@ ROWS=[
  ('Porównaj rewizje GitHub','Porównaj commity w repozytorium Domiono/LokalnyAgentAI-Warsztat c8e777c976c2a8db9130d99f466c5b46ad489f72 z 71bb328536d72567af20b430c4ffc3335ef8f2ab','github kod commity rewizje zmiany porównaj'),
  ('Wagi szkieletu modelu','Sprawdź wagi szkieletu GLB w pliku model.glb','grafika glb szkielet skinning animacja postać'),
  ('Duplikaty UID Godot','Sprawdź duplikaty UID w projekcie Godot','godot gra kod uid identyfikator duplikaty'),
- ('Pakiet Python w PyPI','Sprawdź pakiet godot-parser w PyPI','programowanie python pypi pakiet biblioteka wersja internet'),
+ ('Pakiet Python w PyPI','Sprawdź dystrybucje pakietu godot-parser w PyPI','programowanie python pypi pakiet biblioteka wersja internet'),
  ('Wygładź brzegi WAV','Dodaj wyciszenie początku i końca 10 ms w voice.wav jako output.wav','audio dźwięk wav fade wyciszenie początek koniec'),
  ('Grupy w scenie Godot','Sprawdź grupy skryptu demo.gd w scenie town.tscn','godot gra kod grupa skrypt scena'),
  ('Maski kolizji Godot','Sprawdź maski kolizji Player i Prop w scenie masks.tscn','godot gra kolizja warstwa maska fizyka'),
- ('Pakiet JavaScript w npm','Sprawdź pakiet vite w npm','programowanie javascript npm node pakiet biblioteka wersja internet'),
+ ('Pakiet JavaScript w npm','Sprawdź zależności pakietu vite w npm','programowanie javascript npm node pakiet biblioteka wersja internet'),
  ('Metadane obrazów WebP','Sprawdź metadane WebP w pliku texture.webp','grafika tekstura obraz webp alfa wymiary animacja'),
 ]
 STOP={'do','w','z','i','na','jak','dla','o','po','mi','sie','czy','chce','mogę','moge','prosze'}
