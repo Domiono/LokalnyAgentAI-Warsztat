@@ -2308,6 +2308,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] comparison=GithubCompare059.request(text);
+        if(comparison!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Porównuję publiczne rewizje…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=GithubCompare059.run(comparison[0],comparison[1],comparison[2]);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","compare");}
+                catch(Exception e){answer="Nie potwierdziłem publicznego porównania. Podaj dwa pełne identyfikatory SHA; duże odpowiedzi pomijam.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String languages=GithubLanguages059.request(text);
         if(languages!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam statystyki języków…",()->{
