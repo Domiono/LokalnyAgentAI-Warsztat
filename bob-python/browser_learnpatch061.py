@@ -29,8 +29,8 @@ with tempfile.TemporaryDirectory() as td:
    send("Zapamiętaj ostatnią poprawkę jako doświadczenie","To sprawdzone doświadczenie jest już zapisane","learnpatch061-duplicate.png")
    send("Pokaż sprawdzone rozwiązania dla Godot","Godot: brakujący zasób","learnpatch061-recall.png")
    send("Pokaż dowód rozwiązania 1","Nie uruchomiono Godot","learnpatch061-proof.png")
-   import sqlite3,json
-   with sqlite3.connect(d/"memory.sqlite") as db:
+   import sqlite3,json,contextlib
+   with contextlib.closing(sqlite3.connect(d/"memory.sqlite")) as db:
     rows=db.execute("SELECT task,lesson,evidence FROM lessons").fetchall()
     assert len(rows)==1 and "controller.gd" not in " ".join(rows[0]) and "icon.png" not in " ".join(rows[0])
     assert json.loads(rows[0][2])["source"]=="Verified Godot resource edit"
