@@ -541,6 +541,12 @@ class ChatAgent:
             try:answer=glb_texture058.run(self.s.w,glb_tex)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem budżetu tekstur. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import glb_indices059
+        glb_indices=glb_indices059.request(text)
+        if glb_indices is not None:
+            try:answer=glb_indices059.run(self.s.w,glb_indices)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem indeksów siatek. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_bounds059
         glb_bounds=glb_bounds059.request(text)
         if glb_bounds is not None:
