@@ -944,6 +944,10 @@ public class MainActivity extends Activity {
         String assigned=NaturalChat.assignedName(text);
         if(assigned!=null){chatInput.setText("");chatAppend("user",text);if(prefs.edit().putString("assistant_name",assigned).commit())chatAppend("assistant","Od teraz mam na imię "+assigned+".");else chatAppend("assistant","Nie potwierdzono zapisu imienia.");return;}
         if(NaturalChat.identityQuestion(text)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Mam na imię "+assistantName()+".");return;}
+        if(ResearchResume054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            try{ResearchBundle054.Result recovered=ResearchResume054.latest(chatHistory);chatAppendAnchor(recovered.text,null,recovered.evidence);}
+            catch(Exception e){chatAppend("assistant","Nie potwierdziłem wznowienia zapisanego researchu.");}return;
+        }
         if(ModelReopen054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam ostatni lokalny model 3D…",()->{
                 JSONObject saved=ModelReopen054.latest(chatHistory,chatMediaDir());
