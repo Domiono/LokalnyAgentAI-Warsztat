@@ -52,6 +52,11 @@ def preview(chat, view, prior=None):
     # A sketch of an already delivered model must not trigger a second ZIP recovery.
     if draft.get("recover") and prior != anchor:
         anchor = {"kind": "sketch_3d"}
+    return present(chat, answer, anchor, image)
+
+
+def present(chat, answer, anchor, image):
+    """Reuse the stored PNG when the same sketch is shown again."""
     with chat.db:
         duplicate = chat.db.execute("""
             SELECT message_id FROM chat_media

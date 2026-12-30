@@ -115,18 +115,25 @@ def parse(text, kind):
     return validate({**preset(kind, 512, 42), **found})
 
 
-def revise(db, update):
-    key, text = update
-    value = _value(key, VALUES[key].fullmatch(text))
+def control_value(key, text):
+    return _value(key, VALUES[key].fullmatch(text))
+
+
+def verified(db):
     recipe = {}
     try:
         record = read_latest(db, recipe_out=recipe)
         if record is None or record[2] != 4:
             raise ValueError("unverified")
-        recipe = validate(recipe)
+        return validate(recipe)
     except READ_ERRORS:
         raise Invalid(NO_MATERIAL) from None
-    return validate({**recipe, key: value})
+
+
+def revise(db, update):
+    key, text = update
+    value = control_value(key, text)
+    return validate({**verified(db), key: value})
 
 
 def describe(recipe):

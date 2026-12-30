@@ -1,0 +1,12 @@
+[
+  {"input":"Zmien kolor ostatniego szkicu 3D na zielony","expect":"Nie ma lokalnego szkicu 3D"},
+  {"input":"Wymodeluj lokalnie drewniana szafke 80x40x85 cm","expect":"80 × 40 × 85 cm"},
+  {"input":"Ustaw szerokosc szkicu 3D na 925 mm","expect":"Nowy szkic 3D. Szafka 92,5 × 40 × 85 cm"},
+  {"input":"Zmien material ostatniego szkicu 3D na metal","expect":"Metal, kolor bazowy"},
+  {"input":"Zmien wysokosc szkicu 3D na 9 m","expect":"Podaj wymiar w mm, cm lub m"},
+  {"input":"Ustaw wymiary szkicu 3D na 120x45x88 cm","expect":"Szafka 120 × 45 × 88 cm. Metal"},
+  {"input":"Stworz teksture PBR drewna kolor zielony 256","expect":"Wygenerowałem cztery mapy materiału PBR „drewno” 256×256"},
+  {"input":"Uzyj koloru ostatniego materialu PBR do szkicu 3D","expect":"Metal, kolor bazowy #38764D. Z materiału PBR przeniosłem tylko kolor"},
+  {"input":"Zmien kolor szkicu 3D na zolty","expect":"Metal, kolor bazowy #EFC33F"},
+  {"input":"Ustaw kolor ostatniego szkicu 3D na zolty","expect":"Szkic ma już te ustawienia"}
+]

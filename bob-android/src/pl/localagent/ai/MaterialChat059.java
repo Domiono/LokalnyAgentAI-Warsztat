@@ -137,20 +137,26 @@ final class MaterialChat059 {
         return MaterialProtocol.validate(recipe);
     }
 
-    static JSONObject revise(JSONArray history, File root, File previews, String[] change) throws Exception {
-        String key = change[0];
-        Matcher m = pattern(key).matcher(change[1]);
+    static Object controlValue(String key,String text) throws Exception {
+        Matcher m = pattern(key).matcher(text);
         if (!m.matches()) throw invalid(key);
-        Object value = value(key,m);
-        JSONObject saved;
+        return value(key,m);
+    }
+
+    static JSONObject verified(JSONArray history, File root, File previews) throws Invalid {
         try {
             PbrVerify054.Material material = PbrVerify054.readLatest(history,root,previews,false);
             if (material==null || material.seams!=4) throw new Invalid(NO_MATERIAL);
-            saved = MaterialProtocol.validate(material.recipe);
+            return MaterialProtocol.validate(material.recipe);
         } catch (Exception e) {
             throw new Invalid(NO_MATERIAL);
         }
-        return MaterialProtocol.validate(saved.put(key,value));
+    }
+
+    static JSONObject revise(JSONArray history, File root, File previews, String[] change) throws Exception {
+        String key = change[0];
+        Object updated = controlValue(key,change[1]);
+        return MaterialProtocol.validate(verified(history,root,previews).put(key,updated));
     }
 
     static String describe(JSONObject recipe) throws Exception {

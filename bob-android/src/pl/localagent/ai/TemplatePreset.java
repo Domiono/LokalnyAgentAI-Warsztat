@@ -14,9 +14,10 @@ final class TemplatePreset {
     private static final String OTHER="(?:to|a|no|ok|dobrze|prosze|teraz|czy|mozesz|moglbys|moglabys|mi|chce|abys|zeby|bys|zrob(?:ic|isz|il|ila)?|stworz(?:yc|ysz|yl|yla)?|wygeneruj(?:esz)?|wygenerowac|przygotuj|przygotowac|utworz|zbuduj|generuj|wymodeluj|render|renderu|wizualizacj[aei]|(?:foto)?realistyczn(?:y|a|e|ego|ej)|studyjn(?:y|a|e|ego|ej)|w|blenderze|blendera|do|model(?:u)?|3d|rekwizyt(?:u)?|prosty|prosta|proste|prostego|prostej|parkow\\w*|kolor(?:ze|u)?|z|drewna|metalu|kamienia)";
     private static final String NUMBER="([0-9]{1,5}(?:[.,][0-9]{1,3})?)";
     private static final String SEP="\\s*[x×]\\s*";
+    private static final Pattern SINGLE=Pattern.compile(NUMBER+"\\s*(mm|cm|m)");
+    private static final String TRIPLE=NUMBER+SEP+NUMBER+SEP+NUMBER+"\\s*(mm|cm|m)";
     private static final Pattern SIZE=Pattern.compile(
-        "(?:\\s+|,\\s*)(?:(?:o\\s+wymiarach|wymiary|rozmiar)\\s*:?\\s*)?"
-        +NUMBER+SEP+NUMBER+SEP+NUMBER+"\\s*(mm|cm|m)[.!?]?$");
+        "(?:\\s+|,\\s*)(?:(?:o\\s+wymiarach|wymiary|rozmiar)\\s*:?\\s*)?"+TRIPLE+"[.!?]?$");
     static final String SIZE_HELP="Podaj szerokość × głębokość × wysokość z jedną jednostką, np. "
         +"„Zrób model 3D stołu 120 × 70 × 75 cm”. Obsługuję 0,12–12 m, "
         +"0,12–5 m i 0,15–8 m. Wybierz jeden prosty rekwizyt.";
@@ -38,6 +39,39 @@ final class TemplatePreset {
         return "o wymiarach "+labels+" "+match.group(4)+" (szerokość × głębokość × wysokość)";
     }
 
+    private static double metres(String amount,String unit) {
+        double divisor=unit.equals("mm")?1000:unit.equals("cm")?100:1;
+        return Double.parseDouble(amount.replace(',','.'))/divisor;
+    }
+
+    private static double[] checkedSize(double[] size) {
+        if(size[0]<.12||size[0]>12||size[1]<.12||size[1]>5||size[2]<.15||size[2]>8)return null;
+        return size;
+    }
+
+    private static double[] dimensions(Matcher match) {
+        double[] size=new double[3];
+        for(int i=0;i<3;i++)size[i]=metres(match.group(i+1),match.group(4));
+        return checkedSize(size);
+    }
+
+    static double[] resized(double[] current,int axis,String text) {
+        if(axis==3) {
+            Matcher match=Pattern.compile(TRIPLE).matcher(text);
+            return match.matches()?dimensions(match):null;
+        }
+        Matcher match=SINGLE.matcher(text);
+        if(!match.matches())return null;
+        double[] size=current.clone();
+        size[axis]=metres(match.group(1),match.group(2));
+        return checkedSize(size);
+    }
+
+    static JSONArray namedColor(String word) {
+        for(int i=0;i<COLORS.length;i++)if(word.matches(COLORS[i]))return CreativeTemplates.vec(RGB[i]);
+        return null;
+    }
+
     static JSONObject parse(String text)throws Exception {
         if(text==null||text.length()>220||!"model3d".equals(CreativeIntent.explicit(text)))return null;
         String t=normalized(text);
@@ -56,13 +90,8 @@ final class TemplatePreset {
         if(kind.size()!=1||mat.size()>1||color.size()>1)return null;
         int k=kind.iterator().next();String surface=mat.isEmpty()?(k==4?"stone":k==5||k==6?"metal":"wood"):SURF[mat.iterator().next()];
         double[] rgb=color.isEmpty()?(surface.equals("wood")?RGB[5]:RGB[6]):RGB[color.iterator().next()];
-        double[] sz=SIZES[k];
-        if(sized) {
-            double divisor=match.group(4).equals("mm")?1000:match.group(4).equals("cm")?100:1;
-            sz=new double[3];
-            for(int i=0;i<3;i++)sz[i]=Double.parseDouble(match.group(i+1).replace(',','.'))/divisor;
-            if(sz[0]<.12||sz[0]>12||sz[1]<.12||sz[1]>5||sz[2]<.15||sz[2]>8)return null;
-        }
+        double[] sz=sized?dimensions(match):SIZES[k];
+        if(sz==null)return null;
         JSONObject spec=new JSONObject().put("kind",KINDS[k]).put("width",sz[0]).put("depth",sz[1]).put("height",sz[2]).put("primary_color",CreativeTemplates.vec(rgb)).put("secondary_color",CreativeTemplates.vec(.18,.19,.20)).put("surface",surface);
         return CreativeTemplates.expand(spec);
     }
