@@ -468,6 +468,10 @@ class ChatAgent:
         recipe_path = recipe_import059.request(text)
         if recipe_path is not None:
             return recipe_import059.load(self, recipe_path)
+        import sketch_preview059
+        view = sketch_preview059.request(text)
+        if view is not None:
+            return sketch_preview059.preview(self, view, a)
         import pbr_sphere059
         side = pbr_sphere059.request(text)
         if side is not None:

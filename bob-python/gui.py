@@ -331,6 +331,22 @@ function chatBlender(node,item){
  summary.textContent="Sprawdź receptę 3D";code.textContent=json;details.append(summary,code);node.append(details);
  const link=document.createElement("a");link.textContent="Zapisz receptę 3D (JSON)";link.download="recipe.json";
  link.href="data:application/json;charset=utf-8,"+encodeURIComponent(json);node.append(link);
+ if(!item.recover){
+  const view=document.createElement("select"),preview=document.createElement("button");
+  view.setAttribute("aria-label","Kierunek szkicu 3D");
+  for(const name of ["z ukosa","z przodu","z tyłu","z lewej","z prawej","z góry"]){
+   const option=document.createElement("option");option.textContent=name;view.append(option);
+  }
+  preview.type="button";preview.textContent="Pokaż szkic 3D";
+  preview.onclick=()=>{
+   if(busy||!node.isConnected)return;
+   const field=el("chat-input");
+   if(field.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}
+   field.value="Pokaż ostatni szkic 3D "+view.value;
+   field.dispatchEvent(new Event("input",{bubbles:true}));el("chat-send").click();
+  };
+  node.append(view,preview);
+ }
  const label=document.createElement("label"),engine=document.createElement("input");
  label.textContent="Ścieżka do zaufanego Blendera";engine.type="text";engine.autocomplete="off";
  engine.value=el("creative-engine").value;engine.placeholder=el("creative-engine").placeholder;

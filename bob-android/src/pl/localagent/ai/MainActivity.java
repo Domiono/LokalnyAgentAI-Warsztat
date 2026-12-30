@@ -1073,6 +1073,20 @@ public class MainActivity extends Activity {
             }
             if(!user&&i>resetFloor&&a!=null&&Arrays.asList("local_blender","local_photo").contains(a.optString("kind"))){
                 final boolean photoDraft="local_photo".equals(a.optString("kind"));
+                if(!photoDraft&&i==chatHistory.length()-1)bubble.addView(chatButton("Pokaż szkic 3D",v->{
+                    if(busy)return;
+                    new AlertDialog.Builder(this).setTitle("Kierunek szkicu 3D")
+                            .setItems(SketchPreview059.DIRECTIONS,(dialog,picked)->{
+                                if(busy)return;
+                                JSONObject current=lastChatAnchor();
+                                if(current==null||!a.toString().equals(current.toString()))return;
+                                if(!chatInput.getText().toString().trim().isEmpty()){
+                                    showChatStatus("W polu wiadomości jest już tekst. Nie zastępuję go.");return;
+                                }
+                                chatInput.setText("Pokaż ostatni szkic 3D "+SketchPreview059.DIRECTIONS[picked]);
+                                chatSend();
+                            }).setNegativeButton("Anuluj",null).show();
+                }));
                 bubble.addView(chatButton(photoDraft?"Zapisz opis obrazu (JSON)":"Zapisz receptę 3D (JSON)",v->{
                     if(busy)return;
                     try{
@@ -1582,6 +1596,15 @@ public class MainActivity extends Activity {
                 }catch(Exception e){
                     ui(()->{chatAppend("assistant",RecipeImport059.INVALID);status.setText("Nie wczytano recepty.");});
                 }
+            });
+            return;
+        }
+        final int sketchView=SketchPreview059.request(text);
+        if(sketchView>=0){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Rysuję lokalny szkic 3D…",()->{
+                SketchPreview059.Result result=SketchPreview059.preview(chatHistory,chatMediaDir(),sketchView);
+                ui(()->{chatAppendAnchor(result.answer,result.image,result.anchor);status.setText("Szkic 3D");});
             });
             return;
         }
