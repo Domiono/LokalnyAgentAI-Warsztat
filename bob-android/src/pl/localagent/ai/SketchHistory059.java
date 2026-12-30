@@ -67,7 +67,7 @@ final class SketchHistory059 {
             if(append){
                 change="Dodano część: "+ap.getJSONObject(ap.length()-1).getString("name")+".";
                 StringBuilder names=new StringBuilder();JSONArray parts=b.getJSONArray("parts");for(int i=0;i<parts.length();i++){if(i>0)names.append(", ");names.append(parts.getJSONObject(i).getString("name"));}summary="Części: "+names+".";
-            }else if((change=SketchResize060.difference(before,after))!=null||(change=SketchSurface060.difference(before,after))!=null||(change=SketchMove061.difference(before,after))!=null){
+            }else if((change=SketchResize060.difference(before,after))!=null||(change=SketchSurface060.difference(before,after))!=null||(change=SketchMove061.difference(before,after))!=null||(change=SketchRemove061.difference(before,after))!=null){
                 StringBuilder names=new StringBuilder();JSONArray parts=b.getJSONArray("parts");for(int i=0;i<parts.length();i++){if(i>0)names.append(", ");names.append(parts.getJSONObject(i).getString("name"));}summary="Części: "+names+".";
             }else{
                 JSONObject draft=SketchEdit059.specification(a);
