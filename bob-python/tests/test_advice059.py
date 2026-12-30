@@ -115,6 +115,66 @@ class Advice(unittest.TestCase):
         self.assertIn("nie jest już aktualna", self.send("Pokaż potwierdzenie rozwiązania 2"))
         self.assertIn("Niczego nie zmieniłem", self.send("Odrzuć rozwiązanie 1"))
 
+    def test_choice_is_evidence_only_and_survives_restart(self):
+        add(self.memory)
+        add(self.memory, "Materiał PBR wood")
+        self.send("Pokaż sprawdzone rozwiązania")
+        original = self.state.chat.last_anchor()
+        self.assertIsNone(advice059.request("2", original))
+        self.assertIsNone(advice059.request("Drugie", original))
+        self.assertIn("Podaj numer", self.send("Nie rozumiem."))
+        prompt = self.state.chat.last_anchor()
+        self.assertIs(prompt["proof_choice059"], True)
+        for invalid in ("2 i 3", "2, przywróć", "Drugie i odrzuć je", "2.5", "2 kg", "1 + 1", "Pierwsze dwa"):
+            self.assertIsNone(advice059.request(invalid, prompt))
+        self.assertIsNone(advice059.request("2", {**prompt, "proof_choice059": "true"}))
+        self.assertIsNone(advice059.request("2", {**prompt, "kind": "web"}))
+        for question in ("2", "Numer 2", "Drugie", "Drugie rozwiązanie", "Mam na myśli drugie.", "Chodzi mi o nr 2."):
+            self.assertEqual(advice059.request(question, prompt), ("proof", 2))
+        self.restart()
+        self.assertIn("Które rozwiązanie", self.send("Trzecie"))
+        self.restart()
+        # A newer record must not change the position on the displayed list.
+        add(self.memory, "Materiał PBR concrete")
+        self.assertIn("2. Materiał PBR brick", self.send("Chodzi mi o drugie."))
+        proof = self.state.chat.last_anchor()
+        self.assertEqual(proof["proof_position059"], 2)
+        self.assertNotIn("proof_choice059", proof)
+        self.assertIsNone(advice059.request("1", proof))
+        self.restart()
+        plain = self.send("Co to znaczy w praktyce?")
+        self.assertIn("2. Materiał PBR brick", plain)
+        self.assertIn("Generator utworzył materiał.", plain)
+        self.assertNotIn("PBR wood", plain)
+        self.assertIn("2. Materiał PBR brick", self.send("Ile razy to sprawdziłeś?"))
+        self.assertEqual(len(self.memory.recall("PBR")), 3)
+        self.assertEqual(self.memory.db.execute(
+            "SELECT count(*) FROM chat_options WHERE name='muted_lessons059'").fetchone()[0], 0)
+        self.send("Pokaż sprawdzone rozwiązania")
+        self.assertIn("Podaj numer", self.send("Co potwierdza test?"))
+        self.memory.db.execute("DELETE FROM lessons WHERE task=?", ("Materiał PBR wood",))
+        self.memory.db.commit()
+        self.assertIn("nie jest już aktualna", self.send("2"))
+        self.assertIsNone(advice059.request("2", self.state.chat.last_anchor()))
+
+    def test_explanation_does_not_restore_rejected_advice(self):
+        add(self.memory)
+        self.send("Pokaż sprawdzone rozwiązania")
+        self.send("Odrzuć rozwiązanie 1")
+        self.send("Pokaż odrzucone rozwiązania")
+        self.assertIn("wyłączony z podpowiedzi", self.send("Nie rozumiem"))
+        self.assertEqual(self.memory.recall("PBR"), [])
+
+    def test_proof_cannot_switch_source_between_listing_and_explanation(self):
+        task, lesson = "Regresja projektu", "Zachowaj prawidłowy wynik."
+        add(self.memory, task, lesson)
+        self.assertIn("lokalny generator", self.send("Pokaż sprawdzone rozwiązania"))
+        self.memory.add_verified(task, lesson, {"result": "success", "source": "GitHub Actions", "run_id": "test-run"})
+        self.assertIn("nie jest już aktualna", self.send("Skąd wiesz, że to działa?"))
+        self.assertIn("zakończony test GitHub Actions", self.send("Pokaż sprawdzone rozwiązania"))
+        self.assertIn("Potwierdzenie dotyczy tylko wykonanych kroków.", self.send("Nie rozumiem."))
+        self.assertNotIn("test-run", str(self.state.chat.last_anchor()))
+
     def test_stale_mismatched_and_ambiguous_feedback(self):
         add(self.memory)
         add(self.memory, "Materiał PBR wood")
@@ -166,6 +226,24 @@ class Advice(unittest.TestCase):
         self.assertNotIn("example.invalid", learning_report056.run(m, "pbr"))
         self.assertIn("Podaj krótki temat", self.send("Pokaż sprawdzone rozwiązania dla qa@example.invalid"))
         self.assertNotIn("example.invalid", str(self.state.chat.history()))
+
+    def test_invisible_marks_never_split_sensitive_labels_or_addresses(self):
+        examples = ("sekret", "klucz-api", "klucz_api", "ha\u200bsło", "to\u200cken",
+                    "QA@exam\u200bple.invalid", "QA@exam\nple.invalid", "klucz\u202fAPI", "numer\u00a0karty")
+        for marker in examples:
+            private = marker + " QA_MARKER"
+            self.assertEqual(learning_report056.safe(private), "[ukryty wpis]")
+            self.assertEqual(learning_report056.safe("x" * 250 + " " + private), "[ukryty wpis]")
+            add(self.memory, "Wynik testu", private)
+            add(self.memory, private, "Wynik testu")
+        self.assertEqual(self.memory.recall("testu"), [])
+        self.assertIn("Nie mam pasujących", self.send("Pokaż sprawdzone rozwiązania"))
+        self.assertNotIn("QA_MARKER", learning_report056.run(self.memory, ""))
+        self.assertNotIn("QA_MARKER", str(self.state.chat.history()))
+        self.assertEqual(learning_report056.safe("\u202f"), "[ukryty wpis]")
+        self.assertEqual(learning_report056.safe("\u00a0Zażółć  gęślą"), "Zażółć gęślą")
+        self.assertEqual(learning_report056.safe("x" * 179 + "🏁"), "x" * 179)
+        self.assertEqual(learning_report056.safe("x" * 178 + "🏁"), "x" * 178 + "🏁")
 
     def test_reject_specific_mapping_not_position_in_new_data(self):
         m = self.memory

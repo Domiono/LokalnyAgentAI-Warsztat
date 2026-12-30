@@ -8,10 +8,28 @@ final class LearningReport056{
   if(Arrays.asList("czego sie nauczyles","czego sie juz nauczyles","czego sie nauczyles podczas pracy","pokaz doswiadczenia","pokaz sprawdzone doswiadczenia").contains(t))return "";
   Matcher m=Pattern.compile("(?:pokaz|przypomnij) (?:sprawdzone )?doswiadczenia (?:o|dotyczace|zwiazane z) (.{2,80})").matcher(t);return m.matches()?m.group(1).trim():null;
  }
- static String safe(String text){
-  String folded=NaturalChat.fold(text);
-  if(text.trim().isEmpty()||folded.matches("(?s).*\\b(?:haslo|password|token|klucz api|api key|pin|pesel|numer karty)\\b.*")||Pattern.compile("(?i)(?:[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}|\\b\\d{11}\\b|\\b(?:ghp_|github_pat_|tvly-)[\\w-]+|-----BEGIN .*PRIVATE KEY-----|(?:secret|credential|private_key|api[_-]?key)\\s*[\"']?\\s*[:=])").matcher(text).find())return "[ukryty wpis]";
-  String s=text.replaceAll("[\\p{Cntrl}\\p{Cf}]"," ").replaceAll("\\s+"," ").trim();return s.substring(0,Math.min(s.length(),180));
+ private static final Pattern INVISIBLE = Pattern.compile("[\\p{Cc}\\p{Cf}]");
+ private static final Pattern SPACES = Pattern.compile("[\\s\\p{Z}]+");
+ private static final Pattern EMAIL = Pattern.compile("(?iu)[\\p{L}\\p{N}_.+-]+@[\\p{L}\\p{N}_.-]+\\.[a-z]{2,}");
+ private static final Pattern SECRET = Pattern.compile(
+     "(?i)(?:secret|credential|private_key|api[_-]?key)\\s*[\"']?\\s*[:=]");
+
+ private static boolean sensitive(String text) {
+     return PersonalMemory.sensitive(text) || SECRET.matcher(text).find()
+             || (text.indexOf('@') >= 0 && EMAIL.matcher(text).find());
+ }
+
+ static String safe(String text) {
+     if (text == null) return "[ukryty wpis]";
+     // Inspect the entire value, including any text outside the display limit.
+     // A zero-width character must not split an address or credential label.
+     String joined = INVISIBLE.matcher(text).replaceAll("");
+     String visible = SPACES.matcher(INVISIBLE.matcher(text).replaceAll(" ")).replaceAll(" ").trim();
+     if (visible.isEmpty() || sensitive(visible) || (!joined.equals(visible) && sensitive(joined)))
+         return "[ukryty wpis]";
+     int end = Math.min(visible.length(), 180);
+     if (Character.isHighSurrogate(visible.charAt(end-1))) --end;
+     return visible.substring(0, end);
  }
  static Set<String> words(String text){Set<String> result=new HashSet<>();Matcher m=Pattern.compile("[a-z0-9]{2,}").matcher(NaturalChat.fold(text));while(m.find())result.add(m.group());return result;}
  static String report(JSONArray lessons,String q){

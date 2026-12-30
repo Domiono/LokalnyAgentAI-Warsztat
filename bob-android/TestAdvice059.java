@@ -43,13 +43,16 @@ public final class TestAdvice059 {
         check(Advice059.request("Skąd wiesz, że to działa?", new JSONObject().put("kind", "web")) == null);
         check(Advice059.request("Skąd wiesz, że to działa?", new JSONObject().put("kind", "local_chat_history")) == null);
         evidence("Local material generator", "opaque-private-id");
+        send("Pokaż sprawdzone rozwiązania dla regresja", "lokalny generator materiałów");
         evidence("GitHub Actions", "opaque-private-id");
+        send("Skąd wiesz, że to działa?", "nie jest już aktualna");
         evidence("GitHub Actions", "opaque-private-id");
         evidence("GitHub Actions", "opaque-private-id-2");
         evidence("GitHub Actions", new JSONArray());
         send("Pokaż sprawdzone rozwiązania dla regresja", "Regresja projektu");
         String result = send("Ile razy sprawdziłeś rozwiązanie 1?", "2 odrębne wykonania");
         check(result.contains("Przebieg GitHub Actions"));
+        send("Wyjaśnij prościej", "Potwierdzenie dotyczy tylko wykonanych kroków.");
         check(!recall("regresja").contains("opaque-private-id"));
         String[] source = {"Windows Sandbox guest report (user confirmed)", "GitHub Actions image report",
                 "nieznane opaque-private-id"};
@@ -63,6 +66,29 @@ public final class TestAdvice059 {
         for (int i = 0; i < 50; i++) add("Test " + i, "Wynik testu");
         send("Pokaż potwierdzenie rozwiązania 1", "nie jest już aktualna");
         send("Odrzuć rozwiązanie 1", "Niczego nie zmieniłem");
+    }
+
+    private static void invisibleMarks() throws Exception {
+        JSONArray rows = new JSONArray();
+        for (String marker : new String[]{"sekret", "klucz-api", "klucz_api", "ha\u200bsło", "to\u200cken",
+                "QA@exam\u200bple.invalid", "QA@exam\nple.invalid", "klucz\u202fAPI", "numer\u00a0karty"}) {
+            String value = marker + " QA_MARKER";
+            check(LearningReport056.safe(value).equals("[ukryty wpis]"));
+            check(LearningReport056.safe(new String(new char[250]).replace((char)0,'x') + " " + value)
+                    .equals("[ukryty wpis]"));
+            for (String field : new String[]{"task", "lesson"}) {
+                rows.put(new JSONObject().put("task", "Wynik testu").put("lesson", "Wynik testu").put(field, value)
+                        .put("evidence", new JSONObject().put("result","success").put("source","Local material generator")));
+            }
+        }
+        check(Advice059.recall(rows.toString(), "[]", "testu").isEmpty());
+        check(Advice059.reportRows(rows, "[]").length() == 0);
+        check(!LearningReport056.report(rows, "").contains("QA_MARKER"));
+        check(LearningReport056.safe("\u202f").equals("[ukryty wpis]"));
+        check(LearningReport056.safe("\u00a0Zażółć  gęślą").equals("Zażółć gęślą"));
+        String prefix = new String(new char[178]).replace((char)0,'x');
+        check(LearningReport056.safe(prefix + "x🏁").equals(prefix + "x"));
+        check(LearningReport056.safe(prefix + "🏁").equals(prefix + "🏁"));
     }
 
     private static void capacity() throws Exception {
@@ -104,6 +130,7 @@ public final class TestAdvice059 {
     }
 
     public static void main(String[] args) throws Exception {
+        invisibleMarks();
         String good = "Sprawdzony lokalny generator: cztery mapy, rozdzielczość 256.";
         add("Materiał PBR brick", good);
         add("Materiał PBR brick", good);
@@ -121,6 +148,8 @@ public final class TestAdvice059 {
         check(Advice059.reportRows(lessons, raw).length() == 0);
         send("Pokaż odrzucone rozwiązania", "Odrzucone rozwiązania");
         send("Jak to sprawdziłeś?", "wyłączony z podpowiedzi");
+        send("Nie rozumiem", "wyłączony z podpowiedzi");
+        check(recall("PBR").isEmpty());
         send("Przywróć rozwiązanie 1", "Przywróciłem");
         check(new JSONArray(recall("PBR")).length() == 1);
         check(lessons.length() == 3);
@@ -132,9 +161,29 @@ public final class TestAdvice059 {
         send("Pokaż sprawdzone rozwiązania", "PBR wood");
         send("Odrzuć rozwiązanie 3", "Niczego nie zmieniłem");
         send("Pokaż sprawdzone rozwiązania", "PBR wood");
+        check(Advice059.request("2", anchor) == null && Advice059.request("Drugie", anchor) == null);
+        send("Nie rozumiem.", "Podaj numer");
+        check(Boolean.TRUE.equals(anchor.opt("proof_choice059")));
+        for (String invalid : new String[]{"2 i 3", "2, przywróć", "Drugie i odrzuć je", "2.5", "2 kg", "1 + 1", "Pierwsze dwa"})
+            check(Advice059.request(invalid, anchor) == null);
+        check(Advice059.request("2", new JSONObject(anchor.toString()).put("proof_choice059", "true")) == null);
+        check(Advice059.request("2", new JSONObject(anchor.toString()).put("kind", "web")) == null);
+        for (String question : new String[]{"2", "Numer 2", "Drugie", "Drugie rozwiązanie", "Mam na myśli drugie.", "Chodzi mi o nr 2."}) {
+            Advice059.Request choice = Advice059.request(question, anchor);
+            check(choice != null && choice.action.equals("proof") && choice.position == 2);
+        }
+        send("Trzecie", "Które rozwiązanie");
         send("Co potwierdza test?", "Które rozwiązanie");
         send("Pokaż dowód dla rozwiązania nr 3", "Które rozwiązanie");
+        String oldMuted = raw;
         add("Materiał PBR asphalt", good);
+        send("Chodzi mi o drugie.", "2. Materiał PBR brick");
+        check(anchor.optInt("proof_position059") == 2 && !anchor.has("proof_choice059"));
+        check(Advice059.request("1", anchor) == null);
+        String plain = send("Co to znaczy w praktyce?", "2. Materiał PBR brick");
+        check(plain.contains("Generator utworzył materiał.") && !plain.contains("PBR wood"));
+        send("Ile razy to sprawdziłeś?", "2. Materiał PBR brick");
+        check(raw.equals(oldMuted));
         send("Jak sprawdziłeś rozwiązanie 2?", "2. Materiał PBR brick");
         send("Odrzuć rozwiązanie 2", "Wyłączyłem");
         check(!recall("PBR").contains("brick"));
