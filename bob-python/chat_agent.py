@@ -595,6 +595,12 @@ class ChatAgent:
             try:answer=call_find055.run(self.s.w,call)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić kandydatów wywołań."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import file_diagnosis056
+        diagnostic=file_diagnosis056.request(text)
+        if diagnostic is not None:
+            try:answer=file_diagnosis056.run(self.s.w,diagnostic)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem diagnozy. Wybierz dostępny plik JSON, GDScript lub Python w projekcie."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import credential_check055
         credential=credential_check055.request(text)
         if credential is not None:
