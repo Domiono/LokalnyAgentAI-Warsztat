@@ -2163,6 +2163,14 @@ public class MainActivity extends Activity {
             });
             return;
         }
+        final String[] corners061=SketchCorners061.request(text);
+        if(corners061!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam rozstawienie czterech części…",()->{
+                SketchPreview059.Result r=SketchCorners061.handle(chatHistory,chatMediaDir(),corners061);
+                ui(()->{chatAppendAnchor(r.answer,r.image,r.anchor);status.setText("Szkic 3D");});
+            });return;
+        }
         final String[] rotate061=SketchRotate061.request(text);
         if(rotate061!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);

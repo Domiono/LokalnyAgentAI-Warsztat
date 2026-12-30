@@ -54,6 +54,7 @@ def handle(chat, operation):
     from sketch_move061 import difference as move_difference
     from sketch_remove061 import difference as remove_difference
     from sketch_rotate061 import difference as rotate_difference
+    from sketch_corners061 import difference as corners_difference
     try:
         before, after = (draft["recipe"],draft2["recipe"]) if redo else (draft2["recipe"],draft["recipe"])
         # A component addition is a precisely checked single append, not a reconstruction.
@@ -61,7 +62,7 @@ def handle(chat, operation):
                 and len(after["parts"])==len(before["parts"])+1 and _same(before["parts"],after["parts"][:-1])):
             change="Dodano część: "+after["parts"][-1]["name"]+"."
             restored_summary="Części: "+", ".join(p["name"] for p in draft2["recipe"]["parts"])+"."
-        elif (change := part_difference(before,after)) is not None or (change := surface_difference(before,after)) is not None or (change := move_difference(before,after)) is not None or (change := remove_difference(before,after)) is not None or (change := rotate_difference(before,after)) is not None:
+        elif (change := part_difference(before,after)) is not None or (change := surface_difference(before,after)) is not None or (change := move_difference(before,after)) is not None or (change := remove_difference(before,after)) is not None or (change := rotate_difference(before,after)) is not None or (change := corners_difference(before,after)) is not None:
             restored_summary="Części: "+", ".join(p["name"] for p in draft2["recipe"]["parts"])+"."
         else:
             active_spec = specification(draft["recipe"])
