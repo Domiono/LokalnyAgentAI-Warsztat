@@ -51,5 +51,5 @@ adb push build/bin/llama-server /data/local/tmp/bob-bin/
 adb shell chmod 755 /data/local/tmp/bob-bin/llama-server
 adb shell cat /proc/meminfo | head -5
 adb shell df -h /data
-python3 qa-work/bench_models.py --routing --profiles qwen3-1.7b bielik qwen --android --server /data/local/tmp/bob-bin/llama-server \
+python3 qa-work/bench_models.py --grounding --profiles qwen3-1.7b bielik qwen --android --server /data/local/tmp/bob-bin/llama-server \
     --fetch --weights weights --output result || { tail -n 25 result/*.log; exit 1; }

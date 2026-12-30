@@ -2,7 +2,7 @@ name: Bob paired GBNF and unconstrained Polish routing without executing tools
 on:
   push:
     branches: [work-bob/proby-modeli]
-    paths: ['qa-work/routing059.py', 'qa-work/polish_cases.py', 'qa-work/pairs059.py', 'qa-work/bench_models.py', '.github/workflows/work-bob-models.yml', 'qa-work/android-llama.sh']
+    paths: ['qa-work/grounding059.py', 'qa-work/routing059.py', 'qa-work/polish_cases.py', 'qa-work/pairs059.py', 'qa-work/bench_models.py', '.github/workflows/work-bob-models.yml', 'qa-work/android-llama.sh']
 permissions:
   contents: read
 jobs:
@@ -13,17 +13,17 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
-      - name: Run three profiles with identical fixed grammar and verified hashes on synthetic Polish questions
+      - name: Test supported answers and honest abstentions on Polish evidence pairs
         shell: pwsh
         run: |
-          python qa-work/routing059.py
+          python qa-work/grounding059.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $ErrorActionPreference = 'Stop'
           curl.exe -fsSL --retry 2 --max-time 180 https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-win-cpu-x64.zip -o runtime.zip
           if ((Get-FileHash runtime.zip).Hash -ne '6ddc1b22f4d41c191097cb1474e6ccc64d76f006c2b178cb04c61e64cddc103f') { throw 'runtime mismatch' }
           Expand-Archive runtime.zip -DestinationPath engine
           $exe = (Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1).FullName
-          python qa-work/bench_models.py --routing --profiles qwen3-1.7b bielik qwen --fetch --weights weights --output result --server $exe
+          python qa-work/bench_models.py --grounding --profiles qwen3-1.7b bielik qwen --fetch --weights weights --output result --server $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
