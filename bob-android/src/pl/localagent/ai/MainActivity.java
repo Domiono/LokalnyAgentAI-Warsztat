@@ -1334,6 +1334,15 @@ public class MainActivity extends Activity {
         }
         String capability=CapabilityPolicy.kind(text);
         if(capability!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",CapabilityPolicy.answer(capability,model.isFile(),textRunning(),previewModel(),ghSession!=null,prefs.getBoolean("auto_workshop",false)));return;}
+        final String[] siteRequest=SiteResearch055.request(text);
+        if(siteRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(siteRequest[0].isEmpty()){chatAppend("assistant","Podaj jedną publiczną domenę i bezpieczne hasło wyszukiwania.");return;}
+            job("Szukam informacji we wskazanej domenie…",()->{
+                PublicResearch.Result r=PublicResearch.runSite(siteRequest[0],siteRequest[1],msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)),Collections.emptySet());
+                JSONObject evidence=SiteResearch055.anchor(siteRequest[0],siteRequest[1],r,Collections.emptySet(),1,null);
+                ui(()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+            });return;
+        }
         if(ResearchExport054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             try{if(ResearchExport054.report(anchor)==null){chatAppend("assistant","Najpierw wykonaj publiczny research z potwierdzonymi odczytami.");return;}
                 JSONObject kept=new JSONObject(anchor.toString()).put("research_export",true);chatAppendAnchor("Przygotowałem lokalny raport odczytanych źródeł. Zapisz TXT poniżej. Nie pobierałem stron ponownie.",null,kept);
@@ -1346,6 +1355,15 @@ public class MainActivity extends Activity {
         if(ResearchMore054.requested(text)){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);final ResearchMore054.Prior prior=ResearchMore054.saved(anchor);
             if(prior==null){chatAppend("assistant","Najpierw zadaj pytanie wymagające publicznego wyszukiwania.");return;}
+            if(anchor.has("research_site")){
+                final String site;try{site=SiteResearch055.host(anchor.getString("research_site"));}catch(Exception e){chatAppend("assistant","Nie potwierdziłem zakresu ostatniego researchu.");return;}
+                if(prior.round>=ResearchMore054.MAX_ROUNDS){try{chatAppendAnchor("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe pytanie.",null,SiteResearch055.anchor(site,prior.query,new PublicResearch.Result("",new JSONArray(),new JSONArray()),prior.seen,prior.round,anchor.optJSONArray("research_all")));}catch(Exception e){chatAppend("assistant","Zadaj nowe pytanie.");}return;}
+                job("Szukam kolejnych źródeł w tej samej domenie…",()->{
+                    PublicResearch.Result r=PublicResearch.runSite(site,prior.query,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)),prior.seen);
+                    JSONObject evidence=SiteResearch055.anchor(site,prior.query,r,prior.seen,prior.round+1,anchor.optJSONArray("research_all"));
+                    ui(()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+                });return;
+            }
             if(prior.round>=ResearchMore054.MAX_ROUNDS){try{chatAppendAnchor("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",null,ResearchMore054.anchor(prior.query,new PublicResearch.Result("",new JSONArray(),new JSONArray()),prior.seen,prior.round,anchor.optJSONArray("research_all")));}catch(Exception e){chatAppend("assistant","Zadaj nowe, dokładniejsze pytanie.");}return;}
             job("Szukam kolejnych publicznych źródeł…",()->{
                 PublicResearch.Result result=PublicResearch.runMore(prior.query,prior.query,msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)),prior.seen);

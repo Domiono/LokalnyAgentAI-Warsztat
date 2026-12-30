@@ -22,6 +22,13 @@ final class PublicResearch {
   try{if(!OfficialDocs.roots(query).isEmpty()){try{result=OfficialDocs.search(query);}catch(Exception unavailable){result=PublicSearch.search(query);}}else result=PublicSearch.search(query);}catch(Exception e){return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
   return readResults(question,query,result,progress,preview,exclude);
  }
+ static Result runSite(String site,String q,Progress progress,Preview preview,Set<String> exclude)throws Exception{
+  String domain=SiteResearch055.host(site);String query=SiteResearch055.query(q);JSONObject result;
+  progress.report("Szukam tylko domeny "+domain+"…");
+  try{result=SiteResearch055.search(domain,query);}catch(Exception e){return new Result("Badam tylko domenę "+domain+". Nie uzyskałem publicznych wyników w tym zakresie. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
+  Result read=readResults(query,query,result,progress,preview,exclude);
+  return new Result("Badam tylko domenę "+domain+".\n"+read.text,read.links,read.readSources);
+ }
  static Result readSaved(JSONObject saved,Progress progress,Preview preview)throws Exception{
   String query=PublicSearchPolicy.check(saved.getString("query"));
   progress.report("Czytam zapisane wyniki…");
@@ -31,11 +38,13 @@ final class PublicResearch {
   String provider=result.optString("provider","Publiczne wyniki");provider=provider.substring(0,Math.min(180,provider.length()));
   JSONArray rows=result.optJSONArray("links"),links=new JSONArray(),sources=new JSONArray();List<String> lines=new ArrayList<>();Set<String> seen=new HashSet<>(),actual=new HashSet<>(),blockedHosts=new HashSet<>();int attempts=0,definitionIndex=0;String definition="";long deadline=System.nanoTime()+55_000_000_000L;
   Map<String,List<String>> formatRows=new HashMap<>();boolean official="official_docs".equals(result.optString("scope"));Set<String> wanted=new HashSet<>(),satisfied=new HashSet<>();if(official)for(JSONObject row:ordered(rows))if(!exclude.contains(row.optString("url")))wanted.add(host(row.optString("url")));
-  List<JSONObject> orderedRows=ordered(rows);orderedRows.removeIf(row->exclude.contains(row.optString("url")));if(!exclude.isEmpty()&&orderedRows.isEmpty())return new Result("Nie znalazłem nowych adresów w dostępnych wynikach. Nie pobierałem ponownie znanych stron.",new JSONArray(),new JSONArray());actual.addAll(exclude);Set<String> distinct=new HashSet<>();for(JSONObject row:orderedRows)distinct.add(row.optString("url"));int candidates=distinct.size(),limited=0,failed=0,irrelevant=0,duplicate=0;
+  final String site=result.optString("site_host","");
+  List<JSONObject> orderedRows=ordered(rows);if(!site.isEmpty())orderedRows.removeIf(row->!SiteResearch055.matches(row.optString("url"),site));orderedRows.removeIf(row->exclude.contains(row.optString("url")));if(!exclude.isEmpty()&&orderedRows.isEmpty())return new Result("Nie znalazłem nowych adresów w dostępnych wynikach. Nie pobierałem ponownie znanych stron.",new JSONArray(),new JSONArray());actual.addAll(exclude);Set<String> distinct=new HashSet<>();for(JSONObject row:orderedRows)distinct.add(row.optString("url"));int candidates=distinct.size(),limited=0,failed=0,irrelevant=0,duplicate=0;
   for(JSONObject row:orderedRows){
    if(official&&!wanted.isEmpty()&&satisfied.containsAll(wanted))break;
    if(attempts>=5||sources.length()>=3||System.nanoTime()>=deadline)break;String url=row.optString("url");try{PublicWeb.validate(new URI(url));}catch(Exception ignored){continue;}if(!seen.add(url)||blockedHosts.contains(host(url)))continue;attempts++;progress.report("Otwieram: "+host(url));
    PublicWeb.Page page;try{page=PublicWeb.readPage(url);PublicWeb.validate(new URI(page.url));}catch(PublicWeb.RateLimit blocked){limited++;blockedHosts.add(host(url));progress.report("Limit odczytów: "+host(url));continue;}catch(Exception ignored){failed++;progress.report("Nie udało się odczytać: "+host(url));continue;}
+   if(!site.isEmpty()&&!SiteResearch055.matches(page.url,site)){failed++;continue;}
    if(!actual.add(page.url)){duplicate++;continue;}List<String> evidence=ResearchPolicy.rank(page.body,query);String precise=DefinitionEvidence.select(question,page.excerpts.isEmpty()?"":page.excerpts.get(0),page.body);if(!precise.isEmpty())evidence=new ArrayList<>(Collections.singletonList(precise));List<String> display=evidence.isEmpty()?page.body:evidence;if(!display.isEmpty())preview.show(page.url,page.excerpts.isEmpty()?"Odczytana strona":page.excerpts.get(0),display.get(0));if(evidence.isEmpty()){irrelevant++;progress.report("Brak pasującego tekstu: "+host(page.url));continue;}
    List<String> saved=new ArrayList<>(page.excerpts.subList(0,Math.min(32,page.excerpts.size())));
    if(official&&formatQuery(query)){List<String> relevant=new ArrayList<>();LinkedHashSet<String> passages=new LinkedHashSet<>(page.formatEvidence);passages.addAll(page.body);for(String r:passages){String f=r.toLowerCase(Locale.ROOT);if(f.contains("texture")&&(f.contains(".glb")||f.contains(".gltf")||f.contains("separately"))&&relevant.size()<24)relevant.add(r);}formatRows.put(page.url,relevant);if(!relevant.isEmpty()){LinkedHashSet<String> combined=new LinkedHashSet<>(relevant);combined.addAll(saved);saved=new ArrayList<>(combined);saved=new ArrayList<>(saved.subList(0,Math.min(32,saved.size())));}}
