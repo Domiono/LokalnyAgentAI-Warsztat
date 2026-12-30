@@ -14,6 +14,15 @@ import urllib.request
 import polish_cases
 
 PROFILES = {
+    "qwen3-0.6b": (
+        "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf",
+        "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"),
+    "qwen3-1.7b": (
+        "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/90862c4b9d2787eaed51d12237eafdfe7c5f6077/Qwen3-1.7B-Q8_0.gguf",
+        "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a"),
+    "qwen3-4b": (
+        "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf",
+        "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"),
     "bielik": (
         "https://huggingface.co/speakleash/Bielik-1.5B-v3.0-Instruct-GGUF/resolve/"
         "d3f43577b7b23c3e8a9671e1b35d26d74736277f/Bielik-1.5B-v3.0-Instruct.Q8_0.gguf",
@@ -76,18 +85,20 @@ def peak_memory(pid, android):
     return int(re.search(r"^VmHWM:\s+(\d+)", info, re.M)[1])
 
 
-def infer(url, case, extended=False):
+def infer(url, case, extended=False, qwen3=False):
     key, turns, expected = case
     rows = [{"role": "system", "content": PROMPT}]
     rows.extend({"role": "assistant" if i % 2 else "user", "content": t}
                 for i, t in enumerate(turns))
     body = {"messages": rows, "temperature": 0, "max_tokens": 64, "seed": 133,
             "cache_prompt": False}
+    if qwen3:
+        body["chat_template_kwargs"] = {"enable_thinking": False}
     req = urllib.request.Request(url + "/v1/chat/completions",
                                  data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     start = time.monotonic()
-    with urllib.request.urlopen(req, timeout=120) as response:
+    with urllib.request.urlopen(req, timeout=240) as response:
         data = json.load(response)
     elapsed = time.monotonic() - start
     answer = data["choices"][0]["message"]["content"].strip()
@@ -110,6 +121,15 @@ def evaluate(opt, name):
     with model.open("rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != digest:
             raise ValueError("Unexpected model checksum")
+    if opt.android:
+        mem = subprocess.check_output(["adb","shell","cat","/proc/meminfo"],text=True)
+        available = int(re.search(r"^MemAvailable:\s+(\d+)",mem,re.M)[1])*1024
+        budget = min(available, 5_000_000_000)
+        need = model.stat().st_size+1536*1024**2
+        print("CHECK",name,"MemAvailable",available,"effective_budget",budget,"conservative_need",need,flush=True)
+        if need>budget:
+            print("HELD",name,"insufficient free memory for this conservative check",flush=True)
+            return
     port = available_port()
     target = "/data/local/tmp/bob-model.gguf" if opt.android else str(model)
     if opt.android:
@@ -142,9 +162,11 @@ def evaluate(opt, name):
             pid = int(subprocess.check_output(["adb", "shell", "pidof", "llama-server"],
                                               text=True).strip()) if opt.android else process.pid
             cases = polish_cases.build() if opt.extended else CASES
-            results = [infer(addr, c, opt.extended) for c in cases]
+            results = [infer(addr, c, opt.extended, name.startswith("qwen3-")) for c in cases]
             if opt.extended:polish_cases.summary(results)
             peak = peak_memory(pid, opt.android)
+            if peak*1024>5_000_000_000:
+                raise RuntimeError("engine alone exceeds 5 GB")
             score = sum(int(r["correct"]) for r in results)
             median = round(statistics.median(r["seconds"] for r in results), 3)
             report = dict(profile=name, sha256=digest, context=opt.context, startup=round(startup, 3),
@@ -176,7 +198,7 @@ if __name__ == "__main__":
     parser.add_argument("--android", action="store_true")
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--context", type=int, choices=[2048, 4096], default=2048)
-    parser.add_argument("--profiles", nargs="+", choices=list(PROFILES), default=list(PROFILES))
+    parser.add_argument("--profiles", nargs="+", choices=list(PROFILES), default=["bielik","qwen"])
     args = parser.parse_args()
     args.weights.mkdir(exist_ok=True, parents=True)
     args.output.mkdir(exist_ok=True, parents=True)

@@ -1,4 +1,4 @@
-name: Bob model regression on 48 new Polish cases
+name: Bob three Qwen3 sizes on 48 Polish tasks
 on:
   push:
     branches: [work-bob/proby-modeli]
@@ -8,12 +8,12 @@ permissions:
 jobs:
   desktop:
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
-      - name: Run both models with confirmed hashes on synthetic Polish questions
+      - name: Run three models with confirmed hashes on synthetic Polish questions
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -21,9 +21,9 @@ jobs:
           if ((Get-FileHash runtime.zip).Hash -ne '6ddc1b22f4d41c191097cb1474e6ccc64d76f006c2b178cb04c61e64cddc103f') { throw 'runtime mismatch' }
           Expand-Archive runtime.zip -DestinationPath engine
           $exe = (Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1).FullName
-          python qa-work/bench_models.py --extended --fetch --weights weights --output result --server $exe
+          python qa-work/bench_models.py --extended --profiles qwen3-0.6b qwen3-1.7b qwen3-4b --fetch --weights weights --output result --server $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/bench_models.py --extended --context 4096 --weights weights --output result --server $exe
+          python qa-work/bench_models.py --extended --profiles qwen3-0.6b qwen3-1.7b qwen3-4b --context 4096 --weights weights --output result --server $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
@@ -33,7 +33,7 @@ jobs:
           retention-days: 1
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
