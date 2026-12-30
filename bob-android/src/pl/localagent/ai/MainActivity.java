@@ -1420,6 +1420,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String normal=NormalY057.request(text);
+        if(normal!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Odwracam wyłącznie zielony kanał…",()->{
+                try{Uri u=resolveAny(normal);if(u==null||!projectAssetExists(normal))throw new IOException("Brak PNG.");
+                    NormalY057.Result r;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");r=NormalY057.convert(ArtifactPhoto.readBounded(in,8*1024*1024));}
+                    String name=ChatMedia.save(chatMediaDir(),r.data);JSONObject evidence=new JSONObject().put("kind","resized_png").put("source_uri",u.toString());String answer="Odwróciłem kanał Y (zielony) mapy normalnej "+r.w+" × "+r.h+": G → 255 − G. Pozostałe kanały zachowane dokładnie; metadane PNG pominięte. Nie wykrywam automatycznie konwencji OpenGL/DirectX. Oryginał bez zmian. Zapisz kopię poniżej.";
+                    ui(()->{chatAppendAnchor(answer,name,evidence);status.setText("Kopia gotowa.");});
+                }catch(Exception e){chatReply("Nie przygotowałem kopii mapy normalnej. Wymagany RGB/RGBA PNG 8-bit, bez przeplotu, maks. 1 megapiksel.");}
+            });return;
+        }
         final String trim=TrimPng056.request(text);
         if(trim!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
