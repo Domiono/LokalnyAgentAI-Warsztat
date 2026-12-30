@@ -1239,6 +1239,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] exports=GodotExports057.request(text);
+        if(exports!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam eksportowane parametry…",()->{
+                String answer;
+                try{answer=GodotExports057.report(strictText(rawFile(exports[0])),strictText(rawSceneRef(exports[1])),exports[0]);}
+                catch(Exception e){answer="Nie potwierdziłem eksportów; wymagany prosty skrypt UTF-8 i jawne powiązanie ze skryptem korzenia sceny.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         if(GodotMissing055.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam brakujące zasoby scen…",()->{
