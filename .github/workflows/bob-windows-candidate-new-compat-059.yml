@@ -1,3 +1,4 @@
+# Compatibility root QA new; capture every route, no production key.
 name: Bob 0.59 Windows candidate new - 21 routes
 on:
   push:
