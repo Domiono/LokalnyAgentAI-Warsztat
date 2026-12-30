@@ -29,7 +29,8 @@ final class JpegInfo056{
   int one()throws IOException{return read(1)[0]&255;}
   int two()throws IOException{byte[] b=read(2);return (b[0]&255)*256+(b[1]&255);}
  }
- static String report(InputStream in)throws Exception{
+ static final class Geometry{final int w,h,p,c,sof;final Integer ori;Geometry(int w,int h,int p,int c,int sof,Integer ori){this.w=w;this.h=h;this.p=p;this.c=c;this.sof=sof;this.ori=ori;}}
+ static Geometry inspect(InputStream in)throws Exception{
   Reader r=new Reader(in);if(r.two()!=0xffd8)throw new IOException("signature");
   int w=0,h=0,p=0,c=0,sof=0,orientCount=0;Integer ori=null;
   for(int i=0;i<128;i++){
@@ -38,8 +39,7 @@ final class JpegInfo056{
    int length=r.two();if(length<2)throw new IOException("length");byte[] seg=r.read(length-2);
    if(m==0xda){
     if(w==0||seg.length<6)throw new IOException("missing SOF/SOS");
-    if(orientCount!=1)ori=null;String mode=sof==0xc0?"bazowy":sof==0xc2?"progresywny":"inny SOF";
-    return "JPEG: "+w+" × "+h+" pikseli; "+p+" bit; kanały/składowe "+c+"; tryb "+mode+".\nOrientacja EXIF: "+(ori==null?"niepotwierdzona":ori)+(ori!=null&&ori>=5?" (po zastosowaniu orientacji "+h+" × "+w+")":"")+". Szacunek RGBA8: "+String.format(Locale.ROOT,"%.2f",(long)w*h*4/1048576.0)+" MiB.\nTylko nagłówki przed danymi obrazu; bez dekodowania, weryfikacji całego JPEG i bez odczytu innych danych EXIF.";
+    if(orientCount!=1)ori=null;return new Geometry(w,h,p,c,sof,ori);
    }
    if(SOFS.contains(m)){
     if(w!=0||seg.length<6)throw new IOException("SOF");p=seg[0]&255;h=(seg[1]&255)*256+(seg[2]&255);w=(seg[3]&255)*256+(seg[4]&255);c=seg[5]&255;sof=m;
@@ -49,4 +49,8 @@ final class JpegInfo056{
   }
   throw new IOException("segment limit");
  }
+ static String report(InputStream in)throws Exception{Geometry g=inspect(in);int w=g.w,h=g.h,p=g.p,c=g.c,sof=g.sof;Integer ori=g.ori;String mode=sof==0xc0?"bazowy":sof==0xc2?"progresywny":"inny SOF";
+    return "JPEG: "+w+" × "+h+" pikseli; "+p+" bit; kanały/składowe "+c+"; tryb "+mode+".\nOrientacja EXIF: "+(ori==null?"niepotwierdzona":ori)+(ori!=null&&ori>=5?" (po zastosowaniu orientacji "+h+" × "+w+")":"")+". Szacunek RGBA8: "+String.format(Locale.ROOT,"%.2f",(long)w*h*4/1048576.0)+" MiB.\nTylko nagłówki przed danymi obrazu; bez dekodowania, weryfikacji całego JPEG i bez odczytu innych danych EXIF.";
+ }
+
 }
