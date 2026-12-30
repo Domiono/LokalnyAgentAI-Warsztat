@@ -2060,6 +2060,13 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] treeRequest=GithubTree058.request(text);
+        if(treeRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam publiczny katalog repozytorium…",()->{
+                String answer;try{answer=GithubTree058.run(treeRequest[0],treeRequest[1]);}catch(Exception e){answer="Nie potwierdziłem publicznej zawartości katalogu repozytorium. Nie pobieram plików ani nie zgaduję.";}
+                final String result=answer;ui(()->{chatAppend("assistant",result);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] commits=GithubCommits057.request(text);
         if(commits!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam ostatnie publiczne commity…",()->{
