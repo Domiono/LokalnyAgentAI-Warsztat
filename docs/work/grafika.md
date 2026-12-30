@@ -76,3 +76,11 @@ Sprawdzane są UTF-8, limit 64 KiB, ścieżka w projekcie, unikalność pól i s
 
 - W lokalnej wymianie Python i Java odczytały dziewięć recept 130 × 55 × 83 cm zapisanych przez drugi język. Po ponownym eksporcie parametry pozostały takie same.
 - TestRecipeImport059 oraz trzy przypadki test_recipe_import059.py przeszły. Na kopii po integracji Chromium potwierdziło 10/10 scenariuszy grafika.json. Oddzielny przebieg z Blenderem przeprowadził pełny eksport i import JSON. Usunięcie pliku transferowego po zatwierdzeniu szkicu nie zablokowało późniejszego renderowania zapisanej kopii.
+
+## Parametry tekstur w rozmowie
+
+Wpis „Zrób teksturę PBR drewna 256, kolor #8C552D, szorstkość 0,65, skala 4, ziarno 1024” tworzy mapy 256 × 256. Liczba 1024 jest tutaj ziarnem wzoru. Bob przyjmuje również kolory nazwane, np. „zielony”, oraz procentowy zapis szorstkości. Powtórzone, niespójne lub zbyt duże wartości otrzymują wyjaśnienie przed rozpoczęciem generowania.
+
+Po wyświetleniu kuli można wpisać „Zmień szorstkość ostatniego materiału PBR na 38%” albo „Zmień kolor ostatniej tekstury na brązowy”. Bob czyta i sprawdza poprzednie mapy, zachowuje pozostałe parametry i tworzy osobny wariant. Podanie samej nowej rozdzielczości bezpośrednio po wygenerowaniu materiału również zachowuje pozostałe ustawienia.
+
+TestMaterialChat059 i trzy przypadki test_material_chat059.py przeszły. Na kopii zintegrowanej gałęzi wykonano z powodzeniem 10/10 scenariuszy materialy.json i 10/10 grafika.json w Chromium. Spośród 45 wybranych testów Pythona 44 przeszły, a test wymagający Blendera uruchamiano oddzielnie z ustawioną zmienną BOB_QA_BLENDER.
