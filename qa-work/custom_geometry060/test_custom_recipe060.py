@@ -11,3 +11,11 @@ class Custom(unittest.TestCase):
    with self.assertRaises((ValueError,TypeError)):convert(r)
   r=copy.deepcopy(self.r);r["parts"]*=5
   with self.assertRaises(ValueError):convert(r)
+
+from custom_recipe060 import parse_compact
+class Compact(unittest.TestCase):
+ def test_protocol(self):
+  text="NAME shelf\nMAT wood 0.4 0.2 0.1 wood\nPART base box 0 0 0.03 0.2 0.15 0.06 0 0 0 wood\nEND"
+  self.assertEqual(parse_compact(text)["name"],"shelf")
+  for bad in [text+"\nRUN anything",text.replace("END",""),text.replace("0.2 0.15","nan 0.15"),text.replace("base box","base shell")]:
+   with self.assertRaises((ValueError,TypeError)):parse_compact(bad)

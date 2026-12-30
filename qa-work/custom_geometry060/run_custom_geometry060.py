@@ -5,7 +5,7 @@ actual returned geometry, rendered sketches, failures and peak server RAM.
 """
 import json, os, sys, time, subprocess, threading, urllib.request, re
 from pathlib import Path
-from custom_recipe060 import convert, schema, PROMPT
+from custom_recipe060 import parse_compact, COMPACT_PROMPT
 from sketch_renderer059 import render, _rotation, _bound
 
 OUT=Path("result-custom060");OUT.mkdir(exist_ok=True)
@@ -65,11 +65,11 @@ with (OUT/"server.log").open("w") as log:
   for key,task,wanted,min_parts in CASES:
    t=time.monotonic();record={"case":key,"target_m":wanted,"min_parts":min_parts}
    try:
-    resp=http("/v1/chat/completions",{"model":"local","messages":[{"role":"system","content":PROMPT},{"role":"user","content":task}],"temperature":.1,"seed":41,"max_tokens":1200,"response_format":{"type":"json_object","schema":schema()}},timeout=300)
+    resp=http("/v1/chat/completions",{"model":"local","messages":[{"role":"system","content":COMPACT_PROMPT},{"role":"user","content":task}],"temperature":.1,"seed":41,"max_tokens":700},timeout=300)
     content=resp["choices"][0]["message"]["content"]
     record.update({"usage":resp.get("usage"),"finish_reason":resp["choices"][0].get("finish_reason")})
     (OUT/f"{key}-raw.txt").write_text(content,encoding="utf-8")
-    recipe=convert(json.loads(content));(OUT/f"{key}.json").write_text(json.dumps(recipe,indent=2),encoding="utf-8")
+    recipe=parse_compact(content);(OUT/f"{key}.json").write_text(json.dumps(recipe,indent=2),encoding="utf-8")
     dims,ground,connected=bounds(recipe)
     record.update({"valid":True,"parts":len(recipe["parts"]),"dimensions_m":dims,"ground_z":ground,
       "aabb_connected":connected,"name":recipe["name"],"part_names":[p["name"] for p in recipe["parts"]]})
@@ -85,6 +85,6 @@ with (OUT/"server.log").open("w") as log:
   try:server.wait(timeout=10)
   except subprocess.TimeoutExpired:server.kill();server.wait()
   monitor_thread.join(timeout=3)
-  report={"model":"Bielik 1.5B Q8 pinned","context":2048,"threads":2,"peak_rss_bytes":peak,"ceiling_hit":limit_hit,"cases":results,"note":"Experimental Linux CPU only. Geometry screen is not semantic/visual validation or phone proof."}
+  report={"model":"Bielik 1.5B Q8 pinned, compact plain text experiment","context":2048,"threads":2,"peak_rss_bytes":peak,"ceiling_hit":limit_hit,"cases":results,"note":"Experimental Linux CPU only. Geometry screen is not semantic/visual validation or phone proof."}
   (OUT/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
 print("BENCHMARK FINISHED; inspect actual model results, not a feature pass",flush=True)

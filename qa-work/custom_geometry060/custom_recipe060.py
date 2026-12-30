@@ -50,3 +50,36 @@ def convert(raw):
         size=p["size"]
         parts.append({**p,"bevel":min(.004,min(size)*.12) if p["shape"] in ("box","cylinder") else 0})
     return validate_recipe({"name":raw["name"],"materials":materials,"parts":parts})
+
+# Plain text mode: no structured response_format/tool invocation. This short
+# data protocol can be parsed independently of any model-produced code.
+COMPACT_PROMPT = """Tworzysz przybliżony model 3D prostego oryginalnego przedmiotu cywilnego. Odpowiedz tylko wpisami NAME, MAT, PART i END. Nie pisz kodu i nie dodawaj komentarzy. Liczby dziesiętne zapisuj z kropką. Każdy wymiar w metrach, X szerokość, Y głębokość, Z pion. Pozycja to środek bryły. Rozmiar to pełne XYZ. Obroty XYZ w stopniach. Podłoże Z=0. Kolory R G B od 0 do 1. Maksymalnie 3 materiały i 8 części.
+NAME nazwa
+MAT id r g b wood|metal|stone|fabric|solid
+PART nazwa box|cylinder|sphere|cone|torus x y z w d h rx ry rz material_id
+END
+Przykład formatu (nie kopiuj kształtu z przykładu):
+NAME low_platform
+MAT wood 0.4 0.2 0.1 wood
+PART slab box 0 0 0.05 0.4 0.3 0.1 0 0 0 wood
+END
+Wymyśl nowe części zgodne z opisem użytkownika. Bryły mają się stykać, nie wisieć w powietrzu. Użyj krótkich unikatowych nazw ASCII. Nie wybieraj gotowego szablonu."""
+def parse_compact(text):
+    if not isinstance(text,str) or len(text)>8000:raise ValueError("Invalid text size")
+    lines=[x.strip() for x in text.strip().splitlines() if x.strip()]
+    if lines and lines[0] in ("\x60\x60\x60","\x60\x60\x60text") and lines[-1]=="\x60\x60\x60":lines=lines[1:-1]
+    if not 4<=len(lines)<=13 or lines[-1]!="END":raise ValueError("Incomplete compact recipe")
+    name=lines[0].split()
+    if len(name)!=2 or name[0]!="NAME":raise ValueError("Missing NAME")
+    raw={"name":name[1],"materials":[],"parts":[]}
+    part_started=False
+    for line in lines[1:-1]:
+        fields=line.split()
+        if fields[0]=="MAT" and len(fields)==6 and not part_started:
+            raw["materials"].append({"id":fields[1],"color":list(map(float,fields[2:5])),"texture":fields[5]})
+        elif fields[0]=="PART" and len(fields)==13:
+            part_started=True
+            vals=list(map(float,fields[3:12]))
+            raw["parts"].append({"name":fields[1],"shape":fields[2],"position":vals[:3],"size":vals[3:6],"rotation":vals[6:9],"material":fields[12]})
+        else:raise ValueError("Unexpected line or field count")
+    return convert(raw)

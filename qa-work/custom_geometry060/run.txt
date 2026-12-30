@@ -1,1 +1,1 @@
-Isolated actual Bielik CPU geometry experiment; not enabled runtime.
+Second experiment: plain text compact data, JSON schema sampler returned HTTP400 in first experiment. Not enabled runtime.
