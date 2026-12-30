@@ -13,5 +13,12 @@
   {"input": "Odrzuc rozwiazanie 1", "expect": "Wyłączyłem to rozwiązanie z lokalnych podpowiedzi."},
   {"input": "Pokaz sprawdzone rozwiazania dla PBR", "expect": "Nie mam pasujących, potwierdzonych rozwiązań"},
   {"input": "Pokaz odrzucone rozwiazania", "expect": "Aby ponownie korzystać z wniosku"},
-  {"input": "Przywroc rozwiazanie 1", "expect": "Przywróciłem to rozwiązanie do lokalnych podpowiedzi."}
+  {"input": "Przywroc rozwiazanie 1", "expect": "Przywróciłem to rozwiązanie do lokalnych podpowiedzi."},
+  {"input": "Bob, zapamietaj, ze mam na imie Zosia.", "expect": "Zapamiętałem: mam na imie Zosia."},
+  {"input": "Bob, jak mam na imie?", "expect": "Masz na imię Zosia."},
+  {"input": "Bob, jak masz na imie?", "expect": "Mam na imię Bob."},
+  {"input": "Zamiast mam na imie Zosia, zapamietaj, ze mam na imie Ewa.", "expect": "Poprawiłem pamięć: mam na imie Ewa."},
+  {"input": "Jak sie nazywam?", "expect": "Masz na imię Ewa."},
+  {"input": "Bob, zapomnij, ze mam na imie Ewa.", "expect": "Usunąłem tę informację z pamięci."},
+  {"input": "Jak mam na imie?", "expect": "Nie mam zapisanego imienia."}
 ]

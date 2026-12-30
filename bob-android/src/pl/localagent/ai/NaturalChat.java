@@ -5,7 +5,7 @@ import java.util.regex.*;
 final class NaturalChat {
     static final String DEFAULT_NAME="Bob";
     static String fold(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim();}
-    static boolean identityQuestion(String text){return fold(text).matches("(?:a |wiec )?(?:jak masz na imie|jak sie nazywasz|jakie masz imie|jak cie nazywac)[ ?!.]*");}
+    static boolean identityQuestion(String text){return fold(text).matches("(?:(?:hej|czesc|witaj)[, ]+)?(?:bob(?:ie)?[, ]+)?(?:a |wiec )?(?:jak masz na imie|jak sie nazywasz|jakie masz imie|jak cie nazywac|jakie jest twoje imie)[ ?!.]*");}
     static String assignedName(String text){
         Matcher m=Pattern.compile("(?iu)^(?:od teraz )?(?:nazywasz się|nazywasz sie|nazywaj się|nazywaj sie|masz na imię|masz na imie|nadaję ci imię|nadaje ci imie|twoje imię to|twoje imie to)\\s+([A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż -]{0,29})[!.]?$").matcher(text.trim());
         if(!m.matches())m=Pattern.compile("(?iu)^(?:zmień (?:swoje )?imię na|zmien (?:swoje )?imie na|nie nazywaj się już [^,]{1,30},\\s*(?:zapamiętaj imię|od teraz nazywaj się)|nie nazywaj sie juz [^,]{1,30},\\s*(?:zapamietaj imie|od teraz nazywaj sie))\\s+([A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż -]{0,29})[!.]?$").matcher(text.trim());

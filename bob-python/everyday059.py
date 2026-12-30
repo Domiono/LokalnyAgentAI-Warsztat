@@ -83,7 +83,7 @@ _NUMBER = r"-?[0-9]{1,9}(?:[.,][0-9]{1,6})?"
 _QUANTITY = re.compile(r"(" + _NUMBER + r") ?([a-z°][a-z0-9°/ ]{0,47})")
 _CONVERT = re.compile(r"(?:(?:przelicz|przeliczyc|zamien|zamienic|ile to|ile to jest|ile to bedzie|ile wynosi) (?:mi )?)?(" + _NUMBER + r" ?[a-z°][a-z0-9°/ ]{0,105})")
 _TARGET_FIRST = re.compile(r"ile ([a-z°][a-z0-9°/ ]{0,47}) (?:to|ma|maja|jest w|bedzie w|wynosi) (.*)")
-_SEPARATOR = re.compile(r" (?:to ile|ile to|to bedzie ile|to jest ile|na|w) ")
+_SEPARATOR = re.compile(r" (?:to ile|ile to|to bedzie ile|to jest ile|na|w)(?= )")
 
 
 def _quantity(text):
@@ -104,7 +104,7 @@ def _conversion(s, prev):
         # Look up BOTH units. "litrów na minutę na litry na godzinę" contains 3 "na".
         for sep in _SEPARATOR.finditer(body):
             q = _quantity(body[:sep.start()])
-            target = _UNITS.get(body[sep.end():])
+            target = _UNITS.get(body[sep.end()+1:])
             if q and target:
                 return (*q, target)
     if not prev or prev[0] not in ("u", "n"):
