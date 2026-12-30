@@ -589,6 +589,12 @@ class ChatAgent:
             try:answer=call_find055.run(self.s.w,call)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić kandydatów wywołań."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import duplicate_func055
+        dupfunc=duplicate_func055.request(text)
+        if dupfunc is not None:
+            try:answer=duplicate_func055.run(self.s.w,dupfunc)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji funkcji w wybranym pliku GDScript."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import symbol_find054
         symbol=symbol_find054.request(text)
         if symbol is not None:
