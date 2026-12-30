@@ -1,6 +1,7 @@
 package pl.localagent.ai;
 
 import java.io.IOException;
+import java.text.Normalizer;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -65,7 +66,7 @@ final class WritingCheck059 {
     static Limit request(String text) {
         if (text == null || text.isEmpty() || text.length() > MAX_DISPLAY) return null;
         // Count instructions only, excluding quotes and source text after a colon.
-        text = text.replaceFirst("(?iu)\\blimit\\s*:\\s*", "limit ");
+        text = text.replaceFirst("(?iu)\\blimit[\\s\\p{Z}]*:[\\s\\p{Z}]*", "limit ");
         int colon = text.indexOf(':');
         String command = colon < 0 ? text : text.substring(0, colon);
         String clean = NaturalChat.fold(QUOTED.matcher(command).replaceAll(" ")).replaceAll("\\s+", " ");
@@ -109,9 +110,9 @@ final class WritingCheck059 {
                 // A combining mark belongs to the preceding word.
             } else if (active && end < text.length() && "-‐‑'’".indexOf(c) >= 0 && word(text.codePointAt(end))) {
                 // Internal hyphen or apostrophe.
-            } else if (active && end < text.length() && (c == '.' || c == ',')
+            } else if (active && end < text.length() && ",.:/⁄".indexOf(c) >= 0
                     && Character.isDigit(text.codePointBefore(i)) && Character.isDigit(text.codePointAt(end))) {
-                // Decimal separator.
+                // Numeric separator in 3,14, 16:00, 1/2 or the NFKD representation of ½.
             } else {
                 active = false;
             }
@@ -135,6 +136,19 @@ final class WritingCheck059 {
         "(?:^| )(?:to|ta|te|ten|tego|tych|moj[a-z]*|nasz[a-z]*|twoj[a-z]*|poprzedn[a-z]*|wczesniej|bez|cyfr[a-z]*|liczb[a-z]*|nazwa|imie|dialog|list[a-z]*|wiersz[a-z]*|wiadomosc|kod[a-z]*|w jezyku|po (?!polsku\\b)[a-z]+|angielsk[a-z]*|niemieck[a-z]*)(?:[ ,.!?]|$)");
     private static final Pattern SHAPE = Pattern.compile(
         "[A-Za-zĆŁÓŚŹŻćłóśźż][a-ząćęłńóśźż]{0,22}(?:,? [A-Za-zĆŁÓŚŹŻćłóśźż][a-ząćęłńóśźż]{0,22}){2,11}[.!?]");
+    private static final Pattern SENTENCE = Pattern.compile("\\b(?:zdanie|jednym zdaniem|w jednym zdaniu)\\b");
+    private static final Pattern LIST = Pattern.compile(
+        "[\\s\"„”«»]*[a-z]+(?:\\s*[,;•]\\s*[a-z]+){2,29}[.!?]?[\\s\"„”«»]*");
+
+    // A keyword list can be an answer to a description prompt. Do not accept
+    // it automatically when the user explicitly asked for a short sentence.
+    static boolean wordList(String text) {
+        return LIST.matcher(NaturalChat.fold(text)).matches();
+    }
+
+    private static boolean sentence(String query) {
+        return SENTENCE.matcher(NaturalChat.fold(query).replaceAll("\\s+", " ")).find();
+    }
 
     // Only the validated number of slots affects this fixed grammar. Neither
     // user text nor model output is ever interpolated into a grammar rule.
@@ -165,7 +179,7 @@ final class WritingCheck059 {
         String clean = NaturalChat.fold(text);
         if (NOTE.matcher(clean).find()) return false;
         if (constrainedQuery == null) return true;
-        if ((" " + NaturalChat.fold(constrainedQuery) + " ").contains(" zdanie ") && clean.contains(",")) {
+        if (sentence(constrainedQuery) && clean.contains(",")) {
             // A detached extra word or a list is a poor replacement for one sentence.
             if (clean.indexOf(',') != clean.lastIndexOf(',')
                     || !clean.substring(clean.lastIndexOf(',') + 1).trim().contains(" ")) return false;
@@ -196,18 +210,65 @@ final class WritingCheck059 {
                 .put(message("user", "Tekst ma " + amount(actual) + ". " + edit + "Napisz " + limit.target() + "."));
     }
 
+    private static final Pattern OLD_LIMIT = Pattern.compile(
+        "(?iu)(?<!\\w)(?:w|na|do|maksymalnie|dok[lł]adnie)[\\s\\p{Z}]+(?:[a-ząćęłńóśźż]+|[0-9]{1,3})[\\s\\p{Z}]+"
+        + "s[lł]ow(?:o|ie|a|ach)?(?!\\w)");
+
+    // Only contiguous writing pairs from the filtered context are candidates.
+    // Never edit the user's visible request or look through an unrelated turn.
+    static String continuation(String query, Limit limit, JSONArray messages) {
+        if (limit == null || limit.words > RETRY_WORDS || NaturalChat.writing(query)
+                || !NaturalChat.writingFollowup(query, "writing") || messages == null) return null;
+        int n = messages.length();
+        JSONObject last = messages.optJSONObject(n-1);
+        if (last == null || !"user".equals(last.optString("role"))) return null;
+        for (int i = n - 3; i >= Math.max(0, n - 8); i -= 2) {
+            JSONObject user = messages.optJSONObject(i), reply = messages.optJSONObject(i + 1);
+            if (user == null || reply == null || !"user".equals(user.optString("role"))
+                    || !"assistant".equals(reply.optString("role"))) return null;
+            String original = user.optString("content");
+            if (!NaturalChat.writing(original)) {
+                if (NaturalChat.writingFollowup(original, "writing") && request(original) != null) continue;
+                return null;
+            }
+            Limit prior = request(original);
+            if (prior == null || grammar(prior, original) == null) return null;
+            // Keep the original Unicode spelling of the subject.
+            String source = Normalizer.normalize(original, Normalizer.Form.NFC);
+            String suffix = (limit.maximum ? "w maksymalnie " : "w ") + limit.words
+                    + (limit.words == 1 ? " słowie" : " słowach");
+            Matcher old = OLD_LIMIT.matcher(source);
+            if (!old.find() || old.find()) return null;
+            String revised = old.replaceFirst(suffix);
+            Limit checked = request(revised);
+            if (checked != null && checked.words == limit.words && checked.maximum == limit.maximum) return revised;
+            return null;
+        }
+        return null;
+    }
+
     static String checked(String query, JSONObject payload, Generator model) throws Exception {
         return checked(query, payload, model, false);
     }
 
     static String checked(String query, JSONObject payload, Generator model, boolean managedGrammar) throws Exception {
         Limit limit = request(query);
+        String revisedQuery = continuation(query, limit, payload.optJSONArray("messages"));
+        if (revisedQuery != null) {
+            query = revisedQuery;
+            payload = new JSONObject(payload.toString());
+            JSONArray messages = payload.getJSONArray("messages");
+            JSONObject latest = messages.getJSONObject(messages.length()-1);
+            latest.put("content", latest.getString("content") + "\nZachowaj temat. " + query);
+        }
         String draft = model.write(payload);
         if (limit == null) return draft;
         if (draft == null || draft.trim().isEmpty()) throw new IOException("Model nie zwrócił gotowego tekstu.");
         if (draft.length() > MAX_DISPLAY) return "Odpowiedź była za długa, żeby pokazać ją w całości. Nie przycinam tekstu.";
         int actual = count(draft);
-        boolean good = usable(draft, null);
+        boolean sentence = sentence(query);
+        boolean enumerated = sentence && wordList(draft);
+        boolean good = usable(draft, null) && !enumerated;
         if (good && limit.accepts(actual)) return draft;
         String best = good ? draft : "";
         int size = good ? actual : 0;
@@ -221,6 +282,7 @@ final class WritingCheck059 {
                 if (rule != null) retry.put("grammar", rule);
                 String revised = model.write(retry);
                 if (revised != null && !revised.trim().isEmpty() && revised.length() <= MAX_DISPLAY
+                        && !(sentence && wordList(revised))
                         && usable(revised, rule == null ? null : query)) {
                     int n = count(revised);
                     if (limit.accepts(n)) return revised;
@@ -236,6 +298,7 @@ final class WritingCheck059 {
                 // The first complete draft remains available. Do not retry again.
             }
         }
+        if (size == 0 && enumerated) return "Nie uzyskałem pełnego zdania. Model podał wyliczenie.";
         if (size == 0) return "Nie uzyskałem samodzielnego tekstu o długości " + limit.target() + ".";
         String notice = "Nie dotrzymałem limitu. Miało być " + limit.target() + ". Tekst ma " + amount(size) + ".";
         String response = notice + "\n\n" + best;

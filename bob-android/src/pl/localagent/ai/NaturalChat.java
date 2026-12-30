@@ -64,7 +64,7 @@ final class NaturalChat {
         + LENGTH
         + ")(?: prosze)?");
     private static final Pattern DESCRIBE = Pattern.compile(
-        "(?:opisz|scharakteryzuj) .{1,160} (?:w|na|do) "
+        "(?:opisz|scharakteryzuj) .{1,160} (?:w|na|do|tylko|dokladnie|maksymalnie) "
         + LENGTH);
     private static final Pattern SOURCE = Pattern.compile(
         "[/\\\\.@]|(?:^| )(?:to|ten|te|ta|plik[a-z]*|kod[a-z]*|funkcj[a-z]*|narzedzi[a-z]*|aplikacj[a-z]*|"
@@ -87,7 +87,9 @@ final class NaturalChat {
         String body = writingBody(text);
         if (body.isEmpty() || WRITE_DESTINATION.matcher(body).find()) return false;
         Matcher verb = WRITE.matcher(body);
-        if (DESCRIBE.matcher(body).matches() && !SOURCE.matcher(body).find()) return true;
+        // A second sentence may specify the length. Preserve dots inside filenames.
+        String description = body.replace(". ", " ");
+        if (DESCRIBE.matcher(description).matches() && !SOURCE.matcher(description).find()) return true;
         if (!verb.find()) return Pattern.compile(
                 "^(?:opisz|stresc|sparafrazuj) (?:mi )?(?:ten |te |ponizszy )?(?:tekst|zdanie|wiadomosc|akapit)(?: |$)"
         ).matcher(body).find();
@@ -106,7 +108,7 @@ final class NaturalChat {
 
     static boolean writingFollowup(String text, String kind) {
         if (!"writing".equals(kind)) return false;
-        String body = writingBody(text);
+        String body = writingBody(text).replace(". ", " ");
         return REVISION.matcher(body).matches() || CONTINUE.matcher(body).matches();
     }
 }

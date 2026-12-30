@@ -22,9 +22,10 @@ _TREE = re.compile(
 )
 
 
-def writing_evidence(text, expected=5):
+def writing_evidence(text, expected=5, previous=None):
     raw = unicodedata.normalize("NFC", text.strip())
     notice = raw.startswith(("Nie dotrzymałem limitu.", "Nie uzyskałem samodzielnego tekstu",
+                             "Nie uzyskałem pełnego zdania.",
                              "Nie udało", "Model osiągnął", "Odpowiedź była za długa"))
     candidate = raw.split("\n\n", 1)[-1] if notice and "\n\n" in raw else ("" if notice else raw)
     cleaned = _LIST_MARK.sub("", candidate)
@@ -36,6 +37,7 @@ def writing_evidence(text, expected=5):
     direct = any(_FOREST.fullmatch(w) for w in terms)
     clue = any(_TREE.fullmatch(w) for w in terms)
     meta = bool(candidate) and not writing_check059.usable(candidate)
+    repeated = previous is not None and raw == unicodedata.normalize("NFC", previous.strip())
     return {
         "lexical_words": lexical,
         "distinct_terms": len(set(terms)),
@@ -43,6 +45,8 @@ def writing_evidence(text, expected=5):
         "length_notice": notice,
         "model_commentary": meta,
         "repetition": loop,
+        "same_as_previous": repeated,
+        "word_list": writing_check059.word_list(cleaned),
         "word_limit_met": lexical == expected and not (notice or meta or loop),
         "forest_cue": "explicit" if direct else "related" if clue else "unconfirmed",
     }
@@ -57,7 +61,13 @@ if __name__ == "__main__":
     assert four["lexical_words"] == 4 and not four["word_limit_met"]
     wrong = writing_evidence("Mkną pociągi po srebrnych torach.")
     assert wrong["word_limit_met"] and wrong["forest_cue"] == "unconfirmed"
+    listed = "Cisza, spokój, zieleń, skarby, natura."
+    assert not writing_evidence(listed)["same_as_previous"]
+    repeated = writing_evidence(listed, previous=unicodedata.normalize("NFD", listed))
+    assert repeated["word_list"] and repeated["same_as_previous"] and repeated["word_limit_met"]
+    assert not good["word_list"] and not good["same_as_previous"]
     assert not writing_evidence("Las las las las las.")["word_limit_met"]
     assert not writing_evidence("Nie dotrzymałem limitu.\n\nLas szumi w ciszy nocy.")["word_limit_met"]
+    assert writing_evidence("Nie uzyskałem pełnego zdania. Model podał wyliczenie.")["length_notice"]
     assert not writing_evidence("„Piękny las” (dodano 3 słowa)")["word_limit_met"]
     print("PASS writing_evidence059")
