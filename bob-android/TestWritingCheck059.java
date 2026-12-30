@@ -231,12 +231,43 @@ public final class TestWritingCheck059 {
         }
     }
 
+    private static void cancellation() throws Exception {
+        for (boolean grammar : Arrays.asList(false, true)) {
+            for (int attempt : new int[]{0, 1, 2}) {
+                for (String signal : Arrays.asList("exception", "flag", "transport")) {
+                    if (attempt == 0 && !signal.equals("flag")) continue;
+                    final int[] calls = {0};
+                    InterruptedException cancel = new InterruptedException("synthetic stop");
+                    JSONObject body = new JSONObject();
+                    if (attempt == 0) Thread.currentThread().interrupt();
+                    try {
+                        WritingCheck059.checked(REQUEST, body, payload -> {
+                            if (++calls[0] != attempt) return LONG;
+                            if (signal.equals("exception")) throw cancel;
+                            Thread.currentThread().interrupt();
+                            if (signal.equals("transport")) throw new IOException("closed stream");
+                            return GOOD;
+                        }, grammar);
+                        throw new AssertionError("cancelled generation produced a result");
+                    } catch (InterruptedException stopped) {
+                        check(calls[0] == attempt, "unexpected retry after cancellation");
+                        check(Thread.currentThread().isInterrupted(), "interrupt flag lost");
+                        check(!signal.equals("exception") || stopped == cancel, "exception replaced");
+                    } finally {
+                        Thread.interrupted(); // Reset the test thread for the next independent trial.
+                    }
+                }
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         parsing();
         variants();
         sentence();
         constrained();
         continuation();
+        cancellation();
         check(run(REQUEST, GOOD, null, 1).equals(GOOD), "correct");
         check(run(REQUEST, LONG, GOOD, 2).equals(GOOD), "shorter");
         check(run(REQUEST, SHORT, GOOD, 2).equals(GOOD), "longer");

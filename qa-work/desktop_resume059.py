@@ -133,10 +133,12 @@ def run(browser, folder):
         send(page, "Stwórz teksturę cegły 256", "256×256")
         send(page, "Pokaż sprawdzone rozwiązania dla PBR", "Źródło wyniku — lokalny generator materiałów.")
     with session(browser, folder, a, 9) as page:
+        send(page, "Skąd wiesz, że to działa?", "Lokalny generator ukończył tworzenie materiału.")
         send(page, "Odrzuć rozwiązanie 1", "Wyłączyłem to rozwiązanie z lokalnych podpowiedzi.")
     with session(browser, folder, a, 10) as page:
         send(page, "Pokaż sprawdzone rozwiązania dla PBR", "Nie mam pasujących, potwierdzonych rozwiązań")
         send(page, "Pokaż odrzucone rozwiązania", "Aby ponownie korzystać z wniosku")
+        send(page, "Pokaż potwierdzenie rozwiązania 1", "Ten wniosek jest wyłączony z podpowiedzi.")
         send(page, "Przywróć rozwiązanie 1", "Przywróciłem to rozwiązanie do lokalnych podpowiedzi.")
     with session(browser, folder, a, 11) as page:
         send(page, "Pokaż sprawdzone rozwiązania dla PBR", "Źródło wyniku — lokalny generator materiałów.")

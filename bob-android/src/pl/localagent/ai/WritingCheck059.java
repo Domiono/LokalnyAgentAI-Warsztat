@@ -251,6 +251,27 @@ final class WritingCheck059 {
         return checked(query, payload, model, false);
     }
 
+    private static void ensureActive() throws InterruptedException {
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedException("Przerwano generowanie odpowiedzi.");
+    }
+
+    // A transport can finish a read or raise an IOException while cancelling.
+    // In either case cancellation takes precedence over returning a draft.
+    private static String generate(Generator model, JSONObject payload) throws Exception {
+        ensureActive();
+        try {
+            String answer = model.write(payload);
+            ensureActive();
+            return answer;
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+            throw stopped;
+        } catch (Exception failure) {
+            ensureActive();
+            throw failure;
+        }
+    }
+
     static String checked(String query, JSONObject payload, Generator model, boolean managedGrammar) throws Exception {
         Limit limit = request(query);
         String revisedQuery = continuation(query, limit, payload.optJSONArray("messages"));
@@ -261,7 +282,7 @@ final class WritingCheck059 {
             JSONObject latest = messages.getJSONObject(messages.length()-1);
             latest.put("content", latest.getString("content") + "\nZachowaj temat. " + query);
         }
-        String draft = model.write(payload);
+        String draft = generate(model, payload);
         if (limit == null) return draft;
         if (draft == null || draft.trim().isEmpty()) throw new IOException("Model nie zwrócił gotowego tekstu.");
         if (draft.length() > MAX_DISPLAY) return "Odpowiedź była za długa, żeby pokazać ją w całości. Nie przycinam tekstu.";
@@ -272,15 +293,14 @@ final class WritingCheck059 {
         if (good && limit.accepts(actual)) return draft;
         String best = good ? draft : "";
         int size = good ? actual : 0;
-        if (limit.words <= RETRY_WORDS && query.length() <= RETRY_QUERY && draft.length() <= RETRY_DRAFT
-                && !Thread.currentThread().isInterrupted()) {
+        if (limit.words <= RETRY_WORDS && query.length() <= RETRY_QUERY && draft.length() <= RETRY_DRAFT) {
             try {
                 String rule = managedGrammar ? grammar(limit, query) : null;
                 JSONObject retry = new JSONObject().put("model", payload.optString("model", "local"))
                         .put("temperature", rule == null ? 0.65 : 0.0).put("max_tokens", Math.max(64, limit.words * 5 + 24))
                         .put("messages", rule == null ? correction(limit, query, draft, actual) : fresh(limit, query));
                 if (rule != null) retry.put("grammar", rule);
-                String revised = model.write(retry);
+                String revised = generate(model, retry);
                 if (revised != null && !revised.trim().isEmpty() && revised.length() <= MAX_DISPLAY
                         && !(sentence && wordList(revised))
                         && usable(revised, rule == null ? null : query)) {
@@ -292,12 +312,12 @@ final class WritingCheck059 {
                     }
                 }
             } catch (InterruptedException stopped) {
-                Thread.currentThread().interrupt();
                 throw stopped;
             } catch (Exception unavailable) {
                 // The first complete draft remains available. Do not retry again.
             }
         }
+        ensureActive();
         if (size == 0 && enumerated) return "Nie uzyskałem pełnego zdania. Model podał wyliczenie.";
         if (size == 0) return "Nie uzyskałem samodzielnego tekstu o długości " + limit.target() + ".";
         String notice = "Nie dotrzymałem limitu. Miało być " + limit.target() + ". Tekst ma " + amount(size) + ".";
