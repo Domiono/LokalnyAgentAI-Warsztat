@@ -1254,6 +1254,18 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(answer,null,kept);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String call=CallFind055.request(text);
+        if(call!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Szukam kandydatów wywołań…",()->{
+                String answer;
+                try{FileListing f=fileListing("");List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
+                    answer=CallFind055.run(this::rawFile,paths,f.limited,call);}
+                catch(Exception e){answer="Nie udało się sprawdzić kandydatów wywołań.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String symbol=SymbolFind054.request(text);
         if(symbol!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
