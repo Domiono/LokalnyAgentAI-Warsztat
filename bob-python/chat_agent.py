@@ -518,6 +518,12 @@ class ChatAgent:
             answer=symbol_preview054.preview(self.s.w,a,self.project_key(),symbol_index)
             keep=a if isinstance(a,dict) and a.get("kind")=="project_read" and a.get("project")==self.project_key() and isinstance(a.get("symbol_candidates"),list) else {"kind":"project_read","project":self.project_key()}
             return self.result(answer,anchor=keep)
+        import call_find055
+        call=call_find055.request(text)
+        if call is not None:
+            try:answer=call_find055.run(self.s.w,call)
+            except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić kandydatów wywołań."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import symbol_find054
         symbol=symbol_find054.request(text)
         if symbol is not None:
