@@ -1,0 +1,1 @@
+Verify actual BIN UV0 data audit, normalized data, zero-area and invalid index, no writes.

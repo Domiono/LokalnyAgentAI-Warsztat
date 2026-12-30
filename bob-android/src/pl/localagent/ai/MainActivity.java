@@ -2568,6 +2568,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String glbUv=GlbUv061.request(text);
+        if(glbUv!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam rzeczywiste mapowanie UV0 GLB…",()->{
+                String answer;try{Uri u=resolveAny(glbUv);if(u==null||!projectAssetExists(glbUv))throw new IOException(GlbUv061.BAD);android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException(GlbUv061.BAD);try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){answer=GlbUv061.inspect(in.getChannel());}}
+                catch(Exception e){answer=GlbUv061.BAD;}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String glbIndices=GlbIndices059.request(text);
         if(glbIndices!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
