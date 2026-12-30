@@ -940,6 +940,16 @@ class ChatAgent:
             if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",anchor=research_more054.anchor(q,[],[],known,rounds,a.get("research_all",[])))
             answer,links,sources=research.run(q,q,progress=progress,preview=preview,exclude=known)
             return self.result(answer,anchor=research_more054.anchor(q,links,sources,known,rounds+1,a.get("research_all",[])))
+        import source_switch058
+        switch=source_switch058.request(text)
+        if switch is not None:
+            q=source_switch058.query(a)
+            if q is None:return self.result("Najpierw wyszukaj publiczny temat. Nie przenoszę prywatnych notatek ani innych zadań do wyszukiwarki.")
+            try:
+                result=source_switch058.run(switch,q)
+                return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":switch})
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):
+                return self.result("Nie potwierdziłem wyników w nowym źródle. Zachowuję poprzednie wyszukiwanie i nie zgaduję.",anchor=a)
         import research_follow054
         if research_follow054.requested(text):
             saved=research_follow054.saved(a)
