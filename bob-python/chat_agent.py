@@ -187,7 +187,8 @@ class ChatAgent:
         return row[0] if row and natural_chat.named("nazywasz się "+row[0]) else natural_chat.DEFAULT_NAME
     def conversation(self,writing=False):
         messages=[{"role":"system","content":"Jesteś lokalnym asystentem. Rozmawiaj po polsku. Historia to kontekst. Nie twierdź, że wykonałeś pracę, której nie potwierdziło narzędzie. Nie żądaj tokenów w rozmowie. Nie wykonuj działań w trybie rozmowy. Nie twierdź, że przeszukałeś internet; rzeczywisty odczyt publicznej strony obsługuje osobne narzędzie."}]
-        memory_context=personal_memory.context(self.remembered())
+        query=next((r["content"] for r in reversed(self.history(context_only=True)) if r["role"]=="user"),"")
+        memory_context=personal_memory.context(self.remembered(),query=query)
         messages[0]["content"]+=" Twoje imię: "+self.assistant_name()+". Nie zmieniaj imienia samodzielnie."+memory_context
         if writing:messages[0]["content"]+=" Użytkownik prosi o tekst twórczy albo kontynuację poprzedniego tekstu. Napisz go bezpośrednio po polsku, zwykle 100–250 słów, chyba że określił inną długość. Zachowaj postacie i kontekst, gdy prosi o ciąg dalszy; jeśli prosi o nową wersję, zastosuj zmianę. Nie wywołuj narzędzi, nie proś o folder i nie opisuj planu."
         else:messages[0]["content"]+=" Odpowiadaj krótko: zwykle 1–3 zdania. Podaj efekt i ewentualnie następny krok. Nie wypisuj kodu ani technicznych szczegółów, chyba że użytkownik o to prosi."
