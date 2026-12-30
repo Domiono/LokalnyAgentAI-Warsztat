@@ -9,7 +9,7 @@ MAT=(r"drewn(?:o|a|ian\w*)",r"metal(?:u|owy|owa|owej|owe|owego|owa\w*)?",r"kamie
 SURF=("wood","metal","stone","fabric")
 COLORS=(r"czerwon\w*",r"niebiesk\w*",r"zielon\w*",r"czarn\w*",r"bial\w*",r"brazow\w*",r"szar\w*")
 RGB=((.55,.055,.04),(.055,.15,.55),(.06,.40,.16),(.035,.035,.035),(.88,.88,.84),(.31,.16,.07),(.37,.38,.39))
-OTHER=r"(?:to|a|no|ok|dobrze|prosze|teraz|czy|mozesz|moglbys|moglabys|mi|chce|abys|zeby|bys|zrob(?:ic|isz|il|ila)?|stworz(?:yc|ysz|yl|yla)?|wygeneruj(?:esz)?|wygenerowac|przygotuj|przygotowac|utworz|zbuduj|generuj|wymodeluj|w|blenderze|blendera|do|model(?:u)?|3d|rekwizyt(?:u)?|prosty|prosta|proste|prostego|prostej|parkow\w*|kolor(?:ze|u)?|z|drewna|metalu|kamienia)"
+OTHER=r"(?:to|a|no|ok|dobrze|prosze|teraz|czy|mozesz|moglbys|moglabys|mi|chce|abys|zeby|bys|zrob(?:ic|isz|il|ila)?|stworz(?:yc|ysz|yl|yla)?|wygeneruj(?:esz)?|wygenerowac|przygotuj|przygotowac|utworz|zbuduj|generuj|wymodeluj|render|renderu|wizualizacj[aei]|(?:foto)?realistyczn(?:y|a|e|ego|ej)|studyjn(?:y|a|e|ego|ej)|w|blenderze|blendera|do|model(?:u)?|3d|rekwizyt(?:u)?|prosty|prosta|proste|prostego|prostej|parkow\w*|kolor(?:ze|u)?|z|drewna|metalu|kamienia)"
 
 # Require a complete, unit-bearing suffix. A pair of numbers might describe
 # a texture rather than a physical object and must not silently set the height.
@@ -26,8 +26,14 @@ def needs_size_help(text):
     return bool(re.search(r"[0-9]\s*(?:mm|cm|m)?\s*[x×]\s*[0-9]|\bwymiar(?:y|ach)\b", fold(text)))
 
 
+def _normalized(text):
+    value = LOCAL_ONLY.sub(" ", fold(text)).strip()
+    value = re.sub(r"[\s,;]+[.!?]?$", "", value).lstrip(" ,;")
+    return re.sub(r"^i\s+", "", value)
+
+
 def size_note(text):
-    match = _SIZE.search(LOCAL_ONLY.sub(" ", fold(text)).strip())
+    match = _SIZE.search(_normalized(text))
     if not match:
         return "o standardowych wymiarach"
     labels = " × ".join(n.replace(".", ",") for n in match.groups()[:3])
@@ -36,7 +42,7 @@ def size_note(text):
 
 def parse(text):
     if not isinstance(text,str) or len(text)>220 or explicit_creative(text)!="model3d":return None
-    t = LOCAL_ONLY.sub(" ", fold(text)).strip()
+    t = _normalized(text)
     match = _SIZE.search(t)
     if match:
         t = t[:match.start()]

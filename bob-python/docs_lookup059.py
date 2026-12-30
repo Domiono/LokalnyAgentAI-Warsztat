@@ -83,13 +83,24 @@ def _passage(rows, name):
     return None
 
 
-def run(item, progress=None, preview=None, reader=None):
+def local(item, verified_line=None):
+    if verified_line is None:
+        context = "Nie analizowałem plików projektu."
+    elif type(verified_line) is int and 1 <= verified_line <= 9_999_999:
+        context = (f"Potwierdziłem zgodność wiersza {verified_line} z raportem. "
+                   "Nie uruchamiałem projektu. Treść raportu i plików pozostała lokalnie.")
+    else:
+        raise ValueError("Niepoprawny numer wiersza.")
+    return f"{item.query}\nWskazówka lokalna. {_HINTS[item.name]}\n{context}"
+
+
+def run(item, progress=None, preview=None, reader=None, *, verified_line=None):
     if item.name not in _HINTS or not re.fullmatch(r"3(?:\.[0-9]{1,2})?", item.version):
         raise ValueError("Nieznany wyjątek lub wersja.")
     report = progress or (lambda _: None)
     root = f"https://docs.python.org/{item.version}/"
     url = root + "library/exceptions.html"
-    hint = f"{item.query}\nWskazówka lokalna. {_HINTS[item.name]}\nNie analizowałem plików projektu."
+    hint = local(item, verified_line)
     research_stop059.begin()
     report("Sprawdzam opis wyjątku w docs.python.org…")
     research_stop059.check()

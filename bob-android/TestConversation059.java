@@ -19,6 +19,12 @@ public final class TestConversation059 {
     }
 
     private static JSONObject observe(JSONObject test) throws Exception {
+        if (test.has("personal")) {
+            JSONArray notes = test.getJSONArray("personal");
+            PersonalFacts059.Question q = PersonalFacts059.question(test.getString("text"));
+            String result = PersonalFacts059.answer(notes, q);
+            return new JSONObject().put("personal", result == null ? JSONObject.NULL : result).put("notes", notes);
+        }
         if (test.has("storage")) {
             String raw = test.getString("storage");
             PersonalMemory.Command cmd = PersonalMemory.command(test.getString("text"));

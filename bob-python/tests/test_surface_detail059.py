@@ -4,7 +4,8 @@ import math
 import unittest
 import zlib
 
-from material_jobs import TYPES, generate_maps, preset
+from material_jobs import TYPES, generate_maps, png_bytes, preset
+from pbr_verify054 import _scan
 from surface_detail059 import SurfaceDetail
 
 CHECKS = {
@@ -30,6 +31,10 @@ class TestSurfaceDetail(unittest.TestCase):
                 for name, (buf, channels) in maps.items():
                     stride = channels * 256
                     self.assertEqual(len(buf), stride * 256)
+                    seams, decoded = _scan(png_bytes(256, 256, buf, channels), 256, channels)
+                    self.assertTrue(seams)
+                    self.assertEqual(b"".join(decoded[i+1:i+stride+1]
+                                               for i in range(0, len(decoded), stride+1)), buf)
                     self.assertEqual(buf[:stride], buf[-stride:], name)
                     for off in range(0, len(buf), stride):
                         self.assertEqual(buf[off:off+channels], buf[off+stride-channels:off+stride], name)

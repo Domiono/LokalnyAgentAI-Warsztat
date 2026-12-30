@@ -161,7 +161,7 @@ final class MaterialChat059 {
         String rough = String.format(Locale.ROOT,"%.3f",recipe.getDouble("roughness")*100)
                 .replaceFirst("0+$","").replaceFirst("\\.$","").replace('.',',');
         String kind = LABELS[Arrays.asList(MaterialProtocol.KINDS).indexOf(recipe.getString("kind"))];
-        return "Gotowe. Materiał PBR „"+kind+"” ma cztery mapy "+n+"×"+n+". Kolor "+color
+        return "Wygenerowałem cztery mapy materiału PBR „"+kind+"” "+n+"×"+n+". Kolor "+color
                 +", szorstkość "+rough+"%, skala "+Math.round(recipe.getDouble("scale"))+", ziarno "
                 +recipe.getInt("seed")+".";
     }

@@ -164,3 +164,23 @@ Sprawdzono osobną, niezmienioną kopię gałęzi zgodności z rewizji 258c185. 
 W przebiegu GitHub Actions 52758217017 na Windows przeszło 12 z 12 warunków z aktywnym internetem. Na Androidzie zaliczono dziesięć klas odczytu i źródeł w środowisku aplikacji. W próbie z internetem potwierdzono dokumentację Pythona i Godota. Serwer dokumentacji Blendera odpowiedział HTTP 403. Bob nie zapisał tej strony jako źródła. Nie zaliczono porównania obu dokumentacji ani dalszych kroków zależnych od tej pary.
 
 Następna wersja kryteriów wymaga po przerwaniu zarówno zachowania kolejności adresów, jak i obu pierwotnych cytatów pod właściwymi numerami. Gdy Blender zwróci 403, a odczyty Pythona i Godota są potwierdzone, skrypt może dodatkowo wykonać osobną próbę na dwóch publicznych dokumentach o ścieżkach plików. Nie ponawia odrzuconego adresu. Niezależnie od wyniku tej dodatkowej próby podstawowe porównanie i całe wykonanie nadal pozostają niezaliczone. Zachowanie to sprawdzono na lokalnych kopiach stron z symulowaną odmową w Chromium oraz w zestawie 16 testów kryteriów.
+
+W przebiegu 52758907786 zadanie 163294327845 na emulatorze Androida przeszło wszystkie 11 warunków z aktywnym internetem. Kontrolki udostępniły oba odczyty, cytaty miały 122 i 337 znaków. Profil sieci komórkowej włączono na czas zatrzymywania odczytu i przywrócono. Zaliczone zostały zatrzymanie i powrót do poprzedniego porządku źródeł. Wynik dotyczy tej konkretnej rewizji, warunków sieciowych i emulatora.
+
+## Powtarzanie pomiaru indeksów
+
+Plik `qa-work/recorded_indexes059.json` zawiera wyłącznie adresy publicznych indeksów, ich wymiary, liczebności oraz skróty. Przykład na lokalnych kopiach w katalogu zawierającym pliki `Blender.inv`, `Godot.inv` i `Python.inv`
+
+```sh
+python3 qa-work/replay_docs059.py --indexes --folder "$KATALOG" --trace-memory --rounds 3 --java-classpath "$KLASY"
+```
+
+Wartość `KLASY` wskazuje klasy aplikacji oraz biblioteki org.json i jsoup na classpath JVM. Opcja `--download` w miejsce `--folder "$KATALOG"` pobiera aktualne pliki do katalogu tymczasowego. Zmiana zawartości zatrzymuje test. Świadome użycie `--allow-changed` raportuje różnice i porównuje platformy na nowych danych bez uznawania tego za powtórzenie oryginału.
+
+Trzy powtórzenia z lokalnych kopii i jedno ze świeżo pobranych danych potwierdziły zgodność 41 220 wpisów w obu parserach. Pomiar sterty Pythona w oddzielnej próbie powtórzył wartości 4 834, 14 272 i 1 599 KiB. Java działała przy limicie 24 MiB. Kontrole ujemne odrzuciły zmieniony skrót surowego pliku i zmieniony skrót wyniku, także po wpisaniu nieprawidłowej flagi zmiany w lokalnej kopii spisu. Tryb 13 stron HTML nadal zwrócił wcześniejsze skróty odpowiedzi obu implementacji.
+
+## Kolejne rundy i numery źródeł
+
+Na kopii wspólnej gałęzi zgodności 258c185 uruchomiono dodatkowe testy `test_research_rounds059` oraz `TestResearchRounds059` na Pythonie i JVM. Użyto gotowej obsługi wyboru wyników Pracusia. Po wybraniu pozycji 3, 1, 2 i dwóch kolejnych rundach powstało dokładnie dziewięć odczytów, bez powtórnego pobierania tego samego adresu. W każdej rundzie sprawdzono numery lokalne, adresy i dosłowne cytaty. Po połączeniu i wznowieniu sprawdzono komplet S1–S9, czasy, kolejność i spis źródeł do eksportu. Nagłówek z inną wartością i cytat przypisany obcej stronie zostały odrzucone. Kolejna strona kodu z oznaczeniem [S2] w treści nie odziedziczyła odsyłaczy z researchu. Jawny powrót przywrócił komplet.
+
+Próbę wykonano bez sieci na kontrolowanych odczytach z prawdziwymi parserami. Test Pythona korzystał z obsługi wiadomości aplikacji, a test Javy z klas wykorzystywanych przez Androida i zapisu JSON. Test nie zmienia mechanizmu wyboru wyników.

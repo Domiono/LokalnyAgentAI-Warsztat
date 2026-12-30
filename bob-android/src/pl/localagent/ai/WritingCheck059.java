@@ -127,7 +127,10 @@ final class WritingCheck059 {
         + "|(?:^|[ (])[0-9]{1,3} (?:slowo|slowa|slow|slowach)[).!?]*$");
     private static final Pattern UNFINISHED = Pattern.compile(
         "(?:a|ale|bo|czy|dla|do|i|jak|lub|na|nad|o|od|oraz|po|pod|przed|przy|u|w|z|ze)");
-    private static final Pattern LOOP = Pattern.compile("(\\p{L}{1,4})\\1\\1|(?:^| )[ąęńĄĘŃ]");
+    // Folding would hide the decoder's standalone ó and malformed starts.
+    // Preserve ów, ósmy, ósemka, ówczesny and names starting with capital Ó.
+    private static final Pattern MALFORMED = Pattern.compile(
+        "(\\p{L}{1,4})\\1\\1|[Óó]ó|(?:^| )[Óó](?=[ ,.!?])|(?:^| )ó(?!w(?!iat)|sm|sem|cz)");
     private static final Pattern LETTERS = Pattern.compile("[a-z]+");
 
     private static final Pattern DIRECT = Pattern.compile(
@@ -185,7 +188,7 @@ final class WritingCheck059 {
                     || !clean.substring(clean.lastIndexOf(',') + 1).trim().contains(" ")) return false;
         }
         if (!SHAPE.matcher(text).matches()) return false;
-        if (LOOP.matcher(text).find()) return false;
+        if (MALFORMED.matcher(text).find()) return false;
         Matcher words = LETTERS.matcher(clean);
         String previous = "";
         HashSet<String> longer = new HashSet<>();

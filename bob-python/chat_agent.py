@@ -410,6 +410,12 @@ class ChatAgent:
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import trace_reference059
+        trace_ref=trace_reference059.request(text)
+        if trace_ref is not None:
+            self.add("user",text if trace_ref[0]!="invalid" else "Wyjaśnienie błędu z raportu")
+            answer,evidence=trace_reference059.run(self,trace_ref,a,progress,preview)
+            return self.result(answer,anchor=evidence)
         import example_repair059
         repair_file=example_repair059.request(text)
         if repair_file is not None:
@@ -482,6 +488,11 @@ class ChatAgent:
             return self.result("Przygotowałem lokalny tekst rozmowy. Zapisz TXT poniżej; bez załączników, możliwe skrócenia i maskowanie danych dostępowych.",anchor={"kind":"conversation_export","report":report})
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
+        import personal_facts059
+        fact = personal_facts059.question(text)
+        if fact is not None:
+            direct = personal_facts059.answer(personal_memory.stored(self._memory_raw()), fact)
+            return self.result(direct, anchor={"kind": "local_chat_history"})
         import research_resume054
         if research_resume054.requested(text):
             answer,kept=research_resume054.latest(self.db,research_resume054.confirmed_only(text))

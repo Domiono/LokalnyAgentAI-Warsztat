@@ -61,3 +61,11 @@ Próba `qa-work/repair_oracle059.py` używa 16 stałych funkcji i czterech znany
 Zachowujemy kolejną wiadomość wpisywaną w trakcie odpowiedzi i pozwalamy na wysłanie skrótem Ctrl+Enter. Enter wstawia nowy wiersz. Limit uwzględnia znaki spoza podstawowej płaszczyzny Unicode. Na niskim ekranie Androida przycisk „⋯” otwiera ustawienia projektu i modelu.
 
 Przycisk „Przerwij odpowiedź” działa w trakcie pisania przez silnik tekstowy uruchomiony przez Boba. Zatrzymuje konkretny proces, zachowuje pytanie i status przerwania w historii, pomija tę parę w kolejnej rozmowie z modelem i pozwala użyć narzędzi lokalnych bez ponownego ładowania wag. Osobny przycisk dotyczy pobierania stron. Zatrzymywanie nie obejmuje zadań zewnętrznych. Okno Windows można otworzyć ponownie z adresu uruchomienia. Zwykłe odświeżenie karty po usunięciu jednorazowego fragmentu adresu nie przywraca dostępu.
+
+### Wyjaśnienie wyjątku w bieżącym kodzie
+
+Polecenie „Wyjaśnij błąd z logu blad.txt” działa lokalnie. Sprawdza pojedynczy raport Pythona, ostatnią ramkę, dostępność wskazanego pliku i zgodność tekstu wiersza. Obsługuje wyjątki ze słownika w DocsLookup059. Gdy w projekcie jest kilka możliwych plików lub kod się zmienił, odpowiedź pozostaje wstrzymana.
+
+„Sprawdź ten wyjątek w dokumentacji” odtwarza lokalne odwołanie, także po restarcie, sprawdza aktualny projekt i skróty obu plików. Następnie odczytuje publiczną stronę Pythona o wyjątkach. Do przeglądarki trafia stały adres dokumentacji. Do wyboru opisu służy wyłącznie nazwa ze słownika. Można też napisać „Znajdź w dokumentacji rozwiązanie błędu z logu blad.txt”. Bob nie uruchamia plików z projektu ani nie wysyła ich do wyszukiwarki.
+
+Scenariusz trace_docs zawiera syntetyczny znacznik w kodzie i logu. Automatyzacja kontroluje brak znacznika w interfejsie, nienaruszone pliki i powtórny odczyt zachowanego źródła. Testy jednostkowe dodatkowo kontrolują dokładny URL i brak sieci po odmowie lub w trybie lokalnym.

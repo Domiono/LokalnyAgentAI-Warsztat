@@ -14,6 +14,9 @@ def fixtures(folder, suite):
         from mixed059 import prepare
         prepare(folder)
         return
+    if suite == "trace_docs":
+        import trace_fixtures
+        trace_fixtures.create(folder)
     if suite == "dopasowanie":
         for name in ("cost.py","span.gd"):
             (folder/name).write_bytes(FILE_PAIRS[name][0])

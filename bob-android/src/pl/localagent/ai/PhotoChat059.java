@@ -21,11 +21,11 @@ final class PhotoChat059 {
     private static final Pattern IMPORT=Pattern.compile(
         "(?iu)(?:wczytaj|zaimportuj|otw[óo]rz)\\s+(?:mi\\s+)?(?:lokalnie\\s+)?"
         +"opis\\s+(?:obrazu|zdj[ęe]cia)(?:\\s+z\\s+(?:pliku|projektu))?(?:\\s+(.*))?");
-    private static final Pattern SEED=Pattern.compile("(?iu)(?<![\\s,;])[\\s,;]+(?:ziarno|seed)\\b\\s*(?:[=:]\\s*|numer\\s+)?([0-9]{1,10})[.!?]?\\z");
-    private static final Pattern BAD_SEED=Pattern.compile("(?iu)\\b(?:ziarno|seed)\\b(?=\\s*(?:[0-9=:±+\\-]|numer\\b|$))|[,;]\\s*(?:ziarno|seed)\\b");
+    static final String ENGINE_HELP="Wybierz jeden profil obrazu, SD-Turbo albo Z-Image. W trybie lokalnym obsługuję SD-Turbo.";
+    private static final Pattern SEED=Pattern.compile("(?iu)(?<![\\s,;])[\\s,;]+(?:ziarno|seed|z\\s+(?:ziarnem|seedem))\\b\\s*(?:[=:]\\s*|numer\\s+)?([0-9]{1,10})[.!?]?\\z");
+    private static final Pattern BAD_SEED=Pattern.compile("(?iu)\\b(?:ziarno|seed|z\\s+(?:ziarnem|seedem))\\b(?=\\s*(?:[0-9=:±+\\-]|numer\\b|$))|[,;]\\s*(?:ziarno|seed)\\b");
     private static final Pattern EMAIL=Pattern.compile("[^\\s@]{1,64}@[a-z0-9._-]{1,192}\\.[a-z]{2,}");
     private static final Pattern PHONE=Pattern.compile("(?<![0-9])(?:\\+?48[ .-]?)?(?:[0-9]{3}[ .-]?){2}[0-9]{3}(?![0-9])");
-    private static final Pattern OTHER_ENGINE=Pattern.compile("\\b(?:z-image(?:-turbo)?|(?:bez|nie)\\s+sd-turbo)\\b");
 
     final JSONObject recipe;
     final boolean local;
@@ -71,17 +71,34 @@ final class PhotoChat059 {
             +". Nie wysłałem danych ani nie uruchomiłem generatora.";
     }
 
+    private static String trimSeparators(String text) {
+        int start=0,end=text.length();
+        while(start<end&&" ,;".indexOf(text.charAt(start))>=0)start++;
+        while(end>start&&" ,;".indexOf(text.charAt(end-1))>=0)end--;
+        return text.substring(start,end);
+    }
+
     private static String clean(String text) {
-        if(CreativeIntent.localOnly(text))
-            text=CreativeIntent.LOCAL_ONLY.matcher(Normalizer.normalize(text,Normalizer.Form.NFC)).replaceAll(" ");
-        text=text.replaceAll("[\\s\\p{Z}]+"," ").trim();
-        return text.replaceAll(" [.!?]+$","").replaceAll("^[ ,;]+|[ ,;]+$","");
+        text=Normalizer.normalize(text,Normalizer.Form.NFC).replaceAll("[\\s\\p{Z}]+"," ").trim();
+        String raw=text;
+        text=CreativeIntent.LOCAL_ONLY.matcher(text).replaceAll(" ");
+        text=CreativeIntent.ENGINE.matcher(text).replaceAll(" ").replaceAll(" +"," ").trim();
+        text=trimSeparators(text.replaceAll(" [.!?]+$",""));
+        text=text.replaceAll(" ?[,;][ ,;]*[,;]",",");
+        if(CreativeIntent.LOCAL_ONLY.matcher(raw).lookingAt()||CreativeIntent.ENGINE.matcher(raw).lookingAt())
+            text=text.replaceFirst("(?iu)^i\\s+","");
+        return text;
     }
 
     static boolean sensitive(String text) {
-        // A legitimate nine-digit seed is not a phone number.
-        String plain=ChatProtocol.folded(SEED.matcher(clean(text)).replaceAll("")).replaceAll("\\p{Cf}","");
-        return PersonalMemory.sensitive(plain)||EMAIL.matcher(plain).find()||PHONE.matcher(plain).find();
+        // Check the whole message before stripping controls that might occur in an email.
+        String raw=ChatProtocol.folded(text).replaceAll("\\p{Cf}","");
+        if(PersonalMemory.sensitive(raw)||(raw.indexOf('@')>=0&&EMAIL.matcher(raw).find()))return true;
+        for(int i=0;i<raw.length();i++) {
+            if(raw.charAt(i)>='0'&&raw.charAt(i)<='9')
+                return PHONE.matcher(SEED.matcher(clean(raw)).replaceAll("")).find();
+        }
+        return false;
     }
 
     static PhotoChat059 parse(String text) throws IOException {
@@ -90,12 +107,14 @@ final class PhotoChat059 {
         long seed=42;
         if(match.find()) {
             seed=Long.parseLong(match.group(1));
-            value=value.substring(0,match.start()).replaceAll("[ ,;]+$","");
+            value=trimSeparators(value.substring(0,match.start()));
         }
         if(seed>Integer.MAX_VALUE||BAD_SEED.matcher(value).find())throw new IOException(SEED_HELP);
         if(sensitive(text))throw new IOException(PRIVATE);
         boolean local=CreativeIntent.localOnly(text);
-        if(local&&OTHER_ENGINE.matcher(ChatProtocol.folded(value)).find())throw new IOException(UNAVAILABLE);
+        String engine=CreativeIntent.engineChoice(ChatProtocol.folded(text));
+        if("conflict".equals(engine))throw new IOException(ENGINE_HELP);
+        if(local&&"image_real".equals(engine))throw new IOException(UNAVAILABLE);
         String prompt=CreativeIntent.photoPrompt(value);
         if(!StandardCharsets.UTF_8.newEncoder().canEncode(prompt))throw new IOException(PROMPT_HELP);
         try {

@@ -1203,6 +1203,63 @@ public class MainActivity extends Activity {
         for(int i=Math.max(0,old.length()-49);i<old.length();i++)recent.put(old.get(i));
         recent.put(new JSONObject().put("task",taskText).put("lesson",lessonText).put("evidence",evidence.put("result","success")));prefs.edit().putString("lessons",recent.toString()).apply();
     }
+    private TraceReference059.Verified traceSnapshot(String path)throws Exception{
+        FileListing listing=fileListing("");
+        List<String> files=new ArrayList<>();
+        for(int i=0;i<listing.paths.length();i++)files.add(listing.paths.getString(i));
+        return TraceReference059.inspect(this::rawFile,files,listing.limited,path);
+    }
+    private void verifyTrace(TraceReference059.Request request,JSONObject prior){
+        if("invalid".equals(request.mode)){chatAppend("assistant",TraceReference059.MISSING);return;}
+        boolean follow="follow".equals(request.mode);
+        if(follow&&(prior==null||!"project_read".equals(prior.optString("kind"))
+                ||!TraceReference059.TRACE.equals(prior.optString("scope")))){
+            chatAppend("assistant",TraceReference059.NO_PRIOR);return;
+        }
+        final Uri selected=tree;
+        if(selected==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+        final String path=follow?prior.optString("report"):request.path;
+        if("local".equals(request.mode)){
+            job("Sprawdzam wiersz wskazany w raporcie…",()->{
+                try{
+                    TraceReference059.Verified v=traceSnapshot(path);
+                    String text=DocsLookup059.local(v.item,v.line)+"\n"+TraceReference059.NEXT;
+                    JSONObject evidence=v.anchor(hash(selected.toString()),path);
+                    ui(()->{
+                        if(!selected.equals(tree)){chatAppend("assistant",TraceReference059.STALE);return;}
+                        chatAppendAnchor(text,null,evidence);status.setText("Sprawdzono lokalnie.");
+                    });
+                }catch(Exception e){chatReply(TraceReference059.MISSING);}
+            });
+            return;
+        }
+        researchJob("Porównuję raport z kodem…",()->{
+            final TraceReference059.Verified verified;
+            if(follow&&!hash(selected.toString()).equals(prior.optString("project")))
+                return ()->chatAppend("assistant",TraceReference059.STALE);
+            try{verified=traceSnapshot(path);}
+            catch(Exception e){
+                return ()->chatAppend("assistant",follow?TraceReference059.STALE:TraceReference059.MISSING);
+            }
+            if(!selected.equals(tree)||(follow&&!verified.stamp.equals(prior.optString("stamp"))))
+                return ()->chatAppend("assistant",TraceReference059.STALE);
+            PublicResearch.Result r=DocsLookup059.run(verified.item,
+                    msg->researchEvent(()->researchProgress(msg)),
+                    (url,title,body)->researchEvent(()->researchPreview(url,title,body)),
+                    PublicWeb::readPage,verified.line);
+            boolean valid;
+            try{valid=selected.equals(tree)&&verified.stamp.equals(traceSnapshot(path).stamp);}
+            catch(Exception e){valid=false;}
+            if(!valid)return ()->chatAppend("assistant",TraceReference059.STALE);
+            JSONObject evidence=ResearchMore054.anchor(verified.item.query,r,Collections.emptySet(),1);
+            return ()->{
+                if(!selected.equals(tree)){chatAppend("assistant",TraceReference059.STALE);return;}
+                chatAppendAnchor(r.text,null,evidence);
+                status.setText("Sprawdzanie dokumentacji zakończone.");
+            };
+        });
+    }
+
     private void verifyExamples(Proposal p)throws Exception{
         if(p.exampleProject==null)return;
         if(tree==null||!hash(tree.toString()).equals(p.exampleProject))throw new IOException(ExampleRepair059.OUTDATED);
@@ -1486,6 +1543,13 @@ public class MainActivity extends Activity {
         return false;
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        TraceReference059.Request traceRef=TraceReference059.request(text);
+        if(traceRef!=null){
+            final JSONObject before=lastChatAnchor();
+            hideKeyboard();chatInput.setText("");
+            chatAppend("user","invalid".equals(traceRef.mode)?"Wyjaśnienie błędu z raportu":text);
+            verifyTrace(traceRef,before);return;
+        }
         String repairFile=ExampleRepair059.request(text);
         if(repairFile!=null){
             hideKeyboard();chatInput.setText("");
@@ -1622,6 +1686,20 @@ public class MainActivity extends Activity {
                 renderChat();
             } catch (Exception unavailable) {
                 showChatStatus("Nie udało się potwierdzić zapisu pamięci.");
+            }
+            return;
+        }
+        PersonalFacts059.Question fact = PersonalFacts059.question(text);
+        if (fact != null) {
+            String direct = PersonalFacts059.answer(PersonalMemory.stored(personalMemoryRaw()), fact);
+            try {
+                JSONObject factAnchor = new JSONObject().put("kind", "local_chat_history");
+                hideKeyboard();
+                chatInput.setText("");
+                chatAppend("user", text);
+                chatAppendAnchor(direct, null, factAnchor);
+            } catch (org.json.JSONException unavailable) {
+                showChatStatus("Nie udało się przygotować odpowiedzi z pamięci.");
             }
             return;
         }

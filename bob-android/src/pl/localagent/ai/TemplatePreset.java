@@ -11,7 +11,7 @@ final class TemplatePreset {
     private static final String[] SURF={"wood","metal","stone","fabric"};
     private static final String[] COLORS={"czerwon\\w*","niebiesk\\w*","zielon\\w*","czarn\\w*","bial\\w*","brazow\\w*","szar\\w*"};
     private static final double[][] RGB={{.55,.055,.04},{.055,.15,.55},{.06,.40,.16},{.035,.035,.035},{.88,.88,.84},{.31,.16,.07},{.37,.38,.39}};
-    private static final String OTHER="(?:to|a|no|ok|dobrze|prosze|teraz|czy|mozesz|moglbys|moglabys|mi|chce|abys|zeby|bys|zrob(?:ic|isz|il|ila)?|stworz(?:yc|ysz|yl|yla)?|wygeneruj(?:esz)?|wygenerowac|przygotuj|przygotowac|utworz|zbuduj|generuj|wymodeluj|w|blenderze|blendera|do|model(?:u)?|3d|rekwizyt(?:u)?|prosty|prosta|proste|prostego|prostej|parkow\\w*|kolor(?:ze|u)?|z|drewna|metalu|kamienia)";
+    private static final String OTHER="(?:to|a|no|ok|dobrze|prosze|teraz|czy|mozesz|moglbys|moglabys|mi|chce|abys|zeby|bys|zrob(?:ic|isz|il|ila)?|stworz(?:yc|ysz|yl|yla)?|wygeneruj(?:esz)?|wygenerowac|przygotuj|przygotowac|utworz|zbuduj|generuj|wymodeluj|render|renderu|wizualizacj[aei]|(?:foto)?realistyczn(?:y|a|e|ego|ej)|studyjn(?:y|a|e|ego|ej)|w|blenderze|blendera|do|model(?:u)?|3d|rekwizyt(?:u)?|prosty|prosta|proste|prostego|prostej|parkow\\w*|kolor(?:ze|u)?|z|drewna|metalu|kamienia)";
     private static final String NUMBER="([0-9]{1,5}(?:[.,][0-9]{1,3})?)";
     private static final String SEP="\\s*[x×]\\s*";
     private static final Pattern SIZE=Pattern.compile(
@@ -26,8 +26,13 @@ final class TemplatePreset {
             "[0-9]\\s*(?:mm|cm|m)?\\s*[x×]\\s*[0-9]|\\bwymiar(?:y|ach)\\b");
     }
 
+    private static String normalized(String text) {
+        String value=CreativeIntent.LOCAL_ONLY.matcher(ChatProtocol.folded(text)).replaceAll(" ").trim();
+        return value.replaceAll("^[ ,;]+|[\\s,;]+[.!?]?$","").replaceFirst("^i\\s+","");
+    }
+
     static String sizeNote(String text) {
-        Matcher match=SIZE.matcher(CreativeIntent.LOCAL_ONLY.matcher(ChatProtocol.folded(text)).replaceAll(" ").trim());
+        Matcher match=SIZE.matcher(normalized(text));
         if(!match.find())return "o standardowych wymiarach";
         String labels=(match.group(1)+" × "+match.group(2)+" × "+match.group(3)).replace('.',',');
         return "o wymiarach "+labels+" "+match.group(4)+" (szerokość × głębokość × wysokość)";
@@ -35,7 +40,7 @@ final class TemplatePreset {
 
     static JSONObject parse(String text)throws Exception {
         if(text==null||text.length()>220||!"model3d".equals(CreativeIntent.explicit(text)))return null;
-        String t=CreativeIntent.LOCAL_ONLY.matcher(ChatProtocol.folded(text)).replaceAll(" ").trim();
+        String t=normalized(text);
         Matcher match=SIZE.matcher(t);
         boolean sized=match.find();
         if(sized)t=t.substring(0,match.start());

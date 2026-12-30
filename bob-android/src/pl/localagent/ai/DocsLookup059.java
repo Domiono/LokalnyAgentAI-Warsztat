@@ -93,10 +93,22 @@ final class DocsLookup059 {
 
     static PublicResearch.Result run(Request item, PublicResearch.Progress progress,
                                      PublicResearch.Preview preview, PublicResearch.Reader reader) throws Exception {
+        return run(item,progress,preview,reader,0);
+    }
+
+    static String local(Request item,int line) {
+        if(line<0||line>9999999)throw new IllegalArgumentException("Niepoprawny numer wiersza.");
+        String context=line==0?"Nie analizowałem plików projektu.":
+                "Potwierdziłem zgodność wiersza "+line+" z raportem. Nie uruchamiałem projektu. Treść raportu i plików pozostała lokalnie.";
+        return item.query + "\nWskazówka lokalna. " + HINTS.get(item.name) + "\n"+context;
+    }
+
+    static PublicResearch.Result run(Request item, PublicResearch.Progress progress,
+                                     PublicResearch.Preview preview, PublicResearch.Reader reader,
+                                     int verifiedLine) throws Exception {
         String root = "https://docs.python.org/" + item.version + "/";
         String url = root + "library/exceptions.html";
-        String hint = item.query + "\nWskazówka lokalna. " + HINTS.get(item.name)
-            + "\nNie analizowałem plików projektu.";
+        String hint = local(item,verifiedLine);
         progress.report("Sprawdzam opis wyjątku w docs.python.org…");
         PublicWeb.Page page;
         List<String> rows;

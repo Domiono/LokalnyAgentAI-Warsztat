@@ -43,6 +43,11 @@ def test_suite(name):
                         else:
                             expect(answer).to_contain_text(row["expect"], timeout=30000)
                         expect(page.locator("#chat-send")).to_be_enabled()
+                        if name=="trace_docs":
+                            from trace_fixtures import FILES,MARK
+                            assert MARK not in page.locator("#chat-history").inner_text()
+                            assert MARK not in page.locator("#work-preview").text_content()
+                            assert all((folder/f).read_bytes()==v for f,v in FILES.items())
                         if name=="obrazy" and "000 000 000" in row["input"]:
                             import sqlite3
                             from contextlib import closing

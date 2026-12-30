@@ -168,6 +168,18 @@ public final class TestWritingCheck059 {
         }
         check(!WritingCheck059.usable("„Piękny las” (dodano 3 słowa)", null), "commentary");
         check(WritingCheck059.usable(GOOD, REQUEST), "valid");
+        for (String text : Arrays.asList("Kotek śpi na parapecie óó.", "Las szumi w ciszy nocy ó óó.",
+                "Spacer w lesie ócie.", "Szybkie pociągi óleją ówiat.",
+                "Miasto tętni życiem óródło.", "Morze óanie, spokój, głębia, życie.",
+                "Słońce ó zachodzie świeci.", "Słońce Ó zachodzie świeci.")) {
+            check(!WritingCheck059.usable(text, REQUEST), text);
+            check(WritingCheck059.usable(text, null), text);
+        }
+        for (String text : Arrays.asList("Widziałem ów piękny las.", "Już ósmy raz podziwiam las.",
+                "Nadjeżdża tramwaj numer ósemka.", "Pamiętam ówczesny radosny gwar.",
+                "Ólafur śpiewa o lesie.")) {
+            check(WritingCheck059.usable(text, REQUEST), text);
+        }
         for (String candidate : Arrays.asList(GOOD, "Pociąg łączy szybko miasta w.")) {
             int[] calls = {0};
             String reply = WritingCheck059.checked(REQUEST, new JSONObject(), body -> {

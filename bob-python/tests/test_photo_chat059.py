@@ -7,12 +7,20 @@ import unittest
 from unittest.mock import Mock
 
 from creative_intent import explicit_creative, local_only
-from photo_chat059 import PRIVATE, PROMPT_HELP, SEED_HELP, UNAVAILABLE, checked, parse, plan
+from photo_chat059 import ENGINE_HELP, PRIVATE, PROMPT_HELP, SEED_HELP, UNAVAILABLE, checked, parse, plan
 
 
 class TestPhotoChat(unittest.TestCase):
     def test_seed_and_local_instructions(self):
         for prefix, suffix, seed in (
+                ("Nie używaj GitHuba, ", " z ziarnem 7", 7),
+                ("Bez dostępu do internetu, ", " z ziarnem numer 37.", 37),
+                ("Bez korzystania z sieci, ", " z ziarnem 123456789", 123456789),
+                ("Nie łącz się z internetem i ", ", seed 15", 15),
+                ("", ", nie wysyłaj na GitHub", 42),
+                ("", ", wyłącznie na urządzeniu, seed 17", 17),
+                ("", ", z ziarnem 17, wyłącznie na telefonie.", 17),
+                ("", ", jedynie na komputerze", 42),
                 ("Lokalnie, ", ", ziarno 17.", 17),
                 ("", " bez wysyłania do GitHuba, seed=0", 0),
                 ("Offline ", ", ziarno: 2147483647", 2147483647),
@@ -32,8 +40,41 @@ class TestPhotoChat(unittest.TestCase):
         self.assertEqual(parse("Zrób zdjęcie chmury")[0]["seed"], 42)
         self.assertTrue(parse("Zrób zdjęcie błąd kobiety, ziarno 0")[1])
 
+    def test_long_greeting_and_repeated_punctuation(self):
+        self.assertEqual(explicit_creative("no "*2500 + "zrób zdjęcie lasu"), "image_real")
+        recipe, _ = parse("Zrób zdjęcie" + ","*7500 + " lasu")
+        self.assertEqual(recipe["prompt"], "Zrób zdjęcie, lasu")
+
+    def test_requested_profile_separated_from_subject(self):
+        for text in (
+                "Zrób zdjęcie lasu lokalnie, bez Z-Image, z ziarnem 17",
+                "Zrób zdjęcie lasu z ziarnem 17, za pomocą SD Turbo, bez GitHuba",
+                "Zrób zdjęcie lasu, użyj SD-Turbo zamiast Z-Image, lokalnie, ziarno 17",
+                "Nie używaj Z Image Turbo, zrób zdjęcie lasu, tylko na telefonie, ziarno 17",
+                "Użyj SD Turbo i zrób zdjęcie lasu, lokalnie z ziarnem 17",
+                "Zrób zdjęcie lasu, z użyciem silnika SD-Turbo, ziarno 17, bez wysyłania",
+                "Zrób zdjęcie lasu, nie korzystaj z modelu Z‑Image, prywatnie, ziarno 17",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(explicit_creative(text), "image")
+                self.assertTrue(local_only(text))
+                recipe, _ = parse(text)
+                self.assertEqual(recipe["seed"], 17)
+                self.assertEqual(recipe["prompt"].lower(), "zrób zdjęcie lasu")
+        self.assertIn("z ziarnem kawy", parse("Zrób zdjęcie stołu z ziarnem kawy")[0]["prompt"])
+
     def test_refusal_precedes_any_external_action(self):
         for text, expected in (
+                ("Zrób zdjęcie lasu, z ziarnem -3", SEED_HELP),
+                ("Zrób zdjęcie lasu, z ziarnem 1, ziarno 7", SEED_HELP),
+                ("Zrób zdjęcie lasu, test@sd-turbo.invalid", PRIVATE),
+                ("Zrób zdjęcie lasu, test@lokalnie.invalid", PRIVATE),
+                ("Zrób zdjęcie lasu, offline Z Image Turbo", UNAVAILABLE),
+                ("Zrób zdjęcie lasu, tylko na telefonie, nie używaj SD Turbo", UNAVAILABLE),
+                ("Zrób zdjęcie lasu, bez SD-Turbo i bez Z-Image", ENGINE_HELP),
+                ("Zrób zdjęcie lasu, w SD-Turbo i Z-Image", ENGINE_HELP),
+                ("Zrób zdjęcie lasu, użyj SD Turbo, bez SD Turbo", ENGINE_HELP),
+                ("Zrób zdjęcie lasu, lokalnie, Z-Image zamiast Z-Image", ENGINE_HELP),
                 ("Zrób zdjęcie lasu, ziarno -5", SEED_HELP),
                 ("Zrób zdjęcie lasu, ziarno", SEED_HELP),
                 ("Zrób zdjęcie lasu, ziarno 2147483648", SEED_HELP),

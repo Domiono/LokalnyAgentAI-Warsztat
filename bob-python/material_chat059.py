@@ -133,7 +133,7 @@ def describe(recipe):
     n = recipe["resolution"]
     rgb = "".join(f"{int(v*255+.5):02X}" for v in recipe["color"])
     rough = f"{recipe['roughness']*100:.3f}".rstrip("0").rstrip(".").replace(".", ",")
-    return (f"Gotowe. Materiał PBR „{LABELS[recipe['kind']]}” ma cztery mapy {n}×{n}. "
+    return (f"Wygenerowałem cztery mapy materiału PBR „{LABELS[recipe['kind']]}” {n}×{n}. "
             f"Kolor #{rgb}, szorstkość {rough}%, skala {int(recipe['scale']+.5)}, ziarno {recipe['seed']}.")
 
 
