@@ -95,9 +95,10 @@ def model_history(rows):
         elif i and row.get('role')=='assistant' and row.get('content') in legacy and rows[i-1].get('role')=='user':
             c=command(rows[i-1].get('content',''))
             if c and c[0] in ('forget','clear'):floor=i+1
+    import local_tasks058
     result=[]; skip_reply=False
     for row in rows[floor:]:
-        if row.get('role')=='user' and command(row.get('content','')):skip_reply=True;continue
+        if row.get('role')=='user' and (command(row.get('content','')) or local_tasks058.request(row.get('content',''))):skip_reply=True;continue
         if skip_reply and row.get('role')=='assistant':skip_reply=False;continue
         skip_reply=False;result.append({k:v for k,v in row.items() if k!='context_reset'})
     return result

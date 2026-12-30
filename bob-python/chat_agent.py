@@ -1,5 +1,5 @@
 """Bounded conversational dispatcher. Model text never authorizes an external write."""
-import json,re,unicodedata,hashlib,base64,io,zipfile,http.client,zlib
+import json,re,unicodedata,hashlib,base64,io,zipfile,http.client,zlib,sqlite3
 from auto_workshop import allows as auto_allows,next_matches as auto_next_matches
 from photo_jobs import validate_photo
 from material_jobs import preset as material_preset
@@ -356,6 +356,19 @@ class ChatAgent:
         memory_command=personal_memory.command(text)
         if memory_command and personal_memory.command_sensitive(memory_command):
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
+        import local_tasks058
+        task=local_tasks058.request(text)
+        if task is not None:
+            if task[0]=='add' and local_tasks058.bad_title(task[1]):return self.result("Podaj zwykły opis zadania (maks. 160 znaków, bez danych dostępowych).",anchor={"kind":"local_chat_history"})
+            try:
+                row=self.db.execute("SELECT value FROM chat_options WHERE name='local_tasks058'").fetchone()
+                raw=row[0] if row else '{"next":1,"items":[]}'
+                value,answer,changed=local_tasks058.apply(raw,task)
+                if changed:
+                    with self.db:self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES(?,?)",("local_tasks058",value))
+                self.add("user",text)
+                return self.result(answer,anchor={"kind":"local_chat_history"})
+            except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):return self.result("Nie potwierdziłem lokalnego zapisu listy zadań.",anchor={"kind":"local_chat_history"})
         import conversation_export055
         if conversation_export055.requested(text):
             rows=[]
