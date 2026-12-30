@@ -1,7 +1,7 @@
 name: Bob 0.58 editable command catalog android QA
 on:
   push:
-    branches: [bob/android-catalogqa-0.58]
+    branches: [bob/android-catalogqa-retry-0.58]
     paths: ['bob-android/**', '.github/workflows/bob-android-catalogqa-058.yml']
 permissions:
   contents: read
@@ -135,7 +135,7 @@ jobs:
           expected='Zrób atlas tekstur a.png b.png c.png d.png jako atlas.png';field=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text')==expected),None),timeout=15);capture('catalog-example-fill')
           root=ET.fromstring(dump());assert not any('Zapisano osobny atlas' in n.get('text','') for n in root.iter('node'))
           # An existing draft must survive clicking a second example. Hide IME to expose buttons.
-          adb('shell','input','keyevent','4');button=reveal('Mapa normalna z wysokości');tap(button);wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text')==expected),None),timeout=15);capture('catalog-draft')
+          button=reveal('Mapa normalna z wysokości');tap(button);wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text')==expected),None),timeout=15);capture('catalog-draft')
           # Clear using UI keys, then send another ordinary command.
           field=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(field);adb('shell','input','keyevent','KEYCODE_MOVE_END');adb('shell','input','keyevent',*(['67']*(len(expected)+5)));time.sleep(.7)
           send_text('Przelicz 200 bar na MPa');reveal('200 bar = 20 MPa.');capture('catalog-stale');root=ET.fromstring(dump());assert not any('Atlas czterech tekstur'==n.get('text','') for n in root.iter('node'))
@@ -146,7 +146,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bob-android-catalog058
+          name: bob-android-catalog058-retry
           path: result/
           retention-days: 1
           if-no-files-found: warn
