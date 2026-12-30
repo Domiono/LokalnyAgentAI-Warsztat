@@ -1444,6 +1444,28 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String locate=FileLocator056.request(text);
+        if(locate!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Szukam po nazwie, bez odczytu treści…",()->{
+                FileLocator056.Result found;
+                try{FileListing f=fileListing("");found=FileLocator056.locate(f.paths,f.limited,locate);}
+                catch(Exception e){found=new FileLocator056.Result("Nie udało się potwierdzić położenia pliku.",null);}
+                final String result=found.text;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString())).put("located_path",found.path==null?JSONObject.NULL:found.path);
+                ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        if(FileLocator056.follow(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            String candidate=null;try{if(tree!=null)candidate=FileLocator056.selected(anchor,hash(tree.toString()));}catch(Exception ignored){}
+            final String located=candidate;
+            if(located==null){chatAppend("assistant","Najpierw znajdź jeden plik w bieżącym projekcie; nie zgaduję, który plik sprawdzić.");return;}
+            job("Sprawdzam znaleziony plik lokalnie…",()->{
+                String answer;
+                try{answer=FileDiagnosis056.report(located,strictText(rawFile(located)));}
+                catch(Exception e){answer="Nie potwierdziłem diagnozy znalezionego pliku.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String diagnostic=FileDiagnosis056.request(text);
         if(diagnostic!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
