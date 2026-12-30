@@ -8,11 +8,50 @@ from pathlib import Path
 import sys
 import os
 import json
+import subprocess
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
 import public_web
 import commons_images059 as original
+
+
+def replay(raw, root):
+    """Same bytes, unmodified parser and its own helpers, no second network call."""
+    app = Path(root) / "bob-python"
+    if not (app / "commons_images059.py").is_file():
+        raise ValueError("Missing control implementation")
+    code = """
+import sys, json, socket
+from unittest.mock import patch
+sys.path.insert(0,sys.argv[1])
+import commons_images059 as implementation
+raw=sys.stdin.buffer.read(implementation.CAP+2)
+with patch.object(socket,'create_connection',side_effect=AssertionError), patch.object(socket,'getaddrinfo',side_effect=AssertionError):
+    try:
+        result=implementation.parse(raw,'wood texture')
+        print(json.dumps(['accepted',result],sort_keys=True,ensure_ascii=True))
+    except Exception as exc:
+        reasons={'limit':'limit','response':'envelope','no verified visual metadata':'no rows'}
+        print(json.dumps(['rejected',type(exc).__name__,reasons.get(str(exc),'other')]))
+"""
+    proc = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(app.resolve())],
+                          input=raw, capture_output=True, timeout=30)
+    if proc.returncode:
+        raise RuntimeError("Unable to run isolated control parser")
+    return json.loads(proc.stdout)
+
+
+def compare(raw, candidate, joint):
+    before = replay(raw, candidate)
+    after = replay(raw, joint)
+    same = before == after
+    result = {"same_result": same, "candidate": before[0], "joint": after[0]}
+    if same and before[0] == "accepted":
+        result["matching_rows"] = len(before[1]["links"])
+    elif same:
+        result["reason"] = before[2]
+    return result
 
 
 def observe():
@@ -29,6 +68,7 @@ def observe():
         return response
 
     def parsed(raw,query):
+        status["comparison"] = compare(raw, "candidate-control", ".")
         status.update(at_parser=True,within_limit=len(raw)<=original.CAP)
         try:
             document=json.loads(raw)
@@ -51,7 +91,7 @@ def observe():
         except Exception as error:
             status.update(error_class=type(error).__name__)
     print("CANDIDATE TRANSPORT",status,flush=True)
-    if not status["parsed"]:
+    if not status["parsed"] or not status.get("comparison", {}).get("same_result"):
         raise SystemExit(1)
 
 

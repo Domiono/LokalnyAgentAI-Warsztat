@@ -13,4 +13,9 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: cb0683500c96c67cd4a321039974c91269154559
+          path: candidate-control
+          persist-credentials: false
       - run: python -B qa-work/status_probe059.py
