@@ -3064,6 +3064,17 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie przygotowałem kopii mapy normalnej. Wymagany RGB/RGBA PNG 8-bit, bez przeplotu, maks. 1 megapiksel.");}
             });return;
         }
+        final String[] crop061=CropPng061.request(text);
+        if(crop061!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Wycinam wskazany fragment PNG…",()->{
+                try{Uri u=resolveAny(crop061[0]);if(u==null||!projectAssetExists(crop061[0]))throw new IOException("Brak PNG.");
+                    CropPng061.Result r;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");r=CropPng061.crop(ArtifactPhoto.readBounded(in,8*1024*1024),Integer.parseInt(crop061[1]),Integer.parseInt(crop061[2]),Integer.parseInt(crop061[3]),Integer.parseInt(crop061[4]));}
+                    String name=ChatMedia.save(chatMediaDir(),r.data);JSONObject evidence=new JSONObject().put("kind","resized_png").put("source_uri",u.toString());
+                    ui(()->{chatAppendAnchor(r.answer(),name,evidence);status.setText("Kopia gotowa.");});
+                }catch(Exception e){chatReply(CropPng061.BAD);}
+            });return;
+        }
         final String trim=TrimPng056.request(text);
         if(trim!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

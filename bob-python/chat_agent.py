@@ -1071,6 +1071,12 @@ class ChatAgent:
             try:png,w,h=normal_y057.run(self.s.w,normal)
             except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem kopii mapy normalnej. Wymagany RGB/RGBA PNG 8-bit, bez przeplotu, maks. 1 megapiksel.")
             return self.result(f"Odwróciłem kanał Y (zielony) mapy normalnej {w} × {h}: G → 255 − G. Pozostałe kanały zachowane dokładnie; metadane PNG pominięte. Nie wykrywam automatycznie konwencji OpenGL/DirectX. Oryginał bez zmian. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
+        import crop_png061
+        rect=crop_png061.request(text)
+        if rect is not None:
+            try:png,w,h,tw,th,x,y,ch=crop_png061.run(self.s.w,*rect)
+            except (OSError,ValueError,TypeError,zlib.error):return self.result(crop_png061.BAD)
+            return self.result(crop_png061.answer(w,h,tw,th,x,y,ch),anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
         import trim_png056
         trim=trim_png056.request(text)
         if trim is not None:
