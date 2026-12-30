@@ -476,6 +476,11 @@ class ChatAgent:
             try:answer=json_keys052.run(self.s.w,duplicate_key_path)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku JSON."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import todo_audit054
+        if todo_audit054.request(text):
+            try:answer=todo_audit054.run(self.s.w)
+            except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić znaczników zadań."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import symbol_preview054
         symbol_index=symbol_preview054.request(text)
         if symbol_index is not None:
