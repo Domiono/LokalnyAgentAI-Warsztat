@@ -9,9 +9,51 @@ import re
 import sys
 
 
+REJECTIONS = frozenset(("comment", "comma", "tail", "shape", "fragment", "repeat", "letter", "unfinished"))
+
+
+def rejection_probe(source):
+    """Derive a diagnostic twin. Do not edit the production acceptance path."""
+    header = "    static boolean usable(String text, String constrainedQuery) {"
+    if source.count(header) != 1:
+        raise ValueError("Unexpected writer checks")
+    start = source.index(header)
+    stop = source.index("\n    }", start) + len("\n    }")
+    helper = source[start:stop]
+    rules = {
+        header: "    static String rejection059(String text, String constrainedQuery) {",
+        "if (NOTE.matcher(clean).find()) return false;":
+            'if (NOTE.matcher(clean).find()) return "comment";',
+        "if (constrainedQuery == null) return true;":
+            'if (constrainedQuery == null) return "";',
+        '|| !clean.substring(clean.lastIndexOf(\',\') + 1).trim().contains(" ")) return false;':
+            '''|| !clean.substring(clean.lastIndexOf(',') + 1).trim().contains(" "))
+                return clean.indexOf(',') != clean.lastIndexOf(',') ? "comma" : "tail";''',
+        "if (!SHAPE.matcher(text).matches()) return false;":
+            'if (!SHAPE.matcher(text).matches()) return "shape";',
+        "if (MALFORMED.matcher(text).find()) return false;":
+            'if (MALFORMED.matcher(text).find()) return "fragment";',
+        'if (word.equals(previous) || (word.length() == 1 && !"aiouwz".contains(word))) return false;':
+            '''if (word.equals(previous)) return "repeat";
+            if (word.length() == 1 && !"aiouwz".contains(word)) return "letter";''',
+        "if (word.length() > 3 && !longer.add(word)) return false;":
+            'if (word.length() > 3 && !longer.add(word)) return "repeat";',
+        "return !previous.isEmpty() && !UNFINISHED.matcher(previous).matches();":
+            'return !previous.isEmpty() && !UNFINISHED.matcher(previous).matches() ? "" : "unfinished";',
+    }
+    for before, after in rules.items():
+        if helper.count(before) != 1:
+            raise ValueError("Unexpected quality rule")
+        helper = helper.replace(before, after)
+    if "return false;" in helper or "return true;" in helper:
+        raise ValueError("Unhandled quality rule")
+    return source[:stop] + "\n\n" + helper + source[stop:]
+
+
 def instrument(source):
     if "BobWriterQA" in source:
         raise ValueError("The test probe is already present")
+    source = rejection_probe(source)
     lines = (
         ("String draft = generate(model, payload);", '''
         android.util.Log.i("BobWriterQA", "begin");''', False),
@@ -27,6 +69,8 @@ def instrument(source):
                             + (wordList(revised) ? 1 : 0) + " "
                             + (usable(revised, rule == null ? null : query) ? 1 : 0) + " "
                             + (limit.accepts(count(revised)) ? 1 : 0));
+                    String rejected059 = rejection059(revised, rule == null ? null : query);
+                    if (!rejected059.isEmpty()) android.util.Log.i("BobWriterQA", "rejection " + rejected059);
                 } else {
                     android.util.Log.i("BobWriterQA", "error empty");
                 }''', True),
@@ -42,7 +86,7 @@ def instrument(source):
         else:
             indent = injected.splitlines()[1].split("android.util.Log", 1)[0]
             source = source.replace(indent + marker, injected[1:] + "\n" + indent + marker)
-    if source.count("BobWriterQA") != 6:
+    if source.count("BobWriterQA") != 7:
         raise ValueError("Incomplete test probe")
     return source
 
@@ -69,6 +113,9 @@ def summary(log, cycle):
         key, _, fields = text.partition(" ")
         if key == "error" and fields in ("io", "json", "empty", "other"):
             data["state"], data["error"] = "error", fields
+        if (key == "rejection" and fields in REJECTIONS and data["state"] == "result"
+                and data.get("retry_usable") == 0):
+            data["rejection"] = fields
         if key in markers:
             pattern, labels = markers[key]
             match = re.fullmatch(pattern, fields)
@@ -95,6 +142,10 @@ def test():
         "retry_words": 5, "retry_list": 1, "retry_usable": 0, "retry_length_ok": 1,
     }
     assert summary(trace, 3) == {"state": "unavailable"}
+    for category in REJECTIONS:
+        assert summary(trace + "rejection " + category, 2)["rejection"] == category
+    assert "rejection" not in summary(trace + "rejection tail extra", 2)
+    assert "rejection" not in summary(trace.replace("5 1 0 1", "5 1 1 1") + "rejection fragment", 2)
     assert summary("begin\ndraft 5 5 0 1 1", 1)["state"] == "draft"
     assert summary("begin\nerror io", 1) == {"state": "error", "error": "io"}
     corrupt = "begin\nerror not-allowed\nresult 123456789 1 0 1\nretry 1 64 extra\nDO_NOT_COPY"
