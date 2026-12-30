@@ -68,6 +68,38 @@ public final class TestAdvice059 {
         send("Odrzuć rozwiązanie 1", "Niczego nie zmieniłem");
     }
 
+    private static void nonbreakingSpaces() throws Exception {
+        JSONArray original = new JSONArray();
+        JSONObject evidence = new JSONObject().put("result","success").put("source","Local material generator");
+        original.put(new JSONObject().put("task", "Zadanie PBR").put("lesson", "Poprawna próba.").put("evidence", evidence));
+        String listing = "Pokaż sprawdzone rozwiązania";
+        String canonical = null;
+        for (int mask = 0; mask < 16; ++mask) {
+            String task = ((mask & 1) != 0 ? "\u00a0" : "") + "Zadanie PBR" + ((mask & 2) != 0 ? "\u202f" : "");
+            String lesson = ((mask & 4) != 0 ? "\u202f" : "") + "Poprawna próba." + ((mask & 8) != 0 ? "\u00a0" : "");
+            JSONArray copy = new JSONArray().put(new JSONObject().put("task", task).put("lesson", lesson).put("evidence", evidence));
+            Advice059.Result view = Advice059.apply(Advice059.request(listing), null, copy, "[]");
+            String disabled = Advice059.apply(Advice059.request("Odrzuć rozwiązanie 1"), view.anchor, copy, "[]").updated;
+            if (mask == 0) canonical = disabled;
+            check(disabled != null && disabled.equals(canonical));
+            check(Advice059.recall(original.toString(), disabled, "PBR").isEmpty());
+            check(Advice059.recall(copy.toString(), canonical, "PBR").isEmpty());
+        }
+        // Existing Android decisions with a leading task space, both fields
+        // padded, or only a trailing lesson space. Only the clean copy remains.
+        for (String id : new String[]{"8562217cbd36b873c75c25a48dc644b306586eb78ed2f63efcb828133a96173a",
+                "07e2bf49b7459dd8ef475f6ae3876ccd44e3051b99fa59642452a190915d0ad5",
+                "e38c6f2ce65333193954111eda439572a370ae5eac99dcddef30575db1c9a65e"}) {
+            String old = new JSONArray().put(id).toString();
+            check(Advice059.recall(original.toString(), old, "PBR").isEmpty());
+            check(Advice059.reportRows(original, old).length() == 0);
+            Advice059.Result blocked = Advice059.apply(Advice059.request("Pokaż odrzucone rozwiązania"), null, original, old);
+            check(blocked.updated == null && blocked.answer.contains("Zadanie PBR"));
+            Advice059.Result restore = Advice059.apply(Advice059.request("Przywróć rozwiązanie 1"), blocked.anchor, original, old);
+            check("[]".equals(restore.updated));
+        }
+    }
+
     private static void invisibleMarks() throws Exception {
         JSONArray rows = new JSONArray();
         for (String marker : new String[]{"sekret", "klucz-api", "klucz_api", "ha\u200bsło", "to\u200cken",
@@ -131,6 +163,7 @@ public final class TestAdvice059 {
 
     public static void main(String[] args) throws Exception {
         invisibleMarks();
+        nonbreakingSpaces();
         String good = "Sprawdzony lokalny generator: cztery mapy, rozdzielczość 256.";
         add("Materiał PBR brick", good);
         add("Materiał PBR brick", good);
