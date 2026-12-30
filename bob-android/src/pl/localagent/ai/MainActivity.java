@@ -1334,6 +1334,15 @@ public class MainActivity extends Activity {
         }
         String capability=CapabilityPolicy.kind(text);
         if(capability!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",CapabilityPolicy.answer(capability,model.isFile(),textRunning(),previewModel(),ghSession!=null,prefs.getBoolean("auto_workshop",false)));return;}
+        final String[] directCompare=DirectCompare055.requested(text);
+        if(directCompare!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(directCompare[0].isEmpty()){chatAppend("assistant","Podaj dwa różne publiczne adresy HTTPS i temat porównania.");return;}
+            job("Czytam dwa wskazane źródła…",()->{
+                PublicResearch.Result r=DirectCompare055.run(directCompare[0],directCompare[1],directCompare[2],msg->ui(()->researchProgress(msg)),(url,title,body)->ui(()->researchPreview(url,title,body)));
+                JSONObject evidence=DirectCompare055.anchor(directCompare[0],directCompare[1],directCompare[2],r);
+                ui(()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");});
+            });return;
+        }
         if(WebTables055.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             try{chatAppendAnchor(WebTables055.result(anchor),null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem zapisanych tabel.");}return;
@@ -1359,6 +1368,7 @@ public class MainActivity extends Activity {
         if(ResearchMore054.requested(text)){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);final ResearchMore054.Prior prior=ResearchMore054.saved(anchor);
             if(prior==null){chatAppend("assistant","Najpierw zadaj pytanie wymagające publicznego wyszukiwania.");return;}
+            if(anchor.has("research_direct")){chatAppendAnchor("W tym porównaniu odczytałem tylko wskazane adresy. Podaj dwa nowe adresy albo rozpocznij nowe wyszukiwanie.",null,anchor);return;}
             if(anchor.has("research_site")){
                 final String site;try{site=SiteResearch055.host(anchor.getString("research_site"));}catch(Exception e){chatAppend("assistant","Nie potwierdziłem zakresu ostatniego researchu.");return;}
                 if(prior.round>=ResearchMore054.MAX_ROUNDS){try{chatAppendAnchor("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe pytanie.",null,SiteResearch055.anchor(site,prior.query,new PublicResearch.Result("",new JSONArray(),new JSONArray()),prior.seen,prior.round,anchor.optJSONArray("research_all")));}catch(Exception e){chatAppend("assistant","Zadaj nowe pytanie.");}return;}

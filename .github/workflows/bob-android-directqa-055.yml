@@ -1,0 +1,160 @@
+name: Bob Android 0.55 more research sources QA
+on:
+  push:
+    branches: [bob/android-directqa-0.55]
+    paths: ['bob-android/**', '.github/workflows/bob-android-directqa-055.yml']
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cd bob-android
+          # Test-only fixtures at the network boundary. Production chat path unchanged.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('src/pl/localagent/ai/PublicHtmlSearch.java');s=p.read_text()
+          needle=' static List<String[]> query(String text)throws Exception{'
+          assert s.count(needle)==1
+          s=s.replace(needle,needle+'\n  if(System.getProperty("java.vm.name")!=null){android.util.Log.i("BobFollowQA","unexpected search");throw new IOException("Unexpected search");}')
+          p.write_text(s)
+          p=Path('src/pl/localagent/ai/PublicWeb.java');s=p.read_text()
+          needle='    static Page readPage(String address)throws Exception{'
+          assert s.count(needle)==1
+          s=s.replace(needle,'''    private static int qaReadCount=0;
+              static Page readPage(String address)throws Exception{
+                  if(System.getProperty("java.vm.name")!=null){
+                      android.util.Log.i("BobFollowQA","read "+(++qaReadCount)+" "+address);
+                      if(qaReadCount>2||!Arrays.asList("https://example.org/a","https://example.net/b").contains(address))throw new IOException("Unexpected source");
+                      return extractPage(address,"<title>Fotosynteza</title><p>Fotosynteza przeksztalca energie swiatla na energie chemiczna.</p>");
+                  }''')
+          p.write_text(s)
+          PY
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass testonly -keypass testonly >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Boot emulator and verify manual navigation and chat evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-ONLY.apk
+          cat > ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          send_text('Porownaj strony https://example.org/a i https://example.net/b pod katem fotosynteza')
+          reveal('Porównuję wyłącznie dwa wskazane adresy');capture('direct-two')
+          send_text('Szukaj dalej');reveal('Podaj dwa nowe adresy');capture('direct-held')
+          send_text('Pokaz odczyt zrodla S2');reveal('Źródło S2');capture('direct-source2')
+          logs=adb('logcat','-d','-s','BobFollowQA:I').decode('utf-8','replace')
+          (OUT/'network-calls.log').write_text(logs)
+          assert re.findall(r'BobFollowQA: read \d+ (\S+)',logs)==['https://example.org/a','https://example.net/b'],logs
+          assert 'unexpected search' not in logs,logs
+          print('PASS actual Android UI: two explicit public URLs only, S2 evidence, broader continuation held without search, exact two reads')
+          PYCODE
+          python3 ui_test.py | tee result/ui-result.log
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bob-android-direct055
+          path: result/
+          retention-days: 1
+
