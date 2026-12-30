@@ -5,7 +5,7 @@ Retrieved words are source data, not model instructions.
 import re,unicodedata,ipaddress,socket,ssl,http.client,html,urllib.parse,time
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
-from evidence_blocks import blocks as visible_blocks
+from evidence_blocks import VOID, blocks as visible_blocks, hidden_element
 MAX_BYTES=2*1024*1024
 DOMAIN=re.compile(r"(?<![\w@./-])(?:https://)?(?:www\.)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+(?:pl|com|org|net|eu|edu|gov|io|dev|info|de|uk|fr|co|app|me|ai|tech)(?![\w.-])",re.I)
 def fold(s):
@@ -82,20 +82,29 @@ class PinnedHTTPS(http.client.HTTPSConnection):
         except Exception:raw.close();raise
 class Reader(HTMLParser):
     def __init__(self):
-        super().__init__(convert_charrefs=True);self.hidden=0;self.mode=None;self.buf=[];self.title="";self.desc="";self.headings=[];self.paras=[];self.href=None;self.linkbuf=[];self.raw_links=[]
+        super().__init__(convert_charrefs=True);self.hidden=0;self.hidden_tag=None;self.mode=None;self.buf=[];self.title="";self.desc="";self.headings=[];self.href=None;self.linkbuf=[];self.raw_links=[]
     def handle_starttag(self,tag,attrs):
         attrs=dict(attrs);tag=tag.lower()
-        if tag in ("script","style","noscript","template","svg","iframe"):self.hidden+=1
-        if self.hidden:return
+        if self.hidden:
+            if tag==self.hidden_tag:self.hidden+=1
+            return
+        if hidden_element(tag,attrs):
+            if tag not in VOID:
+                self.hidden_tag=tag
+                self.hidden=1
+            return
         if tag=="a" and len(self.raw_links)<60:self.href=attrs.get("href");self.linkbuf=[]
-        if tag=="meta" and (attrs.get("name","").lower()=="description" or attrs.get("property","").lower()=="og:description") and not self.desc:self.desc=clean(attrs.get("content",""),350)
-        if tag in ("title","h1","h2","h3","p","li","main","article"):
+        if tag=="meta" and ((attrs.get("name") or "").lower()=="description" or (attrs.get("property") or "").lower()=="og:description") and not self.desc:self.desc=clean(attrs.get("content",""),350)
+        if tag in ("p","li","main","article"):self.finish()
+        if tag in ("title","h1","h2","h3","h4","h5","h6"):
             self.finish();self.mode=tag;self.buf=[]
     def handle_endtag(self,tag):
-        if tag in ("script","style","noscript","template","svg","iframe"):self.hidden=max(0,self.hidden-1);return
-        if not self.hidden and tag=="a" and self.href is not None:
+        if self.hidden:
+            if tag==self.hidden_tag:self.hidden-=1
+            return
+        if tag=="a" and self.href is not None:
             self.raw_links.append((self.href,clean(" ".join(self.linkbuf),100)));self.href=None;self.linkbuf=[]
-        if not self.hidden and tag==self.mode:self.finish()
+        if tag==self.mode:self.finish()
     def handle_data(self,data):
         if not self.hidden and self.mode and sum(map(len,self.buf))<1800:self.buf.append(data)
         if not self.hidden and self.href is not None and sum(map(len,self.linkbuf))<400:self.linkbuf.append(data)
@@ -104,14 +113,17 @@ class Reader(HTMLParser):
         s=clean(" ".join(self.buf),500);mode=self.mode;self.mode=None;self.buf=[]
         if len(s)<3:return
         if mode=="title":self.title=s[:180]
-        elif mode in ("h1","h2","h3") and len(self.headings)<6 and s not in self.headings:self.headings.append(s[:200])
-        elif len(s)>=30 and len(self.paras)<8 and s not in self.paras:self.paras.append(s[:350])
+        elif mode in ("h1","h2","h3","h4","h5","h6") and len(self.headings)<6 and s not in self.headings:self.headings.append(s[:200])
 def clean(s,n):return " ".join((s or "").split())[:n]
 def extract(raw,url):
     from web_tables055 import extract as extract_tables
     table_capture=extract_tables(raw)
     parser=Reader();parser.feed(raw.decode("utf-8",errors="replace"));parser.finish()
-    if not (parser.title or parser.desc or parser.headings or parser.paras or table_capture["tables"]):raise ValueError("Strona nie zawiera dostępnego tekstu (może wymagać JavaScript).")
+    body=visible_blocks(raw,300,body_only=True)
+    # A title or a heading is metadata. Never use a hidden paragraph as a
+    # fallback when the body reader deliberately returned an empty capture.
+    paragraphs=[x for x in body if len(x)>=30][:8]
+    if not (parser.title or parser.desc or parser.headings or body or table_capture["tables"]):raise ValueError("Strona nie zawiera dostępnego tekstu (może wymagać JavaScript).")
     links=[];host,_=validate(url);seen=set()
     for href,label in parser.raw_links:
         try:
@@ -121,7 +133,7 @@ def extract(raw,url):
             if len(links)>=8:break
             seen.add(u);links.append({"url":u,"label":label})
         except (ValueError,TypeError):continue
-    return {"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":parser.paras,"links":links,"evidence":visible_blocks(raw,300),"table_capture":table_capture}
+    return {"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":paragraphs,"links":links,"evidence":list(dict.fromkeys(parser.headings+body))[:300],"table_capture":table_capture}
 def read_site(host):return read_url("https://"+host)
 def read_url(url):
     host,_=validate(url);origin=host.lower().removeprefix("www.");deadline=time.monotonic()+25
