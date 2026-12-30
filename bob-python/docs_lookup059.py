@@ -102,6 +102,7 @@ def run(item, progress=None, preview=None, reader=None):
         report("Nie potwierdziłem wpisu w dokumentacji.")
         return hint + "\nNie udało mi się potwierdzić opisu w dokumentacji.", [], []
     source["excerpts"] = list(passage)
+    source["citation_indexes"] = [1]
     report("Odczytano: docs.python.org")
     if preview:
         preview({"url": page["url"], "title": item.query, "text": passage[1]})

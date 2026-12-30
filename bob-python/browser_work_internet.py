@@ -12,13 +12,13 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent
 SERVER = r'''
-import gui, public_web, web_search, docs_discovery
+import os, gui, public_web, web_search, docs_discovery
 
 def no_search(*args, **kwargs):
     raise AssertionError("Unexpected search")
 
 def read(url):
-    expected = ["https://example.org/bob-" + key for key in "abac"]
+    expected = ["https://example.org/bob-" + key for key in os.environ["BOB_QA_READS"]]
     if len(calls) >= len(expected) or url != expected[len(calls)]:
         raise AssertionError("Unexpected read")
     calls.append(url)
@@ -34,12 +34,12 @@ public_web.read_url = read
 web_search.search = no_search
 docs_discovery.fetch = no_search
 gui.main()
-if len(calls) != 4:
+if len(calls) != len(os.environ["BOB_QA_READS"]):
     raise AssertionError("Wrong number of page reads")
 '''
 
 
-def verify(url, cases):
+def verify(url, cases, audit):
     errors = []
     with sync_playwright() as pw:
         browser = pw.chromium.launch(
@@ -60,6 +60,15 @@ def verify(url, cases):
                 expect(chat.last).to_contain_text(case["expect"])
                 expect(page.locator("#chat-send")).to_be_enabled()
                 expect(chat.last).not_to_contain_text("99 GB")
+                if audit and i:
+                    expect(page.locator("#work-preview")).to_be_hidden()
+                    expect(chat.last.locator("button")).to_have_count(2)
+                    if "cytat" in case["input"]:
+                        expect(chat.nth(i * 2)).to_contain_text("treść pomijam w historii")
+                        expect(chat.nth(i * 2)).not_to_contain_text("Program wymaga")
+                    if i == 2:
+                        expect(chat.last).to_contain_text("Nie znalazłem tego cytatu")
+                    continue
                 if i < 2:
                     expect(chat.last.locator("button")).to_have_count(2)
                     page.locator("#work-preview summary").click()
@@ -87,9 +96,12 @@ def verify(url, cases):
 
 
 def main():
-    cases = json.loads((ROOT.parent / "qa-work/internet.json").read_text(encoding="utf-8"))
+    audit = "--zrodla" in sys.argv
+    suite = "zrodla" if audit else "internet"
+    cases = json.loads((ROOT.parent / f"qa-work/{suite}.json").read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory() as td:
         env = dict(os.environ, HOME=td, USERPROFILE=td, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+        env["BOB_QA_READS"] = "ab" if audit else "abac"
         proc = subprocess.Popen(
             [sys.executable, "-c", SERVER, "--project", td, "--port", "18081",
              "--memory", str(Path(td) / "memory.sqlite"), "--no-browser", "--photo-only"],
@@ -98,14 +110,14 @@ def main():
             url = proc.stdout.readline().strip().partition("adres: ")[2]
             if not url.startswith("http://127.0.0.1:"):
                 raise RuntimeError("The local test chat did not start.")
-            verify(url, cases)
+            verify(url, cases, audit)
             if proc.wait(timeout=20):
                 raise RuntimeError("Chat fixture validation failed.")
         finally:
             if proc.poll() is None:
                 proc.terminate()
                 proc.wait(timeout=10)
-        print("PASS Chromium: two comparisons, visible-only evidence, [S#] links, preview and local recall")
+        print("PASS Chromium", suite, len(cases), "chat turns with", len(env["BOB_QA_READS"]), "reads")
 
 
 if __name__ == "__main__":

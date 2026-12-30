@@ -217,7 +217,9 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
                  "text":prefix+f"źródło [S{len(sources)+1}]\n"+_reason(q,excerpts[0],precise)
                         +"\n"+public_web.clean(excerpts[0],350)})
         # Keep bounded literal evidence from this confirmed source.
-        a["excerpts"]=a["excerpts"][:32] if all(x in a["excerpts"][:32] for x in excerpts) else list(dict.fromkeys(excerpts+a["excerpts"][:30]))
+        cited=list(dict.fromkeys(excerpts+a.get("comparison_evidence",[])))[:2]
+        a["excerpts"]=list(dict.fromkeys(cited+a["excerpts"][:32]))[:32]
+        a["citation_indexes"]=list(range(len(cited)))
         progress("Odczytano: "+_host(a["url"]))
         sources.append(a)
         quotes.append(excerpts[0])
@@ -236,8 +238,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     comparison=_format_comparison(q,sources) if official else ""
     if comparison:text+=comparison
     for a in sources:
-        matched=a.pop("comparison_evidence",[])
-        if matched:a["excerpts"]=list(dict.fromkeys(matched+a["excerpts"]))[:32]
+        a.pop("comparison_evidence",None)
     if not comparison and definition:text+=f"Krótka definicja z odczytanej strony [S{definition[0]}]: „{definition[1]}”\n"
     elif not comparison:text+="Znalezione fragmenty, nie pełne potwierdzenie:\n"+"\n".join(lines)
     else:text+="\nŹródła i odczytane fragmenty są dostępne poniżej."

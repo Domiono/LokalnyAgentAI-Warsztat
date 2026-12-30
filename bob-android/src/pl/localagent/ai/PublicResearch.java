@@ -136,13 +136,15 @@ final class PublicResearch {
    preview.show(page.url,title,prefix+"źródło [S"+(links.length()+1)+"]\n"+reason+"\n"+evidence.get(0));
    // Keep the exact sentences associated with the recommendation available
    // to the numbered-source and citation-verification follow-ups.
-   LinkedHashSet<String> all=new LinkedHashSet<>(proof);
+   LinkedHashSet<String> all=new LinkedHashSet<>(evidence);
+   all.addAll(proof);
+   JSONArray cited=new JSONArray();
+   for(int i=0;i<Math.min(2,all.size());i++)cited.put(i);
    List<String> first=page.excerpts.subList(0,Math.min(32,page.excerpts.size()));
-   if(!first.containsAll(evidence))all.addAll(evidence);
    all.addAll(first);
    List<String> saved=new ArrayList<>(all);
    saved=saved.subList(0,Math.min(32,saved.size()));
-   sources.put(new JSONObject().put("kind","web").put("url",page.url).put("excerpts",new JSONArray(saved)).put("read_at_epoch_ms",CaptureTime053.now()));
+   sources.put(new JSONObject().put("kind","web").put("url",page.url).put("excerpts",new JSONArray(saved)).put("citation_indexes",cited).put("read_at_epoch_ms",CaptureTime053.now()));
    quotes.add(evidence.get(0));
    progress.report("Odczytano: "+host(page.url));satisfied.add(host(page.url));links.put(page.url);if(!precise.isEmpty()&&definitionIndex==0){definitionIndex=links.length();definition=precise;}StringBuilder line=new StringBuilder("[S"+links.length()+"] ");for(int j=0;j<evidence.size();j++){if(j>0)line.append(" • ");line.append("„").append(evidence.get(j)).append("”");}lines.add(line.toString());
   }

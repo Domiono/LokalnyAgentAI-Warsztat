@@ -113,7 +113,8 @@ final class DocsLookup059 {
                 new JSONArray(), new JSONArray());
         }
         JSONObject source = new JSONObject().put("kind", "web").put("url", page.url)
-            .put("excerpts", new JSONArray(rows)).put("read_at_epoch_ms", CaptureTime053.now());
+            .put("excerpts", new JSONArray(rows)).put("citation_indexes", new JSONArray().put(1))
+            .put("read_at_epoch_ms", CaptureTime053.now());
         progress.report("Odczytano: docs.python.org");
         preview.show(page.url, item.query, rows.get(1));
         String answer = hint + "\nFragment dokumentacji [S1] „" + rows.get(1)

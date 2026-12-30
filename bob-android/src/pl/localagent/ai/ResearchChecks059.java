@@ -54,10 +54,14 @@ final class ResearchChecks059 {
 
     /** Keep [S1]...[S3] numbering even if a quote is too short to compare. */
     static String summary(List<String> quotes) {
+        return summary(quotes, false);
+    }
+
+    static String summary(List<String> quotes, boolean bundled) {
         List<String> seen = new ArrayList<>();
         List<Measure> values = new ArrayList<>();
         String repeated = "", changed = "";
-        for (int i = 0; i < Math.min(3, quotes.size()); ++i) {
+        for (int i = 0; i < Math.min(bundled ? 9 : 3, quotes.size()); ++i) {
             String line = quote(quotes.get(i));
             int previous = seen.indexOf(line);
             seen.add(line);

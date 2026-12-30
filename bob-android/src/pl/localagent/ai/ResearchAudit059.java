@@ -1,0 +1,235 @@
+package pl.localagent.ai;
+
+import java.net.URI;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Review saved source links and check literal passages. No page reads or LLM calls. */
+final class ResearchAudit059 {
+    static final class Request {
+        final int index; // -1 for an audit, 0 for an invalid quote request.
+        final String quote;
+        Request(int index, String quote) {
+            this.index = index;
+            this.quote = quote;
+        }
+        String history() {
+            if (index < 0) return "Oceń wiarygodność źródeł.";
+            // A pasted passage may itself contain page instructions. Keep it
+            // out of the conversation history passed to a model on later turns.
+            String label = index > 0 ? " S" + index : "";
+            return "Sprawdź cytat" + label + " (treść pomijam w historii).";
+        }
+    }
+
+    static final class Result {
+        final String answer;
+        final JSONObject anchor;
+        Result(String answer, JSONObject anchor) {
+            this.answer = answer;
+            this.anchor = anchor;
+        }
+    }
+
+    private static final Pattern REVIEW = Pattern.compile(
+        "(?:(?:prosze|teraz) )?(?:(?:ocen|sprawdz) (?:wiarygodnosc|niezaleznosc) "
+        + "(?:tych |zapisanych |odczytanych )?zrodel|"
+        + "czy (?:te )?zrodla sa (?:wiarygodne|niezalezne)|czy moge ufac tym zrodlom)");
+    private static final String PREFIX = "(?:(?:prosze|teraz) )?(?:sprawdz|zweryfikuj) cytat";
+    private static final Pattern START = Pattern.compile("^" + PREFIX + "\\b");
+    private static final Pattern QUOTE = Pattern.compile(PREFIX
+        + " (?:w zrodle |ze zrodla )?(?:s([1-9])|\\[s([1-9])\\])");
+    private static final Pattern SPACE = Pattern.compile("[\\s\\p{Z}]+");
+    private static final String USAGE =
+        "Wpisz np. „Sprawdź cytat S1: Program wymaga co najmniej 4 GB”. "
+        + "Podaj 12–350 znaków z jednego fragmentu. Zachowaj wielkość liter, polskie znaki i interpunkcję.";
+
+    private static String literal(Object raw) {
+        if (!(raw instanceof String) || ((String)raw).length() > 2048) return "";
+        String text = SPACE.matcher(Normalizer.normalize((String)raw, Normalizer.Form.NFC))
+            .replaceAll(" ").trim();
+        int length = text.codePointCount(0, text.length());
+        if (length < 12 || length > 350 || text.indexOf(' ') < 0) return "";
+        boolean hasWord = false;
+        for (int i = 0; i < text.length();) {
+            int cp = text.codePointAt(i), type = Character.getType(cp);
+            if (type == Character.CONTROL || type == Character.FORMAT || type == Character.SURROGATE)
+                return "";
+            if (Character.isLetterOrDigit(cp)) hasWord = true;
+            i += Character.charCount(cp);
+        }
+        return hasWord ? text : "";
+    }
+
+    static Request request(String text) {
+        if (text == null) return null;
+        text = text.trim();
+        int sep = text.indexOf(':');
+        String head = SPACE.matcher(NaturalChat.fold(sep < 0 ? text : text.substring(0, sep)))
+            .replaceAll(" ").replaceFirst("[ .!?]+$", "");
+        if (sep < 0 && REVIEW.matcher(head).matches()) return new Request(-1, "");
+        if (!START.matcher(head).find()) return null;
+        Matcher match = QUOTE.matcher(head);
+        if (sep < 0 || !match.matches()) return new Request(0, "");
+        String body = text.substring(sep + 1).trim();
+        if (body.length() >= 2) {
+            int at = "\"„“«".indexOf(body.charAt(0));
+            if (at >= 0 && body.charAt(body.length() - 1) == "\"””»".charAt(at))
+                body = body.substring(1, body.length() - 1);
+        }
+        String number = match.group(1) != null ? match.group(1) : match.group(2);
+        return new Request(Integer.parseInt(number), literal(body));
+    }
+
+    /** Other saved excerpts may be titles, headings or metadata. */
+    static List<String> quoted(JSONObject row) {
+        if (row == null || !"web".equals(row.opt("kind"))) return Collections.emptyList();
+        JSONArray parts = row.optJSONArray("excerpts"), indexes = row.optJSONArray("citation_indexes");
+        if (parts == null || parts.length() < 1 || parts.length() > 32
+                || indexes == null || indexes.length() < 1 || indexes.length() > 2)
+            return Collections.emptyList();
+        List<String> selected = new ArrayList<>();
+        int previous = -1;
+        for (int i = 0; i < indexes.length(); i++) {
+            Object value = indexes.opt(i);
+            if (!(value instanceof Integer || value instanceof Long)) return Collections.emptyList();
+            long index = ((Number)value).longValue();
+            if (index < 0 || index >= parts.length() || index == previous) return Collections.emptyList();
+            String line = literal(parts.opt((int)index));
+            if (line.isEmpty()) return Collections.emptyList();
+            previous = (int)index;
+            selected.add(line);
+        }
+        return selected;
+    }
+
+    private static final class Source {
+        final String host;
+        final JSONObject row;
+        final List<String> parts;
+        Source(String host, JSONObject row) {
+            this.host = host;
+            this.row = row;
+            this.parts = quoted(row);
+        }
+    }
+
+    private static List<Source> sources(JSONObject anchor) {
+        if (anchor == null || !"research".equals(anchor.opt("kind"))) return Collections.emptyList();
+        JSONArray urls = anchor.optJSONArray("sources"), rows = anchor.optJSONArray("read_sources");
+        int limit = Boolean.TRUE.equals(anchor.opt("research_bundle")) ? 9 : 3;
+        if (urls == null || rows == null || urls.length() != rows.length()
+                || urls.length() < 1 || urls.length() > limit) return Collections.emptyList();
+        for (int i = 0; i < urls.length(); ++i) {
+            Object url = urls.opt(i);
+            if (!(url instanceof String) || ((String)url).length() > 800
+                    || !((String)url).matches("https://[A-Za-z0-9._~%:/-]+"))
+                return Collections.emptyList();
+        }
+        if (SourceLinks053.verified(anchor).size() != urls.length()) return Collections.emptyList();
+        Set<String> seen = new HashSet<>();
+        List<Source> result = new ArrayList<>();
+        for (int i = 0; i < urls.length(); ++i) {
+            URI url = URI.create(urls.optString(i));
+            String host = url.getHost().toLowerCase(Locale.ROOT);
+            String path = url.getRawPath();
+            if (!seen.add(host + (path == null || path.isEmpty() ? "/" : path)))
+                return Collections.emptyList();
+            result.add(new Source(host.replaceFirst("^www\\.", ""), rows.optJSONObject(i)));
+        }
+        return result;
+    }
+
+    private static boolean joined(String text, int at, boolean left) {
+        if (left ? at == 0 : at == text.length()) return false;
+        int inner = left ? text.codePointAt(at) : text.codePointBefore(at);
+        int outer = left ? text.codePointBefore(at) : text.codePointAt(at);
+        int type = Character.getType(outer);
+        if ((Character.isLetterOrDigit(inner) || inner == '_')
+                && (Character.isLetterOrDigit(outer) || outer == '_' || type == Character.NON_SPACING_MARK
+                    || type == Character.COMBINING_SPACING_MARK || type == Character.ENCLOSING_MARK)) return true;
+        if (Character.isDigit(inner)) {
+            if (left && "+-−".indexOf(outer) >= 0) return true;
+            if (".,:/".indexOf(outer) >= 0) {
+                if (left && at > 1) return Character.isDigit(text.codePointBefore(at - 1));
+                if (!left && at + 1 < text.length()) return Character.isDigit(text.codePointAt(at + 1));
+            }
+        }
+        return false;
+    }
+
+    static boolean contains(String text, String quote) {
+        if (quote.isEmpty()) return false;
+        for (int i = text.indexOf(quote); i >= 0; i = text.indexOf(quote, i + 1)) {
+            if (!joined(text, i, true) && !joined(text, i + quote.length(), false)) return true;
+        }
+        return false;
+    }
+
+    private static String review(List<Source> sources) {
+        Set<String> hosts = new HashSet<>();
+        List<String> quotes = new ArrayList<>();
+        for (Source source : sources) {
+            hosts.add(source.host);
+            quotes.add(source.parts.isEmpty() ? null : source.parts.get(0));
+        }
+        StringBuilder out = new StringBuilder();
+        if (sources.size() == 1) out.append("Mam jeden odczyt. Brakuje drugiego źródła do porównania.");
+        else if (hosts.size() == 1) out.append(
+            "Wszystkie odczyty pochodzą z jednej witryny. Brakuje niezależnego potwierdzenia.");
+        else out.append("Widzę więcej niż jedną domenę. Te witryny mogą mieć wspólnego wydawcę.");
+        String flags = ResearchChecks059.summary(quotes, true).trim();
+        if (!flags.isEmpty()) out.append("\n").append(flags);
+        for (int i = 0; i < sources.size(); ++i) {
+            Source source = sources.get(i);
+            out.append("\n[S").append(i + 1).append("] ").append(source.host)
+                .append(" • ").append(CaptureTime053.label(source.row));
+        }
+        if (quotes.contains(null)) out.append(
+            "\nW części zapisów brak oznaczeń cytatów. Pominąłem je przy porównaniu treści.");
+        return out.append("\nCzas odczytu nie określa daty publikacji. Sprawdź autora, datę i źródło danych."
+                + " Korzystam tylko z zapisanych odczytów.").toString();
+    }
+
+    static Result result(JSONObject anchor, Request item) {
+        List<Source> sources = sources(anchor);
+        JSONObject keep = sources.isEmpty() ? null : anchor;
+        if (item.index >= 0 && item.quote.isEmpty()) return new Result(USAGE, keep);
+        if (sources.isEmpty()) return new Result(
+            "Potrzebuję odpowiedzi z potwierdzonymi odczytami [S#]. Najpierw porównaj dwie strony.", null);
+        int i = item.index;
+        if (i < 0) return new Result(review(sources), keep);
+        if (i < 1 || i > sources.size()) return new Result(
+            "W ostatnim zestawieniu nie ma takiego źródła.", keep);
+        Source selected = sources.get(i - 1);
+        if (selected.parts.isEmpty()) return new Result(
+            "Brakuje oznaczeń cytatów w tym zapisie. Nie mogę sprawdzić go dosłownie.", keep);
+        boolean found = false;
+        List<String> others = new ArrayList<>();
+        for (int n = 1; n <= sources.size(); ++n) {
+            for (String part : sources.get(n - 1).parts) {
+                if (!contains(part, item.quote)) continue;
+                if (i == n) found = true;
+                else others.add("[S" + n + "]");
+                break;
+            }
+        }
+        String lead = found
+            ? "Znalazłem ten cytat w zapisanym fragmencie [S" + i + "] z " + selected.host + ".\n"
+                + CaptureTime053.label(selected.row)
+                + "\nZgodność tekstu nie potwierdza prawdziwości informacji."
+            : "Nie znalazłem tego cytatu w zapisanych fragmentach [S" + i + "]. "
+                + "Na stronie może być więcej treści.";
+        if (!others.isEmpty()) lead += "\nTen sam tekst znalazłem w " + String.join(", ", others) + ".";
+        return new Result(lead + "\nSprawdziłem zapis bez ponownego pobierania stron.", keep);
+    }
+}

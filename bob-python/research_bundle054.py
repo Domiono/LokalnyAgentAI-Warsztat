@@ -1,6 +1,6 @@
 """Combine previously captured evidence from the current research only, no network."""
 import re
-import public_web,research,capture_time053
+import public_web,research,capture_time053,research_audit059
 from natural_chat import fold
 MAX=9
 def requested(text):
@@ -16,9 +16,11 @@ def saved_rows(rows,q):
   except (ValueError,TypeError):continue
   clean=list(dict.fromkeys(public_web.clean(v,350) for v in values[:32] if isinstance(v,str) and public_web.clean(v,350)))
   if not clean:continue
-  match=research._rank(clean,q)
+  cited=research_audit059.quoted(row)
+  match=cited or research._rank(clean,q)
   excerpts=list(dict.fromkeys(match+clean))[:2]
   saved={"kind":"web","url":url,"excerpts":excerpts}
+  if cited:saved["citation_indexes"]=list(range(len(set(cited))))
   if type(row.get("read_at_epoch_ms")) is int:saved["read_at_epoch_ms"]=row["read_at_epoch_ms"]
   out.append(saved);seen.add(url)
  return out

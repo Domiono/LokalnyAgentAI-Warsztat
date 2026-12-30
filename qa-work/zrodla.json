@@ -1,0 +1,30 @@
+[
+  {
+    "input": "Porownaj strony https://example.org/bob-a i https://example.org/bob-b na temat program RAM",
+    "expect": "[S1] 4 GB, [S2] 8 GB"
+  },
+  {
+    "input": "Czy te zrodla sa niezalezne?",
+    "expect": "Wszystkie odczyty pochodzą z jednej witryny"
+  },
+  {
+    "input": "Sprawdz cytat S2: Program wymaga co najmniej 4 GB",
+    "expect": "Ten sam tekst znalazłem w [S1]"
+  },
+  {
+    "input": "Sprawdz cytat S2: Program wymaga co najmniej 8 GB",
+    "expect": "Znalazłem ten cytat w zapisanym fragmencie [S2]"
+  },
+  {
+    "input": "Sprawdz cytat S1: Program wymaga co najmniej 99 GB",
+    "expect": "Nie znalazłem tego cytatu w zapisanych fragmentach [S1]"
+  },
+  {
+    "input": "Podsumuj wszystkie znalezione zrodla",
+    "expect": "Bez ponownego wyszukiwania i bez pobierania stron"
+  },
+  {
+    "input": "Zweryfikuj cytat S1: Program wymaga co najmniej 4 GB",
+    "expect": "Znalazłem ten cytat w zapisanym fragmencie [S1]"
+  }
+]
