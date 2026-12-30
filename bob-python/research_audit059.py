@@ -124,6 +124,11 @@ def _sources(anchor):
     return verified
 
 
+_RANGE = re.compile(r" ?[-–—] ?[0-9]")
+_RATIO = re.compile(r" ?[/⁄∕] ?[a-zA-Z]")
+_WITH_UNIT = re.compile(r"[0-9] ?[a-zA-Z]{1,5}$")
+
+
 def _joined(text, at, direction):
     """Disallow splitting words, identifiers and signed or decimal amounts."""
     outside = at + direction
@@ -133,12 +138,24 @@ def _joined(text, at, direction):
     if inner.isalnum() or inner == "_":
         if outer.isalnum() or outer == "_" or unicodedata.category(outer).startswith("M"):
             return True
+    another = outside + direction
+    farther = text[another] if 0 <= another < len(text) else ""
+    if inner.isalnum() and outer in "/⁄∕" and farther.isalnum():
+        return True  # e.g. 4 GB cut from 4 GB/s
+    if (direction == 1 and inner.isalpha() and _RATIO.match(text, outside)
+            and _WITH_UNIT.search(text[:outside])):
+        return True
     if inner.isdecimal():
-        if direction == -1 and outer in "+-−":
+        if direction == -1 and (outer in ".," or research_checks059.modified(text[:at])):
             return True
-        another = outside + direction
-        if outer in ".,:/" and 0 <= another < len(text) and text[another].isdecimal():
+        if direction == 1 and (outer in "%‰‱°" or _RANGE.match(text, outside)):
             return True
+        if outer in ".,:/ '’–—-" and farther.isdecimal():
+            return True
+    if inner in ".,:/" and outer.isdecimal():
+        other = at - direction
+        if 0 <= other < len(text) and text[other].isdecimal():
+            return True  # a quote ending in "4." inside "4.5"
     return False
 
 

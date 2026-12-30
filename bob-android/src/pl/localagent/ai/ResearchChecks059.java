@@ -15,6 +15,13 @@ final class ResearchChecks059 {
         + "(?=$|[ .,!?;:])"
     );
 
+    private static final Pattern MODIFIED = Pattern.compile(
+        "(?:[-+−±∓~≈<>≤≥]|[0-9] ?[–—]|(?<![\\p{L}\\p{N}_])(?:minus|plus)) ?$", Pattern.CASE_INSENSITIVE);
+
+    static boolean modified(String prefix) {
+        return MODIFIED.matcher(prefix.substring(Math.max(0, prefix.length()-12))).find();
+    }
+
     private static String quote(String raw) {
         if (raw == null || raw.length() < 30 || raw.length() > 350) return null;
         String line = SPACE.matcher(raw).replaceAll(" ").trim();
@@ -43,7 +50,9 @@ final class ResearchChecks059 {
 
     private static Measure measure(String line, int index) {
         Matcher match = MEASURE.matcher(line);
-        if (!match.find()) return null;
+        if (!match.find() || modified(line.substring(0, match.start()))) return null;
+        String suffix = line.substring(match.end()).trim();
+        if (!suffix.isEmpty() && "/⁄∕".indexOf(suffix.charAt(0)) >= 0) return null;
         for (int i = 0; i < line.length(); ++i) {
             if ((i < match.start() || i >= match.end()) && Character.isDigit(line.charAt(i))) {
                 return null;  // A range, grouped number, model or date would be ambiguous.

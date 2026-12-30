@@ -35,6 +35,13 @@ class ResearchChecks(unittest.TestCase):
         changed = requirement("4 GB").replace("najmniej", "najwyżej")
         self.assertEqual(checks.summary([requirement("2 GB"), changed]), "")
 
+    def test_do_not_summarize_signed_values_as_positive_or_drop_rate_unit(self):
+        for prefix in ("minus", "MINUS", "plus", "−", "-", "±", "∓", "≈", ">", "≤"):
+            quotes = [f"Łączny czas zmienił się o {prefix} {n} s podczas testu." for n in (3, 5)]
+            self.assertEqual(checks.summary(quotes), "")
+        quotes = [f"Limit transferu wynosi teraz {n} GB / s." for n in (3, 5)]
+        self.assertEqual(checks.summary(quotes), "")
+
     def test_at_most_three_sources(self):
         first = requirement("4 GB")
         self.assertEqual(checks.summary([first, None, None, first]), "")

@@ -214,3 +214,9 @@ W kopii integracyjnej przeszły 592 z 594 testów Pythona, dwa pominięto, a tak
 ## Zgodność z poprawionymi poleceniami rejestrów Pracusia
 
 W oryginalnym przebiegu Pracusia 52758557271 (zadanie 163293141870) wystąpił taki sam konflikt starszego i nowszego polecenia npm jak w zadaniu wspólnej gałęzi 163299856927. Sprawdzono późniejsze poprawki Pracusia z f04bcf3 oraz cb06835. Zarówno w kopii jego drzew, jak i po zastosowaniu tych samych różnic w tymczasowej kopii 5e5cd91 przeszła kompilacja Javy, dziewięć prób rozdzielenia poleceń, cztery testy Pythona i trzy scenariusze Chromium z kontrolowanymi odpowiedziami transportu. Oryginalny `browser_registry056.py` działa bez zmieniania jego poleceń ani oczekiwań. Nie wprowadzano równoległej implementacji npm lub PyPI.
+
+## Znak, pełna liczba i jednostka w cytacie
+
+Bob odrzuca m.in. próbę potwierdzenia pojemności 4 GB na podstawie szybkości 4 GB/s, dodatniego wyniku po pominięciu słowa „minus” i ceny 1 po odcięciu dalszej części kwoty 1 024 PLN. Jeśli to samo zdanie występuje dalej w prawidłowej postaci, nadal można je potwierdzić. Automatyczne ostrzeżenie o odmiennych wartościach pomija niejednoznaczne znaki i ilorazy jednostek.
+
+Przed poprawką 13 z 13 kontrolowanych prób z uciętym fragmentem zostało błędnie zaakceptowanych w Pythonie. Po poprawce Python i JVM odrzuciły wszystkie 21 rozszerzonych przypadków, odszukały drugie prawidłowe wystąpienie każdego cytatu i potwierdziły 11 dodatkowych pełnych wartości. Sprawdzono także wąską spację w liczbach oraz 11 przypadków, w których wyświetlenie uproszczonego ostrzeżenia byłoby mylące. Na aktualnej kopii integracyjnej przeszło 606 z 608 testów Pythona, dwa pominięto, a także 21 klas JVM i trzy zestawy Chromium.
