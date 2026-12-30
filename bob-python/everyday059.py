@@ -132,6 +132,26 @@ _DAY = re.compile(r"(?:(?:w )?(?:jaki|ktory) (?:to )?dzien(?: tygodnia)?(?: przy
 _RANGE = re.compile(r"(?:ile (?:jest |minie |uplynie )?dni (?:od|miedzy|jest od|jest miedzy)|liczbe dni od) " + _DATE + r" (?:do|a|i) " + _DATE)
 _AFTER = re.compile(r"(?:jaka (?:bedzie )?data |jaki (?:bedzie )?dzien )?([0-9]{1,6}) (dni|dzien|tygodni|tygodnie|tydzien) (po|przed) " + _DATE)
 _SHIFT = re.compile(r"(?:a )?(?:co bedzie |jaka data |jaki dzien )?(?:([0-9]{1,6}) )?(dni|dzien|tygodni|tygodnie|tydzien) (pozniej|wczesniej)")
+_WHEN = r"(przedwczoraj|wczoraj|dzis(?:iaj)?|jutro|pojutrze)"
+_ASK = (r"(?:(?:jaki|ktory) (?:(?:jest|byl|bedzie|mamy) )?dzien(?: tygodnia)?|"
+        r"jaka (?:(?:jest|byla|bedzie) )?data|jaka mamy date)(?: jest| bedzie| byl| byla| mamy)? ")
+_POINT = re.compile(_ASK + _WHEN)
+_MIDDLE = re.compile(r"(?:jaki|ktory|jaka) (?:(?:jest|mamy|bedzie|byl|byla) )?" + _WHEN
+                     + r"(?: jest| mamy| bedzie| byl| byla)? (?:dzien(?: tygodnia)?|data|date)")
+_TODAY = re.compile(r"(?:(?:ktory|jaka dat[ae]|jaki dzien(?: tygodnia)?) (?:jest |mamy )?dzis(?:iaj)?(?: jest| mamy)?|"
+                    r"jaka mamy date|jaki mamy dzien(?: tygodnia)?)")
+_SMALL = "zero jeden dwa trzy cztery piec szesc siedem osiem dziewiec dziesiec jedenascie dwanascie".split()
+_PERIOD = r"(?:([0-9]{1,6}|" + "|".join(_SMALL) + r") )?(dni|dzien|tygodni|tygodnie|tydzien)"
+_IN = re.compile(_ASK + "za " + _PERIOD)
+_AGO = re.compile(_ASK + _PERIOD + " temu")
+_TO = r"ile dni (?:od dzis(?:iaj)? )?(?:zostalo |pozostalo )?do "
+_FROM = r"ile dni (?:minelo |uplynelo )?od "
+_UNTIL = re.compile(_TO + _DATE)
+_SINCE = re.compile(_FROM + _DATE + r"(?: do dzis(?:iaj)?)?")
+_YEAR = re.compile(r"(?:(" + _TO + "|a (?:ile dni )?do )|" + _FROM + r")([0-9]{1,2})(?: ("
+                   + "|".join(_MONTHS) + r")|\.([0-9]{1,2}))")
+_PENDING_YEAR = re.compile(r"y (do|od) ([0-9]{1,2}\.[0-9]{1,2})(?: ([0-9]{4}-[0-9]{2}-[0-9]{2}))?")
+_SUPPLY_YEAR = re.compile(r"(?:w |chodzi o )?([0-9]{4})(?: roku| r)?")
 
 
 def _days(n, unit):
@@ -141,8 +161,72 @@ def _days(n, unit):
     return count
 
 
-def _calendar(s, prev):
-    if not any(x in s for x in ("dzien", "dni", "data", "tyg", "a ")):
+def _calendar_result(command, when, evidence):
+    answer = calendar058.run(command)
+    if answer.startswith("1 dni "):
+        answer = "1 dzień " + answer[6:]
+    answer = answer.replace(": 1 dni.", ": 1 dzień.").replace(": -1 dni.", ": -1 dzień.")
+    return answer, "d " + when.isoformat() + evidence
+
+
+def _clock(s, anchor_date, today):
+    """Resolve the device date once, only for an unambiguous date question."""
+    until, since = _UNTIL.fullmatch(s), _SINCE.fullmatch(s)
+    missing = _YEAR.fullmatch(s)
+    if missing:
+        relative = s.startswith("a ")
+        if relative and not anchor_date:
+            return None
+        month = _MONTHS.index(missing[3])+1 if missing[3] else int(missing[4])
+        day = int(missing[2])
+        try:
+            date(2000, month, day)  # allow 29 February, reject impossible dates
+        except ValueError:
+            return "Nieprawidłowa data kalendarzowa.", None
+        direction = "do" if missing[1] else "od"
+        context = f"y {direction} {day}.{month}"
+        if relative:
+            start = calendar058.parse(anchor_date)
+            return f"Podaj też rok, żebym mógł policzyć dni od {start}.", context + f" {start}"
+        return "Podaj też rok, żebym mógł obliczyć różnicę dat.", context
+    point = _POINT.fullmatch(s) or _MIDDLE.fullmatch(s)
+    if not point and anchor_date:
+        point = re.fullmatch("a " + _WHEN, s)
+    future, past = _IN.fullmatch(s), _AGO.fullmatch(s)
+    if not (until or since or point or future or past or _TODAY.fullmatch(s)):
+        return None
+    try:
+        current = today if today is not None else date.today()
+        if until or since:
+            start = current if until else calendar058.parse(since[1])
+            end = current if since else calendar058.parse(until[1])
+            answer, context = _calendar_result(f"Ile dni od {start} do {end}", end, f" r {start}")
+            return f"Według zegara urządzenia dziś jest {current}. " + answer, context
+        if future or past:
+            period = future or past
+            if not period[1] and period[2] not in ("dzien", "tydzien"):
+                return None
+            value = str(_SMALL.index(period[1])) if period[1] in _SMALL else period[1]
+            days = _days(value, period[2]) * (-1 if past else 1)
+            label = ("Za " + _day_text(days)) if future else (_day_text(-days) + " temu")
+        else:
+            days = {"przedwczoraj": -2, "wczoraj": -1, "jutro": 1, "pojutrze": 2}.get(
+                point[1] if point else "", 0)
+            label = point[1].capitalize() if point else ""
+        if (days > 0 and (" byl " in s or " byla " in s)) or (days < 0 and " bedzie " in s):
+            return None
+        when = current + timedelta(days=days)
+    except (ValueError, OverflowError):
+        return ("Nieprawidłowa data kalendarzowa." if until or since
+                else "Nieprawidłowa data lub wynik poza zakresem kalendarza."), None
+    display = f"{when} ({calendar058.DAYS[when.weekday()]})."
+    if not days:
+        return "Według zegara urządzenia dziś jest " + display, f"d {current}"
+    return f"{label} — {display} Według zegara urządzenia dziś jest {current}.", f"d {when} s {current}"
+
+
+def _calendar(s, prev, today):
+    if not any(x in s for x in ("dzien", "dni", "data", "tyg", "a ", "dzis", "jutro", "wczoraj")):
         return None
     s = _NAMED.sub(lambda m: f"{m[3]}-{_MONTHS.index(m[2])+1:02d}-{int(m[1]):02d}", s)
     d = prev[1] if prev and prev[0] == "d" else None
@@ -172,15 +256,11 @@ def _calendar(s, prev):
             command = f"Jaka data {n} dni {'po' if after else 'przed'} {start}"
             evidence = f" s {start}"
         else:
-            return None
+            return _clock(s, d, today)
     except (ValueError, OverflowError):
         return ("Nieprawidłowa data lub wynik poza zakresem kalendarza." if offset or shift
                 else "Nieprawidłowa data kalendarzowa."), None
-    answer = calendar058.run(command)
-    if answer.startswith("1 dni "):
-        answer = "1 dzień " + answer[6:]
-    answer = answer.replace(": 1 dni.", ": 1 dzień.").replace(": -1 dni.", ": -1 dzień.")
-    return answer, "d " + when.isoformat() + evidence
+    return _calendar_result(command, when, evidence)
 
 
 def _previous(value):
@@ -302,11 +382,24 @@ def _explain_date(prev):
     return answer
 
 
-def run(text, previous=None):
+def run(text, previous=None, *, today=None):
     """Return (answer, new context) or None. Only use the immediate tool result."""
     s = phrase(text)
     if not s:
         return None
+    if isinstance(previous, str) and previous.startswith("y ") and len(previous) <= 21:
+        pending, year = _PENDING_YEAR.fullmatch(previous), _SUPPLY_YEAR.fullmatch(s)
+        if pending and year:
+            try:
+                calendar058.parse(pending[2] + ".2000")
+                if pending[3]:
+                    if pending[1] != "do":
+                        return None
+                    start = calendar058.parse(pending[3])
+                    return _calendar(f"ile dni od {start} do {pending[2]}.{year[1]}", None, today)
+            except ValueError:
+                return None
+            return _clock(f"ile dni {pending[1]} {pending[2]}.{year[1]}", None, today)
     prev = _previous(previous)
     if prev and _EXPLAIN.fullmatch(s):
         answer = _explain_date(prev) if prev[0] == "d" else _explain_units(prev)
@@ -328,4 +421,4 @@ def run(text, previous=None):
             return _for_output(answer, numeric, conversion)
     if explicit and request.startswith(("przelicz ", "przeliczyc ")) and re.search(r"[0-9]", request):
         return _FORMAT_ERROR, None
-    return _calendar(s, prev)
+    return _calendar(s, prev, today)

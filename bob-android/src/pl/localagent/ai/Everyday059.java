@@ -167,6 +167,32 @@ final class Everyday059 {
         "(?:a )?(?:co bedzie |jaka data |jaki dzien )?(?:([0-9]{1,6}) )?(dni|dzien|tygodni|tygodnie|tydzien) (pozniej|wczesniej)");
     private static final Pattern OTHER_DAY = Pattern.compile("a " + DATE);
     private static final Pattern UNTIL = Pattern.compile("a (?:ile dni )?do " + DATE);
+    private static final String WHEN = "(przedwczoraj|wczoraj|dzis(?:iaj)?|jutro|pojutrze)";
+    private static final String ASK = "(?:(?:jaki|ktory) (?:(?:jest|byl|bedzie|mamy) )?dzien(?: tygodnia)?|"
+            + "jaka (?:(?:jest|byla|bedzie) )?data|jaka mamy date)(?: jest| bedzie| byl| byla| mamy)? ";
+    private static final Pattern POINT = Pattern.compile(ASK + WHEN);
+    private static final Pattern MIDDLE = Pattern.compile(
+            "(?:jaki|ktory|jaka) (?:(?:jest|mamy|bedzie|byl|byla) )?" + WHEN
+            + "(?: jest| mamy| bedzie| byl| byla)? (?:dzien(?: tygodnia)?|data|date)");
+    private static final Pattern A_POINT = Pattern.compile("a " + WHEN);
+    private static final Pattern TODAY = Pattern.compile(
+            "(?:(?:ktory|jaka dat[ae]|jaki dzien(?: tygodnia)?) (?:jest |mamy )?dzis(?:iaj)?(?: jest| mamy)?|"
+            + "jaka mamy date|jaki mamy dzien(?: tygodnia)?)");
+    private static final List<String> SMALL = Arrays.asList(
+            "zero jeden dwa trzy cztery piec szesc siedem osiem dziewiec dziesiec jedenascie dwanascie".split(" "));
+    private static final String PERIOD = "(?:([0-9]{1,6}|" + String.join("|", SMALL)
+            + ") )?(dni|dzien|tygodni|tygodnie|tydzien)";
+    private static final Pattern IN = Pattern.compile(ASK + "za " + PERIOD);
+    private static final Pattern AGO = Pattern.compile(ASK + PERIOD + " temu");
+    private static final String TO = "ile dni (?:od dzis(?:iaj)? )?(?:zostalo |pozostalo )?do ";
+    private static final String FROM = "ile dni (?:minelo |uplynelo )?od ";
+    private static final Pattern TO_DATE = Pattern.compile(TO + DATE);
+    private static final Pattern SINCE = Pattern.compile(FROM + DATE + "(?: do dzis(?:iaj)?)?");
+    private static final Pattern YEAR = Pattern.compile("(?:(" + TO + "|a (?:ile dni )?do )|" + FROM + ")([0-9]{1,2})(?: ("
+            + String.join("|", MONTHS) + ")|\\.([0-9]{1,2}))");
+    private static final Pattern PENDING_YEAR = Pattern.compile(
+            "y (do|od) ([0-9]{1,2}\\.[0-9]{1,2})(?: ([0-9]{4}-[0-9]{2}-[0-9]{2}))?");
+    private static final Pattern SUPPLY_YEAR = Pattern.compile("(?:w |chodzi o )?([0-9]{4})(?: roku| r)?");
 
     private static String numericDates(String s) {
         Matcher m = NAMED.matcher(s);
@@ -181,9 +207,88 @@ final class Everyday059 {
         return out.toString();
     }
 
-    private static Result calendar(String s, String[] previous) {
+    private static Result calendarResult(String command, LocalDate when, String evidence) {
+        String answer = Calendar058.run(command);
+        if (answer.startsWith("1 dni ")) answer = "1 dzień " + answer.substring(6);
+        answer = answer.replace(": 1 dni.", ": 1 dzień.").replace(": -1 dni.", ": -1 dzień.");
+        return new Result(answer, "d " + when + evidence);
+    }
+
+    // Read the device date once, only for an unambiguous date question.
+    private static Result clock(String s, String anchorDate, LocalDate today) {
+        Matcher until = TO_DATE.matcher(s), since = SINCE.matcher(s);
+        Matcher missing = YEAR.matcher(s);
+        if (missing.matches()) {
+            boolean relative = s.startsWith("a ");
+            if (relative && anchorDate == null) return null;
+            int month = missing.group(3) != null ? MONTHS.indexOf(missing.group(3)) + 1 : Integer.parseInt(missing.group(4));
+            int day = Integer.parseInt(missing.group(2));
+            try {
+                LocalDate.of(2000, month, day); // allow 29 February, reject impossible dates
+            } catch (DateTimeException error) {
+                return new Result("Nieprawidłowa data kalendarzowa.", null);
+            }
+            String direction = missing.group(1) == null ? "od" : "do";
+            String context = "y " + direction + " " + day + "." + month;
+            if (relative) {
+                LocalDate start = Calendar058.parse(anchorDate);
+                return new Result("Podaj też rok, żebym mógł policzyć dni od " + start + ".", context + " " + start);
+            }
+            return new Result("Podaj też rok, żebym mógł obliczyć różnicę dat.", context);
+        }
+        Matcher point = POINT.matcher(s);
+        if (!point.matches()) point = MIDDLE.matcher(s);
+        if (!point.matches() && anchorDate != null) point = A_POINT.matcher(s);
+        Matcher future = IN.matcher(s), past = AGO.matcher(s);
+        boolean range = until.matches() || since.matches();
+        if (!range && !point.matches() && !future.matches() && !past.matches() && !TODAY.matcher(s).matches()) return null;
+        try {
+            LocalDate current = today == null ? LocalDate.now() : today;
+            String source = "Według zegara urządzenia dziś jest ";
+            if (range) {
+                LocalDate start = until.matches() ? current : Calendar058.parse(since.group(1));
+                LocalDate end = since.matches() ? current : Calendar058.parse(until.group(1));
+                Result result = calendarResult("Ile dni od " + start + " do " + end, end, " r " + start);
+                return new Result(source + current + ". " + result.answer, result.context);
+            }
+            long days;
+            String label;
+            if (future.matches() || past.matches()) {
+                Matcher period = future.matches() ? future : past;
+                String raw = period.group(1), unit = period.group(2);
+                if (raw == null && !unit.equals("dzien") && !unit.equals("tydzien")) return null;
+                days = raw == null ? 1 : SMALL.contains(raw) ? SMALL.indexOf(raw) : Long.parseLong(raw);
+                if (unit.startsWith("ty")) days *= 7;
+                if (days > 999999) throw new DateTimeException("range");
+                label = future.matches() ? "Za " + dayText(days) : dayText(days) + " temu";
+                if (past.matches()) days = -days;
+            } else {
+                String raw = point.matches() ? point.group(1) : "";
+                switch (raw) {
+                    case "przedwczoraj": days = -2; break;
+                    case "wczoraj": days = -1; break;
+                    case "jutro": days = 1; break;
+                    case "pojutrze": days = 2; break;
+                    default: days = 0;
+                }
+                label = raw.isEmpty() ? "" : Character.toUpperCase(raw.charAt(0)) + raw.substring(1);
+            }
+            if ((days > 0 && (s.contains(" byl ") || s.contains(" byla "))) || (days < 0 && s.contains(" bedzie "))) return null;
+            LocalDate when = current.plusDays(days);
+            if (when.getYear() < 1 || when.getYear() > 9999) throw new DateTimeException("range");
+            String display = when + " (" + Calendar058.DAYS[when.getDayOfWeek().getValue() - 1] + ").";
+            if (days == 0) return new Result(source + display, "d " + current);
+            return new Result(label + " — " + display + " " + source + current + ".", "d " + when + " s " + current);
+        } catch (DateTimeException error) {
+            return new Result(range ? "Nieprawidłowa data kalendarzowa."
+                    : "Nieprawidłowa data lub wynik poza zakresem kalendarza.", null);
+        }
+    }
+
+    private static Result calendar(String s, String[] previous, LocalDate today) {
         if (!s.contains("dzien") && !s.contains("dni") && !s.contains("data")
-                && !s.contains("tyg") && !s.contains("a ")) return null;
+                && !s.contains("tyg") && !s.contains("a ") && !s.contains("dzis")
+                && !s.contains("jutro") && !s.contains("wczoraj")) return null;
         s = numericDates(s);
         String d = previous != null && previous[0].equals("d") ? previous[1] : null;
         Matcher day = DAY.matcher(s), dates = RANGE.matcher(s), until = UNTIL.matcher(s);
@@ -215,11 +320,8 @@ final class Everyday059 {
                 if (when.getYear() < 1 || when.getYear() > 9999) throw new DateTimeException("range");
                 command = "Jaka data " + n + " dni " + (after ? "po" : "przed") + " " + start;
                 evidence = " s " + start;
-            } else return null;
-            String answer = Calendar058.run(command);
-            if (answer.startsWith("1 dni ")) answer = "1 dzień " + answer.substring(6);
-            answer = answer.replace(": 1 dni.", ": 1 dzień.").replace(": -1 dni.", ": -1 dzień.");
-            return new Result(answer, "d " + when + evidence);
+            } else return clock(s, d, today);
+            return calendarResult(command, when, evidence);
         } catch (DateTimeException e) {
             return new Result(relative ? "Nieprawidłowa data lub wynik poza zakresem kalendarza."
                     : "Nieprawidłowa data kalendarzowa.", null);
@@ -346,8 +448,28 @@ final class Everyday059 {
     }
 
     static Result run(String text, String context) {
+        return run(text, context, null);
+    }
+
+    static Result run(String text, String context, LocalDate today) {
         String s = phrase(text);
         if (s.isEmpty()) return null;
+        if (context != null && context.startsWith("y ") && context.length() <= 21) {
+            Matcher pending = PENDING_YEAR.matcher(context), year = SUPPLY_YEAR.matcher(s);
+            if (pending.matches() && year.matches()) {
+                try {
+                    Calendar058.parse(pending.group(2) + ".2000");
+                    if (pending.group(3) != null) {
+                        if (!pending.group(1).equals("do")) return null;
+                        LocalDate start = Calendar058.parse(pending.group(3));
+                        return calendar("ile dni od " + start + " do " + pending.group(2) + "." + year.group(1), null, today);
+                    }
+                } catch (DateTimeException invalid) {
+                    return null;
+                }
+                return clock("ile dni " + pending.group(1) + " " + pending.group(2) + "." + year.group(1), null, today);
+            }
+        }
         String[] prev = previous(context);
         if (prev != null && EXPLAIN.matcher(s).matches()) {
             String answer = prev[0].equals("d") ? explainDate(prev) : explainUnits(prev);
@@ -373,6 +495,6 @@ final class Everyday059 {
         if (explicit && (request.startsWith("przelicz ") || request.startsWith("przeliczyc "))
                 && request.matches(".*[0-9].*"))
             return new Result("Nie rozpoznaję jednostek. Podaj np. „Przelicz 180 l/h na l/min”.", null);
-        return calendar(s, prev);
+        return calendar(s, prev, today);
     }
 }
