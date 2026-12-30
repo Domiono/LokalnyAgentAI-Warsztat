@@ -887,6 +887,12 @@ class ChatAgent:
             except (ValueError,TypeError,KeyError):answer="Nie ma prawidłowego zapisanego odczytu strony."
             retained=a if isinstance(a,dict) and a.get("kind")=="web" else None
             return self.result(answer,anchor=retained)
+        import github_release056
+        release=github_release056.request(text)
+        if release is not None:
+            try:result=github_release056.run(release)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznego stabilnego wydania. Nie pobrałem plików.")
+            return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"release"})
         import github_issues056
         issues=github_issues056.request(text)
         if issues is not None:
