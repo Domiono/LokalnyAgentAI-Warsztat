@@ -1,7 +1,7 @@
 name: Bob 0.59 selected public result windows QA
 on:
   push:
-    branches: [bob/windows-selectqa-0.59]
+    branches: [bob/windows-selectqa-retry-0.59]
     paths: ['bob-python/**', '.github/workflows/bob-windows-selectqa-059.yml']
 permissions:
   contents: read
@@ -28,6 +28,6 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: bob-windows-select059
+          name: bob-windows-select059-retry
           path: result/
           retention-days: 1

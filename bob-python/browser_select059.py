@@ -23,7 +23,13 @@ with tempfile.TemporaryDirectory() as td:
    send("Przeczytaj wyniki 1 i 1","Wybierz od 1 do 3 różnych numerów","select059-duplicate.png")
    last=send("Przeczytaj wynik 1","Sprawdziłem publiczne strony (1 ze znalezionych wyników)","select059-read.png")
    body=last.inner_text()
-   assert "Wybrane zapisane publiczne wyniki" in body and urls[0] in body and not any(u in body for u in urls[1:] if u!=urls[0]),body
+   assert "Wybrane zapisane publiczne wyniki" in body,body
+   from urllib.parse import unquote
+   exact=last.get_by_role('link',name='Zobacz stronę S1 (nowa karta)')
+   expect(exact).to_have_count(1)
+   captured=exact.get_attribute('href')
+   assert unquote(captured)==unquote(urls[0]),(captured,urls[0])
+   expect(last.get_by_role('link',name='Zobacz stronę S2 (nowa karta)')).to_have_count(0)
    send("Przeczytaj wynik 2","Wybierz od 1 do 3 różnych numerów","select059-stale.png")
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0
