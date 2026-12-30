@@ -1005,6 +1005,20 @@ public class MainActivity extends Activity {
             }
         }
     }
+    private void walkGdClasses(Uri parent,String prefix,int depth,FileListing f)throws Exception{
+        if(depth>4||f.paths.length()>=100||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
+            if(c==null){f.limited=true;return;}
+            while(c.moveToNext()){
+                if(f.paths.length()>=100||f.entries++>=2000){f.limited=true;return;}
+                String name=c.getString(1);if(!allowedName(name))continue;
+                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))walkGdClasses(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),prefix+name+"/",depth+1,f);
+                else if(name.toLowerCase(Locale.ROOT).endsWith(".gd"))f.paths.put(prefix+name);
+            }
+        }
+    }
     private void walkUidRefs(Uri parent,String prefix,int depth,FileListing f)throws Exception{
         if(depth>4||f.paths.length()>=100||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
         Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
@@ -2437,6 +2451,20 @@ public class MainActivity extends Activity {
                 try{answer=GodotNodes057.report(strictText(rawFile(nodes[0])),strictText(rawSceneRef(nodes[1])));}
                 catch(Exception e){answer="Nie potwierdziłem ścieżek węzłów; wymagane proste deklaracje sceny i skrypt UTF-8 do 80 kB.";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        if(GodotClasses060.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam globalne nazwy klas Godot…",()->{
+                String answer;
+                try{
+                    Uri u=resolveAny("project.godot");if(u==null)throw new IOException("Brak konfiguracji.");
+                    String config;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");config=strictText(ArtifactPhoto.readBounded(in,80000));}
+                    FileListing f=new FileListing();walkGdClasses(rootDoc(),"",0,f);List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
+                    answer=GodotClasses060.report(config,this::rawFile,paths,f.limited);
+                }catch(Exception e){answer="Nie potwierdziłem klas globalnych; wybierz folder zawierający project.godot.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
         final String connections=GodotConnections060.request(text);
