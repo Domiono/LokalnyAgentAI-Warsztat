@@ -1156,6 +1156,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] values=JsonValues057.request(text);
+        if(values!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Porównuję wartości JSON…",()->{
+                String answer;
+                try{Uri a=resolve(values[0]),b=resolve(values[1]);if(a==null||b==null||a.equals(b))throw new IOException("Brak dwóch różnych JSON.");answer=JsonValues057.report(strictText(rawFile(values[0])),strictText(rawFile(values[1])));}
+                catch(Exception e){answer="Nie potwierdziłem porównania wartości: wymagane dwa różne poprawne JSON bez duplikatów, mieszczące się w limitach.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] shape=JsonShape052.request(text);
         if(shape!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
