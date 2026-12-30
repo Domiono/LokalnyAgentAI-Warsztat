@@ -1751,6 +1751,15 @@ public class MainActivity extends Activity {
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
         }
+        final String[] issues=GithubIssues056.request(text);
+        if(issues!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Szukam publicznych zgłoszeń w repozytorium…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=GithubIssues056.run(issues[0],issues[1]);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","issues");}
+                catch(Exception e){answer="Nie potwierdziłem publicznych zgłoszeń w podanym repozytorium. Użyj zwykłego hasła bez prywatnych danych i operatorów.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] pkg=PackageRegistry056.request(text);
         if(pkg!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam oficjalny rejestr pakietów…",()->{
