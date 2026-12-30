@@ -2342,6 +2342,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String pythonPackage=PypiInfo059.request(text);
+        if(pythonPackage!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam publiczne metadane PyPI…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=PypiInfo059.run(pythonPackage);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","pypi");}
+                catch(PublicWeb.RateLimit e){answer="PyPI ograniczył odczyty. Poczekam do końca przerwy.";}
+                catch(Exception e){answer="Nie potwierdziłem publicznych metadanych PyPI. Nie zgaduję wersji ani nie instaluję pakietu.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] comparison=GithubCompare059.request(text);
         if(comparison!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Porównuję publiczne rewizje…",()->{
