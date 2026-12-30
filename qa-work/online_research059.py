@@ -94,6 +94,7 @@ def read_issue(text, host):
         "brak publicznego adresu IPv4": "no-public-ipv4",
         "niepotwierdzone przekierowanie": "redirect",
         "nieobsługiwana kompresja": "encoding",
+        "niepotwierdzone kodowanie tekstu": "charset",
         "przekroczony rozmiar strony": "size-limit",
         "nieobsługiwany typ odpowiedzi": "content-type",
         "brak dostępnego tekstu": "no-visible-text",

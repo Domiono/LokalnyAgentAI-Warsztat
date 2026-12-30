@@ -246,7 +246,8 @@ class Checks(unittest.TestCase):
     def test_single_diagnostic_is_tied_to_the_affected_domain_only(self):
         header = "Porównuję wyłącznie dwa wskazane adresy.\nSprawdziłem publiczne strony (1 ze znalezionych wyników).\n"
         for label, code in (("HTTP 403", "http-403"), ("brak adresu serwera", "dns"),
-                            ("niespójne nagłówki HTTP", "invalid-headers"), ("secret", "page-read-failure")):
+                            ("niespójne nagłówki HTTP", "invalid-headers"),
+                            ("niepotwierdzone kodowanie tekstu", "charset"), ("secret", "page-read-failure")):
             text = header + f"Nie odczytałem docs.blender.org ({label}).\n"
             self.assertEqual(live.source_issue(live.Evidence(text), live.BLENDER), code)
             self.assertEqual(live.source_issue(live.Evidence(text), live.GODOT), "ui-source-button-not-visible")

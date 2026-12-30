@@ -82,7 +82,7 @@ public final class ReplayDocs059 {
             for (int i = 0; i < examples.length(); i++) {
                 JSONObject row = examples.getJSONObject(i);
                 String url = manifest.getJSONObject(row.getString("file")).getString("url");
-                PublicWeb.Page page = PublicWeb.extractPage(url, row.getString("html"));
+                PublicWeb.Page page = PublicWeb.extractDocument(url, row.getString("html").getBytes(StandardCharsets.UTF_8), "text/html");
                 if (!page.excerpts.contains(row.getString("expected"))) failures++;
             }
             System.out.println("JVM inline exact " + (examples.length()-failures) + " of " + examples.length());
@@ -111,9 +111,9 @@ public final class ReplayDocs059 {
                 String name = it.next();
                 if (!name.matches("[a-z0-9-]+\\.html")) throw new IllegalArgumentException("Invalid name");
                 String url = manifest.getJSONObject(name).getString("url");
-                String raw = read(folder.resolve(name));
+                byte[] raw = Files.readAllBytes(folder.resolve(name));
                 long start = clock.getCurrentThreadCpuTime();
-                PublicWeb.Page page = PublicWeb.extractPage(url, raw);
+                PublicWeb.Page page = PublicWeb.extractDocument(url, raw, "text/html");
                 total += clock.getCurrentThreadCpuTime() - start;
                 String checksum = digest(page);
                 if (attempt > 0) {

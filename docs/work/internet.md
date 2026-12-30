@@ -242,3 +242,15 @@ W przebiegu 52765103184 zadanie 163315429646 na emulatorze zakończyło się po 
 Osobna próba internetowa Androida zapisuje teraz etap, rodzaj oczekiwanej kontrolki i klasyfikację ostatniego widoku lub błędu odczytu. Nie zapisuje tekstu rozmowy, XML ani obrazu. Po testach JVM skrypt wybudza ekran i czeka na dostępne pole i przycisk wysłania. Wyłącznie podczas startu na jednorazowym emulatorze może zamknąć raz ściśle rozpoznany systemowy komunikat o braku odpowiedzi Pixel Launchera. Błąd Boba, niepełny tekst albo zablokowany przycisk nadal kończą próbę niepowodzeniem. Weryfikacja dokumentów i ich źródeł pozostała bez zmian.
 
 Lokalne uruchomienie `python3 qa-work/check_online059.py` zaliczyło 21 testów, w tym pięć nowych prób diagnozy etapu, warunków wysyłania, błędów odczytu widoku, rozróżnienia stanu sieci i braku treści w raportach. To kontrole skryptu na symulowanych widokach. Przyczyna poprzedniego przekroczenia czasu pozostaje niepotwierdzona.
+
+W osobnym przebiegu 52766446455 test na emulatorze Androida (163319935991) zaliczył wszystkie 11 etapów z rzeczywistymi stronami, w tym odczyt dwóch fragmentów i ich przywrócenie po przerwaniu. Zaliczone zostały też próby internetowe Windows (163319935491) i zestaw zrodla na Androidzie (163319935716). Ten przebieg nie zawierał jeszcze nowych wpisów diagnostycznych etapów.
+
+## Polskie znaki i dokumenty tekstowe
+
+Dotychczas czytnik zastępował nieprawidłowe bajty znakiem zastępczym. Kontrolowane odpowiedzi HTTP w Pythonie potwierdziły utratę liter w trzech próbach z polskim tekstem w Windows-1250 i ISO-8859-2. Nieznane kodowanie i uszkodzone UTF-8 trafiały do odczytu. W przykładzie tekstowym dla programisty zwykły zapis znacznika odsyłacza stawał się klikalnym linkiem.
+
+Oba czytniki sprawdzają teraz kodowanie z nagłówka HTTP, sygnaturę UTF-8 i deklaracje na początku nagłówka HTML w pierwszych 1024 bajtach. Bez deklaracji wymagają poprawnego UTF-8. Oprócz niego obsługują ASCII, Windows-1250 i 1252 oraz ISO-8859-1 i 2. Brak spójnej deklaracji, błędne bajty lub niedozwolone znaki sterujące uniemożliwiają zapis cytatu. Odświeżenie zachowuje wtedy poprzednie źródło. Obecność dosłownego kodu HTML w dokumencie text/plain nie tworzy linków, tytułów ani tabel. Deklaracji serwera, która jest spójna z dokumentem i pozwala poprawnie zdekodować wszystkie bajty, nie da się zweryfikować jako zamierzonego przez autora alfabetu.
+
+Zestawy testowe Pythona i Javy sprawdziły po dziesięć poprawnych polskich odpowiedzi, sześć pomijanych pozornych deklaracji i czternaście prób odrzucenia. W obu potwierdzono też odczyt przykładów text/plain, brak cytatu po błędzie, zachowanie starego fragmentu i poprawne ponowienie. W kopii integracyjnej przeszły 633 z 635 testów Pythona, dwa pominięto, a także 22 klasy JVM oraz trzy zestawy Chromium. Kontrola skryptu prób internetowych zaliczyła 21 testów.
+
+Odtwarzanie 13 zarchiwizowanych plików HTML przechodzi teraz także w JVM przez dekoder surowych bajtów. W obu czytnikach pozostały dotychczasowe skróty odpowiedzi i dokładne brzmienie 385 z 385 akapitów. Próba trzech indeksów dała ponownie zgodne skróty 41 220 rekordów.
