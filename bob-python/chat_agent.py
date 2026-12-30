@@ -1173,6 +1173,12 @@ class ChatAgent:
             try:answer,url=package_registry056.run(*pkg)
             except (OSError,ValueError,TypeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem danych pakietu w publicznym rejestrze. Niczego nie instalowałem.")
             return self.result(answer,anchor={"kind":"search","query":pkg[1],"links":[{"url":url,"label":pkg[1],"snippet":""}],"scope":"package_registry"})
+        import commons_images059
+        commons=commons_images059.request(text)
+        if commons is not None:
+            try:result=commons_images059.run(commons)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych metadanych obrazów Wikimedia Commons. Nie pobierałem obrazów.")
+            return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"commons"})
         if web_search.ambiguous_source(text):return self.result("Wybierz jedno źródło: publiczne repozytoria GitHub, Wikipedia, Stack Overflow albo ogólne wyszukiwanie.")
         # A plain creative-text request is never an implicit web search.
         if natural_chat.writing(text) or natural_chat.writing_followup(text,a):return self.result(self.conversation(writing=True),anchor={"kind":"writing"})
