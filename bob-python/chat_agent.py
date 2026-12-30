@@ -71,15 +71,26 @@ class ChatAgent:
         if isinstance(a,dict) and a.get("kind")=="patch":self.drafts.restore(a,self.s.w,self.project_key())
     def history(self,context_only=False):
         rows=self.db.execute("SELECT id,role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 40").fetchall()[::-1]
-        media={r[0]:(r[1],r[2],r[3]) for r in self.db.execute("SELECT message_id,png IS NOT NULL,url,archive IS NOT NULL FROM chat_media")}
-        for mid,original in self.db.execute("SELECT message_id,source_id FROM chat_media_refs"):
-            if original in media:media[mid]=media[original]
+        # Resolve media, aliases and context with bounded indexed queries.
+        # Do not load either binary column when only the history is needed.
+        media={}
+        anchors={}
+        if rows:
+            bounds=(rows[0][0],rows[-1][0])
+            media={r[0]:r[1:] for r in self.db.execute("""
+                SELECT m.id, p.png IS NOT NULL, p.url, p.archive IS NOT NULL
+                  FROM chat_messages m LEFT JOIN chat_media_refs ref ON ref.message_id=m.id
+                  JOIN chat_media p ON p.message_id=COALESCE(ref.source_id,m.id)
+                 WHERE m.id BETWEEN ? AND ?""",bounds)}
+            for mid,detail in self.db.execute(
+                    "SELECT message_id,detail FROM chat_anchors WHERE message_id BETWEEN ? AND ?",bounds):
+                try:
+                    value=json.loads(detail)
+                    if isinstance(value,dict):anchors[mid]=value
+                except (ValueError,TypeError,RecursionError):pass
         entries=[{"role":r,"content":c,**({"media_id":i} if media.get(i,(False,None,False))[0] else {}),**({"result_url":media[i][1]} if media.get(i,(False,None,False))[1] else {}),**({"has_archive":True} if media.get(i,(False,None,False))[2] else {}),"context_reset":bool(reset)} for i,r,c,reset in rows if r in ("user","assistant")]
         if context_only:
-            kinds={}
-            for mid,detail in self.db.execute("SELECT message_id,detail FROM chat_anchors"):
-                try:kinds[mid]=json.loads(detail).get("kind")
-                except (ValueError,TypeError,AttributeError):pass
+            kinds={mid:a.get("kind") for mid,a in anchors.items()}
             safe=[]
             for row,raw in zip(entries,[x for x in rows if x[1] in ("user","assistant")]):
                 if row["role"]=="assistant" and kinds.get(raw[0])=="local_chat_history":
@@ -96,10 +107,9 @@ class ChatAgent:
         for row,raw in zip(entries,[x for x in rows if x[1] in ("user","assistant")]):
             row={k:v for k,v in row.items() if k!="context_reset"}
             if row["role"]=="assistant":
-                saved=self.db.execute("SELECT detail FROM chat_anchors WHERE message_id=?",(raw[0],)).fetchone()
                 try:
                     import source_links053
-                    a=json.loads(saved[0]) if saved else {}; links=source_links053.verified(a)
+                    a=anchors.get(raw[0],{}); links=source_links053.verified(a)
                     if type(a.get("table_export_index")) is int:
                         import web_table_export055
                         data=web_table_export055.data(a,a["table_export_index"])
@@ -1280,12 +1290,13 @@ class ChatAgent:
             return self.result("Nie ma zadania do zatwierdzenia.")
         if tool=="status":return self.poll(explicit=True)
         if tool=="model3d":
-            from template_preset import parse
+            from template_preset import parse, size_note, needs_size_help, SIZE_HELP
             preset=parse(text)
             if preset is not None:
                 self.ensure_remote_available()
                 self.s.creative.prepare(preset)
-                return self.stage(tool,preset,"Prosty model 3D o standardowych wymiarach. ")
+                return self.stage(tool,preset,"Prosty model 3D "+size_note(text)+". ")
+            if needs_size_help(text):return self.result(SIZE_HELP)
             if preview_mode():return self.result("W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.")
         if tool in ("programming","diagnosis"):
             from offline_checks import try_offline,request_kind

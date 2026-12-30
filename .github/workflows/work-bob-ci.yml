@@ -30,7 +30,11 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa
+          python qa-work/desktop_ui.py rozmowa grafika
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/desktop_media.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python bob-python/browser_work_internet.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
@@ -44,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [rozmowa]
+        suite: [rozmowa, grafika, internet]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -72,6 +76,9 @@ jobs:
           cd bob-android
           # Include main-method tests only in this throwaway VM copy.
           cp Test*059.java src/pl/localagent/ai/
+          if [[ "${{ matrix.suite }}" == internet ]]; then
+            BOB_TEST_ONLY=1 python3 qa-research059-inject.py --test-only
+          fi
           # Disposable emulator test: set only the initial DocumentsUI selection.
           # Actual picker, persisted grant, DocumentsContract.createDocument, write and reread are production.
           python3 - <<'PY'

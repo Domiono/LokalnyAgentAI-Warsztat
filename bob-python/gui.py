@@ -198,7 +198,68 @@ async function run(){
  try{const r=await api("task",{text:el("task").value});answer(r.answer);render(r.proposals);status("Gotowe.")}
  catch(e){answer(e.message);status("Przerwano.");}finally{busy=false;el("send").disabled=false;}
 }
+// Keep only four open previews and at most 8 MiB of base64 in the cache.
+// A cleared conversation can reuse SQLite row IDs. Invalidate in-flight reads too.
+let previewSession=0;
+const openPreviews=new Map();
+const MAX_PREVIEWS=4;
+const MAX_CACHE_CHARS=8*1024*1024;
+function rememberPreview(id,media){
+ const size=item=>item.data.length+(item.archive||"").length;
+ if(size(media)>MAX_CACHE_CHARS)return;
+ previewCache.delete(id);previewCache.set(id,media);
+ let total=0;for(const m of previewCache.values())total+=size(m);
+ while(previewCache.size>MAX_PREVIEWS||total>MAX_CACHE_CHARS){
+  const first=previewCache.keys().next().value;
+  total-=size(previewCache.get(first));previewCache.delete(first);
+ }
+}
+function attachChatPreview(node,row,initial){
+ const id=row.media_id,session=previewSession;
+ const open=document.createElement("button");
+ open.className="secondary";open.type="button";open.textContent="Pokaż podgląd";
+ const panel=document.createElement("div");
+ node.append(open,panel);
+ let generation=0;
+ function release(){
+  generation++;panel.replaceChildren();open.hidden=false;
+  openPreviews.delete(id);previewCache.delete(id);
+ }
+ const load=async()=>{
+  if(!node.isConnected||session!==previewSession||open.hidden)return;
+  const stamp=++generation;
+  while(openPreviews.size>=MAX_PREVIEWS)openPreviews.values().next().value();
+  openPreviews.set(id,release);
+  open.hidden=true;
+  const current=()=>stamp===generation&&session===previewSession&&node.isConnected;
+  try{
+   const media=previewCache.get(id)||await api("chat_media",{id});
+   if(!current())return;
+   rememberPreview(id,media);
+   const img=document.createElement("img");
+   img.alt="Wygenerowany obraz";
+   img.onload=()=>{if(current()&&initial&&node===el("chat-history").lastElementChild)
+                     el("chat-stream").scrollTop=el("chat-stream").scrollHeight};
+   img.src="data:image/png;base64,"+media.data;
+   const a=document.createElement("a");
+   a.textContent=row.comparison_png?"Zapisz porównanie PNG":row.diff_png?"Zapisz mapę różnic":row.resized_png?"Zapisz kopię PNG":"Zapisz zdjęcie";
+   a.download=row.comparison_png?"Bob-porownanie.png":row.diff_png?"Bob-roznice.png":row.resized_png?"Bob-kopia.png":"LokalnyAgentAI-obraz.png";
+   a.href=img.src;
+   panel.append(img,a);
+   if(media.archive){
+    const zip=document.createElement("a");zip.textContent="Zapisz pliki (ZIP)";
+    zip.href="data:application/zip;base64,"+media.archive;zip.download="LokalnyAgentAI-wynik.zip";
+    panel.append(zip);
+   }
+  }catch(e){if(current()){release();open.textContent="Spróbuj ponownie otworzyć podgląd"}}
+ };
+ open.onclick=load;
+ if(initial)queueMicrotask(load);
+}
 function chatRender(rows){
+ openPreviews.clear();
+ const initialIds=new Set((rows||[]).filter(r=>r.media_id).slice(-MAX_PREVIEWS).map(r=>r.media_id));
+ for(const id of previewCache.keys())if(!initialIds.has(id))previewCache.delete(id);
  el("chat-starters").open=false;el("chat-starter-options").replaceChildren();
  const box=el("chat-history");box.replaceChildren();if(!(rows||[]).length){let welcome=document.createElement("h2");welcome.textContent="Cześć! W czym mogę pomóc?";box.append(welcome);}
  for(const row of rows||[]){const node=document.createElement("div");node.className="bubble "+(row.role==="user"?"user":"assistant");const msg=document.createElement("div");msg.textContent=row.content;const sources=Array.isArray(row.sources)?row.sources.filter(u=>typeof u==="string"&&u.startsWith("https://")).slice(0,9):[];if(sources.length){const marker="Źródła odczytane przez Boba:";const idx=msg.textContent.indexOf(marker);if(idx>=0)msg.textContent=msg.textContent.slice(0,idx).trim();}node.append(msg);
@@ -208,7 +269,7 @@ function chatRender(rows){
   if(typeof row.table_csv==="string"&&row.table_csv.length<=6000){const a=document.createElement("a");a.textContent="Zapisz tabelę (CSV)";a.download="Bob-tabela.csv";a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(row.table_csv);node.append(a);}
   if(typeof row.conversation_report==="string"&&row.conversation_report.length<=11000){const a=document.createElement("a");a.textContent="Zapisz rozmowę (TXT)";a.download="Bob-rozmowa.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.conversation_report);node.append(a);}
   if(typeof row.research_report==="string"&&row.research_report.length<=12000){const a=document.createElement("a");a.textContent="Zapisz raport źródeł (TXT)";a.download="Bob-zrodla.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.research_report);node.append(a);}
-  if(row.media_id){const img=document.createElement("img");img.alt="Wygenerowany obraz";img.hidden=true;node.append(img);const a=document.createElement("a");a.textContent=row.comparison_png?"Zapisz porównanie PNG":row.diff_png?"Zapisz mapę różnic":row.resized_png?"Zapisz kopię PNG":"Zapisz zdjęcie";a.download=row.comparison_png?"Bob-porownanie.png":row.diff_png?"Bob-roznice.png":row.resized_png?"Bob-kopia.png":"LokalnyAgentAI-obraz.png";a.hidden=true;node.append(a);const load=async()=>{try{let media=previewCache.get(row.media_id);if(!media){media=await api("chat_media",{id:row.media_id});previewCache.set(row.media_id,media)}if(!node.isConnected)return;img.onload=()=>{el("chat-stream").scrollTop=el("chat-stream").scrollHeight};img.src="data:image/png;base64,"+media.data;img.hidden=false;a.href=img.src;a.hidden=false;if(media.archive){const zip=document.createElement("a");zip.textContent="Zapisz pliki (ZIP)";zip.href="data:application/zip;base64,"+media.archive;zip.download="LokalnyAgentAI-wynik.zip";node.append(zip)}el("chat-stream").scrollTop=el("chat-stream").scrollHeight}catch(e){}};load()}
+  if(row.media_id)attachChatPreview(node,row,initialIds.has(row.media_id));
   if(row.result_url){const a=document.createElement("a");a.textContent="Pliki wynikowe";a.href=row.result_url;a.target="_blank";a.rel="noopener noreferrer";node.append(a)}
   box.append(node)
  }el("chat-stream").scrollTop=el("chat-stream").scrollHeight;
@@ -253,7 +314,7 @@ el("chat-starters").addEventListener("toggle",async(event)=>{
  el("chat-stream").scrollTop=el("chat-stream").scrollHeight;
 });
 el("chat-send").addEventListener("click",async()=>{let t=el("chat-input").value.trim();if(busy||!t)return;busy=true;el("chat-send").disabled=true;status("Agent pracuje…");resetPreview();try{const r=await chatStream(t);el("chat-input").value="";await chatResult(r);status(r.poll_status||"Gotowe.")}catch(e){status(e.message);try{chatRender((await api("chat_history")).history)}catch(_){}}finally{busy=false;el("chat-send").disabled=false}});
-el("chat-clear").addEventListener("click",async()=>{if(!busy&&confirm("Wyczyścić lokalną historię rozmowy?")){await api("chat_clear");resetPreview();previewCache.clear();chatRender([])}});
+el("chat-clear").addEventListener("click",async()=>{if(!busy&&confirm("Wyczyścić lokalną historię rozmowy?")){await api("chat_clear");resetPreview();++previewSession;previewCache.clear();chatRender([])}});
 window.setInterval(async()=>{if(busy||!ghConnected)return;busy=true;try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}},30000);
 api("chat_history").then(r=>{chatRender(r.history);autoLabel(r.auto_workshop)}).catch(e=>status(e.message));
 api("gh_startup").then(r=>{if(r.info)connected(r.info);else {el("workshop-status").textContent=r.public_ok?"Warsztat GitHub gotowy (odczyt). Nadaj dostęp raz, aby zlecać zadania.":"Warsztat skonfigurowany. Nie potwierdzono połączenia; nadaj dostęp poniżej.";}}).catch(()=>{});

@@ -214,10 +214,8 @@ class Memory:
         if not isinstance(evidence,dict) or evidence.get("result")!="success":raise ValueError("Brak potwierdzonego wyniku.")
         self.db.execute("INSERT INTO lessons(task,lesson,evidence) VALUES(?,?,?)",(task,lesson,json.dumps(evidence,ensure_ascii=False)));self.db.commit()
     def recall(self,query):
-        words=re.findall(r"\w+",query.lower())[:30]
-        rows=self.db.execute("SELECT task,lesson,evidence FROM lessons ORDER BY id DESC LIMIT 300").fetchall()
-        def score(row): return sum(w in (" ".join(str(x or "") for x in row)).lower() for w in words)
-        return [{"task":a,"lesson":b,"evidence":json.loads(e) if e else None} for a,b,e in sorted(rows,key=score,reverse=True)[:5] if score((a,b,e))>0]
+        import advice059
+        return advice059.recall(self.db,query)
 
 class LocalModel:
     text_available=True

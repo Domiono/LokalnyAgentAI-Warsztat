@@ -5,8 +5,15 @@ BLOCKS={"div","p","li","section","article","main","h1","h2","h3","h4","h5","h6",
 VOID={"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}
 SKIP={"head","script","style","noscript","template","svg","iframe","nav","footer","aside","header","form"}
 def clean(s):return " ".join(s.split())
+def hidden_element(tag, attrs):
+    """Shared by the link, metadata and body readers (no CSS engine)."""
+    return (tag in {"script","style","noscript","template","svg","iframe"}
+            or "hidden" in attrs
+            or str(attrs.get("aria-hidden","")).strip().lower()=="true"
+            or bool(re.search(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)", attrs.get("style") or "", re.I)))
 class Collector(HTMLParser):
-    def __init__(self):
+    def __init__(self,body_only=False):
+        self.body_only=body_only
         super().__init__(convert_charrefs=True);self.stack=[];self.hidden=0;self.main=0;self.main_seen=False;self.buf=[];self.rows=[];self.main_rows=[];self.seen=set()
     def flush(self):
         if not self.buf:return
@@ -26,7 +33,9 @@ class Collector(HTMLParser):
                 self.seen.add(key);target.append(row)
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
-        hidden=tag in SKIP or "hidden" in a or str(a.get("aria-hidden","")).lower()=="true" or bool(re.search(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)",a.get("style") or "",re.I)) or a.get("role") in ("navigation","banner","contentinfo","complementary")
+        hidden=(tag in SKIP or hidden_element(tag,a)
+                or a.get("role") in ("navigation","banner","contentinfo","complementary")
+                or (self.body_only and tag in ("h1","h2","h3","h4","h5","h6")))
         main=tag=="main" or a.get("role")=="main" or a.get("itemprop")=="articleBody"
         if not self.hidden and (tag in BLOCKS or hidden or main):self.flush()
         if tag in VOID:return
@@ -46,9 +55,9 @@ class Collector(HTMLParser):
         for index,part in enumerate(re.split(r"\n\s*\n",data)):
             if index:self.flush()
             if part.strip() and sum(map(len,self.buf))<18000:self.buf.append(part.strip())
-def blocks(raw,limit=96):
+def blocks(raw,limit=96,*,body_only=False):
     if not isinstance(raw,bytes) or len(raw)>2*1024*1024:raise ValueError("Strona przekracza limit odczytu.")
-    parser=Collector();parser.feed(raw.decode("utf-8","replace"));parser.flush()
+    parser=Collector(body_only);parser.feed(raw.decode("utf-8","replace"));parser.flush()
     rows=parser.main_rows if parser.main_rows else parser.rows
     return rows[:limit]
 

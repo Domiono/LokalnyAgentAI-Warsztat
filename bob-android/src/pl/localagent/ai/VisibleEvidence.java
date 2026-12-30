@@ -8,18 +8,45 @@ final class VisibleEvidence {
  static final int CAP=2*1024*1024,MAX_ROWS=300;
  private static final Set<String> BLOCK=new HashSet<>(Arrays.asList("div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr"));
  static final class Extraction {
-  final List<String> rows,format;
-  Extraction(List<String> r,List<String> f){rows=r;format=f;}
+  final List<String> rows, format, headings;
+  final List<String[]> anchors;
+  final String title;
+
+  Extraction(List<String> rows, List<String> format, List<String> headings, List<String[]> anchors, String title) {
+   this.rows=rows; this.format=format; this.headings=headings; this.anchors=anchors; this.title=title;
+  }
  }
  static List<String> extract(String html){return detailed(html).rows;}
+ private static String clip(String text, int limit) {
+  return text.substring(0, Math.min(limit, text.length()));
+ }
  static Extraction detailed(String html){
   if(html==null||html.length()>CAP)throw new IllegalArgumentException("Dokument przekracza limit odczytu.");
   Document doc=Jsoup.parse(html);
+  // Remove hidden ancestors before choosing the article. Removing a detached
+  // hidden root afterwards would still leave its descendants traversable.
+  doc.select("script,style,noscript,template,svg,iframe,[hidden],[aria-hidden=true]").remove();
+  for(Element e:doc.select("[style],[aria-hidden]"))if(hiddenSelf(e))e.remove();
+  String title=clip(doc.title(),180);
+  List<String[]> anchors=new ArrayList<>();
+  for(Element link:doc.select("a[href]")){
+   if(anchors.size()>=60)break;
+   String href=link.attr("href").trim(), label=clip(link.text().trim(),100);
+   if(!href.isEmpty()&&!label.isEmpty()&&!href.startsWith("#")&&href.length()<=800)
+    anchors.add(new String[]{href,label});
+  }
+  doc.select("nav,footer,aside,header,form,[role=navigation],[role=banner],[role=contentinfo],[role=complementary]").remove();
   Element root=doc.selectFirst("main, [role=main], [itemprop=articleBody]");
   if(root==null)root=doc.body();
-  if(root==null)return new Extraction(Collections.emptyList(),Collections.emptyList());
-  root.select("script,style,noscript,template,svg,iframe,nav,footer,aside,header,form,[hidden],[aria-hidden=true],[role=navigation],[role=banner],[role=contentinfo],[role=complementary]").remove();
-  for(Element e:root.select("[style]"))if(e.attr("style").toLowerCase(Locale.ROOT).replaceAll("\\s+","").matches("(?s).*(?:display:none|visibility:hidden).*"))e.remove();
+  List<String> headings=new ArrayList<>();
+  for(Element heading:root.select("h1,h2,h3,h4,h5,h6")){
+   if(headings.size()<6){
+    String text=clip(heading.text().trim(),200);
+    if(text.length()>=3&&!headings.contains(text))headings.add(text);
+   }
+   // A heading is useful for navigation, never as a paragraph proving a claim.
+   heading.tagName("br").empty();
+  }
   LinkedHashSet<String> rows=new LinkedHashSet<>();StringBuilder buf=new StringBuilder();
   Runnable flush=()->{String v=buf.toString().replaceAll("\\s+"," ").trim();buf.setLength(0);if(v.length()<3)return;while(v.length()>340&&rows.size()<MAX_ROWS){int cut=v.lastIndexOf(' ',340);if(cut<1)cut=340;String row=v.substring(0,cut).trim();if(!row.isEmpty())rows.add(row);v=v.substring(cut).trim();}if(!v.isEmpty()&&rows.size()<MAX_ROWS)rows.add(v);};
   NodeTraversor.traverse(new NodeVisitor(){
@@ -40,12 +67,13 @@ final class VisibleEvidence {
     else if(format.size()<24)format.add(text);
    }
   }
-  priority.addAll(format);List<String> candidates=new ArrayList<>(priority);return new Extraction(new ArrayList<>(rows),new ArrayList<>(candidates.subList(0,Math.min(24,candidates.size()))));
+  priority.addAll(format);List<String> candidates=new ArrayList<>(priority);return new Extraction(new ArrayList<>(rows),new ArrayList<>(candidates.subList(0,Math.min(24,candidates.size()))),headings,anchors,title);
  }
  static final int MAX_TABLES=2,MAX_ROWS_TABLE=8,MAX_COLS=6,MAX_CELL=80;
  static final class TableCapture{final List<List<List<String>>> tables;final int skipped;final boolean limited;TableCapture(List<List<List<String>>> t,int s,boolean l){tables=t;skipped=s;limited=l;}}
  static final Set<String> SKIP=new HashSet<>(Arrays.asList("head","script","style","noscript","template","svg","iframe","nav","footer","aside","header","form"));
- static boolean tableHiddenSelf(Element e){return SKIP.contains(e.normalName())||e.hasAttr("hidden")||e.attr("aria-hidden").equalsIgnoreCase("true")||e.attr("style").toLowerCase(Locale.ROOT).replaceAll("\\s+","").matches("(?s).*(?:display:none|visibility:hidden).*");}
+ static boolean tableHiddenSelf(Element e){return SKIP.contains(e.normalName())||hiddenSelf(e);}
+ static boolean hiddenSelf(Element e){return e.hasAttr("hidden")||e.attr("aria-hidden").trim().equalsIgnoreCase("true")||e.attr("style").toLowerCase(Locale.ROOT).replaceAll("\\s+","").matches("(?s).*(?:display:none|visibility:hidden).*");}
  static boolean tableHidden(Element e){for(Element p=e;p!=null;p=p.parent())if(tableHiddenSelf(p))return true;return false;}
  static TableCapture captureTables(String raw){
   List<List<List<String>>> tables=new ArrayList<>();int skipped=0;boolean limited=false;

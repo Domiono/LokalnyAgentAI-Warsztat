@@ -87,11 +87,12 @@ for n, row in enumerate(cases(suite)):
         def displayed(root):
             matches=[node for node in root.iter('node') if
                      node.get("class")=="android.widget.TextView" and
-                     row['expect'] in node.get("text","")]
+                     (row['expect'] == node.get('text','') if row.get('exact') else row['expect'] in node.get('text',''))]
             return matches[-1] if matches else None
         found = wait_for(displayed, timeout=36)
     except RuntimeError:
         found = reveal(row['expect'])
     assert row['expect'] in found.get('text','')
+    if row.get('exact'): assert row['expect'] == found.get('text','')
     capture(suite+'-'+str(n))
     print("PASS Android UI", suite, n, row["expect"], flush=True)

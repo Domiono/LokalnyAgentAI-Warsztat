@@ -1,7 +1,13 @@
 [
-  {"input":"Bob, ile litrow na minute ma 300 l/h?", "expect":"300 l/h = 5 l/min."},
-  {"input":"A w metrach szesciennych na godzine?", "expect":"300 l/h = 0,3 m³/h."},
-  {"input":"A 600?", "expect":"600 l/h = 0,6 m³/h."},
-  {"input":"Jaki dzien tygodnia wypada 29 lutego 2028?", "expect":"2028-02-29 to wtorek."},
-  {"input":"A tydzien pozniej?", "expect":"2028-03-07 (wtorek)"}
+  {"input": "Bob, ile litrow na minute ma 300 l/h?", "expect": "300 l/h = 5 l/min."},
+  {"input": "A w metrach szesciennych na godzine?", "expect": "300 l/h = 0,3 m³/h."},
+  {"input": "A 600?", "expect": "600 l/h = 0,6 m³/h."},
+  {"input": "Jaki dzien tygodnia wypada 29 lutego 2028?", "expect": "2028-02-29 to wtorek."},
+  {"input": "A tydzien pozniej?", "expect": "2028-03-07 (wtorek)"},
+  {"input": "Stworz teksture cegly 256", "expect": "256×256"},
+  {"input": "Pokaz sprawdzone rozwiazania dla PBR", "expect": "Źródło wyniku — lokalny generator materiałów."},
+  {"input": "Odrzuc rozwiazanie 1", "expect": "Wyłączyłem to rozwiązanie z lokalnych podpowiedzi."},
+  {"input": "Pokaz sprawdzone rozwiazania dla PBR", "expect": "Nie mam pasujących, potwierdzonych rozwiązań"},
+  {"input": "Pokaz odrzucone rozwiazania", "expect": "Aby ponownie korzystać z wniosku"},
+  {"input": "Przywroc rozwiazanie 1", "expect": "Przywróciłem to rozwiązanie do lokalnych podpowiedzi."}
 ]

@@ -36,7 +36,10 @@ def test_suite(name):
                     page.locator("#chat-send").click()
                     answer = page.locator("#chat-history .bubble").last
                     try:
-                        expect(answer).to_contain_text(row["expect"], timeout=30000)
+                        if row.get("exact"):
+                            expect(answer).to_have_text(row["expect"], timeout=30000)
+                        else:
+                            expect(answer).to_contain_text(row["expect"], timeout=30000)
                         expect(page.locator("#chat-send")).to_be_enabled()
                         print("PASS Chromium", name, i, row["expect"], flush=True)
                     finally:

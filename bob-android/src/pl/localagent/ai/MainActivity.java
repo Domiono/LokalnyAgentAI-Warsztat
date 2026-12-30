@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
         workshopStatus=label("Warsztat GitHub: "+WorkshopSetup.KEY,14);
         button("Nadaj dostęp do GitHuba",v->{ghToken.requestFocus();ghToken.post(()->toolsScroll.smoothScrollTo(0,ghToken.getTop()));});
         autoSettingsButton=chatButton(prefs.getBoolean("auto_workshop",false)?"Tryb automatyczny: WŁĄCZONY":"Włącz automatyczne zdjęcia i modele",v->{if(prefs.getBoolean("auto_workshop",false)){prefs.edit().putBoolean("auto_workshop",false).apply();updateAutoButton();}else autoConsent();});panel.addView(autoSettingsButton);
-        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();resetResearchPreview();renderChat();}).show();});
+        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();chatPreviews.clear();resetResearchPreview();renderChat();}).show();});
         renderChat();refreshChatActions();
         label("Model, projekt i narzędzia zaawansowane",20);
         chatTimer.postDelayed(chatTick,30000);
@@ -385,6 +385,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
+        if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)chatPreviews.clear();
         if(level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL||level>=android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE){
             criticalMemory=true;chatTimer.removeCallbacks(idleRelease);chatTimer.post(idleRelease);
         }
@@ -403,7 +404,7 @@ public class MainActivity extends Activity {
             chatTimer.removeCallbacks(idleRelease);chatTimer.postDelayed(idleRelease,5_000L);
         }
     }
-    @Override protected void onDestroy(){closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
+    @Override protected void onDestroy(){chatPreviews.clear();closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
     private long profileBytes(ModelProfiles p){File f=new File(getFilesDir(),p.filename);return f.isFile()?f.length():-1;}
     private long availableRam(){
         android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
@@ -816,9 +817,47 @@ public class MainActivity extends Activity {
         for(int i=0;i<files.length();i++){JSONObject row=files.getJSONObject(i);text.append("\n").append(row.getString("path")).append("\n").append(row.getString("original"));}
         ui(()->{pending.setText(text.toString());status.setText("Kopia dostępna. Nie dokonano zapisu.");});
     });}
+    private final PreviewBudget059 chatPreviews = new PreviewBudget059();
+
+    private void addChatPreview(LinearLayout bubble, File file, boolean initial) {
+        final ImageView image = new ImageView(this);
+        image.setVisibility(View.GONE);
+        image.setAdjustViewBounds(true);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setContentDescription("Wygenerowany obraz");
+        final Button open = chatButton("Pokaż podgląd", v -> {});
+        final Runnable show = () -> {
+            android.graphics.Bitmap bitmap = chatPreviews.load(file);
+            if (bitmap == null) {
+                open.setText("Podgląd niedostępny");
+                return;
+            }
+            chatPreviews.track(() -> {
+                image.setImageDrawable(null);
+                image.setVisibility(View.GONE);
+                open.setVisibility(View.VISIBLE);
+            });
+            open.setVisibility(View.GONE);
+            image.setImageBitmap(bitmap);
+            image.setVisibility(View.VISIBLE);
+        };
+        open.setOnClickListener(v -> show.run());
+        bubble.addView(open);
+        bubble.addView(image,new LinearLayout.LayoutParams(-1,-2));
+        if (initial) show.run();
+    }
+
     private File chatMediaDir(){return new File(getFilesDir(),"chat-previews");}
-    private void renderChat(){if(starterPanel!=null)starterPanel.setVisibility(View.GONE);if(chatPanel==null)return;chatPanel.removeAllViews();int start=Math.max(0,chatHistory.length()-24);
+    private void renderChat(){if(starterPanel!=null)starterPanel.setVisibility(View.GONE);if(chatPanel==null)return;chatPreviews.releaseViews();chatPanel.removeAllViews();int start=Math.max(0,chatHistory.length()-24);
         if(chatHistory.length()==0){TextView welcome=new TextView(this);welcome.setText("Cześć! W czym mogę pomóc?");welcome.setTextColor(Color.WHITE);welcome.setTextSize(24);welcome.setGravity(android.view.Gravity.CENTER);welcome.setPadding(dp(12),dp(28),dp(12),dp(28));chatPanel.addView(welcome);}
+        int previewFloor = chatHistory.length(), previewCount = 0;
+        for (int z=chatHistory.length()-1; z>=start && previewCount<PreviewBudget059.MAX_OPEN; --z) {
+            JSONObject item=chatHistory.optJSONObject(z);
+            if (item!=null && "assistant".equals(item.optString("role")) && ChatMedia.validName(item.optString("image"))) {
+                previewFloor=z;
+                ++previewCount;
+            }
+        }
         int resetFloor=-1;for(int z=0;z<chatHistory.length();z++){JSONObject prior=chatHistory.optJSONObject(z);if(prior!=null&&prior.optBoolean("context_reset",false))resetFloor=z;}
         for(int i=start;i<chatHistory.length();i++){JSONObject row=chatHistory.optJSONObject(i);if(row==null)continue;boolean user="user".equals(row.optString("role"));
             LinearLayout bubble=new LinearLayout(this);bubble.setOrientation(LinearLayout.VERTICAL);bubble.setPadding(dp(12),dp(9),dp(12),dp(9));bubble.setBackground(round(user?Color.rgb(53,54,59):Color.rgb(26,27,30),20));
@@ -853,10 +892,10 @@ public class MainActivity extends Activity {
             if(!user){String name=row.optString("image"),url=row.optString("result_url");
                 if(ChatMedia.validName(name)){
                     File f=new File(chatMediaDir(),name);if(f.isFile())try{
-                        android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();o.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath(),o);int sample=1;while(Math.max(o.outWidth,o.outHeight)/sample>1024)sample*=2;o.inSampleSize=sample;o.inJustDecodeBounds=false;
-                        android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath(),o);if(bitmap!=null){ImageView image=new ImageView(this);image.setImageBitmap(bitmap);image.setAdjustViewBounds(true);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setContentDescription("Wygenerowany obraz");final boolean resized=a!=null&&"resized_png".equals(a.optString("kind")),diff=a!=null&&"diff_png".equals(a.optString("kind")),board=a!=null&&"comparison_png".equals(a.optString("kind"));final String source=resized||diff||board?a.optString("source_uri",null):null,second=diff||board||resized?a.optString("second_source_uri",null):null,third=resized?a.optString("third_source_uri",null):null;
+                        final boolean resized=a!=null&&"resized_png".equals(a.optString("kind")),diff=a!=null&&"diff_png".equals(a.optString("kind")),board=a!=null&&"comparison_png".equals(a.optString("kind"));final String source=resized||diff||board?a.optString("source_uri",null):null,second=diff||board||resized?a.optString("second_source_uri",null):null,third=resized?a.optString("third_source_uri",null):null;
                            if((resized||diff||board)&&source!=null&&(!(diff||board)||second!=null))bubble.addView(chatButton(board?"Zapisz porównanie PNG":diff?"Zapisz mapę różnic":"Zapisz kopię PNG",v->exportChatImage(f,source,second,third,board)));
-                           bubble.addView(image,new LinearLayout.LayoutParams(-1,-2));if(!resized&&!diff&&!board)bubble.addView(chatButton("Zapisz zdjęcie",v->exportChatImage(f,null,null,null,false)));}
+                           addChatPreview(bubble,f,i>=previewFloor);
+                           if(!resized&&!diff&&!board)bubble.addView(chatButton("Zapisz zdjęcie",v->exportChatImage(f,null,null,null,false)));
                     }catch(Exception ignored){}
                 }
                 String archive=row.optString("archive");if(ChatMedia.validArchiveName(archive)){File modelFile=new File(chatMediaDir(),archive);if(modelFile.isFile())bubble.addView(chatButton("Zapisz model 3D (ZIP)",v->exportChatModel(modelFile)));}
@@ -1009,6 +1048,28 @@ public class MainActivity extends Activity {
         }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        Advice059.Request advice = Advice059.request(text);
+        if (advice != null) {
+            hideKeyboard();
+            chatInput.setText("");
+            try {
+                Advice059.Result result = Advice059.apply(advice, lastChatAnchor(),
+                        new JSONArray(prefs.getString("lessons", "[]")),
+                        prefs.getString(Advice059.PREFERENCE, "[]"));
+                JSONArray next = chatHistory;
+                if (!"invalid".equals(advice.action)) next = ChatProtocol.append(next, "user", text);
+                next = ChatProtocol.append(next, "assistant", result.answer);
+                next.getJSONObject(next.length()-1).put("anchor", result.anchor);
+                SharedPreferences.Editor edit = prefs.edit().putString("chat_history", next.toString());
+                if (result.updated != null) edit.putString(Advice059.PREFERENCE, result.updated);
+                if (!edit.commit()) throw new IOException("Zapis niepotwierdzony.");
+                chatHistory = next;
+                renderChat();
+            } catch (Exception e) {
+                showChatStatus("Nie potwierdziłem operacji w pamięci rozwiązań.");
+            }
+            return;
+        }
         try {
             Dialogue059.Result turn = Dialogue059.reply(text, lastChatAnchor());
             if (turn != null) {
@@ -1041,7 +1102,7 @@ public class MainActivity extends Activity {
         }
         String learned=LearningReport056.request(text);
         if(learned!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            try{chatAppendAnchor(LearningReport056.report(new JSONArray(prefs.getString("lessons","[]")),learned),null,new JSONObject().put("kind","local_chat_history"));}
+            try{chatAppendAnchor(LearningReport056.report(Advice059.reportRows(new JSONArray(prefs.getString("lessons","[]")),prefs.getString(Advice059.PREFERENCE, "[]")),learned),null,new JSONObject().put("kind","local_chat_history"));}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem odczytu lokalnych doświadczeń.");}return;
         }
         String historyPhrase=LocalHistory052.request(text);
@@ -2401,11 +2462,15 @@ public class MainActivity extends Activity {
         if("model3d".equals(intent)){
             final JSONObject preset;
             try{preset=TemplatePreset.parse(text);}catch(Exception e){showChatStatus("Nie udało się przygotować bezpiecznego szablonu.");return;}
+            if(preset==null&&TemplatePreset.needsSizeHelp(text)){
+                hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",TemplatePreset.SIZE_HELP);return;
+            }
             if(preset!=null){
+                final String message="Przygotowałem prosty model 3D "+TemplatePreset.sizeNote(text)+".";
                 hideKeyboard();chatInput.setText("");chatAppend("user",text);creativeRecipe=preset;
                 job("Przygotowuję prosty model 3D…",()->{
-                    if(ghSession==null){chatReply("Przygotowałem prosty model 3D o standardowych wymiarach. Połącz GitHub, aby go wyrenderować.");return;}
-                    creativePlan("model3d",preset,"Przygotowałem prosty model 3D o standardowych wymiarach.");
+                    if(ghSession==null){chatReply(message+" Połącz GitHub, aby go wyrenderować.");return;}
+                    creativePlan("model3d",preset,message);
                 });return;
             }
             if(previewModel()){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant","W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.");return;}
@@ -2908,5 +2973,8 @@ public class MainActivity extends Activity {
     private void ghRemember(){if(!ghReady())return;String run=ghRun.getText().toString().trim(),t=task.getText().toString(),l=lesson.getText().toString().trim();if(l.isEmpty()||l.length()>1500){status.setText("Wpisz sprawdzony wniosek.");return;}
         job("Sprawdzam rzeczywisty wynik CI…",()->{JSONObject x=ghSession.check(run);if(!x.optString("status").equals("completed")||!x.optString("conclusion").equals("success"))throw new IOException("Brak udanego zakończonego CI.");JSONObject info=ghSession.info();JSONArray a=new JSONArray(prefs.getString("lessons","[]")),b=new JSONArray();for(int i=Math.max(0,a.length()-49);i<a.length();i++)b.put(a.get(i));b.put(new JSONObject().put("task",t.substring(0,Math.min(500,t.length()))).put("lesson",l).put("evidence",new JSONObject().put("source","GitHub Actions").put("repo",info.getString("repo")).put("run_id",run).put("result","success")));prefs.edit().putString("lessons",b.toString()).apply();ui(()->status.setText("Zapisano doświadczenie z potwierdzonym CI."));});}
     private void saveLesson(){String t=task.getText().toString(),l=lesson.getText().toString().trim();if(l.isEmpty()||l.length()>1500){status.setText("Wpisz konkretny wniosek do 1500 znaków.");return;}try{JSONArray a=new JSONArray(prefs.getString("lessons","[]"));JSONArray b=new JSONArray();for(int i=Math.max(0,a.length()-49);i<a.length();i++)b.put(a.get(i));b.put(new JSONObject().put("task",t.substring(0,Math.min(500,t.length()))).put("lesson",l));prefs.edit().putString("lessons",b.toString()).apply();lesson.setText("");status.setText("Zapisano doświadczenie.");}catch(Exception e){status.setText("Nie zapisano pamięci.");}}
-    private String memory(String query){StringBuilder out=new StringBuilder();try{JSONArray a=new JSONArray(prefs.getString("lessons","[]"));String[] words=query.toLowerCase(Locale.ROOT).split("\\s+");int n=0;for(int i=a.length()-1;i>=0&&n<3;i--){JSONObject x=a.getJSONObject(i);String s=x.toString().toLowerCase(Locale.ROOT);for(String w:words)if(w.length()>3&&s.contains(w)){out.append(x.optString("lesson"));if(x.has("evidence"))out.append(" [dowód: ").append(x.optJSONObject("evidence").toString()).append("]");out.append('\n');n++;break;}}}catch(Exception ignored){}return out.toString();}
+    private String memory(String query) {
+        return Advice059.recall(prefs.getString("lessons", "[]"),
+                prefs.getString(Advice059.PREFERENCE, "[]"), query);
+    }
 }

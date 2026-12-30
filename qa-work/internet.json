@@ -1,0 +1,14 @@
+[
+  {
+    "input": "Porownaj strony https://example.org/bob-a i https://example.org/bob-b na temat program RAM",
+    "expect": "[S1] 4 GB, [S2] 8 GB"
+  },
+  {
+    "input": "Porownaj strony https://example.org/bob-a i https://example.org/bob-c na temat program RAM",
+    "expect": "[S1] i [S2] zawierają ten sam fragment"
+  },
+  {
+    "input": "Pokaz odczyt zrodla S2",
+    "expect": "Nie pobierałem strony ponownie"
+  }
+]

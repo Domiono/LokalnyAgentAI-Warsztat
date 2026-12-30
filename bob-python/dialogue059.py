@@ -1,8 +1,12 @@
 """Read-only chat routes. Context comes from a validated, immediate tool result."""
 import everyday059
+import advice059
 
 
 def reply(chat, text, anchor):
+    feedback = advice059.reply(chat, text, anchor)
+    if feedback is not None:
+        return feedback
     previous = None
     if isinstance(anchor, dict) and anchor.get("kind") == "everyday059":
         previous = anchor.get("context")
