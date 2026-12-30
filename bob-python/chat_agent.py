@@ -451,6 +451,12 @@ class ChatAgent:
             try:answer=json_schema056.run(self.s.w,*schema)
             except (OSError,ValueError,TypeError,UnicodeError,RecursionError):answer="Nie potwierdziłem kontroli: poprawne JSON bez duplikatów i schemat z obsługiwanym prostym podzbiorem są wymagane. Nie pobieram zewnętrznych schematów."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import json_values057
+        values=json_values057.request(text)
+        if values is not None:
+            try:answer=json_values057.run(self.s.w,values)
+            except (OSError,ValueError,TypeError,UnicodeError,RecursionError,ArithmeticError):answer="Nie potwierdziłem porównania wartości: wymagane dwa różne poprawne JSON bez duplikatów, mieszczące się w limitach."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import json_shape052
         shape=json_shape052.request(text)
         if shape:
