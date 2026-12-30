@@ -6,6 +6,7 @@ from mathutils import Vector
 from array import array
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from creative_recipe import validate_recipe
+from surface_detail059 import SurfaceDetail
 args=sys.argv[sys.argv.index("--")+1:]
 if len(args)!=2:raise ValueError("recipe and output required")
 recipe=validate_recipe(json.loads(Path(args[0]).read_text(encoding="utf-8")))
@@ -46,36 +47,30 @@ def clamp(x):
     return max(0, min(1, x))
 
 
-def pattern(kind, x, y):
-    """Periodic, locally generated surface details, with no external assets."""
-    u, v = math.tau * x / N, math.tau * y / N
-    small = math.sin(31*u + 17*v) * math.cos(19*u - 29*v)
-    broad = math.sin(3*u + math.sin(2*v)) * math.cos(5*v - 2*u)
-    grit = ((x * 73856093 ^ y * 19349663) & 255) / 255 - .5
-    if kind == "wood":
-        # Elongated growth lines deviate around occasional, irregular knots.
-        # Squared circular distances repeat cleanly on both UV axes.
-        warp = 3.2*math.sin(2*u + v) + .6*math.sin(7*u - v) + .16*math.sin(11*u + 3*v)
-        knots = 0.0
-        for ku, kv, size in ((1.38, 1.82, 1.0), (4.72, 4.93, .73), (3.4, .34, .6)):
-            dx = math.sin((u - ku) / 2) * 2.8 / size
-            dy = math.sin((v - kv) / 2) * 1.34 / size
-            near = dx*dx + dy*dy
-            if near < .48:
-                warp -= 28*dy*math.exp(-near*17)
-                knots += math.exp(-near*260) * (.66 + .24*math.sin(88*math.sqrt(near)))
-        grain = 26*v + 2.8*math.sin(5*v + .23*math.sin(2*u)) + warp
-        growth = (1 + math.sin(grain + .7*math.sin(4*v + math.cos(u)))) * .5
-        fibers = math.sin(75*v + 2.4*warp) * math.cos(2*u + 4*v)
-        cuts = .18 + .10*math.cos(3*u + math.sin(2*v)) + .065*math.sin(11*v)
-        return clamp(.55 + .085*broad - cuts*growth**4 + .1*fibers + .11*grit - knots*.64)
-    if kind == "stone":
-        return .5 + .16*broad + .12*math.sin(11*u + 7*v)*math.cos(9*v - 8*u) + .16*small + .22*grit
-    if kind == "metal":
-        return .5 + .05*broad + .065*math.sin(64*v + .13*math.cos(u)) + .07*grit
-    if kind == "fabric":
-        return .5 + .22*math.sin(64*u)*math.sin(64*v) + .08*small + .07*grit
-    return .5
+def cylinder_uv(obj, kind, variant):
+    """Wrap the side by whole turns with a single seam and flat end caps."""
+    mesh = obj.data
+    layer = mesh.uv_layers.active or mesh.uv_layers.new()
+    u_period, v_period = PERIOD_METRES[kind]
+    circumference = math.pi * math.sqrt((obj.dimensions.x**2 + obj.dimensions.y**2)/2)
+    turns = max(1, round(circumference / (v_period if kind == "wood" else u_period)))
+    for face in mesh.polygons:
+        side = abs(face.normal.z) < .99
+        start = None
+        for index in face.loop_indices:
+            p = mesh.vertices[mesh.loops[index].vertex_index].co
+            if side:
+                angle = math.atan2(p.y / obj.dimensions.y, p.x / obj.dimensions.x) / math.tau
+                if start is None:
+                    start = angle
+                angle -= round(angle - start)
+                if kind == "wood":
+                    u, v = p.z / u_period, -angle * turns
+                else:
+                    u, v = angle * turns, p.z / v_period
+            else:
+                u, v = p.x / u_period, p.y * face.normal.z / v_period
+            layer.data[index].uv = (u + (variant * .382) % 1, v + (variant * .618) % 1)
 
 
 def image(name, values, noncolor=False):
@@ -110,19 +105,25 @@ for m in recipe["materials"]:
     bs.inputs["Metallic"].default_value = m["metallic"]
     if m["texture"] != "solid":
         rgba, normal, orm = array("f"), array("f"), array("f")
-        heights = [[pattern(m["texture"], x, y) for x in range(N)] for y in range(N)]
+        # Blend scene and phone maps use the same detail field. Blender stores
+        # pixel rows bottom-up. Sample a complete period without a duplicated edge.
+        field = SurfaceDetail(m["texture"], N + 1, 3, 1234, m["roughness"])
+        heights = array("f")
         for y in range(N):
             for x in range(N):
-                height = heights[y][x]
-                factor = .61 + .78*height
+                z, tone, roughness = field.sample(x, N - 1 - y)
+                heights.append(z)
+                # The recipe is linear RGB. Tone is a relative sRGB multiplier.
+                factor = tone * tone
                 rgba.extend([clamp(c*factor) for c in m["color"]] + [1])
-                dx = (heights[y][(x+1) % N] - heights[y][(x-1) % N]) * .47
-                dy = (heights[(y+1) % N][x] - heights[(y-1) % N][x]) * .47
+                # ORM stores linear data. Red is neutral: no fabricated ambient occlusion.
+                orm.extend([1, clamp(roughness), m["metallic"], 1])
+        for y in range(N):
+            for x in range(N):
+                dx = (heights[y*N + (x+1)%N] - heights[y*N + (x-1)%N]) * 1.12
+                dy = (heights[((y+1)%N)*N + x] - heights[((y-1)%N)*N + x]) * 1.12
                 length = math.sqrt(dx*dx + dy*dy + 1)
                 normal.extend([.5-.5*dx/length, .5-.5*dy/length, .5+.5/length, 1])
-                # ORM stores linear data. Red is neutral: no fabricated ambient occlusion.
-                roughness = clamp(m["roughness"] + (.5 - height)*.37)
-                orm.extend([1, roughness, m["metallic"], 1])
         tex = nodes.new("ShaderNodeTexImage")
         tex.image = image(m["id"] + "_basecolor", rgba)
         tex.location = (-750, 450)
@@ -156,6 +157,8 @@ for variant, p in enumerate(recipe["parts"]):
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     if shape == "box":
         box_uv(obj, surface[p["material"]], variant)
+    elif shape == "cylinder":
+        cylinder_uv(obj, surface[p["material"]], variant)
     if p["bevel"]>0 and shape in ("box","cylinder","cone"):
         mod=obj.modifiers.new("Edge finish","BEVEL");mod.width=p["bevel"];mod.segments=2
         bpy.ops.object.modifier_apply(modifier=mod.name)
@@ -187,21 +190,79 @@ def studio(obj):
     for col in list(obj.users_collection):col.objects.unlink(obj)
     preview.objects.link(obj)
     return obj
-bpy.ops.mesh.primitive_plane_add(size=max(10,radius*6),location=(0,0,-.00005))
-floor=studio(bpy.context.object);floor.name="Preview floor";mat=bpy.data.materials.new("Studio floor");mat.diffuse_color=(.11,.12,.14,1);floor.data.materials.append(mat)
-def point(obj,target):obj.rotation_euler=(target-obj.location).to_track_quat("-Z","Y").to_euler()
-bpy.ops.object.camera_add(location=center+Vector((1.65,-2.05,1.3))*radius)
-cam=studio(bpy.context.object);point(cam,center);cam.data.type="ORTHO";cam.data.clip_start=.001;scene.camera=cam
+bpy.ops.mesh.primitive_plane_add(size=radius*18, location=(0, 0, -.00002))
+floor = studio(bpy.context.object)
+floor.name = "Preview floor"
+mat = bpy.data.materials.new("Studio floor")
+mat.use_nodes = True
+nodes, links = mat.node_tree.nodes, mat.node_tree.links
+bs = nodes.get("Principled BSDF")
+bs.inputs["Roughness"].default_value = .86
+# A neutral paper sweep, darker away from the product.
+position = nodes.new("ShaderNodeNewGeometry")
+dot = nodes.new("ShaderNodeVectorMath")
+dot.operation = "DOT_PRODUCT"
+dot.inputs[1].default_value = (.58/radius, -.82/radius, 0)
+links.new(position.outputs["Position"], dot.inputs[0])
+amount = nodes.new("ShaderNodeMapRange")
+amount.inputs["From Min"].default_value = -2.35
+amount.inputs["From Max"].default_value = .65
+links.new(dot.outputs["Value"], amount.inputs["Value"])
+shade = nodes.new("ShaderNodeValToRGB")
+shade.color_ramp.interpolation = "EASE"
+shade.color_ramp.elements[0].color = (.035, .047, .07, 1)
+shade.color_ramp.elements[1].color = (.19, .21, .235, 1)
+links.new(amount.outputs["Result"], shade.inputs["Fac"])
+links.new(shade.outputs["Color"], bs.inputs["Base Color"])
+floor.data.materials.append(mat)
+
+
+def point(obj, target):
+    obj.rotation_euler = (target-obj.location).to_track_quat("-Z","Y").to_euler()
+
+
+# Product-photography perspective with enough clearance for every bounding box corner.
+direction = Vector((1.45, -2.25, 1.15)).normalized()
+bpy.ops.object.camera_add(location=center + direction*radius)
+cam = studio(bpy.context.object)
+point(cam, center)
+cam.data.type = "PERSP"
+cam.data.lens = 80
+cam.data.sensor_fit = "HORIZONTAL"
+cam.data.sensor_width = 36
+cam.data.clip_start = .001
+cam.data.clip_end = max(100, 25*radius)
+scene.camera = cam
+orientation = cam.rotation_euler.to_matrix().transposed()
+tangent = cam.data.sensor_width / (2 * cam.data.lens)
+distance = 0.0
+for obj in asset:
+    for corner in obj.bound_box:
+        p = orientation @ (obj.matrix_world @ Vector(corner) - center)
+        distance = max(distance, p.z + 1.16 * max(abs(p.x), abs(p.y)*720/540) / tangent)
+cam.location = center + direction*distance
 bpy.context.view_layer.update()
-camera_local=[cam.matrix_world.inverted()@(o.matrix_world@Vector(c)) for o in asset for c in o.bound_box]
-cam.data.ortho_scale=1.18*max(2*max(abs(v.x) for v in camera_local),2*max(abs(v.y) for v in camera_local)*720/540)
-for pos,power,sz in [((-2,-3,4),820,2.4),((3,-1,2),275,3),((2,3,3),590,2.8)]:
-    bpy.ops.object.light_add(type="AREA",location=center+Vector(pos)*radius)
-    light=studio(bpy.context.object);light.data.energy=power*radius*radius;light.data.shape="DISK";light.data.size=sz*radius;point(light,center)
-scene.world.color=(.18,.18,.18)
+# Broad warm key, soft fill, cool strip reflection along the outer edges.
+for pos, power, width, height, color in [
+        ((-2.2, -2.4, 3.2), 710, 2.9, 1.9, (1, .91, .79)),
+        ((2.5, -1.7, 1.2), 90, 2.4, 2.8, (.82, .91, 1)),
+        ((1.2, 2.4, 2.7), 535, 1.2, 3.5, (.76, .86, 1))]:
+    bpy.ops.object.light_add(type="AREA", location=center + Vector(pos)*radius)
+    light = studio(bpy.context.object)
+    light.data.energy = power*radius*radius
+    light.data.shape = "RECTANGLE"
+    light.data.size, light.data.size_y = width*radius, height*radius
+    light.data.color = color
+    point(light, center)
+scene.world.use_nodes = True
+background = scene.world.node_tree.nodes.get("Background")
+background.inputs["Color"].default_value = (.17, .205, .26, 1)
+background.inputs["Strength"].default_value = .35
 scene.render.engine="CYCLES";scene.cycles.device="CPU";scene.cycles.samples=48;scene.cycles.use_denoising=False
+scene.cycles.pixel_filter_type = "GAUSSIAN"
+scene.cycles.filter_width = 1.75
 scene.cycles.max_bounces=4
-scene.cycles.diffuse_bounces=2
+scene.cycles.diffuse_bounces=1
 scene.cycles.glossy_bounces=2
 scene.cycles.use_adaptive_sampling=True
 scene.cycles.adaptive_threshold=.035
