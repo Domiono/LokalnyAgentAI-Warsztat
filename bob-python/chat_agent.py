@@ -983,6 +983,12 @@ class ChatAgent:
             try:result=crossref057.search(paper)
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych metadanych publikacji. Nie zgaduję wyników.")
             return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"crossref"})
+        import github_commits057
+        commits=github_commits057.request(text)
+        if commits is not None:
+            try:result=github_commits057.run(*commits)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych commitów wskazanego repozytorium lub gałęzi. Nie zgaduję zmian.")
+            return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"commits"})
         import github_license057
         license=github_license057.request(text)
         if license is not None:
