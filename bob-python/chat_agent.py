@@ -650,6 +650,13 @@ class ChatAgent:
             try:answer=csv_check053.run(self.s.w,csv)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem struktury CSV w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import atlas058
+        atlas_request=atlas058.request(text)
+        if atlas_request is not None:
+            try:answer=atlas058.run(self.s.w,atlas_request)
+            except FileExistsError:answer="Nie nadpisałem istniejącego atlasu. Wskaż nową nazwę PNG."
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem zapisu atlasu. Wymagane cztery różne PNG RGB/RGBA o jednakowych wymiarach, wynik do 1 megapiksela."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import board_png056
         board=board_png056.request(text)
         if board is not None:
