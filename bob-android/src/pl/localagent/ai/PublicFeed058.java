@@ -20,7 +20,7 @@ final class PublicFeed058 {
   if(raw.length>CAP)throw new IOException("limit");String text=StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(raw)).toString();
   if(text.startsWith("\ufeff"))text=text.substring(1);
   if(text.indexOf(0)>=0||Pattern.compile("<!\\s*(?:DOCTYPE|ENTITY)",Pattern.CASE_INSENSITIVE).matcher(text).find())throw new IOException("DTD");
-  XmlPullParser x=XmlPullParserFactory.newInstance().newPullParser();x.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES,true);x.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL,false);x.setInput(new StringReader(text));
+  XmlPullParser x=android.util.Xml.newPullParser();x.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES,true);x.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL,false);x.setInput(new StringReader(text));
   int event=x.getEventType(),items=0,depth=0,entryDepth=0,fieldDepth=0,nodes=0;boolean root=false,channel=false,atom=false;String title="",label="",target="",date="",updated="",field=null;StringBuilder buf=new StringBuilder();JSONArray links=new JSONArray();Set<String> seen=new HashSet<>();
   while(event!=XmlPullParser.END_DOCUMENT){
    if(event==XmlPullParser.DOCDECL)throw new IOException("DTD");
