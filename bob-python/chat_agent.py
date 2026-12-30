@@ -944,6 +944,11 @@ class ChatAgent:
             try:answer=godot_input054.run(self.s.w)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem mapowania; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_android_export061
+        if godot_android_export061.request(text):
+            try:answer=godot_android_export061.run(self.s.w)
+            except (OSError,ValueError,TypeError,UnicodeError):answer=godot_android_export061.BAD
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_summary053
         if godot_summary053.request(text):
             try:answer=godot_summary053.run(self.s.w)
