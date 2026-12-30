@@ -100,7 +100,8 @@ def run(browser, folder):
     with session(browser, folder, a, 2) as page:
         expect(page.locator("#chat-history .bubble")).to_have_count(40)
         send(page, "A 1740?", "29", exact=True)
-        send(page, "Jak mam na imię?", "Masz na imię Łukasz.")
+        send(page, "Bob, zacznijmy od nowa.", "Zaczynamy od nowa.")
+        send(page, "Jak mam na imei?", "Masz na imię Łukasz.")
         send(page, "Zamiast mam na imię Łukasz, zapamiętaj, że mam na imię Ewa.", "Poprawiłem pamięć")
     check_disk(folder, ["mam na imię Ewa."], 40)
     with session(browser, folder, a, 3) as page:

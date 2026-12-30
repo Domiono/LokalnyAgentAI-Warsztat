@@ -7,18 +7,45 @@ MAX_NOTE = 300
 def fold(text):
     return ''.join(c for c in unicodedata.normalize('NFKD', text.lower().replace('ł','l')) if not unicodedata.combining(c))
 
-_PREFIX = re.compile(r"(?i)^(?:(?:hej|cze[sś][cć]|witaj)[ ,]+)?(?:bob(?:ie)?[ ,]+)?(?:prosz[eę][ ,]+)?")
-_SAVE = re.compile(r"(?is)(zapami[eę]taj(?: sobie)?|zapomnij)(?=[\s,:!?]|$)(.*)")
+_PREFIX = re.compile(r"(?i)^(?:(?:hej|cze[sś][cć]|witaj)[\s,]+)?(?:bob(?:ie)?[\s,]+)?(?:prosz[eę][\s,]+)?")
+_SAVE = re.compile(r"(?is)(zapami[eę]taj(?:\s+sobie)?|zapomnij)(?=[\s,:!?]|$)(.*)")
 _POLITE_SAVE = re.compile(
-    r"(?is)(?:(?:czy )?(?:mo[zż]esz|m[oó]g[lł]by[sś]|mog[lł]aby[sś]) zapami[eę]ta[cć]|zapisz w pami[eę]ci)"
+    r"(?is)(?:(?:czy\s+)?(?:mo[zż]esz|m[oó]g[lł]by[sś]|mog[lł]aby[sś])\s+zapami[eę]ta[cć]|zapisz\s+w\s+pami[eę]ci)"
     r"(?:\s*[:,]\s*|\s+(?=[zż]e\s+))(.+)"
 )
-_REPLACE = re.compile(r"(?i)(?:^|[ ,])zapami[eę]taj(?=[\s,:]|$)")
+_INSTEAD = re.compile(r"(?i)^zamiast\s+")
+_REPLACE = re.compile(r"(?i)(?:^|[\s,])zapami[eę]taj(?=[\s,:]|$)")
 _FIND = re.compile(r"(?i)(?:znajd[zź]|szukaj|wyszukaj)\s+w\s+pami[eę]ci\s+(.+?)[?!]?")
 _USER_NAME = re.compile(
-    r"(?:(?:czy )?pamietasz[, ]+|powiedz mi[, ]+|przypomnij mi[, ]+)?"
-    r"(?:jak mam na imie|jak sie nazywam|jakie jest moje imie|jak brzmi moje imie|moje imie)"
+    r"(?:a |wiec )?(?:(?:(?:czy )?(?:pamietasz|wiesz)|powiedz mi|przypomnij mi|przypomnisz mi)[, ]+)?"
+    r"(?:jak (?:ja )?mam na imie|jak (?:ja )?sie nazywam|jakie jest moje imie|jak brzmi moje imie|moje imie)"
 )
+_LIST = re.compile(
+    r"(?:co (?:juz )?(?:o mnie )?pamietasz|co (?:juz )?pamietasz o mnie|co (?:juz )?zapamietales|"
+    r"pokaz (?:moja )?pamiec|pokaz zapamietane informacje|moje preferencje)"
+)
+_RESET = re.compile(
+    r"(?:zacznijmy (?:rozmowe )?od nowa|(?:zmienmy|zmien) temat|nowy temat|"
+    r"(?:zresetuj|wyczysc) kontekst(?: rozmowy)?)"
+)
+# Only adjacent swaps in a few words of exact read-only questions. Never fix
+# a destructive command, an arbitrary name, a stored value or a project path.
+_READ_TYPO = {
+    word[:i] + word[i+1] + word[i] + word[i+2:]: word
+    for word in ("imie", "nazywam", "pamietasz", "pamiec", "przypomnij",
+                 "przypomnisz", "zapamietales", "informacje", "pokaz")
+    for i in range(len(word) - 1)
+}
+
+
+def _read_question(text):
+    if _USER_NAME.fullmatch(text):
+        return "user_name", ""
+    if _LIST.fullmatch(text):
+        return "list", ""
+    return None
+
+
 _NAME_NOTE = re.compile(
     r"(?i)(?:mam na imi[eę]|moje imi[eę] to|nazywam si[eę]) +"
     r"([a-ząćęłńóśźż]{1,30}(?:-[a-ząćęłńóśźż]{1,30})?)[.!]?"
@@ -33,11 +60,14 @@ def _note(raw):
 def command(text):
     # Captures must come from the original NFC text. NFKD can turn a single
     # ligature into two characters, so indices on a folded copy are not valid.
+    if not isinstance(text, str) or not text or len(text) > 8000:
+        return None
     raw = _PREFIX.sub("", unicodedata.normalize("NFC", text.strip()), count=1)
-    if raw.lower().startswith("zamiast "):
-        switch = _REPLACE.search(raw, 8)
+    start = _INSTEAD.match(raw)
+    if start:
+        switch = _REPLACE.search(raw, start.end())
         if switch:
-            old = _note(raw[8:switch.start()].rstrip(", "))
+            old = _note(raw[start.end():switch.start()].rstrip().rstrip(","))
             return "correct", (old, _note(raw[switch.end():]))
     find = _FIND.fullmatch(raw)
     if find:
@@ -50,15 +80,23 @@ def command(text):
         action = "forget" if save[1].lower() == "zapomnij" else "save"
         note = _note(save[2])
         return action, note if note.strip(" .!?") else ""
+    if len(raw) > 160:
+        return None
     t = " ".join(fold(raw).split()).rstrip(" .!?")
-    if _USER_NAME.fullmatch(t):
-        return "user_name", ""
-    if re.fullmatch(r"(?:co (?:o mnie )?pamietasz|co (?:juz )?zapamietales|pokaz (?:moja )?pamiec|pokaz zapamietane informacje|moje preferencje)", t):
-        return "list", ""
+    if _RESET.fullmatch(t):
+        return "reset_context", ""
     if re.fullmatch(r"(?:wyczysc|usun) (?:moja )?zapamietane informacje", t):
         return "clear", ""
     if t == "usun poufne wpisy z pamieci":
         return "clear_sensitive", ""
+    direct = _read_question(t)
+    if direct:
+        return direct
+    words = t.split()
+    for i, word in enumerate(words):
+        if word in _READ_TYPO:
+            words[i] = _READ_TYPO[word]
+            return _read_question(" ".join(words))
     return None
 
 
@@ -86,7 +124,7 @@ _SENSITIVE = re.compile(
 
 def sensitive(note):
     plain = "".join(c for c in fold(note) if unicodedata.category(c) != "Cf")
-    return _SENSITIVE.search(plain) is not None
+    return _SENSITIVE.search(' '.join(plain.split())) is not None
 
 
 def _visible(values):
@@ -107,6 +145,8 @@ def search(notes,query):
     return "Zapisane w pamięci: "+str(len(matches))+" pasujących informacji.\n"+'\n'.join('• '+v for v in matches[:8])+("\nPokazano 8 najnowszych." if len(matches)>8 else "")
 def apply(notes,action,note=''):
     values=list(notes)
+    if action=='reset_context':
+        return values, 'Zaczynamy od nowa. Pominę starsze wiadomości. Historia i zapisane informacje zostają.'
     if action=='user_name':
         return values, _user_name(_visible(values))
     if action=='clear_sensitive':
@@ -125,12 +165,21 @@ def apply(notes,action,note=''):
         return values, '\n'.join(lines)
     if action=='search':return values,search(values,note)
     if action=='clear':return [],'Usunąłem zapamiętane informacje. Starsze wiadomości nadal są widoczne, ale nie są podawane modelowi.'
-    if action=='correct':
-        old,replacement=note
-        if not old.strip() or not replacement.strip() or len(old)>MAX_NOTE or len(replacement)>MAX_NOTE:return values,'Podaj starą i nową informację (każda maksymalnie 300 znaków).'
-        if sensitive(replacement):return values,'Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.'
-        if not any(normalize(v)==normalize(old) for v in values):return values,'Nie znalazłem starej informacji. Napisz „Co pamiętasz?”, żeby ją zobaczyć.'
-        return [replacement.strip()]+[v for v in values if normalize(v) not in (normalize(old),normalize(replacement))],'Poprawiłem pamięć: '+replacement.strip()+('' if replacement.rstrip().endswith(('.', '!', '?')) else '.')+' Starsze wiadomości pozostają widoczne, ale nie są już podawane modelowi.'
+    if action == 'correct':
+        old, replacement = (v.strip() for v in note)
+        if not old or not replacement or len(old) > MAX_NOTE or len(replacement) > MAX_NOTE:
+            return values, 'Podaj starą i nową informację (każda maksymalnie 300 znaków).'
+        if sensitive(replacement):
+            return values, 'Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.'
+        old_key, new_key = normalize(old), normalize(replacement)
+        if not any(normalize(v) == old_key for v in values):
+            return values, 'Nie znalazłem starej informacji. Napisz „Co pamiętasz?”, żeby ją zobaczyć.'
+        updated = [replacement] + [v for v in values if normalize(v) not in (old_key, new_key)]
+        if updated == values:
+            return values, 'Ta informacja jest już aktualna.'
+        stop = '' if replacement.endswith(('.', '!', '?')) else '.'
+        return updated, ('Poprawiłem pamięć: ' + replacement + stop
+                         + ' Starsze wiadomości pozostają widoczne, ale nie są już podawane modelowi.')
     note=note.strip()
     if not note or len(note)>MAX_NOTE:return values,'Podaj jedną konkretną informację (maksymalnie 300 znaków).'
     if action=='forget':
@@ -151,8 +200,12 @@ def context(notes,limit=1200,query=""):
     order=sorted(range(len(notes)),key=lambda i:(-len(wanted & terms(notes[i])),i))
     for i in order:
         note=notes[i]
-        if len(note)+3>limit:continue
-        selected.append(i);limit-=len(note)+3
+        # Keep the Android UTF-16 budget even for supplementary characters.
+        cost = len(note.encode('utf-16-le', errors='surrogatepass')) // 2 + 3
+        if cost > limit:
+            continue
+        selected.append(i)
+        limit -= cost
         if len(selected)>=8:break
     if not selected:return ''
     result=[notes[i] for i in sorted(selected)]
@@ -160,7 +213,7 @@ def context(notes,limit=1200,query=""):
 
 
 def reset_required(action,before,after):
-    return action=='clear' or (action in ('correct','forget','clear_sensitive') and before!=after)
+    return action in ('clear', 'reset_context') or (action in ('correct','forget','clear_sensitive') and before!=after)
 
 def command_sensitive(parsed):
     action,note=parsed
@@ -171,18 +224,33 @@ def model_history(rows):
     Legacy 0.14 successful forget/clear pairs act as migration boundaries.
     No copy of forgotten note stored in a tombstone.
     """
-    floor=0
-    legacy={'Usunąłem tę informację z pamięci. Historia rozmowy jest osobna.','Usunąłem zapamiętane informacje. Historia rozmowy jest osobna.'}
-    for i,row in enumerate(rows):
-        if row.get('context_reset'):floor=i+1
-        elif i and row.get('role')=='assistant' and row.get('content') in legacy and rows[i-1].get('role')=='user':
-            c=command(rows[i-1].get('content',''))
-            if c and c[0] in ('forget','clear'):floor=i+1
     import local_tasks058
+
+    floor = 0
+    legacy = {"Usunąłem tę informację z pamięci. Historia rozmowy jest osobna.",
+              "Usunąłem zapamiętane informacje. Historia rozmowy jest osobna."}
+    for i in range(len(rows)-1, -1, -1):
+        row = rows[i]
+        if row.get("context_reset"):
+            floor = i+1
+            break
+        if (i and row.get("role") == "assistant" and row.get("content") in legacy
+                and rows[i-1].get("role") == "user"):
+            cmd = command(rows[i-1].get("content", ""))
+            if cmd and cmd[0] in ("forget", "clear"):
+                floor = i+1
+                break
     result = []
-    skip_reply = bool(floor and rows[floor-1].get("role") == "user")
+    skip_reply = False
     for row in rows[floor:]:
-        if row.get('role')=='user' and (command(row.get('content','')) or local_tasks058.request(row.get('content',''))):skip_reply=True;continue
-        if skip_reply and row.get('role')=='assistant':skip_reply=False;continue
-        skip_reply=False;result.append({k:v for k,v in row.items() if k!='context_reset'})
+        role, text = row.get("role"), row.get("content", "")
+        if role == "user" and (command(text) or local_tasks058.request(text)):
+            skip_reply = True
+            continue
+        # The first half of a memory command may be outside the 40-row window.
+        if role == "assistant" and (skip_reply or not result):
+            skip_reply = False
+            continue
+        skip_reply = False
+        result.append({k: v for k, v in row.items() if k != "context_reset"})
     return result
