@@ -1413,6 +1413,16 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String diagnostic=FileDiagnosis056.request(text);
+        if(diagnostic!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam lokalny plik bez uruchamiania…",()->{
+                String answer;
+                try{answer=FileDiagnosis056.report(diagnostic,strictText(rawFile(diagnostic)));}
+                catch(Exception e){answer="Nie potwierdziłem diagnozy. Wybierz dostępny plik JSON, GDScript lub Python w projekcie.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String credential=CredentialCheck055.request(text);
         if(credential!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
