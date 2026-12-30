@@ -183,6 +183,9 @@ class Workspace:
         if "asset_repair061" in row:
             from asset_repair061 import validate_target
             validate_target(self.root,*row["asset_repair061"])
+            if row.get("asset_autolocate061"):
+                from asset_autolocate061 import recheck
+                recheck(self,row["path"],row["asset_repair061"][0])
         after=row["text"].encode("utf-8")
         nonce=None
         original=None
@@ -204,6 +207,9 @@ class Workspace:
             elif old is None and p.exists():raise ValueError("Plik powstał przed zapisem.")
             if "asset_repair061" in row:
                 validate_target(self.root,*row["asset_repair061"])
+                if row.get("asset_autolocate061"):
+                    from asset_autolocate061 import recheck
+                    recheck(self,row["path"],row["asset_repair061"][0])
             os.replace(name,p)
         finally:
             if os.path.exists(name): os.unlink(name)

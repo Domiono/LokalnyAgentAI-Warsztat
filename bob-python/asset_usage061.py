@@ -33,12 +33,12 @@ def inventory(root):
                 paths.append((Path(base)/name).relative_to(root).as_posix())
         if entries>2000 or len(paths)>=LIMIT:limited=True;break
     return paths,limited or bool(errors)
-def run(w,path):
+def run(w,path,details=None):
     if not path or not all(clean_part(p) for p in path.split("/")):raise ValueError(BAD)
     safe_path(w.root,"project.godot",{".godot"})
     target="res://"+path;state=resource_status(w.root,target)["status"]
     if state not in ("exists","missing"):raise ValueError(BAD)
-    paths,limited=inventory(w.root);total=scanned=failed=matches=0;rows=[]
+    paths,limited=inventory(w.root);total=scanned=failed=matches=0;rows=[];found=[]
     for file in paths:
         try:
             with safe_path(w.root,file,{".tscn",".tres",".gd"}).open("rb") as f:raw=f.read(MAX_FILE+1)
@@ -54,7 +54,9 @@ def run(w,path):
                 if ref!=target:continue
                 matches+=1
                 if len(rows)<12:rows.append(f"• {safe_label(file)}:{n}"+(" (ma UID)" if uid else ""))
+                if details is not None and len(found)<12:found.append((file,n,uid))
         except (OSError,ValueError,UnicodeError):failed+=1
+    if details is not None:details.update(state=state,found=found,limited=bool(limited or failed or matches>12),matches=matches)
     answer=f"Jawne odwołania do {target}: {matches}. Plik: "+("istnieje" if state=="exists" else "brak")+"; sprawdzono "+str(scanned)+" plików Godot; niedostępne: "+str(failed)+"."
     if rows:answer+="\n"+"\n".join(rows)
     if limited or failed or matches>12:answer+="\nWynik ograniczony; nie sprawdzono wszystkich deklaracji."

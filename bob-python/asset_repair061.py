@@ -66,11 +66,12 @@ def repair(source,root):
     candidate="".join(rows)
     if issue(candidate):raise ValueError(BAD)
     return candidate,old,new,i+1
-def prepare(w,path):
+def prepare(w,path,expected_asset=None):
     if w.pending or w.groups:raise ValueError("Najpierw zakończ poprzednią propozycję.")
     safe_path(w.root,"project.godot",{".godot"});safe_path(w.root,path,{".gd"})
     raw=read_bytes(w,path);source=raw.decode("utf-8")
     candidate,old,new,line=repair(source,w.root)
+    if expected_asset is not None and old!=expected_asset:raise ValueError(BAD)
     if read_bytes(w,path)!=raw:raise ValueError(STALE)
     p=w.propose(path,candidate,expected=digest(source.replace("\r\n","\n").replace("\r","\n")))
     row=w.pending[p["proposal"]];row["exact_old"]=hashlib.sha256(raw).hexdigest();row["asset_repair061"]=(old,new)

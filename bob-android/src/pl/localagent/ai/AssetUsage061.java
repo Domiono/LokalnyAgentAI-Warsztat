@@ -12,7 +12,9 @@ final class AssetUsage061{
   for(String part:parts){String lower=part.toLowerCase(Locale.ROOT);if(part.isEmpty()||part.startsWith(".")||Arrays.asList("node_modules","venv","__pycache__").contains(lower)||lower.matches(".*(?:secret|credential|password|token|private_key).*"))return "";}
   return p;
  }
- static String run(ProjectAudit052.Reader reader,List<String> files,boolean limited,String path,ScriptAssets052.Exists exists)throws Exception{
+ static String run(ProjectAudit052.Reader reader,List<String> files,boolean limited,String path,ScriptAssets052.Exists exists)throws Exception{return run(reader,files,limited,path,exists,null);}
+ static final class Details{boolean present,limited;int matches;String file;int line;boolean uid;}
+ static String run(ProjectAudit052.Reader reader,List<String> files,boolean limited,String path,ScriptAssets052.Exists exists,Details details)throws Exception{
   if(path.isEmpty())throw new IllegalArgumentException(BAD);
   String target="res://"+path;boolean present=exists.file(path);int total=0,scanned=0,failed=0,matches=0;
   List<String> rows=new ArrayList<>();Collections.sort(files);
@@ -32,9 +34,10 @@ final class AssetUsage061{
       hits.add(new GodotMissing055.Hit(i+1,m.group(2),false));
      }
     }else{GodotMissing055.Scan scan=GodotMissing055.scan(body);hits=scan.hits;limited|=scan.partial;}
-    for(GodotMissing055.Hit h:hits)if(target.equals(h.ref)){matches++;if(rows.size()<12)rows.add("• "+ProjectAudit052.label(file)+":"+h.line+(h.uid?" (ma UID)":""));}
+    for(GodotMissing055.Hit h:hits)if(target.equals(h.ref)){matches++;if(details!=null&&matches==1){details.file=file;details.line=h.line;details.uid=h.uid;}if(rows.size()<12)rows.add("• "+ProjectAudit052.label(file)+":"+h.line+(h.uid?" (ma UID)":""));}
    }catch(Exception e){failed++;}
   }
+  if(details!=null){details.present=present;details.limited=limited||failed>0||matches>12;details.matches=matches;}
   String answer="Jawne odwołania do "+target+": "+matches+". Plik: "+(present?"istnieje":"brak")+"; sprawdzono "+scanned+" plików Godot; niedostępne: "+failed+".";
   if(!rows.isEmpty())answer+="\n"+String.join("\n",rows);
   if(limited||failed>0||matches>12)answer+="\nWynik ograniczony; nie sprawdzono wszystkich deklaracji.";

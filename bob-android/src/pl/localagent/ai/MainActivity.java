@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
     private final Runnable chatTick=new Runnable(){public void run(){if(closed)return;if(!busy&&ghSession!=null&&chatFlow.hasRun())chatPoll(false);chatTimer.postDelayed(this,30000);}};
     private final Map<String,String> seen=new HashMap<>();
     private static final Set<String> EXT=new HashSet<>(Arrays.asList("py","js","ts","java","kt","cpp","h","c","cs","gd","json","md","txt","toml","html","css","yaml","yml"));
-    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,assetFrom061,assetTo061,assetProject061,assetSourceSha061; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
+    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,assetFrom061,assetTo061,assetProject061,assetSourceSha061; boolean assetAutolocate061; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
     private interface Job {void run() throws Exception;}
 
     @Override public void onCreate(Bundle b){
@@ -1036,6 +1036,13 @@ public class MainActivity extends Activity {
         if(p.assetProject061==null)return;
         if(tree==null||!hash(tree.toString()).equals(p.assetProject061)||!ArtifactPhoto.sha(rawFile(p.path)).equals(p.assetSourceSha061))throw new IOException(AssetRepair061.STALE);
         AssetRepair061.validateTarget(p.assetFrom061,p.assetTo061,this::projectAssetExists,this::uniqueAsset061);
+        if(p.assetAutolocate061){AssetUsage061.Details d=assetAutolocateDetails061(p.assetFrom061);if(!p.path.equals(d.file))throw new IOException(AssetRepair061.STALE);}
+    }
+    private AssetUsage061.Details assetAutolocateDetails061(String asset)throws Exception{
+        if(!AssetRepair061.validRel(asset)||!projectAssetExists("project.godot"))throw new IOException(AssetAutolocate061.BAD);
+        FileListing f=new FileListing();walkAssetUsage061(rootDoc(),"",0,f);List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
+        AssetUsage061.Details d=new AssetUsage061.Details();AssetUsage061.run(path->path.toLowerCase(Locale.ROOT).endsWith(".gd")?rawFile(path):rawSceneRef(path),paths,f.limited,asset,this::projectAssetExists,d);
+        if(!AssetAutolocate061.valid(d))throw new IOException(AssetAutolocate061.BAD);return d;
     }
     private void walkAssetUsage061(Uri parent,String prefix,int depth,FileListing f)throws Exception{
         if(depth>4||f.paths.length()>=40||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
@@ -2239,6 +2246,22 @@ public class MainActivity extends Activity {
                         chatAppend("assistant","Przygotowałem działający lokalnie szablon HTML "+localTool.path+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.");
                         status.setText("Nowy plik czeka na zapis.");showChatStatus(textRunning()?"Rozmowa gotowa.":"Model nieuruchomiony; plik czeka na zapis.");});
                 }catch(Exception e){chatReply("Nie utworzyłem pliku: "+e.getMessage());}
+            });return;
+        }
+        final String autoAsset061=AssetAutolocate061.request(text);
+        if(autoAsset061!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            if(proposal!=null||groupProposal!=null){chatAppend("assistant","Najpierw zatwierdź lub odrzuć poprzednią poprawkę.");return;}
+            job("Szukam samodzielnie źródła błędu Godot…",()->{
+                try{
+                    AssetUsage061.Details d=assetAutolocateDetails061(autoAsset061);byte[] raw=rawFile(d.file);String original=strictText(raw);
+                    AssetRepair061.Result r=AssetRepair061.repair(original,this::projectAssetExists,this::uniqueAsset061);
+                    if(!autoAsset061.equals(r.old)||r.line!=d.line)throw new IOException(AssetAutolocate061.BAD);
+                    validateCodeProposal(d.file,r.source,r.candidate);
+                    if(!Arrays.equals(raw,rawFile(d.file))||!d.file.equals(assetAutolocateDetails061(autoAsset061).file))throw new IOException(AssetRepair061.STALE);
+                    Proposal change=new Proposal(d.file,r.candidate,hash(r.source),r.source);change.assetFrom061=r.old;change.assetTo061=r.next;change.assetProject061=hash(folder.toString());change.assetSourceSha061=ArtifactPhoto.sha(raw);change.assetAutolocate061=true;
+                    ui(()->{if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant","Projekt lub poprzednia propozycja zmieniły się.");return;}proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: "+d.file+"\nPRZED:\n"+r.source+"\nPO:\n"+r.candidate);chatAppend("assistant","Sam znalazłem jedną jawną lokalizację w "+d.file+", wiersz "+r.line+". Przygotowałem zmianę: res://"+r.old+" → res://"+r.next+". Zatwierdź zapis. Nie przenoszę plików ani nie uruchamiam Godot.");status.setText("Poprawka czeka na zapis.");});
+                }catch(Exception e){chatReply(AssetAutolocate061.BAD);}
             });return;
         }
         final String assetRepair=AssetRepair061.request(text);

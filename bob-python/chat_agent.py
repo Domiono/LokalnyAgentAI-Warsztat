@@ -635,6 +635,13 @@ class ChatAgent:
             try:proposal=standalone_tools052.prepare(self.s.w,local_tool)
             except (OSError,ValueError) as e:return self.result("Nie utworzyłem pliku: "+str(e)[:160])
             return self.result("Przygotowałem działający lokalnie szablon HTML "+proposal["path"]+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.")
+        import asset_autolocate061
+        auto_asset=asset_autolocate061.request(text)
+        if auto_asset is not None:
+            if self.s.w.pending or self.s.w.groups:return self.result("Najpierw zatwierdź lub odrzuć poprzednią poprawkę.")
+            try:p,old,new,line=asset_autolocate061.run(self.s.w,auto_asset)
+            except (OSError,ValueError,TypeError,KeyError,UnicodeError):return self.result(asset_autolocate061.BAD)
+            return self.result(f"Sam znalazłem jedną jawną lokalizację w {p['path']}, wiersz {line}. Przygotowałem zmianę: res://{old} → res://{new}. Zatwierdź zapis. Nie przenoszę plików ani nie uruchamiam Godot.")
         import asset_repair061
         asset_repair=asset_repair061.request(text)
         if asset_repair is not None:
