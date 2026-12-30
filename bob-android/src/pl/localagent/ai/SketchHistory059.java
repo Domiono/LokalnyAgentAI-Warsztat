@@ -58,12 +58,24 @@ final class SketchHistory059 {
             JSONObject stored=find(history,active,(String)link);
             if(stored==null)return message(redo?NO_REDO:MISSING);
             if(redo&&!key.equals(stored.opt("previous_sketch")))return message(SketchPreview059.INVALID);
-            JSONObject draft=SketchEdit059.specification(active.getJSONObject("recipe"));
-            JSONObject restored=SketchEdit059.specification(stored.getJSONObject("recipe"));
-            String change=redo?SketchEdit059.difference(draft,restored):SketchEdit059.difference(restored,draft);
+            JSONObject a=CreativeProtocol.validate(active.getJSONObject("recipe")),b=CreativeProtocol.validate(stored.getJSONObject("recipe"));
+            JSONObject before=redo?a:b,after=redo?b:a;
+            JSONArray bp=before.getJSONArray("parts"),ap=after.getJSONArray("parts");
+            boolean append=before.getString("name").equals(after.getString("name"))&&SketchEdit059.same(before.get("materials"),after.get("materials"))&&ap.length()==bp.length()+1;
+            if(append)for(int i=0;i<bp.length();i++)if(!SketchEdit059.same(bp.get(i),ap.get(i)))append=false;
+            String change,summary;
+            if(append){
+                change="Dodano część: "+ap.getJSONObject(ap.length()-1).getString("name")+".";
+                StringBuilder names=new StringBuilder();JSONArray parts=b.getJSONArray("parts");for(int i=0;i<parts.length();i++){if(i>0)names.append(", ");names.append(parts.getJSONObject(i).getString("name"));}summary="Części: "+names+".";
+            }else{
+                JSONObject draft=SketchEdit059.specification(a);
+                JSONObject restored=SketchEdit059.specification(b);
+                change=redo?SketchEdit059.difference(draft,restored):SketchEdit059.difference(restored,draft);
+                summary=SketchEdit059.summary(restored);
+            }
             if("diff".equals(operation))return message(change);
 
-            String answer=(redo?"Ponowiłem":"Cofnąłem")+" zmianę szkicu 3D. "+SketchEdit059.summary(restored);
+            String answer=(redo?"Ponowiłem":"Cofnąłem")+" zmianę szkicu 3D. "+summary;
             SketchPreview059.Result result=SketchPreview059.present(previews,stored.getJSONObject("recipe"),
                     "studio",answer);
             if(result.anchor!=null) {

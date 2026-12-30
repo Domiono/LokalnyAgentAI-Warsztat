@@ -559,6 +559,10 @@ class ChatAgent:
         operation = sketch_history059.request(text)
         if operation is not None:
             return sketch_history059.handle(self, operation)
+        import sketch_parts060
+        component = sketch_parts060.request(text)
+        if component is not None:
+            return sketch_parts060.handle(self, component)
         import sketch_edit059
         edit = sketch_edit059.request(text)
         if edit is not None:

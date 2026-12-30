@@ -34,7 +34,7 @@ final class SketchEdit059 {
         return match.matches()?new String[]{match.group(1),match.group(2)==null?"":match.group(2)}:null;
     }
 
-    private static boolean same(Object a,Object b) throws Exception {
+    static boolean same(Object a,Object b) throws Exception {
         if(a instanceof JSONObject&&b instanceof JSONObject) {
             JSONObject x=(JSONObject)a,y=(JSONObject)b;
             if(x.length()!=y.length())return false;

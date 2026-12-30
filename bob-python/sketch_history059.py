@@ -4,7 +4,7 @@ import re
 import material_chat059
 from local_blender059 import current, prepare, revision
 from natural_chat import fold
-from sketch_edit059 import specification, difference, summary
+from sketch_edit059 import specification, difference, summary, _same
 from sketch_preview059 import EMPTY, INVALID, present, recent
 from sketch_renderer059 import render
 
@@ -50,10 +50,18 @@ def handle(chat, operation):
     if not draft2 or (redo and stored.get("previous_sketch") != key):
         return chat.result(INVALID)
     try:
-        active_spec = specification(draft["recipe"])
-        restored_spec = specification(draft2["recipe"])
-        before, after = (active_spec, restored_spec) if redo else (restored_spec, active_spec)
-        change = difference(before, after)
+        before, after = (draft["recipe"],draft2["recipe"]) if redo else (draft2["recipe"],draft["recipe"])
+        # A component addition is a precisely checked single append, not a reconstruction.
+        if (before["name"]==after["name"] and _same(before["materials"],after["materials"])
+                and len(after["parts"])==len(before["parts"])+1 and _same(before["parts"],after["parts"][:-1])):
+            change="Dodano część: "+after["parts"][-1]["name"]+"."
+            restored_summary="Części: "+", ".join(p["name"] for p in draft2["recipe"]["parts"])+"."
+        else:
+            active_spec = specification(draft["recipe"])
+            restored_spec = specification(draft2["recipe"])
+            before, after = (active_spec, restored_spec) if redo else (restored_spec, active_spec)
+            change = difference(before, after)
+            restored_summary=summary(restored_spec)
     except material_chat059.Invalid as error:
         return chat.result(str(error))
     if operation == "diff":
@@ -69,5 +77,5 @@ def handle(chat, operation):
             return chat.result(INVALID)
     if not redo:
         restored["next_sketch"] = key
-    answer = ("Ponowiłem" if redo else "Cofnąłem") + " zmianę szkicu 3D. " + summary(restored_spec)
+    answer = ("Ponowiłem" if redo else "Cofnąłem") + " zmianę szkicu 3D. " + restored_summary
     return present(chat, answer, restored, render(draft2["recipe"], "studio"))
