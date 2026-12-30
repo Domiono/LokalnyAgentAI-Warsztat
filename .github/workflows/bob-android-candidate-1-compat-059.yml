@@ -1,3 +1,4 @@
+# Compatibility root QA 1; capture every route, no production key.
 name: Bob 0.59 Android candidate group 1
 on:
   push:
