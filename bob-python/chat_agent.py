@@ -442,6 +442,12 @@ class ChatAgent:
             try:proposal,desc=bounded_repair052.prepare(self.s.w,bounded)
             except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.")
             return self.result("Przygotowałem ograniczoną poprawkę "+bounded[1]+" bez modelu. "+desc+" Nie uruchamiałem projektu. Zatwierdź zapis.")
+        import animation_info055
+        animation=animation_info055.request(text)
+        if animation is not None:
+            try:answer=animation_info055.run(self.s.w,animation)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji Animation w wybranym pliku Godot."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import scene_summary053
         scene=scene_summary053.request(text)
         if scene is not None:
