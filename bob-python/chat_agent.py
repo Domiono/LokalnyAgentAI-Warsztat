@@ -608,6 +608,12 @@ class ChatAgent:
             try:answer=tile_edges057.run(self.s.w,edge)
             except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem krawędzi. Wymagany PNG 8-bit bez przeplotu, co najmniej 2 × 2, maks. 1 megapiksel i 8 MiB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import pbr_pack057
+        packed=pbr_pack057.request(text)
+        if packed is not None:
+            try:png,w,h=pbr_pack057.run(self.s.w,*packed)
+            except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie spakowałem map PBR. Wymagane trzy różne PNG w skali szarości 8-bit, bez przeplotu, o tych samych wymiarach, maks. 1 megapiksel każda.")
+            return self.result(f"Spakowałem mapy PBR do osobnego RGB PNG {w} × {h}: R = AO, G = roughness, B = metallic. Próbki zachowane dokładnie; metadane PNG pominięte. Oryginały bez zmian. W silniku ustaw teksturę jako dane liniowe i odczyt kanałów zgodnie z mapowaniem. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
         import normal_y057
         normal=normal_y057.request(text)
         if normal is not None:
