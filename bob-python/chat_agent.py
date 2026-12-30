@@ -595,6 +595,12 @@ class ChatAgent:
             try:answer=call_find055.run(self.s.w,call)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić kandydatów wywołań."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import credential_check055
+        credential=credential_check055.request(text)
+        if credential is not None:
+            try:answer=credential_check055.run(self.s.w,credential)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem kontroli danych dostępowych w wybranym pliku."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import file_hash055
         filehash=file_hash055.request(text)
         if filehash is not None:
