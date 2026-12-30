@@ -1,1 +1,1 @@
-12 explicit regression cases across restarts, local photo drafts, cancelled long reads
+13 sentence and repetition checks, local form, real document diagnostics

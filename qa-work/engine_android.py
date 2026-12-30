@@ -134,6 +134,7 @@ def main():
         return
     records=[]
     assert not child()
+    previous_text = None
     for i in range(3):
         start=time.monotonic()
         if i==0:
@@ -147,7 +148,8 @@ def main():
         from writing_evidence059 import writing_evidence
         response = history()[-1]["content"]
         words = len(response.split())
-        response_checks = writing_evidence(response)
+        response_checks = writing_evidence(response, previous=previous_text)
+        previous_text = response
         elapsed=time.monotonic()-start
         pid=child()
         assert pid and length, "did not get an inference through the managed engine"

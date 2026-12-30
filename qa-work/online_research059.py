@@ -70,6 +70,31 @@ def source_position(view, url):
     return None
 
 
+def read_issue(text, host):
+    """Recognize only the app's fixed labels before the first article quotation."""
+    header = text.split("„", 1)[0]
+    match = re.search(r"(?m)^Nie odczytałem " + re.escape(host) + r" \(([^)\n]{2,64})\)\.$", header)
+    if not match:
+        return None
+    if re.fullmatch(r"HTTP [1-5][0-9]{2}", match[1]):
+        return "http-" + match[1][-3:]
+    return {
+        "brak adresu serwera": "dns",
+        "przekroczony czas odczytu": "timeout",
+        "nie udało się potwierdzić połączenia TLS": "tls",
+        "niepełna odpowiedź serwera": "incomplete-response",
+        "brak połączenia z serwerem": "connection",
+        "niespójne nagłówki HTTP": "invalid-headers",
+        "brak publicznego adresu IPv4": "no-public-ipv4",
+        "niepotwierdzone przekierowanie": "redirect",
+        "nieobsługiwana kompresja": "encoding",
+        "przekroczony rozmiar strony": "size-limit",
+        "nieobsługiwany typ odpowiedzi": "content-type",
+        "brak dostępnego tekstu": "no-visible-text",
+        "niepotwierdzona odpowiedź serwera": "invalid-response",
+    }.get(match[1], "page-read-failure")
+
+
 def source_issue(view, url):
     """Distinguish a missing read from a missing UI observation without exposing page text."""
     if not view.text:
@@ -79,7 +104,11 @@ def source_issue(view, url):
     host = urlsplit(url).hostname
     number = next((i for i in (1, 2) if f"Otwórz źródło {i} · {host}" in view.buttons), None)
     if not number:
-        if "Sprawdziłem publiczne strony (2 " in view.text:
+        failure = read_issue(view.text, host)
+        if failure:
+            return failure
+        if ("Sprawdziłem publiczne strony (2 " in view.text
+                or ("Sprawdziłem publiczne strony (1 " in view.text and "Nie odczytałem " in view.text)):
             return "ui-source-button-not-visible"
         for label, code in (("limit", "rate-limit"), ("błąd odczytu", "page-read-failure"),
                             ("brak pasującej treści", "no-matching-content"),

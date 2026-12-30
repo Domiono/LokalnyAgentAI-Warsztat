@@ -112,7 +112,7 @@ final class DocsLookup059 {
             ResearchStop059.check();
             progress.report("Nie potwierdziłem wpisu w dokumentacji.");
             return new PublicResearch.Result(
-                hint + "\nNie udało mi się potwierdzić opisu w dokumentacji.",
+                hint + "\nNie udało mi się potwierdzić opisu w dokumentacji (" + PublicWeb.issue(unavailable) + ").",
                 new JSONArray(), new JSONArray());
         }
         JSONObject source = new JSONObject().put("kind", "web").put("url", page.url)

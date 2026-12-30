@@ -110,6 +110,29 @@ class Checks(unittest.TestCase):
             captured, _ = android.opened_previews(root)
         self.assertEqual(captured, ["manual\n" + PAIR.previews[0]])
 
+    def test_single_diagnostic_is_tied_to_the_affected_domain_only(self):
+        header = "Porównuję wyłącznie dwa wskazane adresy.\nSprawdziłem publiczne strony (1 ze znalezionych wyników).\n"
+        for label, code in (("HTTP 403", "http-403"), ("brak adresu serwera", "dns"),
+                            ("niespójne nagłówki HTTP", "invalid-headers"), ("secret", "page-read-failure")):
+            text = header + f"Nie odczytałem docs.blender.org ({label}).\n"
+            self.assertEqual(live.source_issue(live.Evidence(text), live.BLENDER), code)
+            self.assertEqual(live.source_issue(live.Evidence(text), live.GODOT), "ui-source-button-not-visible")
+            self.assertIsNone(live.read_issue("„\n" + text, "docs.blender.org"))
+
+    def test_long_android_reply_is_kept_before_scrolling_down_to_buttons(self):
+        reply, buttons = ET.Element("hierarchy"), ET.Element("hierarchy")
+        for root, kind, text in ((reply, "TextView", TEXT), (buttons, "Button", "Podgląd pracy"),
+                                 (buttons, "Button", PAIR.buttons[0]), (buttons, "Button", PAIR.buttons[1])):
+            ET.SubElement(root, "node", {"package": "pl.localagent.ai.bob",
+                                        "class": "android.widget." + kind, "text": text})
+        with patch.object(android, "finished", return_value=reply), \
+                patch.object(android, "swipe") as swipe, patch.object(android, "snapshot", return_value=buttons), \
+                patch.object(android, "opened_previews", return_value=(PAIR.previews, buttons)), \
+                redirect_stdout(io.StringIO()):
+            found = android.collect(("Porównuję wyłącznie",), preview=True)
+        swipe.assert_called_once_with(reply, False)
+        self.assertTrue(live.documented_pair(found))
+
     def test_emulator_connectivity_restores_even_if_qa_fails(self):
         android_driver = android.Android.__new__(android.Android)
         calls = []

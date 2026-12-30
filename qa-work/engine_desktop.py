@@ -56,6 +56,7 @@ def main():
             previous=None
             state.chat.add("user","x=3;y=8;z=1; "*265)
             state.chat.add("assistant","x=2;y=7;z=1; "*265)
+            previous_text = None
             for turn in range(3):
                 start=time.monotonic()
                 if not turn:
@@ -92,7 +93,8 @@ def main():
                 assert manager.proc is None
                 row=dict(cycle=turn+1,answer_chars=len(reply),words=len(reply.split()),cold_and_reply_s=round(elapsed,3),stop_s=round(wait,3))
                 from writing_evidence059 import writing_evidence
-                row.update(writing_evidence(reply))
+                row.update(writing_evidence(reply, previous=previous_text))
+                previous_text = reply
                 print("PASS chat and process lifecycle",row,flush=True)
                 previous=proc
                 report.append(row)

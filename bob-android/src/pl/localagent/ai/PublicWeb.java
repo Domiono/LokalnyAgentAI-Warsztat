@@ -48,6 +48,44 @@ final class PublicWeb {
     static String cooldownKey(String host){return host.toLowerCase(Locale.ROOT).replaceFirst("^www\\.","");}
     static void checkCooldown(String host)throws RateLimit{ResearchStop059.check();long now=System.currentTimeMillis()/1000;String key=cooldownKey(host);Long until=COOLDOWN.get(key);if(until!=null&&until>now)throw new RateLimit("Witryna ograniczyła odczyty. Poczekam do końca przerwy.");if(until!=null)COOLDOWN.remove(key,until);}
     static void rateLimit(String host,String retryAfter)throws RateLimit{long now=System.currentTimeMillis()/1000;COOLDOWN.merge(cooldownKey(host),now+retryAfterSeconds(retryAfter,now),Math::max);throw new RateLimit("Witryna ograniczyła liczbę odczytów (HTTP 429); odkładam kolejne próby.");}
+    static final class HttpError extends IOException {
+        final int status;
+        HttpError(int status) {
+            super("Strona zwróciła HTTP "+status+".");
+            this.status=status;
+        }
+    }
+
+    /** Do not copy exception messages, request URLs, or server text to the chat. */
+    static String issue(Exception e) {
+        if(e instanceof RateLimit)return "limit odczytów";
+        if(e instanceof HttpError) {
+            int code=((HttpError)e).status;
+            if(code>=100&&code<=599)return "HTTP "+code;
+        }
+        if(e instanceof UnknownHostException)return "brak adresu serwera";
+        if(e instanceof SocketTimeoutException)return "przekroczony czas odczytu";
+        if(e instanceof SSLException)return "nie udało się potwierdzić połączenia TLS";
+        if(e instanceof EOFException)return "niepełna odpowiedź serwera";
+        if(e instanceof SocketException)return "brak połączenia z serwerem";
+        if(e instanceof PublicHttpHeaders.Invalid)return "niespójne nagłówki HTTP";
+        if(e instanceof IOException) {
+            // Fixed allowlist for the existing local policy and parser errors.
+            String message=e.getMessage();
+            if("Adres prywatny lub zastrzeżony.".equals(message)||
+               "Brak publicznego adresu IPv4.".equals(message))return "brak publicznego adresu IPv4";
+            if("Niedozwolone przekierowanie.".equals(message)||"Za dużo przekierowań.".equals(message))
+                return "niepotwierdzone przekierowanie";
+            if("Nieobsługiwana kompresja.".equals(message))return "nieobsługiwana kompresja";
+            if("Strona przekracza limit odczytu.".equals(message))return "przekroczony rozmiar strony";
+            if("Nie jest to strona tekstowa.".equals(message))return "nieobsługiwany typ odpowiedzi";
+            if("Brak dostępnego tekstu (strona może wymagać JavaScript).".equals(message))
+                return "brak dostępnego tekstu";
+            return "niepotwierdzona odpowiedź serwera";
+        }
+        return "nie potwierdziłem treści";
+    }
+
     static boolean publicIP(InetAddress addr){
         if(!(addr instanceof Inet4Address)||addr.isAnyLocalAddress()||addr.isLoopbackAddress()||addr.isLinkLocalAddress()||addr.isSiteLocalAddress()||addr.isMulticastAddress())return false;
         byte[] b=addr.getAddress();int a=b[0]&255,c=b[1]&255,d=b[2]&255;
@@ -222,7 +260,7 @@ final class PublicWeb {
                     InputStream in=bounded(tls.getInputStream(),deadline);String[] status=PublicHttpHeaders.line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("Nieprawidłowa odpowiedź HTTP.");
                     int code=Integer.parseInt(status[1]);Map<String,String> headers=PublicHttpHeaders.read(in);
                     if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak adresu przekierowania.");url=url.resolve(loc);continue;}
-                    if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new IOException("Strona zwróciła HTTP "+code+".");
+                    if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new HttpError(code);
                     String type=headers.getOrDefault("content-type","").split(";")[0].trim().toLowerCase(Locale.ROOT);if(!Arrays.asList("text/html","application/xhtml+xml","text/plain").contains(type))throw new IOException("Nie jest to strona tekstowa.");
                     return extractPage(url.toString(),new String(body(in,headers),StandardCharsets.UTF_8));
                 }

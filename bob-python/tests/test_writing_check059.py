@@ -59,7 +59,8 @@ class WritingCheck(unittest.TestCase):
     def test_explicit_followups_and_punctuation(self):
         for text in ("Napisz opis lasu (5 słów).", "Napisz opis lasu. 5 słów.",
                      "Napisz opis lasu używając pięciu słów.", "Napisz opis lasu – 5 słów.",
-                     "Opisz las w pięciu słowach.", "Napisz w pięciu słowach o lesie."):
+                     "Opisz las w pięciu słowach.", "Napisz w pięciu słowach o lesie.",
+                     "Opisz las. Odpowiedz w pięciu słowach.", "Opisz góry. Dokładnie 5 słów."):
             self.assertTrue(natural_chat.writing(text), text)
             self.assertEqual(check.Limit(5, False), check.request(text), text)
         self.assertEqual(check.Limit(5, True), check.request("Napisz opis lasu. Limit: 5 słów."))
@@ -69,7 +70,8 @@ class WritingCheck(unittest.TestCase):
             self.assertFalse(natural_chat.writing_followup(text, {"kind": "project_read"}), text)
             self.assertEqual(check.request(text).words, 3, text)
         for text in ("Opisz plik w pięciu słowach.", "Opisz ten kod w 5 słowach.",
-                     "Opisz wyniki projektu w 5 słowach.", "Opisz model w jednym słowie."):
+                     "Opisz wyniki projektu w 5 słowach.", "Opisz model w jednym słowie.",
+                     "Opisz test.py. Tylko 5 słów.", "Opisz ten kod. Dokładnie 5 słów."):
             self.assertFalse(natural_chat.writing(text), text)
         self.assertIsNone(check.request("Napisz recenzję filmu pod tytułem W pięciu słowach."))
 
@@ -100,6 +102,7 @@ class WritingCheck(unittest.TestCase):
 
     def test_counting(self):
         for text, words in (("Biało-zielony las … szumi. 🌲", 3), ("L’amour, e-mail, 3D i 3,14.", 5),
+                            ("½ = 1⁄2 = 1/2.", 3), ("Wyjazd o 18:30.", 3), ("dąb/sosna", 2),
                             ("🌲… 🦉 + ?", 0), ("Rośliny\u00a0i\u202fptaki.", 3),
                             ("Be\u0301ta ma kota.", 3), ("las–góry las—góry", 4)):
             self.assertEqual(words, check.count(text), text)
@@ -122,7 +125,9 @@ class WritingCheck(unittest.TestCase):
                     self.assertEqual({"kind": "writing"}, state.chat.last_anchor())
                     self.assertEqual(2*(i+1), len(model.calls))
                     retry = str(model.calls[-1])
-                    self.assertIn(query, retry)
+                    self.assertIn("opis lasu", retry)
+                    self.assertIn(query, model.calls[-2][-1]["content"])
+                    self.assertEqual(answer["history"][-2]["content"], query)
                     self.assertIn((LONG, SHORT)[i], retry)
                     self.assertNotIn("UNRELATED", retry)
                     self.assertNotIn(LONG, str(answer["history"]))
@@ -141,6 +146,26 @@ class WritingCheck(unittest.TestCase):
             self.assertTrue(answer.endswith(result))
             self.assertIn("Nie dotrzymałem limitu", answer)
             self.assertEqual(len(model.calls), 1)
+
+    def test_explicit_sentence_does_not_accept_a_repeated_word_list(self):
+        listed = "Cisza, spokój, zieleń, skarby, natura."
+        for sample in (listed, "„Cisza; spokój; zieleń; skarby; natura.”",
+                       unicodedata.normalize("NFD", listed), listed.replace(", ", ",\n")):
+            self.assertTrue(check.word_list(sample))
+        for sample in (GOOD, "Las szumi, gdy wiatr wieje.", "Las, rzeka i górskie szczyty.", "a," * 3900):
+            self.assertFalse(check.word_list(sample))
+        for query in ("Napisz jedno krótkie zdanie o lesie. Odpowiedz w pięciu słowach.",
+                      "Opisz las jednym zdaniem w 5 slowach.", "Opisz las w jednym zdaniu. Tylko pięć słów."):
+            self.assertTrue(natural_chat.writing(query), query)
+            self.assertIsNotNone(check.request(query))
+            for result, pattern in ((GOOD, GOOD), (listed, "Model podał wyliczenie.")):
+                model = Writer(listed, result)
+                response = check.checked(query, check.request(query), [], model.write_text)
+                self.assertIn(pattern, response)
+                self.assertEqual(len(model.calls), 2)
+        model = Writer(listed)
+        self.assertEqual(check.checked(REQUEST, check.request(REQUEST), [], model.write_text), listed)
+        self.assertEqual(len(model.calls), 1)
 
     def test_revision_failure_keeps_complete_draft_and_no_raw_error(self):
         for second in (SHORT, "", None, ValueError("private failure"), OSError("private failure")):
@@ -222,6 +247,52 @@ class WritingCheck(unittest.TestCase):
             self.assertEqual(LONG, result["answer"])
             self.assertIsNone(model.calls[-1][1])
             self.assertEqual(len(model.calls), 3)
+
+    def test_revision_recovers_topic_but_never_crosses_boundary(self):
+        history = [{"role": "system", "content": "Pisz po polsku."}]
+        first = "Napisz opis Łodzi w pięciu słowach."
+        for question, wanted in (
+                (first, None),
+                ("A teraz w 3 słowach.", "Napisz opis Łodzi w 3 słowach."),
+                ("Jeszcze krócej, do 3 słów.", "Napisz opis Łodzi w maksymalnie 3 słowach."),
+                ("A w jednym słowie?", "Napisz opis Łodzi w 1 słowie."),
+                ("A teraz w 7 słowach.", None)):
+            history.append({"role": "user", "content": question})
+            self.assertEqual(wanted, check.continuation(question, check.request(question), history))
+            history.append({"role": "assistant", "content": "Odpowiedź testowa."})
+        question = "A teraz w trzech słowach."
+        for prior in ("Pokaż plik test.py.", "Zapamiętaj, że w 5 słowach.", "Zmieńmy temat.",
+                      "Napisz funkcję zwracającą opis lasu w 5 słowach.",
+                      "Napisz opis mojego lasu w pięciu słowach."):
+            rows = history[:3] + [{"role": "user", "content": prior},
+                                  {"role": "assistant", "content": "Inna odpowiedź."},
+                                  {"role": "user", "content": question}]
+            self.assertIsNone(check.continuation(question, check.request(question), rows), prior)
+        self.assertIsNone(check.continuation(question, check.request(question), history[:1]))
+
+    def test_revision_retries_with_topic_only_inside_model(self):
+        first = "Napisz jedno krótkie zdanie o lesie. Odpowiedz w pięciu słowach."
+        follow = "A teraz w trzech słowach."
+        target = "Napisz jedno krótkie zdanie o lesie. Odpowiedz w 3 słowach."
+        messages = [{"role": "system", "content": "Pisz po polsku."},
+                    {"role": "user", "content": first}, {"role": "assistant", "content": GOOD},
+                    {"role": "user", "content": follow}]
+        raw = json.dumps(messages)
+        model = Writer(LONG)
+        corrections = []
+
+        def constrained(rows, *, grammar):
+            corrections.append((rows, grammar))
+            return "Las cicho szumi."
+
+        answer = check.checked(follow, check.request(follow), messages, model.write_text, constrained)
+        self.assertEqual(answer, "Las cicho szumi.")
+        self.assertEqual(len(model.calls), 1)
+        self.assertIn(target, model.calls[0][-1]["content"])
+        self.assertIn(follow, model.calls[0][-1]["content"])
+        self.assertEqual(corrections[0][0][-1]["content"], target)
+        self.assertEqual(len(corrections), 1)
+        self.assertEqual(raw, json.dumps(messages))
 
     def test_json_final_fallback(self):
         class Plain:

@@ -139,23 +139,36 @@ def collect(markers, preview=False, cancel=False):
     """Only accept distinctive response text, never editable or prompt text."""
     root = finished()
     previews = []
-    controls = {n.get("text") for n in nodes(root, "Button")
-                if n.get("text", "").startswith("Otwórz źródło ")}
+    controls = set()
     answer = ""
-    if preview:
-        print("DIAG collapsed", "toggle", find(root, "Button", "Podgląd pracy") is not None,
-              "links", len(controls), flush=True)
+
+    def inspect(view):
+        nonlocal answer
+        controls.update(n.get("text") for n in nodes(view, "Button")
+                        if n.get("text", "").startswith("Otwórz źródło "))
+        choices = [n.get("text", "") for n in nodes(view, "TextView")
+                   if any(part in n.get("text", "") for part in markers)]
+        if choices and not answer:
+            answer = choices[-1]
+
+    inspect(root)
     if cancel and find(root, "Button", "Podgląd pracy") is not None:
         previews.append("Unexpected preview after cancellation")
     if preview:
+        # A long reply can push all its source buttons and the preview panel
+        # below the viewport. Keep the answer itself before opening that panel.
+        for steps in range(5):
+            if find(root, "Button", "Podgląd pracy") is not None:
+                break
+            swipe(root, False)
+            root = snapshot()
+            inspect(root)
+        print("DIAG collapsed", "toggle", find(root, "Button", "Podgląd pracy") is not None,
+              "links", len(controls), "scroll-down", steps, flush=True)
         previews, root = opened_previews(root)
     for attempt in range(9):
-        labels = [n.get("text", "") for n in nodes(root, "Button")]
-        controls.update(label for label in labels if label.startswith("Otwórz źródło "))
-        choices = [n.get("text", "") for n in nodes(root, "TextView")
-                   if any(part in n.get("text", "") for part in markers)]
-        if choices:
-            answer = choices[-1]
+        inspect(root)
+        if answer:
             if cancel:
                 controls = current_buttons(root, answer)
             if preview:
@@ -166,8 +179,6 @@ def collect(markers, preview=False, cancel=False):
         if attempt >= 1:
             swipe(root, True)
         root = snapshot()
-    # Do not silently substitute an earlier source block if the reply was not
-    # found. The runner records a failed check and can still inspect other sites.
     return Evidence(answer, tuple(controls), tuple(previews))
 
 

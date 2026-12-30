@@ -23,7 +23,7 @@ import java.util.concurrent.*;
 import java.util.regex.*;
 
 public class MainActivity extends Activity {
-    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_PHOTO=103, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, PICK_RESEARCH_EXPORT=109, PICK_TABLE_EXPORT=111, PICK_CONVERSATION_EXPORT=112, MAX_FILE=80000;
+    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, PICK_RESEARCH_EXPORT=109, PICK_TABLE_EXPORT=111, PICK_CONVERSATION_EXPORT=112, MAX_FILE=80000;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile boolean busy=false, closed=false;
     private volatile java.lang.Process engine;
@@ -208,10 +208,43 @@ public class MainActivity extends Activity {
         EditText photoTask=input("Opis obrazu (najlepiej po angielsku)",false);
         EditText photoSeed=input("Ziarno, domyślnie 1234",false);photoSeed.setText("1234");
         TextView photoResult=label("Brak zadania.",14);photoResult.setTextIsSelectable(true);
-        button("Przygotuj zadanie obrazu",v->{if(busy)return;try{photoRecipe=PhotoProtocol.create(photoTask.getText().toString().trim(),4,Integer.parseInt(photoSeed.getText().toString().trim()));photoResult.setText(photoRecipe.toString(2));status.setText("Zadanie przygotowane.");}catch(Exception e){photoRecipe=null;status.setText(String.valueOf(e.getMessage()));}});
-        button("Eksportuj photo.json",v->{if(!busy&&photoRecipe!=null){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"photo.json");startActivityForResult(i,PICK_PHOTO);}else status.setText("Najpierw przygotuj zadanie.");});
-        button("Przygotuj zadanie obrazu w GitHub",v->{if(!ghReady()||photoRecipe==null){status.setText("Połącz repozytorium i przygotuj zadanie.");return;}JSONObject proposed=photoRecipe;
-            job("Sprawdzam istniejący plik photo.json…",()->{String old=ghSession.read("creative/photo.json");ghShow(ghSession.planFile("creative/photo.json",proposed.toString(2),old));});
+        android.text.TextWatcher changePhoto=new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable s){
+                photoRecipe=null;
+                photoResult.setText("Sprawdź formularz i przygotuj zadanie obrazu.");
+            }
+        };
+        photoTask.addTextChangedListener(changePhoto);
+        photoSeed.addTextChangedListener(changePhoto);
+        button("Przygotuj zadanie obrazu",v->{
+            if(busy)return;
+            try{
+                photoRecipe=PhotoChat059.manual(photoTask.getText().toString(),photoSeed.getText().toString());
+                photoResult.setText(photoRecipe.toString(2));status.setText("Zadanie przygotowane.");
+            }catch(Exception e){photoRecipe=null;status.setText(String.valueOf(e.getMessage()));}
+        });
+        button("Eksportuj photo.json",v->{
+            if(busy)return;
+            try{
+                pendingChatRecipe=PhotoChat059.formBytes(photoRecipe,photoTask.getText().toString(),photoSeed.getText().toString());
+                Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.putExtra(Intent.EXTRA_TITLE,"photo.json");startActivityForResult(i,PhotoChat059.EXPORT);
+            }catch(Exception e){pendingChatRecipe=null;status.setText(String.valueOf(e.getMessage()));}
+        });
+        button("Przygotuj zadanie obrazu w GitHub",v->{
+            if(busy)return;
+            final String json;
+            try{
+                byte[] raw=PhotoChat059.formBytes(photoRecipe,photoTask.getText().toString(),photoSeed.getText().toString());
+                json=new String(raw,StandardCharsets.UTF_8);
+            }catch(Exception e){status.setText(String.valueOf(e.getMessage()));return;}
+            if(!ghReady())return;
+            job("Sprawdzam istniejący plik photo.json…",()->{
+                String old=ghSession.read("creative/photo.json");ghShow(ghSession.planFile("creative/photo.json",json,old));
+            });
         });
         label("Wymaga osobnego workflow obrazów. Model korzysta z licencji Stability AI; sprawdź warunki i limity GitHub. Nie uruchamiamy bez zatwierdzenia.",13);
         label("Materiały PBR – lokalne tekstury",20);
@@ -536,7 +569,8 @@ public class MainActivity extends Activity {
                         if(in==null)throw new IOException("Brak odczytu.");
                         return ArtifactPhoto.readBounded(in,LocalBlender059.CAP);
                     }});
-                showChatStatus(ok?(photo?"Zapisano i sprawdzono opis obrazu.":"Zapisano i sprawdzono receptę 3D."):"Nie potwierdziłem treści zapisu.");
+                String message=ok?(photo?"Zapisano i sprawdzono opis obrazu.":"Zapisano i sprawdzono receptę 3D."):"Nie potwierdziłem treści zapisu.";
+                showChatStatus(message);ui(()->status.setText(message));
             });return;
         }
         if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT)pendingResearchExport=null;if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_CONVERSATION_EXPORT)pendingConversationExport=null;if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
@@ -606,7 +640,6 @@ public class MainActivity extends Activity {
                     for(String name:new String[]{"basecolor.png","normal.png","roughness.png","height.png","report.json"}){File f=new File(dir,name);if(!f.isFile()||f.length()>8*1024*1024)throw new IOException("Nieprawidłowa mapa.");zip.putNextEntry(new java.util.zip.ZipEntry(name));try(FileInputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)zip.write(b,0,n);}zip.closeEntry();}
                 }
             }ui(()->status.setText("Wyeksportowano cztery mapy PBR i raport."));});return;}
-        if(request==PICK_PHOTO){JSONObject recipe=photoRecipe;if(recipe==null)return;job("Eksportowanie zadania…",()->{try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Nie uzyskano zapisu.");out.write(recipe.toString(2).getBytes(StandardCharsets.UTF_8));}ui(()->status.setText("Wyeksportowano photo.json."));});return;}
         if(request==PICK_RECIPE){
             JSONObject recipe=creativeRecipe;if(recipe==null)return;job("Eksportowanie recepty…",()->{CreativeProtocol.validate(recipe);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Nie uzyskano zapisu.");out.write(recipe.toString(2).getBytes(StandardCharsets.UTF_8));}ui(()->status.setText("Wyeksportowano recipe.json."));});return;
         }
@@ -2892,16 +2925,14 @@ public class MainActivity extends Activity {
                 tool=TaskRouterProtocol.parse(r,text).getString("tool");if(tool.equals("image"))tool="image_real";if(tool.equals("analysis"))tool="programming";
             }
             if(tool.equals("image")||tool.equals("image_real")){
-                photoRecipe=null;
                 final PhotoChat059 draft;
                 try{draft=PhotoChat059.parse(text);}catch(IOException e){chatReply(e.getMessage());return;}
                 if(draft.local){
                     final JSONObject saved=draft.snapshot();
                     ui(()->chatAppendAnchor(draft.localMessage(),null,saved));return;
                 }
-                photoRecipe=draft.recipe;
                 if(ghSession==null){chatReply(draft.summary()+"Zadanie przygotowane. Nadaj dostęp do GitHuba przyciskiem u góry.");return;}
-                creativePlan(tool,photoRecipe,draft.summary()+"Zdjęcie do wygenerowania.");return;
+                creativePlan(tool,draft.recipe,draft.summary()+"Zdjęcie do wygenerowania.");return;
             }
             if(tool.equals("material")){
                 String kind=followSize>0?anchor.optString("material"):ChatProtocol.materialKind(text);if(kind==null||!Arrays.asList("brick","asphalt","concrete","wood","stone","metal","fabric","sand").contains(kind)){chatReply("Jaki materiał wybrać: cegłę, beton, drewno, kamień, asfalt, metal, tkaninę czy piasek?");return;}

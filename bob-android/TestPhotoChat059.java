@@ -27,6 +27,25 @@ public final class TestPhotoChat059 {
         } catch(IOException accepted) {}
     }
 
+    private static void manualTests() throws Exception {
+        String prompt="Latarnia o zmierzchu, północne wybrzeże";
+        JSONObject saved=PhotoChat059.manual(prompt,"17");
+        byte[] raw=PhotoChat059.formBytes(saved,prompt,"17");
+        JSONObject exported=new JSONObject(new String(raw,StandardCharsets.UTF_8));
+        check(exported.getInt("seed")==17&&prompt.equals(exported.getString("prompt")),"manual export");
+        for(String[] pair:new String[][]{{"Rynek","17"},{prompt,"18"},{prompt,"wrong"},{"test@example.invalid","17"}}) {
+            try {
+                PhotoChat059.formBytes(saved,pair[0],pair[1]);
+                throw new AssertionError("changed request accepted");
+            } catch(IOException expected) {}
+        }
+        saved.put("width",511);
+        try {
+            PhotoChat059.formBytes(saved,prompt,"17");
+            throw new AssertionError("wrong profile accepted");
+        } catch(IOException expected) {}
+    }
+
     private static void importTests() throws Exception {
         check("Zdjęcia/Makro 1.json".equals(PhotoChat059.importPath(
                 "Wczytaj opis zdjęcia z pliku „Zdjęcia/Makro 1.json”")),"project path");
@@ -49,6 +68,7 @@ public final class TestPhotoChat059 {
 
     public static void main(String[] args) throws Exception {
         importTests();
+        manualTests();
         String[][] cases={
             {"Lokalnie, ",", ziarno 17.","17"},
             {""," bez wysyłania do GitHuba, seed=0","0"},

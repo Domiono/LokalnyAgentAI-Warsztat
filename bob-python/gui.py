@@ -295,7 +295,7 @@ function chatPhotoDraft(node,recipe){
   if(busy||!node.isConnected)return;
   const field=el("photo-task");
   if(field.value.trim()&&field.value!==recipe.prompt&&!confirm("Zastąpić poprzedni opis w formularzu obrazu?"))return;
-  photoId="";
+  resetPhotoPlan();
   field.value=recipe.prompt;el("photo-seed").value=String(recipe.seed);el("photo-steps").value=String(recipe.steps);
   el("photo-image").removeAttribute("src");el("photo-image").style.display="none";
   el("photo-result").textContent="Sprawdź opis i wybierz „Przygotuj zadanie obrazu”.";
@@ -443,9 +443,49 @@ el("sandbox-read").addEventListener("click",async()=>{if(busy)return;try{el("san
 el("sandbox-remember").addEventListener("click",async()=>{if(busy||!el("lesson-task").value.trim()||!el("lesson").value.trim())return;if(!confirm("Zapisać wniosek z zakończonego raportu? Raport z gościa jest wynikiem testu, nie dowodem bezpieczeństwa kodu."))return;try{await api("sandbox_remember",{job_id:el("sandbox-id").value.trim(),task:el("lesson-task").value,lesson:el("lesson").value,confirmation:"TAK"});el("status").textContent="Zapisano doświadczenie z raportu."}catch(e){el("sandbox-result").textContent=e.message}});
 el("creative-plan").addEventListener("click",async()=>{if(busy)return;busy=true;status("Model przygotowuje receptę…");try{const r=await api("creative_plan",{task:el("creative-task").value.trim()});el("creative-id").value=r.job_id;el("creative-result").textContent=JSON.stringify(r,null,2);el("creative-image").style.display="none";status("Recepta do przeglądu.")}catch(e){status(e.message)}finally{busy=false}});
 el("creative-render").addEventListener("click",async()=>{if(busy||!el("creative-id").value||!confirm("Uruchomić wskazany Blender z dołączonym skryptem i receptą? Wyniki powstaną w osobnym katalogu, nie w projekcie."))return;busy=true;status("Blender generuje model i render…");try{const r=await api("creative_render",{job_id:el("creative-id").value,engine:el("creative-engine").value.trim()});el("creative-result").textContent=JSON.stringify(r,null,2);const image=await api("creative_preview",{job_id:el("creative-id").value});el("creative-image").src="data:image/png;base64,"+image.data;el("creative-image").style.display="block";status("Model i render gotowe.")}catch(e){status(e.message)}finally{busy=false}});
-let photoId="";
-el("photo-plan").addEventListener("click",async()=>{if(busy)return;try{const r=await api("photo_plan",{prompt:el("photo-task").value.trim(),steps:Number(el("photo-steps").value),seed:Number(el("photo-seed").value)});photoId=r.job_id;el("photo-result").textContent=JSON.stringify(r,null,2);el("photo-image").style.display="none";const a=el("photo-model-link");a.href=r.model_url;a.textContent="Opcjonalne pobranie modelu (1,85 GB)";status("Zadanie do przeglądu.")}catch(e){status(e.message)}});
-el("photo-render").addEventListener("click",async()=>{if(busy||!photoId||!confirm("Wygenerować obraz z wybranym modelem lokalnym? Może to potrwać kilka minut."))return;busy=true;status("Generator obrazu pracuje…");try{const r=await api("photo_render",{job_id:photoId,engine:el("photo-engine").value.trim(),model:el("photo-model").value.trim()});el("photo-result").textContent=JSON.stringify(r,null,2);const image=await api("photo_preview",{job_id:photoId});el("photo-image").src="data:image/png;base64,"+image.data;el("photo-image").style.display="block";status("Obraz AI gotowy.")}catch(e){status(e.message)}finally{busy=false}});
+let photoId="",photoRequest=null,photoVersion=0;
+function resetPhotoPlan(){
+ photoVersion++;photoId="";photoRequest=null;
+ el("photo-render").disabled=true;
+ el("photo-image").removeAttribute("src");el("photo-image").style.display="none";
+ el("photo-result").textContent="Sprawdź formularz i przygotuj zadanie obrazu.";
+ el("photo-model-link").removeAttribute("href");el("photo-model-link").textContent="";
+}
+for(const id of ["photo-task","photo-seed","photo-steps"])el(id).addEventListener("input",resetPhotoPlan);
+el("photo-render").disabled=true;
+el("photo-plan").addEventListener("click",async()=>{
+ if(busy)return;
+ resetPhotoPlan();
+ const version=photoVersion,seed=el("photo-seed").value.trim();
+ if(!/^[0-9]{1,10}$/.test(seed)||Number(seed)>2147483647){
+  el("photo-result").textContent="Podaj ziarno od 0 do 2147483647.";return;
+ }
+ busy=true;
+ try{
+  const result=await api("photo_plan",{prompt:el("photo-task").value.trim(),steps:Number(el("photo-steps").value),seed:Number(seed)});
+  if(version!==photoVersion)return;
+  photoId=result.job_id;photoRequest=result.request;
+  el("photo-result").textContent=JSON.stringify(result,null,2);el("photo-render").disabled=false;
+  const a=el("photo-model-link");a.href=result.model_url;a.textContent="Opcjonalne pobranie modelu (1,85 GB)";
+  status("Zadanie do przeglądu.");
+ }catch(e){if(version===photoVersion)el("photo-result").textContent=e.message}
+ finally{busy=false}
+});
+el("photo-render").addEventListener("click",async()=>{
+ if(busy||!photoId||!photoRequest||!confirm("Wygenerować obraz z wybranym modelem lokalnym? Może to potrwać kilka minut."))return;
+ const version=photoVersion,id=photoId;
+ busy=true;status("Generator obrazu pracuje…");
+ try{
+  const result=await api("photo_render",{job_id:id,expected_request:photoRequest,engine:el("photo-engine").value.trim(),model:el("photo-model").value.trim()});
+  if(version!==photoVersion)return;
+  el("photo-result").textContent=JSON.stringify(result,null,2);
+  const image=await api("photo_preview",{job_id:id});
+  if(version!==photoVersion)return;
+  el("photo-image").src="data:image/png;base64,"+image.data;el("photo-image").style.display="block";
+  el("photo-render").disabled=true;status("Obraz AI gotowy.");
+ }catch(e){if(version===photoVersion){el("photo-result").textContent=e.message;status("Nie potwierdziłem wyniku generatora.")}}
+ finally{busy=false;if(version!==photoVersion)status("Opis zmieniono. Sprawdź formularz.")}
+});
 let materialId="";
 async function materialPreview(){if(!materialId)return;const r=await api("material_preview",{job_id:materialId,name:el("material-map").value});el("material-image").src="data:image/png;base64,"+r.data;el("material-image").style.display="block"}
 el("material-preset").addEventListener("click",async()=>{if(busy)return;try{const r=await api("material_preset",{kind:el("material-kind").value,resolution:Number(el("material-size").value),seed:Number(el("material-seed").value)});materialId=r.job_id;el("material-result").textContent=JSON.stringify(r,null,2);el("material-image").style.display="none";status("Recepta materiału do przeglądu.")}catch(e){status(e.message)}});
@@ -604,7 +644,8 @@ class State:
         if name=="photo_plan":return self.photos.prepare(data["prompt"],data["steps"],data["seed"])
         if name=="photo_render":
             engine=data.get("engine") or str(Path(__file__).resolve().parent/"sd"/"sd-cli.exe")
-            return self.photos.render(data["job_id"],engine,data["model"])
+            return self.photos.render(data["job_id"],engine,data["model"],
+                                      expected_request=data.get("expected_request"))
         if name=="photo_preview":
             import base64
             job=self.photos._job(data["job_id"]);p=verify_png(job/"image.png")
