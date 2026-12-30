@@ -11,12 +11,82 @@ final class NaturalChat {
         if(!m.matches())m=Pattern.compile("(?iu)^(?:zmień (?:swoje )?imię na|zmien (?:swoje )?imie na|nie nazywaj się już [^,]{1,30},\\s*(?:zapamiętaj imię|od teraz nazywaj się)|nie nazywaj sie juz [^,]{1,30},\\s*(?:zapamietaj imie|od teraz nazywaj sie))\\s+([A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż -]{0,29})[!.]?$").matcher(text.trim());
         if(!m.matches())return null;String name=m.group(1).trim();return name.split("\\s+").length<=2?name:null;
     }
-    static boolean writing(String text){
-        return Pattern.compile("^(?:(?:teraz|a|to|prosze)[, ]+)*(?:(?:czy )?(?:mozesz|moglbys|moglabys)\\s+)?(?:napisz(?:esz|ac)?|opowiedz|uloz|wymysl|stworz|przygotuj|zredaguj)(?:\\s+(?:mi|dla mnie))?(?:\\s+na dobranoc)?\\s+(?:(?:zwykl\\w*|krotk\\w*|dlug\\w*|ladn\\w*|ciekaw\\w*|wesol\\w*|smieszn\\w*|now\\w*|kolejn\\w*|inn\\w*|oryginaln\\w*)\\s+){0,3}(?:bajk\\w*|basn\\w*|opowiadani\\w*|wiersz\\w*|historie|zyczeni\\w*|list\\b|mail\\b|e-mail\\b|wiadomosc\\b|tekst\\b|esej\\b|artykul\\b|streszczeni\\w*|opis\\b)").matcher(fold(text)).find();
+    // Match the requested output rather than a word in the subject. For example,
+    // "Napisz funkcję zwracającą tekst" remains a programming request.
+    private static final Pattern POLITE = Pattern.compile(
+        "^(?:(?:hej|czesc|witaj|bob|bobie|teraz|a|to|prosze) ){0,5}(?:(?:czy )?(?:mozesz|moglbys|"
+        + "moglabys|dasz rade|zechcesz|pomoz mi) )?(?:(?:mi|dla mnie|prosze) )?");
+    private static final Pattern WRITE = Pattern.compile(
+        "^(?:napisz|napiszesz|napisac|opowiedz|opowiedziec|uloz|ulozyc|wymysl|wymyslic|stworz|"
+        + "stworzyc|przygotuj|przygotowac|zredaguj|zredagowac|przeredaguj|sformuluj) ");
+    private static final String COUNT =
+        "(?:[1-9][0-9]{0,2}|jedno|jedna|jeden|jednym|jednej|dwa|dwie|dwoch|trzy|trzech|cztery|"
+        + "czterech|piec|pieciu|szesc|szesciu|siedem|siedmiu|osiem|osmiu|dziewiec|dziewieciu|"
+        + "dziesiec|dziesieciu|kilka|kilku|pare|paru)";
+    private static final String LENGTH =
+        "(?:(?:w|do|na) )?(?:(?:tylko|maksymalnie|dokladnie) )?"
+        + COUNT
+        + " (?:slowach|slow|slowa|zdaniu|zdaniach|zdan|zdania|zdanie)";
+    private static final Pattern MODIFIER = Pattern.compile(
+        "^(?:(?:mi|dla mnie|prosze|na dobranoc|po polsku|tylko|dokladnie|jeszcze|bardzo|do|"
+        + "maksymalnie|krotko|zwiezle|troche|lub|albo|i|prosto)|(?:zwykl|krotk|dlug|ladn|ciekaw|"
+        + "wesol|smieszn|now|kolejn|inn|oryginaln|prost|zwiezl|zabawn|formaln|nieformaln|uprzejm|"
+        + "zrozumial|reklamow|spokojn|przyjazn|rzeczow|profesjonaln|kreatywn|grzeczn|neutraln|"
+        + "naturaln)[a-z]{0,6}|w "
+        + COUNT
+        + " (?:slowach|zdaniu|zdaniach)|"
+        + COUNT
+        + ") ");
+    private static final Pattern OUTPUT = Pattern.compile(
+        "^(?:zdanie|zdania|zdan|bajk[a-z]*|basn[a-z]*|opowiadani[a-z]*|historyjk[a-z]*|wiersz[a-z]*|"
+        + "historie|zyczeni[a-z]*|list|mail|e-mail|maila|e-maila|sms|wiadomosc|tekst|esej|artykul|"
+        + "streszczeni[a-z]*|opis|poradnik|notatke|zaproszenie|ogloszenie|podziekowanie|odpowiedz na (?:mail|"
+        + "maila|e-mail|e-maila|wiadomosc)|podpis pod zdjeciem|dialog|akapit|akapity|akapitow|"
+        + "opowiesc|podsumowanie|recenzje)(?=$| |\\. |\\.$)");
+    private static final Pattern WRITE_DESTINATION = Pattern.compile(
+        "(?:^| )(?:do pliku|w pliku|zapisz w|zapisz jako|zapisz do|wstaw do pliku|i (?:zapisz|"
+        + "uruchom|wykonaj|wyslij|opublikuj|skomituj)|wiersz[a-z]* (?:kodu|polecen|w kodzie|"
+        + "[0-9]+))(?= |$)");
+    private static final Pattern REVISION = Pattern.compile(
+        "(?:(?:jeszcze|poprosze|prosze|napisz|przepisz|zrob|to|bardziej|ale) ){0,4}(?:krocej|"
+        + "zwiezlej|dluzej|prosciej|inaczej|formalnie|swobodnie|naturalnie|szczegolowo|zabawnie|"
+        + "wesolo|bez wstepu|bez naglowka|od nowa|"
+        + LENGTH
+        + ")(?: prosze)?");
+    private static final Pattern CONTINUE = Pattern.compile(
+        "(?:kontynuuj(?: (?:to|tekst|historie|bajke|opowiadanie))?|ciag dalszy|co bylo dalej|"
+        + "co dalej|jeszcze jedna|jeszcze jeden|napisz (?:mi )?(?:jeszcze jedna|jeszcze jeden|"
+        + "kolejna|dluzsza|krotsza)|(?:skroc|rozwin|wydluz|przeredaguj|popraw|zmien)(?: (?:to|"
+        + "tekst|bajke|opowiadanie|historie|wiersz|opis|list|zdanie|wiadomosc))?)");
+
+    private static String writingBody(String text) {
+        if (text == null || text.isEmpty() || text.length() > 8000) return "";
+        String clean = fold(text).replaceAll("[\\s,:;!?]+", " ").trim().replaceAll("^[ .]+|[ .]+$", "");
+        return POLITE.matcher(clean).replaceFirst("");
     }
-    static boolean writingFollowup(String text,String kind){
-        if(!"writing".equals(kind))return false;
-        String s=fold(text).replaceFirst("[ .?!]+$","");
-        return s.matches("(?:(?:a|to|teraz|prosze)[, ]+)*(?:kontynuuj(?: (?:to|tekst|historie|bajke))?|ciag dalszy|co bylo dalej|co dalej|jeszcze jedna|jeszcze jeden|napisz (?:mi )?(?:jeszcze jedna|jeszcze jeden|kolejna|dluzsza|krotsza|inaczej|od nowa)|(?:skroc|rozwin|wydluz|przeredaguj|popraw|zmien)(?: (?:to|tekst|bajke|opowiadanie|historie|wiersz|opis|list))?|bardziej (?:szczegolowo|zabawnie|wesolo|naturalnie)|krocej|dluzej)");
+
+    static boolean writing(String text) {
+        String body = writingBody(text);
+        if (body.isEmpty() || WRITE_DESTINATION.matcher(body).find()) return false;
+        Matcher verb = WRITE.matcher(body);
+        if (!verb.find()) return Pattern.compile(
+                "^(?:opisz|stresc|sparafrazuj) (?:mi )?(?:ten |te |ponizszy )?(?:tekst|zdanie|wiadomosc|akapit)(?: |$)"
+        ).matcher(body).find();
+        String rest = body.substring(verb.end());
+        if (verb.group().matches("napis(?:z|zesz|ac) ") && rest.matches("(?:mi )?(?:cos )?o .*")) return true;
+        // Bound the number of modifiers instead of nesting repeated patterns.
+        for (int i = 0; i < 10; i++) {
+            if (OUTPUT.matcher(rest).find()) return true;
+            Matcher mod = MODIFIER.matcher(rest);
+            if (!mod.find()) break;
+            rest = rest.substring(mod.end());
+        }
+        return false;
+    }
+
+    static boolean writingFollowup(String text, String kind) {
+        if (!"writing".equals(kind)) return false;
+        String body = writingBody(text);
+        return REVISION.matcher(body).matches() || CONTINUE.matcher(body).matches();
     }
 }
