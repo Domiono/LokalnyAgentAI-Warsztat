@@ -1277,6 +1277,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String glbBounds=GlbBounds059.request(text);
+        if(glbBounds!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam rzeczywiste lokalne wymiary siatek GLB…",()->{
+                String answer;try{Uri u=resolveAny(glbBounds);if(u==null||!projectAssetExists(glbBounds))throw new IOException("Brak GLB.");android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException("Brak odczytu.");try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){answer=GlbBounds059.inspect(in.getChannel());}}
+                catch(Exception e){answer="Nie potwierdziłem wymiarów siatek. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String glbTimes=GlbAnimTime058.request(text);
         if(glbTimes!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
