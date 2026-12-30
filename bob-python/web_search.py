@@ -12,7 +12,7 @@ CAP=512*1024
 def fold(s):return ''.join(c for c in unicodedata.normalize("NFKD",s.lower().replace("ł","l")) if not unicodedata.combining(c)).strip()
 # Require an explicit action verb; a question about capabilities is not a request.
 _ACTION = r"(?iu)^(?:(?:teraz|a teraz|proszę|prosze|to)[, ]+)*(?:(?:czy )?(?:możesz|mozesz|mógłbyś|moglbys|mogłabyś|moglabys)\s+)?(?:sprawdź|sprawdz|znajdź|znajdz|wyszukaj|poszukaj|szukaj|sprawdzić|sprawdzic|znaleźć|znalezc|wyszukać|wyszukac|poszukać|poszukac)(?:\s+mi)?\s+"
-_SOURCE = r"(?iu)\b(?:w|na)\s+(wikipedii|githubie|github|internecie|sieci)\b"
+_SOURCE = r"(?iu)\b(?:w|na)\s+(wikipedii|githubie|github|stack\s*overflow|internecie|sieci)\b"
 def explicit_source(text):
     if not isinstance(text,str):return None
     original=text.strip();m=re.match(_ACTION,original)
@@ -24,7 +24,7 @@ def explicit_source(text):
     # Strip only a final, explicit formatting request, not the substance.
     q=re.sub(r"(?iu)[,;]\s*(?:podaj|pokaż|pokaz)\s+(?:mi\s+)?(?:linki?|źródła|zrodla|repozytori(?:um|a))\s*[.!?]*$","",q)
     q=" ".join(q.split()).strip(" ,.!?:;-")
-    return ("wiki" if key=="wikipedii" else "github" if key.startswith("github") else "web",q)
+    return ("wiki" if key=="wikipedii" else "github" if key.startswith("github") else "stack" if key.startswith("stack") else "web",q)
 def ambiguous_source(text):
     if not isinstance(text,str):return False
     m=re.match(_ACTION,text.strip())
@@ -142,6 +142,9 @@ def specialized(scope,query):
     from urllib.parse import urlencode,quote
     import html
     q=check_query(query)
+    if scope=="stack":
+        import stackoverflow056
+        return stackoverflow056.search(q)
     if scope=="wiki":
         host="pl.wikipedia.org";path="/w/rest.php/v1/search/page?"+urlencode({"q":q,"limit":5});provider="Wyniki tylko z polskiej Wikipedii"
     elif scope=="github":

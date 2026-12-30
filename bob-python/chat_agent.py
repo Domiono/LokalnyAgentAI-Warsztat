@@ -839,7 +839,7 @@ class ChatAgent:
             except (ValueError,TypeError,KeyError):answer="Nie ma prawidłowego zapisanego odczytu strony."
             retained=a if isinstance(a,dict) and a.get("kind")=="web" else None
             return self.result(answer,anchor=retained)
-        if web_search.ambiguous_source(text):return self.result("Wybierz jedno źródło: publiczne repozytoria GitHub, Wikipedia albo ogólne wyszukiwanie.")
+        if web_search.ambiguous_source(text):return self.result("Wybierz jedno źródło: publiczne repozytoria GitHub, Wikipedia, Stack Overflow albo ogólne wyszukiwanie.")
         # A plain creative-text request is never an implicit web search.
         if natural_chat.writing(text) or natural_chat.writing_followup(text,a):return self.result(self.conversation(writing=True),anchor={"kind":"writing"})
         specialized=web_search.specialized_query(text)
@@ -851,7 +851,7 @@ class ChatAgent:
             except (ValueError,OSError,TimeoutError,http.client.HTTPException) as e:
                 return self.result("Nie udało się wyszukać w tym źródle: "+str(e)[:250]+". Nie będę zgadywać.")
         website="read" if web_search.query_from_text(text) is not None else public_web.wants_web(text)
-        if website=="help":return self.result("Mogę odczytywać publiczne strony oraz wyszukiwać w Wikipedii i publicznych repozytoriach GitHub. Ogólne wyszukiwanie korzysta z publicznych wyników DuckDuckGo bez logowania. Jeśli jest niedostępne, jawnie ograniczam wyniki do Wikipedii lub publicznych repozytoriów GitHub. Po odczycie strony napisz np. „znajdź na tej stronie cennik”. Nie sprawdziłem teraz połączenia.")
+        if website=="help":return self.result("Mogę odczytywać publiczne strony oraz wyszukiwać w Wikipedii, publicznych repozytoriach GitHub i pytaniach Stack Overflow. Ogólne wyszukiwanie korzysta z publicznych wyników DuckDuckGo bez logowania. Jeśli jest niedostępne, jawnie ograniczam wyniki do Wikipedii lub publicznych repozytoriów GitHub. Po odczycie strony napisz np. „znajdź na tej stronie cennik”. Nie sprawdziłem teraz połączenia.")
         if website=="navigate":
             index=public_web.selection(text)
             if not isinstance(a,dict) or a.get("kind") not in ("web","search") or not 1<=index<=len(a.get("links",[])):
