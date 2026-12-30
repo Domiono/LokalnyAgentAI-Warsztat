@@ -2,6 +2,7 @@
 No model/tool execution from page contents; source excerpts are quoted.
 """
 import re,time,http.client
+import research_checks059
 from urllib.parse import urlsplit
 import public_web,web_search,page_evidence,docs_discovery,definition_evidence,research_coverage054
 
@@ -103,6 +104,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     actual.update(exclude)
     candidates=len({x["url"] for x in ordered});limited=failed=irrelevant=duplicate=0
     wanted_hosts={_host(x["url"]) for x in ordered} if official else set()
+    quotes=[]
     # Search result summaries are not used as evidence.
     for link in ordered:
         if attempts>=5 or len(sources)>=3 or time.monotonic()>deadline:break
@@ -144,6 +146,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         a["excerpts"]=a["excerpts"][:32] if all(x in a["excerpts"][:32] for x in excerpts) else list(dict.fromkeys(excerpts+a["excerpts"][:30]))
         progress("Odczytano: "+_host(a["url"]))
         sources.append(a)
+        quotes.append(excerpts[0])
         if precise and definition is None:definition=(len(sources),precise)
         lines.append(f"[S{len(sources)}] "+" • ".join("„"+x+"”" for x in excerpts))
     coverage=research_coverage054.summary(candidates,attempts,len(sources),limited,failed,irrelevant,duplicate)
@@ -155,6 +158,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     if len(hosts)==1:text+="Jedna witryna — bez niezależnego porównania.\n"
     else:text+="Odczytane różne domeny: "+str(len(hosts))+". Niezależność wydawców niepotwierdzona.\n"
     text+=coverage
+    text+=research_checks059.summary(quotes)
     comparison=_format_comparison(q,sources) if official else ""
     if comparison:text+=comparison
     for a in sources:
