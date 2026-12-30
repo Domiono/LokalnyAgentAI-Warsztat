@@ -45,6 +45,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/godot_timing059.py --godot $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Replay 213 conversations and 1000 three-page comparisons offline
+        shell: pwsh
+        run: |
+          python qa-work/test_coverage059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/check_followups059.py --python
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/research_matrix059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Conversation in a narrow Chromium window
         shell: pwsh
         run: |
@@ -74,6 +83,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python bob-python/browser_work_stop.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/rounds_ui059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Check pixel samples from 90 programmatic previews
         if: always() && !cancelled() && (github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[sketch]'))
         shell: pwsh
@@ -85,6 +96,8 @@ jobs:
         shell: pwsh
         run: |
           python qa-work/graphics_studio059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/graphics_studio059.py --surfaces asphalt brick concrete sand
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Exercise one mixed thread across five restarts and 100 requests
         if: always() && !cancelled() && (github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[mixed]'))
@@ -148,7 +161,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [trwalosc, kontekst, grafika, online, pytania, dopasowanie, zrodla, diagnoza, funkcje, korekta, trace_docs, regresja, render, zestaw, internet, pamiec, edytor, materialy, obrazy, powierzchnie, programowanie, rozmowa, silniki, szkice, tekstury, ustawienia, wersje]
+        suite: >-
+          ${{ fromJSON(contains(github.event.head_commit.message, '[targeted]')
+             && '["grafika","rozmowa","internet","online","zrodla","trace_docs","render","powierzchnie","tekstury"]'
+             || '["trwalosc","kontekst","grafika","online","pytania","dopasowanie","zrodla","diagnoza","funkcje","korekta","trace_docs","regresja","render","zestaw","internet","pamiec","edytor","materialy","obrazy","powierzchnie","programowanie","rozmowa","silniki","szkice","tekstury","ustawienia","wersje"]') }}
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -191,6 +207,9 @@ jobs:
           sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
           # Include main-method tests only in this throwaway VM copy.
           cp Test*059.java src/pl/localagent/ai/
+          if [[ "${{ matrix.suite }}" == internet ]]; then
+            cp ../qa-work/ResearchMatrix059.java src/pl/localagent/ai/
+          fi
           if [[ "${{ matrix.suite }}" == szkice ]]; then
             cp ../qa-work/SketchSweep059.java src/pl/localagent/ai/
           fi
@@ -263,6 +282,7 @@ jobs:
           fi
           if [[ "${{ matrix.suite }}" == rozmowa ]]; then
             python3 qa-work/check_conversation059.py --android
+            python3 qa-work/check_followups059.py --android
           fi
           if [[ "${{ matrix.suite }}" == online ]]; then
             python3 qa-work/android_online059.py
@@ -277,6 +297,7 @@ jobs:
           fi
           if [[ "${{ matrix.suite }}" == internet ]]; then
             python3 qa-work/android_stop059.py
+            python3 qa-work/research_matrix059.py --android
           fi
           if [[ "${{ matrix.suite }}" == pamiec ]]; then
             python3 qa-work/android_input059.py

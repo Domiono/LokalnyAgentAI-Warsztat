@@ -24,8 +24,8 @@ asset=[];materials={}
 # Keep the preview and export in sync. All textures use one UV layer.
 N = 256
 PERIOD_METRES = {"wood": (1.7, .36), "stone": (.72, .72), "metal": (.55, .4),
-                 "fabric": (.36, .36), "solid": (1, 1), "brick": (.85, .85),
-                 "asphalt": (1, 1), "concrete": (1, 1), "sand": (.85, .85)}
+                 "fabric": (.36, .36), "solid": (1, 1), "brick": (1.56, 1.56),
+                 "asphalt": (.65, .65), "concrete": (.95, .95), "sand": (.52, .52)}
 surface = {m["id"]: m["texture"] for m in recipe["materials"]}
 if len({key.casefold() for key in surface}) != len(surface):
     raise ValueError("Material names must differ on case-insensitive filesystems")

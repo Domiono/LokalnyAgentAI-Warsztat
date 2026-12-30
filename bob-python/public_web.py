@@ -260,13 +260,67 @@ def issue(error):
     return "nie potwierdziłem treści"
 
 
+def _chunked_body(response, cap, deadline):
+    """Verify delimiters and the final blank line before using a document.
+
+    HTTPResponse.read discards the separators and accepts EOF in the trailer.
+    Use its already buffered stream only for this framing, before any body read.
+    """
+    stream = response.fp
+    data = bytearray()
+
+    def require(ok):
+        if not ok:
+            raise IncompleteDocument("Nie potwierdziłem kompletności przesłanej strony.")
+
+    def check():
+        research_stop059.check()
+        if deadline is not None and time.monotonic() >= deadline:
+            raise TimeoutError("Przekroczono czas odczytu strony.")
+
+    def line(limit):
+        check()
+        raw = stream.readline(limit + 2)
+        check()
+        require(raw.endswith(b"\r\n") and b"\r" not in raw[:-2])
+        return raw[:-2]
+
+    try:
+        require(stream is not None and response.chunk_left is None)
+        while True:
+            size = line(80).partition(b";")[0].strip(b" \t")
+            require(re.fullmatch(rb"[0-9A-Fa-f]{1,15}", size))
+            count = int(size, 16)
+            if not count:
+                break
+            if count > cap - len(data):
+                raise ValueError("Strona przekracza limit odczytu.")
+            block = research_stop059.read(stream, count + 2, deadline)
+            require(len(block) == count + 2 and block.endswith(b"\r\n"))
+            data.extend(memoryview(block)[:-2])
+        # Ignore the fields. They cannot change the type or length of the body.
+        total = 0
+        for _ in range(100):
+            field = line(16 * 1024)
+            total += len(field) + 2
+            require(total <= 64 * 1024)
+            if not field:
+                return bytes(data)
+            require(re.match(rb"[!#$%&'*+.^_\x60|~0-9A-Za-z-]+:", field))
+        raise IncompleteDocument("Za dużo pól końcowych odpowiedzi.")
+    finally:
+        response.close()
+
+
 def read_body(response, cap, deadline=None):
-    """Keep http.client framing, verifying its bounded reads did not stop at an early EOF."""
+    """Reject bodies whose declared length or chunk boundaries are incomplete."""
     length = response.getheader("Content-Length")
     transfer = response.getheader("Transfer-Encoding")
     if transfer is not None and (length is not None or transfer.strip().lower() != "chunked"
                                  or not response.chunked):
         raise IncompleteDocument("Nie potwierdziłem sposobu przesłania strony.")
+    if transfer is not None:
+        return _chunked_body(response, cap, deadline)
     expected = None
     if length is not None:
         # getheader joins duplicate values with a comma. Refuse them even

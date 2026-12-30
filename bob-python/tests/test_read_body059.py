@@ -21,6 +21,8 @@ PAGE = ("<p>" + TEXT + "</p>").encode("utf-8")
 SIZE = f"Content-Length: {len(PAGE)}"
 CHUNKS = "Transfer-Encoding: chunked"
 CHUNK = f"{len(PAGE):x};format=html\r\n".encode("ascii") + PAGE + b"\r\n"
+UNFINISHED = (CHUNK + b"0\r\n", CHUNK + b"0\r\nX-Trace: t\r\n",
+              CHUNK[:-2] + b"xx0\r\n\r\n", CHUNK + b"0\r\nx\r\n\r\n")
 
 
 class MemorySocket:
@@ -101,6 +103,7 @@ class Body(unittest.TestCase):
 
     def test_incomplete_or_ambiguous_document_produces_neither_preview_nor_quote(self):
         for headers, body in (("Content-Length: 500", PAGE), (CHUNKS, CHUNK),
+                              *((CHUNKS, data) for data in UNFINISHED),
                               (CHUNKS, b"100\r\n" + PAGE), (SIZE + "\r\n" + SIZE, PAGE),
                               (CHUNKS + "\r\n" + SIZE, CHUNK + b"0\r\n\r\n"),
                               ("Content-Length: +61", PAGE), ("Transfer-Encoding: gzip", PAGE),
@@ -117,6 +120,56 @@ class Body(unittest.TestCase):
                 self.assertIn("błąd odczytu 1", text)
                 client.getresponse.assert_called_once()
                 client.close.assert_called_once()
+
+    def test_fragment_boundaries_do_not_break_utf8_extensions_or_trailers(self):
+        for split in range(1, len(PAGE)):
+            body = b"".join(f'{len(part):04X};name="part;a"\r\n'.encode("ascii") + part + b"\r\n"
+                            for part in (PAGE[:split], PAGE[split:]))
+            body += b"00;end=true\r\nX-Trace: complete\r\nX-Tag: a\r\nX-Tag: b\r\n\r\n"
+            with self.subTest(split=split), response("Transfer-Encoding: Chunked", body) as frame:
+                self.assertEqual(public_web.read_body(frame, len(PAGE)), PAGE)
+                self.assertTrue(frame.closed)
+        with response(CHUNKS, b"0\r\n\r\n") as frame:
+            self.assertEqual(public_web.read_body(frame, 0), b"")
+
+    def test_chunk_trailer_limits_and_invalid_sizes(self):
+        for data in (b"+a\r\n", b"0xA\r\n", CHUNK + b"0\r\nX:" + b"A" * 16383 + b"\r\n\r\n",
+                     CHUNK + b"0\r\n" + b"X: t\r\n" * 100 + b"\r\n",
+                     CHUNK + b"0\r\n" + (b"X:" + b"a" * 14000 + b"\r\n") * 5 + b"\r\n"):
+            with response(CHUNKS, data) as frame, self.assertRaises(public_web.IncompleteDocument):
+                public_web.read_body(frame, len(PAGE))
+            self.assertTrue(frame.closed)
+
+    def test_interrupt_and_deadline_also_apply_to_final_chunk_section(self):
+        body = CHUNK + b"0\r\nX-Trace: done\r\n\r\n"
+        with response(CHUNKS, body) as frame:
+            trailer = frame.fp.tell() + len(CHUNK) + 3
+            with stop.observe(lambda _: None, lambda: frame.fp.tell() >= trailer):
+                stop.begin()
+                with self.assertRaises(stop.Cancelled):
+                    public_web.read_body(frame, len(PAGE))
+            self.assertTrue(frame.closed)
+        with response(CHUNKS, body) as frame:
+            end = frame.fp.tell() + len(body)
+            with patch("public_web.time.monotonic", lambda: 3.0 if frame.fp.tell() == end else 1.0), \
+                    self.assertRaises(TimeoutError):
+                public_web.read_body(frame, len(PAGE), deadline=2.0)
+            self.assertTrue(frame.closed)
+
+    def test_unfinished_response_cannot_displace_a_verified_source(self):
+        other = "https://example.net/b"
+        for data in UNFINISHED:
+            seen = []
+            with serve(response(CHUNKS, data), response(CHUNKS, CHUNK + b"0\r\n\r\n")):
+                text, links, saved = research.run(
+                    "program RAM", "program RAM", search=lambda _: {"links": [{"url": URL}, {"url": other}]},
+                    preview=seen.append)
+            self.assertEqual(links, [other])
+            self.assertEqual([p["url"] for p in saved], [other])
+            self.assertEqual([p["url"] for p in seen], [other])
+            self.assertIn("niepełna odpowiedź serwera", text)
+            self.assertIn("[S1]", text)
+            self.assertNotIn("[S2]", text)
 
     def test_body_deadline_includes_each_streamed_block(self):
         for live in (False, True):
@@ -162,9 +215,14 @@ class Body(unittest.TestCase):
             self.assertEqual([p["url"] for p in previews], [ok])
 
     def test_truncated_refresh_retains_the_original_then_explicit_retry_succeeds(self):
+        for headers, body in (("Content-Length: 500", PAGE), *((CHUNKS, data) for data in UNFINISHED)):
+            with self.subTest(headers=headers, tail=body[-16:]):
+                self.check_refresh(headers, body)
+
+    def check_refresh(self, headers, body):
         old = page_evidence.anchor(public_web.extract(PAGE.replace(b"4 GB", b"2 GB"), URL))
         kept = {"kind": "research", "sources": [URL], "read_sources": [old]}
-        with serve(response("Content-Length: 500", PAGE), response(SIZE, PAGE)) as client:
+        with serve(response(headers, body), response(SIZE, PAGE)) as client:
             failed, saved = research_refresh054.run(kept, 1)
             self.assertIs(saved, kept)
             self.assertNotIn("4 GB", failed)
