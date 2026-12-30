@@ -589,6 +589,12 @@ class ChatAgent:
             try:answer=godot_tracks057.run(self.s.w,tracks)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem celów animacji. Wymagany samodzielny zasób Animation .tres i wskazana scena .tscn, UTF-8 do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_groups059
+        groups=godot_groups059.request(text)
+        if groups is not None:
+            try:answer=godot_groups059.run(self.s.w,groups)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem grup; wymagane proste deklaracje sceny i skrypt UTF-8 do 80 kB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_nodes057
         nodes=godot_nodes057.request(text)
         if nodes is not None:
