@@ -345,6 +345,10 @@ class ChatAgent:
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
+        import research_resume054
+        if research_resume054.requested(text):
+            answer,kept=research_resume054.latest(self.db)
+            return self.result(answer or "Nie ma potwierdzonego researchu do wznowienia w bieżącej historii.",anchor=kept)
         import model_reopen054
         if model_reopen054.requested(text):
             original=model_reopen054.latest(self.db)
