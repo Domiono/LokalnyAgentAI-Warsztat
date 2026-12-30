@@ -189,6 +189,42 @@ class Advice(unittest.TestCase):
             self.assertFalse(m.recall("PBR"))
             self.assertIn("Nie potwierdziłem", self.send("Pokaż sprawdzone rozwiązania"))
 
+    def test_capacity_never_unmutes_old_lessons_without_an_explicit_current_choice(self):
+        restore = "Przywróć starsze odrzucone rozwiązania"
+        listing = "Pokaż odrzucone rozwiązania"
+        for i in range(50):
+            add(self.memory, f"Podpowiedź numer{i}")
+            self.assertIn(f"1. Podpowiedź numer{i}", self.send("Pokaż sprawdzone rozwiązania"))
+            self.assertIn("Wyłączyłem", self.send("Odrzuć rozwiązanie 1"))
+        initial = advice059._muted(self.memory.db)
+        self.assertEqual(len(initial), 50)
+        add(self.memory, "Nowe zadanie")
+        self.send("Pokaż sprawdzone rozwiązania")
+        self.assertIn("Lista odrzuceń jest pełna.", self.send("Odrzuć rozwiązanie 1"))
+        self.restart()
+        self.assertEqual(advice059._muted(self.memory.db), initial)
+        self.assertIn("Niczego nie zmieniłem", self.send(restore))
+        self.assertIn("(1) nadal obowiązują", self.send(listing))
+        # A different entry just fell out of the window. The count alone is
+        # unchanged, but releasing that new set must require a fresh listing.
+        add(self.memory, "Podpowiedź numer0")
+        self.assertIn("Niczego nie zmieniłem", self.send(restore))
+        self.assertFalse(self.memory.recall("numer0"))
+        self.assertIn("numer0", self.send(listing + " dla numer0"))
+        self.assertIn("Niczego nie zmieniłem", self.send(restore))
+        self.assertEqual(advice059._muted(self.memory.db), initial)
+        self.assertIn("Starsze blokady", self.send(listing))
+        self.restart()
+        self.assertIn("Usunąłem starsze blokady (1).", self.send(restore))
+        self.assertIn("Niczego nie zmieniłem", self.send(restore))
+        self.assertEqual(len(advice059._muted(self.memory.db)), 49)
+        add(self.memory, "Podpowiedź numer1")
+        self.assertEqual(self.memory.recall("numer1")[0]["task"], "Podpowiedź numer1")
+        self.assertFalse(self.memory.recall("numer0"))
+        self.assertIn("numer0", self.send(listing + " dla numer0"))
+        self.assertIn("Przywróciłem", self.send("Przywróć rozwiązanie 1"))
+        self.assertEqual(self.memory.recall("numer0")[0]["task"], "Podpowiedź numer0")
+
     def test_limits_and_cli(self):
         with tempfile.TemporaryDirectory() as d:
             m = Memory(Path(d)/"cli.sqlite")
