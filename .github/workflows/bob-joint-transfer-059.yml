@@ -34,6 +34,7 @@ jobs:
           sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
           mkdir -p result
           cd bob-android
+          cp TestPbrTransfer059.java src/pl/localagent/ai/
           # Disposable emulator test: set only the initial DocumentsUI selection.
           # Actual picker, persisted grant, DocumentsContract.createDocument, write and reread are production.
           python3 - <<'PY'
@@ -49,6 +50,8 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
           rm -f /tmp/ephemeral-qa.p12
       - name: Boot emulator and verify manual navigation and chat evidence
+        env:
+          BOB_TRIAL_PHOTO: ${{ contains(github.event.head_commit.message, '[photo]') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -74,8 +77,14 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb install /tmp/QA-ONLY.apk
+          adb push /tmp/QA-ONLY.apk /data/local/tmp/bob-tests.apk
+          adb shell chmod 444 /data/local/tmp/bob-tests.apk
+          adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.TestPbrTransfer059
           python3 qa-work/transfer-gate/android_transfer059.py | tee result/ui-result.log
           python3 qa-work/transfer-gate/transfer-pbr-android.py | tee result/pbr-ui.log
+          if [[ "$BOB_TRIAL_PHOTO" == true ]]; then
+            python3 qa-work/transfer-gate/photo_trial059.py --android | tee result/photo-ui.log
+          fi
       - name: Preserve synthetic Android transfer and screenshots
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -131,3 +140,46 @@ jobs:
           path: result/
           retention-days: 2
           if-no-files-found: warn
+  windows-optional-photo:
+    if: contains(github.event.head_commit.message, '[photo]')
+    needs: emulator
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: android-model-transfer
+          path: android-transfer
+      - name: Test the standard SD-Turbo profile with the synthetic Android export
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $client = Join-Path $env:RUNNER_TEMP 'client.zip'
+          $tool = Join-Path $env:RUNNER_TEMP 'bob-trial-tool'
+          $weights = Join-Path $env:RUNNER_TEMP 'photo-profile.gguf'
+          try {
+            curl.exe -fsSL --retry 1 --max-time 180 'https://github.com/leejet/stable-diffusion.cpp/releases/download/master-955-b7a74e6/sd-master-b7a74e6-bin-win-cpu-x64.zip' -o $client
+            if ($LASTEXITCODE -or (Get-FileHash $client).Hash -ne '08c6b1015370f10c3ee1e689b42738d6281c910b375aefc755f3b49989e779a1') { throw 'Unexpected CPU engine archive' }
+            Expand-Archive -Path $client -DestinationPath $tool
+            $bin = @(Get-ChildItem -Path $tool -Recurse -Filter 'sd-cli.exe' -File)
+            if ($bin.Count -ne 1) { throw 'Missing CPU engine' }
+            curl.exe -fsSL --retry 1 --max-time 420 'https://huggingface.co/samoudi/sd-turbo-gguf/resolve/main/sd_turbo_q4_0.gguf' -o $weights
+            if ($LASTEXITCODE -or (Get-FileHash $weights).Hash -ne 'd069ef2b2d3d5c2465662d706c242a1016db56163c109bd7e3008a94cdd00359') { throw 'Unexpected profile file' }
+            $env:BOB_TRIAL_ENGINE = $bin[0].FullName
+            $env:BOB_TRIAL_MODEL = $weights
+            python qa-work/transfer-gate/photo_trial059.py --desktop android-transfer
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally {
+            Remove-Item -LiteralPath $client,$weights -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $tool -Recurse -Force -ErrorAction SilentlyContinue
+          }

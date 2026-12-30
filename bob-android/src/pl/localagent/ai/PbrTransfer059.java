@@ -23,6 +23,8 @@ final class PbrTransfer059 {
     static final String TOO_BIG="Do lokalnego renderu z PBR użyj map 256 lub 512 px. "
             +"Możesz wpisać „Zmień rozdzielczość ostatniego materiału PBR na 512”.";
     static final String SOLID="Pierwszy materiał tego szkicu nie ma wzoru. Najpierw wybierz powierzchnię z teksturą.";
+    static final String REVIEW="Nie potwierdziłem powiązania map ze szkicem. Sprawdź bieżący szkic i materiał, "
+            +"a następnie wpisz „Przygotuj render szkicu 3D z PBR”.";
     static final String ON_PC="Polecenie z plikiem ZIP wykonaj w Bobie na komputerze po wczytaniu recepty 3D. "
             +"Tutaj wpisz „Przygotuj render szkicu 3D z PBR”, aby zapisać osobno szkic i mapy.";
 
@@ -55,6 +57,7 @@ final class PbrTransfer059 {
             SketchMap059.Surface surface=new SketchMap059.Surface(material);
             byte[] png=SketchRenderer059.render(draft.getJSONObject("recipe"),"studio",surface);
             JSONObject transfer=new JSONObject().put("id",material.id)
+                    .put("recipe_sha256",ArtifactPhoto.sha(LocalBlender059.bytes(draft)))
                     .put("files",new JSONArray(Arrays.asList(material.fingerprints)));
             draft.put("pbr_transfer",transfer);
             String answer="Przygotowałem lokalny wariant 3D z materiałem PBR „"
@@ -72,8 +75,12 @@ final class PbrTransfer059 {
     }
 
     static byte[] archive(JSONObject anchor,File root) throws Exception {
-        LocalBlender059.bytes(anchor);
-        JSONObject transfer=anchor.getJSONObject("pbr_transfer");
+        // This link lives only in chat history. Neither exported file changes format.
+        // Older unbound drafts can still export JSON and prepare a fresh pair.
+        byte[] recipe=LocalBlender059.bytes(anchor);
+        JSONObject transfer=anchor.optJSONObject("pbr_transfer");
+        if(transfer==null||!ArtifactPhoto.sha(recipe).equals(transfer.opt("recipe_sha256")))
+            throw new IOException(REVIEW);
         String id=transfer.getString("id");
         JSONArray sums=transfer.getJSONArray("files");
         if(!id.matches("[0-9a-f-]{36}")||sums.length()!=FILES.length)throw new IOException(BAD_MAPS);
