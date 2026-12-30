@@ -982,6 +982,12 @@ class ChatAgent:
             except (ValueError,TypeError,KeyError):answer="Nie ma prawidłowego zapisanego odczytu strony."
             retained=a if isinstance(a,dict) and a.get("kind")=="web" else None
             return self.result(answer,anchor=retained)
+        import public_feed058
+        feed=public_feed058.request(text)
+        if feed is not None:
+            try:result=public_feed058.fetch(feed)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException,public_feed058.ET.ParseError):return self.result("Nie potwierdziłem publicznego kanału RSS/Atom. Podaj publiczny adres HTTPS kanału bez danych dostępowych; nie zgaduję wpisów.")
+            return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"feed"})
         import imgw_weather057
         station=imgw_weather057.request(text)
         if station is not None:
