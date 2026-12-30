@@ -98,23 +98,34 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         rows=[r for r in rows[:5] if isinstance(r,dict) and site_research055.matches(r.get("url"),site)]
     official=result.get("scope")=="official_docs"
     seen=set();actual=set();blocked_hosts=set();sources=[];lines=[];definition=None;attempts=0;deadline=time.monotonic()+55
-    exclude=set(exclude or ())
-    ordered=[row for row in _ordered(rows) if row["url"] not in exclude]
-    if exclude and not ordered:return "Nie znalazłem nowych adresów w dostępnych wynikach. Nie pobierałem ponownie znanych stron.",[],[]
-    actual.update(exclude)
-    candidates=len({x["url"] for x in ordered});limited=failed=irrelevant=duplicate=0
-    wanted_hosts={_host(x["url"]) for x in ordered} if official else set()
+    # Resource identity ignores only the spelling of an HTTPS authority
+    # (host case, explicit default port) and an empty root path. Preserve the
+    # original URL in source links and never merge distinct case-sensitive paths.
+    for previous in exclude or ():
+        try:
+            actual.add(public_web.validate(previous))
+        except (ValueError,TypeError):
+            continue
+    ordered=[]
+    for row in _ordered(rows):
+        key=public_web.validate(row["url"])
+        if key in actual or key in seen:
+            continue
+        seen.add(key)
+        ordered.append((row["url"],key))
+    if actual and not ordered:return "Nie znalazłem nowych adresów w dostępnych wynikach. Nie pobierałem ponownie znanych stron.",[],[]
+    candidates=len(ordered);limited=failed=irrelevant=duplicate=0
+    wanted_hosts={_host(url) for url,_ in ordered} if official else set()
     quotes=[]
     # Search result summaries are not used as evidence.
-    for link in ordered:
+    for url,key in ordered:
         if attempts>=5 or len(sources)>=3 or time.monotonic()>deadline:break
         if official and wanted_hosts and wanted_hosts.issubset({_host(a["url"]) for a in sources}):break
-        if not isinstance(link,dict) or not isinstance(link.get("url"),str):continue
-        url=link["url"]
-        if url in seen or _host(url) in blocked_hosts:continue
-        try:public_web.validate(url)
-        except (ValueError,TypeError):continue
-        seen.add(url);attempts+=1
+        if _host(url) in blocked_hosts:continue
+        if key in actual:
+            progress("Pomijam odczytany adres w "+_host(url))
+            continue
+        attempts+=1
         progress("Otwieram: "+_host(url))
         try:
             page=reader(url);a=page_evidence.anchor(page)
@@ -122,22 +133,34 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             limited+=1;blocked_hosts.add(_host(url));progress("Limit odczytów: "+_host(url));continue
         except (ValueError,OSError,TimeoutError,http.client.HTTPException,KeyError,TypeError):
             failed+=1;progress("Nie udało się odczytać: "+_host(url));continue
-        if site and not site_research055.matches(a["url"],site):failed+=1;continue
-        if a["url"] in actual:duplicate+=1;continue
-        actual.add(a["url"])
+        if _host(a["url"])!=_host(url) or (site and not site_research055.matches(a["url"],site)):
+            failed+=1
+            progress("Pomijam stronę spoza zakresu badania.")
+            continue
+        final=public_web.validate(a["url"])
+        if final in actual:
+            duplicate+=1
+            progress("Przekierowanie do odczytanej strony w "+_host(a["url"]))
+            continue
+        actual.add(final)
         body=page.get("evidence") or page.get("paragraphs",[])
         # Give substantive body paragraphs priority; do not treat a page title as proof.
         body=[x for x in body if x!=page.get("title") and x not in page.get("headings",[]) and len(x.split())>=4 and len(x)>=30]
         excerpts=_rank(body,q)
         precise=definition_evidence.select(question,page.get('title',''),body)
         if precise:excerpts=[precise]
-        # Native text only from the same actual fetch; no second GET or active page scripts.
-        display=excerpts or body[:1]
-        if display:preview({"url":a["url"],"title":public_web.clean(page.get("title",""),180),"text":public_web.clean(display[0],350)})
-        if not excerpts and not body:
-            progress("Brak wystarczającej treści: "+_host(a["url"]))
+        # Attempt count and retained source numbers are distinct. An unrelated
+        # page must not be mistaken for an excerpt used in the answer.
+        title=public_web.clean(page.get("title",""),180) or "Odczytana strona"
+        prefix=f"Próba {attempts}/{candidates} · "
         if not excerpts:
-            irrelevant+=1;progress("Brak pasującego tekstu: "+_host(a["url"]));continue
+            reason="Brak pasującego tekstu" if body else "Brak tekstu do porównania"
+            preview({"url":a["url"],"title":title,"text":prefix+"pominięto. "+reason+"."})
+            irrelevant+=1
+            progress(reason+": "+_host(a["url"]))
+            continue
+        preview({"url":a["url"],"title":title,
+                 "text":prefix+f"źródło [S{len(sources)+1}]\n"+public_web.clean(excerpts[0],350)})
         # Only the actual body captures can trigger the narrow format comparison.
         if official and {"glb","gltf","texture"}.issubset(set(re.findall(r"[a-z0-9]+",web_search.fold(q)))):
             comparison=[x for x in body if ("texture" in x.lower() and any(k in x.lower() for k in (".glb",".gltf","separately")))]

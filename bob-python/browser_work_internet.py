@@ -67,10 +67,12 @@ def verify(url, cases):
                         "https://example.org/bob-" + "bc"[i])
                     expect(page.locator("#work-preview-body")).to_contain_text(
                         "8 GB" if i == 0 else "4 GB")
+                    expect(page.locator("#work-preview-body")).to_contain_text("Próba 2/2 · źródło [S2]")
                     page.locator("#work-preview-prev").click()
                     expect(page.locator("#work-preview-address")).to_have_text(
                         "https://example.org/bob-a")
                     expect(page.locator("#work-preview-body")).to_contain_text("4 GB")
+                    expect(page.locator("#work-preview-body")).to_contain_text("Próba 1/2 · źródło [S1]")
                 elif i == 2:
                     expect(chat.last).to_contain_text("https://example.org/bob-c")
                     expect(page.locator("#work-preview")).to_be_hidden()
