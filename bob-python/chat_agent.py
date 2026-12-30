@@ -849,6 +849,12 @@ class ChatAgent:
             try:answer=svg_info056.run(self.s.w,svg)
             except (OSError,ValueError,TypeError,UnicodeError,svg_info056.ET.ParseError):answer="Nie potwierdziłem SVG: wymagany poprawny SVG UTF-8 bez DTD/ENTITY, maks. 512 KiB i 5000 elementów."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import webp_info059
+        webp=webp_info059.request(text)
+        if webp is not None:
+            try:answer=webp_info059.run(self.s.w,webp)
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem nagłówków WebP w wybranym pliku."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import jpeg_info056
         jpeg=jpeg_info056.request(text)
         if jpeg is not None:
