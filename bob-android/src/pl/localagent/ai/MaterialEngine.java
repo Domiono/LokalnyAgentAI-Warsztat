@@ -24,57 +24,89 @@ final class MaterialEngine {
         int stride=n*channels;for(int i=0;i<stride;i++)if(buf[i]!=buf[(n-1)*stride+i])return false;
         for(int y=0;y<n;y++)for(int j=0;j<channels;j++)if(buf[y*stride+j]!=buf[y*stride+stride-channels+j])return false;return true;
     }
-    static Maps generate(JSONObject recipe)throws Exception{
+    static Maps generate(JSONObject recipe)throws Exception {
         JSONObject r=MaterialProtocol.validate(recipe);
-        int n=r.getInt("resolution"),seed=r.getInt("seed"),scale=(int)Math.round(r.getDouble("scale"));String kind=r.getString("kind");
-        double[] base=CreativeProtocol.vector(r.getJSONArray("color"),0,1);double roughness=r.getDouble("roughness");
-        SurfaceDetail059 detail=new SurfaceDetail059(kind,n,scale,seed,roughness);
-        float[] h=new float[n*n];
-        Maps m=new Maps(n);
-        for(int y=0;y<n;y++){
-            if(Thread.interrupted())throw new InterruptedIOException("Anulowano generowanie.");
-            for(int x=0;x<n;x++){
+        int n=r.getInt("resolution"),period=n-1,seed=r.getInt("seed");
+        int scale=(int)Math.round(r.getDouble("scale"));
+        double[] base=CreativeProtocol.vector(r.getJSONArray("color"),0,1);
+        SurfaceDetail059 detail=new SurfaceDetail059(r.getString("kind"),n,scale,seed,r.getDouble("roughness"));
+        Maps maps=new Maps(n);
+        // Keep the first two scanlines for the seam. Cycle the other three
+        // through previous/current/next instead of allocating n*n floats.
+        float[][] rows=new float[5][n+1];
+        float[] previous=null,current=null;
+        for(int y=0;y<period;y++) {
+            checkInterrupted();
+            float[] following=rows[y<2?y:2+(y-2)%3];
+            for(int x=0;x<period;x++) {
                 detail.sample(x,y);
                 int i=y*n+x;
-                h[i]=(float)clamp(detail.height);
+                following[x+1]=(float)clamp(detail.height);
                 double tone=Math.max(0,Math.min(1.3,detail.tone));
-                for(int j=0;j<3;j++)m.color[i*3+j]=(byte)byteValue(base[j]*tone);
-                m.rough[i]=(byte)byteValue(detail.roughness);
-                m.height[i]=(byte)byteValue(h[i]);
+                for(int j=0;j<3;j++)maps.color[i*3+j]=(byte)byteValue(base[j]*tone);
+                maps.rough[i]=(byte)byteValue(detail.roughness);
+                maps.height[i]=(byte)byteValue(following[x+1]);
             }
+            following[0]=following[period];
+            following[n]=following[1];
+            if(y>=2)normalRow(maps,y-1,previous,current,following);
+            previous=current;
+            current=following;
         }
-        int period=n-1;
-        for(int y=0;y<n;y++){
-            if(Thread.interrupted())throw new InterruptedIOException("Anulowano generowanie.");
-            for(int x=0;x<n;x++){
-                int xx=x%period,yy=y%period,i=(y*n+x)*3;
-                double dx=((double)h[yy*n+(xx+1)%period]-h[yy*n+(xx+period-1)%period])*2.4,dy=((double)h[((yy+1)%period)*n+xx]-h[((yy+period-1)%period)*n+xx])*2.4,mag=Math.sqrt(1+dx*dx+dy*dy);
-                m.normal[i]=(byte)byteValue(.5-.5*dx/mag);m.normal[i+1]=(byte)byteValue(.5+.5*dy/mag);m.normal[i+2]=(byte)byteValue(.5+.5/mag);
-            }
+        normalRow(maps,0,current,rows[0],rows[1]);
+        normalRow(maps,period-1,previous,current,rows[0]);
+        edges(maps.color,n,3);edges(maps.normal,n,3);
+        edges(maps.rough,n,1);edges(maps.height,n,1);
+        return maps;
+    }
+
+    private static void normalRow(Maps maps,int y,float[] previous,float[] current,float[] following) {
+        int i=y*maps.n*3;
+        for(int x=1;x<maps.n;x++) {
+            double dx=((double)current[x+1]-current[x-1])*2.4;
+            double dy=((double)following[x]-previous[x])*2.4;
+            double mag=Math.sqrt(dx*dx+dy*dy+1);
+            maps.normal[i++]=(byte)byteValue(.5-.5*dx/mag);
+            maps.normal[i++]=(byte)byteValue(.5+.5*dy/mag);
+            maps.normal[i++]=(byte)byteValue(.5+.5/mag);
         }
-        edges(m.color,n,3);edges(m.normal,n,3);edges(m.rough,n,1);edges(m.height,n,1);
-        return m;
     }
-    static void chunk(DataOutputStream out,String type,byte[] data)throws IOException{
-        byte[] t=type.getBytes(StandardCharsets.US_ASCII);CRC32 crc=new CRC32();crc.update(t);crc.update(data);
-        out.writeInt(data.length);out.write(t);out.write(data);out.writeInt((int)crc.getValue());
+
+    private static void chunk(DataOutputStream out,String type,byte[] data,int offset,int size)throws IOException {
+        byte[] tag=type.getBytes(StandardCharsets.US_ASCII);
+        CRC32 crc=new CRC32();
+        crc.update(tag);crc.update(data,offset,size);
+        out.writeInt(size);out.write(tag);out.write(data,offset,size);out.writeInt((int)crc.getValue());
     }
-    static byte[] png(int n,byte[] map,int channels)throws IOException{
-        ByteArrayOutputStream bytes=new ByteArrayOutputStream();DataOutputStream out=new DataOutputStream(bytes);
+
+    static byte[] png(int n,byte[] map,int channels)throws IOException {
+        // Compress straight into bounded IDAT chunks. A second full compressed
+        // image and its toByteArray() copy are unnecessary on a phone.
+        int capacity=map.length>=1024*1024?map.length+8192:Math.min(65536,map.length);
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream(capacity);
+        DataOutputStream out=new DataOutputStream(bytes);
         out.write(new byte[]{(byte)137,80,78,71,13,10,26,10});
-        ByteArrayOutputStream header=new ByteArrayOutputStream();DataOutputStream h=new DataOutputStream(header);
-        h.writeInt(n);h.writeInt(n);h.writeByte(8);h.writeByte(channels==3?2:0);h.writeByte(0);h.writeByte(0);h.writeByte(0);
-        chunk(out,"IHDR",header.toByteArray());
-        ByteArrayOutputStream compressed=new ByteArrayOutputStream();
-        try(DeflaterOutputStream zip=new DeflaterOutputStream(compressed)){
-            for(int y=0;y<n;y++){
+        ByteArrayOutputStream header=new ByteArrayOutputStream();
+        DataOutputStream h=new DataOutputStream(header);
+        h.writeInt(n);h.writeInt(n);h.writeByte(8);h.writeByte(channels==3?2:0);
+        h.writeByte(0);h.writeByte(0);h.writeByte(0);
+        chunk(out,"IHDR",header.toByteArray(),0,13);
+        OutputStream chunks=new OutputStream(){
+            @Override public void write(byte[] raw,int offset,int size)throws IOException {
+                if(size>0)chunk(out,"IDAT",raw,offset,size);
+            }
+            @Override public void write(int value)throws IOException {
+                write(new byte[]{(byte)value},0,1);
+            }
+        };
+        try(DeflaterOutputStream zip=new DeflaterOutputStream(new BufferedOutputStream(chunks,65536))) {
+            for(int y=0;y<n;y++) {
                 checkInterrupted();
                 zip.write(0);
                 zip.write(map,y*n*channels,n*channels);
             }
         }
-        chunk(out,"IDAT",compressed.toByteArray());
-        chunk(out,"IEND",new byte[0]);
+        chunk(out,"IEND",new byte[0],0,0);
         out.flush();
         return bytes.toByteArray();
     }

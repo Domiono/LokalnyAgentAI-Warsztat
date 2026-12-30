@@ -27,12 +27,14 @@ class PeriodicNoise:
             fraction = pos - index
             self.coords.append((index % grid, (index + 1) % grid, fraction ** 2 * (3 - 2 * fraction)))
 
+        self.rows = [(a*grid, b*grid, weight) for a, b, weight in self.coords]
+
     def at(self, x, y):
-        g, t = self.g, self.v
+        t = self.v
         a, b, u = self.coords[x]
-        c, d, v = self.coords[y]
-        return ((t[c*g+a]*(1-u) + t[c*g+b]*u)*(1-v)
-                + (t[d*g+a]*(1-u) + t[d*g+b]*u)*v)
+        c, d, v = self.rows[y]
+        return ((t[c+a]*(1-u) + t[c+b]*u)*(1-v)
+                + (t[d+a]*(1-u) + t[d+b]*u)*v)
 
 
 KINDS = ("asphalt", "brick", "concrete", "wood", "stone", "metal", "fabric", "sand")
@@ -45,6 +47,17 @@ class SurfaceDetail:
         self.kind, self.roughness, self.seed = kind, roughness, seed
         self.period = period = n - 1
         self.scale = scale
+        self.fractions = [i/period for i in range(period)]
+        if kind == "wood":
+            # Limit knot calculations to scanlines that can intersect a knot.
+            self.knots = []
+            for v in self.fractions:
+                active = []
+                for ku, kv, size in ((.21, .29, 1.0), (.76, .78, .72), (.53, .13, .58)):
+                    dy = (v-kv)*8/size
+                    if -1 < dy < 1:
+                        active.append((ku, size, dy))
+                self.knots.append(active)
         self.low, self.mid, self.high = [
             PeriodicNoise(g, seed + i * 7919, n)
             for i, g in enumerate((scale * 2, scale * 7, min(period // 2, scale * 29)))
@@ -61,7 +74,7 @@ class SurfaceDetail:
     def sample(self, x, y):
         """Return relative height, sRGB tone multiplier and linear roughness."""
         x, y = x % self.period, y % self.period
-        u, v = x / self.period, y / self.period
+        u, v = self.fractions[x], self.fractions[y]
         a = self.low.at(x, y) - .5
         b = self.mid.at(x, y) - .5
         c = self.high.at(x, y) - .5
@@ -74,8 +87,8 @@ class SurfaceDetail:
             # Growth rings bend and converge around isolated knots.
             warp = .49 * a + .13 * b + .2 * math.sin(math.tau * (2*u + v))
             knots = 0.0
-            for ku, kv, size in ((.21, .29, 1.0), (.76, .78, .72), (.53, .13, .58)):
-                dx, dy = (u - ku) * 18 / size, (v - kv) * 8 / size
+            for ku, size, dy in self.knots[y]:
+                dx = (u - ku) * 18 / size
                 near = dx*dx + dy*dy
                 if near < 1:
                     warp -= 4.5 * dy * math.exp(-near*7)

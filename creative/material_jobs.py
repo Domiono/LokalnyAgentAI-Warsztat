@@ -20,47 +20,81 @@ def preset(kind,resolution=512,seed=1234):
     color,r=PRESETS[kind]
     return validate({"kind":kind,"color":list(color),"roughness":r,"scale":3,"seed":seed,"resolution":resolution})
 def png_bytes(w,h,raw,channels):
-    def chunk(t,x):return struct.pack(">I",len(x))+t+x+struct.pack(">I",zlib.crc32(t+x)&0xffffffff)
-    stride=w*channels
-    content=b"".join(b"\x00"+raw[i:i+stride] for i in range(0,len(raw),stride))
-    blob=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2 if channels==3 else 0,0,0,0))+chunk(b"IDAT",zlib.compress(content,6))+chunk(b"IEND",b"")
-    return blob
+    """Feed zero-filter scanlines to zlib, retaining only one compressed payload."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind+data))
+
+    stride = w*channels
+    result = bytearray(b"\x89PNG\r\n\x1a\n")
+    result.extend(chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2 if channels == 3 else 0, 0, 0, 0)))
+    position = len(result)
+    result.extend(b"\0\0\0\0IDAT")
+    codec = zlib.compressobj(6)
+    with memoryview(raw) as rows:
+        for i in range(0, len(raw), stride):
+            result.extend(codec.compress(b"\x00"+rows[i:i+stride]))
+    result.extend(codec.flush())
+    struct.pack_into(">I", result, position, len(result)-position-8)
+    with memoryview(result)[position+4:] as packed:
+        checksum = zlib.crc32(packed)
+    result.extend(struct.pack(">I", checksum))
+    result.extend(chunk(b"IEND", b""))
+    return bytes(result)
+
 
 def png(path,w,h,raw,channels):
     Path(path).write_bytes(png_bytes(w,h,raw,channels))
+
+
+def _normal_row(out, n, y, previous, current, following):
+    # The first and last samples on each work row are wrapped neighbours.
+    dst = y*n*3
+    for x in range(1, n):
+        dx = (current[x+1]-current[x-1])*2.4
+        dy = (following[x]-previous[x])*2.4
+        mag = math.sqrt(dx*dx+dy*dy+1)
+        out[dst] = int((.5-.5*dx/mag)*255+.5)
+        out[dst+1] = int((.5+.5*dy/mag)*255+.5)
+        out[dst+2] = int((.5+.5/mag)*255+.5)
+        dst += 3
+
+
 def generate_maps(recipe):
-    """Return local map buffers. Keep only the height field in floating point."""
+    """Keep five float rows at most. Only final byte maps occupy the full image."""
     r = validate(recipe)
-    n, kind, seed = r["resolution"], r["kind"], r["seed"]
-    scale = int(r["scale"] + .5)
-    base = r["color"]
-    detail = SurfaceDetail(kind, n, scale, seed, r["roughness"])
-    height = array("f", [0]) * (n*n)
+    n = r["resolution"]
+    period = n-1
+    red, green, blue = r["color"]
+    detail = SurfaceDetail(r["kind"], n, int(r["scale"]+.5), r["seed"], r["roughness"])
     color, normal = bytearray(n*n*3), bytearray(n*n*3)
     roughmap, heightmap = bytearray(n*n), bytearray(n*n)
-    for y in range(n):
-        for x in range(n):
+    first = second = previous = current = None
+    for y in range(period):
+        following = array("f", [0])*(n+1)
+        offset = y*n
+        for x in range(period):
             h, t, rr = detail.sample(x, y)
-            i = y*n + x
-            height[i] = clamp(h)
-            tone = clamp(t, 0, 1.3)
-            for j in range(3):
-                color[3*i+j] = int(clamp(base[j]*tone)*255 + .5)
-            roughmap[i] = int(clamp(rr)*255 + .5)
-            heightmap[i] = int(height[i]*255 + .5)
-
-    period = n-1
-    for y in range(n):
-        for x in range(n):
-            idx = (y*n+x)*3
-            # Explicit duplicated edges; use periodic neighbors, not clamping.
-            xx, yy = x % period, y % period
-            dx = (height[yy*n+(xx+1)%period] - height[yy*n+(xx-1)%period])*2.4
-            dy = (height[((yy+1)%period)*n+xx] - height[((yy-1)%period)*n+xx])*2.4
-            mag = math.sqrt(dx*dx+dy*dy+1)
-            normal[idx] = int((.5-.5*dx/mag)*255 + .5)
-            normal[idx+1] = int((.5+.5*dy/mag)*255 + .5)
-            normal[idx+2] = int((.5+.5/mag)*255 + .5)
+            i = offset+x
+            following[x+1] = 0 if h < 0 else 1 if h > 1 else h
+            tone = 0 if t < 0 else 1.3 if t > 1.3 else t
+            a, b, c = red*tone, green*tone, blue*tone
+            pixel = i*3
+            color[pixel] = 255 if a >= 1 else int(a*255+.5)
+            color[pixel+1] = 255 if b >= 1 else int(b*255+.5)
+            color[pixel+2] = 255 if c >= 1 else int(c*255+.5)
+            roughmap[i] = 0 if rr <= 0 else 255 if rr >= 1 else int(rr*255+.5)
+            heightmap[i] = int(following[x+1]*255+.5)
+        following[0], following[-1] = following[-2], following[1]
+        if y == 0:
+            first = following
+        elif y == 1:
+            second = following
+        else:
+            _normal_row(normal, n, y-1, previous, current, following)
+        previous, current = current, following
+    # Compute the two rows that need a neighbour across the tile boundary.
+    _normal_row(normal, n, 0, current, first, second)
+    _normal_row(normal, n, period-1, previous, current, first)
     # Copy edge explicitly to handle floating-point coordinate boundaries exactly.
     def edges(buf,channels):
         stride=n*channels

@@ -22,6 +22,8 @@ public final class TestMaterialChat059 {
     public static void main(String[] args) throws Exception {
         JSONObject recipe = MaterialChat059.parse("Zrób materiał PBR drewna 256, kolor #8C552D, "
                 +"szorstkość 0,65, skala 4, ziarno 1024","wood");
+        ensure(MaterialChat059.describe(recipe).contains("Wygenerowałem cztery mapy materiału PBR „drewno” 256×256."),
+                "saved material confirmation");
         ensure(MaterialChat059.describe(recipe).contains("256×256. Kolor #8C552D, szorstkość 65%, skala 4, ziarno 1024"),"parameters");
         JSONObject named = MaterialChat059.parse("Wygeneruj teksturę w kolorze brązowym o szorstkości 45%, "
                 +"skali 2, ziarnie 11 i rozdzielczości 512x512 px","stone");

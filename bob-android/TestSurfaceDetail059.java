@@ -30,7 +30,12 @@ public final class TestSurfaceDetail059 {
                 CRC32 checksum = new CRC32();
                 checksum.update(buffers[i]);
                 ensure(checksum.getValue() == Long.parseLong(row[i+1], 16), kind + " map " + i);
-                ensure(MaterialEngine.edgesEqual(buffers[i], 256, i < 2 ? 3 : 1), kind + " edges");
+                int channels=i<2?3:1;
+                ensure(MaterialEngine.edgesEqual(buffers[i], 256, channels), kind + " edges");
+                byte[] encoded=MaterialEngine.png(256,buffers[i],channels);
+                ensure(PbrVerify054.map(encoded,256,channels),kind+" stored image");
+                ensure(java.util.Arrays.equals(PngAlpha056.decode(encoded).pixels,buffers[i]),
+                        kind+" retained pixel data");
             }
             for (int i = 0; i < maps.normal.length; i += 3*193) {
                 double sum = 0;

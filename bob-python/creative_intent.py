@@ -10,16 +10,34 @@ PROGRAM=re.compile(r"\b(?:kod|skrypt|program|programu|aplikacj\w*|funkcj\w*|plik
 TYPO=re.compile(r"(?iu)\bb(?:łąd|lad|ląd)\s+kobiety\b")
 
 BLENDER = re.compile(r"\b(?:w\s+blenderze|do\s+blendera)\b")
-QUALITY = re.compile(r"\b(?:fotorealistycz\w*|realistycz\w*|z-image(?:-turbo)?|wysokiej\s+jakosci)\b")
+QUALITY = re.compile(r"\b(?:fotorealistycz\w*|realistycz\w*|wysokiej\s+jakosci)\b")
 FAST = re.compile(r"\b(?:szkic\w*|szybko|szybki\w*|tryb\w*\s+szybki\w*)\b")
-SD = re.compile(r"\bsd-turbo\b")
-
-
+RENDER = re.compile(r"(?:render\w*|(?:foto)?realistycz\w*\s+wizualizacj\w*)")
+ENGINE = re.compile(
+    r"(?iu)\b(?:(bez(?:\s+(?:u[żz]ycia|u[żz]ywania|korzystania\s+z))?|zamiast|"
+    r"nie(?:\s+(?:u[żz]ywaj|korzystaj\s+z|wybieraj))?)\s+)?"
+    r"(?:(?:w|przez|z\s+u[żz]yciem|za\s+pomoc[ąa]|u[żz]yj)\s+)?"
+    r"(?:(?:model(?:u|em)?|silnik(?:a|u|iem)?|profil(?:u|em)?)\s+)?"
+    r"(?:(sd[-‐‑–\s]+turbo)|z[-‐‑–\s]+image(?:[-‐‑–\s]+turbo)?)\b")
 LOCAL_ONLY = re.compile(
-    r"(?i)\b(?:lokalnie|offline|prywatnie|tylko\s+na\s+(?:telefonie|komputerze)|"
-    r"bez\s+(?:githuba?|chmury|internetu|sieci|publikacji|"
-    r"(?:wysy[łl]ania|udost[eę]pniania)(?:\s+do\s+(?:githuba?|chmury))?)|"
-    r"nie\s+(?:wysy[łl]aj|publikuj|udost[eę]pniaj)(?:\s+do\s+(?:githuba?|chmury))?)\b")
+    r"(?iu)\b(?:lokalnie|offline|prywatnie|"
+    r"(?:tylko|wy[łl][ąa]cznie|jedynie)\s+na\s+(?:telefonie|komputerze|urz[ąa]dzeniu)|"
+    r"(?:bez(?:\s+(?:u[żz]ycia|u[żz]ywania|korzystania\s+z|dost[eę]pu\s+do))?|"
+    r"nie\s+(?:u[żz]ywaj|korzystaj\s+z))\s+(?:githuba?|chmury|internetu|sieci|publikacji)|"
+    r"(?:bez\s+po[łl][ąa]czenia|nie\s+[łl][ąa]cz\s+si[eę])\s+z\s+(?:githubem|internetem|sieci[ąa])|"
+    r"(?:bez\s+(?:wysy[łl]ania|udost[eę]pniania)|nie\s+(?:wysy[łl]aj|publikuj|udost[eę]pniaj))"
+    r"(?:\s+(?:(?:do|na)\s+(?:githuba?|chmury)|nigdzie))?)\b")
+
+
+def engine_choice(text):
+    """Both a requested engine and an excluded alternative select the same profile."""
+    choice = None
+    for hit in ENGINE.finditer(text):
+        selected = "image" if bool(hit[2]) != bool(hit[1]) else "image_real"
+        if choice and choice != selected:
+            return "conflict"
+        choice = selected
+    return choice
 
 
 def local_only(text):
@@ -27,11 +45,15 @@ def local_only(text):
 
 
 def explicit_creative(text):
-    t=fold(text.strip()); match=CREATE.match(t)
-    if not match and LOCAL_ONLY.match(t):
-        t = LOCAL_ONLY.sub(" ", t).strip(" ,;")
-        match = CREATE.match(t)
-    if not match:return None
+    source = t = fold(text.strip())
+    for _ in range(3):
+        option = LOCAL_ONLY.match(t) or ENGINE.match(t)
+        if not option:
+            break
+        t = re.sub(r"^[\s,;]*(?:i\s+)?", "", t[option.end():])
+    match = CREATE.match(t)
+    if not match:
+        return None
     tail=t[match.end():]
     if re.match(r"^(?:zeby|aby|tak\s+zeby|cos\s+(?:ze|z)|co\s+z)\b",tail):
         return "diagnosis" if re.search(r"\bnie\s+(?:znik\w*|przenik\w*|zacin\w*|dzial\w*|wyswietl\w*|drg\w*)\b",tail) else "photo_clarify" if MEDIA.search(tail) else None
@@ -44,11 +66,12 @@ def explicit_creative(text):
     if len(prefix.split())>7 or PROGRAM.search(prefix):return None
     if kind=="image_real":
         if re.search(r"\b(?:blad|bledu|bledy|problem|awari\w*)\b",tail) and re.search(r"\b(?:program\w*|aplikacj\w*|ekran\w*|kod\w*|plik\w*)\b",tail):return "photo_clarify"
-        # "zdjęcie szybkiego auta" describes a subject, not a request for the fast engine.
-        if re.search(r"\b(?:bez|nie)\s+sd-turbo\b", tail):
-            return "image_real"
-        if SD.search(tail):
-            return "image"
+        if BLENDER.search(tail) and RENDER.fullmatch(hit[0]):
+            return "model3d"
+        # Exclude an engine only when its name is explicitly negated.
+        engine = engine_choice(source)
+        if engine:
+            return "image" if engine == "image" else "image_real"
         if QUALITY.search(tail):
             return "image_real"
         fast = FAST.search(prefix) or re.search(r"\b(?:w\s+trybie\s+szybkim|tryb\s+szybki)\b", tail)

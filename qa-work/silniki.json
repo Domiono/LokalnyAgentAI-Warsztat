@@ -1,0 +1,12 @@
+[
+  {"input":"Zrob lokalnie realistyczny render szafki w Blenderze 84x40x90 cm","expect":"84 × 40 × 90 cm"},
+  {"input":"Nie uzywaj GitHuba i wymodeluj stol 120x70x75cm","expect":"120 × 70 × 75 cm"},
+  {"input":"Zrob model 3D lawki 150x50x86 cm, nie wysylaj na GitHub","expect":"150 × 50 × 86 cm"},
+  {"input":"Zrob lokalnie zdjecie lasu, bez Z Image, z ziarnem 17","expect":"Ziarno 17. Nie wysłałem danych"},
+  {"input":"Uzyj SD Turbo i zrob zdjecie lasu, lokalnie z ziarnem 27","expect":"Ziarno 27. Nie wysłałem danych"},
+  {"input":"Zrob zdjecie parku, tylko na telefonie, nie uzywaj SD Turbo","expect":"Nie uruchomiłem innego generatora"},
+  {"input":"Zrob lokalnie zdjecie lasku bez Z Image i bez SD Turbo","expect":"Wybierz jeden profil obrazu"},
+  {"input":"Zrob lokalnie zdjecie rynku, z ziarnem 3, ziarno 4","expect":"Podaj jedno ziarno"},
+  {"input":"Bez korzystania z sieci, zrob zdjecie lasu z ziarnem numer 37","expect":"Ziarno 37. Nie wysłałem danych"},
+  {"input":"Wygeneruj zdjecie lasu, uzyj SD Turbo zamiast Z Image, wylacznie na telefonie","expect":"Ziarno 42. Nie wysłałem danych"}
+]
