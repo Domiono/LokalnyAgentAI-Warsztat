@@ -1,0 +1,1 @@
+FILES={'data.json':b'{"fps":"30","enabled":true,"other":42}', 'schema.json':b'{"type":"object","properties":{"fps":{"type":"number"},"enabled":{"type":"boolean"},"name":{"type":"string"}},"required":["fps","name"],"additionalProperties":false}', 'bad.json':b'{"type":"object","$ref":"https://example.com/schema.json"}'}

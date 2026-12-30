@@ -445,6 +445,12 @@ class ChatAgent:
             except (OSError,ValueError,UnicodeError):return self.result("Nie przygotowałem formatowania: plik brakujący, niepoprawny, zawiera duplikaty lub przekracza limit.")
             if proposal is None:return self.result("Plik ma już ten format. Niczego nie zapisałem.")
             return self.result("Przygotowałem formatowanie "+fmt[0]+". Potwierdziłem, że wszystkie znaki danych i wartości zostały zachowane. Zatwierdź zapis; plik nadal niezmieniony.")
+        import json_schema056
+        schema=json_schema056.request(text)
+        if schema is not None:
+            try:answer=json_schema056.run(self.s.w,*schema)
+            except (OSError,ValueError,TypeError,UnicodeError,RecursionError):answer="Nie potwierdziłem kontroli: poprawne JSON bez duplikatów i schemat z obsługiwanym prostym podzbiorem są wymagane. Nie pobieram zewnętrznych schematów."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import json_shape052
         shape=json_shape052.request(text)
         if shape:
