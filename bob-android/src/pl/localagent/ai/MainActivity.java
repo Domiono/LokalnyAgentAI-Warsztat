@@ -1366,6 +1366,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] groups=GodotGroups059.request(text);
+        if(groups!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam jawne grupy…",()->{
+                String answer;
+                try{answer=GodotGroups059.report(strictText(rawFile(groups[0])),strictText(rawSceneRef(groups[1])));}
+                catch(Exception e){answer="Nie potwierdziłem grup; wymagane proste deklaracje sceny i skrypt UTF-8 do 80 kB.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] nodes=GodotNodes057.request(text);
         if(nodes!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
