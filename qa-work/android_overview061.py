@@ -50,6 +50,8 @@ def send_text(q):
 def send(q,expected,label):
  send_text(q);reveal(expected);last_turn(expected,submitted=q);capture(label);return history()[-1]
 send("Sprawdz repozytorium 1","Nie potwierdziłem publicznych informacji","overview061-held")
+synthetic=send("Sprawdz repozytorium demo/atlas","A safe independent paragraph contains enough words.","overview061-synthetic")
+assert "zweryfikowany blob" in synthetic["content"] and "unsafe introductory" not in synthetic["content"] and len(synthetic["anchor"]["links"])==2,synthetic
 r=send("Sprawdz repozytorium godotengine/godot czy jest aktywne","Publiczne repozytorium GitHub: godotengine/godot","overview061-live")
 for x in ("Stan: niezarchiwizowane","Ostatni push wg GitHub:","Domyślna gałąź:","Licencja wykryta przez GitHub: MIT","README: README.md (zweryfikowany blob","https://github.com/godotengine/godot/blob/","Nie pobierałem projektu ani nie uruchamiałem kodu"):assert x in r["content"],r
 assert r["anchor"]["scope"]=="repo_overview061" and len(r["anchor"]["links"])==2 and r["anchor"]["links"][0]["url"]=="https://github.com/godotengine/godot",r

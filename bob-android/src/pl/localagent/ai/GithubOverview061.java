@@ -44,10 +44,23 @@ final class GithubOverview061 {
   String[] paragraphs=marked.toString().split("\\n[ \\t]*\\n");
   for(int i=0;i<Math.min(80,paragraphs.length);i++){
    String[] rows=paragraphs[i].trim().split("\\n");if(rows.length>20)continue;
-   boolean held=false;for(String line:rows){String l=line.trim();if(l.isEmpty()||l.matches("(?s)^(?:#|<|!\\[|- |\\* |>|\\||`|~|=).*")||!ProjectReadPolicy.scrub(l).equals(l)){held=true;break;}}
+   boolean held=false;
+   for(String line:rows){
+    String l=line.trim();
+    if(l.isEmpty()||!ProjectReadPolicy.scrub(l).equals(l)){held=true;break;}
+    for(String prefix:new String[]{"#","<","![","- ","* ",">","|","`","~","="})if(l.startsWith(prefix)){held=true;break;}
+    if(held)break;
+   }
    if(held)continue;
-   String text=String.join(" ",rows).trim().replaceAll("(?U)\\s+"," ");
-   if(text.isEmpty()||!Character.isUpperCase(text.codePointAt(0))||Pattern.compile("(?i)https?://|@|[\\x00-\\x1f<>\\[\\]{}*_`~|]|-----BEGIN |github_pat_|ghp_").matcher(text).find())continue;
+   String joined=String.join(" ",rows);StringBuilder normalized=new StringBuilder();boolean space=false,bad=false;
+   for(int at=0;at<joined.length();){
+    int cp=joined.codePointAt(at);at+=Character.charCount(cp);
+    if(Character.isWhitespace(cp)||Character.isSpaceChar(cp)){if(normalized.length()>0)space=true;continue;}
+    if(cp<32||cp==127||"<>[]{}*_`~|".indexOf(cp)>=0){bad=true;break;}
+    if(space){normalized.append(' ');space=false;}normalized.appendCodePoint(cp);
+   }
+   String text=normalized.toString(),lower=text.toLowerCase(Locale.ROOT);
+   if(bad||text.isEmpty()||!Character.isUpperCase(text.codePointAt(0))||lower.contains("http://")||lower.contains("https://")||text.contains("@")||lower.contains("-----begin ")||lower.contains("github_pat_")||lower.contains("ghp_"))continue;
    String[] words=text.split(" ");if(words.length<5)continue;List<String> out=new ArrayList<>();int length=0;
    for(int j=0;j<Math.min(20,words.length);j++){int added=words[j].length()+(out.isEmpty()?0:1);if(length+added>220)break;out.add(words[j]);length+=added;}
    if(out.size()>=5)return String.join(" ",out);
