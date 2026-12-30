@@ -19,12 +19,15 @@ def validate(v):
 def preset(kind,resolution=512,seed=1234):
     color,r=PRESETS[kind]
     return validate({"kind":kind,"color":list(color),"roughness":r,"scale":3,"seed":seed,"resolution":resolution})
-def png(path,w,h,raw,channels):
+def png_bytes(w,h,raw,channels):
     def chunk(t,x):return struct.pack(">I",len(x))+t+x+struct.pack(">I",zlib.crc32(t+x)&0xffffffff)
     stride=w*channels
     content=b"".join(b"\x00"+raw[i:i+stride] for i in range(0,len(raw),stride))
     blob=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2 if channels==3 else 0,0,0,0))+chunk(b"IDAT",zlib.compress(content,6))+chunk(b"IEND",b"")
-    Path(path).write_bytes(blob)
+    return blob
+
+def png(path,w,h,raw,channels):
+    Path(path).write_bytes(png_bytes(w,h,raw,channels))
 class PeriodicNoise:
     def __init__(self,grid,seed,n):
         self.g=grid;self.n=n;r=random.Random(seed);self.v=[r.random() for _ in range(grid*grid)]

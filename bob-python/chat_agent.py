@@ -108,6 +108,7 @@ class ChatAgent:
                         import conversation_export055
                         data=conversation_export055.valid(a)
                         if data:row["conversation_report"]=data
+                    if a.get("kind")=="resized_png" and row.get("media_id"):row["resized_png"]=True
                     if a.get("research_export") is True:
                         import research_export054
                         manifest=research_export054.report(a)
@@ -490,6 +491,12 @@ class ChatAgent:
             try:answer=csv_check053.run(self.s.w,csv)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem struktury CSV w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import resize_png055
+        resize=resize_png055.request(text)
+        if resize is not None:
+            try:png,w,h,tw,th=resize_png055.run(self.s.w,*resize)
+            except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem kopii PNG. Wymagany mniejszy wymiar 16–1024 px, nieprzezroczysty PNG 8-bit i oba boki wyniku co najmniej 16 px.")
+            return self.result(f"Przygotowałem kopię PNG {w} × {h} → {tw} × {th}, z zachowaniem proporcji po zaokrągleniu. Oryginał bez zmian. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
         import image_palette055
         palette=image_palette055.request(text)
         if palette is not None:
