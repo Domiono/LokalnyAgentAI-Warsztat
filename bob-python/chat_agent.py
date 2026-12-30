@@ -499,6 +499,12 @@ class ChatAgent:
             try:answer=godot_signals057.run(self.s.w,signal)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem sygnałów; wymagany prosty skrypt UTF-8 do 80 kB bez klas wewnętrznych ani tekstu wielowierszowego."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_orm057
+        orm=godot_orm057.request(text)
+        if orm is not None:
+            try:answer=godot_orm057.run(self.s.w,orm)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji ORM: wymagany prosty materiał Godot 4 .tres i wskazany lokalny PNG; niestandardowe lub pośrednie formaty pozostają nieznane."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_exports057
         exports=godot_exports057.request(text)
         if exports is not None:
