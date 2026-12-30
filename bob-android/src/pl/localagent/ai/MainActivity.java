@@ -835,6 +835,9 @@ public class MainActivity extends Activity {
                     VisualWebPolicy.validate(address);if(browserPage!=null)browserPage.openVisual(address);
                 }catch(Exception e){showChatStatus("Adres niedostępny w publicznym podglądzie.");}});view.setContentDescription("Zobacz artykuł "+number+" nieodczytany w wizualnej przeglądarce");bubble.addView(view);
             }
+            if(!user&&i==chatHistory.length()-1&&i>resetFloor)for(String[] entry:ToolCatalog058.current(a)){
+                final String message=entry[1];Button pick=chatButton(entry[0],v->{if(busy)return;boolean still=false;for(String[] x:ToolCatalog058.current(lastChatAnchor()))if(message.equals(x[1]))still=true;if(!still)return;if(!chatInput.getText().toString().trim().isEmpty()){showChatStatus("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}chatInput.setText(message);chatInput.setSelection(chatInput.length());chatInput.requestFocus();showChatStatus("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");});pick.setContentDescription(entry[0]);bubble.addView(pick);
+            }
             if(!user&&a!=null&&a.opt("table_export_index") instanceof Integer)try{
                 final String data=WebTableExport055.data(a,a.getInt("table_export_index"));
                 if(data!=null&&data.getBytes(StandardCharsets.UTF_8).length<=24000)bubble.addView(chatButton("Zapisz tabelę (CSV)",v->exportTable(data)));
@@ -1006,6 +1009,8 @@ public class MainActivity extends Activity {
         }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        String catalog=ToolCatalog058.request(text);
+        if(catalog!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);try{chatAppendAnchor(ToolCatalog058.answer(catalog),null,ToolCatalog058.anchor(catalog));}catch(Exception e){chatAppend("assistant","Nie potwierdziłem przykładów.");}return;}
         String converted=Units058.run(text);
         if(converted!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",converted);return;}
         String calculated=Calendar058.run(text);
