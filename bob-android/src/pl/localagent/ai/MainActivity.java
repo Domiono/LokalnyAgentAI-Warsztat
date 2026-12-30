@@ -1998,6 +1998,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] commits=GithubCommits057.request(text);
+        if(commits!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam ostatnie publiczne commity…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=GithubCommits057.run(commits[0],commits[1]);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","commits");}
+                catch(Exception e){answer="Nie potwierdziłem publicznych commitów wskazanego repozytorium lub gałęzi. Nie zgaduję zmian.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String license=GithubLicense057.request(text);
         if(license!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam metadane licencji…",()->{
