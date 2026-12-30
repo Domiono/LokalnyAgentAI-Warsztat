@@ -1404,6 +1404,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String svg=SvgInfo056.request(text);
+        if(svg!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam metadane SVG bez renderowania…",()->{
+                String answer;
+                try{Uri u=resolveAny(svg);if(u==null||!projectAssetExists(svg))throw new IOException("Brak SVG.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");byte[] bytes=ArtifactPhoto.readBounded(in,SvgInfo056.LIMIT);String content=strictText(bytes);if(content.startsWith("\uFEFF"))content=content.substring(1);answer=SvgInfo056.report(content);}}
+                catch(Exception e){answer="Nie potwierdziłem SVG: wymagany poprawny SVG UTF-8 bez DTD/ENTITY, maks. 512 KiB i 5000 elementów.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String jpeg=JpegInfo056.request(text);
         if(jpeg!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
