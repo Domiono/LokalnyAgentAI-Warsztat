@@ -54,7 +54,11 @@ echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.a
 find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
 test -f "$ANDROID_AVD_HOME/bobqa.ini"
 emulator -list-avds | grep -Fx bobqa
-emulator -avd bobqa -memory 4768 -cores 3 -partition-size 6144 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+# RAM means free memory in the user-facing budget. Test both sides of the actual guard.
+for mode in limited normal; do
+  if [[ "$mode" == limited ]]; then memory=3712; else memory=6144; fi
+  export BOB_TRIAL_MODE="$mode"
+emulator -avd bobqa -wipe-data -memory "$memory" -cores 3 -partition-size 6144 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
 ep=$!
 trap 'kill "$ep" || true; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
 timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
@@ -70,3 +74,7 @@ adb shell settings put global animator_duration_scale 0
 adb install /tmp/QA-ONLY.apk
 adb shell df -h /data
 python3 qa-work/engine_android.py
+adb emu kill
+wait "$ep" || true
+trap - EXIT
+done

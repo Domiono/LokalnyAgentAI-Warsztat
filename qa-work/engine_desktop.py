@@ -56,7 +56,9 @@ def main():
                 start=time.monotonic()
                 if not turn:
                     manager.ensure()
-                reply=send("Napisz opis lasu w pięciu słowach.")
+                prompt=("Napisz jedno krótkie zdanie o lesie. Odpowiedz w pięciu słowach." if turn==1
+                        else "Napisz opis lasu w pięciu słowach.")
+                reply=send(prompt)
                 elapsed=time.monotonic()-start
                 assert manager.is_ready() and manager.client.is_ready() and len(reply.strip())>0
                 proc=manager.proc
@@ -73,7 +75,7 @@ def main():
                 assert send("Zwolnij model z RAM")==IDLE
                 assert send(f"Przelicz {180+turn*60} l/h na l/min")==f"{180+turn*60} l/h = {3+turn} l/min."
                 assert manager.proc is None
-                row=dict(cycle=turn+1,answer_chars=len(reply),cold_and_reply_s=round(elapsed,3),stop_s=round(wait,3))
+                row=dict(cycle=turn+1,answer_chars=len(reply),words=len(reply.split()),cold_and_reply_s=round(elapsed,3),stop_s=round(wait,3))
                 print("PASS chat and process lifecycle",row,flush=True)
                 previous=proc
                 report.append(row)

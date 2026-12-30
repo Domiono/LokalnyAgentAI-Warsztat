@@ -9,7 +9,7 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 
-from android_controls import adb, tap, node, send_text, OUT
+from android_controls import adb, tap, node, send_text, wait_for, OUT
 from engine_desktop import PROFILES
 
 PACKAGE="pl.localagent.ai.bob"
@@ -51,6 +51,24 @@ def available():
                     if row.startswith("MemAvailable:")))
 
 
+def await_model():
+    def status(root):
+        items=[v.get("text","") for v in root.iter("node")]
+        for flag in ("Za mało wolnego RAM-u","Za mało dostępnej pamięci","Brak wykonywalnego",
+                     "Błąd:", "Silnik zakończył działanie","Rozmowa gotowa"):
+            if any(flag in item for item in items):
+                return flag
+        return None
+    outcome=wait_for(status,150)
+    assert outcome=="Rozmowa gotowa",outcome
+
+
+def guard_memory():
+    current=available()
+    print("available before load (KiB)",current,flush=True)
+    assert current*1024<=5_000_000_000, "trial exceeded free-memory target"
+
+
 def chat(prompt,expected=None):
     start=time.monotonic()
     size=len(history())
@@ -84,15 +102,29 @@ def main():
         put(PREF,f)
     adb("shell","am","start","-W","-n",PACKAGE+"/pl.localagent.ai.MainActivity")
     node("Bielik")
-    print("available before first load (KiB)",available(),flush=True)
+    guard_memory()
+    if os.getenv("BOB_TRIAL_MODE")=="limited":
+        tap(node("Włącz rozmowę"))
+        node("Za mało wolnego RAM-u")
+        assert child() is None
+        tap(node("Zamknij inne aplikacje"))
+        chat("Przelicz 180 l/h na l/min","180 l/h = 3 l/min.")
+        assert child() is None
+        check_model()
+        print("PASS insufficient RAM, preserved weights, still using offline tools",flush=True)
+        return
     records=[]
     assert not child()
     for i in range(3):
         start=time.monotonic()
         if i==0:
             tap(node("Włącz rozmowę"))
-            node("Rozmowa gotowa")
-        length=chat("Napisz opis lasu w pieciu slowach.")
+            await_model()
+        else:
+            guard_memory()
+        prompt=("Napisz jedno krotkie zdanie o lesie. Odpowiedz w pieciu slowach." if i==1
+                else "Napisz opis lasu w pieciu slowach.")
+        length=chat(prompt)
         elapsed=time.monotonic()-start
         pid=child()
         assert pid and length, "did not get an inference through the managed engine"

@@ -244,7 +244,7 @@ function attachChatPreview(node,row,initial){
                      el("chat-stream").scrollTop=el("chat-stream").scrollHeight};
    img.src="data:image/png;base64,"+media.data;
    const a=document.createElement("a");
-   a.textContent=row.comparison_png?"Zapisz porównanie PNG":row.diff_png?"Zapisz mapę różnic":row.resized_png?"Zapisz kopię PNG":"Zapisz zdjęcie";
+   a.textContent=row.comparison_png?"Zapisz porównanie PNG":row.diff_png?"Zapisz mapę różnic":row.resized_png?"Zapisz kopię PNG":"Zapisz obraz (PNG)";
    a.download=row.comparison_png?"Bob-porownanie.png":row.diff_png?"Bob-roznice.png":row.resized_png?"Bob-kopia.png":"LokalnyAgentAI-obraz.png";
    a.href=img.src;
    panel.append(img,a);

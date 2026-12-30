@@ -928,7 +928,7 @@ public class MainActivity extends Activity {
                         final boolean resized=a!=null&&"resized_png".equals(a.optString("kind")),diff=a!=null&&"diff_png".equals(a.optString("kind")),board=a!=null&&"comparison_png".equals(a.optString("kind"));final String source=resized||diff||board?a.optString("source_uri",null):null,second=diff||board||resized?a.optString("second_source_uri",null):null,third=resized?a.optString("third_source_uri",null):null;
                            if((resized||diff||board)&&source!=null&&(!(diff||board)||second!=null))bubble.addView(chatButton(board?"Zapisz porównanie PNG":diff?"Zapisz mapę różnic":"Zapisz kopię PNG",v->exportChatImage(f,source,second,third,board)));
                            addChatPreview(bubble,f,i>=previewFloor);
-                           if(!resized&&!diff&&!board)bubble.addView(chatButton("Zapisz zdjęcie",v->exportChatImage(f,null,null,null,false)));
+                           if(!resized&&!diff&&!board)bubble.addView(chatButton("Zapisz obraz (PNG)",v->exportChatImage(f,null,null,null,false)));
                     }catch(Exception ignored){}
                 }
                 String archive=row.optString("archive");if(ChatMedia.validArchiveName(archive)){File modelFile=new File(chatMediaDir(),archive);if(modelFile.isFile())bubble.addView(chatButton("Zapisz model 3D (ZIP)",v->exportChatModel(modelFile)));}
@@ -1254,6 +1254,16 @@ public class MainActivity extends Activity {
         if(ResearchResume054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             try{ResearchBundle054.Result recovered=ResearchResume054.latest(chatHistory);chatAppendAnchor(recovered.text,null,recovered.evidence);}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem wznowienia zapisanego researchu.");}return;
+        }
+        final String sphereSide = PbrSphere059.request(text);
+        if(sphereSide!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Oświetlam materiał na kuli…",()->{
+                PbrSphere059.Preview result=PbrSphere059.preview(chatHistory,
+                        new File(getFilesDir(),"material-jobs"),chatMediaDir(),sphereSide);
+                ui(()->{chatAppendAnchor(result.answer,result.image,null);status.setText("Podgląd PBR");});
+            });
+            return;
         }
         if(PbrVerify054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam zapisane mapy PBR…",()->{final String result=PbrVerify054.latest(chatHistory,new File(getFilesDir(),"material-jobs"),chatMediaDir());ui(()->{chatAppend("assistant",result);status.setText("Sprawdzenie zakończone.");});});return;
