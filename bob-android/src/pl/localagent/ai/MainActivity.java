@@ -1229,6 +1229,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String signal=GodotSignals057.request(text);
+        if(signal!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam sygnały…",()->{
+                String answer;
+                try{answer=GodotSignals057.report(strictText(rawFile(signal)));}
+                catch(Exception e){answer="Nie potwierdziłem sygnałów; wymagany prosty skrypt UTF-8 do 80 kB bez klas wewnętrznych ani tekstu wielowierszowego.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         if(GodotMissing055.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam brakujące zasoby scen…",()->{
