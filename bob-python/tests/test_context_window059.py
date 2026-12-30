@@ -80,6 +80,12 @@ class ContextCases(unittest.TestCase):
             self.assertEqual(model.rows[-1],row("user",question))
             state.m.db.close()
 
+    def test_truncated_reply_not_accepted(self):
+        partial={"choices":[{"finish_reason":"length","message":{"content":"Tekst urwany w"}}]}
+        with patch("agent.request_json",return_value=partial):
+            with self.assertRaisesRegex(ValueError,"osiągnął limit"):
+                LocalModel(3007).write_text(self.rows)
+
     def test_integration_only_for_managed_model(self):
         model=LocalModel(3007)
         with patch("context_window059.tokens",return_value=4000) as count, \

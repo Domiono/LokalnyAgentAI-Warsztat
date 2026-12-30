@@ -47,3 +47,23 @@ Blender dostaje zatwierdzoną kopię recepty w katalogu roboczym. Przed przenies
 - W grafika_blender_ui.py Chromium sprawdziło wejście do rozmowy, zapis JSON, brak ścieżki, odmowę zgody, zatwierdzenie, obraz i archiwum. Po przywróceniu samej bazy do stanu sprzed renderu odzyskano model z dysku. Plik raportu pozostał bez zmian i nie powstało drugie zadanie. Test wymusza przejście przez pustą stronę, aby za każdym razem wczytać dokument i historię od nowa.
 
 Przy zapisie map PBR obie aplikacje najpierw porównują ponownie odczytane bajty w roboczym katalogu. Zestaw staje się dostępny dopiero po zakończeniu zapisu wszystkich map i raportu. TestMaterialRetry059 oraz dwa przypadki z test_material_retry059.py potwierdziły obsługę błędu podczas zapisu, ponowienie i ochronę istniejących plików. Powtórzono testy kuli i zgodności map.
+
+## Dłuższa próba trwałości i czasu
+
+Próby uruchamia się jawnie. W repozytorium po integracji służą do tego pliki `qa-work/graphics_stress059.py` i `qa-work/GraphicsStress059.java`. Wszystkie dane wejściowe są syntetyczne. Test usuwa swój katalog roboczy po zakończeniu.
+
+- Dla zaufanego Blendera wskazanego przez `BOB_QA_BLENDER` użyto `python qa-work/graphics_stress059.py --drafts 120 --max-size 1024`. Bez tej zmiennej część z Blenderem jest jawnie pomijana.
+- Klasę `pl.localagent.ai.GraphicsStress059` skompilowano z kodem aplikacji w trybie Java 8. Wywołano ją z argumentami `120 1024` i limitem JVM `-Xmx40m`. Do osobnej kompilacji testowej emulatora można dołączyć tę samą klasę. Domyślne argumenty to 96 szkiców i maksymalnie 512 px.
+
+Obie próby ukończyły po 120 różnych szkiców, 18 ponownych odczytów i 16 podglądów ośmiu materiałów. Historia została ograniczona do 40 wiadomości. W Pythonie zamykano bazę i ponownie tworzono stan aplikacji. W Javie zapisywano i odczytywano JSON za pomocą mechanizmu sprawdzania bajtów. W grę nie wchodziła symulacja czasu.
+
+| Operacja na współdzielonym komputerze Linux | Python | Android na JVM |
+| --- | ---: | ---: |
+| Mediana czasu szkicu | 2,92 ms | 3,25 ms |
+| 95. percentyl czasu szkicu | 3,75 ms | 23,18 ms |
+| Mediana podglądu kuli | 851,28 ms | 61,88 ms |
+| Pojedynczy komplet map 1024 × 1024 | 18,92 s | 1,69 s |
+
+Pomiary obejmują różne warstwy aplikacji. Próba Pythona korzysta z całej ścieżki rozmowy, a Java z klas aplikacji bez interfejsu Androida. Nie są to prognozy czasów na telefonie. Największa próbka zajętości sterty JVM po operacji wyniosła 34 467 424 bajty. Odczyt historii 25 razy w Pythonie dał szczyt 55 271 bajtów w samym pomiarze tracemalloc. Te liczby nie obejmują całego procesu ani osobnego Blendera.
+
+Rzeczywisty proces Blendera przerwano w trzech osobnych próbach po zapisaniu pierwszej tekstury, modelu GLB i sceny BLEND. Po każdym przerwaniu zachowano ten sam szkic bez niepełnego wyniku. Ponowienie zakończyło się po 42,27 s. Po wymuszonym błędzie zapisu w bazie odzyskano wynik z dysku w 280 ms. Po 24 ponownych otwarciach w historii pozostało jedno archiwum o rozmiarze 2 367 366 bajtów. Próbę Androida uzupełniły trzy faktyczne przerwania wątku zapisu map, ponowienie i potwierdzony odczyt kompletu.

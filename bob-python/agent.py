@@ -253,6 +253,8 @@ class LocalModel:
             body=fit(request_for_model(self.url,body),self.managed_context,
                      lambda request:tokens(port,key,request))
         r=request_json(self.url,body,headers=headers,timeout=180)
+        if r["choices"][0].get("finish_reason")=="length":
+            raise ValueError("Model osiągnął limit przed dokończeniem tekstu. Poproś o krótszą odpowiedź.")
         text=r["choices"][0]["message"].get("content","").strip()
         if not text or len(text)>8000:raise ValueError("Model nie zwrócił gotowego tekstu.")
         return text
