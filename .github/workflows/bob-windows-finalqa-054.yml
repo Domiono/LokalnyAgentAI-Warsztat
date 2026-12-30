@@ -1,0 +1,42 @@
+name: Bob Windows 0.54 combined regression and upgrade QA
+on:
+  push:
+    branches: [bob/windows-finalqa-0.54]
+    paths: ['bob-python/**', '.github/workflows/bob-windows-finalqa-054.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: windows-2022
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ada977443b89d2e85b25908ffed5f68b5798be8a
+          path: upgrade-base
+      - shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force result | Out-Null
+          $env:BOB_BASELINE_PYTHON = (Resolve-Path upgrade-base/bob-python).Path
+          cd bob-python
+          python -m unittest discover -s tests -q 2>&1 | Tee-Object ../result/regression.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $scripts = @('browser_batch051.py','browser_audit052.py','browser_diagnostics052.py','browser_sampletools052.py','browser_researchsource052.py','browser_scriptassets052.py','browser_jsontools052.py','browser_historyfallback052.py','browser_bounds052.py','browser_projectinspect052.py','browser_capturetime053.py','browser_chat_starters053.py','browser_csvcheck053.py','browser_ghreadiness053.py','browser_glbsummary053.py','browser_godotsummary053.py','browser_modelstorage053.py','browser_natural_audit053.py','browser_naturalresearch053.py','browser_percent053.py','browser_privacypreview053.py','browser_project_range053.py','browser_researchcompare053.py','browser_scenesummary053.py','browser_secondary_fallback053.py','browser_sourcelinks053.py','browser_textdiff053.py','browser_todo053.py','browser_topic053.py','browser_visualsource053.py','browser_follow054.py','browser_coverage054.py','browser_symbol054.py','browser_mean054.py','browser_trailing054.py','browser_symbolpreview054.py','browser_sizes054.py','browser_csvstats054.py','browser_more054.py','browser_bundle054.py','browser_refresh054.py','browser_photoreopen054.py','browser_modelreopen054.py','browser_todo054.py','browser_export054.py','browser_resume054.py','browser_input054.py','browser_pbrverify054.py','browser_texturebudget054.py','browser_inputusage054.py','browser_upgrade054.py')
+          foreach ($script in $scripts) {
+            python $script 2>&1 | Tee-Object -Append ../result/ui-result.log
+            $code=$LASTEXITCODE
+            Copy-Item *.png ../result/ -ErrorAction SilentlyContinue
+            if ($code -ne 0) { exit $code }
+          }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bob-windows-finalqa-054
+          path: result/
+          retention-days: 1
+
