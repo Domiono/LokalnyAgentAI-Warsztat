@@ -119,6 +119,33 @@ public class MainActivity extends Activity {
         LinearLayout inputRow=new LinearLayout(this);inputRow.setOrientation(LinearLayout.HORIZONTAL);inputRow.setGravity(android.view.Gravity.BOTTOM);composer.addView(inputRow);
         chatInput=new EditText(this);chatInput.setHint("Napisz wiadomość");chatInput.setTextColor(Color.WHITE);chatInput.setHintTextColor(Color.rgb(154,158,165));chatInput.setMinLines(1);chatInput.setMaxLines(4);chatInput.setTextSize(16);chatInput.setGravity(android.view.Gravity.TOP);chatInput.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);chatInput.setPadding(dp(14),dp(12),dp(14),dp(12));chatInput.setBackground(round(Color.rgb(45,46,50),20));inputRow.addView(chatInput,new LinearLayout.LayoutParams(0,-2,1));
         Button send=chatButton("↑",v->chatSend());send.setContentDescription("Wyślij wiadomość");send.setTextSize(23);send.setTextColor(Color.rgb(20,21,24));send.setBackground(round(Color.WHITE,24));LinearLayout.LayoutParams sendParams=new LinearLayout.LayoutParams(dp(48),dp(48));sendParams.leftMargin=dp(8);inputRow.addView(send,sendParams);
+        final TextView chatSize059=new TextView(this);
+        chatSize059.setTextSize(12);
+        chatSize059.setGravity(android.view.Gravity.END);
+        chatSize059.setPadding(dp(6),dp(3),dp(6),dp(2));
+        chatSize059.setVisibility(View.GONE);
+        composer.addView(chatSize059);
+        chatInput.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable s){
+                String label=s.length()<7200?"":ChatProtocol.budgetLabel(s.toString());
+                if(label.isEmpty()){
+                    if(chatSize059.getVisibility()!=View.GONE)chatSize059.setVisibility(View.GONE);
+                    return;
+                }
+                chatSize059.setText(label);
+                chatSize059.setTextColor(label.contains("Skróć")?Color.rgb(255,182,170):Color.rgb(193,198,205));
+                chatSize059.setVisibility(View.VISIBLE);
+            }
+        });
+        chatInput.setOnKeyListener((v,key,event)->{
+            if((key!=android.view.KeyEvent.KEYCODE_ENTER&&key!=android.view.KeyEvent.KEYCODE_NUMPAD_ENTER)||
+                    !event.hasModifiers(android.view.KeyEvent.META_CTRL_ON))return false;
+            if(android.view.inputmethod.BaseInputConnection.getComposingSpanStart(chatInput.getText())>=0)return false;
+            if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0&&!busy)chatSend();
+            return true;
+        });
         chatInput.setOnFocusChangeListener((v,focus)->{if(focus)scrollChatBottom();});
         Button starterToggle=chatButton("Co możesz teraz zrobić?",v->toggleStarters());starterToggle.setContentDescription("Co możesz teraz zrobić? Przykładowe polecenia");stream.addView(starterToggle);
         starterPanel=new LinearLayout(this);starterPanel.setOrientation(LinearLayout.VERTICAL);starterPanel.setVisibility(View.GONE);stream.addView(starterPanel);

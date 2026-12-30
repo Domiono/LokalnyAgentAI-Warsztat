@@ -41,9 +41,14 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 .tools-page{height:100%;box-sizing:border-box;padding:14px 18px;overflow:auto;background:#202025}.tools-page .card{max-width:760px;margin:10px auto}
 #chat-progress{font-size:12px;color:#a6a7ab;padding:2px 6px}#work-preview{border:1px solid #44484e;border-radius:12px;padding:10px;margin:6px 0;color:#e5edf8}#work-preview summary{cursor:pointer;overflow-wrap:anywhere}#work-preview[open] #work-preview-live{display:none}#work-preview-live{color:#c3d8e6}#work-preview-title{font-weight:bold;margin:4px 0}#work-preview-address{overflow-wrap:anywhere;font-size:12px;color:#a6a7ab}#work-preview-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;max-height:160px;overflow:auto}
 #chat-image{max-width:100%}#tools-toggle{background:#333337;color:#fff;border-radius:12px}
+#chat-size{padding:3px 6px 6px;color:#c1c6cd;text-align:right}
+#chat-size:not([hidden]){display:block}
+#chat-size.over-budget{color:#ffb6aa}
+#chat-input[aria-invalid="true"]{border-color:#fa9387}
+#chat-input{min-width:0}
 </style></head><body>
 <header><div><h1>Lokalny Agent AI</h1><small>Programowanie • pamięć • GitHub</small></div><div class="row"><button id="tools-toggle">Narzędzia</button></div></header>
-<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość"></textarea><button id="chat-send">↑ Wyślij</button></div><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
+<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
 <label for="task">Co chcesz zrobić?</label><textarea id="task" placeholder="Np. znajdź błąd w calculator.py i zaproponuj poprawkę"></textarea>
 <div class="row"><button id="send">Wyślij zadanie</button><button class="secondary" id="route-task">Dobierz narzędzie AI</button><pre id="route-result">Nie wybrano narzędzia.</pre><button id="route-use" class="secondary" disabled>Otwórz proponowane narzędzie</button><button class="secondary" id="list">Pokaż pliki</button>
 <label for="search-query">Szukaj w kodzie projektu</label><input id="search-query" placeholder="np. nazwa funkcji"/><label for="search-directory">Podkatalog (opcjonalnie)</label><input id="search-directory" placeholder="np. scripts/"/><button class="secondary" id="search-project">Szukaj fragmentu</button>
@@ -400,7 +405,43 @@ el("chat-starters").addEventListener("toggle",async(event)=>{
  }
  el("chat-stream").scrollTop=el("chat-stream").scrollHeight;
 });
-el("chat-send").addEventListener("click",async()=>{let t=el("chat-input").value.trim();if(busy||!t)return;busy=true;el("chat-send").disabled=true;status("Agent pracuje…");resetPreview();try{const r=await chatStream(t);el("chat-input").value="";await chatResult(r);status(r.poll_status||"Gotowe.")}catch(e){status(e.message);try{chatRender((await api("chat_history")).history)}catch(_){}}finally{busy=false;el("chat-send").disabled=false}});
+// Only edit the pending draft. A reply must never erase the next message.
+const chatField059=el("chat-input"), chatSend059=el("chat-send");
+let chatRevision059=0;
+function chatLength059(){
+ const count=Array.from(chatField059.value.trim()).length, label=el("chat-size");
+ label.hidden=count<7200;
+ label.textContent=count<7200?"":(count+" / 8000"+(count>8000?" · Skróć tekst o "+(count-8000):""));
+ label.classList.toggle("over-budget",count>8000);
+ chatField059.setAttribute("aria-invalid",count>8000?"true":"false");
+ return count;
+}
+chatField059.addEventListener("input",()=>{chatRevision059++;chatLength059()});
+chatField059.addEventListener("keydown",event=>{
+ if(event.key!=="Enter"||!event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||
+    event.isComposing||event.keyCode===229)return;
+ event.preventDefault();
+ if(!event.repeat&&!busy&&!chatSend059.disabled)chatSend059.click();
+});
+chatSend059.addEventListener("click",async()=>{
+ const outgoing=chatField059.value, message=outgoing.trim(), revision=chatRevision059;
+ if(busy||!message)return;
+ if(chatLength059()>8000){status("Wiadomość jest za długa. Skróć ją przed wysłaniem.");return;}
+ busy=true;chatSend059.disabled=true;
+ chatField059.value="";chatLength059();
+ status("Agent pracuje…");resetPreview();
+ let delivered=false;
+ try{
+  const result=await chatStream(message);delivered=true;
+  await chatResult(result);status(result.poll_status||"Gotowe.");
+ }catch(error){
+  if(!delivered&&revision===chatRevision059&&!chatField059.value){
+   chatField059.value=outgoing;chatLength059();
+  }
+  status(error.message);
+  try{chatRender((await api("chat_history")).history)}catch(_){}
+ }finally{busy=false;chatSend059.disabled=false}
+});
 el("chat-clear").addEventListener("click",async()=>{if(!busy&&confirm("Wyczyścić lokalną historię rozmowy?")){await api("chat_clear");resetPreview();++previewSession;previewCache.clear();chatRender([])}});
 window.setInterval(async()=>{if(busy||!ghConnected)return;busy=true;try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}},30000);
 api("chat_history").then(r=>{chatRender(r.history);autoLabel(r.auto_workshop)}).catch(e=>status(e.message));
