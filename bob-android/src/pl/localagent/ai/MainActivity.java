@@ -1288,6 +1288,17 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie przygotowałem kopii PNG. Wymagany mniejszy wymiar 16–1024 px, nieprzezroczysty PNG 8-bit i oba boki wyniku co najmniej 16 px.");}
             });return;
         }
+        final String wav=WavCheck055.request(text);
+        if(wav!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam cyfrowe próbki WAV…",()->{
+                String answer;
+                try{Uri u=resolveAny(wav);if(u==null||!projectAssetExists(wav))throw new IOException("Brak WAV.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=WavCheck055.report(ArtifactPhoto.readBounded(in,WavCheck055.LIMIT));}}
+                catch(Exception e){answer="Nie potwierdziłem WAV. Wymagany RIFF PCM 16-bit, 1–2 kanały, 8–96 kHz, maks. 8 MB.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String palette=ImagePalette055.request(text);
         if(palette!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
