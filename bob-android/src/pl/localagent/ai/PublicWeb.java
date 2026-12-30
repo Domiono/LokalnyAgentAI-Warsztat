@@ -62,15 +62,16 @@ final class PublicWeb {
         while((c=in.read())!=-1&&c!='\n'){if(o.size()>=max)throw new IOException("Za długi nagłówek.");if(c!='\r')o.write(c);}
         if(c==-1&&o.size()==0)throw new EOFException();return o.toString("ISO-8859-1");
     }
-    private static byte[] body(InputStream in,Map<String,String> headers)throws IOException{
+    private static byte[] body(InputStream in,Map<String,String> headers)throws IOException{return body(in,headers,CAP);}
+    private static byte[] body(InputStream in,Map<String,String> headers,int cap)throws IOException{
         ByteArrayOutputStream o=new ByteArrayOutputStream();String enc=headers.getOrDefault("content-encoding","identity"),transfer=headers.getOrDefault("transfer-encoding","");
         if(!enc.equalsIgnoreCase("identity"))throw new IOException("Nieobsługiwana kompresja.");
         byte[] buf=new byte[8192];
         if(transfer.equalsIgnoreCase("chunked")){
-            while(true){String l=line(in,80).split(";",2)[0].trim();int n;try{n=Integer.parseInt(l,16);}catch(Exception e){throw new IOException("Nieprawidłowy fragment HTTP.");}if(n==0)break;if(n<0||o.size()+((long)n)>CAP)throw new IOException("Strona przekracza limit odczytu.");int remaining=n;while(remaining>0){int k=in.read(buf,0,Math.min(remaining,buf.length));if(k<0)throw new EOFException();o.write(buf,0,k);remaining-=k;}if(!line(in,2).isEmpty())throw new IOException("Nieprawidłowy separator HTTP.");}
+            while(true){String l=line(in,80).split(";",2)[0].trim();int n;try{n=Integer.parseInt(l,16);}catch(Exception e){throw new IOException("Nieprawidłowy fragment HTTP.");}if(n==0)break;if(n<0||o.size()+((long)n)>cap)throw new IOException("Strona przekracza limit odczytu.");int remaining=n;while(remaining>0){int k=in.read(buf,0,Math.min(remaining,buf.length));if(k<0)throw new EOFException();o.write(buf,0,k);remaining-=k;}if(!line(in,2).isEmpty())throw new IOException("Nieprawidłowy separator HTTP.");}
         }else if(transfer.isEmpty()){
-            int remaining=-1;if(headers.containsKey("content-length")){try{remaining=Integer.parseInt(headers.get("content-length"));}catch(Exception e){throw new IOException("Nieprawidłowa długość.");}if(remaining<0||remaining>CAP)throw new IOException("Strona przekracza limit odczytu.");}
-            while(remaining!=0){int k=in.read(buf,0,remaining<0?buf.length:Math.min(remaining,buf.length));if(k<0){if(remaining>0)throw new EOFException();break;}if(o.size()+k>CAP)throw new IOException("Strona przekracza limit odczytu.");o.write(buf,0,k);if(remaining>0)remaining-=k;}
+            int remaining=-1;if(headers.containsKey("content-length")){try{remaining=Integer.parseInt(headers.get("content-length"));}catch(Exception e){throw new IOException("Nieprawidłowa długość.");}if(remaining<0||remaining>cap)throw new IOException("Strona przekracza limit odczytu.");}
+            while(remaining!=0){int k=in.read(buf,0,remaining<0?buf.length:Math.min(remaining,buf.length));if(k<0){if(remaining>0)throw new EOFException();break;}if(o.size()+k>cap)throw new IOException("Strona przekracza limit odczytu.");o.write(buf,0,k);if(remaining>0)remaining-=k;}
         }else throw new IOException("Nieobsługiwany transfer HTTP.");
         return o.toByteArray();
     }
@@ -130,6 +131,31 @@ final class PublicWeb {
                     if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new IOException("Strona zwróciła HTTP "+code+".");
                     String type=headers.getOrDefault("content-type","").split(";")[0].trim().toLowerCase(Locale.ROOT);if(!Arrays.asList("text/html","application/xhtml+xml","text/plain").contains(type))throw new IOException("Nie jest to strona tekstowa.");
                     return extractPage(url.toString(),new String(body(in,headers),StandardCharsets.UTF_8));
+                }
+            }
+        }
+        throw new IOException("Za dużo przekierowań.");
+    }
+    static final class Feed {final String url;final byte[] data;Feed(String u,byte[] d){url=u;data=d;}}
+    static Feed readFeed(String address)throws Exception{
+        URI url=new URI(address);validate(url);String origin=url.getHost().replaceFirst("^www\\.","");long deadline=System.nanoTime()+25_000_000_000L;
+        for(int i=0;i<3;i++){
+            String h=url.getHost(),path=validate(url);
+            if(!h.replaceFirst("^www\\.","").equals(origin)||System.nanoTime()>deadline)throw new IOException("Niedozwolone przekierowanie lub czas.");
+            checkCooldown(h);InetAddress ip=resolvePublic(h);
+            try(Socket raw=new Socket(Proxy.NO_PROXY)){
+                raw.connect(new InetSocketAddress(ip,443),10000);raw.setSoTimeout(10000);
+                SSLSocketFactory factory=(SSLSocketFactory)SSLSocketFactory.getDefault();
+                try(SSLSocket tls=(SSLSocket)factory.createSocket(raw,h,443,true)){
+                    SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");params.setServerNames(Collections.singletonList(new SNIHostName(h)));tls.setSSLParameters(params);tls.startHandshake();
+                    tls.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+h+"\r\nUser-Agent: BobAI/0.58 public feed reader\r\nAccept: application/rss+xml,application/atom+xml,application/xml,text/xml\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));tls.getOutputStream().flush();
+                    InputStream in=new BufferedInputStream(tls.getInputStream());String[] status=line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("HTTP");
+                    int code=Integer.parseInt(status[1]);Map<String,String> headers=PublicHttpHeaders.read(in);
+                    if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak przekierowania.");url=url.resolve(loc);continue;}
+                    if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new IOException("Kanał HTTP "+code);
+                    String type=headers.getOrDefault("content-type","").split(";")[0].trim().toLowerCase(Locale.ROOT);
+                    if(!Arrays.asList("application/rss+xml","application/atom+xml","application/xml","text/xml").contains(type))throw new IOException("Nie jest to kanał XML.");
+                    return new Feed(url.toString(),body(in,headers,PublicFeed058.CAP));
                 }
             }
         }

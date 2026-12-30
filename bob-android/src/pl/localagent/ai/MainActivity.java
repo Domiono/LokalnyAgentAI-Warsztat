@@ -1991,6 +1991,15 @@ public class MainActivity extends Activity {
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
         }
+        final String feed=PublicFeed058.request(text);
+        if(feed!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Odczytuję publiczny kanał RSS/Atom…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=PublicFeed058.fetch(feed);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","feed");}
+                catch(Exception e){answer="Nie potwierdziłem publicznego kanału RSS/Atom. Podaj publiczny adres HTTPS kanału bez danych dostępowych; nie zgaduję wpisów.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String station=ImgwWeather057.request(text);
         if(station!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam ostatnie pomiary stacji IMGW…",()->{
