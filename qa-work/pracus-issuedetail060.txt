@@ -1,1 +1,3 @@
 0.60: real public GitHub issue description and first three bounded comments; source links and new catalog commands.
+
+Separate new-command menu preserves legacy category size and search, retry exact final candidate.

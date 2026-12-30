@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as td:
    send("Przeczytaj zgłoszenie 1","Nie potwierdziłem publicznego zgłoszenia","issuedetail060-held.png")
    last=send("Przeczytaj zgłoszenie 125644 w repozytorium godotengine/godot","Publiczne zgłoszenie GitHub #125644","issuedetail060-live.png")
    for x in ("Shader editor loses code highlighting","Stan: zamknięte","Komentarz 1","Komentarz 2","https://github.com/godotengine/godot/issues/125644","nie jest to pełna dyskusja ani potwierdzenie rozwiązania"):assert x in last.inner_text()
-   last=send("Pokaż polecenia do githuba","Przeczytaj zgłoszenie 125644 w repozytorium godotengine/godot","issuedetail060-catalog.png")
+   last=send("Pokaż nowe polecenia do githuba","Przeczytaj zgłoszenie 125644 w repozytorium godotengine/godot","issuedetail060-catalog.png")
    expect(last.get_by_role("button",name="Przeczytaj publiczne zgłoszenie i komentarze")).to_be_visible()
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0

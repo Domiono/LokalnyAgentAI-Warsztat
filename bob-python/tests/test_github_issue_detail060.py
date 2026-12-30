@@ -18,6 +18,14 @@ class TestIssueDetail(unittest.TestCase):
     self.assertEqual(len(excerpt(" ".join("word" for _ in range(50))).split()),20)
     self.assertEqual(selected({"kind":"search","scope":"issues","links":[{"url":URL}]},1),(REPO,N))
     with self.assertRaises(ValueError):selected({"kind":"search","scope":"web","links":[{"url":URL}]},1)
+ def test_catalog_new(self):
+    import tool_catalog058 as c
+    self.assertEqual(len(c.rows("grafika")),5)
+    cat=c.request("Pokaż nowe polecenia do githuba")
+    self.assertEqual(cat,"new:github")
+    rows=c.current(c.anchor(cat));self.assertEqual(len(rows),2)
+    self.assertEqual(request(rows[0]["message"]),("godotengine/godot",125644))
+    self.assertTrue(any("zgłoszenie" in r["message"] for r in c.rows("search:zgłoszenia")))
  def test_live_route_mock(self):
     import tempfile
     from agent import Workspace,Memory

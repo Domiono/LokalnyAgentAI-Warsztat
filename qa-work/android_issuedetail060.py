@@ -62,5 +62,5 @@ send("Przeczytaj zgloszenie 1","Nie potwierdziłem publicznego zgłoszenia","iss
 r=send("Przeczytaj zgloszenie 125644 w repozytorium godotengine/godot","Publiczne zgłoszenie GitHub #125644","issuedetail-live",False)
 for x in ("Shader editor loses code highlighting","Stan: zamknięte","Komentarz 1","Komentarz 2","https://github.com/godotengine/godot/issues/125644","nie jest to pełna dyskusja ani potwierdzenie rozwiązania"):assert x in r["content"]
 assert r["anchor"]["scope"]=="issue_detail060" and r["anchor"]["links"][0]["url"]=="https://github.com/godotengine/godot/issues/125644"
-send("Pokaz polecenia do githuba","Przeczytaj zgłoszenie 125644 w repozytorium godotengine/godot","issuedetail-catalog",False)
+send("Pokaz nowe polecenia do githuba","Przeczytaj zgłoszenie 125644 w repozytorium godotengine/godot","issuedetail-catalog",False)
 print("PASS Android actual chat: live public GitHub issue 125644 original title, closed status and actual first two comments; no selected issue held; catalog includes new command",flush=True)
