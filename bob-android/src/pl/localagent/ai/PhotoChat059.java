@@ -37,6 +37,23 @@ final class PhotoChat059 {
         prefix=corrected?"Zakładam, że chodzi o zdjęcie blondynki. ":"";
     }
 
+    static JSONObject manual(String prompt,String seedText) throws Exception {
+        prompt=prompt.trim();
+        if(sensitive(prompt))throw new IOException(PRIVATE);
+        int seed;
+        try{seed=Integer.parseInt(seedText.trim());}
+        catch(NumberFormatException e){throw new IOException("Podaj ziarno od 0 do 2147483647.");}
+        return PhotoProtocol.create(prompt,4,seed);
+    }
+
+    static byte[] formBytes(JSONObject saved,String prompt,String seedText) throws Exception {
+        JSONObject current=manual(prompt,seedText);
+        if(saved==null||!current.getString("prompt").equals(saved.opt("prompt"))
+                ||!current.get("seed").equals(saved.opt("seed")))
+            throw new IOException("Sprawdź formularz i przygotuj zadanie obrazu ponownie.");
+        return bytes(new JSONObject().put("kind","local_photo").put("recipe",saved));
+    }
+
     static String importPath(String text) {
         return RecipeImport059.request(text,IMPORT);
     }

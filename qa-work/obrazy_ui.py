@@ -84,6 +84,21 @@ def main():
                 expect(page.locator("#photo-result")).to_contain_text("job_id")
                 files = list(Path(directory).glob("LocalAgent/photo-jobs/*/photo.json"))
                 assert len(files) == 1 and json.loads(files[0].read_bytes()) == recipe
+                render = page.locator("#photo-render")
+                expect(render).to_be_enabled()
+                changed = dict(recipe, seed=18)
+                files[0].write_text(json.dumps(changed), encoding="utf-8")
+                # Even in a regression, this test cannot start a real engine.
+                page.locator("#photo-engine").fill(str(project / "missing" / "sd-cli.exe"))
+                page.once("dialog", lambda dialog: dialog.accept())
+                render.click()
+                expect(page.locator("#photo-result")).to_contain_text("Opis obrazu zmienił się")
+                page.locator("#photo-seed").fill("19")
+                expect(render).to_be_disabled()
+                page.locator("#photo-seed").fill("")
+                page.locator("#photo-plan").click()
+                expect(page.locator("#photo-result")).to_contain_text("Podaj ziarno")
+                expect(render).to_be_disabled()
                 assert not list(Path(directory).glob("LocalAgent/photo-jobs/*/image.png"))
                 with closing(sqlite3.connect(db)) as stored:
                     assert not stored.execute(
@@ -91,7 +106,7 @@ def main():
                     assert not stored.execute("SELECT message_id FROM chat_media").fetchall()
                 assert not errors
                 browser.close()
-            print("PASS: private data rejection, long input, reload, photo.json transfer, form consent, exact seed, no render")
+            print("PASS: private data rejection, long input, reload, photo.json transfer, form consent, exact seed, stale form refusal, no render")
         finally:
             if proc.poll() is None:
                 proc.terminate()
