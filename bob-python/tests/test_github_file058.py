@@ -15,5 +15,5 @@ class File(unittest.TestCase):
  def test_route(self):
   with tempfile.TemporaryDirectory() as d:
    m=Memory(Path(d)/'m.sqlite');s=gui.State(Workspace(Path(d)),m,NoModel())
-   with patch.object(f,'run',return_value='PUBLIC CODE') as call:self.assertIn('PUBLIC CODE',s.action('chat_send',{'text':'Pokaż kod z repozytorium o/r plik core/test.py wiersze 1-3'})['answer']);call.assert_called_once_with('o/r','core/test.py',1,3)
+   with patch.object(f,'run_detail',return_value=('PUBLIC CODE',{'kind':'project_read'})) as call:self.assertIn('PUBLIC CODE',s.action('chat_send',{'text':'Pokaż kod z repozytorium o/r plik core/test.py wiersze 1-3'})['answer']);call.assert_called_once_with('o/r','core/test.py',1,3)
    m.db.close()

@@ -1042,11 +1042,18 @@ class ChatAgent:
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych metadanych publikacji. Nie zgaduję wyników.")
             return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"crossref"})
         import github_file058
+        if github_file058.next_requested(text):
+            target=github_file058.next_range(a)
+            if target is None:return self.result("Najpierw odczytaj zakres publicznego kodu z repozytorium. Nie zgaduję pliku.")
+            if not target:return self.result("Dotarłem do końca potwierdzonego pliku.",anchor=a)
+            try:answer,read_anchor=github_file058.run_detail(*target)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem kolejnych wierszy tej samej wersji pliku. Zadaj ponownie jawne polecenie odczytu, jeśli kod się zmienił.",anchor=a)
+            return self.result(answer,anchor=read_anchor)
         public_file=github_file058.request(text)
         if public_file is not None:
-            try:answer=github_file058.run(*public_file)
-            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):answer="Nie potwierdziłem publicznego odczytu kodu. Podaj plik tekstowy do 128 KiB i zakres maks. 20 wierszy; nie pobieram go do projektu."
-            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+            try:answer,read_anchor=github_file058.run_detail(*public_file)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):answer="Nie potwierdziłem publicznego odczytu kodu. Podaj plik tekstowy do 128 KiB i zakres maks. 20 wierszy; nie pobieram go do projektu.";read_anchor={"kind":"project_read","project":self.project_key()}
+            return self.result(answer,anchor=read_anchor)
         import github_tree058
         tree_request=github_tree058.request(text)
         if tree_request is not None:
