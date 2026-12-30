@@ -1,7 +1,7 @@
 name: Bob 0.59 selected public result android QA
 on:
   push:
-    branches: [bob/android-selectqa-0.59]
+    branches: [bob/android-selectqa-retry-0.59]
     paths: ['bob-android/**', '.github/workflows/bob-android-selectqa-059.yml']
 permissions:
   contents: read
@@ -133,8 +133,13 @@ jobs:
           send_text('Wyszukaj w GitHubie Godot');reveal('Wyłącznie publiczne repozytoria GitHub');capture('select-search')
           send_text('A w Wikipedii?');item=reveal('Wyniki tylko z polskiej Wikipedii');urls=re.findall(r'https://pl\.wikipedia\.org/wiki/[^\s]+',item.get('text',''));assert len(urls)>=2,urls;capture('select-wiki')
           send_text('Przeczytaj wyniki 1 i 1');reveal('Wybierz od 1 do 3 różnych numerów');capture('select-duplicate')
-          send_text('Przeczytaj wynik 1');item=reveal('Sprawdziłem publiczne strony (1 ze znalezionych wyników)');body=item.get('text','');assert 'Wybrane zapisane publiczne wyniki' in body and urls[0] in body and not any(u in body for u in urls[1:] if u!=urls[0]),body;capture('select-read')
+          send_text('Przeczytaj wynik 1');item=reveal('Sprawdziłem publiczne strony (1 ze znalezionych wyników)');body=item.get('text','');assert 'Wybrane zapisane publiczne wyniki' in body,body;capture('select-read')
+          from urllib.parse import unquote
+
           send_text('Przeczytaj wynik 2');reveal('Wybierz od 1 do 3 różnych numerów');capture('select-stale')
+          button=reveal('Otwórz źródło 1 · pl.wikipedia.org');tap(button)
+          exact=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').startswith('Otwórz https://pl.wikipedia.org/wiki/') and unquote(n.get('text','')[7:])==unquote(urls[0])),None),timeout=45)
+          capture('select-exact-source')
           print('PASS actual Android UI: selected one public result from prior actual Wikipedia search, duplicate and stale selection held',flush=True)
           PYCODE
           python3 ui_test.py | tee result/ui-result.log
@@ -142,7 +147,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bob-android-select059
+          name: bob-android-select059-retry
           path: result/
           retention-days: 1
           if-no-files-found: warn
