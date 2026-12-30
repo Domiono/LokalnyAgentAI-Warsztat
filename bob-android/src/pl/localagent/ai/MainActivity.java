@@ -1249,6 +1249,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if(ImportCycles057.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam cykle importów Python…",()->{
+                String answer;
+                try{FileListing f=fileListing("");List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));answer=ImportCycles057.run(this::rawFile,paths,f.limited);}
+                catch(Exception e){answer="Nie potwierdziłem cykli importów; wybierz folder źródeł Python.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         if(GodotMissing055.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam brakujące zasoby scen…",()->{
