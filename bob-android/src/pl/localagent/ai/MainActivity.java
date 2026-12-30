@@ -1055,6 +1055,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if(GodotInput054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam akcje sterowania…",()->{
+                String answer;
+                try{Uri u=resolveAny("project.godot");if(u==null)throw new IOException("Brak konfiguracji.");try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=GodotInput054.report(strictText(ArtifactPhoto.readBounded(in,80000)));}}
+                catch(Exception e){answer="Nie potwierdziłem mapowania; wybierz folder zawierający project.godot.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         if(GodotSummary053.request(text)){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder zawierający project.godot.");return;}
