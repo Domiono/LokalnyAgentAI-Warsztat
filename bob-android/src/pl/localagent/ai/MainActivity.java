@@ -976,6 +976,28 @@ public class MainActivity extends Activity {
         }
         if(scan.count()>=100)scan.limited=true;
     }
+    private void scanDuplicateAssets061(Uri parent,String prefix,int depth,ProjectSizes054.Scan scan)throws Exception{
+        if(depth>4||scan.count()>=100||scan.dirs++>=250||scan.entries>=2000){scan.limited=true;return;}
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE,DocumentsContract.Document.COLUMN_SIZE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
+            if(c==null){scan.limited=true;return;}
+            while(c.moveToNext()){
+                if(scan.count()>=100||scan.entries++>=2000){scan.limited=true;return;}
+                String name=c.getString(1);if(name==null||!allowedName(name))continue;
+                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))scanDuplicateAssets061(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),prefix+name+"/",depth+1,scan);
+                else if(AssetDuplicates061.asset(name))scan.add(prefix+name,c.isNull(3)?-1:c.getLong(3));
+            }
+        }
+        if(scan.count()>=100)scan.limited=true;
+    }
+    private long[] duplicateStamp061(String path)throws Exception{
+        Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException("Brak zasobu.");
+        try(Cursor c=getContentResolver().query(u,new String[]{DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED},null,null,null)){
+            if(c==null||!c.moveToFirst()||c.isNull(0))throw new IOException("Brak metadanych.");
+            return new long[]{c.getLong(0),c.isNull(1)?-1:c.getLong(1)};
+        }
+    }
     private void scanProjectSizes(Uri parent,String prefix,int depth,ProjectSizes054.Scan scan)throws Exception{
         if(depth>4||scan.count()>=100||scan.dirs++>=250||scan.entries>=2000){scan.limited=true;return;}
         Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
@@ -3343,6 +3365,18 @@ public class MainActivity extends Activity {
                 catch(Exception e){answer="Nie udało się potwierdzić szacunku pamięci tekstur.";}
                 final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        if(AssetDuplicates061.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            final Uri folder=tree;
+            job("Porównuję sumy SHA-256 zasobów lokalnie…",()->{
+                String answer;
+                try{ProjectSizes054.Scan scan=new ProjectSizes054.Scan();scanDuplicateAssets061(rootDoc(),"",0,scan);
+                    answer=AssetDuplicates061.run(scan,path->{Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException("Brak zasobu.");return getContentResolver().openInputStream(u);},this::duplicateStamp061);}
+                catch(Exception e){answer="Nie potwierdziłem duplikatów zasobów w wybranym projekcie.";}
+                final String result=answer;JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                ui(()->{if(!folder.equals(tree)){chatAppend("assistant","Projekt zmienił się. Ponów sprawdzenie.");return;}chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
         if(ProjectSizes054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
