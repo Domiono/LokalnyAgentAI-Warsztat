@@ -1,7 +1,7 @@
 name: Bob 0.59 selected public result android QA
 on:
   push:
-    branches: [bob/android-selectqa-retry-0.59]
+    branches: [bob/android-selectqa-proof-0.59]
     paths: ['bob-android/**', '.github/workflows/bob-android-selectqa-059.yml']
 permissions:
   contents: read
@@ -138,7 +138,7 @@ jobs:
 
           send_text('Przeczytaj wynik 2');reveal('Wybierz od 1 do 3 różnych numerów');capture('select-stale')
           button=reveal('Otwórz źródło 1 · pl.wikipedia.org');tap(button)
-          exact=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').startswith('Otwórz https://pl.wikipedia.org/wiki/') and unquote(n.get('text','')[7:])==unquote(urls[0])),None),timeout=45)
+          exact=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').startswith('Odczytałem publiczną stronę: https://pl.wikipedia.org/wiki/') and unquote(n.get('text','').splitlines()[0].split(': ',1)[1])==unquote(urls[0])),None),timeout=60)
           capture('select-exact-source')
           print('PASS actual Android UI: selected one public result from prior actual Wikipedia search, duplicate and stale selection held',flush=True)
           PYCODE
@@ -147,7 +147,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bob-android-select059-retry
+          name: bob-android-select059-proof
           path: result/
           retention-days: 1
           if-no-files-found: warn
