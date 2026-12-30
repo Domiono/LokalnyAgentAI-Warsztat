@@ -1424,6 +1424,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Kontrola zasobów zakończona.");});
             });return;
         }
+        final String[] matrix=NumericMatrix056.request(text);
+        if(matrix!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam zestaw przykładów liczbowych bez uruchamiania kodu…",()->{
+                String answer;
+                try{String source=strictText(rawFile(matrix[1]));Uri u=resolveAny(matrix[2]);if(u==null||!projectAssetExists(matrix[2]))throw new IOException("Brak CSV.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=NumericMatrix056.report(source,strictText(ArtifactPhoto.readBounded(in,80000)),matrix[0],matrix[1]);}}
+                catch(Exception e){answer="Nie potwierdziłem danych testowych. CSV musi mieć 1–20 rekordów liczbowych i nagłówki arg1…arg4 oraz expected (tyle argumentów, ile potrzebuje funkcja).";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final NumericSample052.Request sample=NumericSample052.request(text);
         if(sample!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);

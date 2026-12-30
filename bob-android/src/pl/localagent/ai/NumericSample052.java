@@ -22,10 +22,14 @@ final class NumericSample052{
    try{double result=new SafeMathCheck.Parser(e.group(1),vars).run();out.add(new SafeMathCheck.Result(name,result,j+1));}catch(Exception ignored){}
   }return out;
  }
- static String run(String source,Request r){
-  String intro=r.path+": "+r.fn+" dla "+Arrays.toString(r.args)+". ";List<SafeMathCheck.Result> found=new ArrayList<>();
+ static Double evaluate(String source,Request r){
+  List<SafeMathCheck.Result> found=new ArrayList<>();
   for(SafeMathCheck.Result row:r.path.toLowerCase(Locale.ROOT).endsWith(".py")?SafeMathCheck.pure(source,r.args):gd(source,r.args,r.fn))if(r.fn.equals(row.name))found.add(row);
-  if(found.size()!=1)return intro+"Nie mogę bezpiecznie obliczyć tej funkcji: obsługuję wyłącznie prosty, jednoznaczny return z arytmetyką.";
-  double value=found.get(0).value;return intro+String.format(Locale.ROOT,"Obliczony wynik %.9g, oczekiwany %.9g. ",value,r.want)+(SafeMathCheck.close(value,r.want)?"Przykład zgodny.":"Przykład niezgodny.")+" Nie uruchomiłem kodu projektu ani nie zapisałem zmian.";
+  return found.size()==1?found.get(0).value:null;
+ }
+ static String run(String source,Request r){
+  String intro=r.path+": "+r.fn+" dla "+Arrays.toString(r.args)+". ";Double value=evaluate(source,r);
+  if(value==null)return intro+"Nie mogę bezpiecznie obliczyć tej funkcji: obsługuję wyłącznie prosty, jednoznaczny return z arytmetyką.";
+  return intro+String.format(Locale.ROOT,"Obliczony wynik %.9g, oczekiwany %.9g. ",value,r.want)+(SafeMathCheck.close(value,r.want)?"Przykład zgodny.":"Przykład niezgodny.")+" Nie uruchomiłem kodu projektu ani nie zapisałem zmian.";
  }
 }
