@@ -43,6 +43,7 @@ final class PublicSearch {
         }
     }
     static JSONObject specialized(String scope,String query)throws Exception{
+        if("stack".equals(scope))return StackOverflowSearch056.search(query);
         String q=PublicSearchPolicy.check(query),encoded=URLEncoder.encode(q,"UTF-8"),address,provider;
         if("wiki".equals(scope)){address="https://pl.wikipedia.org/w/rest.php/v1/search/page?q="+encoded+"&limit=5";provider="Wyniki tylko z polskiej Wikipedii";}
         else if("github".equals(scope)){address="https://api.github.com/search/repositories?q="+encoded+"&per_page=5";provider="Wyłącznie publiczne repozytoria GitHub (nie wyszukiwanie kodu)";}

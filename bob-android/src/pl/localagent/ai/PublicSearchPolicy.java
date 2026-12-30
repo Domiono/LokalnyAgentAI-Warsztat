@@ -5,7 +5,7 @@ import java.util.regex.*;
 final class PublicSearchPolicy {
     private static String fold(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim();}
     private static final Pattern ACTION=Pattern.compile("(?iu)^(?:(?:teraz|a teraz|proszę|prosze|to)[, ]+)*(?:(?:czy )?(?:możesz|mozesz|mógłbyś|moglbys|mogłabyś|moglabys)\\s+)?(?:sprawdź|sprawdz|znajdź|znajdz|wyszukaj|poszukaj|szukaj|sprawdzić|sprawdzic|znaleźć|znalezc|wyszukać|wyszukac|poszukać|poszukac)(?:\\s+mi)?\\s+");
-    private static final Pattern SOURCE=Pattern.compile("(?iu)\\b(?:w|na)\\s+(wikipedii|githubie|github|internecie|sieci)\\b");
+    private static final Pattern SOURCE=Pattern.compile("(?iu)\\b(?:w|na)\\s+(wikipedii|githubie|github|stack\\s*overflow|internecie|sieci)\\b");
     static String[] explicitSource(String text){
         if(text==null)return null;
         String t=text.trim();Matcher action=ACTION.matcher(t);if(!action.find())return null;
@@ -14,7 +14,7 @@ final class PublicSearchPolicy {
         String q=(body.substring(0,from)+" "+body.substring(to)).replaceAll("^[ ,.!?:;-]+|[ ,.!?:;-]+$","");
         q=q.replaceFirst("(?iu)[,;]\\s*(?:podaj|pokaż|pokaz)\\s+(?:mi\\s+)?(?:linki?|źródła|zrodla|repozytori(?:um|a))\\s*[.!?]*$","");
         q=q.replaceAll("\\s+"," ").replaceAll("^[ ,.!?:;-]+|[ ,.!?:;-]+$","");
-        return new String[]{key.equals("wikipedii")?"wiki":key.startsWith("github")?"github":"web",q};
+        return new String[]{key.equals("wikipedii")?"wiki":key.startsWith("github")?"github":key.startsWith("stack")?"stack":"web",q};
     }
     static boolean ambiguousSource(String text){if(text==null)return false;Matcher a=ACTION.matcher(text.trim());if(!a.find())return false;Matcher m=SOURCE.matcher(text.trim().substring(a.end()));return m.find()&&m.find();}
     static String queryFromText(String text){String[] r=explicitSource(text);return r!=null&&"web".equals(r[0])?r[1]:null;}
