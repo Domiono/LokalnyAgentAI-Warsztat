@@ -42,10 +42,15 @@ assert "500 zł" not in answer and FINAL not in answer
 capture("android-offline060")
 send_text("czy mozesz przeszukiwac internet ?")
 visible("Mogę odczytywać publiczne strony")
+_,help_answer=last_turn("Mogę odczytywać publiczne strony",submitted="czy mozesz przeszukiwac internet ?")
+assert "Nie sprawdziłem teraz połączenia" in help_answer
+print("PASS Android capability: real route, no unsupported denial",flush=True)
 send_text("mozesz wygenerowac model 3d samochodu?")
 visible("dalszego dopracowania")
 send_text('co to znaczy "dalszego dopracowania" ?')
 visible("dodatkowego modelowania")
+last_turn("dodatkowego modelowania",submitted='co to znaczy "dalszego dopracowania" ?')
+print("PASS Android immediate context clarification",flush=True)
 capture("android-context060")
 send_text("mozesz wygenerowac model 3d krzesla?")
 visible("Krzesło 3D z oparciem")
@@ -58,4 +63,5 @@ assert last["anchor"]["recipe"]["name"]=="chair",last
 assert any(p["name"]=="backrest" for p in last["anchor"]["recipe"]["parts"]),last
 assert last.get("image"),last
 capture("android-chair060")
+print("PASS Android chair actual saved recipe with visible image",flush=True)
 print("PASS Android actual UI: three current source clauses, canonical link, exact literal quote, offline refusal",flush=True)

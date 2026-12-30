@@ -41,7 +41,7 @@ def expand(spec):
             add(f"front_leg_{i}",sign*side,-front,(seat-top)/2,leg,leg,seat-top,steel)
             add(f"rear_upright_{i}",sign*side,front,h/2,leg,leg,h,steel)
             add(f"side_apron_{i}",sign*side,0,seat-top-leg/2,leg,d-2*leg,leg,steel)
-        add("seat",0,0,seat-top/2,w,d,top)
+        add("seat",0,-leg/2,seat-top/2,w,d-leg,top)
         back_h=(h-seat)*.55
         add("backrest",0,front,h-back_h/2,w-2*leg,leg,back_h)
     elif k in ("stool", "table", "bench"):

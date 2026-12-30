@@ -34,7 +34,7 @@ final class CreativeTemplates {
                     box(p,"rear_upright_"+i,sign*side,front,h/2,leg,leg,h,steel);
                     box(p,"side_apron_"+i,sign*side,0,seat-top-leg/2,leg,d-2*leg,leg,steel);
                 }
-                box(p,"seat",0,0,seat-top/2,w,d,top,"primary");
+                box(p,"seat",0,-leg/2,seat-top/2,w,d-leg,top,"primary");
                 double backH=(h-seat)*.55;
                 box(p,"backrest",0,front,h-backH/2,w-2*leg,leg,backH,"primary");
                 break;

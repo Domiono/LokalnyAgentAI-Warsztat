@@ -1,1 +1,1 @@
-multifacet and punctuation QA only
+Corrected chair face contacts and canonical source link attribute QA, full local 720/720.
