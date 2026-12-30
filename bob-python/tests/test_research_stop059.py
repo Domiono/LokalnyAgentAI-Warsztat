@@ -1,0 +1,137 @@
+import io
+import socket
+import unittest
+from unittest.mock import patch
+
+import docs_lookup059
+import public_web
+import research
+import research_stop059 as stop
+
+
+A, B = "https://example.org/a", "https://example.org/b"
+HTML = b"<p>Program wymaga co najmniej 4 GB wolnej pamieci RAM.</p>"
+
+
+def search(query):
+    return {"links": [{"url": A}, {"url": B}]}
+
+
+class ResearchStop(unittest.TestCase):
+    def test_disconnect_probe_does_not_consume_or_close_the_connection(self):
+        local, peer = socket.socketpair()
+        with local, peer:
+            self.assertFalse(stop.closed(local))
+            peer.sendall(b"x")
+            self.assertFalse(stop.closed(local))
+            self.assertEqual(local.recv(1), b"x")
+            peer.shutdown(socket.SHUT_WR)
+            local.settimeout(1)
+            self.assertEqual(local.recv(1), b"")
+            self.assertTrue(stop.closed(local))
+        self.assertTrue(stop.closed(local))
+
+    def test_no_control_for_non_research_or_after_saved_result(self):
+        events = []
+        disconnected = True
+        with stop.observe(events.append, lambda: disconnected):
+            stop.check()
+            stop.before_save()
+            self.assertEqual(events, [])
+            disconnected = False
+            stop.begin()
+            stop.begin()
+            stop.before_save()
+            disconnected = True
+            stop.check()
+        self.assertEqual(events, [{"research_active": True}, {"research_active": False}])
+        stop.check()
+
+    def test_disconnect_before_search_cannot_start_network(self):
+        with stop.observe(lambda _: None, lambda: True):
+            with self.assertRaises(stop.Cancelled):
+                research.run("program RAM", "program RAM", search=lambda _: self.fail("search called"))
+            with self.assertRaises(stop.Cancelled):
+                public_web.pinned_ip("example.org")
+        stop.check()
+
+    def test_no_preview_from_interrupted_read_or_following_pages(self):
+        for stop_at in (1, 2):
+            reads, previews = [], []
+            def read(url):
+                reads.append(url)
+                return public_web.extract(HTML, url)
+            with stop.observe(lambda _: None, lambda: len(reads) == stop_at):
+                with self.assertRaises(stop.Cancelled):
+                    research.run("program RAM", "program RAM", search, read, preview=previews.append)
+            self.assertEqual(reads, [A, B][:stop_at])
+            self.assertEqual(len(previews), stop_at - 1)
+
+    def test_stop_after_first_preview_does_not_request_next_page(self):
+        reads, previews = [], []
+        def read(url):
+            reads.append(url)
+            return public_web.extract(HTML, url)
+        with stop.observe(lambda _: None, lambda: bool(previews)):
+            with self.assertRaises(stop.Cancelled):
+                research.run("program RAM", "program RAM", search, read, preview=previews.append)
+        self.assertEqual(reads, [A])
+        self.assertEqual(len(previews), 1)
+        with stop.observe(lambda _: None, lambda: False):
+            _, links, _ = research.run("program RAM", "program RAM", search, read)
+            stop.before_save()
+        self.assertEqual(links, [A, B])
+        self.assertEqual(reads, [A, A, B])
+
+    def test_cancel_between_lookup_and_signature(self):
+        item = docs_lookup059.request("Co oznacza błąd KeyError w Pythonie?")
+        reads = []
+        def read(url):
+            reads.append(url)
+            return public_web.extract(HTML, url)
+        with stop.observe(lambda _: None, lambda: bool(reads)):
+            with self.assertRaises(stop.Cancelled):
+                docs_lookup059.run(item, reader=read)
+        self.assertEqual(len(reads), 1)
+
+    def test_cancel_before_commit_cannot_be_undone_by_another_click(self):
+        events = []
+        disconnected = False
+        with stop.observe(events.append, lambda: disconnected):
+            stop.begin()
+            disconnected = True
+            with self.assertRaises(stop.Cancelled):
+                stop.before_save()
+            disconnected = False
+            with self.assertRaises(stop.Cancelled):
+                stop.before_save()
+        self.assertEqual(events, [{"research_active": True}])
+
+    def test_cancel_between_bounded_blocks(self):
+        source = b"x" * 100000
+        buf = io.BytesIO(source)
+        with stop.observe(lambda _: None, lambda: buf.tell() > 0):
+            stop.begin()
+            with self.assertRaises(stop.Cancelled):
+                stop.read(buf, len(source))
+        self.assertEqual(buf.tell(), 65536)
+        with stop.observe(lambda _: None, lambda: False):
+            stop.begin()
+            self.assertEqual(stop.read(io.BytesIO(source), 75000), source[:75000])
+            self.assertEqual(stop.read(io.BytesIO(source), len(source) + 1), source)
+
+    def test_stop_before_fallback_runs_no_second_search(self):
+        disconnected = False
+        def unavailable(_):
+            nonlocal disconnected
+            disconnected = True
+            raise OSError("synthetic outage")
+        with stop.observe(lambda _: None, lambda: disconnected), patch(
+                "docs_discovery.search", side_effect=unavailable), patch(
+                "web_search.search", side_effect=AssertionError("unexpected fallback")):
+            with self.assertRaises(stop.Cancelled):
+                research.run("Python json", "Python json")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -25,6 +25,8 @@ class TestModelBudget(unittest.TestCase):
     def test_margin_and_live_state(self):
         self.assertIn("5.00 GB (4.66 GiB)",summary(5*GB,True))
         self.assertIn("6.20 GiB, brakuje 1.54 GiB",summary(5*GB,True))
+        self.assertIn("Qwen3 4B · rozmowa · ok. 5.40 GiB, brakuje 0.74 GiB",summary(5*GB,True))
+        self.assertGreater(estimated_ram(PROFILES["4"].size),5*GB)
         self.assertNotIn("Silnik już pracuje",summary(5*GB,True,True))
         self.assertIn("Silnik już pracuje",summary(5*GB,False,True))
         self.assertIn("Nie odczytałem",summary(None,False))

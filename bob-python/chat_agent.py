@@ -179,6 +179,8 @@ class ChatAgent:
         return cursor.lastrowid
     def clear(self):self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.drafts.forget();self.db.commit()
     def result(self,text,anchor=None,**extra):
+        import research_stop059
+        research_stop059.before_save()
         png=None;url=None;archive=None
         if extra.get("model_archive"):
             try:archive=base64.b64decode(extra["model_archive"],validate=True)
@@ -437,6 +439,10 @@ class ChatAgent:
         if research_resume054.requested(text):
             answer,kept=research_resume054.latest(self.db)
             return self.result(answer or "Nie ma potwierdzonego researchu do wznowienia w bieżącej historii.",anchor=kept)
+        import recipe_import059
+        recipe_path = recipe_import059.request(text)
+        if recipe_path is not None:
+            return recipe_import059.load(self, recipe_path)
         import pbr_sphere059
         side = pbr_sphere059.request(text)
         if side is not None:

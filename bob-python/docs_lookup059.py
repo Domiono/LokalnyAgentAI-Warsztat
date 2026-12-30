@@ -8,6 +8,7 @@ import http.client
 import re
 
 import page_evidence
+import research_stop059
 import public_web
 from natural_chat import fold
 
@@ -89,9 +90,12 @@ def run(item, progress=None, preview=None, reader=None):
     root = f"https://docs.python.org/{item.version}/"
     url = root + "library/exceptions.html"
     hint = f"{item.query}\nWskazówka lokalna. {_HINTS[item.name]}\nNie analizowałem plików projektu."
+    research_stop059.begin()
     report("Sprawdzam opis wyjątku w docs.python.org…")
+    research_stop059.check()
     try:
         page = (reader or public_web.read_url)(url)
+        research_stop059.check()
         if page["url"] not in (url, root + "builtins/exceptions.html"):
             raise ValueError("Inna wersja lub dokument.")
         passage = _passage(page["evidence"], item.name)

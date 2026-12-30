@@ -1,1 +1,1 @@
-07 stable restart and state checks, complete instructions and atomic renderer results
+08 caption visibility, explicit stop and 120 graphic drafts

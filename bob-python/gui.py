@@ -43,7 +43,7 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 #chat-image{max-width:100%}#tools-toggle{background:#333337;color:#fff;border-radius:12px}
 </style></head><body>
 <header><div><h1>Lokalny Agent AI</h1><small>Programowanie • pamięć • GitHub</small></div><div class="row"><button id="tools-toggle">Narzędzia</button></div></header>
-<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość"></textarea><button id="chat-send">↑ Wyślij</button></div><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
+<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość"></textarea><button id="chat-send">↑ Wyślij</button></div><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
 <label for="task">Co chcesz zrobić?</label><textarea id="task" placeholder="Np. znajdź błąd w calculator.py i zaproponuj poprawkę"></textarea>
 <div class="row"><button id="send">Wyślij zadanie</button><button class="secondary" id="route-task">Dobierz narzędzie AI</button><pre id="route-result">Nie wybrano narzędzia.</pre><button id="route-use" class="secondary" disabled>Otwórz proponowane narzędzie</button><button class="secondary" id="list">Pokaż pliki</button>
 <label for="search-query">Szukaj w kodzie projektu</label><input id="search-query" placeholder="np. nazwa funkcji"/><label for="search-directory">Podkatalog (opcjonalnie)</label><input id="search-directory" placeholder="np. scripts/"/><button class="secondary" id="search-project">Szukaj fragmentu</button>
@@ -165,15 +165,40 @@ el("work-preview-prev").onclick=()=>{if(previewIndex>0){previewIndex--;previewPa
 el("work-preview-next").onclick=()=>{if(previewIndex+1<previewPages.length){previewIndex++;previewPaused=true;drawPreview()}};
 function previewProgress(msg){latestPreviewStatus=msg;el("work-preview").hidden=false;drawPreview()}
 function previewPage(page){if(previewPages.length===3){previewPages.shift();previewIndex=Math.max(0,previewIndex-1)}previewPages.push(page);if(!previewPaused||previewIndex<0)previewIndex=previewPages.length-1;el("work-preview").hidden=false;drawPreview()}
+let activeResearch=null;
+function researchButton(control){
+ activeResearch=control;
+ el("research-stop").hidden=!control;
+ el("research-stop").disabled=!control;
+}
+el("research-stop").onclick=()=>{
+ if(!activeResearch||activeResearch.signal.aborted)return;
+ el("research-stop").disabled=true;
+ status("Przerywam po bieżącej operacji sieciowej…");
+ activeResearch.abort();
+};
 async function chatStream(text){
- const response=await fetch("/api/chat_stream",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify({text}),credentials:"omit",cache:"no-store"});
+ const control=new AbortController();
+ try{
+ const response=await fetch("/api/chat_stream",{method:"POST",signal:control.signal,headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify({text}),credentials:"omit",cache:"no-store"});
  if(!response.ok){let v=await response.json();throw Error(v.error||"Błąd "+response.status)}
  const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",result=null;
  while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});let lines=pending.split("\\n");pending=lines.pop();
-  for(const line of lines){if(!line)continue;const event=JSON.parse(line);if(event.progress){status(event.progress);previewProgress(event.progress)}if(event.preview)previewPage(event.preview);if(event.error)throw Error(event.error);if(event.result)result=event.result}
+  for(const line of lines){if(!line)continue;const event=JSON.parse(line);if(event.research_active===true)researchButton(control);if(event.research_active===false)researchButton(null);if(event.progress){status(event.progress);previewProgress(event.progress)}if(event.preview)previewPage(event.preview);if(event.error)throw Error(event.error);if(event.result)result=event.result}
   if(done)break;
  }
  if(!result)throw Error("Przerwano połączenie z Bobem. Sprawdź historię rozmowy.");return result;
+ }catch(error){
+  if(!control.signal.aborted)throw error;
+  resetPreview();
+  // This request runs after the single-threaded server has finished the
+  // stopped stream. A completion that already won the race stays visible.
+  const snapshot=await api("chat_history");
+  const latest=snapshot.history[snapshot.history.length-1];
+  snapshot.poll_status=latest?.role==="assistant"&&latest.content.startsWith("Odczyt przerwany.")
+   ?"Odczyt przerwany.":"Sprawdź wynik ostatniej operacji w historii.";
+  return snapshot;
+ }finally{researchButton(null)}
 }
 function status(s){el("status").textContent=s;el("chat-progress").textContent=s}
 function answer(s){el("answer").textContent=s;el("answer").classList.remove("muted")}
@@ -241,7 +266,7 @@ function attachChatPreview(node,row,initial){
    const img=document.createElement("img");
    img.alt="Wygenerowany obraz";
    img.onload=()=>{if(current()&&initial&&node===el("chat-history").lastElementChild)
-                     el("chat-stream").scrollTop=el("chat-stream").scrollHeight};
+                     placeLatestReply()};
    img.src="data:image/png;base64,"+media.data;
    const a=document.createElement("a");
    a.textContent=row.comparison_png?"Zapisz porównanie PNG":row.diff_png?"Zapisz mapę różnic":row.resized_png?"Zapisz kopię PNG":"Zapisz obraz (PNG)";
@@ -289,6 +314,14 @@ function chatBlender(node,item){
   finally{busy=false;button.disabled=false;el("chat-send").disabled=false;}
  };
 }
+function placeLatestReply(){
+ const stream=el("chat-stream"), node=el("chat-history").lastElementChild;
+ if(node && node.classList.contains("assistant") && !el("chat-local").childElementCount &&
+    !el("chat-action").childElementCount && node.offsetHeight+32>stream.clientHeight){
+  const y=node.getBoundingClientRect().top-stream.getBoundingClientRect().top;
+  stream.scrollTop=Math.max(0,stream.scrollTop+y-6);
+ }else stream.scrollTop=stream.scrollHeight;
+}
 function chatRender(rows){
  openPreviews.clear();
  const initialIds=new Set((rows||[]).filter(r=>r.media_id).slice(-MAX_PREVIEWS).map(r=>r.media_id));
@@ -306,7 +339,7 @@ function chatRender(rows){
   if(row.media_id)attachChatPreview(node,row,initialIds.has(row.media_id));
   if(row.result_url){const a=document.createElement("a");a.textContent="Pliki wynikowe";a.href=row.result_url;a.target="_blank";a.rel="noopener noreferrer";node.append(a)}
   box.append(node)
- }el("chat-stream").scrollTop=el("chat-stream").scrollHeight;
+ }placeLatestReply();
 }
 async function chatResult(r){
  if(r.poll_status)status(r.poll_status);
@@ -320,7 +353,7 @@ async function chatResult(r){
  if(r.diagnosis_details){el("diagnosis-info").hidden=false;el("diagnosis-info").open=false;el("diagnosis-detail").textContent=r.diagnosis_details;}
  if(r.plan)chatPlan(r.plan);
  if(r.material_job)materialId=r.material_job;
- el("chat-stream").scrollTop=el("chat-stream").scrollHeight;
+ if(r.history||r.plan||r.recovery||r.proposals)placeLatestReply();
 }
 function chatRecovery(data){
  const box=el("chat-action");box.replaceChildren();
@@ -630,9 +663,16 @@ class Handler(BaseHTTPRequestHandler):
             if disconnected:return
             try:self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode("utf-8"));self.wfile.flush()
             except (BrokenPipeError,ConnectionResetError):disconnected=True
+        import research_stop059
+        def update(event):
+            research_stop059.check()
+            emit(event)
         try:
-            result=s.chat.send(body.get("text",""),progress=lambda msg:emit({"progress":msg}),preview=lambda page:emit({"preview":page}))
+            with research_stop059.observe(emit,lambda:disconnected or research_stop059.closed(self.connection)):
+                result=s.chat.send(body.get("text",""),progress=lambda msg:update({"progress":msg}),preview=lambda page:update({"preview":page}))
             emit({"result":result})
+        except research_stop059.Cancelled:
+            s.chat.result(research_stop059.MESSAGE)
         except Exception as exc:emit({"error":str(exc)[:400]})
         finally:self.close_connection=True
 

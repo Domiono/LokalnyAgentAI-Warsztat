@@ -55,6 +55,14 @@ def main():
                 assert data.startswith("data:application/json;")
                 recipe = json.loads(unquote(data.split(",", 1)[1]))
                 assert recipe["name"] == "bench"
+                transfer = project / "recipe.json"
+                transfer.write_text(unquote(data.split(",", 1)[1]), encoding="utf-8")
+                ask("Wczytaj receptę 3D z pliku recipe.json", "Wczytałem lokalną receptę 3D")
+                assert not list(root.glob("LocalAgent/creative-jobs/*/output"))
+                assert json.loads(transfer.read_bytes()) == recipe
+                data = link.get_attribute("href")
+                assert json.loads(unquote(data.split(",", 1)[1])) == recipe
+                transfer.unlink()  # The approved local snapshot must now be self-contained.
                 button = last.get_by_role("button", name="Wyrenderuj lokalnie")
                 button.click()
                 expect(last).to_contain_text("Podaj ścieżkę")
@@ -108,7 +116,7 @@ def main():
                 browser.close()
             proc.communicate(timeout=20)
             assert proc.returncode == 0
-            print("PASS: Blender local chat, reload, JSON, cancel, render, archive, reopen, disk recovery, unchanged project")
+            print("PASS: Blender local chat, reload, JSON export/import, cancel, render, archive, reopen, disk recovery, unchanged project")
         finally:
             if proc.poll() is None:
                 proc.terminate()

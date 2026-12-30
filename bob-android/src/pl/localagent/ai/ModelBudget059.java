@@ -55,6 +55,7 @@ final class ModelBudget059 {
         if(running && !hypothetical)
             out.append("\nSilnik już pracuje. Porównuję pozostały RAM. Po zatrzymaniu odczyt będzie inny.");
         line(out,"Bielik 1,5B · rozmowa",ModelProfiles.BIELIK_SMALL,bytes);
+        line(out,"Qwen3 4B · rozmowa",ModelProfiles.FOUR,bytes);
         line(out,"Bielik 4,5B Q4 · rozmowa",ModelProfiles.BIELIK_COMPACT,bytes);
         line(out,"Qwen3 4B · kodowanie",ModelProfiles.CODE_FOUR,bytes);
         line(out,"Qwen Coder 7B · kodowanie",ModelProfiles.SEVEN,bytes);

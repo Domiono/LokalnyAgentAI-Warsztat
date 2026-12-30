@@ -19,11 +19,12 @@ def validate_recipe(value):
     if not isinstance(value["name"],str) or not ID.fullmatch(value["name"]):raise ValueError("Nieprawidłowa nazwa zasobu.")
     if not isinstance(value["materials"],list) or not 1<=len(value["materials"])<=8:raise ValueError("Maksymalnie 8 materiałów.")
     if not isinstance(value["parts"],list) or not 1<=len(value["parts"])<=MAX_PARTS:raise ValueError("Maksymalnie 40 części.")
-    mats=[];ids=set()
+    mats=[];ids=set();filenames=set()
     for m in value["materials"]:
         if not isinstance(m,dict) or set(m)!={"id","color","roughness","metallic","texture"}:raise ValueError("Nieprawidłowy materiał.")
         name=m["id"]
-        if not isinstance(name,str) or not ID.fullmatch(name) or name in ids:raise ValueError("Nieprawidłowy identyfikator materiału.")
+        if not isinstance(name,str) or not ID.fullmatch(name) or name.casefold() in filenames:raise ValueError("Nieprawidłowy identyfikator materiału.")
+        filenames.add(name.casefold())
         if m["texture"] not in TEXTURES:raise ValueError("Nieznany typ tekstury.")
         ids.add(name);mats.append({"id":name,"color":vec(m["color"],3,0,1,"kolor"),"roughness":num(m["roughness"],0.05,1,"roughness"),"metallic":num(m["metallic"],0,1,"metallic"),"texture":m["texture"]})
     parts=[];names=set()
@@ -31,7 +32,7 @@ def validate_recipe(value):
         if not isinstance(p,dict) or set(p)!={"name","shape","position","size","rotation","material","bevel"}:raise ValueError("Nieprawidłowa część.")
         name=p["name"]
         if not isinstance(name,str) or not ID.fullmatch(name) or name in names:raise ValueError("Powtórzona lub niedozwolona nazwa części.")
-        if p["shape"] not in SHAPES or p["material"] not in ids:raise ValueError("Nieznany kształt lub materiał.")
+        if p["shape"] not in SHAPES or not isinstance(p["material"],str) or p["material"] not in ids:raise ValueError("Nieznany kształt lub materiał.")
         size=vec(p["size"],3,0.015,20,"wymiary")
         bevel=num(p["bevel"],0,min(0.2,min(size)*0.45),"fazowanie")
         names.add(name);parts.append({"name":name,"shape":p["shape"],"position":vec(p["position"],3,-20,20,"pozycja"),"size":size,"rotation":vec(p["rotation"],3,-180,180,"obrót"),"material":p["material"],"bevel":bevel})

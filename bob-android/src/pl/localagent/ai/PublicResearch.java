@@ -29,7 +29,7 @@ final class PublicResearch {
   String query=PublicSearchPolicy.check(q);
   JSONObject result;
   progress.report("Szukam publicznych informacji…");
-  try{if(!OfficialDocs.roots(query).isEmpty()){try{result=OfficialDocs.search(query);}catch(Exception unavailable){result=PublicSearch.search(query);}}else result=PublicSearch.search(query);}catch(Exception e){return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
+  try{if(!OfficialDocs.roots(query).isEmpty()){try{result=OfficialDocs.search(query);}catch(Exception unavailable){ResearchStop059.check();result=PublicSearch.search(query);}}else result=PublicSearch.search(query);}catch(Exception e){return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
   return readResults(question,query,result,progress,preview,exclude);
  }
  static Result runSite(String site,String q,Progress progress,Preview preview,Set<String> exclude)throws Exception{
@@ -87,6 +87,7 @@ final class PublicResearch {
    }
    attempts++;
    progress.report("Otwieram: "+domain);
+   ResearchStop059.check();
    PublicWeb.Page page;
    try{
     page=reader.read(url);
@@ -100,6 +101,7 @@ final class PublicResearch {
     progress.report("Nie udało się odczytać: "+domain);
     continue;
    }
+   ResearchStop059.check();
    if(!host(page.url).equals(domain)||(!site.isEmpty()&&!SiteResearch055.matches(page.url,site))){
     failed++;
     progress.report("Pomijam stronę spoza zakresu badania.");
@@ -132,6 +134,7 @@ final class PublicResearch {
     progress.report(reason+": "+host(page.url));
     continue;
    }
+   ResearchStop059.check();
    String reason=ResearchPolicy.reason(query,evidence.get(0),!precise.isEmpty());
    preview.show(page.url,title,prefix+"źródło [S"+(links.length()+1)+"]\n"+reason+"\n"+evidence.get(0));
    // Keep the exact sentences associated with the recommendation available
