@@ -522,6 +522,12 @@ class ChatAgent:
             try:png,w,h,tw,th=resize_png055.run(self.s.w,*resize)
             except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem kopii PNG. Wymagany mniejszy wymiar 16–1024 px, nieprzezroczysty PNG 8-bit i oba boki wyniku co najmniej 16 px.")
             return self.result(f"Przygotowałem kopię PNG {w} × {h} → {tw} × {th}, z zachowaniem proporcji po zaokrągleniu. Oryginał bez zmian. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
+        import wav_check055
+        wav=wav_check055.request(text)
+        if wav is not None:
+            try:answer=wav_check055.run(self.s.w,wav)
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem WAV. Wymagany RIFF PCM 16-bit, 1–2 kanały, 8–96 kHz, maks. 8 MB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import image_palette055
         palette=image_palette055.request(text)
         if palette is not None:
