@@ -493,6 +493,12 @@ class ChatAgent:
             try:answer=godot_nodes057.run(self.s.w,nodes)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem ścieżek węzłów; wymagane proste deklaracje sceny i skrypt UTF-8 do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_signals057
+        signal=godot_signals057.request(text)
+        if signal is not None:
+            try:answer=godot_signals057.run(self.s.w,signal)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem sygnałów; wymagany prosty skrypt UTF-8 do 80 kB bez klas wewnętrznych ani tekstu wielowierszowego."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_missing055
         if godot_missing055.requested(text):
             try:answer=godot_missing055.run(self.s.w)
