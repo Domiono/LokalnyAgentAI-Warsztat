@@ -36,14 +36,14 @@ final class PublicResearch {
    }else result=PublicSearch.search(query);
   }catch(Exception e){
    ResearchStop059.check();
-   return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new JSONArray(),new JSONArray());
+   return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać."+ResearchResume054.HINT,new JSONArray(),new JSONArray());
   }
   return readResults(question,query,result,progress,preview,exclude);
  }
  static Result runSite(String site,String q,Progress progress,Preview preview,Set<String> exclude)throws Exception{
   String domain=SiteResearch055.host(site);String query=SiteResearch055.query(q);JSONObject result;
   progress.report("Szukam tylko domeny "+domain+"…");
-  try{result=SiteResearch055.search(domain,query);}catch(Exception e){ResearchStop059.check();return new Result("Badam tylko domenę "+domain+". Nie uzyskałem publicznych wyników w tym zakresie. Nie będę zgadywać.",new JSONArray(),new JSONArray());}
+  try{result=SiteResearch055.search(domain,query);}catch(Exception e){ResearchStop059.check();return new Result("Badam tylko domenę "+domain+". Nie uzyskałem publicznych wyników w tym zakresie. Nie będę zgadywać."+ResearchResume054.HINT,new JSONArray(),new JSONArray());}
   Result read=readResults(query,query,result,progress,preview,exclude);
   return new Result("Badam tylko domenę "+domain+".\n"+read.text,read.links,read.readSources);
  }
@@ -167,7 +167,7 @@ final class PublicResearch {
   }
   String coverage=ResearchCoverage054.summary(candidates,attempts,links.length(),limited,failed,irrelevant,duplicate);
   if(!failures.isEmpty())coverage+=String.join("\n",failures)+"\n";
-  if(links.length()==0)return new Result("Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(coverage.isEmpty()?"":"\n"+coverage.trim()),links,sources);
+  if(links.length()==0)return new Result("Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(coverage.isEmpty()?"":"\n"+coverage.trim())+ResearchResume054.HINT,links,sources);
   Set<String> hosts=new HashSet<>();for(int i=0;i<links.length();i++)hosts.add(host(links.getString(i)));String scope=hosts.size()==1?"Jedna witryna — bez niezależnego porównania.":"Odczytane różne domeny: "+hosts.size()+". Niezależność wydawców niepotwierdzona.";String comparison=official?formatComparison(query,links,formatRows):"";StringBuilder text=new StringBuilder("Sprawdziłem publiczne strony ("+links.length()+" ze znalezionych wyników).\nZakres: "+provider+".\n"+scope+"\n"+coverage+ResearchChecks059.summary(quotes)+comparison);if(comparison.isEmpty()&&definitionIndex>0){text.append("Krótka definicja z odczytanej strony [S").append(definitionIndex).append("]: „").append(definition).append("”\n");}else if(comparison.isEmpty()){text.append("Znalezione fragmenty, nie pełne potwierdzenie:\n");for(String line:lines)text.append(line).append("\n");}else text.append("\nŹródła i odczytane fragmenty są dostępne poniżej.\n");text.append("Źródła odczytane przez Boba:");for(int i=0;i<links.length();i++)text.append("\n[S").append(i+1).append("] ").append(links.getString(i));
   return new Result(text.toString(),links,sources);
  }

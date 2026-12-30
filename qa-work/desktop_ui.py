@@ -43,6 +43,13 @@ def test_suite(name):
                         else:
                             expect(answer).to_contain_text(row["expect"], timeout=30000)
                         expect(page.locator("#chat-send")).to_be_enabled()
+                        if name=="obrazy" and "000 000 000" in row["input"]:
+                            import sqlite3
+                            from contextlib import closing
+                            with closing(sqlite3.connect(folder/"memory.sqlite")) as db:
+                                assert not any("000 000 000" in text for text in db.iterdump())
+                            assert "000 000 000" not in page.locator("#chat-history").inner_text()
+                            print("PASS private request absent from desktop history and database",flush=True)
                         if row.get("initial_caption"):
                             image=answer.locator("img")
                             expect(image).to_be_visible(timeout=20000)

@@ -1,6 +1,7 @@
 import io
 import json
 import socket
+import sqlite3
 import unittest
 from unittest.mock import patch
 
@@ -8,6 +9,8 @@ import docs_lookup059
 import public_web
 import research
 import research_more054
+import research_resume054 as resume
+import research_refresh054 as refresh
 import research_stop059 as stop
 
 
@@ -153,6 +156,79 @@ class ResearchStop(unittest.TestCase):
             prior.append(anchor)
         self.assertEqual(calls, [A, B, A, B])
         self.assertEqual([item["sources"] for item in prior], [[A, B], [A, B]])
+
+    def _saved_pair(self):
+        _, links, rows = research.run(
+            "program RAM", "program RAM", search, lambda url: public_web.extract(HTML, url))
+        return research_more054.anchor("program RAM", links, rows)
+
+    def test_explicit_recovery_after_offline_failure_never_crosses_reset(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.executescript("CREATE TABLE chat_messages(id INTEGER PRIMARY KEY,role TEXT,context_reset INTEGER);"
+                         "CREATE TABLE chat_anchors(message_id INTEGER,detail TEXT);")
+        def add(anchor=None, reset=False):
+            index = db.execute("INSERT INTO chat_messages(role,context_reset) VALUES('assistant',?)", (reset,)).lastrowid
+            if anchor:
+                db.execute("INSERT INTO chat_anchors VALUES(?,?)", (index, json.dumps(anchor)))
+
+        self.assertTrue(resume.requested("Wróć do ostatnich potwierdzonych źródeł."))
+        self.assertTrue(resume.confirmed_only("Pokaz ostatnie potwierdzone zrodla"))
+        self.assertFalse(resume.confirmed_only("Wróć do ostatniego wyszukiwania"))
+        self.assertFalse(resume.requested("Nie pokazuj ostatnich potwierdzonych źródeł"))
+        add(self._saved_pair())
+        empty = research_more054.anchor("inna dziedzina", [], [])
+        add(empty)
+        self.assertEqual(resume.latest(db), (None, None))
+        with patch("public_web.read_url", side_effect=AssertionError("network")):
+            text, kept = resume.latest(db, True)
+        self.assertIn("mogą dotyczyć innego pytania", text)
+        self.assertIn("Bez ponownego wyszukiwania", text)
+        self.assertNotIn("inna dziedzina", text)
+        self.assertEqual(kept["sources"], [A, B])
+        broken = dict(empty)
+        del broken["read_sources"]
+        add(broken)
+        self.assertEqual(resume.latest(db, True), (None, None))
+        add(self._saved_pair())
+        for _ in range(40):
+            add()
+        self.assertEqual(resume.latest(db, True), (None, None))
+        add(self._saved_pair())
+        add(reset=True)
+        add(empty)
+        self.assertEqual(resume.latest(db, True), (None, None))
+
+    def test_refresh_requires_actual_body_and_same_url(self):
+        old = self._saved_pair()
+        for body, url in ((b"<title>Maintenance</title>", A), (HTML, B)):
+            text, kept = refresh.run(old, 1, lambda _: public_web.extract(body, url))
+            self.assertIs(kept, old)
+            self.assertIn("Zachowuję poprzednie fragmenty", text)
+            self.assertNotIn("Nowy:", text)
+
+    def test_refresh_cancel_and_then_explicit_retry(self):
+        events, calls = [], []
+        old = self._saved_pair()
+        original = json.dumps(old)
+        fresh = public_web.extract(HTML.replace(b"4 GB", b"9 GB"), A)
+        def read(url):
+            calls.append(url)
+            return fresh
+        with stop.observe(events.append, lambda: bool(calls)):
+            with self.assertRaises(stop.Cancelled):
+                refresh.run(old, 1, read)
+        self.assertEqual(events, [{"research_active": True}])
+        self.assertEqual(calls, [A])
+        self.assertEqual(json.dumps(old), original)
+        with stop.observe(events.append, lambda: False):
+            text, saved = refresh.run(old, 1, read)
+            stop.before_save()
+        self.assertIn("9 GB", text)
+        self.assertEqual(saved["kind"], "web")
+        self.assertEqual(json.dumps(old), original)
+        self.assertEqual(calls, [A, A])
+        self.assertEqual(events[-1], {"research_active": False})
 
     def test_stop_before_fallback_runs_no_second_search(self):
         disconnected = False

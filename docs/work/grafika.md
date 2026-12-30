@@ -112,3 +112,13 @@ W obu interfejsach zmiana opisu albo ziarna unieważnia poprzedni formularz. Na 
 
 - Trzy przypadki test_photo_form059.py sprawdziły m.in. oba warianty końców wierszy, zmianę opisu, ziarna, szerokości, powtórzenie pola i nadmiar danych. Podstawione wywołania weryfikacji modelu oraz procesu nie zostały uruchomione. Rozszerzony TestPhotoChat059 odrzucił zmienione i niezgodne pola formularza. Zintegrowane źródła Androida przeszły kompilację.
 - Chromium wykryło podmianę pliku na dysku, zablokowało stary przycisk po edycji i odrzuciło puste pole ziarna w obrazy_ui.py. Test świadomie wskazał nieistniejący silnik. Nie wygenerowano obrazu. Próba dotyczyła formularza lokalnego, bez uruchamiania GitHuba.
+
+## Szkic 3D bez uruchamiania Blendera
+
+Po poleceniu „Wymodeluj lokalnie drewnianą szafkę 80x40x85 cm” można wybrać przycisk „Pokaż szkic 3D” albo wpisać „Pokaż szkic 3D z tyłu”. Dostępne są ujęcia z ukosa, z przodu, z tyłu, z lewej, z prawej i z góry. Podgląd nie pobiera modeli i nie potrzebuje połączenia. Zachowuje zatwierdzaną receptę na potrzeby późniejszego renderu i eksportu.
+
+Obie aplikacje tworzą mały obraz 320 × 320 z walidowanego opisu części. Wykorzystują dotychczasowe detale powierzchni i zapis PNG. Kształty mają prawidłowe przesłanianie, a bryły po obrocie korzystają z właściwego obrysu przy ustawianiu na podłożu. To przybliżony rzut równoległy z uproszczonym światłem, fakturą, krawędziami i cieniami. Docelowy podgląd Blendera korzysta z perspektywy, dokładniejszych detali i oświetlenia Cycles.
+
+- TestSketch059 i cztery testy test_sketch059.py potwierdziły m.in. przesłanianie dwóch brył w obu kierunkach, zachowanie danych recepty, pojedynczy zapis przy ponowieniu tego samego podglądu i odcięcie historii po zmianie kontekstu. Test JVM sprawdził również przerwanie pracy.
+- Porównano 84 pary obrazów z obu wersji. Dziewięć modeli i pięć obróconych pojedynczych brył w sześciu ujęciach dało po obu stronach takie same bufory RGB. Użyto JVM z limitem 40 MiB. Największa zaobserwowana próbka sterty po wygenerowaniu obrazu wyniosła 18 631 KiB. Pomiar nie obejmuje innych procesów ani całego interfejsu Androida.
+- W Chromium przeszło 10/10 scenariuszy szkice.json. W osobnej próbie grafika_blender_ui.py przycisk zachował wpisywaną wiadomość. Po wybraniu kierunku z tyłu pojawił się podgląd. Ponowne otwarcie rozmowy zachowało ten sam JSON. W tej samej sesji przeprowadzono zatwierdzony render w Blenderze 4.3.2, ponownie otwarto wynik oraz odzyskano go po odtworzeniu wcześniejszej bazy. Kompilacja źródeł aplikacji Androida zakończyła się bez błędów.

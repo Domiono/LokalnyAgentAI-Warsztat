@@ -3,7 +3,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 
-from android_controls import adb, capture, dump, send_text, wait_for
+from android_controls import adb, capture, dump, send_text, wait_for, last_turn
 
 
 def reply(part):
@@ -33,13 +33,7 @@ def compare(first, second):
             " na temat program RAM")
 
 
-def main():
-    if adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1":
-        raise RuntimeError("Run on a disposable Android emulator.")
-    send_text(compare("b", "c"))
-    initial = reply("[S1] 8 GB, [S2] 4 GB")
-    assert "bob-stop" not in initial
-    send_text(compare("stop", "c"))
+def stop_twice():
     button = wait_for(lambda root: next(
         (n for n in root.iter("node") if n.get("text") == "Przerwij odczyt"
          and n.get("enabled") == "true"), None), timeout=22)
@@ -47,6 +41,47 @@ def main():
     assert c > a and d > b
     point = f"{(a+c)//2} {(b+d)//2}"
     adb("shell", f"input tap {point}; input tap {point}")
+
+
+def verify(prompt, expected):
+    send_text(prompt)
+    answer = reply(expected)
+    last_turn(expected, submitted=prompt)
+    return answer
+
+
+def recover_offline():
+    verify(compare("b", "retry"), "[S1] 8 GB, [S2] 10 GB")
+    failed = verify(compare("offline-a", "offline-b"), "Nie odczytałem example.org (brak adresu serwera).")
+    assert "10 GB" not in failed and "[S1]" not in failed
+    verify("Wroc do ostatniego wyszukiwania", "Nie ma potwierdzonego researchu do wznowienia")
+    old = verify("Wroc do ostatnich potwierdzonych zrodel", "Przywróciłem wcześniejsze źródła")
+    assert "mogą dotyczyć innego pytania" in old and "10 GB" in old
+    assert "[S2] https://example.org/bob-retry" in old
+    failed = verify("Odswiez zrodlo S2", "niepełna odpowiedź serwera")
+    assert "Zachowuję poprzednie fragmenty" in failed and "Nowy:" not in failed
+    send_text("Odswiez zrodlo S2")
+    stop_twice()
+    expected = "Odczyt przerwany. Nie zapisałem niepełnej odpowiedzi."
+    stopped = reply(expected)
+    last_turn(expected, submitted="Odswiez zrodlo S2")
+    assert "https://" not in stopped
+    old = verify("Pokaz ostatnie potwierdzone zrodla", "Przywróciłem ostatnie potwierdzone odczyty")
+    assert "10 GB" in old and "14 GB" not in old
+    fresh = verify("Odswiez zrodlo S2", "Ponowny odczyt tego samego publicznego źródła")
+    assert "14 GB" in fresh and "10 GB" not in fresh
+    capture("stop059-refresh-retry")
+    print("PASS Android UI offline recovery, interrupted transfer, refresh stop and explicit retry", flush=True)
+
+
+def main():
+    if adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1":
+        raise RuntimeError("Run on a disposable Android emulator.")
+    send_text(compare("b", "c"))
+    initial = reply("[S1] 8 GB, [S2] 4 GB")
+    assert "bob-stop" not in initial
+    send_text(compare("stop", "c"))
+    stop_twice()
     stopped = reply("Odczyt przerwany. Nie zapisałem niepełnej odpowiedzi.")
     assert "https://" not in stopped
     capture("stop059-stopped")
@@ -64,6 +99,7 @@ def main():
     reply("200 bar = 20 MPa.")
     capture("stop059-retry")
     print("PASS Android UI double stop, old answer, distinct retry and ordinary chat", flush=True)
+    recover_offline()
 
 
 if __name__ == "__main__":

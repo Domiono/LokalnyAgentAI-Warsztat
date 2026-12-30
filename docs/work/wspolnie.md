@@ -11,3 +11,7 @@ Do dalszych prac użyj gałęzi work-bob/integracja jako źródła naszych zmian
 ## Punkt kontrolny 2
 
 Integracja 220f35e6 oraz równoległe zmiany do WebP włącznie (Android d312500a i Windows 1fb839ad) dały po scaleniu 557 zaliczonych testów Pythona. Zakończyły się również kompilacje źródeł Java oraz próby rozmowy w Chromium, w tym zapis i cofanie poprawek, testy funkcji i lokalne opisy zdjęć. Dodatkowe kontrole Windows i emulatora są rozliczane oddzielnie. Wcześniejsza próba online Androida odtworzyła niepełny odczyt dokumentacji. Trwa rozróżnianie przyczyn sieciowych i problemów z widocznością elementów.
+
+## Punkt kontrolny 3
+
+Połączono integrację 5b2979b5 z kandydatami Android ef7c6d54 i Windows bdc77157, bez zmian w ich gałęziach i bez budowania wydania. Współistnieją wyszukiwarka katalogu, wskazówki kontekstowe oraz podgląd szkicu z sześciu stron. Potwierdzone lokalnie wyniki obejmują 567 testów Pythona, kompilację Java pod API 35 i testy rozmowy w Chromium. Próbę Androida i Windows rozliczamy według wyników Actions. Własne skrypty testowe kandydatów nadal są przypisane do ich oryginalnych gałęzi.

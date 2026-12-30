@@ -49,7 +49,7 @@ def send_text(value):
    capture('input-retry-'+str(attempt))
  raise RuntimeError('Could not enter exact test request')
 
-def last_turn(expected,submitted=None,exact=False):
+def last_turn(expected,submitted=None,exact=False,omitted=None):
     """Only on our ephemeral emulator with disposable synthetic data.
 
     UIAutomator exposes only visible nodes. The request can scroll off-screen
@@ -64,6 +64,17 @@ def last_turn(expected,submitted=None,exact=False):
             items=json.loads(entry.text) if entry is not None else []
         except (ET.ParseError,ValueError):
             items=[]
+        if omitted is not None:
+            # Sensitive content is intentionally excluded from the journal, including
+            # anchors and pending payloads. Validate the refusal and the missing request.
+            assert len(omitted)>15 and omitted.isascii()
+            assert omitted.encode() not in raw and b"000 000 000" not in raw
+            if (items and items[-1].get("role")=="assistant" and expected in items[-1].get("content","")
+                    and (len(items)==1 or items[-2].get("role")=="assistant")):
+                print("PASS private request absent from Android history and preferences",flush=True)
+                return
+            time.sleep(.5)
+            continue
         if len(items)>=2 and items[-2].get("role")=="user" and items[-1].get("role")=="assistant":
             answer=items[-1].get("content","")
             if (submitted is None or submitted==items[-2].get("content")) and (

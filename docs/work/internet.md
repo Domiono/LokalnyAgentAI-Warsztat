@@ -45,8 +45,8 @@ Stan po dodaniu przerwania odczytu. Testy w środowisku Linux obejmowały kod we
 
 - Połączyć wywołania DocsLookup059 i docs_lookup059 z obsługą czatu przed DirectCompare055 oraz direct_compare055. Podgląd postępu wymaga wywołania ResearchPreviewTrace.caption i odpowiedniej etykiety w interfejsie Windows.
 - Dodać obsługę ResearchAudit059 i research_audit059 przed ogólnymi narzędziami. Użyć właściwości history() prośby zamiast treści wklejonego cytatu.
-- Androidowy test interfejsu używa **qa-research059-inject.py** tylko w jednorazowej kopii kodu testowego, z ustawionym BOB_TEST_ONLY=1 i argumentem --test-only. Skrypt zna cztery adresy w example.org. Test android_stop059.py korzysta z jednorazowego opóźnienia dla bob-stop. Nie uruchamiać go w drzewie wydania.
-- Integracja zatrzymania obejmuje import research_stop059 po stronie serwera, sprawdzenie przed zapisem i przycisk w interfejsie. W Androidzie ResearchStop059 obejmuje osiem istniejących ścieżek czytania.
+- Androidowy test interfejsu używa **qa-research059-inject.py** tylko w jednorazowej kopii kodu testowego, z ustawionym BOB_TEST_ONLY=1 i argumentem --test-only. Skrypt zna siedem adresów w example.org. Test android_stop059.py sprawdza przerwanie przy bob-stop i bob-retry oraz nieudaną próbę odczytu dwóch adresów offline. Nie uruchamiać go w drzewie wydania.
+- Integracja zatrzymania obejmuje import research_stop059 po stronie serwera, sprawdzenie przed zapisem i przycisk w interfejsie. W Androidzie ResearchStop059 obejmuje dziewięć ścieżek czytania, w tym ponowienie odczytu wskazanego źródła. Oba interfejsy przekazują do funkcji wznowienia informację, czy użytkownik jawnie prosi o wcześniejsze potwierdzone odczyty.
 - W gałęzi nie ma pobranych dokumentów, danych prywatnych, kluczy, binariów ani nowego APK.
 
 ## Oddzielny test z publicznymi dokumentami
@@ -116,3 +116,19 @@ W zadaniu 163278779480 na emulatorze Androida z pary dokumentów udało się pot
 - Po zmianie Bob informuje o problemie osobno przy każdej nieodczytanej domenie. Rozróżnia m.in. odpowiedzi HTTP, brak adresu serwera, przekroczenie czasu, niespójne nagłówki i niepełne dane. Komunikaty korzystają z zamkniętej listy. Wyjątki, treści błędów serwera i niepotwierdzone adresy stron nie są wklejane do czatu.
 - Kontrola Androida szuka panelu pod długą odpowiedzią i zachowuje na czas testu wcześniej widoczną treść. Warunek zaliczenia nadal wymaga właściwego cytatu z każdej strony, dokładnego URL w podglądzie i przycisków obu źródeł. Testy rozróżniają problem konkretnej domeny i problem widoczności interfejsu.
 - Przeszło 12 lokalnych sprawdzeń kryteriów w **qa-work/check_online059.py**, 403 z 404 testów Pythona z jednym pominięciem i TestReadBody059 na JVM. Dodatkowo w Chromium odtworzono zestaw 12 warunków na lokalnych kopiach stron. Taki przebieg nie weryfikuje połączenia internetowego.
+
+## Odzyskanie źródeł i przerwanie ponownego odczytu
+
+Gdy nowe pytanie nie dało żadnego odczytu, zwykłe „Wróć do ostatniego wyszukiwania” nadal nie podstawia starszej odpowiedzi. Polecenia „Wróć do ostatnich potwierdzonych źródeł” i „Pokaż ostatnie potwierdzone źródła” pozwalają jawnie odtworzyć wcześniejsze odczyty. Bob przypomina, że mogą dotyczyć innego pytania. Nie wysyła zapytania do sieci. Nadal obowiązują granice 40 wiadomości i wyczyszczenia kontekstu. Brakujących lub uszkodzonych danych źródłowych nie interpretuje jako poprawnej pustej próby.
+
+Podczas „Odśwież źródło S2” można teraz przerwać trwający odczyt. Zmiana adresu, brak treści poza samym tytułem, niepełna odpowiedź i przerwanie nie zastępują wcześniejszego źródła. Ponowienie wymaga jawnego polecenia. W oknie rozmowy można najpierw przywrócić starszy zestaw źródeł, a potem ponownie odświeżyć wybrane źródło.
+
+- Zestaw 16 kolejnych tur Chromium obejmuje przerwanie także w trakcie odświeżania, niedostępną parę kolejnych stron, odtworzenie wcześniejszych źródeł, ponowienie i sprawdzenie odrębnej nowej wartości. Serwer testowy wymaga właściwej kolejności i liczby odczytów. W oddzielnym teście wznowienia sprawdzono zachowanie źródła S4 po przeładowaniu i blokadę po wyczyszczeniu pamięci.
+- Lokalna JVM z jednorazową kopią zawierającą siedem syntetycznych stron wykazała dokładnie sekwencję odtworzenia źródła o wartości 10 GB, niekompletnego transferu, przerwanego odświeżenia i prawidłowej próby z nową wartością 14 GB.
+- W lokalnej kopii integracyjnej z aktualnym wspólnym interfejsem przeszło 530 z 532 testów Pythona, dwa pominięto. Przeszło 18 klas JVM. W dodatkowym wariancie Chromium zachowało dwuwierszowy szkic przy trzech przerwaniach. Wysyłanie przez Ctrl+Enter w czasie aktywnego zadania nie uruchomiło dodatkowego pobrania. To próby lokalne na Linuxie.
+
+## Kolejna próba odczytu na emulatorze
+
+Zadanie 163284855629 przeszło dziewięć pierwszych warunków z rzeczywistym połączeniem internetowym. W tym przebiegu emulator potwierdził odczyt dokumentacji Pythona, Blendera i Godota. Przewinięcie pozwoliło odsłonić panel pod odpowiedzią. Oba cytaty z porównania, liczące 122 i 337 znaków, znalazły się też we właściwych podglądach. Nie potwierdzono przerwania kolejnego pobrania. Próba odtworzenia starej kolejności po tym przerwaniu pozostała niewykonana.
+
+W następnej wersji testu chwilowe ograniczenie łącza korzysta ze sterowania emulatorem, bez zmian danych HTTP. Skrypt sprawdza widoczność przycisku, czas do kliknięcia i zawartość odpowiedzi po przerwaniu. Przywraca wyjściowe ustawienia sieci. W 14 lokalnych testach kryteriów sprawdzono też odtworzenie ustawień po przekroczeniu czasu i zachowanie istniejących niestandardowych parametrów.

@@ -23,14 +23,27 @@ final class ChatProtocol {
         if(has(t,"\\b(?:zdjec\\w*|obraz\\w*|fotografi\\w*|portret\\w*|ilustracj\\w*)\\b"))return has(t,"\\b(szybki\\w*|sd-turbo|szkic\\w*)\\b")?"image":"image_real";
         return has(t,"\\b(?:sprawdz|przeanalizuj)\\b")?"programming":"route";
     }
+    // Same unit as Python str and the browser's Unicode iterator.
+    static final int TEXT_LIMIT=8000;
+    static String budgetLabel(String s){
+        if(s.length()<7200)return "";
+        String value=s.trim();
+        int n=value.codePointCount(0,value.length());
+        if(n<7200)return "";
+        return n+" / "+TEXT_LIMIT+(n>TEXT_LIMIT?" · Skróć tekst o "+(n-TEXT_LIMIT):"");
+    }
+    static String boundedMessage(String s){
+        if(s.length()<=TEXT_LIMIT||s.codePointCount(0,s.length())<=TEXT_LIMIT)return s;
+        return s.substring(0,s.offsetByCodePoints(0,TEXT_LIMIT));
+    }
     static void validateText(String text)throws IOException{
-        if(text==null||text.trim().isEmpty()||text.length()>8000)throw new IOException("Wpisz polecenie (maks. 8000 znaków).");
+        if(text==null||text.trim().isEmpty()||text.codePointCount(0,text.length())>TEXT_LIMIT)throw new IOException("Wpisz polecenie (maks. 8000 znaków).");
         if(has(text,"(?i)(github_pat_[A-Za-z0-9_]+|gh[pousr]_[A-Za-z0-9]+|(?:password|haslo|token|api.key)\\s*[:=]\\s*\\S+|-----BEGIN .*PRIVATE KEY-----)"))throw new IOException("Nie wklejaj tokenów ani kluczy do rozmowy.");
     }
     static String materialKind(String x){String s=folded(x);Map<String,String> m=new LinkedHashMap<>();m.put("cegl","brick");m.put("asfalt","asphalt");m.put("beton","concrete");m.put("drewn","wood");m.put("kamien","stone");m.put("metal","metal");m.put("tkanin","fabric");m.put("piasek","sand");m.put("piask","sand");Set<String> found=new HashSet<>();for(Map.Entry<String,String> pair:m.entrySet())if(s.contains(pair.getKey()))found.add(pair.getValue());return found.size()==1?found.iterator().next():null;}
     static JSONArray append(JSONArray h,String role,String content)throws JSONException{
         JSONArray next=new JSONArray();for(int i=Math.max(0,h.length()-39);i<h.length();i++){JSONObject o=h.optJSONObject(i);if(o!=null&&Arrays.asList("user","assistant").contains(o.optString("role")))next.put(o);}
-        next.put(new JSONObject().put("role",role).put("content",content.substring(0,Math.min(content.length(),8000))));return next;
+        next.put(new JSONObject().put("role",role).put("content",boundedMessage(content)));return next;
     }
     static JSONObject conversation(JSONArray h)throws JSONException{return conversation(h,new JSONArray());}
     static JSONObject conversation(JSONArray h,JSONArray notes)throws JSONException{return conversation(h,notes,NaturalChat.DEFAULT_NAME,false);}

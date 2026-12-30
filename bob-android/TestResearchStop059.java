@@ -131,7 +131,54 @@ public final class TestResearchStop059 {
         ResearchBundle054.Result resumed = ResearchResume054.latest(history);
         ensure(resumed.text.contains("Wróciłem") && resumed.text.contains(A)
                && resumed.text.contains(B) && old.toString().equals(snapshot), "old evidence lost");
+        PublicResearch.Result failed = PublicResearch.readResults(
+            "inna dziedzina", "inna dziedzina", matches(), m->{}, (u,t,b)->{},
+            Collections.emptySet(), url -> { throw new java.net.UnknownHostException("hidden"); });
+        ensure(failed.text.contains(ResearchResume054.HINT), "missing recovery hint");
+        JSONObject empty = ResearchMore054.anchor("inna dziedzina", failed, Collections.emptySet(), 1);
+        history.put(new JSONObject().put("role", "assistant").put("anchor", empty));
+        ensure(ResearchResume054.latest(history).evidence == null, "unexpected fallback to another topic");
+        ensure(ResearchResume054.requested("Wróć do ostatnich potwierdzonych źródeł.")
+               && ResearchResume054.confirmedOnly("Pokaz ostatnie potwierdzone zrodla")
+               && !ResearchResume054.confirmedOnly("Wróć do ostatniego researchu")
+               && !ResearchResume054.requested("Nie pokazuj ostatnich potwierdzonych źródeł"),
+               "explicit command only");
+        resumed = ResearchResume054.latest(new JSONArray(history.toString()), true);
+        ensure(resumed.text.contains("mogą dotyczyć innego pytania") && resumed.text.contains(A)
+               && resumed.text.contains(B) && resumed.text.contains("Bez ponownego wyszukiwania")
+               && !resumed.text.contains("inna dziedzina"), "old evidence attribution");
+        JSONObject damaged = new JSONObject(empty.toString());
+        damaged.remove("read_sources");
+        JSONArray incomplete = new JSONArray(history.toString())
+            .put(new JSONObject().put("role", "assistant").put("anchor", damaged));
+        ensure(ResearchResume054.latest(incomplete, true).evidence == null, "skipped corrupt record");
+        for (int i = 0; i < 40; ++i) incomplete.put(new JSONObject().put("role", "user"));
+        ensure(ResearchResume054.latest(incomplete, true).evidence == null, "history limit");
+        for (PublicResearch.Reader unavailable : Arrays.<PublicResearch.Reader>asList(
+                u -> { throw new java.io.EOFException("hidden"); },
+                u -> { throw new java.net.UnknownHostException("hidden"); },
+                u -> PublicWeb.extractPage(u, "<title>Maintenance</title>"),
+                u -> page(B))) {
+            ResearchRefresh054.Result result = ResearchRefresh054.run(old, 1, unavailable);
+            ensure(result.evidence == old && result.text.contains("Zachowuję poprzednie fragmenty")
+                   && !result.text.contains("hidden") && !result.text.contains("Nowy:"),
+                   "refresh replaced a saved source");
+        }
+        ResearchStop059 signal = new ResearchStop059();
+        PublicWeb.Page result = PublicWeb.extractPage(A, "<p>" + TEXT.replace("4 GB", "9 GB") + "</p>");
+        try {
+            signal.execute(() -> ResearchRefresh054.run(old, 1, url -> {
+                ensure(signal.request() && !signal.request(), "second click");
+                return result;
+            }));
+            throw new AssertionError("late refresh escaped");
+        } catch (ResearchStop059.Cancelled expected) {}
+        ensure(!signal.finish() && old.toString().equals(snapshot), "cancelled refresh lost original");
+        ResearchRefresh054.Result again = ResearchRefresh054.run(old, 1, url -> result);
+        ensure(again.text.contains("9 GB") && "web".equals(again.evidence.getString("kind"))
+               && old.toString().equals(snapshot), "explicit refresh retry");
         history.put(new JSONObject().put("role", "user").put("context_reset", true));
+        ensure(ResearchResume054.latest(history, true).evidence == null, "explicit recovery after reset");
         ensure(ResearchResume054.latest(history).evidence == null, "reset boundary");
     }
 

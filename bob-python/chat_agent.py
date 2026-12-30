@@ -455,7 +455,7 @@ class ChatAgent:
         if memory_command:return self.remember(*memory_command)
         import research_resume054
         if research_resume054.requested(text):
-            answer,kept=research_resume054.latest(self.db)
+            answer,kept=research_resume054.latest(self.db,research_resume054.confirmed_only(text))
             return self.result(answer or "Nie ma potwierdzonego researchu do wznowienia w bieżącej historii.",anchor=kept)
         import material_chat059
         material_edit = material_chat059.change(text)
@@ -468,6 +468,10 @@ class ChatAgent:
         recipe_path = recipe_import059.request(text)
         if recipe_path is not None:
             return recipe_import059.load(self, recipe_path)
+        import sketch_preview059
+        view = sketch_preview059.request(text)
+        if view is not None:
+            return sketch_preview059.preview(self, view, a)
         import pbr_sphere059
         side = pbr_sphere059.request(text)
         if side is not None:

@@ -30,6 +30,12 @@ GROUPS = (
     (("gramów", 1), ("kilogramów", 1000), ("ton", 1000000)),
     (("mm²", 1), ("cm²", 100), ("metrów kwadratowych", 1000000), ("ha", 10000000000)),
 )
+LABELS = {
+    "kilometrów": "km", "litrów": "l", "metrów sześciennych": "m³", "litrów na godzinę": "l/h",
+    "miliwatów": "mW", "kilowatów": "kW", "barów": "bar", "sekund": "s", "minut": "min",
+    "godzin": "h", "dni": "d", "gramów": "g", "kilogramów": "kg", "ton": "t",
+    "metrów kwadratowych": "m²",
+}
 
 
 def number(n):
@@ -70,6 +76,56 @@ def samples():
         yield f"n {value} l/h l/min", "A w metrach sześciennych na godzinę?", number(Fraction(value, 1000))
         yield f"u {value} kg g", "A w metrach?", "Nie można przeliczyć jednostek różnych wielkości."
         yield f"d 2024-02-{rng.randint(30,99)}", "A tydzień później?", ""
+    yield from explanations()
+
+
+def explanations():
+    yield "d 2001-01-01", "Skąd ten wynik?", (
+        "2001-01-01 to poniedziałek. To moja data odniesienia w kalendarzu gregoriańskim."
+    )
+    for group in GROUPS:
+        for a, ka in group:
+            for b, kb in group:
+                ratio = Fraction(ka, kb)
+                n, d = ratio.numerator, ratio.denominator
+                source, target = LABELS.get(a, a), LABELS.get(b, b)
+                for value in (Fraction(250000), Fraction(-31500), Fraction(0), Fraction(139, 4)):
+                    x = number(value)
+                    original = f"Przelicz {x} {a} na {b}."
+                    _, context = everyday059.run(original)
+                    if not context:
+                        raise AssertionError(original)
+                    raw = value * ratio
+                    result = number(raw)
+                    rounded = Fraction(result.replace(",", ".")) != raw
+                    if n == d:
+                        reason = ("Jednostka się nie zmienia." if source == target
+                                  else "Obie jednostki mają tę samą wartość.")
+                        expected = f"{reason} {x} {source} = {result} {target}."
+                    else:
+                        relation = f"{d} {source} = {n} {target}. "
+                        arithmetic = x + (f" × {n}" if n > 1 else "") + (f" ÷ {d}" if d > 1 else "")
+                        expected = relation + arithmetic + (" ≈ " if rounded else " = ") + result + " " + target
+                        expected += " (zaokrąglono do 9 miejsc po przecinku)." if rounded else "."
+                    yield context, "Jak to policzyłeś?", expected
+    for year in (1, 4, 100, 400, 1500, 1582, 1600, 1700, 1900, 1999, 2000, 2001, 2024, 2100, 2200, 2400, 9999):
+        begin, end = date(year, 2, 28), date(year, 3, 1)
+        amount = (end - begin).days
+        note = " Uwzględniłem 29 lutego." if amount == 2 else ""
+        unit = "dzień" if amount == 1 else "dni"
+        for a, b, delta, sign in ((begin, end, amount, "+"), (end, begin, -amount, "−")):
+            yield f"d {b} r {a}", "Skąd ten wynik?", (
+                f"{b} − {a} = {delta} {unit}. Nie doliczam dnia początkowego." + note
+            )
+            yield f"d {b} s {a}", "Pokaż obliczenia.", f"{a} {sign} {amount} {unit} = {b}." + note
+        for when in (begin, end):
+            delta = when.toordinal() - date(2001, 1, 1).toordinal()
+            n = abs(delta)
+            direction = "później" if delta >= 0 else "wcześniej"
+            yield f"d {when}", "Wyjaśnij wynik.", (
+                f"2001-01-01 to poniedziałek. Data {when} wypada {n} dni {direction}. "
+                f"{n} = {n//7} × 7 + {n%7}. Wynik to {DAYS[when.weekday()]}."
+            )
 
 
 def run():

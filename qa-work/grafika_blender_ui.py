@@ -63,6 +63,22 @@ def main():
                 data = link.get_attribute("href")
                 assert json.loads(unquote(data.split(",", 1)[1])) == recipe
                 transfer.unlink()  # The approved local snapshot must now be self-contained.
+                sketch = last.get_by_role("button", name="Pokaż szkic 3D")
+                field = page.locator("#chat-input")
+                field.fill("Jeszcze piszę")
+                sketch.click()
+                expect(field).to_have_value("Jeszcze piszę")
+                field.fill("")
+                last.get_by_label("Kierunek szkicu 3D").select_option(label="z tyłu")
+                sketch.click()
+                expect(last).to_contain_text("Szkic 3D z tyłu.")
+                expect(last.locator("img")).to_be_visible()
+                expect(send).to_be_enabled()
+                assert not list(root.glob("LocalAgent/creative-jobs/*/output"))
+                assert json.loads(unquote(link.get_attribute("href").split(",", 1)[1])) == recipe
+                page.goto("about:blank")
+                page.goto(url)
+                expect(last.locator("img")).to_be_visible()
                 button = last.get_by_role("button", name="Wyrenderuj lokalnie")
                 button.click()
                 expect(last).to_contain_text("Podaj ścieżkę")
@@ -116,7 +132,7 @@ def main():
                 browser.close()
             proc.communicate(timeout=20)
             assert proc.returncode == 0
-            print("PASS: Blender local chat, reload, JSON export/import, cancel, render, archive, reopen, disk recovery, unchanged project")
+            print("PASS: Blender local chat, reload, JSON export/import, sketch, cancel, render, archive, reopen, disk recovery, unchanged project")
         finally:
             if proc.poll() is None:
                 proc.terminate()

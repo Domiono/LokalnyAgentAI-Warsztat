@@ -19,13 +19,17 @@ class Everyday(unittest.TestCase):
             root = Path(d)
             sequence = [
                 ("Bob, ile litrow na minute ma 300 l/h?", "300 l/h = 5 l/min."),
+                ("A jak to policzyłeś?", "60 l/h = 1 l/min. 300 ÷ 60 = 5 l/min."),
                 ("A w metrach szesciennych na godzine?", "300 l/h = 0,3 m³/h."),
                 ("A 600?", "600 l/h = 0,6 m³/h."),
                 ("Jaki dzien tygodnia wypada 29 lutego 2028?", "2028-02-29 to wtorek."),
+                ("Skąd ten wynik?", "9920 = 1417 × 7 + 1. Wynik to wtorek."),
                 ("A tydzien pozniej?", "2028-03-07 (wtorek)"),
+                ("Rozpisz krok po kroku.", "2028-02-29 + 7 dni = 2028-03-07."),
                 ("A 2 tygodnie wcześniej?", "2028-02-22 (wtorek)"),
                 ("A dzień wcześniej?", "1 dzień przed 2028-02-22: 2028-02-21 (poniedziałek)"),
                 ("A ile dni do 1 marca 2028?", "9 dni"),
+                ("Wyjaśnij wynik.", "Nie doliczam dnia początkowego. Uwzględniłem 29 lutego."),
                 ("A 29 lutego 2027?", "Nieprawidłowa data"),
             ]
             for question, wanted in sequence:
@@ -55,6 +59,7 @@ class Everyday(unittest.TestCase):
                 self.assertIsNone(dialogue059.reply(chat, "A 3?", chat.last_anchor()))
                 chat.send("Pokaż listę zadań")
                 self.assertIsNone(dialogue059.reply(chat, "A dzień wcześniej?", chat.last_anchor()))
+                self.assertIsNone(dialogue059.reply(chat, "Skąd ten wynik?", chat.last_anchor()))
                 chat.clear()
                 self.assertIsNone(chat.last_anchor())
             finally:
@@ -93,6 +98,45 @@ class Everyday(unittest.TestCase):
         self.assertIsNone(dialogue059.reply(None, "A 3?", {"kind": "web", "context": "u 1 kg g"}))
         for text in ("1 dzień przed 0001-01-01", "1 dzień po 9999-12-31"):
             self.assertIn("poza zakresem", everyday059.run(text)[0])
+
+    def test_explanation_uses_local_result_and_preserves_format(self):
+        requests = [
+            ("Przelicz 180 litrów na godzinę na litry na minutę. Podaj tylko liczbę.", "3"),
+            ("Pokaż obliczenia.", "60 l/h = 1 l/min. 180 ÷ 60 = 3 l/min."),
+            ("A 360?", "6"),
+            ("Pokaż wzór.", "60 l/h = 1 l/min. 360 ÷ 60 = 6 l/min."),
+            ("A w m³/h?", "0,36"),
+            ("Skąd taki wynik?", "1000 l/h = 1 m³/h. 360 ÷ 1000 = 0,36 m³/h."),
+            ("Ile dni od 2028-01-01 do 2028-01-02?", "Od 2028-01-01 do 2028-01-02: 1 dzień. "
+             "Różnica dat (bez doliczania dnia początkowego)."),
+            ("A jak to obliczyłeś?", "2028-01-02 − 2028-01-01 = 1 dzień. Nie doliczam dnia początkowego."),
+        ]
+        ctx = None
+        for text, expected in requests:
+            answer, ctx = everyday059.run(text, ctx)
+            self.assertEqual(expected, answer)
+        for text, expected in (
+            ("32 stopnie Fahrenheita na stopnie Celsjusza", "(32 − 32) × 5 ÷ 9 = 0 °C."),
+            ("32 °F na K", "(32 − 32) × 5 ÷ 9 + 273,15 = 273,15 K."),
+            ("20 °C na °F", "20 × 9 ÷ 5 + 32 = 68 °F."),
+            ("20 °C na K", "20 + 273,15 = 293,15 K."),
+            ("273,15 K na °C", "273,15 − 273,15 = 0 °C."),
+            ("273,15 K na °F", "(273,15 − 273,15) × 9 ÷ 5 + 32 = 32 °F."),
+            ("1 km/h na m/s", "18 km/h = 5 m/s. 1 × 5 ÷ 18 ≈ 0,277777778 m/s"),
+            ("1 mPa na MPa", "1000000000 mPa = 1 MPa."),
+            ("1 megawat na miliwaty", "1 MW = 1000000000 mW."),
+            ("2 dni przed 1 marca 2028", "2028-03-01 − 2 dni = 2028-02-28. Uwzględniłem 29 lutego."),
+        ):
+            _, previous = everyday059.run(text)
+            answer, preserved = everyday059.run("Bob, czy możesz mi pokazać obliczenia?", previous)
+            self.assertIn(expected, answer)
+            self.assertEqual(previous, preserved)
+        for context in ("n -1 k °c", "u 1 kg m", "d 2025-01-01 s 2025-02-29", "d 2025-02-29",
+                        "d 9999-12-31 s 0001-01-01", "d 2028-02-29 x 2028-02-01", None, {}, 5):
+            self.assertIsNone(everyday059.run("Wyjaśnij wynik", context))
+        for text in ("Wyjaśnij wynik wyszukiwania", "Pokaż wzór w pliku", "Nie pokazuj obliczeń",
+                     "Skąd ten wynik? Zapisz go do pliku", "Jak to policzyłeś w Pythonie?"):
+            self.assertIsNone(everyday059.run(text, "u 1 kg g"))
 
     def test_numeric_only_exact_result_and_followup(self):
         requests = [

@@ -48,7 +48,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_blender_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -57,6 +57,8 @@ jobs:
           python qa-work/example_restart059.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/obrazy_ui.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/chat_input059.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/desktop_media.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -124,7 +126,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [online, rozmowa, kontekst]
+        suite: [szkice, online]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -233,6 +235,9 @@ jobs:
           fi
           if [[ "${{ matrix.suite }}" == internet ]]; then
             python3 qa-work/android_stop059.py
+          fi
+          if [[ "${{ matrix.suite }}" == pamiec ]]; then
+            python3 qa-work/android_input059.py
           fi
           if [[ "${{ matrix.suite }}" == kontekst ]]; then
             python3 qa-work/android_resume059.py --with-project
