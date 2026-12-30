@@ -1970,7 +1970,10 @@ jobs:
           expected='Sprawdź maski kolizji Player i Prop w scenie masks.tscn';field=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text')==expected),None),timeout=15);capture('catalogsearch-filled')
           root=ET.fromstring(dump());assert not any('Filtry kolizji 3D:' in n.get('text','') for n in root.iter('node'))
           button=reveal('Kształty kolizji Godot');tap(button);wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text')==expected),None),timeout=15);capture('catalogsearch-draft')
-          field=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(field);adb('shell','input','keycombination','-t','100','KEYCODE_CTRL_LEFT','KEYCODE_A');adb('shell','input','keyevent','KEYCODE_DEL');time.sleep(.7)
+          field=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));assert field.get('focused')=='true' and field.get('text')==expected
+          adb('shell','input','keycombination','-t','100','KEYCODE_CTRL_LEFT','KEYCODE_A');adb('shell','input','keyevent','KEYCODE_DEL');time.sleep(.7)
+          wait_for(lambda r:any(n.get('class')=='android.widget.EditText' and n.get('text','') in ('','Napisz wiadomość') for n in r.iter('node')),timeout=10)
+          capture('catalogsearch-cleared')
           send_text('Znajdz polecenia do WebP');reveal('Pasujące przykładowe polecenia: 1');reveal('Metadane obrazów WebP');capture('catalogsearch-webp');root=ET.fromstring(dump());assert not any('Maski kolizji Godot'==n.get('text','') for n in root.iter('node'))
           send_text('Znajdz polecenia do qqqxyz');reveal('Nie znalazłem pasującego przykładu');capture('catalogsearch-empty');root=ET.fromstring(dump());assert not any('Metadane obrazów WebP'==n.get('text','') for n in root.iter('node'))
           print('PASS actual Android UI: searchable local catalog, new feature examples, no automatic execution, existing draft kept, stale/no-match controls gone',flush=True)
