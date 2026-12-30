@@ -1312,6 +1312,14 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if(GodotSceneCycles058.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam zależności scen Godot…",()->{
+                String answer;try{if(!projectAssetExists("project.godot"))throw new IOException("Brak konfiguracji.");FileListing f=new FileListing();walkSceneRefs(rootDoc(),"",0,f);List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));answer=GodotSceneCycles058.run(this::rawSceneRef,paths,f.limited);}
+                catch(Exception e){answer="Nie potwierdziłem cykli scen; wybierz katalog projektu zawierający project.godot.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         if(ImportCycles057.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam cykle importów Python…",()->{
