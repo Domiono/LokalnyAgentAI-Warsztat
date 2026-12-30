@@ -795,6 +795,12 @@ class ChatAgent:
             try:png,w,h,tw,th,x,y=trim_png056.run(self.s.w,trim)
             except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem kopii. Wymagany RGBA PNG 8-bit, bez przeplotu, z widocznymi pikselami i całkowicie przezroczystym marginesem.")
             return self.result(f"Przygotowałem przyciętą kopię PNG {w} × {h} → {tw} × {th}; początek x {x}, y {y}. Zachowałem dokładne kanały RGBA w obszarze; metadane PNG pominięte. Oryginał bez zmian. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
+        import normal_audit059
+        normal_audit=normal_audit059.request(text)
+        if normal_audit is not None:
+            try:answer=normal_audit059.run(self.s.w,normal_audit)
+            except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem wektorów normalnych. Wymagany obsługiwany RGB/RGBA PNG 8-bit."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import png_alpha056
         alpha=png_alpha056.request(text)
         if alpha is not None:
