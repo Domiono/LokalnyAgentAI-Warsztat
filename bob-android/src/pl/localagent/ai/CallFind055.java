@@ -9,7 +9,7 @@ final class CallFind055 {
   Matcher m=Pattern.compile("(?iu)(?:gdzie\\s+(?:wywołuję|wywoluje|wywoływana\\s+jest|wywolywana\\s+jest)|(?:znajdź|znajdz|pokaż|pokaz)\\s+wywołania|(?:znajdź|znajdz|pokaż|pokaz)\\s+wywolania)\\s+(?:funkcji|funkcję|funkcje|metody)\\s+([A-Za-z_][A-Za-z0-9_]{0,79})(?:\\s+w\\s+projekcie)?[?!]?").matcher(text.trim());return m.matches()?m.group(1):null;
  }
  static SymbolFind054.Hits calls(String source,String name){
-  Pattern p=Pattern.compile("(?U)(?<!\\w)"+Pattern.quote(name)+"\\s*\\("),decl=Pattern.compile("(?U)\\b(?:def|func|class)\\s+$");
+  Pattern p=Pattern.compile("(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}])"+Pattern.quote(name)+"[ \t]*\\("),decl=Pattern.compile("(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}])(?:def|func|class)[ \t]+$");
   String state="";SymbolFind054.Hits h=new SymbolFind054.Hits();String[] lines=source.split("\\r\\n|\\r|\\n",-1);
   for(int n=0;n<lines.length;n++){
    if(n>=5000){h.partial=true;break;}
