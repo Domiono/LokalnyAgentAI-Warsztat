@@ -1,3 +1,4 @@
+# Root candidate QA group old-a; no release or production key.
 name: Bob 0.59 Windows candidate old-a - 55 routes
 on:
   push:
