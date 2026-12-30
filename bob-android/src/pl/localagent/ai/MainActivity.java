@@ -3463,6 +3463,20 @@ public class MainActivity extends Activity {
                 return ()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
+        if(VerifyContext061.requested(text)){
+            String prior=null;JSONArray previous=PersonalMemory.modelHistory(chatHistory);
+            for(int i=previous.length()-1;i>=0;i--){JSONObject row=previous.optJSONObject(i);if(row!=null&&"user".equals(row.optString("role"))){prior=row.optString("content");break;}}
+            final VerifyContext061.Plan verify=VerifyContext061.plan(anchor,prior);
+            if(!"page".equals(verify.mode)){
+                hideKeyboard();chatInput.setText("");chatAppend("user",text);
+                if("hold".equals(verify.mode)){chatAppendAnchor("Podaj konkretny publiczny temat lub adres do sprawdzenia. Nie wysyłam prywatnego kontekstu ani nie zmieniam zakresu wcześniejszych źródeł.",null,anchor);return;}
+                researchJob("Sprawdzam poprzedni publiczny temat…",()->{
+                    PublicResearch.Result r="saved".equals(verify.mode)?PublicResearch.readSaved(verify.saved,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body))):PublicResearch.runQuestion(verify.query,verify.query,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                    JSONObject evidence=r.links.length()==0?anchor:ResearchMore054.anchor(verify.query,r,Collections.emptySet(),1);
+                    return ()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+                });return;
+            }
+        }
         if(ResearchFollow054.requested(text)){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);final JSONObject saved=ResearchFollow054.saved(anchor);
             if(saved==null){chatAppend("assistant","Najpierw wyszukaj publiczne informacje, a potem poproś o przeczytanie wyników.");return;}
@@ -3679,7 +3693,7 @@ public class MainActivity extends Activity {
                 return ()->{chatAppendAnchor(result.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
-        String webIntent=writingIntent?null:PublicSearchPolicy.queryFromText(text)!=null?"read":PublicWeb.intent(text);
+        String webIntent=writingIntent?null:VerifyContext061.requested(text)?"read":PublicSearchPolicy.queryFromText(text)!=null?"read":PublicWeb.intent(text);
         if("help".equals(webIntent)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Mogę odczytywać publiczne strony oraz wyszukiwać w Wikipedii, publicznych repozytoriach GitHub i pytaniach Stack Overflow. Ogólne wyszukiwanie korzysta z publicznych wyników DuckDuckGo bez logowania. Jeśli jest niedostępne, jawnie ograniczam wyniki do Wikipedii lub publicznych repozytoriów GitHub. Po odczycie strony napisz np. „znajdź na tej stronie cennik”. Nie sprawdziłem teraz połączenia.");return;}
         if("navigate".equals(webIntent)){
             chatInput.setText("");chatAppend("user",text);int index=PublicWeb.selection(text);JSONArray links=anchor!=null&&Arrays.asList("web","search").contains(anchor.optString("kind"))?anchor.optJSONArray("links"):null;
@@ -3693,7 +3707,7 @@ public class MainActivity extends Activity {
         if("read".equals(webIntent)){
             if(PublicWeb.domains(text).size()>1){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Podaj jeden adres strony do odczytu.");return;}
             String host=PublicWeb.domain(text);
-            String query=PublicSearchPolicy.queryFromText(text);
+            String query=VerifyContext061.requested(text)?"":PublicSearchPolicy.queryFromText(text);
             if(host==null&&query!=null){
                 if(query.isEmpty()&&anchor!=null&&"search".equals(anchor.optString("kind")))query=anchor.optString("query");
                 if(query.isEmpty()&&(anchor==null||!Arrays.asList("web","search").contains(anchor.optString("kind")))){

@@ -1392,6 +1392,23 @@ class ChatAgent:
             q,found=saved
             answer,links,sources=research.run(q,q,search=lambda _:found,progress=progress,preview=preview)
             return self.result(answer,anchor=research_more054.anchor(q,links,sources) if links else a)
+        import verify_context061
+        if verify_context061.requested(text):
+            prior=next((x["content"] for x in reversed(previous) if x["role"]=="user"),"")
+            mode,value=verify_context061.plan(a,prior)
+            if mode=="hold":
+                return self.result("Podaj konkretny publiczny temat lub adres do sprawdzenia. Nie wysyłam prywatnego kontekstu ani nie zmieniam zakresu wcześniejszych źródeł.",anchor=a)
+            if mode=="saved":
+                q,found=value
+                answer,links,sources=research.run(q,q,search=lambda _:found,progress=progress,preview=preview)
+                return self.result(answer,anchor=research_more054.anchor(q,links,sources) if links else a)
+            if mode=="fresh":
+                q=value
+                answer,links,sources=research.run(q,q,progress=progress,preview=preview)
+                return self.result(answer,anchor=research_more054.anchor(q,links,sources) if links else a)
+            # Exact public page route remains unchanged, including URL validation.
+            if mode=="page":
+                text="Sprawdź w internecie"
         import research_follow054
         if research_follow054.requested(text):
             saved=research_follow054.saved(a)
