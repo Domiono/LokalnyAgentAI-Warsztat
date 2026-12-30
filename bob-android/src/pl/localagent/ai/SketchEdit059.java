@@ -111,18 +111,52 @@ final class SketchEdit059 {
         }
     }
 
-    private static String describe(JSONObject spec,boolean copied) throws Exception {
-        String label=LABELS[Arrays.asList(CreativeTemplates.KINDS).indexOf(spec.getString("kind"))];
+    private static String centimetres(double value) {
+        return String.format(Locale.ROOT,"%.4f",value*100)
+                .replaceAll("0+$","").replaceAll("\\.$","").replace('.',',');
+    }
+
+    private static String dimensions(JSONObject spec) throws Exception {
         StringBuilder size=new StringBuilder();
         for(String field:FIELDS) {
             if(size.length()>0)size.append(" × ");
-            size.append(String.format(Locale.ROOT,"%.4f",spec.getDouble(field)*100)
-                    .replaceAll("0+$","").replaceAll("\\.$","").replace('.',','));
+            size.append(centimetres(spec.getDouble(field)));
         }
-        return "Nowy szkic 3D. "+label+" "+size+" cm. "+surfaceName(spec.getString("surface"))
-                +", kolor bazowy "+hex(spec.getJSONArray("primary_color"))+". "
-                +(copied?"Z materiału PBR przeniosłem tylko kolor. ":"")
+        return size+" cm";
+    }
+
+    static String summary(JSONObject spec) throws Exception {
+        String label=LABELS[Arrays.asList(CreativeTemplates.KINDS).indexOf(spec.getString("kind"))];
+        return label+" "+dimensions(spec)+". "+surfaceName(spec.getString("surface"))
+                +", kolor bazowy "+hex(spec.getJSONArray("primary_color"))+".";
+    }
+
+    private static String describe(JSONObject spec,boolean copied) throws Exception {
+        return "Nowy szkic 3D. "+summary(spec)+" "+(copied?"Z materiału PBR przeniosłem tylko kolor. ":"")
                 +"Poprzedni szkic pozostaje bez zmian.";
+    }
+
+    static String difference(JSONObject before,JSONObject after) throws Exception {
+        int count=0,axis=0;
+        for(int i=0;i<3;i++)if(!same(before.get(FIELDS[i]),after.get(FIELDS[i]))) {
+            count++;axis=i;
+        }
+        boolean color=!same(before.get("primary_color"),after.get("primary_color"));
+        boolean material=!before.getString("surface").equals(after.getString("surface"));
+        if(!before.getString("kind").equals(after.getString("kind"))
+                ||!same(before.get("secondary_color"),after.get("secondary_color"))
+                ||(count>0?1:0)+(color?1:0)+(material?1:0)!=1)
+            throw new MaterialChat059.Invalid(SketchPreview059.INVALID);
+        if(count==1) {
+            String name=new String[]{"Szerokość","Głębokość","Wysokość"}[axis],key=FIELDS[axis];
+            return name+" zmieniła się z "+centimetres(before.getDouble(key))+" cm na "
+                    +centimetres(after.getDouble(key))+" cm.";
+        }
+        if(count>0)return "Wymiary zmieniły się z "+dimensions(before)+" na "+dimensions(after)+".";
+        if(color)return "Poprzedni kolor bazowy to "+hex(before.getJSONArray("primary_color"))
+                +", obecny to "+hex(after.getJSONArray("primary_color"))+".";
+        return "Poprzedni materiał to "+surfaceName(before.getString("surface")).toLowerCase(Locale.ROOT)
+                +", obecny to "+surfaceName(after.getString("surface")).toLowerCase(Locale.ROOT)+".";
     }
 
     static JSONObject revise(JSONObject recipe,String[] change,JSONArray history,File root,File previews)
@@ -164,8 +198,11 @@ final class SketchEdit059 {
         try {
             JSONObject recipe=CreativeProtocol.validate(anchor.getJSONObject("recipe"));
             JSONObject spec=revise(recipe,change,history,root,previews);
-            return SketchPreview059.present(previews,CreativeTemplates.expand(spec),"studio",
+            String previous=LocalBlender059.revision(anchor);
+            SketchPreview059.Result result=SketchPreview059.present(previews,CreativeTemplates.expand(spec),"studio",
                     describe(spec,change[0].equals("pbr")));
+            if(result.anchor!=null)result.anchor.put("previous_sketch",previous);
+            return result;
         }catch(MaterialChat059.Invalid invalid) {
             return new SketchPreview059.Result(invalid.getMessage(),null,null);
         }catch(Exception invalid) {
