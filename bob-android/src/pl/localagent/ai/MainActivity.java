@@ -1008,6 +1008,15 @@ public class MainActivity extends Activity {
         if(Undo050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareUndo();return;}
         String syntaxPath=StaticCheck051.requested(text);
         if(syntaxPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);checkLocalSyntax(syntaxPath);return;}
+        if(LastEditCheck056.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam rzeczywiste bajty ostatniej poprawki…",()->{
+                String answer;
+                try{answer=LastEditCheck056.report(undoStore(),undoTarget(),undoProject());}
+                catch(Exception e){answer="Nie potwierdziłem ostatniej zapisanej poprawki. Niczego nie zmieniłem.";}
+                final String result=answer;ui(()->{chatAppend("assistant",result);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         if(EditHistory051.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);showEditHistory();return;}
         if(RecoveryCopy051.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareRecoveryCopy();return;}
         if(SourceEvidence050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);showLastSourceEvidence();return;}
