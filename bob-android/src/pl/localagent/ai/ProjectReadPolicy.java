@@ -26,23 +26,65 @@ final class ProjectReadPolicy{
         return out.toString();
     }
     static void validateRange(int start,int end){if(start<1||end<start||end-start>=40)throw new IllegalArgumentException("Podaj poprawny zakres do 40 wierszy.");}
-    static String range(String path,String content,int start,int end){
-        validateRange(start,end);
-        if(content.contains("-----BEGIN ")&&content.contains("PRIVATE KEY-----"))return "Plik może zawierać prywatny klucz; nie pokazuję treści.";
-        String[] lines=content.split("\\r\\n|\\n|\\r",-1);int length=content.isEmpty()?0:lines.length-((content.endsWith("\n")||content.endsWith("\r"))?1:0);
-        if(start>length)return "Plik "+path+" ma "+length+" wierszy; wskazany początek nie istnieje.";
-        StringBuilder out=new StringBuilder("Odczyt wierszy "+start+"–"+end+" w pliku "+path+" (bez zmian):");boolean limited=end>length;
-        for(int i=start-1;i<Math.min(end,length);i++){String row=scrub(lines[i]);limited|=row.length()>180;String shown=(i+1)+": "+row.substring(0,Math.min(180,row.length()));if(out.length()+shown.length()>2600){limited=true;break;}out.append("\n").append(shown);}
-        if(limited)out.append("\nOdczyt skrócony do istniejących wierszy i limitu tekstu.");
-        return out.toString();
+    static final class Slice {
+        final String answer;
+        final int first, last, total;
+        Slice(String answer, int first, int last, int total) {
+            this.answer = answer;
+            this.first = first;
+            this.last = last;
+            this.total = total;
+        }
     }
-    static String preview(String path,String content){
-        if(content.contains("-----BEGIN ")&&content.contains("PRIVATE KEY-----"))return "Plik może zawierać prywatny klucz; nie pokazuję treści.";
-        String[] lines=content.split("\\r?\\n",-1);
-        StringBuilder out=new StringBuilder("Odczyt pliku "+path+" (bez zmian):");
-        int count=0;boolean limited=false;
-        for(int i=0;i<Math.min(lines.length,40);i++){String row=lines[i];if(row.length()>180)limited=true;String safe=scrub(row);out.append("\n").append(i+1).append(": ").append(safe.substring(0,Math.min(180,safe.length())));count++;if(out.length()>2700){limited=true;break;}}
-        if(limited||count<lines.length)out.append("\nPokazano początek pliku.");
-        return out.toString();
+
+    private static String header(String path, int first, int last) {
+        return "Odczyt wierszy " + first + "–" + last + " w pliku " + path + " (bez zmian):";
+    }
+
+    static Slice render(String path, String content, int start, int end, boolean preview, boolean backwards) {
+        validateRange(start, end);
+        if (content.contains("-----BEGIN ") && content.contains("PRIVATE KEY-----"))
+            return new Slice("Plik może zawierać prywatny klucz; nie pokazuję treści.", 0, 0, 0);
+        String[] lines = content.split("\\r\\n|\\n|\\r", -1);
+        int total = lines.length - (lines[lines.length-1].isEmpty() ? 1 : 0);
+        if (start > total)
+            return new Slice("Plik " + path + " ma " + total + " wierszy; wskazany początek nie istnieje.", 0, 0, total);
+        int finalLine = Math.min(end, total);
+        String title = preview ? "Odczyt pliku " + path + " (bez zmian):" : header(path, start, end);
+        int used = title.length(), first = 0, last = 0;
+        List<String> shown = new ArrayList<>();
+        boolean limited = preview ? total > end : total < end;
+        // Order the scan so the line closest to the previous result is always shown.
+        for (int i = 0; i <= finalLine-start; i++) {
+            int n = backwards ? finalLine-i : start+i;
+            String safe = scrub(lines[n-1]);
+            int limit = Math.min(180, safe.length());
+            if (limit > 0 && Character.isHighSurrogate(safe.charAt(limit-1))) limit--;
+            limited |= safe.length() > limit;
+            String line = n + ": " + safe.substring(0, limit);
+            if (used + line.length() + 1 > 2600) {
+                limited = true;
+                break;
+            }
+            if (first == 0 || n < first) first = n;
+            if (n > last) last = n;
+            shown.add(line);
+            used += line.length() + 1;
+        }
+        if (shown.isEmpty()) return new Slice("Nie mogę wyświetlić fragmentu w limicie tekstu.", 0, 0, total);
+        if (backwards) Collections.reverse(shown);
+        if (!preview && (first != start || last != end)) title = header(path, first, last);
+        StringBuilder out = new StringBuilder(title);
+        for (String line : shown) out.append("\n").append(line);
+        if (limited) out.append(preview ? "\nPokazano początek pliku." : "\nOdczyt skrócony do istniejących wierszy i limitu tekstu.");
+        return new Slice(out.toString(), first, last, total);
+    }
+
+    static String range(String path, String content, int start, int end) {
+        return render(path, content, start, end, false, false).answer;
+    }
+
+    static String preview(String path, String content) {
+        return render(path, content, 1, 40, true, false).answer;
     }
 }
