@@ -36,6 +36,11 @@ confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','
 tap(confirmation)
 node('Projekt: BobQA');capture('saf-granted')
 
+if suite=="trwalosc":
+    import android_soak059
+    android_soak059.run()
+    sys.exit(0)
+
 for n, row in enumerate(cases(suite)):
     value = row['input']
     assert value.isascii() and len(value)<=170 and (row['expect']!=value if row.get('exact') else row['expect'] not in value)

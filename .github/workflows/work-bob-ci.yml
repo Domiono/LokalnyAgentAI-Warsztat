@@ -60,6 +60,12 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python bob-python/browser_work_stop.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Exercise one mixed thread across five restarts and 100 requests
+        if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[mixed]')
+        shell: pwsh
+        run: |
+          python qa-work/desktop_soak059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Stress material generation and interrupted Blender jobs on Windows
         if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[graphics]')
         shell: pwsh
@@ -102,11 +108,11 @@ jobs:
           retention-days: 2
   emulator:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
-        suite: [online, materialy]
+        suite: [trwalosc]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:

@@ -10,6 +10,10 @@ def cases(suite):
 
 
 def fixtures(folder, suite):
+    if suite == "trwalosc":
+        from mixed059 import prepare
+        prepare(folder)
+        return
     if suite == "funkcje":
         for name,(before,_) in FILE_PAIRS.items():
             if name!="Game.json":
