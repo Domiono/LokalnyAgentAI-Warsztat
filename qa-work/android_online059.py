@@ -186,22 +186,70 @@ def setting(key):
     return adb("shell", "settings", "get", "global", key).decode().strip()
 
 
+def profile():
+    raw = adb("emu", "network", "status").decode(errors="replace").lower()
+    values = []
+    for field in ("minimum latency", "maximum latency", "upload speed", "download speed"):
+        number = re.search(field + r":\s*(\d+(?:\.\d+)?)", raw)
+        values.append(float(number[1]) if number else None)
+    return tuple(values)
+
+
+def cellular():
+    # Keep all network details on the disposable emulator. Only inspect the
+    # boolean count of validated cellular transports, never their identifiers.
+    command = ("dumpsys connectivity | grep 'Transports: CELLULAR' | grep -c 'VALIDATED' || true")
+    count = adb("shell", command).strip()
+    return count.isdigit() and int(count) > 0
+
+
 @contextmanager
 def latency():
-    """Give the emulator UI time to stop a live transfer. No HTTP mocking."""
-    original = None
-    status = adb("emu", "network", "status").decode(errors="replace").lower()
-    low = re.search(r"minimum latency:\s*(\d+)", status)
-    high = re.search(r"maximum latency:\s*(\d+)", status)
-    if low and high:
-        original = (low[1] + ":" + high[1]) if low[1] != high[1] else low[1]
+    """Limit a real transfer only on the emulator. No app fixture or HTTP interception."""
+    initial = profile()
+    low, high, up, down = initial
+    wifi = setting("wifi_on")
+    # Change only a known, unlimited profile. Preserve custom network settings.
+    delay = low == high == 0
+    speed = up == down == 0
+    restore_wifi = False
     try:
-        if original is not None:
-            adb("emu", "network", "delay", "3000")
+        # New emulators can put Wi-Fi on a different network stack from the
+        # emulated cellular connection. Never proceed offline intentionally.
+        if (delay or speed) and wifi in ("1", "2") and setting("mobile_data") != "0":
+            restore_wifi = True
+            adb("shell", "svc", "wifi", "disable")
+            for _ in range(8):
+                time.sleep(1)
+                if cellular():
+                    break
+            else:
+                adb("shell", "svc", "wifi", "enable")
+                restore_wifi = False
+                time.sleep(6)
+        if delay:
+            adb("emu", "network", "delay", "1500")
+        if speed:
+            adb("emu", "network", "speed", "gprs")
+        print("DIAG emulator", "profile-before", initial, "during", profile(),
+              "using-cellular", restore_wifi, flush=True)
         yield
     finally:
-        if original is not None:
-            adb("emu", "network", "delay", "none" if original == "0" else original)
+        try:
+            if speed:
+                adb("emu", "network", "speed", "full")
+        finally:
+            try:
+                if delay:
+                    adb("emu", "network", "delay", "none")
+            finally:
+                if restore_wifi:
+                    adb("shell", "svc", "wifi", "enable")
+                    time.sleep(5)
+        restored = profile() == initial and setting("wifi_on") == wifi
+        print("DIAG emulator restored", restored, flush=True)
+        if not restored:
+            raise RuntimeError("The emulator did not restore its previous network state")
 
 
 class Android:
@@ -258,12 +306,20 @@ class Android:
     def cancel(self, text):
         with latency():
             type_request(text)
+            sent = time.monotonic()
             try:
                 control = wait_for(lambda root: find(root, "Button", "Przerwij odczyt"), seconds=12)
             except TimeoutError:
+                print("DIAG stop button was not seen before completion", flush=True)
                 return Evidence("")
+            print("DIAG stop button", "enabled", control.get("enabled") == "true",
+                  "after-ms", round(1000 * (time.monotonic() - sent)), flush=True)
             tap(control)
-        return collect(("Odczyt przerwany. Nie zapisałem",), cancel=True)
+            view = collect(("Odczyt przerwany. Nie zapisałem",), cancel=True)
+            print("DIAG stop reply", "length", len(view.text), "controls", len(view.buttons),
+                  "previews", len(view.previews), "after-ms", round(1000 * (time.monotonic() - sent)),
+                  flush=True)
+            return view
 
 
 def run():

@@ -126,3 +126,9 @@ Podczas „Odśwież źródło S2” można teraz przerwać trwający odczyt. Zm
 - Zestaw 16 kolejnych tur Chromium obejmuje przerwanie także w trakcie odświeżania, niedostępną parę kolejnych stron, odtworzenie wcześniejszych źródeł, ponowienie i sprawdzenie odrębnej nowej wartości. Serwer testowy wymaga właściwej kolejności i liczby odczytów. W oddzielnym teście wznowienia sprawdzono zachowanie źródła S4 po przeładowaniu i blokadę po wyczyszczeniu pamięci.
 - Lokalna JVM z jednorazową kopią zawierającą siedem syntetycznych stron wykazała dokładnie sekwencję odtworzenia źródła o wartości 10 GB, niekompletnego transferu, przerwanego odświeżenia i prawidłowej próby z nową wartością 14 GB.
 - W lokalnej kopii integracyjnej z aktualnym wspólnym interfejsem przeszło 530 z 532 testów Pythona, dwa pominięto. Przeszło 18 klas JVM. W dodatkowym wariancie Chromium zachowało dwuwierszowy szkic przy trzech przerwaniach. Wysyłanie przez Ctrl+Enter w czasie aktywnego zadania nie uruchomiło dodatkowego pobrania. To próby lokalne na Linuxie.
+
+## Kolejna próba odczytu na emulatorze
+
+Zadanie 163284855629 przeszło dziewięć pierwszych warunków z rzeczywistym połączeniem internetowym. W tym przebiegu emulator potwierdził odczyt dokumentacji Pythona, Blendera i Godota. Przewinięcie pozwoliło odsłonić panel pod odpowiedzią. Oba cytaty z porównania, liczące 122 i 337 znaków, znalazły się też we właściwych podglądach. Nie potwierdzono przerwania kolejnego pobrania. Próba odtworzenia starej kolejności po tym przerwaniu pozostała niewykonana.
+
+W następnej wersji testu chwilowe ograniczenie łącza korzysta ze sterowania emulatorem, bez zmian danych HTTP. Skrypt sprawdza widoczność przycisku, czas do kliknięcia i zawartość odpowiedzi po przerwaniu. Przywraca wyjściowe ustawienia sieci. W 14 lokalnych testach kryteriów sprawdzono też odtworzenie ustawień po przekroczeniu czasu i zachowanie istniejących niestandardowych parametrów.

@@ -133,6 +133,38 @@ class Checks(unittest.TestCase):
         swipe.assert_called_once_with(reply, False)
         self.assertTrue(live.documented_pair(found))
 
+    def test_cellular_limits_are_restored_even_on_timeout(self):
+        for available in (True, False):
+            with self.subTest(available=available):
+                calls = []
+                normal = (b"minimum latency:  0 ms\r\nmaximum latency:  0 ms\r\n"
+                          b"upload speed:  0 bits/s\r\ndownload speed: 0 bits/s")
+                def shell(*args):
+                    calls.append(args)
+                    if args == ("emu", "network", "status"):
+                        return normal
+                    if args[0] == "shell" and args[1].startswith("dumpsys"):
+                        return b"1" if available else b"0"
+                    return b""
+                with patch.object(android, "setting", return_value="1"), \
+                        patch.object(android, "adb", side_effect=shell), patch.object(android.time, "sleep"), \
+                        redirect_stdout(io.StringIO()):
+                    with self.assertRaises(TimeoutError), android.latency():
+                        raise TimeoutError("synthetic")
+                for command in (("emu", "network", "speed", "gprs"), ("emu", "network", "speed", "full"),
+                                ("emu", "network", "delay", "1500"), ("emu", "network", "delay", "none"),
+                                ("shell", "svc", "wifi", "disable"), ("shell", "svc", "wifi", "enable")):
+                    self.assertEqual(calls.count(command), 1)
+
+    def test_custom_or_unknown_emulator_profile_is_left_unchanged(self):
+        for status in (b"minimum latency: 10 ms\nmaximum latency: 20 ms\n"
+                       b"upload speed: 800 bits/s\ndownload speed: 800 bits/s", b"unknown"):
+            with patch.object(android, "adb", return_value=status) as adb, \
+                    patch.object(android, "setting", return_value="1"), redirect_stdout(io.StringIO()):
+                with android.latency():
+                    pass
+                self.assertEqual([call.args for call in adb.call_args_list], [("emu", "network", "status")] * 3)
+
     def test_emulator_connectivity_restores_even_if_qa_fails(self):
         android_driver = android.Android.__new__(android.Android)
         calls = []
