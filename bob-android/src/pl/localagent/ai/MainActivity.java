@@ -1888,6 +1888,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String webp=WebpInfo059.request(text);
+        if(webp!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam nagłówki WebP…",()->{
+                String answer;
+                try{Uri u=resolveAny(webp);if(u==null||!projectAssetExists(webp))throw new IOException("Brak WebP.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=WebpInfo059.report(ArtifactPhoto.readBounded(in,WebpInfo059.LIMIT));}}
+                catch(Exception e){answer="Nie potwierdziłem nagłówków WebP w wybranym pliku.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String jpeg=JpegInfo056.request(text);
         if(jpeg!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
