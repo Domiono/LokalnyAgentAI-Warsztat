@@ -1,0 +1,7 @@
+[
+  {"input":"Bob, ile litrow na minute ma 300 l/h?", "expect":"300 l/h = 5 l/min."},
+  {"input":"A w metrach szesciennych na godzine?", "expect":"300 l/h = 0,3 m³/h."},
+  {"input":"A 600?", "expect":"600 l/h = 0,6 m³/h."},
+  {"input":"Jaki dzien tygodnia wypada 29 lutego 2028?", "expect":"2028-02-29 to wtorek."},
+  {"input":"A tydzien pozniej?", "expect":"2028-03-07 (wtorek)"}
+]

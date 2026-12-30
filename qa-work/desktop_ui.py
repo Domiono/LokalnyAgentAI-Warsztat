@@ -1,0 +1,59 @@
+"""Run the desktop chat through Chromium on the same fixtures as Android."""
+from pathlib import Path
+import os
+import subprocess
+import sys
+import tempfile
+
+from playwright.sync_api import expect, sync_playwright
+from scenarios import cases, fixtures
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "result"
+WINDOWS = ROOT / "bob-python"
+
+
+def test_suite(name):
+    with tempfile.TemporaryDirectory() as td:
+        folder = Path(td)
+        fixtures(folder, name)
+        env = {**os.environ, "HOME": td, "USERPROFILE": td, "PYTHONUTF8": "1"}
+        child = subprocess.Popen(
+            [sys.executable, "-c", "import gui;gui.public_status=lambda:True;gui.main()",
+             "--project", td, "--port", "18175", "--memory", str(folder/"memory.sqlite"),
+             "--no-browser", "--photo-only"],
+            cwd=WINDOWS, stdout=subprocess.PIPE, text=True, encoding="utf-8", env=env)
+        try:
+            url = child.stdout.readline().strip().split("adres: ", 1)[1]
+            with sync_playwright() as pw:
+                options = {}
+                browser = pw.chromium.launch(headless=True, **options)
+                page = browser.new_page(viewport={"width": 460, "height": 860})
+                page.on("dialog", lambda dialog: dialog.accept())
+                page.goto(url)
+                for i, row in enumerate(cases(name)):
+                    page.locator("#chat-input").fill(row["input"])
+                    page.locator("#chat-send").click()
+                    answer = page.locator("#chat-history .bubble").last
+                    try:
+                        expect(answer).to_contain_text(row["expect"], timeout=30000)
+                        expect(page.locator("#chat-send")).to_be_enabled()
+                        print("PASS Chromium", name, i, row["expect"], flush=True)
+                    finally:
+                        page.screenshot(path=str(OUT / f"{name}-{i}.png"))
+                page.locator("#tools-toggle").click()
+                page.locator("#close").click()
+                expect(page.locator("body")).to_contain_text("Agent zakończony")
+                browser.close()
+            child.communicate(timeout=20)
+            assert child.returncode == 0
+        finally:
+            if child.poll() is None:
+                child.terminate()
+                child.wait(timeout=10)
+
+
+if __name__ == "__main__":
+    OUT.mkdir(exist_ok=True)
+    for suite in sys.argv[1:]:
+        test_suite(suite)

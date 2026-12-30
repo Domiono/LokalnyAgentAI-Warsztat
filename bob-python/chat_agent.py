@@ -363,6 +363,10 @@ class ChatAgent:
         memory_command=personal_memory.command(text)
         if memory_command and personal_memory.command_sensitive(memory_command):
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
+        import dialogue059
+        turn = dialogue059.reply(self, text, a)
+        if turn is not None:
+            return turn
         import tool_catalog058
         category=tool_catalog058.request(text)
         if category is not None:

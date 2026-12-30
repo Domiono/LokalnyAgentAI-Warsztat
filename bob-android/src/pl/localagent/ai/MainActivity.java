@@ -1009,6 +1009,19 @@ public class MainActivity extends Activity {
         }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        try {
+            Dialogue059.Result turn = Dialogue059.reply(text, lastChatAnchor());
+            if (turn != null) {
+                hideKeyboard();
+                chatInput.setText("");
+                chatAppend("user", text);
+                chatAppendAnchor(turn.answer, null, turn.anchor);
+                return;
+            }
+        } catch (Exception e) {
+            showChatStatus("Nie udało się odczytać lokalnego kontekstu.");
+            return;
+        }
         String catalog=ToolCatalog058.request(text);
         if(catalog!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);try{chatAppendAnchor(ToolCatalog058.answer(catalog),null,ToolCatalog058.anchor(catalog));}catch(Exception e){chatAppend("assistant","Nie potwierdziłem przykładów.");}return;}
         String converted=Units058.run(text);
