@@ -388,6 +388,13 @@ class ChatAgent:
             self.add("assistant",answer,media_ref=original)
             return {"answer":answer,"history":self.history(),"proposals":self.s.proposals()}
 
+        import learning_report056
+        learned=learning_report056.request(text)
+        if learned is not None:
+            try:answer=learning_report056.run(self.s.m,learned)
+            except (ValueError,TypeError):answer="Nie potwierdziłem odczytu lokalnych doświadczeń."
+            return self.result(answer,anchor={"kind":"local_chat_history"})
+
         import local_history052
         history_phrase=local_history052.request(text)
         if history_phrase is not None:
