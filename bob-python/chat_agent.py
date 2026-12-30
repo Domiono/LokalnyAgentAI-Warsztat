@@ -584,6 +584,18 @@ class ChatAgent:
             try:answer=glb_texture058.run(self.s.w,glb_tex)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem budżetu tekstur. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import glb_weights059
+        glb_weight=glb_weights059.request(text)
+        if glb_weight is not None:
+            try:answer=glb_weights059.run(self.s.w,glb_weight)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem wag szkieletu. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
+            return self.result(answer)
+        import glb_indices059
+        glb_indices=glb_indices059.request(text)
+        if glb_indices is not None:
+            try:answer=glb_indices059.run(self.s.w,glb_indices)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem indeksów siatek. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_bounds059
         glb_bounds=glb_bounds059.request(text)
         if glb_bounds is not None:
@@ -596,11 +608,23 @@ class ChatAgent:
             try:answer=glb_animtime058.run(self.s.w,glb_times)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem czasów animacji. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import obj_audit059
+        obj= obj_audit059.request(text)
+        if obj is not None:
+            try:answer=obj_audit059.run(self.s.w,obj)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem modelu OBJ. Wymagany prosty tekstowy OBJ do 2 MB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_summary053
         glb=glb_summary053.request(text)
         if glb is not None:
             try:answer=glb_summary053.run(self.s.w,glb)
             except (OSError,ValueError,TypeError,AttributeError,RecursionError):answer="Nie potwierdziłem metadanych GLB 2.0 w wybranym pliku."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_collisions059
+        collision=godot_collisions059.request(text)
+        if collision is not None:
+            try:answer=godot_collisions059.run(self.s.w,collision)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji kształtów kolizji. Wymagana prosta scena Godot .tscn UTF-8 do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_tracks057
         tracks=godot_tracks057.request(text)
@@ -641,6 +665,11 @@ class ChatAgent:
         if import_cycles057.requested(text):
             try:answer=import_cycles057.run(self.s.w)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem cykli importów; wybierz folder źródeł Python."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_uid059
+        if godot_uid059.requested(text):
+            try:answer=godot_uid059.run(self.s.w)
+            except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem plików UID; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_missing055
         if godot_missing055.requested(text):
@@ -795,6 +824,13 @@ class ChatAgent:
             try:answer=tile_edges057.run(self.s.w,edge)
             except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem krawędzi. Wymagany PNG 8-bit bez przeplotu, co najmniej 2 × 2, maks. 1 megapiksel i 8 MiB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import png_channel059
+        channel=png_channel059.request(text)
+        if channel is not None:
+            try:answer=png_channel059.run(self.s.w,channel)
+            except FileExistsError:answer="Nie nadpisałem istniejącego pliku. Wskaż nową nazwę kopii PNG."
+            except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem wydzielenia kanału. Wymagany obsługiwany PNG 8-bit z tym kanałem."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import pbr_pack057
         packed=pbr_pack057.request(text)
         if packed is not None:
@@ -813,6 +849,12 @@ class ChatAgent:
             try:png,w,h,tw,th,x,y=trim_png056.run(self.s.w,trim)
             except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem kopii. Wymagany RGBA PNG 8-bit, bez przeplotu, z widocznymi pikselami i całkowicie przezroczystym marginesem.")
             return self.result(f"Przygotowałem przyciętą kopię PNG {w} × {h} → {tw} × {th}; początek x {x}, y {y}. Zachowałem dokładne kanały RGBA w obszarze; metadane PNG pominięte. Oryginał bez zmian. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
+        import normal_audit059
+        normal_audit=normal_audit059.request(text)
+        if normal_audit is not None:
+            try:answer=normal_audit059.run(self.s.w,normal_audit)
+            except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem wektorów normalnych. Wymagany obsługiwany RGB/RGBA PNG 8-bit."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import png_alpha056
         alpha=png_alpha056.request(text)
         if alpha is not None:
@@ -1203,6 +1245,12 @@ class ChatAgent:
             try:result=github_commits057.run(*commits)
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych commitów wskazanego repozytorium lub gałęzi. Nie zgaduję zmian.")
             return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"commits"})
+        import github_compare059
+        comparison=github_compare059.request(text)
+        if comparison is not None:
+            try:result=github_compare059.run(*comparison)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznego porównania. Podaj dwa pełne identyfikatory SHA; duże odpowiedzi pomijam.")
+            return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"compare"})
         import github_languages059
         languages=github_languages059.request(text)
         if languages is not None:

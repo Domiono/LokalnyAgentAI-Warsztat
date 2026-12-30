@@ -788,6 +788,20 @@ public class MainActivity extends Activity {
             }
         }
     }
+    private void walkUidRefs(Uri parent,String prefix,int depth,FileListing f)throws Exception{
+        if(depth>4||f.paths.length()>=100||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
+            if(c==null){f.limited=true;return;}
+            while(c.moveToNext()){
+                if(f.paths.length()>=100||f.entries++>=2000){f.limited=true;return;}
+                String name=c.getString(1);if(!allowedName(name))continue;
+                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))walkUidRefs(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),prefix+name+"/",depth+1,f);
+                else if(name.endsWith(".uid"))f.paths.put(prefix+name);
+            }
+        }
+    }
     private byte[] rawSceneRef(String path)throws Exception{
         if(!path.toLowerCase(Locale.ROOT).matches(".*\\.(tscn|tres)"))throw new IOException("Nieobsługiwany format.");
         Uri u=resolveAny(path);if(u==null)throw new FileNotFoundException(path);
@@ -1505,6 +1519,24 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String glbWeights=GlbWeights059.request(text);
+        if(glbWeights!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam rzeczywiste wagi szkieletu GLB…",()->{
+                String answer;try{Uri u=resolveAny(glbWeights);if(u==null||!projectAssetExists(glbWeights))throw new IOException("Brak GLB.");android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException("Brak odczytu.");try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){answer=GlbWeights059.inspect(in.getChannel());}}
+                catch(Exception e){answer="Nie potwierdziłem wag szkieletu. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        final String glbIndices=GlbIndices059.request(text);
+        if(glbIndices!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam rzeczywiste indeksy siatek GLB…",()->{
+                String answer;try{Uri u=resolveAny(glbIndices);if(u==null||!projectAssetExists(glbIndices))throw new IOException("Brak GLB.");android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException("Brak odczytu.");try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){answer=GlbIndices059.inspect(in.getChannel());}}
+                catch(Exception e){answer="Nie potwierdziłem indeksów siatek. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String glbBounds=GlbBounds059.request(text);
         if(glbBounds!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
@@ -1523,6 +1555,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String objPath=ObjAudit059.request(text);
+        if(objPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam deklaracje modelu OBJ…",()->{
+                String answer;try{Uri u=resolveAny(objPath);if(u==null||!projectAssetExists(objPath))throw new IOException("Brak OBJ.");try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=ObjAudit059.report(strictText(ArtifactPhoto.readBounded(in,ObjAudit059.CAP)));}}
+                catch(Exception e){answer="Nie potwierdziłem modelu OBJ. Wymagany prosty tekstowy OBJ do 2 MB.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String glbPath=GlbSummary053.request(text);
         if(glbPath!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
@@ -1530,6 +1571,16 @@ public class MainActivity extends Activity {
             job("Sprawdzam metadane GLB bez renderowania…",()->{
                 String answer;
                 try{answer=GlbSummary053.report(programAdapters().glb(glbPath));}catch(Exception e){answer="Nie potwierdziłem metadanych GLB 2.0 w wybranym pliku.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        final String collision=GodotCollisions059.request(text);
+        if(collision!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam jawne kształty kolizji…",()->{
+                String answer;
+                try{answer=GodotCollisions059.report(strictText(rawSceneRef(collision)));}
+                catch(Exception e){answer="Nie potwierdziłem deklaracji kształtów kolizji. Wymagana prosta scena Godot .tscn UTF-8 do 80 kB.";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
@@ -1598,6 +1649,17 @@ public class MainActivity extends Activity {
                 try{FileListing f=fileListing("");List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));answer=ImportCycles057.run(this::rawFile,paths,f.limited);}
                 catch(Exception e){answer="Nie potwierdziłem cykli importów; wybierz folder źródeł Python.";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        if(GodotUid059.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam pliki identyfikatorów Godot…",()->{
+                String answer;
+                try{if(!projectAssetExists("project.godot"))throw new IOException("Brak konfiguracji.");FileListing f=new FileListing();walkUidRefs(rootDoc(),"",0,f);List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
+                    answer=GodotUid059.report(paths,p->{Uri u=resolveAny(p);if(u==null||!p.endsWith(".uid"))throw new IOException("Brak UID.");try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,128);}},this::projectAssetExists,f.limited);}
+                catch(Exception e){answer="Nie potwierdziłem plików UID; wybierz folder zawierający project.godot.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
         if(GodotMissing055.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
@@ -1835,6 +1897,35 @@ public class MainActivity extends Activity {
                     String name=ChatMedia.save(chatMediaDir(),r.data);JSONObject evidence=new JSONObject().put("kind","resized_png").put("source_uri",u.toString());String answer="Przygotowałem kopię PNG "+r.w+" × "+r.h+" → "+r.tw+" × "+r.th+", z zachowaniem proporcji po zaokrągleniu. Oryginał bez zmian. Zapisz kopię poniżej.";
                     ui(()->{chatAppendAnchor(answer,name,evidence);status.setText("Kopia gotowa.");});
                 }catch(Exception e){chatReply("Nie przygotowałem kopii PNG. Wymagany mniejszy wymiar 16–1024 px, nieprzezroczysty PNG 8-bit i oba boki wyniku co najmniej 16 px.");}
+            });return;
+        }
+        final String normalAudit=NormalAudit059.request(text);
+        if(normalAudit!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam długości wektorów normalnych…",()->{
+                String answer;try{Uri u=resolveAny(normalAudit);if(u==null||!projectAssetExists(normalAudit))throw new IOException("Brak PNG.");try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=NormalAudit059.report(ArtifactPhoto.readBounded(in,NormalAudit059.LIMIT));}}
+                catch(Exception e){answer="Nie potwierdziłem wektorów normalnych. Wymagany obsługiwany RGB/RGBA PNG 8-bit.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");}); 
+            });return;
+        }
+        final String[] pngChannel=PngChannel059.request(text);
+        if(pngChannel!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Wydzielam kanał PNG i zapisuję osobny PNG…",()->{
+                String answer;
+                try{
+                    Uri source=resolveAny(pngChannel[1]);if(source==null||!projectAssetExists(pngChannel[1])||!allowedName(pngChannel[2]))throw new IOException("Brak PNG.");
+                    Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();
+                    try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)throw new IOException("Brak listy.");while(c.moveToNext()){if(ids.size()>=2000)throw new IOException("Zbyt wiele dokumentów.");ids.add(c.getString(0));if(pngChannel[2].equalsIgnoreCase(c.getString(1)))throw new java.nio.file.FileAlreadyExistsException(pngChannel[2]);}}
+                    PngChannel059.Result r;try(InputStream in=getContentResolver().openInputStream(source)){if(in==null)throw new IOException("Brak odczytu.");r=PngChannel059.convert(ArtifactPhoto.readBounded(in,PngChannel059.LIMIT),pngChannel[0]);}
+                    Uri dest=DocumentsContract.createDocument(getContentResolver(),parent,"image/png",pngChannel[2]);
+                    if(dest==null||source.equals(dest)||ids.contains(DocumentsContract.getDocumentId(dest))||DocumentsContract.getDocumentId(source).equals(DocumentsContract.getDocumentId(dest)))throw new IOException("Brak nowego pliku.");
+                    try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!pngChannel[2].equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona.");}
+                    if(!VerifiedSave049.writeVerified(r.data,()->getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,PngChannel059.LIMIT);}}))throw new IOException("Zapis niepotwierdzony.");
+                    answer=PngChannel059.report(pngChannel,r);
+                }catch(java.nio.file.FileAlreadyExistsException e){answer="Nie nadpisałem istniejącego pliku. Wskaż nową nazwę kopii PNG.";}
+                catch(Exception e){answer="Nie potwierdziłem wydzielenia kanału. Wymagany obsługiwany PNG 8-bit z tym kanałem.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Operacja zakończona.");});
             });return;
         }
         final String[] wavmono=WavMono059.request(text);
@@ -2487,6 +2578,16 @@ public class MainActivity extends Activity {
                 String answer;JSONObject found=null;
                 try{JSONObject result=GithubCommits057.run(commits[0],commits[1]);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","commits");}
                 catch(Exception e){answer="Nie potwierdziłem publicznych commitów wskazanego repozytorium lub gałęzi. Nie zgaduję zmian.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        final String[] comparison=GithubCompare059.request(text);
+        if(comparison!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Porównuję publiczne rewizje…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=GithubCompare059.run(comparison[0],comparison[1],comparison[2]);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","compare");}
+                catch(PublicWeb.RateLimit e){android.util.Log.w("BobCompare","RateLimit");answer="GitHub ograniczył odczyty. Poczekam do końca przerwy.";}
+                catch(Exception e){String m=e.getMessage();String safe=m!=null&&m.matches("HTTP [0-9]{3}|base|count|status|files|limit|response|revision|repository|Niedozwolony adres\\.|Za duży plik\\.")?m:"";android.util.Log.w("BobCompare",e.getClass().getSimpleName()+" "+safe);answer="Nie potwierdziłem publicznego porównania. Podaj dwa pełne identyfikatory SHA; duże odpowiedzi pomijam.";}
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
