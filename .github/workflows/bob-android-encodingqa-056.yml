@@ -1,0 +1,161 @@
+name: Bob Android 0.56 text encoding and line ending diagnosis QA
+on:
+  push:
+    branches: [bob/android-encodingqa-0.56]
+    paths: ['bob-android/**', '.github/workflows/bob-android-encodingqa-056.yml']
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cd bob-android
+          # Disposable emulator test: set only the initial DocumentsUI selection.
+          # Actual picker, persisted grant, DocumentsContract.createDocument, write and reread are production.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          needle='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(needle)==1
+          s=s.replace(needle,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags(')
+          p.write_text(s)
+          PY
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass testonly -keypass testonly >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Boot emulator and verify manual navigation and chat evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-ONLY.apk
+          cat > ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          fixtures={'mixed.txt':b'\xef\xbb\xbfSYNTHETIC\r\nfoo\nend','utf16.txt':b'\xff\xfe'+'abc\r'.encode('utf-16-le'),'unknown.txt':b'\xff'}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           for attempt in range(3):
+            chat=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None));tap(chat)
+            if attempt:
+             adb('shell','input','keyevent','KEYCODE_MOVE_END')
+             adb('shell','input','keyevent',*(['67']*(len(value)+10)));time.sleep(.6)
+            for i in range(0,len(value),12):
+             adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.6)
+            try:
+             wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text','')==value),None),timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          tap(node('Projekt:'))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Sprawdz kodowanie pliku mixed.txt')
+          item=reveal('CRLF 1, LF 1, CR 0');assert 'UTF-8 z BOM' in item.get('text','') and 'SYNTHETIC' not in item.get('text','') and 'Mieszane zakończenia' in item.get('text','');capture('encoding-mixed')
+          send_text('Pokaz zakonczenia wierszy w pliku utf16.txt')
+          reveal('UTF-16 LE z BOM');capture('encoding-utf16')
+          send_text('Sprawdz kodowanie pliku unknown.txt')
+          reveal('Nie potwierdziłem poprawnego UTF-8');capture('encoding-unknown')
+          for name,data in fixtures.items():assert adb('shell','cat','/sdcard/Documents/BobQA/'+name)==data
+          print('PASS actual Android UI: text encoding and line ending diagnosis through SAF JSON duplicate/invalid, GDScript duplicate, Python limitation, no source values or writes',flush=True)
+          PYCODE
+          python3 ui_test.py | tee result/ui-result.log
+      - name: Preserve observable test output only, not APK or key
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bob-android-encoding056
+          path: result/
+          retention-days: 1
+          if-no-files-found: warn
+

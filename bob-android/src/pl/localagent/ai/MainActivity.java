@@ -1413,6 +1413,16 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String encoding=TextEncoding056.request(text);
+        if(encoding!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam kodowanie i zakończenia wierszy…",()->{
+                String answer;
+                try{answer=TextEncoding056.report(rawFile(encoding));}
+                catch(Exception e){answer="Nie potwierdziłem kodowania; wymagany dostępny plik tekstowy do 80 kB.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String diagnostic=FileDiagnosis056.request(text);
         if(diagnostic!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
