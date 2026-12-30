@@ -754,6 +754,20 @@ public class MainActivity extends Activity {
             }
         }
     }
+    private void walkUidRefs(Uri parent,String prefix,int depth,FileListing f)throws Exception{
+        if(depth>4||f.paths.length()>=100||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
+            if(c==null){f.limited=true;return;}
+            while(c.moveToNext()){
+                if(f.paths.length()>=100||f.entries++>=2000){f.limited=true;return;}
+                String name=c.getString(1);if(!allowedName(name))continue;
+                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))walkUidRefs(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),prefix+name+"/",depth+1,f);
+                else if(name.endsWith(".uid"))f.paths.put(prefix+name);
+            }
+        }
+    }
     private byte[] rawSceneRef(String path)throws Exception{
         if(!path.toLowerCase(Locale.ROOT).matches(".*\\.(tscn|tres)"))throw new IOException("Nieobsługiwany format.");
         Uri u=resolveAny(path);if(u==null)throw new FileNotFoundException(path);
@@ -1407,6 +1421,17 @@ public class MainActivity extends Activity {
                 try{FileListing f=fileListing("");List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));answer=ImportCycles057.run(this::rawFile,paths,f.limited);}
                 catch(Exception e){answer="Nie potwierdziłem cykli importów; wybierz folder źródeł Python.";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        if(GodotUid059.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam pliki identyfikatorów Godot…",()->{
+                String answer;
+                try{if(!projectAssetExists("project.godot"))throw new IOException("Brak konfiguracji.");FileListing f=new FileListing();walkUidRefs(rootDoc(),"",0,f);List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
+                    answer=GodotUid059.report(paths,p->{Uri u=resolveAny(p);if(u==null||!p.endsWith(".uid"))throw new IOException("Brak UID.");try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,128);}},this::projectAssetExists,f.limited);}
+                catch(Exception e){answer="Nie potwierdziłem plików UID; wybierz folder zawierający project.godot.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
         if(GodotMissing055.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
