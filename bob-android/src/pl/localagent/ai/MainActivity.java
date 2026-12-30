@@ -1949,6 +1949,15 @@ public class MainActivity extends Activity {
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
         }
+        final String station=ImgwWeather057.request(text);
+        if(station!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam ostatnie pomiary stacji IMGW…",()->{
+                String answer;JSONObject found=null;
+                try{answer=ImgwWeather057.run(station);found=new JSONObject().put("kind","search").put("query",station).put("links",new JSONArray().put(new JSONObject().put("label","Pomiar IMGW").put("url",ImgwWeather057.URL).put("snippet",""))).put("scope","imgw");}
+                catch(Exception e){answer="Nie potwierdziłem aktualnego odczytu stacji IMGW. Nie zgaduję pogody.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] rate=NbpRate057.request(text);
         if(rate!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam oficjalny kurs średni NBP…",()->{
