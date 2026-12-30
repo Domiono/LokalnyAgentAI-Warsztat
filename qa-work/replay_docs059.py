@@ -127,12 +127,14 @@ def replay_indexes(folder, docs, rounds, trace):
     return signatures
 
 
-def java_replay(folder, rounds, classpath, out, signatures=None):
+def java_replay(folder, rounds, classpath, out, signatures=None, inline=None):
     source = HERE / "ReplayDocs059.java"
     javac = ["javac"] if shutil.which("javac") else ["java", "-m", "jdk.compiler/com.sun.tools.javac.Main"]
     subprocess.run(javac + ["-encoding", "UTF-8", "-cp", classpath, "-d", str(out), str(source)], check=True)
     target = INDEXES if signatures else SOURCES
     checks = ["--indexes", *signatures] if signatures else list(docs_lookup059._HINTS)
+    if inline:
+        checks = ["--inline", str(inline)]
     heap = "-Xmx24m" if signatures else "-Xmx64m"
     subprocess.run(["java", "-Xms16m", heap, "-XX:+UseSerialGC", "-XX:ActiveProcessorCount=1",
                     "-cp", str(out) + os.pathsep + classpath, "pl.localagent.ai.ReplayDocs059",
@@ -144,7 +146,9 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--folder", type=Path, help="directory containing the requested recorded files")
     source.add_argument("--download", action="store_true", help="retrieve the listed files into a temporary directory")
-    parser.add_argument("--indexes", action="store_true", help="compare 3 Sphinx indexes instead of 13 HTML pages")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--inline", action="store_true", help="compare embedded formatting using lxml (test only)")
+    mode.add_argument("--indexes", action="store_true", help="compare 3 Sphinx indexes instead of 13 HTML pages")
     parser.add_argument("--trace-memory", action="store_true", help="measure traced Python allocations on indexes")
     parser.add_argument("--allow-changed", action="store_true", help="report changes and treat this as a new recording")
     parser.add_argument("--rounds", default=5, choices=(1, 3, 5, 7, 9), type=int)
@@ -155,13 +159,16 @@ def main():
         if args.trace_memory and not args.indexes:
             parser.error("--trace-memory requires --indexes")
         docs = recorded(folder, args.download, args.allow_changed, args.indexes)
+        signatures, inline = None, None
         if args.indexes:
             signatures = replay_indexes(folder, docs, args.rounds, args.trace_memory)
+        elif args.inline:
+            import inline_cases059
+            inline = inline_cases059.compare(folder, docs, Path(work), args.rounds)
         else:
             replay(folder, docs, args.rounds)
-            signatures = None
         if args.java_classpath:
-            java_replay(folder, args.rounds, args.java_classpath, Path(work), signatures)
+            java_replay(folder, args.rounds, args.java_classpath, Path(work), signatures, inline)
 
 
 if __name__ == "__main__":

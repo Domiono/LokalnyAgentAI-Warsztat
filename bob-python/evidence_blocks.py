@@ -3,6 +3,7 @@ import re
 from html.parser import HTMLParser
 MAX_BLOCK=18000
 MAX_DEPTH=1024
+INLINE_SPACE=re.compile(r"\s+")
 PARAGRAPH_BREAK=re.compile(r"\n\s*\n")
 BLOCKS={"div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr"}
 VOID={"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}
@@ -20,7 +21,7 @@ class Collector(HTMLParser):
         super().__init__(convert_charrefs=True);self.stack=[];self.hidden=0;self.main=0;self.main_seen=False;self.buf=[];self.buf_size=0;self.rows=[];self.main_rows=[];self.seen=set()
     def flush(self):
         if not self.buf:return
-        text=clean(" ".join(self.buf));self.buf=[];self.buf_size=0
+        text="".join(self.buf).strip();self.buf=[];self.buf_size=0
         if len(text)<3:return
         # Word-safe chunks with bounded length; preserve short price/list rows.
         chunks=[];rest=text
@@ -59,10 +60,15 @@ class Collector(HTMLParser):
         for index,part in enumerate(PARAGRAPH_BREAK.split(data)):
             if index:self.flush()
             if self.buf_size>=MAX_BLOCK:continue
-            chunk=part.strip()[:MAX_BLOCK-self.buf_size]
+            # A formatting tag creates a text node, not a word boundary.
+            # Preserve authored spaces while avoiding indentation-only nodes.
+            chunk = INLINE_SPACE.sub(" ", part)
+            if chunk.startswith(" ") and (not self.buf or self.buf[-1].endswith(" ")):
+                chunk = chunk[1:]
             if chunk:
+                chunk = chunk[:MAX_BLOCK-self.buf_size]
                 self.buf.append(chunk)
-                self.buf_size+=len(chunk)
+                self.buf_size += len(chunk)
 def blocks(raw,limit=96,*,body_only=False):
     if not isinstance(raw,bytes) or len(raw)>2*1024*1024:raise ValueError("Strona przekracza limit odczytu.")
     parser=Collector(body_only);parser.feed(raw.decode("utf-8","replace"));parser.flush()

@@ -138,6 +138,13 @@ class Reader(HTMLParser):
                 self.hidden_tag=tag
                 self.hidden=1
             return
+        if tag in ("br", "hr"):
+            if self.mode and self.buf_size < 1800:
+                self.buf.append(" ")
+                self.buf_size += 1
+            if self.href is not None and self.link_size < 400:
+                self.linkbuf.append(" ")
+                self.link_size += 1
         if tag=="a" and len(self.raw_links)<60:self.href=attrs.get("href");self.linkbuf=[];self.link_size=0
         if tag=="meta" and ((attrs.get("name") or "").lower()=="description" or (attrs.get("property") or "").lower()=="og:description") and not self.desc:self.desc=clean(attrs.get("content",""),350)
         if tag in ("p","li","main","article"):self.finish()
@@ -150,7 +157,7 @@ class Reader(HTMLParser):
             if tag==self.hidden_tag:self.hidden-=1
             return
         if tag=="a" and self.href is not None:
-            self.raw_links.append((self.href,clean(" ".join(self.linkbuf),100)));self.href=None;self.linkbuf=[]
+            self.raw_links.append((self.href,clean("".join(self.linkbuf),100)));self.href=None;self.linkbuf=[]
         if tag==self.mode:self.finish()
     def handle_data(self,data):
         self.body.handle_data(data)
@@ -164,7 +171,7 @@ class Reader(HTMLParser):
             self.linkbuf.append(part);self.link_size+=len(part)
     def finish(self):
         if not self.mode:return
-        s=clean(" ".join(self.buf),500);mode=self.mode;self.mode=None;self.buf=[]
+        s=clean("".join(self.buf),500);mode=self.mode;self.mode=None;self.buf=[]
         if len(s)<3:return
         if mode=="title":self.title=s[:180]
         elif mode in ("h1","h2","h3","h4","h5","h6") and len(self.headings)<6 and s not in self.headings:self.headings.append(s[:200])
