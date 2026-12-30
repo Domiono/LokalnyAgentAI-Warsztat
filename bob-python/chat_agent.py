@@ -121,6 +121,9 @@ class ChatAgent:
                         import feed_links058
                         unread=feed_links058.links(a)
                         if unread:row["unread_feed_links"]=unread
+                        import tool_catalog058
+                        examples=tool_catalog058.current(a)
+                        if examples:row["tool_catalog058"]=examples
                 except (ValueError,TypeError,AttributeError):pass
             display.append(row)
         return display
@@ -360,6 +363,11 @@ class ChatAgent:
         memory_command=personal_memory.command(text)
         if memory_command and personal_memory.command_sensitive(memory_command):
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
+        import tool_catalog058
+        category=tool_catalog058.request(text)
+        if category is not None:
+            self.add("user",text)
+            return self.result(tool_catalog058.answer(category),anchor=tool_catalog058.anchor(category))
         import units058
         converted=units058.run(text)
         if converted is not None:
