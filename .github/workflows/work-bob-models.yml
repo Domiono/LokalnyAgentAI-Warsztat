@@ -1,0 +1,49 @@
+name: Bob synthetic model evaluation on Windows and Android
+on:
+  push:
+    branches: [work-bob/proby-modeli]
+    paths: ['qa-work/bench_models.py', '.github/workflows/work-bob-models.yml', 'qa-work/android-llama.sh']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Run both models with confirmed hashes on synthetic Polish questions
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe -fsSL --retry 2 --max-time 180 https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-win-cpu-x64.zip -o runtime.zip
+          if ((Get-FileHash runtime.zip).Hash -ne '6ddc1b22f4d41c191097cb1474e6ccc64d76f006c2b178cb04c61e64cddc103f') { throw 'runtime mismatch' }
+          Expand-Archive runtime.zip -DestinationPath engine
+          $exe = (Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1).FullName
+          python qa-work/bench_models.py --fetch --weights weights --output result --server $exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/bench_models.py --context 4096 --weights weights --output result --server $exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: synthetic-desktop
+          path: result/*.json
+          retention-days: 1
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Cross-compile llama.cpp for the Android emulator and test actual inference
+        shell: bash
+        run: bash qa-work/android-llama.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: synthetic-android
+          path: result/*.json
+          retention-days: 1
