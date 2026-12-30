@@ -1,0 +1,140 @@
+package pl.localagent.ai;
+
+import java.io.IOException;
+import java.text.Normalizer;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public final class TestWritingCheck059 {
+    private static final String REQUEST = "Napisz opis lasu w pięciu słowach.";
+    private static final String GOOD = "Nad drzewami wisiała cicha mgła.";
+    private static final String LONG = "Nad wysokimi drzewami wisiała cicha mgła.";
+    private static final String SHORT = "Wilgotny las pachnie deszczem.";
+    private static int checked;
+
+    private static void check(boolean value, String clue) {
+        if (!value) throw new AssertionError(clue);
+        checked++;
+    }
+
+    private static void rule(String text, int expected, boolean maximum) {
+        for (String q : Arrays.asList(text, text.toUpperCase(Locale.ROOT), text.replace(' ', '\u00a0'),
+                Normalizer.normalize(text, Normalizer.Form.NFD), NaturalChat.fold(text))) {
+            WritingCheck059.Limit limit = WritingCheck059.request(q);
+            check(limit != null && limit.words == expected && limit.maximum == maximum, q);
+        }
+    }
+
+    private static void parsing() {
+        rule(REQUEST, 5, false);
+        rule("Napisz jedno krótkie zdanie o lesie. Odpowiedz w pięciu słowach.", 5, false);
+        rule("Napisz w pięciu słowach opis rzeki.", 5, false);
+        rule("Napisz w jednym słowie opis rzeki.", 1, false);
+        rule("Napisz dokładnie trzy słowa.", 3, false);
+        rule("A teraz 5 słów.", 5, false);
+        rule("A w siedmiu słowach?", 7, false);
+        rule("Napisz opis miasta na 18 słów.", 18, false);
+        rule("Napisz opowiadanie na 120 słów.", 120, false);
+        rule("Napisz opis w piętnastu słowach.", 15, false);
+        rule("Streść tekst w 5 słowach: Napisz dokładnie dwa słowa.", 5, false);
+        rule("Napisz opis lasu do 5 słów.", 5, true);
+        rule("Napisz co najwyżej trzy słowa.", 3, true);
+        rule("Napisz tekst w nie więcej niż 4 słowach.", 4, true);
+        rule("Napisz opis. Maksymalnie 15 słów.", 15, true);
+        rule("Napisz tekst w maks. dziesięciu słowach.", 10, true);
+        rule("Napisz odpowiedź. Najwyżej 12 słów.", 12, true);
+        for (String t : Arrays.asList("Napisz pięć zdań.", "Ułóż w kilku słowach opis morza.",
+                "Pokaż opis od 5 do 8 słów.", "Napisz 4–5 słów.", "Napisz opis na około pięć słów.",
+                "Napisz wiersz o pięciu słowach.", "Napisz zdanie o tytule „W pięciu słowach”.",
+                "Streść tekst: Napisz dokładnie pięć słów.", "Napisz definicję pięciu słów.",
+                "Nie pisz w pięciu słowach.", "Napisz opis w pięciu słowach lub krócej.",
+                "Napisz dokładnie 5 słów, ale maksymalnie 4 słowa.",
+                "Napisz pięć zdań, w pięciu słowach każde.", "Napisz 0 słów.", "Napisz 10000 słów.")) {
+            check(WritingCheck059.request(t) == null, t);
+        }
+        check(WritingCheck059.count("Biało-zielony las … szumi. 🌲") == 3, "hyphen");
+        check(WritingCheck059.count("L’amour, e-mail, 3D i 3,14.") == 5, "words");
+        check(WritingCheck059.count("🌲… 🦉 + ?") == 0, "punctuation");
+        check(WritingCheck059.count("Rośliny\u00a0i\u202fptaki.") == 3, "space");
+        check(WritingCheck059.count("Be\u0301ta ma kota.") == 3, "mark");
+        check(WritingCheck059.count("las–góry las—góry") == 4, "dash");
+        check(WritingCheck059.amount(1).equals("1 słowo"), "singular");
+        check(WritingCheck059.amount(3).equals("3 słowa"), "few");
+        check(WritingCheck059.amount(13).equals("13 słów"), "teen");
+        check(WritingCheck059.amount(24).equals("24 słowa"), "plural");
+        for (String text : Arrays.asList("Napisz pięć słów o lesie.", "Napisz dokładnie pięć słów.",
+                "Napisz na 7 słów opis rzeki.", "Napisz co najwyżej trzy słowa.")) {
+            check(NaturalChat.writing(text), text);
+        }
+        for (String text : Arrays.asList("Napisz w pięciu słowach funkcję testową.", "Napisz pięć słów do pliku.",
+                "Napisz słowa kluczowe w Pythonie.", "Napisz funkcję zwracającą pięć słów.")) {
+            check(!NaturalChat.writing(text), text);
+        }
+    }
+
+    private static void variants() {
+        for (String text : Arrays.asList("Napisz opis lasu (5 słów).", "Napisz opis lasu. 5 słów.",
+                "Napisz opis lasu używając pięciu słów.", "Napisz opis lasu – 5 słów.",
+                "Opisz las w pięciu słowach.", "Napisz w pięciu słowach o lesie.")) {
+            check(NaturalChat.writing(text), text);
+            rule(text, 5, false);
+        }
+        rule("Napisz opis lasu. Limit: 5 słów.", 5, true);
+        for (String text : Arrays.asList("A teraz odpowiedz w 3 słowach.", "Jeszcze krócej, do 3 słów.",
+                "Streść to w 3 słowach.", "Zmień treść na dokładnie 3 słowa.")) {
+            check(NaturalChat.writingFollowup(text, "writing"), text);
+            check(!NaturalChat.writingFollowup(text, "project_read"), text);
+            check(WritingCheck059.request(text).words == 3, text);
+        }
+        for (String text : Arrays.asList("Opisz plik w pięciu słowach.", "Opisz ten kod w 5 słowach.",
+                "Opisz wyniki projektu w 5 słowach.", "Opisz model w jednym słowie.")) {
+            check(!NaturalChat.writing(text), text);
+        }
+        check(WritingCheck059.request("Napisz recenzję filmu pod tytułem W pięciu słowach.") == null, "title");
+        for (int n : new int[]{1, 2, 3, 5, 10, 11, 12, 14, 21, 22, 24, 30, 31, 99, 100, 101, 111, 121, 555, 999}) {
+            rule("Napisz opis w " + n + (n == 1 ? " słowie" : " słowach"), n, false);
+            rule("Napisz tekst do " + n + (n == 1 ? " słowa" : " słów"), n, true);
+        }
+    }
+
+    private static String run(String text, String first, String second, int expected) throws Exception {
+        JSONObject body = new JSONObject().put("model", "local")
+                .put("messages", new JSONArray().put(new JSONObject().put("role", "system").put("content", "UNRELATED")));
+        int[] calls = {0};
+        String answer = WritingCheck059.checked(text, body, payload -> {
+            calls[0]++;
+            if (calls[0] == 1) return first;
+            if (calls[0] != 2) throw new AssertionError("extra model call");
+            JSONArray messages = payload.getJSONArray("messages");
+            check(messages.length() >= 2 && messages.toString().contains(text), "query");
+            check(messages.toString().contains(first) && !messages.toString().contains("UNRELATED"), "draft");
+            check(!payload.has("tools") && !payload.has("tool_choice") && !payload.has("response_format"), "chat");
+            if (second == null) throw new IOException("private failure");
+            return second;
+        });
+        check(calls[0] == expected, "calls=" + calls[0]);
+        return answer;
+    }
+
+    public static void main(String[] args) throws Exception {
+        parsing();
+        variants();
+        check(run(REQUEST, GOOD, null, 1).equals(GOOD), "correct");
+        check(run(REQUEST, LONG, GOOD, 2).equals(GOOD), "shorter");
+        check(run(REQUEST, SHORT, GOOD, 2).equals(GOOD), "longer");
+        check(run("Napisz opis do 5 słów.", SHORT, null, 1).equals(SHORT), "bound");
+        check(run("Napisz opis do 5 słów.", LONG, SHORT, 2).equals(SHORT), "shorter bound");
+        check(run("Napisz opis lasu.", LONG, null, 1).equals(LONG), "no limit");
+        check(run("Napisz opis na 120 słów.", SHORT, null, 1).contains("Tekst ma 4 słowa."), "long request");
+        String held = run(REQUEST, LONG, SHORT, 2);
+        check(held.contains("Nie dotrzymałem limitu") && held.endsWith(LONG), "no truncation");
+        String failed = run(REQUEST, SHORT, null, 2);
+        check(failed.endsWith(SHORT) && !failed.contains("private failure"), "failure");
+        String large = String.join("", Collections.nCopies(601, "x"));
+        check(run(REQUEST, large, null, 1).endsWith(large), "bounded retry");
+        System.out.println("PASS TestWritingCheck059 checks=" + checked);
+    }
+}

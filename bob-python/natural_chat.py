@@ -35,23 +35,28 @@ _WRITE = re.compile(
 _COUNT = (
     r"(?:[1-9][0-9]{0,2}|jedno|jedna|jeden|jednym|jednej|dwa|dwie|dwoch|trzy|trzech|"
     r"cztery|czterech|piec|pieciu|szesc|szesciu|siedem|siedmiu|osiem|osmiu|dziewiec|"
-    r"dziewieciu|dziesiec|dziesieciu|kilka|kilku|pare|paru)"
+    r"dziewieciu|dziesiec|dziesieciu|jedenascie|jedenastu|dwanascie|dwunastu|trzynascie|"
+    r"trzynastu|czternascie|czternastu|pietnascie|pietnastu|szesnascie|szesnastu|"
+    r"siedemnascie|siedemnastu|osiemnascie|osiemnastu|dziewietnascie|dziewietnastu|"
+    r"dwadziescia|dwudziestu|kilka|kilku|pare|paru)"
 )
-_LENGTH = (r"(?:(?:w|do|na) )?(?:(?:tylko|maksymalnie|dokladnie) )?" + _COUNT
-           + r" (?:slowach|slow|slowa|zdaniu|zdaniach|zdan|zdania|zdanie)")
+_LENGTH = (r"(?:(?:w|do|na) )?(?:(?:tylko|maksymalnie|dokladnie|co najwyzej|najwyzej|nie wiecej niz) )?" + _COUNT
+           + r" (?:slowach|slowie|slowo|slow|slowa|zdaniu|zdaniach|zdan|zdania|zdanie)")
 _MODIFIER = re.compile(
-    r"^(?:(?:mi|dla mnie|prosze|na dobranoc|po polsku|tylko|dokladnie|jeszcze|bardzo|"
-    r"do|maksymalnie|krotko|zwiezle|troche|lub|albo|i|prosto)|"
+    r"^(?:(?:w|na|do|nie wiecej niz|co najwyzej) " + _COUNT + r" (?:slowach|slowie|slow|slowa|slowo|zdaniu|zdaniach)|"
+    r"(?:mi|dla mnie|prosze|na dobranoc|po polsku|tylko|dokladnie|jeszcze|bardzo|"
+    r"do|maksymalnie|co najwyzej|najwyzej|nie wiecej niz|krotko|zwiezle|troche|lub|albo|i|prosto)|"
     r"(?:zwykl|krotk|dlug|ladn|ciekaw|wesol|smieszn|now|kolejn|inn|oryginaln|"
     r"prost|zwiezl|zabawn|formaln|nieformaln|uprzejm|zrozumial|reklamow|"
     r"spokojn|przyjazn|rzeczow|profesjonaln|kreatywn|grzeczn|neutraln|naturaln)[a-z]{0,6}|"
-    r"w " + _COUNT + r" (?:slowach|zdaniu|zdaniach)|" + _COUNT + r") "
+    + _COUNT + r") "
 )
 _OUTPUT = re.compile(
-    r"^(?:zdanie|zdania|zdan|bajk[a-z]*|basn[a-z]*|opowiadani[a-z]*|historyjk[a-z]*|"
+    r"^(?:(?:slowo|slowa|slow)(?=$|[.]| (?:o|na temat|opisujace|dotyczace) )|"
+    r"zdanie|zdania|zdan|bajk[a-z]*|basn[a-z]*|opowiadani[a-z]*|historyjk[a-z]*|"
     r"wiersz[a-z]*|historie|zyczeni[a-z]*|list|mail|e-mail|maila|e-maila|sms|"
     r"wiadomosc|tekst|esej|artykul|streszczeni[a-z]*|opis|poradnik|notatke|"
-    r"zaproszenie|ogloszenie|podziekowanie|odpowiedz na (?:mail|maila|e-mail|e-maila|wiadomosc)|"
+    r"haslo reklamowe|slogan|zaproszenie|ogloszenie|podziekowanie|odpowiedz na (?:mail|maila|e-mail|e-maila|wiadomosc)|"
     r"podpis pod zdjeciem|dialog|akapit|akapity|akapitow|opowiesc|podsumowanie|recenzje)"
     r"(?=$| |\. |\.$)"
 )
@@ -60,10 +65,19 @@ _WRITE_DESTINATION = re.compile(
     r"i (?:zapisz|uruchom|wykonaj|wyslij|opublikuj|skomituj)|wiersz[a-z]* (?:kodu|polecen|w kodzie|[0-9]+))(?= |$)"
 )
 _REVISION = re.compile(
-    r"(?:(?:jeszcze|poprosze|prosze|napisz|przepisz|zrob|to|bardziej|ale) ){0,4}"
+    r"(?:(?:jeszcze|poprosze|prosze|napisz|odpowiedz|przepisz|zrob|to|bardziej|ale) ){0,4}"
     r"(?:krocej|zwiezlej|dluzej|prosciej|inaczej|formalnie|swobodnie|naturalnie|"
-    r"szczegolowo|zabawnie|wesolo|bez wstepu|bez naglowka|od nowa|" + _LENGTH + r")"
+    r"szczegolowo|zabawnie|wesolo|bez wstepu|bez naglowka|od nowa|"
+    r"(?:(?:krocej|zwiezlej|skroc(?: to)?|zmien (?:tekst|tresc) na|stresc to) )?" + _LENGTH + r")"
     r"(?: prosze)?"
+)
+_DESCRIBE = re.compile(
+    r"(?:opisz|scharakteryzuj) .{1,160} (?:w|na|do) " + _LENGTH
+)
+_SOURCE = re.compile(
+    r"[/\\.@]|(?:^| )(?:to|ten|te|ta|plik[a-z]*|kod[a-z]*|funkcj[a-z]*|narzedzi[a-z]*|aplikacj[a-z]*|"
+    r"komend[a-z]*|zadani[a-z]*|tekstur[a-z]*|obraz[a-z]*|zdjec[a-z]*|model[a-z]*|projekt[a-z]*|"
+    r"wynik[a-z]*|github[a-z]*|internet[a-z]*|link[a-z]*|stron[a-z]*|dzis|dzisiaj|aktualn[a-z]*)(?: |$)"
 )
 _CONTINUE = re.compile(
     r"(?:kontynuuj(?: (?:to|tekst|historie|bajke|opowiadanie))?|ciag dalszy|co bylo dalej|"
@@ -86,12 +100,16 @@ def writing(text):
         return False
     verb = _WRITE.match(body)
     if not verb:
+        if _DESCRIBE.fullmatch(body) and not _SOURCE.search(body):
+            return True
         return bool(re.match(r"^(?:opisz|stresc|sparafrazuj) (?:mi )?(?:ten |te |ponizszy )?(?:tekst|zdanie|wiadomosc|akapit)(?: |$)", body))
     rest = body[verb.end():]
     if verb[0] in ("napisz ", "napiszesz ", "napisac ") and re.match(r"^(?:mi )?(?:cos )?o ", rest):
         return True
     # Consume bounded, individual words, avoiding nested regex repetition.
     for _ in range(10):
+        if rest.startswith("o ") and verb[0] in ("napisz ", "napiszesz ", "napisac "):
+            return True
         if _OUTPUT.match(rest):
             return True
         mod = _MODIFIER.match(rest)
