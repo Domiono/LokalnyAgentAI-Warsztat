@@ -1,7 +1,7 @@
 """Bounded conversational dispatcher. Model text never authorizes an external write."""
 import json,re,unicodedata,hashlib,base64,io,zipfile,http.client,zlib,sqlite3
 from auto_workshop import allows as auto_allows,next_matches as auto_next_matches
-from photo_jobs import validate_photo
+import photo_chat059
 from task_router import route
 from model_profiles import preview_mode
 from diagnosis import symptom,named_file,diagnose
@@ -113,6 +113,8 @@ class ChatAgent:
                         import web_table_export055
                         data=web_table_export055.data(a,a["table_export_index"])
                         if data:row["table_csv"]=data
+                    if raw[0]>reset_floor and a.get("kind")=="local_photo":
+                        row["local_photo"]=photo_chat059.checked(a)
                     if raw[0]>reset_floor and a.get("kind")=="conversation_export":
                         import conversation_export055
                         data=conversation_export055.valid(a)
@@ -234,7 +236,10 @@ class ChatAgent:
             return value["arguments"]["text"]
         if writing:
             import writing_check059
-            return writing_check059.checked(query, writing_check059.request(query), messages, write)
+            writer = getattr(self.s.agent.model, "write_text", None)
+            client = getattr(writer, "__self__", None)
+            constrained = writer if getattr(client, "managed_writer_grammar", False) is True else None
+            return writing_check059.checked(query, writing_check059.request(query), messages, write, constrained)
         return write(messages)
     def ensure_remote_available(self):
         if self.flow and self.flow.get("plan_id"):raise ValueError("Najpierw zatwierdź lub odrzuć bieżącą propozycję.")
@@ -380,6 +385,14 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
+            return self.result(photo_chat059.PRIVATE)
+        import example_memory059
+        saved_examples=example_memory059.request(text)
+        if saved_examples:
+            self.add("user",text if saved_examples[0]!="help" else "Polecenie testów funkcji")
+            answer=example_memory059.handle(self,saved_examples)
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         follow,requested_size=followup.request(text)
         memory_command=personal_memory.command(text)
         if memory_command and personal_memory.command_sensitive(memory_command):
@@ -448,6 +461,9 @@ class ChatAgent:
         material_edit = material_chat059.change(text)
         if material_edit is not None:
             return material_chat059.generate(self, update=material_edit)
+        photo_path = photo_chat059.import_path(text)
+        if photo_path is not None:
+            return photo_chat059.load(self, photo_path)
         import recipe_import059
         recipe_path = recipe_import059.request(text)
         if recipe_path is not None:
@@ -557,6 +573,11 @@ class ChatAgent:
             except (OSError, ValueError):
                 result = "Nie udało się potwierdzić konfliktów w projekcie."
             return self.result(result, anchor={"kind":"project_read","project":self.project_key()})
+        import division_trace059
+        division=division_trace059.request(text)
+        if division:
+            return self.result(division_trace059.run(self.s.w,division),
+                               anchor={"kind":"project_read","project":self.project_key()})
         import function_probe059
         probe=function_probe059.request(text)
         if probe:
@@ -635,6 +656,12 @@ class ChatAgent:
             try:answer=glb_summary053.run(self.s.w,glb)
             except (OSError,ValueError,TypeError,AttributeError,RecursionError):answer="Nie potwierdziłem metadanych GLB 2.0 w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_masks059
+        masks=godot_masks059.request(text)
+        if masks is not None:
+            try:answer=godot_masks059.run(self.s.w,masks)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem masek kolizji. Wymagane dwa różne jednoznaczne węzły tego samego wymiaru z jawną warstwą i maską."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_collisions059
         collision=godot_collisions059.request(text)
         if collision is not None:
@@ -646,6 +673,12 @@ class ChatAgent:
         if tracks is not None:
             try:answer=godot_tracks057.run(self.s.w,tracks)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem celów animacji. Wymagany samodzielny zasób Animation .tres i wskazana scena .tscn, UTF-8 do 80 kB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_groups059
+        groups=godot_groups059.request(text)
+        if groups is not None:
+            try:answer=godot_groups059.run(self.s.w,groups)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem grup; wymagane proste deklaracje sceny i skrypt UTF-8 do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_nodes057
         nodes=godot_nodes057.request(text)
@@ -894,6 +927,12 @@ class ChatAgent:
         if svg is not None:
             try:answer=svg_info056.run(self.s.w,svg)
             except (OSError,ValueError,TypeError,UnicodeError,svg_info056.ET.ParseError):answer="Nie potwierdziłem SVG: wymagany poprawny SVG UTF-8 bez DTD/ENTITY, maks. 512 KiB i 5000 elementów."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import webp_info059
+        webp=webp_info059.request(text)
+        if webp is not None:
+            try:answer=webp_info059.run(self.s.w,webp)
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem nagłówków WebP w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import jpeg_info056
         jpeg=jpeg_info056.request(text)
@@ -1267,6 +1306,12 @@ class ChatAgent:
             try:result=github_commits057.run(*commits)
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych commitów wskazanego repozytorium lub gałęzi. Nie zgaduję zmian.")
             return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"commits"})
+        import npm_info059
+        package=npm_info059.request(text)
+        if package is not None:
+            try:result=npm_info059.run(package)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych metadanych npm. Nie zgaduję wersji ani nie instaluję pakietu.")
+            return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"npm"})
         import pypi_info059
         package=pypi_info059.request(text)
         if package is not None:
@@ -1385,6 +1430,8 @@ class ChatAgent:
         if follow=="material_size" and (not isinstance(a,dict) or a.get("kind")!="material"):
             return self.result("Który materiał mam wygenerować w tej rozdzielczości?")
         if next_step_question(text):
+            if photo_chat059.checked(a):
+                return self.result(photo_chat059.NEXT_STEP)
             prior=next((x["content"] for x in reversed(previous) if x["role"]=="user"),"")
             if self.flow and self.flow.get("run_id"):return self.result("Zdjęcie lub model jest w trakcie wykonywania. Poczekaj na wynik.")
             if self.flow and self.flow.get("plan_id") and self.s.repo:
@@ -1440,11 +1487,7 @@ class ChatAgent:
             if tool=="analysis":tool="programming"
             if tool=="unclear":return self.result("Doprecyzuj, jaki efekt mam przygotować.")
         if tool in ("image","image_real"):
-            self.ensure_remote_available()
-            prompt,corrected=photo_prompt(text)
-            rec=validate_photo(prompt[:1000],4,42)
-            self.s.photos.prepare(rec["prompt"],rec["steps"],rec["seed"])
-            return self.stage(tool,rec,"Zakładam, że chodzi o zdjęcie blondynki. " if corrected else "")
+            return photo_chat059.plan(self, text, tool)
         if tool=="material":
             k=a["material"] if follow=="material_size" else material_kind(text)
             if k not in MATERIALS.values():return self.result("Jaki materiał wybrać: cegłę, beton, drewno, kamień, asfalt, metal, tkaninę czy piasek?")

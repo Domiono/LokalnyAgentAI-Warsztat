@@ -17,8 +17,8 @@ INVALID = ("Nie wczytałem recepty 3D. Sprawdź plik JSON w projekcie. "
            "Obsługuję UTF-8 do 64 KiB, do 8 materiałów i do 40 części, bez powtórzonych pól.")
 
 
-def request(text):
-    match = COMMAND.fullmatch(text.strip())
+def request(text, command=COMMAND):
+    match = command.fullmatch(text.strip())
     if not match:
         return None
     raw = (match[1] or "").strip().rstrip("?!")
@@ -36,12 +36,16 @@ def valid_path(raw):
                     and not part.endswith((".", " ")) for part in parts))
 
 
-def decode(raw):
-    if not 0 < len(raw) <= CAP:
+def decode_json(raw, cap):
+    if not 0 < len(raw) <= cap:
         raise ValueError("Rozmiar recepty")
     text = raw.decode("utf-8-sig")
     strict_json(text)
-    return validate_recipe(json.loads(text))
+    return json.loads(text)
+
+
+def decode(raw):
+    return validate_recipe(decode_json(raw, CAP))
 
 
 def load(chat, path):

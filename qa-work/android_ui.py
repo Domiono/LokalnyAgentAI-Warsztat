@@ -36,6 +36,11 @@ confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','
 tap(confirmation)
 node('Projekt: BobQA');capture('saf-granted')
 
+if suite=="trwalosc":
+    import android_soak059
+    android_soak059.run()
+    sys.exit(0)
+
 for n, row in enumerate(cases(suite)):
     value = row['input']
     assert value.isascii() and len(value)<=170 and (row['expect']!=value if row.get('exact') else row['expect'] not in value)
@@ -70,4 +75,10 @@ for n, row in enumerate(cases(suite)):
         node("Zapisano "+file if save else "Cofnięto poprawkę w "+file)
         assert disk()==(FIXED if save else ORIGINAL)
         print("PASS disk byte comparison",row["apply"],flush=True)
+    if row.get("restart"):
+        from android_resume059 import pid,start
+        start(pid())
+        node("Projekt: BobQA")
+        last_turn(row["expect"],submitted=value)
+        print("PASS actual Android restart after saved regression",n,flush=True)
     print("PASS Android UI", suite, n, row["expect"], flush=True)

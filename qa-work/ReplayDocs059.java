@@ -1,0 +1,83 @@
+package pl.localagent.ai;
+
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import org.json.JSONObject;
+
+/** Desktop JVM only, offline. Run via replay_docs059.py after input verification. */
+public final class ReplayDocs059 {
+    static String read(Path file) throws Exception {
+        return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+    }
+
+    static String digest(String text) throws Exception {
+        byte[] bytes = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+        StringBuilder out = new StringBuilder();
+        for (byte b : bytes) out.append(String.format(Locale.ROOT, "%02x", b & 255));
+        return out.toString();
+    }
+
+    static String digest(PublicWeb.Page page) throws Exception {
+        StringBuilder text = new StringBuilder(page.text).append(page.excerpts).append(page.body)
+            .append(page.formatEvidence).append(page.documentRows)
+            .append(page.tableCapture.tables).append(page.tableCapture.limited).append(page.tableCapture.skipped);
+        for (String[] pair : page.links) text.append(Arrays.asList(pair));
+        return digest(text.toString());
+    }
+
+    public static void main(String[] args) throws Exception {
+        Path folder = Paths.get(args[0]);
+        JSONObject manifest = new JSONObject(read(Paths.get(args[1])));
+        ThreadMXBean clock = ManagementFactory.getThreadMXBean();
+        Map<String,String> outputs = new TreeMap<>();
+        List<Long> totals = new ArrayList<>();
+        if (args.length != 18 || manifest.length() != 13) throw new IllegalArgumentException("Invalid corpus");
+        for (int attempt = 0; attempt < Integer.parseInt(args[2]); attempt++) {
+            long total = 0;
+            for (Iterator<String> it = manifest.keys(); it.hasNext();) {
+                String name = it.next();
+                if (!name.matches("[a-z0-9-]+\\.html")) throw new IllegalArgumentException("Invalid name");
+                String url = manifest.getJSONObject(name).getString("url");
+                String raw = read(folder.resolve(name));
+                long start = clock.getCurrentThreadCpuTime();
+                PublicWeb.Page page = PublicWeb.extractPage(url, raw);
+                total += clock.getCurrentThreadCpuTime() - start;
+                String checksum = digest(page);
+                if (attempt > 0) {
+                    if (!outputs.get(name).equals(checksum)) throw new AssertionError("Inconsistent " + name);
+                    continue;
+                }
+                outputs.put(name, checksum);
+                if (name.startsWith("python-exception-")) {
+                    for (int k = 3; k < args.length; k++)
+                        if (DocsLookup059.passage(page.documentRows, args[k]).isEmpty())
+                            throw new AssertionError("Missing exception entry in " + name);
+                } else {
+                    List<String> facts = new ArrayList<>(page.formatEvidence);
+                    facts.addAll(page.body);
+                    int expected = name.equals("blender-gltf.html") ? 2 : name.equals("godot-export.html") ? 1 : 0;
+                    if (FormatSupport059.proof(url, facts).size() != expected)
+                        throw new AssertionError("Unexpected format evidence in " + name);
+                }
+            }
+            totals.add(total / 1_000_000);
+        }
+        System.out.println("JVM output digest " + digest(outputs.toString()));
+        List<Long> sorted = new ArrayList<>(totals);
+        Collections.sort(sorted);
+        System.out.println("JVM thread CPU ms " + totals + " median " + sorted.get(sorted.size()/2));
+    }
+}

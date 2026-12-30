@@ -39,6 +39,8 @@ jobs:
           if (!$exe) { throw 'No Godot executable' }
           python qa-work/expression_oracle.py --out "$env:RUNNER_TEMP/examples.tsv" --godot $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/division_oracle059.py --godot $exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Conversation in a narrow Chromium window
         shell: pwsh
         run: |
@@ -46,11 +48,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_blender_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/desktop_resume059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/example_restart059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/obrazy_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/desktop_media.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -59,6 +65,18 @@ jobs:
           python bob-python/browser_work_internet.py --zrodla
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python bob-python/browser_work_stop.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify the nine independent studio objects in Blender
+        if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[studio]')
+        shell: pwsh
+        run: |
+          python qa-work/graphics_studio059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Exercise one mixed thread across five restarts and 100 requests
+        if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[mixed]')
+        shell: pwsh
+        run: |
+          python qa-work/desktop_soak059.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Stress material generation and interrupted Blender jobs on Windows
         if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[graphics]')
@@ -102,11 +120,11 @@ jobs:
           retention-days: 2
   emulator:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
-        suite: [online, materialy]
+        suite: [online, rozmowa, kontekst]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:

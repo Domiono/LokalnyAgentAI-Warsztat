@@ -46,6 +46,20 @@ class Checks(unittest.TestCase):
                     replace(PAIR, links=((1, live.GODOT), (2, live.BLENDER)))):
             self.assertFalse(live.documented_pair(bad))
 
+    def test_diagnose_without_marking_partial_reads_successful(self):
+        for view, expected in (
+                (replace(PAIR, buttons=()), "ui-source-button-not-visible"),
+                (replace(PAIR, text=""), "ui-answer-not-visible"),
+                (replace(PAIR, previews=()), "ui-no-preview"),
+                (replace(PAIR, text=TEXT.replace("glTF", "other")), "quotation-missing-topic"),
+                (replace(PAIR, previews=PAIR.previews[:1]), "ui-missing-preview-url"),
+                (replace(PAIR, text=TEXT.replace(FIRST, FIRST + " More text.")), "preview-quotation-mismatch"),
+                (live.Evidence("Porównuję wyłącznie dwa wskazane adresy. błąd odczytu 2"), "page-read-failure"),
+                (live.Evidence("Porównuję wyłącznie dwa wskazane adresy. limit 2"), "rate-limit")):
+            self.assertEqual(live.source_issue(view, live.BLENDER), expected)
+            self.assertFalse(live.documented_pair(view))
+        self.assertEqual(live.source_issue(PAIR, live.BLENDER), "matched")
+
     def test_one_missing_page_does_not_invalidate_an_independently_read_source(self):
         view = replace(PAIR, previews=PAIR.previews[:1])
         self.assertIsNone(live.source_position(view, live.BLENDER))
@@ -95,6 +109,29 @@ class Checks(unittest.TestCase):
         with patch.object(android, "tap"), patch.object(android, "snapshot", return_value=root):
             captured, _ = android.opened_previews(root)
         self.assertEqual(captured, ["manual\n" + PAIR.previews[0]])
+
+    def test_single_diagnostic_is_tied_to_the_affected_domain_only(self):
+        header = "Porównuję wyłącznie dwa wskazane adresy.\nSprawdziłem publiczne strony (1 ze znalezionych wyników).\n"
+        for label, code in (("HTTP 403", "http-403"), ("brak adresu serwera", "dns"),
+                            ("niespójne nagłówki HTTP", "invalid-headers"), ("secret", "page-read-failure")):
+            text = header + f"Nie odczytałem docs.blender.org ({label}).\n"
+            self.assertEqual(live.source_issue(live.Evidence(text), live.BLENDER), code)
+            self.assertEqual(live.source_issue(live.Evidence(text), live.GODOT), "ui-source-button-not-visible")
+            self.assertIsNone(live.read_issue("„\n" + text, "docs.blender.org"))
+
+    def test_long_android_reply_is_kept_before_scrolling_down_to_buttons(self):
+        reply, buttons = ET.Element("hierarchy"), ET.Element("hierarchy")
+        for root, kind, text in ((reply, "TextView", TEXT), (buttons, "Button", "Podgląd pracy"),
+                                 (buttons, "Button", PAIR.buttons[0]), (buttons, "Button", PAIR.buttons[1])):
+            ET.SubElement(root, "node", {"package": "pl.localagent.ai.bob",
+                                        "class": "android.widget." + kind, "text": text})
+        with patch.object(android, "finished", return_value=reply), \
+                patch.object(android, "swipe") as swipe, patch.object(android, "snapshot", return_value=buttons), \
+                patch.object(android, "opened_previews", return_value=(PAIR.previews, buttons)), \
+                redirect_stdout(io.StringIO()):
+            found = android.collect(("Porównuję wyłącznie",), preview=True)
+        swipe.assert_called_once_with(reply, False)
+        self.assertTrue(live.documented_pair(found))
 
     def test_emulator_connectivity_restores_even_if_qa_fails(self):
         android_driver = android.Android.__new__(android.Android)

@@ -135,11 +135,52 @@ public final class TestResearchStop059 {
         ensure(ResearchResume054.latest(history).evidence == null, "reset boundary");
     }
 
+    static void duringLargeDocument() throws Exception {
+        String filler = String.join("", Collections.nCopies(3600,
+            "<p>Another entry about a separate subject with unrelated facts.</p>"));
+        String article = "<main><p>" + TEXT + "</p>" + filler + "</main>";
+        String table = "<table>" + String.join("", Collections.nCopies(300,
+            "<tr><td>Report</td><td>54</td></tr>")) + "</table>";
+        for (String phase : Arrays.asList("parse", "body", "table")) {
+            AtomicInteger calls = new AtomicInteger();
+            Runnable stop = () -> {
+                if (calls.incrementAndGet() == 3) throw new ResearchStop059.Cancelled();
+            };
+            try {
+                if ("parse".equals(phase)) VisibleEvidence.parse(article, stop);
+                if ("body".equals(phase)) VisibleEvidence.contentIn(VisibleEvidence.parse(article), stop);
+                if ("table".equals(phase)) VisibleEvidence.tablesIn(VisibleEvidence.parse(table), stop);
+                throw new AssertionError("Missed interruption during " + phase);
+            } catch (ResearchStop059.Cancelled expected) {
+                ensure(calls.get() == 3, "unexpected continuation");
+            }
+        }
+        List<JSONObject> prior = new ArrayList<>();
+        List<String> visited = new ArrayList<>();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            ResearchStop059 signal = new ResearchStop059();
+            PublicResearch.Result outcome = signal.execute(() -> PublicResearch.readResults(
+                "program RAM", "program RAM", matches(), progress -> {}, (u,t,b) -> {},
+                Collections.emptySet(), url -> {
+                    visited.add(url);
+                    return PublicWeb.extractPage(url, A.equals(url) ? article : article.replace("4 GB", "8 GB"));
+                }));
+            ensure(signal.finish() && outcome.text.contains("[S1] 4 GB, [S2] 8 GB"), "missing values");
+            JSONObject a = ResearchMore054.anchor("program RAM", outcome, Collections.emptySet(), 1);
+            ensure(a.toString().getBytes("UTF-8").length < 10000, "retained a whole page");
+            prior.add(a);
+        }
+        ensure(visited.equals(Arrays.asList(A, B, A, B)), "extra reads");
+        for (JSONObject entry : prior) ensure(entry.getJSONArray("sources").getString(0).equals(A)
+            && entry.getJSONArray("sources").getString(1).equals(B), "changed earlier capture");
+    }
+
     public static void main(String[] args) throws Exception {
         stopInRead(1);
         stopInRead(2);
         stopAtBoundaries();
         priorEvidence();
+        duringLargeDocument();
         System.out.println("PASS: double stop, races before and after read, stale UI events, retry and prior evidence");
     }
 }

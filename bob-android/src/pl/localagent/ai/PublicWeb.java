@@ -48,6 +48,44 @@ final class PublicWeb {
     static String cooldownKey(String host){return host.toLowerCase(Locale.ROOT).replaceFirst("^www\\.","");}
     static void checkCooldown(String host)throws RateLimit{ResearchStop059.check();long now=System.currentTimeMillis()/1000;String key=cooldownKey(host);Long until=COOLDOWN.get(key);if(until!=null&&until>now)throw new RateLimit("Witryna ograniczyła odczyty. Poczekam do końca przerwy.");if(until!=null)COOLDOWN.remove(key,until);}
     static void rateLimit(String host,String retryAfter)throws RateLimit{long now=System.currentTimeMillis()/1000;COOLDOWN.merge(cooldownKey(host),now+retryAfterSeconds(retryAfter,now),Math::max);throw new RateLimit("Witryna ograniczyła liczbę odczytów (HTTP 429); odkładam kolejne próby.");}
+    static final class HttpError extends IOException {
+        final int status;
+        HttpError(int status) {
+            super("Strona zwróciła HTTP "+status+".");
+            this.status=status;
+        }
+    }
+
+    /** Do not copy exception messages, request URLs, or server text to the chat. */
+    static String issue(Exception e) {
+        if(e instanceof RateLimit)return "limit odczytów";
+        if(e instanceof HttpError) {
+            int code=((HttpError)e).status;
+            if(code>=100&&code<=599)return "HTTP "+code;
+        }
+        if(e instanceof UnknownHostException)return "brak adresu serwera";
+        if(e instanceof SocketTimeoutException)return "przekroczony czas odczytu";
+        if(e instanceof SSLException)return "nie udało się potwierdzić połączenia TLS";
+        if(e instanceof EOFException)return "niepełna odpowiedź serwera";
+        if(e instanceof SocketException)return "brak połączenia z serwerem";
+        if(e instanceof PublicHttpHeaders.Invalid)return "niespójne nagłówki HTTP";
+        if(e instanceof IOException) {
+            // Fixed allowlist for the existing local policy and parser errors.
+            String message=e.getMessage();
+            if("Adres prywatny lub zastrzeżony.".equals(message)||
+               "Brak publicznego adresu IPv4.".equals(message))return "brak publicznego adresu IPv4";
+            if("Niedozwolone przekierowanie.".equals(message)||"Za dużo przekierowań.".equals(message))
+                return "niepotwierdzone przekierowanie";
+            if("Nieobsługiwana kompresja.".equals(message))return "nieobsługiwana kompresja";
+            if("Strona przekracza limit odczytu.".equals(message))return "przekroczony rozmiar strony";
+            if("Nie jest to strona tekstowa.".equals(message))return "nieobsługiwany typ odpowiedzi";
+            if("Brak dostępnego tekstu (strona może wymagać JavaScript).".equals(message))
+                return "brak dostępnego tekstu";
+            return "niepotwierdzona odpowiedź serwera";
+        }
+        return "nie potwierdziłem treści";
+    }
+
     static boolean publicIP(InetAddress addr){
         if(!(addr instanceof Inet4Address)||addr.isAnyLocalAddress()||addr.isLoopbackAddress()||addr.isLinkLocalAddress()||addr.isSiteLocalAddress()||addr.isMulticastAddress())return false;
         byte[] b=addr.getAddress();int a=b[0]&255,c=b[1]&255,d=b[2]&255;
@@ -58,24 +96,84 @@ final class PublicWeb {
         ResearchStop059.check();
         if(selected==null)throw new IOException("Brak publicznego adresu IPv4.");return selected;
     }
-    private static String line(InputStream in,int max)throws IOException{
-        ByteArrayOutputStream o=new ByteArrayOutputStream();int c;
-        while((c=in.read())!=-1&&c!='\n'){if(o.size()>=max)throw new IOException("Za długi nagłówek.");if(c!='\r')o.write(c);}
-        if(c==-1&&o.size()==0)throw new EOFException();return o.toString("ISO-8859-1");
+    // Existing socket timeouts apply to individual network operations. This
+    // also checks the overall budget between reads from the TLS connection.
+    static InputStream bounded(InputStream input,long deadline) {
+        return new BufferedInputStream(new FilterInputStream(input) {
+            private void checkpoint()throws IOException {
+                ResearchStop059.check();
+                if (System.nanoTime() - deadline >= 0)
+                    throw new SocketTimeoutException("Upłynął czas odczytu.");
+            }
+            @Override public int read(byte[] b,int offset,int size)throws IOException {
+                checkpoint();
+                int count=super.read(b,offset,size);
+                checkpoint();
+                return count;
+            }
+            @Override public int read()throws IOException {
+                checkpoint();
+                int value=super.read();
+                checkpoint();
+                return value;
+            }
+        });
     }
-    private static byte[] body(InputStream in,Map<String,String> headers)throws IOException{return body(in,headers,CAP);}
-    private static byte[] body(InputStream in,Map<String,String> headers,int cap)throws IOException{
-        ByteArrayOutputStream o=new ByteArrayOutputStream();String enc=headers.getOrDefault("content-encoding","identity"),transfer=headers.getOrDefault("transfer-encoding","");
-        if(!enc.equalsIgnoreCase("identity"))throw new IOException("Nieobsługiwana kompresja.");
-        byte[] buf=new byte[8192];
-        if(transfer.equalsIgnoreCase("chunked")){
-            while(true){String l=line(in,80).split(";",2)[0].trim();int n;try{n=Integer.parseInt(l,16);}catch(Exception e){throw new IOException("Nieprawidłowy fragment HTTP.");}if(n==0)break;if(n<0||o.size()+((long)n)>cap)throw new IOException("Strona przekracza limit odczytu.");int remaining=n;while(remaining>0){ResearchStop059.check();int k=in.read(buf,0,Math.min(remaining,buf.length));if(k<0)throw new EOFException();o.write(buf,0,k);remaining-=k;}if(!line(in,2).isEmpty())throw new IOException("Nieprawidłowy separator HTTP.");}
-        }else if(transfer.isEmpty()){
-            int remaining=-1;if(headers.containsKey("content-length")){try{remaining=Integer.parseInt(headers.get("content-length"));}catch(Exception e){throw new IOException("Nieprawidłowa długość.");}if(remaining<0||remaining>cap)throw new IOException("Strona przekracza limit odczytu.");}
-            while(remaining!=0){ResearchStop059.check();int k=in.read(buf,0,remaining<0?buf.length:Math.min(remaining,buf.length));if(k<0){if(remaining>0)throw new EOFException();break;}if(o.size()+k>cap)throw new IOException("Strona przekracza limit odczytu.");o.write(buf,0,k);if(remaining>0)remaining-=k;}
-        }else throw new IOException("Nieobsługiwany transfer HTTP.");
-        return o.toByteArray();
+
+    private static byte[] body(InputStream in,Map<String,String> headers)throws IOException {
+        return body(in,headers,CAP);
     }
+
+    static byte[] body(InputStream in,Map<String,String> headers,int cap)throws IOException {
+        String encoding=headers.getOrDefault("content-encoding","identity");
+        if(!"identity".equalsIgnoreCase(encoding))throw new IOException("Nieobsługiwana kompresja.");
+        String transfer=headers.get("transfer-encoding"),length=headers.get("content-length");
+        ByteArrayOutputStream data=new ByteArrayOutputStream();
+        byte[] buffer=new byte[8192];
+        if(transfer!=null) {
+            if(length!=null||!"chunked".equalsIgnoreCase(transfer))
+                throw new IOException("Niejednoznaczny lub nieobsługiwany transfer HTTP.");
+            while(true) {
+                String size=PublicHttpHeaders.line(in,80).split(";",2)[0].trim();
+                if(!size.matches("[a-fA-F0-9]{1,15}"))throw new IOException("Nieprawidłowy fragment HTTP.");
+                long n=Long.parseLong(size,16);
+                if(n==0) {
+                    // Require a complete final section. Its fields can never
+                    // change the already verified response metadata.
+                    PublicHttpHeaders.read(in);
+                    break;
+                }
+                if(n>cap-data.size())throw new IOException("Strona przekracza limit odczytu.");
+                copy(in,data,buffer,(int)n,cap);
+                if(!PublicHttpHeaders.line(in,2).isEmpty())throw new IOException("Nieprawidłowy separator HTTP.");
+            }
+        } else {
+            long remaining=-1;
+            if(length!=null) {
+                if(!length.matches("[0-9]{1,18}"))throw new IOException("Nieprawidłowa długość.");
+                remaining=Long.parseLong(length);
+                if(remaining>cap)throw new IOException("Strona przekracza limit odczytu.");
+            }
+            copy(in,data,buffer,(int)remaining,cap);
+        }
+        return data.toByteArray();
+    }
+
+    private static void copy(InputStream in,ByteArrayOutputStream data,byte[] buffer,
+                             int remaining,int cap)throws IOException {
+        while(remaining!=0) {
+            ResearchStop059.check();
+            int count=in.read(buffer,0,remaining<0?buffer.length:Math.min(remaining,buffer.length));
+            if(count<0) {
+                if(remaining>0)throw new EOFException();
+                break;
+            }
+            if(count>cap-data.size())throw new IOException("Strona przekracza limit odczytu.");
+            data.write(buffer,0,count);
+            if(remaining>0)remaining-=count;
+        }
+    }
+
     static final class Page {
         final String url,text,title;
         final List<String[]> links;
@@ -91,8 +189,11 @@ final class PublicWeb {
     }
 
     static Page extractPage(String url,String raw)throws IOException{
-        VisibleEvidence.TableCapture tableCapture=VisibleEvidence.captureTables(raw);
-        VisibleEvidence.Extraction visible=VisibleEvidence.detailed(raw);
+        Runnable checkpoint=ResearchStop059::check;
+        org.jsoup.nodes.Document document=VisibleEvidence.parse(raw,checkpoint);
+        VisibleEvidence.TableCapture tableCapture=VisibleEvidence.tablesIn(document,checkpoint);
+        VisibleEvidence.Extraction visible=VisibleEvidence.contentIn(document,checkpoint);
+        checkpoint.run();
         if(visible.title.isEmpty() && visible.headings.isEmpty()
                 && visible.rows.isEmpty() && tableCapture.tables.isEmpty())
             throw new IOException("Brak dostępnego tekstu (strona może wymagać JavaScript).");
@@ -156,10 +257,10 @@ final class PublicWeb {
                     SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");params.setServerNames(Collections.singletonList(new SNIHostName(h)));tls.setSSLParameters(params);tls.startHandshake();
                     ResearchStop059.check();
                     tls.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+h+"\r\nUser-Agent: LocalAgentAI/0.19 public website reader\r\nAccept: text/html,text/plain\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));tls.getOutputStream().flush();
-                    InputStream in=new BufferedInputStream(tls.getInputStream());String[] status=line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("Nieprawidłowa odpowiedź HTTP.");
+                    InputStream in=bounded(tls.getInputStream(),deadline);String[] status=PublicHttpHeaders.line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("Nieprawidłowa odpowiedź HTTP.");
                     int code=Integer.parseInt(status[1]);Map<String,String> headers=PublicHttpHeaders.read(in);
                     if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak adresu przekierowania.");url=url.resolve(loc);continue;}
-                    if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new IOException("Strona zwróciła HTTP "+code+".");
+                    if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new HttpError(code);
                     String type=headers.getOrDefault("content-type","").split(";")[0].trim().toLowerCase(Locale.ROOT);if(!Arrays.asList("text/html","application/xhtml+xml","text/plain").contains(type))throw new IOException("Nie jest to strona tekstowa.");
                     return extractPage(url.toString(),new String(body(in,headers),StandardCharsets.UTF_8));
                 }
@@ -181,7 +282,7 @@ final class PublicWeb {
                     SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");params.setServerNames(Collections.singletonList(new SNIHostName(h)));tls.setSSLParameters(params);tls.startHandshake();
                     ResearchStop059.check();
                     tls.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+h+"\r\nUser-Agent: BobAI/0.58 public feed reader\r\nAccept: application/rss+xml,application/atom+xml,application/xml,text/xml\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));tls.getOutputStream().flush();
-                    InputStream in=new BufferedInputStream(tls.getInputStream());String[] status=line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("HTTP");
+                    InputStream in=bounded(tls.getInputStream(),deadline);String[] status=PublicHttpHeaders.line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("HTTP");
                     int code=Integer.parseInt(status[1]);Map<String,String> headers=PublicHttpHeaders.read(in);
                     if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak przekierowania.");url=url.resolve(loc);continue;}
                     if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new IOException("Kanał HTTP "+code);
@@ -209,7 +310,7 @@ final class PublicWeb {
                     SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");params.setServerNames(Collections.singletonList(new SNIHostName(h)));tls.setSSLParameters(params);tls.startHandshake();
                     ResearchStop059.check();
                     tls.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+h+"\r\nUser-Agent: BobAI/official-docs-index\r\nAccept: application/octet-stream,*/*\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));tls.getOutputStream().flush();
-                    InputStream in=new BufferedInputStream(tls.getInputStream());String[] status=line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("Nieprawidłowa odpowiedź HTTP.");
+                    InputStream in=bounded(tls.getInputStream(),deadline);String[] status=PublicHttpHeaders.line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("Nieprawidłowa odpowiedź HTTP.");
                     int code=Integer.parseInt(status[1]);Map<String,String> headers=PublicHttpHeaders.read(in);
                     if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak przekierowania.");url=url.resolve(loc);continue;}
                     if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new IOException("Indeks zwrócił HTTP "+code);

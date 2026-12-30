@@ -72,7 +72,7 @@ _REVISION = re.compile(
     r"(?: prosze)?"
 )
 _DESCRIBE = re.compile(
-    r"(?:opisz|scharakteryzuj) .{1,160} (?:w|na|do) " + _LENGTH
+    r"(?:opisz|scharakteryzuj) .{1,160} (?:w|na|do|tylko|dokladnie|maksymalnie) " + _LENGTH
 )
 _SOURCE = re.compile(
     r"[/\\.@]|(?:^| )(?:to|ten|te|ta|plik[a-z]*|kod[a-z]*|funkcj[a-z]*|narzedzi[a-z]*|aplikacj[a-z]*|"
@@ -100,7 +100,9 @@ def writing(text):
         return False
     verb = _WRITE.match(body)
     if not verb:
-        if _DESCRIBE.fullmatch(body) and not _SOURCE.search(body):
+        # A second sentence may specify the length. Preserve dots inside filenames.
+        description = body.replace(". ", " ")
+        if _DESCRIBE.fullmatch(description) and not _SOURCE.search(description):
             return True
         return bool(re.match(r"^(?:opisz|stresc|sparafrazuj) (?:mi )?(?:ten |te |ponizszy )?(?:tekst|zdanie|wiadomosc|akapit)(?: |$)", body))
     rest = body[verb.end():]
@@ -122,5 +124,5 @@ def writing(text):
 def writing_followup(text, anchor):
     if not isinstance(anchor, dict) or anchor.get("kind") != "writing":
         return False
-    body = _writing_body(text)
+    body = _writing_body(text).replace(". ", " ")
     return bool(_REVISION.fullmatch(body) or _CONTINUE.fullmatch(body))

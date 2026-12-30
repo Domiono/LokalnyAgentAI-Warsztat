@@ -13,12 +13,35 @@ Zmiany z gałęzi `work-bob/rozmowa` są przeznaczone do wspólnego drzewa Andro
 | Odczyt projektu | Po „Pokaż wiersze 1–2 w pliku mathdemo.py” można zapytać „Co robi ten fragment?”, „Jakiego narzędzia użyłeś?”, „A kolejne 3 wiersze?” i „Który to plik?”. | Bob sprawdza projekt i zgodność wersji pliku przed dalszym odczytem. Nie uruchamia kodu ani go nie zapisuje. Lokalnie rozpoznaje proste definicje i wyrażenia zwracane w plikach Python i GDScript. |
 | Pisanie | „Napisz opis lasu w pięciu słowach” i „Napisz jedno krótkie zdanie o lesie” trafiają do tekstu twórczego. Kolejne „Jeszcze krócej” wymaga poprzedniej odpowiedzi tego typu. | „Napisz funkcję zwracającą tekst” i „Napisz do pliku” nie uruchamiają tego trybu. |
 
+## Długość krótkiego tekstu
+
+Bob sprawdza jawne wymagania, np. „w pięciu słowach” i „do 5 słów”. Liczy wyrazy bez samotnych znaków interpunkcyjnych. Wyrazy z łącznikiem, apostrofem, liczby dziesiętne, godziny i ułamki zapisane cyframi liczy pojedynczo. Polecenia z przedziałami, niejednoznacznymi liczbami lub cytowaną instrukcją nie wymuszają długości. Jeśli krótka odpowiedź nie spełnia warunku, Bob prosi o najwyżej jedną korektę. W razie niepowodzenia pokazuje pełny tekst z informacją o wyniku albo zgłasza brak poprawnej wersji.
+
+Prośby „A teraz w trzech słowach” i „Jeszcze krócej. Do 3 słów” mogą przejąć temat z trzech ostatnich par wpisów. Dotyczy to kolejnych korekt krótkiego, samodzielnego opisu. Zmiana tematu i niepowiązane pytanie kończą tę możliwość. Zmienione polecenie trafia tylko do modelu. Historia wyświetla to, co użytkownik faktycznie wpisał.
+
+Gdy użytkownik prosi o jedno zdanie, Bob rozpoznaje proste wyliczenie pojedynczych słów i próbuje je poprawić. Sama lista słów pozostaje dopuszczalna w luźnym opisie. Testy rozruchu raportują, czy syntetyczna odpowiedź była wyliczeniem i czy powtarzała się w kolejnym cyklu. Nie zapisują treści próbek.
+
+W zarządzanym profilu Bielika 1,5B druga próba krótkiego, samodzielnego opisu może użyć gramatyki tekstowej GBNF. Reguła ogranicza liczbę wyrazów od 3 do 12. Powstaje wyłącznie ze stałych elementów i zatwierdzonej liczby. Nie ma narzędzi wykonawczych. Bob odrzuca m.in. odpowiedzi z pętlą liter, urwanym spójnikiem, technicznym komentarzem i powtórzeniami. Kontrola długości nie rozstrzyga, czy tekst jest na temat i ma poprawny styl.
+
+### Próby z rzeczywistym Bielikiem
+
+Lokalne testy eksperymentalne działały w Linuksie na istniejących wagach Bielika 1,5B Q8 i serwerze llama.cpp b13368, z dwoma wątkami, oknem 2048 tokenów i partią 64. Były to próby na syntetycznych poleceniach. Szybkość współdzielonego procesora nie jest miarą szybkości telefonu.
+
+| Badanie | Zaobserwowany wynik |
+|---|---|
+| 16 prób dla każdego z czterech wariantów pierwszej instrukcji, z tymi samymi ziarnami dla porównywanych wariantów | Dokładnie 5 słów uzyskały odpowiednio 5, 6, 2 i 5 odpowiedzi. Samo przestawienie instrukcji nie rozwiązało problemu. |
+| Dziesięć błędnych szkiców i trzy sposoby poproszenia o poprawkę | Zwykła prośba dała jeden pozorny sukces po doliczeniu komentarza o dodanych słowach. Numerowanie dało 8 zgodnych długości, ale często z powtórzeniami i złą składnią. Trzy warianty w jednym wywołaniu nie dały użytecznej przewagi. Numerowanie i trzy warianty odrzucono. |
+| Oddzielna próba parametrów GBNF z 12 krótkimi opisami na wariant | Temperatura 0,0 przeszła wstępne kontrole w 11 z 12 prób. Dla 0,2 i 0,4 było to po 10 z 12. Wybrano 0,0 wyłącznie dla korekty z gramatyką. |
+| Pierwsza próba pełnej ścieżki `State.chat.send` przed obniżeniem temperatury | 10 z 12 odpowiedzi spełniło warunek liczbowy. Dwie sztuczne poprawki zostały odrzucone. Jedno skrócenie zmieniło temat mimo właściwej liczby wyrazów. |
+| Trzy cykle z lokalną kopią testu rozruchu, poprzednia rozmowa do 6602 tokenów | Trzy razy ten sam zestaw pięciu rzeczowników. Brak znaczników. Drugie polecenie wymagało zdania. Wprowadzono osobną kontrolę wyliczeń. |
+| Porównanie sześciu tematów, czterech długości i zapisu liczebników cyframi lub słownie | We wszystkich 48 próbach gramatyka wymusiła długość. Dodatkowe kontrole przeszło 17 z 24 odpowiedzi w każdej grupie. Część odpowiedzi zawierała nieprzydatne wyliczenia lub powtórzenia. Eksperyment z zakazem przecinków wywołał sztuczne wyrazy i pętle, więc ten wariant odrzucono. |
+
 ## Zapisane próby modułów
 
 | Próba | Wynik lokalny |
 |---|---|
 | `python qa-work/check_dialogue059.py` | 10 388 przykładów w Pythonie i JVM. Zgodne wartości i kontekst dat oraz jednostek po poprawce rozróżnienia wata i przyimka „w”. |
-| `python qa-work/check_conversation059.py --jar <ścieżka-do-org.json>` | 5262 przypadki zgodne w obu implementacjach. Zawierają polskie znaki, rozdzielone znaki diakrytyczne, odstępy, odmowy, literówki i przesuwne okna historii. |
+| `python qa-work/check_conversation059.py --jar <ścieżka-do-org.json>` | 6670 przypadków zgodnych w obu implementacjach. Zawierają polskie znaki, rozdzielone znaki diakrytyczne, odstępy, odmowy, literówki, przesuwne okna historii, długości i polecenia skrócenia tekstu. Pierwsze porównanie rozszerzonego zestawu wykryło 140 rozbieżności lub złych interpretacji. Naprawiono rozpoznawanie kropki w poleceniu skrócenia, ułamków i twardych spacji. |
 | `python qa-work/desktop_resume059.py` | Playwright z Chromium w Linuksie potwierdził 46 najnowszych odpowiedzi w 11 kolejnych uruchomieniach procesu. Kontrole SQLite potwierdziły limit 40 wiadomości, zachowane notatki po wyczyszczeniu rozmowy i ich usunięcie po wyraźnym poleceniu. |
 | Pliki o tej samej nazwie w dwóch projektach | Po ponownym otwarciu kontynuacja przeszła w pierwszym projekcie. Po zmianie projektu i zmianie treści tego samego pliku Bob zażądał ponownego wskazania pliku. |
 

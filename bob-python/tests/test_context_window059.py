@@ -103,6 +103,8 @@ class ContextCases(unittest.TestCase):
             complete.assert_not_called()
             self.assertEqual(model.write_text(request,grammar=grammar),"Próba.")
             self.assertEqual(complete.call_args.args[1]["grammar"],grammar)
+            self.assertEqual(complete.call_args.args[1]["max_tokens"],84)
+            self.assertEqual(complete.call_args.args[1]["temperature"],0.0)
             self.assertEqual(model.write_text(request),"Próba.")
             self.assertNotIn("grammar",complete.call_args.args[1])
 

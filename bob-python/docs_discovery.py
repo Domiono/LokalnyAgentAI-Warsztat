@@ -85,9 +85,7 @@ def fetch(root):
    if result.status==429:public_web.record_rate_limit(host,result.getheader("Retry-After"))
    if result.status!=200:raise ValueError("HTTP "+str(result.status))
    if result.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Nieobsługiwane kodowanie")
-   import research_stop059
-   raw=research_stop059.read(result,CAP+1)
-   if len(raw)>CAP:raise ValueError("Indeks przekracza limit")
+   raw=public_web.read_body(result,CAP,time.monotonic()+12)
    final=u.rsplit("/",1)[0]+"/"
    if final==root:
     # Combine repeated cache-control directives and reject ambiguous age/date.

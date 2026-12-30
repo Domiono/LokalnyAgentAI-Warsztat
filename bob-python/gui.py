@@ -283,6 +283,25 @@ function attachChatPreview(node,row,initial){
  open.onclick=load;
  if(initial)queueMicrotask(load);
 }
+function chatPhotoDraft(node,recipe){
+ const json=JSON.stringify(recipe,null,2);
+ const details=document.createElement("details"), summary=document.createElement("summary"), code=document.createElement("pre");
+ summary.textContent="Sprawdź opis obrazu";code.textContent=json;details.append(summary,code);node.append(details);
+ const link=document.createElement("a");link.textContent="Zapisz opis obrazu (JSON)";link.download="photo.json";
+ link.href="data:application/json;charset=utf-8,"+encodeURIComponent(json);node.append(link);
+ const button=document.createElement("button");
+ button.type="button";button.textContent="Wypełnij formularz SD-Turbo";node.append(button);
+ button.onclick=()=>{
+  if(busy||!node.isConnected)return;
+  const field=el("photo-task");
+  if(field.value.trim()&&field.value!==recipe.prompt&&!confirm("Zastąpić poprzedni opis w formularzu obrazu?"))return;
+  resetPhotoPlan();
+  field.value=recipe.prompt;el("photo-seed").value=String(recipe.seed);el("photo-steps").value=String(recipe.steps);
+  el("photo-image").removeAttribute("src");el("photo-image").style.display="none";
+  el("photo-result").textContent="Sprawdź opis i wybierz „Przygotuj zadanie obrazu”.";
+  showTools(true);field.focus();field.scrollIntoView({block:"center"});
+ };
+}
 function chatBlender(node,item){
  if(!/^[a-f0-9]{24}$/.test(item.job_id)||!item.recipe)return;
  const json=JSON.stringify(item.recipe,null,2);
@@ -332,6 +351,7 @@ function chatRender(rows){
   if(sources.length){for(const [i,url] of sources.entries()){const number=Number.isInteger(row.source_numbers?.[i])&&row.source_numbers[i]>0?row.source_numbers[i]:i+1;const button=document.createElement("button");button.className="secondary";button.textContent="Otwórz źródło "+number+" · "+new URL(url).hostname;button.title=url;button.onclick=async()=>{if(busy)return;busy=true;el("chat-send").disabled=true;status("Odczytuję źródło…");resetPreview();try{const r=await api("chat_send",{text:"Otwórz "+url});await chatResult(r);status("Gotowe.")}catch(e){status(e.message)}finally{busy=false;el("chat-send").disabled=false}};node.append(button);const visual=document.createElement("a");visual.textContent="Zobacz stronę S"+number+" (nowa karta)";visual.href=url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=url;node.append(visual);}}
   if(Array.isArray(row.unread_feed_links)){for(const entry of row.unread_feed_links.slice(0,5)){if(!Number.isInteger(entry.number)||entry.number<1||entry.number>5||typeof entry.url!=="string"||!entry.url.startsWith("https://"))continue;const visual=document.createElement("a");visual.textContent="Zobacz artykuł "+entry.number+" (nieodczytany, nowa karta)";visual.href=entry.url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=entry.url;visual.onclick=ev=>{if(busy||node!==box.lastElementChild)ev.preventDefault()};node.append(visual);}}
   if(Array.isArray(row.tool_catalog058)){for(const entry of row.tool_catalog058.slice(0,5)){if(typeof entry.label!=="string"||typeof entry.message!=="string"||entry.message.length>300)continue;const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=entry.label;button.onclick=()=>{if(busy||node!==box.lastElementChild)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=entry.message;input.focus();status("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");};node.append(button);}}
+  if(row.local_photo)chatPhotoDraft(node,row.local_photo);
   if(row.local_blender)chatBlender(node,row.local_blender);
   if(typeof row.table_csv==="string"&&row.table_csv.length<=6000){const a=document.createElement("a");a.textContent="Zapisz tabelę (CSV)";a.download="Bob-tabela.csv";a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(row.table_csv);node.append(a);}
   if(typeof row.conversation_report==="string"&&row.conversation_report.length<=11000){const a=document.createElement("a");a.textContent="Zapisz rozmowę (TXT)";a.download="Bob-rozmowa.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.conversation_report);node.append(a);}
@@ -423,9 +443,49 @@ el("sandbox-read").addEventListener("click",async()=>{if(busy)return;try{el("san
 el("sandbox-remember").addEventListener("click",async()=>{if(busy||!el("lesson-task").value.trim()||!el("lesson").value.trim())return;if(!confirm("Zapisać wniosek z zakończonego raportu? Raport z gościa jest wynikiem testu, nie dowodem bezpieczeństwa kodu."))return;try{await api("sandbox_remember",{job_id:el("sandbox-id").value.trim(),task:el("lesson-task").value,lesson:el("lesson").value,confirmation:"TAK"});el("status").textContent="Zapisano doświadczenie z raportu."}catch(e){el("sandbox-result").textContent=e.message}});
 el("creative-plan").addEventListener("click",async()=>{if(busy)return;busy=true;status("Model przygotowuje receptę…");try{const r=await api("creative_plan",{task:el("creative-task").value.trim()});el("creative-id").value=r.job_id;el("creative-result").textContent=JSON.stringify(r,null,2);el("creative-image").style.display="none";status("Recepta do przeglądu.")}catch(e){status(e.message)}finally{busy=false}});
 el("creative-render").addEventListener("click",async()=>{if(busy||!el("creative-id").value||!confirm("Uruchomić wskazany Blender z dołączonym skryptem i receptą? Wyniki powstaną w osobnym katalogu, nie w projekcie."))return;busy=true;status("Blender generuje model i render…");try{const r=await api("creative_render",{job_id:el("creative-id").value,engine:el("creative-engine").value.trim()});el("creative-result").textContent=JSON.stringify(r,null,2);const image=await api("creative_preview",{job_id:el("creative-id").value});el("creative-image").src="data:image/png;base64,"+image.data;el("creative-image").style.display="block";status("Model i render gotowe.")}catch(e){status(e.message)}finally{busy=false}});
-let photoId="";
-el("photo-plan").addEventListener("click",async()=>{if(busy)return;try{const r=await api("photo_plan",{prompt:el("photo-task").value.trim(),steps:Number(el("photo-steps").value),seed:Number(el("photo-seed").value)});photoId=r.job_id;el("photo-result").textContent=JSON.stringify(r,null,2);el("photo-image").style.display="none";const a=el("photo-model-link");a.href=r.model_url;a.textContent="Opcjonalne pobranie modelu (1,85 GB)";status("Zadanie do przeglądu.")}catch(e){status(e.message)}});
-el("photo-render").addEventListener("click",async()=>{if(busy||!photoId||!confirm("Wygenerować obraz z wybranym modelem lokalnym? Może to potrwać kilka minut."))return;busy=true;status("Generator obrazu pracuje…");try{const r=await api("photo_render",{job_id:photoId,engine:el("photo-engine").value.trim(),model:el("photo-model").value.trim()});el("photo-result").textContent=JSON.stringify(r,null,2);const image=await api("photo_preview",{job_id:photoId});el("photo-image").src="data:image/png;base64,"+image.data;el("photo-image").style.display="block";status("Obraz AI gotowy.")}catch(e){status(e.message)}finally{busy=false}});
+let photoId="",photoRequest=null,photoVersion=0;
+function resetPhotoPlan(){
+ photoVersion++;photoId="";photoRequest=null;
+ el("photo-render").disabled=true;
+ el("photo-image").removeAttribute("src");el("photo-image").style.display="none";
+ el("photo-result").textContent="Sprawdź formularz i przygotuj zadanie obrazu.";
+ el("photo-model-link").removeAttribute("href");el("photo-model-link").textContent="";
+}
+for(const id of ["photo-task","photo-seed","photo-steps"])el(id).addEventListener("input",resetPhotoPlan);
+el("photo-render").disabled=true;
+el("photo-plan").addEventListener("click",async()=>{
+ if(busy)return;
+ resetPhotoPlan();
+ const version=photoVersion,seed=el("photo-seed").value.trim();
+ if(!/^[0-9]{1,10}$/.test(seed)||Number(seed)>2147483647){
+  el("photo-result").textContent="Podaj ziarno od 0 do 2147483647.";return;
+ }
+ busy=true;
+ try{
+  const result=await api("photo_plan",{prompt:el("photo-task").value.trim(),steps:Number(el("photo-steps").value),seed:Number(seed)});
+  if(version!==photoVersion)return;
+  photoId=result.job_id;photoRequest=result.request;
+  el("photo-result").textContent=JSON.stringify(result,null,2);el("photo-render").disabled=false;
+  const a=el("photo-model-link");a.href=result.model_url;a.textContent="Opcjonalne pobranie modelu (1,85 GB)";
+  status("Zadanie do przeglądu.");
+ }catch(e){if(version===photoVersion)el("photo-result").textContent=e.message}
+ finally{busy=false}
+});
+el("photo-render").addEventListener("click",async()=>{
+ if(busy||!photoId||!photoRequest||!confirm("Wygenerować obraz z wybranym modelem lokalnym? Może to potrwać kilka minut."))return;
+ const version=photoVersion,id=photoId;
+ busy=true;status("Generator obrazu pracuje…");
+ try{
+  const result=await api("photo_render",{job_id:id,expected_request:photoRequest,engine:el("photo-engine").value.trim(),model:el("photo-model").value.trim()});
+  if(version!==photoVersion)return;
+  el("photo-result").textContent=JSON.stringify(result,null,2);
+  const image=await api("photo_preview",{job_id:id});
+  if(version!==photoVersion)return;
+  el("photo-image").src="data:image/png;base64,"+image.data;el("photo-image").style.display="block";
+  el("photo-render").disabled=true;status("Obraz AI gotowy.");
+ }catch(e){if(version===photoVersion){el("photo-result").textContent=e.message;status("Nie potwierdziłem wyniku generatora.")}}
+ finally{busy=false;if(version!==photoVersion)status("Opis zmieniono. Sprawdź formularz.")}
+});
 let materialId="";
 async function materialPreview(){if(!materialId)return;const r=await api("material_preview",{job_id:materialId,name:el("material-map").value});el("material-image").src="data:image/png;base64,"+r.data;el("material-image").style.display="block"}
 el("material-preset").addEventListener("click",async()=>{if(busy)return;try{const r=await api("material_preset",{kind:el("material-kind").value,resolution:Number(el("material-size").value),seed:Number(el("material-seed").value)});materialId=r.job_id;el("material-result").textContent=JSON.stringify(r,null,2);el("material-image").style.display="none";status("Recepta materiału do przeglądu.")}catch(e){status(e.message)}});
@@ -584,7 +644,8 @@ class State:
         if name=="photo_plan":return self.photos.prepare(data["prompt"],data["steps"],data["seed"])
         if name=="photo_render":
             engine=data.get("engine") or str(Path(__file__).resolve().parent/"sd"/"sd-cli.exe")
-            return self.photos.render(data["job_id"],engine,data["model"])
+            return self.photos.render(data["job_id"],engine,data["model"],
+                                      expected_request=data.get("expected_request"))
         if name=="photo_preview":
             import base64
             job=self.photos._job(data["job_id"]);p=verify_png(job/"image.png")

@@ -254,6 +254,8 @@ class LocalModel:
                     or len(grammar.encode("utf-8"))>4096 or "\x00" in grammar):
                 raise ValueError("Ten tryb pisania wymaga obsługiwanego lokalnego modelu.")
             body["grammar"]=grammar
+            body["max_tokens"]=84
+            body["temperature"]=0.0
         if getattr(self,"managed_context",None):
             from context_window059 import fit,tokens
             port=urllib.parse.urlsplit(self.url).port

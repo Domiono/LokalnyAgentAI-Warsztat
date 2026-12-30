@@ -36,15 +36,37 @@ class PhotoJobs:
         job=self.root/jid
         if not job.is_dir() or job.is_symlink() or not (job/"photo.json").is_file() or (job/"photo.json").is_symlink():raise ValueError("Zadanie niedostępne.")
         return job
-    def render(self,jid,engine,model):
+    def request(self, jid, expected_request=None):
+        """Read a bounded request once. Confirm the exact approved form before rendering."""
+        path = self._job(jid) / "photo.json"
+        with path.open("rb") as stream:
+            raw = stream.read(8193)
+        if not 0 < len(raw) <= 8192:
+            raise ValueError("Nieprawidłowy rozmiar zadania obrazu.")
+        if expected_request is None:
+            value = json.loads(raw.decode("utf-8"))
+            return validate_photo(value["prompt"], value["steps"], value["seed"])
+        try:
+            expected = validate_photo(expected_request["prompt"], expected_request["steps"],
+                                      expected_request["seed"])
+            text = json.dumps(expected, ensure_ascii=False, indent=2)
+            # write_text uses CRLF on Windows. Reject any other change, even
+            # duplicate keys or a value that the JSON parser would coerce.
+            if expected == expected_request and raw in (text.encode(), text.replace("\n", "\r\n").encode()):
+                return expected
+        except (ValueError, KeyError, TypeError):
+            pass
+        raise ValueError("Opis obrazu zmienił się po przygotowaniu. Sprawdź formularz i przygotuj zadanie ponownie.")
+
+    def render(self,jid,engine,model,*,expected_request=None):
         job=self._job(jid)
+        v=self.request(jid, expected_request)
         from model_profiles import available_windows_ram
         available=available_windows_ram()
         if available is not None and available<6*1024**3:raise ValueError("Za mało wolnego RAM dla modelu obrazu. Uruchom tryb tylko generowania obrazów i zamknij inne aplikacje.")
         exe=Path(engine).expanduser().resolve(strict=True)
         if not exe.is_file() or exe.name.lower() not in ("sd-cli","sd-cli.exe"):raise ValueError("Wybierz zaufany sd-cli.")
         p=verify_model(model)
-        v=json.loads((job/"photo.json").read_text(encoding="utf-8"));v=validate_photo(v["prompt"],v["steps"],v["seed"])
         output=job/"image.png"
         if output.exists():raise ValueError("Zadanie już wygenerowane. Utwórz nową kopię.")
         cmd=[str(exe),"-m",str(p),"-p",v["prompt"],"-W","512","-H","512","--steps",str(v["steps"]),"--cfg-scale","1.0","--sampling-method","euler_a","--seed",str(v["seed"]),"-t","4","-o",str(output)]

@@ -1,1 +1,1 @@
-09 material tuning, real source checks, validated writing
+13 sentence and repetition checks, local form, real document diagnostics

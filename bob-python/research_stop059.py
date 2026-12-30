@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 import select
 import socket
+import time
 
 
 MESSAGE = ("Odczyt przerwany. Nie zapisałem niepełnej odpowiedzi. "
@@ -79,17 +80,26 @@ def before_save():
         stream.active = False
 
 
-def read(response, limit):
-    """Check for a stopped chat between blocks of an already bounded response."""
+def read(response, limit, deadline=None):
+    """Check stop requests and total time between bounded response blocks."""
     stream = _current.get()
-    if stream is None or not stream.active or not hasattr(response, "read1"):
-        return response.read(limit)
+
+    def checkpoint():
+        if stream is not None:
+            stream.check()
+        if deadline is not None and time.monotonic() >= deadline:
+            raise TimeoutError("Przekroczono czas odczytu strony.")
+
+    checkpoint()
+    if (deadline is None and (stream is None or not stream.active)) or not hasattr(response, "read1"):
+        data = response.read(limit)
+        checkpoint()
+        return data
     data = bytearray()
     while len(data) < limit:
-        stream.check()
         block = response.read1(min(65536, limit - len(data)))
+        checkpoint()
         if not block:
             break
         data.extend(block)
-    stream.check()
     return bytes(data)

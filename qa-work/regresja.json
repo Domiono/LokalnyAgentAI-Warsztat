@@ -1,0 +1,56 @@
+[
+  {
+    "input": "Zapamietaj testy funkcji w math.py dla 8 i 2 wynik 5 oraz 4 i 6 wynik 5",
+    "expect": "Zapamiętałem testy dla math.py. Zaliczone 0/2.",
+    "restart": true
+  },
+  {
+    "input": "Pokaz zapisane testy dla math.py",
+    "expect": "8 i 2 → 5 (niepotwierdzony)"
+  },
+  {
+    "input": "Zapisz testy w math.py dla 8 i 2 wynik 9",
+    "expect": "Te same argumenty mają już inny oczekiwany wynik."
+  },
+  {
+    "input": "Powtorz testy w math.py",
+    "expect": "Plik math.py. Zaliczone 0/2."
+  },
+  {
+    "input": "Popraw srednia z dwoch liczb w pliku math.py",
+    "expect": "po zmianie 5/5."
+  },
+  {
+    "input": "Powtorz testy poprawki",
+    "expect": "Propozycja math.py. Zaliczone 2/2.",
+    "apply": "save",
+    "file": "math.py"
+  },
+  {
+    "input": "Powtorz testy w math.py",
+    "expect": "Plik math.py. Zaliczone 2/2.",
+    "restart": true
+  },
+  {
+    "input": "Pokaz testy w math.py",
+    "expect": "8 i 2 → 5 (wcześniej zaliczony)"
+  },
+  {
+    "input": "Cofnij ostatnia poprawke",
+    "expect": "Przygotowałem cofnięcie ostatniej poprawki w math.py.",
+    "apply": "undo",
+    "file": "math.py"
+  },
+  {
+    "input": "Powtorz testy funkcji w pliku math.py",
+    "expect": "Wcześniej działały, teraz zawodzą: 2."
+  },
+  {
+    "input": "Usun testy w math.py",
+    "expect": "Usunąłem zapisane testy tego pliku."
+  },
+  {
+    "input": "Pokaz testy w math.py",
+    "expect": "Nie mam zapisanych testów dla tego pliku"
+  }
+]

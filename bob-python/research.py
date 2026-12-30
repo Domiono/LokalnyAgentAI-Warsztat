@@ -167,6 +167,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         seen.add(key)
         ordered.append((row["url"],key))
     if actual and not ordered:return "Nie znalazłem nowych adresów w dostępnych wynikach. Nie pobierałem ponownie znanych stron.",[],[]
+    failures=[]
     candidates=len(ordered);limited=failed=irrelevant=duplicate=0
     wanted_hosts={_host(url) for url,_ in ordered} if official else set()
     quotes=[]
@@ -187,8 +188,13 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             a=page_evidence.anchor(page)
         except public_web.RateLimit:
             limited+=1;blocked_hosts.add(_host(url));progress("Limit odczytów: "+_host(url));continue
-        except (ValueError,OSError,TimeoutError,http.client.HTTPException,KeyError,TypeError):
-            failed+=1;progress("Nie udało się odczytać: "+_host(url));continue
+        except (ValueError,OSError,TimeoutError,http.client.HTTPException,KeyError,TypeError) as error:
+            research_stop059.check()
+            failed+=1
+            failure=f"Nie odczytałem {_host(url)} ({public_web.issue(error)})."
+            if failure not in failures:failures.append(failure)
+            progress(failure)
+            continue
         if _host(a["url"])!=_host(url) or (site and not site_research055.matches(a["url"],site)):
             failed+=1
             progress("Pomijam stronę spoza zakresu badania.")
@@ -235,6 +241,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         lines.append(f"[S{len(sources)}] "+" • ".join("„"+x+"”" for x in excerpts))
     research_stop059.check()
     coverage=research_coverage054.summary(candidates,attempts,len(sources),limited,failed,irrelevant,duplicate)
+    if failures:coverage+="\n".join(failures)+"\n"
     if not sources:
         return "Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(("\n"+coverage.strip()) if coverage else ""),[],[]
     links=[a["url"] for a in sources]

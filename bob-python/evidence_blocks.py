@@ -1,6 +1,9 @@
 """Bounded HTML evidence extraction using stdlib parser; never executes markup."""
 import re
 from html.parser import HTMLParser
+MAX_BLOCK=18000
+MAX_DEPTH=1024
+PARAGRAPH_BREAK=re.compile(r"\n\s*\n")
 BLOCKS={"div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr"}
 VOID={"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}
 SKIP={"head","script","style","noscript","template","svg","iframe","nav","footer","aside","header","form"}
@@ -14,10 +17,10 @@ def hidden_element(tag, attrs):
 class Collector(HTMLParser):
     def __init__(self,body_only=False):
         self.body_only=body_only
-        super().__init__(convert_charrefs=True);self.stack=[];self.hidden=0;self.main=0;self.main_seen=False;self.buf=[];self.rows=[];self.main_rows=[];self.seen=set()
+        super().__init__(convert_charrefs=True);self.stack=[];self.hidden=0;self.main=0;self.main_seen=False;self.buf=[];self.buf_size=0;self.rows=[];self.main_rows=[];self.seen=set()
     def flush(self):
         if not self.buf:return
-        text=clean(" ".join(self.buf));self.buf=[]
+        text=clean(" ".join(self.buf));self.buf=[];self.buf_size=0
         if len(text)<3:return
         # Word-safe chunks with bounded length; preserve short price/list rows.
         chunks=[];rest=text
@@ -32,13 +35,14 @@ class Collector(HTMLParser):
             if row and key not in self.seen and len(target)<300:
                 self.seen.add(key);target.append(row)
     def handle_starttag(self,tag,attrs):
-        a=dict(attrs)
+        a=attrs if isinstance(attrs,dict) else dict(attrs)
         hidden=(tag in SKIP or hidden_element(tag,a)
                 or a.get("role") in ("navigation","banner","contentinfo","complementary")
                 or (self.body_only and tag in ("h1","h2","h3","h4","h5","h6")))
         main=tag=="main" or a.get("role")=="main" or a.get("itemprop")=="articleBody"
         if not self.hidden and (tag in BLOCKS or hidden or main):self.flush()
         if tag in VOID:return
+        if len(self.stack)>=MAX_DEPTH:raise ValueError("Dokument ma zbyt wiele zagnieżdżeń.")
         self.stack.append((tag,hidden,main))
         if hidden:self.hidden+=1
         if main:self.main+=1;self.main_seen=True
@@ -51,10 +55,14 @@ class Collector(HTMLParser):
                     self.hidden-=int(hidden);self.main-=int(main)
                 del self.stack[i:];return
     def handle_data(self,data):
-        if self.hidden:return
-        for index,part in enumerate(re.split(r"\n\s*\n",data)):
+        if self.hidden or len(self.main_rows if self.main else self.rows)>=300:return
+        for index,part in enumerate(PARAGRAPH_BREAK.split(data)):
             if index:self.flush()
-            if part.strip() and sum(map(len,self.buf))<18000:self.buf.append(part.strip())
+            if self.buf_size>=MAX_BLOCK:continue
+            chunk=part.strip()[:MAX_BLOCK-self.buf_size]
+            if chunk:
+                self.buf.append(chunk)
+                self.buf_size+=len(chunk)
 def blocks(raw,limit=96,*,body_only=False):
     if not isinstance(raw,bytes) or len(raw)>2*1024*1024:raise ValueError("Strona przekracza limit odczytu.")
     parser=Collector(body_only);parser.feed(raw.decode("utf-8","replace"));parser.flush()

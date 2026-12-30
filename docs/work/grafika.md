@@ -84,3 +84,31 @@ Wpis „Zrób teksturę PBR drewna 256, kolor #8C552D, szorstkość 0,65, skala 
 Po wyświetleniu kuli można wpisać „Zmień szorstkość ostatniego materiału PBR na 38%” albo „Zmień kolor ostatniej tekstury na brązowy”. Bob czyta i sprawdza poprzednie mapy, zachowuje pozostałe parametry i tworzy osobny wariant. Podanie samej nowej rozdzielczości bezpośrednio po wygenerowaniu materiału również zachowuje pozostałe ustawienia.
 
 TestMaterialChat059 i trzy przypadki test_material_chat059.py przeszły. Na kopii zintegrowanej gałęzi wykonano z powodzeniem 10/10 scenariuszy materialy.json i 10/10 grafika.json w Chromium. Spośród 45 wybranych testów Pythona 44 przeszły, a test wymagający Blendera uruchamiano oddzielnie z ustawioną zmienną BOB_QA_BLENDER.
+
+## Konstrukcja i detale rekwizytów
+
+Dłuższe ławki i stoły mają więcej ram, głębokie siedziska dodatkowe nogi, a stołek podnóżek. Skrzynia ma osobne deski wieka i korpusu, zawiasy, zamek oraz dzielone obejmy. W szafce doszły cokół, płyciny i uchwyty z miejscem na palce. Donicę wykończono wystającym obrzeżem. Słupek ma górną nakładkę, a latarnia kołnierz i żebra oprawy. Długie ogrodzenie dzieli się na przęsła. Ten sam opis tworzy te same części w obu aplikacjach.
+
+- Po 95 przypadków w TestPropGeometry059 i test_prop_geometry059.py sprawdziło m.in. obie strony progów dodatkowych podpór, zgodność wysokości styku wieka i korpusu oraz odstęp za uchwytem. Dodatkowa lokalna próba 4500 zestawów wymiarów ze stałym ziarnem 590223 w Pythonie nie wykryła przenikania ani oderwanych części. Największa recepta w tej próbie miała 37 części przy limicie 40.
+- W Blenderze 4.3.2 wykonano i obejrzano dziewięć podstawowych modeli po zmianie oraz sześć wariantów. Były to ławka 2,8 m, ogrodzenie 12 m, stół 12 × 12 × 15 cm, drewniana donica, czerwona szafka i czarna latarnia. Python i kod podglądu Androida na JVM odczytały 15/15 archiwów. Sprawdzono kompletność, rozmiary z raportów i brak nazwy katalogu roboczego w wynikach.
+- Na kopii zintegrowanej gałęzi wykonano 45 testów Pythona i 20 scenariuszy rozmowy w Chromium z wynikiem pozytywnym. Dołączenie rzeczywistego Blendera do jednostkowego testu renderu wymaga zmiennej środowiskowej, dlatego w tej konkretnej serii ten jeden test pominięto.
+
+Powtarzalna próba całej ścieżki komputera znajduje się w `qa-work/graphics_studio059.py`. Po wskazaniu zaufanego Blendera w `BOB_QA_BLENDER` wystarczy uruchomić `python qa-work/graphics_studio059.py`. Opcja `--props bench cabinet` ogranicza serię. Opcja `--previews nazwa_nowego_folderu` zachowuje do oceny wyłącznie obrazy PNG.
+
+Na tym samym komputerze wykonano pełną dziewięcioelementową serię testów tego skryptu. Każdy syntetyczny model przeszedł drogę od polskiego opisu przez Blender do odczytu archiwum. Czasy pojedynczych zadań wynosiły od 15,42 do 44,17 s. Obejrzano wszystkie dziewięć podglądów. W teście nie są uruchamiane żadne usługi sieciowe.
+
+## Opis obrazu i prywatność
+
+Przykładowe polecenie „Zrób lokalnie zdjęcie rynku, ziarno 17” zapisuje w rozmowie opis do `photo.json`. Jawny tryb lokalny omija planowanie zadania GitHub także przy aktywnym połączeniu. Na telefonie można zapisać ten plik i po przeniesieniu do wybranego projektu na komputerze wpisać „Wczytaj opis obrazu z pliku photo.json”. Import sprawdza typ i komplet pól, limit 8 KiB, kodowanie UTF-8 oraz dotychczasowy profil 512 × 512. Na komputerze przycisk „Wypełnij formularz SD-Turbo” przenosi opis i ziarno do istniejącego formularza. Zastąpienie innego opisu wymaga zgody.
+
+- Zakres ziarna wynosi od 0 do 2147483647. Przy pominięciu ziarna rozmowa zachowuje dotychczasową wartość 42. Bob zgłasza zbyt długi opis i niejednoznaczne ziarno, zanim przygotuje zadanie. Informuje również o braku lokalnej ścieżki dla wymuszonego profilu Z-Image.
+- Do istniejącego sprawdzania sekretów dodano rozpoznawanie typowych adresów e-mail i dziewięciocyfrowych numerów telefonów w poleceniach obrazu. To filtr pomocniczy, który nie rozpozna wszystkich danych osobistych. W teście przykładowy adres nie pojawił się w historii rozmowy.
+- TestPhotoChat059 i pięć przypadków test_photo_chat059.py przeszły. Na kopii po integracji 51 testów Pythona zakończyło się pomyślnie, a jeden test wymagający Blendera pominięto. Kompilację aplikacji Java zakończono bez błędów. Chromium wykonało 30/30 poleceń z trzech plików grafika.json, materialy.json i obrazy.json.
+- Dodatkowy test `qa-work/obrazy_ui.py` sprawdził ponowne otwarcie rozmowy, eksport, import, usunięcie pliku transferowego, odmowę i zgodę na zmianę zawartości formularza oraz zapis zadania z pełnym opisem i ziarnem. Dane były syntetyczne. Sprawdzono lokalny parser obu profili, bez pobierania modeli, generowania zdjęć, oceny ich jakości czy zlecenia usłudze zewnętrznej. Zgodność ziarna w pliku nie gwarantuje identycznych pikseli między silnikami.
+
+### Zmiana formularza po przygotowaniu zadania
+
+W obu interfejsach zmiana opisu albo ziarna unieważnia poprzedni formularz. Na komputerze przed uruchomieniem generatora Bob porównuje też bajty lokalnego pliku z zaakceptowanym opisem. Obsługuje zakończenia wierszy LF i CRLF. Telefon ponownie sprawdza treść przed ręcznym eksportem lub przygotowaniem planu GitHub, a po zapisie odczytuje plik kontrolnie. Zadanie napisane w rozmowie nie zastępuje wartości wpisanych w osobnym formularzu.
+
+- Trzy przypadki test_photo_form059.py sprawdziły m.in. oba warianty końców wierszy, zmianę opisu, ziarna, szerokości, powtórzenie pola i nadmiar danych. Podstawione wywołania weryfikacji modelu oraz procesu nie zostały uruchomione. Rozszerzony TestPhotoChat059 odrzucił zmienione i niezgodne pola formularza. Zintegrowane źródła Androida przeszły kompilację.
+- Chromium wykryło podmianę pliku na dysku, zablokowało stary przycisk po edycji i odrzuciło puste pole ziarna w obrazy_ui.py. Test świadomie wskazał nieistniejący silnik. Nie wygenerowano obrazu. Próba dotyczyła formularza lokalnego, bez uruchamiania GitHuba.

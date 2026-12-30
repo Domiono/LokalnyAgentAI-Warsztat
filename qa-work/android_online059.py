@@ -11,7 +11,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from android_controls import adb, tap
-from online_research059 import Evidence, Report, exercise
+from online_research059 import BLENDER, GODOT, Evidence, Report, exercise
 
 
 DUMP = "/data/local/tmp/bob-online-ui.xml"
@@ -112,8 +112,9 @@ def opened_previews(root):
         for _ in range(6):
             root = snapshot()
             if not current:
-                current = next((n.get("text", "") for n in nodes(root, "TextView")
-                                if "\nhttps://docs." in n.get("text", "")), "")
+                entries = [n.get("text", "") for n in nodes(root, "TextView")
+                           if re.search(r"\nhttps://docs\.[^\s]+\n", n.get("text", ""))]
+                current = entries[-1] if entries else ""
             previous = find(root, "Button", "Poprzednia")
             if previous is not None and current:
                 break
@@ -140,25 +141,44 @@ def collect(markers, preview=False, cancel=False):
     previews = []
     controls = set()
     answer = ""
+
+    def inspect(view):
+        nonlocal answer
+        controls.update(n.get("text") for n in nodes(view, "Button")
+                        if n.get("text", "").startswith("Otwórz źródło "))
+        choices = [n.get("text", "") for n in nodes(view, "TextView")
+                   if any(part in n.get("text", "") for part in markers)]
+        if choices and not answer:
+            answer = choices[-1]
+
+    inspect(root)
     if cancel and find(root, "Button", "Podgląd pracy") is not None:
         previews.append("Unexpected preview after cancellation")
     if preview:
+        # A long reply can push all its source buttons and the preview panel
+        # below the viewport. Keep the answer itself before opening that panel.
+        for steps in range(5):
+            if find(root, "Button", "Podgląd pracy") is not None:
+                break
+            swipe(root, False)
+            root = snapshot()
+            inspect(root)
+        print("DIAG collapsed", "toggle", find(root, "Button", "Podgląd pracy") is not None,
+              "links", len(controls), "scroll-down", steps, flush=True)
         previews, root = opened_previews(root)
     for attempt in range(9):
-        labels = [n.get("text", "") for n in nodes(root, "Button")]
-        controls.update(label for label in labels if label.startswith("Otwórz źródło "))
-        choices = [n.get("text", "") for n in nodes(root, "TextView")
-                   if any(part in n.get("text", "") for part in markers)]
-        if choices:
-            answer = choices[-1]
+        inspect(root)
+        if answer:
             if cancel:
                 controls = current_buttons(root, answer)
+            if preview:
+                print("DIAG comparison controls", "scroll-steps", attempt, "links", len(controls),
+                      "preview-sources", [i for i in (1, 2) if any(f"źródło [S{i}]" in p for p in previews)],
+                      flush=True)
             break
         if attempt >= 1:
             swipe(root, True)
         root = snapshot()
-    # Do not silently substitute an earlier source block if the reply was not
-    # found. The runner records a failed check and can still inspect other sites.
     return Evidence(answer, tuple(controls), tuple(previews))
 
 
@@ -217,6 +237,23 @@ class Android:
     def send(self, text, markers, preview=False):
         type_request(text)
         return collect(markers, preview)
+
+    def diagnose(self):
+        for number, expected in ((1, BLENDER), (2, GODOT)):
+            view = self.send(f"Pokaz odczyt zrodla S{number}",
+                             (f"Źródło S{number} z ostatniego wyszukiwania", "Nie ma takiego odczytanego",
+                              "Najpierw zadaj pytanie", "Nie potwierdzono zapisanego odczytu"))
+            if not view.text:
+                outcome = "ui-recall-not-visible"
+            elif f"Źródło S{number} z ostatniego wyszukiwania" not in view.text:
+                outcome = "no-saved-read"
+            elif expected in view.text:
+                outcome = "verified-expected-url"
+            elif BLENDER in view.text or GODOT in view.text:
+                outcome = "verified-other-expected-url"
+            else:
+                outcome = "saved-but-url-unconfirmed"
+            print("DIAG local recall", number, outcome, flush=True)
 
     def cancel(self, text):
         with latency():

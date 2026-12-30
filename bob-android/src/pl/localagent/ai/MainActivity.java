@@ -23,7 +23,7 @@ import java.util.concurrent.*;
 import java.util.regex.*;
 
 public class MainActivity extends Activity {
-    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_PHOTO=103, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, PICK_RESEARCH_EXPORT=109, PICK_TABLE_EXPORT=111, PICK_CONVERSATION_EXPORT=112, MAX_FILE=80000;
+    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, PICK_RESEARCH_EXPORT=109, PICK_TABLE_EXPORT=111, PICK_CONVERSATION_EXPORT=112, MAX_FILE=80000;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile boolean busy=false, closed=false;
     private volatile java.lang.Process engine;
@@ -208,10 +208,43 @@ public class MainActivity extends Activity {
         EditText photoTask=input("Opis obrazu (najlepiej po angielsku)",false);
         EditText photoSeed=input("Ziarno, domyślnie 1234",false);photoSeed.setText("1234");
         TextView photoResult=label("Brak zadania.",14);photoResult.setTextIsSelectable(true);
-        button("Przygotuj zadanie obrazu",v->{if(busy)return;try{photoRecipe=PhotoProtocol.create(photoTask.getText().toString().trim(),4,Integer.parseInt(photoSeed.getText().toString().trim()));photoResult.setText(photoRecipe.toString(2));status.setText("Zadanie przygotowane.");}catch(Exception e){photoRecipe=null;status.setText(String.valueOf(e.getMessage()));}});
-        button("Eksportuj photo.json",v->{if(!busy&&photoRecipe!=null){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"photo.json");startActivityForResult(i,PICK_PHOTO);}else status.setText("Najpierw przygotuj zadanie.");});
-        button("Przygotuj zadanie obrazu w GitHub",v->{if(!ghReady()||photoRecipe==null){status.setText("Połącz repozytorium i przygotuj zadanie.");return;}JSONObject proposed=photoRecipe;
-            job("Sprawdzam istniejący plik photo.json…",()->{String old=ghSession.read("creative/photo.json");ghShow(ghSession.planFile("creative/photo.json",proposed.toString(2),old));});
+        android.text.TextWatcher changePhoto=new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable s){
+                photoRecipe=null;
+                photoResult.setText("Sprawdź formularz i przygotuj zadanie obrazu.");
+            }
+        };
+        photoTask.addTextChangedListener(changePhoto);
+        photoSeed.addTextChangedListener(changePhoto);
+        button("Przygotuj zadanie obrazu",v->{
+            if(busy)return;
+            try{
+                photoRecipe=PhotoChat059.manual(photoTask.getText().toString(),photoSeed.getText().toString());
+                photoResult.setText(photoRecipe.toString(2));status.setText("Zadanie przygotowane.");
+            }catch(Exception e){photoRecipe=null;status.setText(String.valueOf(e.getMessage()));}
+        });
+        button("Eksportuj photo.json",v->{
+            if(busy)return;
+            try{
+                pendingChatRecipe=PhotoChat059.formBytes(photoRecipe,photoTask.getText().toString(),photoSeed.getText().toString());
+                Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.putExtra(Intent.EXTRA_TITLE,"photo.json");startActivityForResult(i,PhotoChat059.EXPORT);
+            }catch(Exception e){pendingChatRecipe=null;status.setText(String.valueOf(e.getMessage()));}
+        });
+        button("Przygotuj zadanie obrazu w GitHub",v->{
+            if(busy)return;
+            final String json;
+            try{
+                byte[] raw=PhotoChat059.formBytes(photoRecipe,photoTask.getText().toString(),photoSeed.getText().toString());
+                json=new String(raw,StandardCharsets.UTF_8);
+            }catch(Exception e){status.setText(String.valueOf(e.getMessage()));return;}
+            if(!ghReady())return;
+            job("Sprawdzam istniejący plik photo.json…",()->{
+                String old=ghSession.read("creative/photo.json");ghShow(ghSession.planFile("creative/photo.json",json,old));
+            });
         });
         label("Wymaga osobnego workflow obrazów. Model korzysta z licencji Stability AI; sprawdź warunki i limity GitHub. Nie uruchamiamy bez zatwierdzenia.",13);
         label("Materiały PBR – lokalne tekstury",20);
@@ -522,20 +555,22 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(request==BrowserPanel.VISUAL_REQUEST){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&browserPage!=null){showBrowser();browserPage.openFromVisual(data.getData().toString());}return;}
-        if(request==LocalBlender059.EXPORT){
+        if(request==LocalBlender059.EXPORT||request==PhotoChat059.EXPORT){
+            final boolean photo=request==PhotoChat059.EXPORT;
             final byte[] bytes=pendingChatRecipe;
             pendingChatRecipe=null;
             if(result!=RESULT_OK||data==null||data.getData()==null)return;
             if(bytes==null){showChatStatus("Wybierz zapis recepty ponownie.");return;}
             final Uri dest=data.getData();
-            job("Zapisuję receptę Blendera…",()->{
+            job(photo?"Zapisuję opis obrazu…":"Zapisuję receptę Blendera…",()->{
                 boolean ok=VerifiedSave049.writeVerified(bytes,
                     ()->getContentResolver().openOutputStream(dest,"wt"),
                     ()->{try(InputStream in=getContentResolver().openInputStream(dest)){
                         if(in==null)throw new IOException("Brak odczytu.");
                         return ArtifactPhoto.readBounded(in,LocalBlender059.CAP);
                     }});
-                showChatStatus(ok?"Zapisano i sprawdzono receptę 3D.":"Nie potwierdziłem treści zapisu.");
+                String message=ok?(photo?"Zapisano i sprawdzono opis obrazu.":"Zapisano i sprawdzono receptę 3D."):"Nie potwierdziłem treści zapisu.";
+                showChatStatus(message);ui(()->status.setText(message));
             });return;
         }
         if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT)pendingResearchExport=null;if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_CONVERSATION_EXPORT)pendingConversationExport=null;if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
@@ -605,7 +640,6 @@ public class MainActivity extends Activity {
                     for(String name:new String[]{"basecolor.png","normal.png","roughness.png","height.png","report.json"}){File f=new File(dir,name);if(!f.isFile()||f.length()>8*1024*1024)throw new IOException("Nieprawidłowa mapa.");zip.putNextEntry(new java.util.zip.ZipEntry(name));try(FileInputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)zip.write(b,0,n);}zip.closeEntry();}
                 }
             }ui(()->status.setText("Wyeksportowano cztery mapy PBR i raport."));});return;}
-        if(request==PICK_PHOTO){JSONObject recipe=photoRecipe;if(recipe==null)return;job("Eksportowanie zadania…",()->{try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Nie uzyskano zapisu.");out.write(recipe.toString(2).getBytes(StandardCharsets.UTF_8));}ui(()->status.setText("Wyeksportowano photo.json."));});return;}
         if(request==PICK_RECIPE){
             JSONObject recipe=creativeRecipe;if(recipe==null)return;job("Eksportowanie recepty…",()->{CreativeProtocol.validate(recipe);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Nie uzyskano zapisu.");out.write(recipe.toString(2).getBytes(StandardCharsets.UTF_8));}ui(()->status.setText("Wyeksportowano recipe.json."));});return;
         }
@@ -974,16 +1008,17 @@ public class MainActivity extends Activity {
             if(!user&&i==chatHistory.length()-1&&i>resetFloor)for(String[] entry:ToolCatalog058.current(a)){
                 final String message=entry[1];Button pick=chatButton(entry[0],v->{if(busy)return;boolean still=false;for(String[] x:ToolCatalog058.current(lastChatAnchor()))if(message.equals(x[1]))still=true;if(!still)return;if(!chatInput.getText().toString().trim().isEmpty()){showChatStatus("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}chatInput.setText(message);chatInput.setSelection(chatInput.length());chatInput.requestFocus();showChatStatus("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");});pick.setContentDescription(entry[0]);bubble.addView(pick);
             }
-            if(!user&&i>resetFloor&&a!=null&&"local_blender".equals(a.optString("kind"))){
-                bubble.addView(chatButton("Zapisz receptę 3D (JSON)",v->{
+            if(!user&&i>resetFloor&&a!=null&&Arrays.asList("local_blender","local_photo").contains(a.optString("kind"))){
+                final boolean photoDraft="local_photo".equals(a.optString("kind"));
+                bubble.addView(chatButton(photoDraft?"Zapisz opis obrazu (JSON)":"Zapisz receptę 3D (JSON)",v->{
                     if(busy)return;
                     try{
-                        pendingChatRecipe=LocalBlender059.bytes(a);
+                        pendingChatRecipe=photoDraft?PhotoChat059.bytes(a):LocalBlender059.bytes(a);
                         Intent pick=new Intent(Intent.ACTION_CREATE_DOCUMENT);
                         pick.addCategory(Intent.CATEGORY_OPENABLE);
                         pick.setType("application/json");
-                        pick.putExtra(Intent.EXTRA_TITLE,"recipe.json");
-                        startActivityForResult(pick,LocalBlender059.EXPORT);
+                        pick.putExtra(Intent.EXTRA_TITLE,photoDraft?"photo.json":"recipe.json");
+                        startActivityForResult(pick,photoDraft?PhotoChat059.EXPORT:LocalBlender059.EXPORT);
                     }catch(Exception e){pendingChatRecipe=null;showChatStatus("Nie udało się otworzyć zapisu recepty.");}
                 }));
             }
@@ -1081,6 +1116,47 @@ public class MainActivity extends Activity {
         for(int i=Math.max(0,old.length()-49);i<old.length();i++)recent.put(old.get(i));
         recent.put(new JSONObject().put("task",taskText).put("lesson",lessonText).put("evidence",evidence.put("result","success")));prefs.edit().putString("lessons",recent.toString()).apply();
     }
+    private void runSavedExamples(String text,ExampleMemory059.Request request){
+        hideKeyboard();chatInput.setText("");
+        if("help".equals(request.mode)){
+            chatAppend("user","Polecenie testów funkcji");
+            chatAppend("assistant",ExampleMemory059.HELP);
+            return;
+        }
+        chatAppend("user",text);
+        if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+        final Uri selected=tree;
+        final boolean patch="patch".equals(request.mode);
+        final Proposal draft=proposal;
+        if(patch&&(groupProposal!=null||draft==null||draft.old==null||draft.undoId!=null||!FunctionProbe059.safe(draft.path))){
+            chatAppend("assistant",FunctionProbe059.NO_PATCH);return;
+        }
+        final String path=patch?draft.path:request.path;
+        job("Sprawdzam zapisane testy funkcji…",()->{
+            try{
+                String project=hash(selected.toString());
+                String raw=prefs.getString(ExampleMemory059.KEY,"{}");
+                boolean read=!"drop".equals(request.mode)&&!"show".equals(request.mode);
+                String source=read?strictText(rawFile(path)):null;
+                if(patch&&!hash(source).equals(draft.old)){chatReply(FunctionProbe059.STALE);return;}
+                ExampleMemory059.Result checked=ExampleMemory059.apply(raw,project,request,path,patch?draft.text:source);
+                if(!selected.equals(tree)||(read&&!source.equals(strictText(rawFile(path))))||
+                        (patch&&proposal!=draft)||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}"))){
+                    chatReply(ExampleMemory059.STALE);return;
+                }
+                if(checked.updated!=null&&!prefs.edit().putString(ExampleMemory059.KEY,checked.updated).commit()){
+                    prefs.edit().putString(ExampleMemory059.KEY,raw).commit();
+                    chatReply("Nie potwierdziłem zapisu testów. Sprawdź wolne miejsce.");return;
+                }
+                JSONObject evidence=new JSONObject().put("kind","project_read").put("project",project);
+                ui(()->{
+                    chatAppendAnchor(checked.answer,null,evidence);
+                    status.setText("Sprawdzanie zakończone.");
+                });
+            }catch(Exception e){chatReply(FunctionProbe059.UNSUPPORTED);}
+        });
+    }
+
     private void runNumericExamples(String text,FunctionProbe059.Request probe) {
         hideKeyboard();chatInput.setText("");chatAppend("user",text);
         if("help".equals(probe.kind)){chatAppend("assistant",FunctionProbe059.HELP);return;}
@@ -1264,6 +1340,11 @@ public class MainActivity extends Activity {
         return false;
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        ExampleMemory059.Request savedTests=ExampleMemory059.request(text);
+        if(savedTests!=null){runSavedExamples(text,savedTests);return;}
+        if(Arrays.asList("image","image_real").contains(CreativeIntent.explicit(text))&&PhotoChat059.sensitive(text)){
+            hideKeyboard();chatInput.setText("");chatAppend("assistant",PhotoChat059.PRIVATE);return;
+        }
         Advice059.Request advice = Advice059.request(text);
         if (advice != null) {
             hideKeyboard();
@@ -1397,6 +1478,25 @@ public class MainActivity extends Activity {
                             new File(getFilesDir(),"material-jobs"),chatMediaDir(),materialEdit);
                     generateChatMaterial(revised);
                 }catch(MaterialChat059.Invalid e){chatReply(e.getMessage());}
+            });
+            return;
+        }
+        final String photoPath=PhotoChat059.importPath(text);
+        if(photoPath!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder projektu z opisem obrazu.");return;}
+            if(!RecipeImport059.validPath(photoPath)){chatAppend("assistant",PhotoChat059.IMPORT_HELP);return;}
+            job("Sprawdzam lokalny opis obrazu…",()->{
+                try{
+                    Uri file=resolveAny(photoPath);
+                    if(file==null)throw new IOException("Brak pliku.");
+                    JSONObject draft;
+                    try(InputStream in=getContentResolver().openInputStream(file)){
+                        draft=PhotoChat059.read(in);
+                    }
+                    String message=PhotoChat059.describe(draft);
+                    ui(()->chatAppendAnchor(message,null,draft));
+                }catch(Exception e){chatReply(PhotoChat059.INVALID);}
             });
             return;
         }
@@ -1587,6 +1687,12 @@ public class MainActivity extends Activity {
             reviewMergeConflict(review);
             return;
         }
+        final DivisionTrace059.Request division=DivisionTrace059.request(text);
+        if(division!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            reviewDivisionReport(division);
+            return;
+        }
         final FunctionProbe059.Request probe=FunctionProbe059.request(text);
         if(probe!=null){runNumericExamples(text,probe);return;}
         final BoundedRepair052.Request bounded=BoundedRepair052.request(text);
@@ -1707,6 +1813,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] masks=GodotMasks059.request(text);
+        if(masks!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam jawne maski kolizji…",()->{
+                String answer;
+                try{answer=GodotMasks059.report(strictText(rawSceneRef(masks[2])),masks[0],masks[1]);}
+                catch(Exception e){answer="Nie potwierdziłem masek kolizji. Wymagane dwa różne jednoznaczne węzły tego samego wymiaru z jawną warstwą i maską.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String collision=GodotCollisions059.request(text);
         if(collision!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
@@ -1724,6 +1840,16 @@ public class MainActivity extends Activity {
                 String answer;
                 try{answer=GodotTracks057.report(strictText(rawSceneRef(tracks[0])),strictText(rawSceneRef(tracks[1])));}
                 catch(Exception e){answer="Nie potwierdziłem celów animacji. Wymagany samodzielny zasób Animation .tres i wskazana scena .tscn, UTF-8 do 80 kB.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        final String[] groups=GodotGroups059.request(text);
+        if(groups!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam jawne grupy…",()->{
+                String answer;
+                try{answer=GodotGroups059.report(strictText(rawFile(groups[0])),strictText(rawSceneRef(groups[1])));}
+                catch(Exception e){answer="Nie potwierdziłem grup; wymagane proste deklaracje sceny i skrypt UTF-8 do 80 kB.";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
@@ -2226,6 +2352,17 @@ public class MainActivity extends Activity {
                 try{Uri u=resolveAny(svg);if(u==null||!projectAssetExists(svg))throw new IOException("Brak SVG.");
                     try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");byte[] bytes=ArtifactPhoto.readBounded(in,SvgInfo056.LIMIT);String content=strictText(bytes);if(content.startsWith("\uFEFF"))content=content.substring(1);answer=SvgInfo056.report(content);}}
                 catch(Exception e){answer="Nie potwierdziłem SVG: wymagany poprawny SVG UTF-8 bez DTD/ENTITY, maks. 512 KiB i 5000 elementów.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        final String webp=WebpInfo059.request(text);
+        if(webp!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam nagłówki WebP…",()->{
+                String answer;
+                try{Uri u=resolveAny(webp);if(u==null||!projectAssetExists(webp))throw new IOException("Brak WebP.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=WebpInfo059.report(ArtifactPhoto.readBounded(in,WebpInfo059.LIMIT));}}
+                catch(Exception e){answer="Nie potwierdziłem nagłówków WebP w wybranym pliku.";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
@@ -2734,6 +2871,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String npmPackage=NpmInfo059.request(text);
+        if(npmPackage!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam publiczne metadane npm…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=NpmInfo059.run(npmPackage);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","npm");}
+                catch(PublicWeb.RateLimit e){answer="npm ograniczył odczyty. Poczekam do końca przerwy.";}
+                catch(Exception e){answer="Nie potwierdziłem publicznych metadanych npm. Nie zgaduję wersji ani nie instaluję pakietu.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String pythonPackage=PypiInfo059.request(text);
         if(pythonPackage!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam publiczne metadane PyPI…",()->{
@@ -2879,7 +3026,8 @@ public class MainActivity extends Activity {
             String prior="";
             JSONArray modelHistory=PersonalMemory.modelHistory(chatHistory);for(int i=modelHistory.length()-1;i>=0;i--){JSONObject row=modelHistory.optJSONObject(i);if(row!=null&&"user".equals(row.optString("role"))){prior=row.optString("content");break;}}
             String guidance=null;
-            if(ghPlan!=null)guidance="Kliknij pod wiadomością Zatwierdź dokładnie tę operację GitHub. "+("dispatch".equals(ghPlan.optString("kind"))?"Uruchomisz generator.":"Po zapisie pojawi się drugie zatwierdzenie uruchomienia.");
+            if(anchor!=null&&"local_photo".equals(anchor.optString("kind")))guidance=PhotoChat059.NEXT_STEP;
+            else if(ghPlan!=null)guidance="Kliknij pod wiadomością Zatwierdź dokładnie tę operację GitHub. "+("dispatch".equals(ghPlan.optString("kind"))?"Uruchomisz generator.":"Po zapisie pojawi się drugie zatwierdzenie uruchomienia.");
             else if(chatFlow.hasRun())guidance="Zadanie jest w trakcie wykonywania. Poczekaj na wynik.";
             else if(Arrays.asList("image","image_real").contains(CreativeIntent.explicit(prior)))guidance=ghSession==null?"Do zdjęcia nie potrzebujesz folderu projektu. Połącz GitHub, a potem ponów prośbę.":"Do zdjęcia nie potrzebujesz folderu projektu. Napisz ponownie: "+CreativeIntent.photoPrompt(prior)+". Potem zatwierdź zadanie przyciskiem.";
             if(guidance!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",guidance);return;}
@@ -2949,10 +3097,14 @@ public class MainActivity extends Activity {
                 tool=TaskRouterProtocol.parse(r,text).getString("tool");if(tool.equals("image"))tool="image_real";if(tool.equals("analysis"))tool="programming";
             }
             if(tool.equals("image")||tool.equals("image_real")){
-                String prompt=CreativeIntent.photoPrompt(text);String assumption=prompt.equals(text)?"":"Zakładam, że chodzi o zdjęcie blondynki. ";
-                photoRecipe=PhotoProtocol.create(prompt.substring(0,Math.min(prompt.length(),1000)),4,42);
-                if(ghSession==null){chatReply(assumption+"Zadanie przygotowane. Nadaj dostęp do GitHuba przyciskiem u góry.");return;}
-                creativePlan(tool,photoRecipe,assumption+"Zdjęcie do wygenerowania.");return;
+                final PhotoChat059 draft;
+                try{draft=PhotoChat059.parse(text);}catch(IOException e){chatReply(e.getMessage());return;}
+                if(draft.local){
+                    final JSONObject saved=draft.snapshot();
+                    ui(()->chatAppendAnchor(draft.localMessage(),null,saved));return;
+                }
+                if(ghSession==null){chatReply(draft.summary()+"Zadanie przygotowane. Nadaj dostęp do GitHuba przyciskiem u góry.");return;}
+                creativePlan(tool,draft.recipe,draft.summary()+"Zdjęcie do wygenerowania.");return;
             }
             if(tool.equals("material")){
                 String kind=followSize>0?anchor.optString("material"):ChatProtocol.materialKind(text);if(kind==null||!Arrays.asList("brick","asphalt","concrete","wood","stone","metal","fabric","sand").contains(kind)){chatReply("Jaki materiał wybrać: cegłę, beton, drewno, kamień, asfalt, metal, tkaninę czy piasek?");return;}
@@ -2998,7 +3150,9 @@ public class MainActivity extends Activity {
                     throw new IOException("Model osiągnął limit odpowiedzi i nie ukończył tekstu.");
                 return choice059.getJSONObject("message").optString("content", "").trim();
             };
-            final String answer = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059)
+            boolean constrained059 = writing059 && model != null && ModelProfiles.BIELIK_SMALL.filename.equals(model.getName())
+                    && model.length() == ModelProfiles.BIELIK_SMALL.size;
+            final String answer = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059, constrained059)
                     : checkedWriter059.write(payload059);
             if(answer.isEmpty())throw new IOException("Model nie zwrócił odpowiedzi.");if("writing".equals(tool)){final JSONObject writingAnchor=new JSONObject().put("kind","writing");ui(()->{chatAppendAnchor(answer,null,writingAnchor);status.setText("Gotowe.");showChatStatus("Rozmowa gotowa.");});}else chatReply(answer);
         }catch(Exception e){String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}finally{if(temporaryCoding)restoreConversationModel();}});
@@ -3273,6 +3427,43 @@ public class MainActivity extends Activity {
             ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
         });
     }
+    private void reviewDivisionReport(DivisionTrace059.Request request){
+        if("help".equals(request.mode)){chatAppend("assistant",DivisionTrace059.HELP);return;}
+        if("refuse".equals(request.mode)){chatAppend("assistant",DivisionTrace059.REFUSE);return;}
+        if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+        boolean edit="patch".equals(request.mode);
+        if(edit&&(proposal!=null||groupProposal!=null)){chatAppend("assistant",DivisionTrace059.BUSY);return;}
+        final Uri selected=tree;
+        job("Porównuję raport z kodem i sprawdzam dzielenie…",()->{
+            String answer;
+            Proposal prepared=null;
+            try{
+                FileListing listing=fileListing("");
+                List<String> paths=new ArrayList<>();
+                for(int i=0;i<listing.paths.length();i++)paths.add(listing.paths.getString(i));
+                DivisionTrace059.Result result=DivisionTrace059.run(this::rawFile,paths,listing.limited,request);
+                if(edit&&result.candidate!=null){
+                    validateCodeProposal(result.path,result.before,result.candidate);
+                    prepared=new Proposal(result.path,result.candidate,hash(result.before),result.before);
+                }
+                answer=result.answer;
+            }catch(Exception e){answer=DivisionTrace059.REFUSE;}
+            final String result=answer;
+            final Proposal change=prepared;
+            JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(selected.toString()));
+            ui(()->{
+                if(!selected.equals(tree)){chatAppend("assistant","Zmieniono projekt. Ponów sprawdzenie.");return;}
+                if(change!=null){
+                    if(proposal!=null||groupProposal!=null){chatAppend("assistant",DivisionTrace059.BUSY);return;}
+                    proposal=change;seen.clear();
+                    pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);
+                }
+                chatAppendAnchor(result,null,evidence);
+                status.setText(change!=null?"Poprawka czeka na zapis.":"Sprawdzanie zakończone.");
+            });
+        });
+    }
+
     private void reviewMergeConflict(MergeReview059.Request request){
         if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
         boolean edit="top".equals(request.action)||"bottom".equals(request.action);

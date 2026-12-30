@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bob-python"))
 import natural_chat as natural  # noqa: E402
 import personal_memory as memory  # noqa: E402
+import writing_check059 as writing  # noqa: E402
 
 CLASS = "pl.localagent.ai.TestConversation059"
 NAME = "mam na imię Łukasz."
@@ -89,6 +90,53 @@ def cases():
                           ("Zapamiętaj, że lubię czytać.", "save"), ("Zacznijmy od nowa", "reset_context")):
             yield f"notes-{i}", {"text": t, "notes": notes}, target
     yield from windows()
+    yield from writing_examples()
+
+
+def writing_examples():
+    # Compare independently known constraints, Unicode word boundaries and
+    # whether the earlier subject may be reused. No actual model is started.
+    drafts = (
+        ("Drzewa, zieleń, spokój.", 3, True),
+        ("„Świerki szumią w ciszy nocy.”", 5, False),
+        ("Pociąg jedzie 01.02.2026 o 16:00.", 5, False),
+        ("E-mail dotarł do O’Neila!", 4, False),
+        ("To 3,14 m² albo ½ powierzchni.", 6, False),
+        ("🌳 ⚙️ łącznik‑nierozdzielający z Łodzi.", 3, False),
+    )
+    lengths = (1, 2, 3, 5, 7, 11, 12, 14, 21, 30, 31, 120, 999)
+    for i, n in enumerate(lengths):
+        phrase = str(n) + (" słowie" if n == 1 else " słowach")
+        for j, (text, rule) in enumerate((
+            ("Napisz opis rzeki w " + phrase + ".", "=" + str(n)),
+            ("Napisz opis lasu do " + str(n) + (" słowa." if n == 1 else " słów."), "<=" + str(n)),
+            ("Opisz Łódź. Odpowiedz w " + phrase + ".", "=" + str(n)),
+            ("Napisz jedno krótkie zdanie o lesie. Odpowiedz w " + phrase + ".", "=" + str(n)),
+            ("Napisz opis miasta. Limit: " + str(n) + (" słowo." if n == 1 else " słów."), "<=" + str(n)),
+            ("Napisz opis pod tytułem „W " + phrase + "”.", ""),
+        )):
+            for h, transform in enumerate((str.upper, str.lower, natural.fold, lambda s: unicodedata.normalize("NFD", s))):
+                draft, count, listed = drafts[(i+j+h) % len(drafts)]
+                for gap in (" ", "\u00a0", "\u202f", "\t"):
+                    question = transform(text).replace(" ", gap)
+                    test = {"text": question, "draft": transform(draft).replace(" ", gap)}
+                    yield "writing", test, ("writing", rule, count, listed, False)
+    for gap in (" ", "\u00a0", "\u202f", "\t"):
+        for earlier, carry in (("Napisz opis Łodzi w pięciu słowach.", True),
+                               ("Napisz opis mojego lasu w pięciu słowach.", False),
+                               ("Napisz opis miasta w 5 słowach.", True),
+                               ("Napisz do pliku odpowiedź w 5 słowach.", False),
+                               ("Napisz opis rzeki do 5 słów.", False)):
+            for middle, clear in (("", False), ("Pokaż plik test.py.", True),
+                                  ("Zacznijmy od nowa.", True), ("A teraz w 4 słowach.", False)):
+                for text, rule in (("A teraz w 3 słowach.", "=3"), ("Jeszcze krócej. Do 3 słów.", "<=3")):
+                    prior = []
+                    for turn in filter(None, [earlier, middle]):
+                        prior.extend([{"role": "user", "content": turn.replace(" ", gap)},
+                                      {"role": "assistant", "content": "Krótki opis."}])
+                    q = text.replace(" ", gap)
+                    test = {"text": q, "messages": prior + [{"role": "user", "content": q}], "draft": drafts[0][0]}
+                    yield "writing-topic", test, ("follow", rule, 3, True, carry and not clear)
 
 
 def windows():
@@ -126,6 +174,17 @@ def windows():
 
 
 def observe(test):
+    if "draft" in test:
+        text, draft = test["text"], test["draft"]
+        limit = writing.request(text)
+        topic = writing.continuation(text, limit, test.get("messages"))
+        grammar = (writing.grammar(limit, topic or text) if limit else None) or ""
+        return {
+            "writing": natural.writing(text), "follow": natural.writing_followup(text, {"kind": "writing"}),
+            "limit": ("<=" if limit.maximum else "=") + str(limit.words) if limit else "",
+            "count": writing.count(draft), "list": writing.word_list(draft), "topic": topic or "",
+            "grammar": len(grammar.encode("utf-8")),
+        }
     if "history" in test:
         return {"history": [{"role": r["role"], "content": r["content"]} for r in memory.model_history(test["history"])]}
     text, notes = test["text"], test["notes"]
@@ -141,6 +200,9 @@ def observe(test):
 
 
 def category(out):
+    if "limit" in out:
+        tags = ",".join(k for k in ("writing", "follow") if out[k])
+        return tags, out["limit"], out["count"], out["list"], bool(out["topic"])
     if "history" in out:
         return out["history"]
     if out["sensitive"]:
@@ -157,7 +219,7 @@ def java_command(args, folder):
         return ["adb", "shell", "-T", "CLASSPATH=/data/local/tmp/bob-tests.apk", "app_process",
                 "/system/bin", CLASS, "--replay"]
     source = ROOT / "bob-android" / "src" / "pl" / "localagent" / "ai"
-    files = [source / f"{n}.java" for n in ("NaturalChat", "PersonalMemory", "LocalTasks058")]
+    files = [source / f"{n}.java" for n in ("NaturalChat", "PersonalMemory", "LocalTasks058", "WritingCheck059")]
     files.append(ROOT / "bob-android" / "TestConversation059.java")
     subprocess.run(["java", "-m", "jdk.compiler/com.sun.tools.javac.Main", "-encoding", "UTF-8", "-d", folder,
                     "-cp", str(args.jar), *(str(p) for p in files)], check=True, timeout=60)

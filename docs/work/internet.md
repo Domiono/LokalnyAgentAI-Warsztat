@@ -36,15 +36,18 @@ Stan po dodaniu przerwania odczytu. Testy w środowisku Linux obejmowały kod we
 - Python uruchomiony poleceniem **python3 -m unittest discover -s tests** z bob-python. Przeszło 388 testów z 389, jeden pominięty.
 - Kompilacja źródeł z Android SDK, jsoup 1.24.1 i poziomem języka Java 8. Na JVM przeszło 15 klas. TestResearchStop059, TestResearchAudit059, TestFormatSupport059, TestResearchMatch059, TestResearchTrace059, TestDocsLookup059, TestResearchRead059, TestBrowserPolicy, TestFormatExtraction, TestGroundedSource, TestResearchChecks059, TestOfficialDocs, TestResearchPolicy, TestResearchPreviewTrace oraz TestNaturalResearch053.
 - Chromium z Playwright uruchomił prawdziwe okno lokalnego czatu i podstawione odpowiedzi HTTP w browser_work_internet.py. Test obejmował liczby 4 i 8 GB, niewidoczny tekst 99 GB, numerację [S#], odpowiedzi, możliwość powrotu do pierwszego podglądu oraz brak dodatkowego odczytu podczas sprawdzania S2.
-- Dodatkowy przebieg **python3 browser_work_internet.py --zrodla** objął 7 kolejnych poleceń z qa-work/zrodla.json i dokładnie dwa odczyty. Sprawdza wskazanie błędnego numeru, poprawny cytat, próbę potwierdzenia niewidocznego tekstu, zachowanie cytatu po podsumowaniu i pominięcie wpisanego tekstu w historii. Próby na JVM i w Pythonie obejmują też odmienne kwoty, części słowa, wielkość liter, brak sygnatury cytatu i zamienione adresy.\n- **python3 browser_work_stop.py** przeszedł pięć kolejnych pełnych powtórzeń. W każdym serwer zaobserwował zamknięcie trzech strumieni HTTP po dwukrotnym kliknięciu, po pierwszym podglądzie i po zamknięciu karty. Po wznowieniu widoczne były poprzednie potwierdzone odczyty. Udało się powtórzyć przerwane pytanie i przeliczyć jednostki w czacie. Strony testowe były syntetyczne. TestResearchStop059 sprawdził też konkurencyjne wątki robocze, odrzucanie spóźnionego podglądu i granicę wyczyszczenia historii. Próba JVM z testowym czytnikiem potwierdziła sekwencję przerwania, ponowienia i odczytania prawidłowej wartości.
+- Dodatkowy przebieg **python3 browser_work_internet.py --zrodla** objął 7 kolejnych poleceń z qa-work/zrodla.json i dokładnie dwa odczyty. Sprawdza wskazanie błędnego numeru, poprawny cytat, próbę potwierdzenia niewidocznego tekstu, zachowanie cytatu po podsumowaniu i pominięcie wpisanego tekstu w historii. Próby na JVM i w Pythonie obejmują też odmienne kwoty, części słowa, wielkość liter, brak sygnatury cytatu i zamienione adresy.
+- **python3 browser_work_stop.py** przeszedł pięć kolejnych pełnych powtórzeń. W każdym serwer zaobserwował zamknięcie trzech strumieni HTTP po dwukrotnym kliknięciu, po pierwszym podglądzie i po zamknięciu karty. Po wznowieniu widoczne były poprzednie potwierdzone odczyty. Udało się powtórzyć przerwane pytanie i przeliczyć jednostki w czacie. Strony testowe były syntetyczne. TestResearchStop059 sprawdził też konkurencyjne wątki robocze, odrzucanie spóźnionego podglądu i granicę wyczyszczenia historii. Próba JVM z testowym czytnikiem potwierdziła sekwencję przerwania, ponowienia i odczytania prawidłowej wartości.
 - Oddzielna seria testów Chromium objęła też podgląd, postęp, porównanie, wskazanie pary adresów, liczbę prób, odczyt zapisanych źródeł, ograniczenie do witryny, podsumowanie wszystkich rund, kolejną rundę i wznowienie.
 - W tym środowisku bezpośrednie rozwiązywanie nazwy docs.python.org przez klienta Boba zakończyło się błędem DNS. Polityka połączeń pozostała włączona. Przez dostępny kanał HTTPS pobrano 13 publicznych stron oraz indeksy dokumentacji. Odłączone od sieci testy obu czytników wykryły 45 z 45 poszukiwanych definicji wyjątków (15 w każdej z 3 wersji Pythona). Próba z rzeczywistymi indeksami Blendera i Godota znalazła dwie właściwe strony. Oba czytniki potwierdziły komplet trzech wymaganych zdań. Strona z uwagą o braku obsługi tekstur w starszej wersji nie potwierdziła zalecenia. Te testy weryfikują odczyt danych i budowę odpowiedzi, pełna łączność aplikacji wymaga osobnego sprawdzenia.
 
 ## Wskazówki dla integratora
 
 - Połączyć wywołania DocsLookup059 i docs_lookup059 z obsługą czatu przed DirectCompare055 oraz direct_compare055. Podgląd postępu wymaga wywołania ResearchPreviewTrace.caption i odpowiedniej etykiety w interfejsie Windows.
-- Dodać obsługę ResearchAudit059 i research_audit059 przed ogólnymi narzędziami. Użyć właściwości history() prośby zamiast treści wklejonego cytatu.\n- Androidowy test interfejsu używa **qa-research059-inject.py** tylko w jednorazowej kopii kodu testowego, z ustawionym BOB_TEST_ONLY=1 i argumentem --test-only. Skrypt zna cztery adresy w example.org. Test android_stop059.py korzysta z jednorazowego opóźnienia dla bob-stop. Nie uruchamiać go w drzewie wydania.
-- Integracja zatrzymania obejmuje import research_stop059 po stronie serwera, sprawdzenie przed zapisem i przycisk w interfejsie. W Androidzie ResearchStop059 obejmuje osiem istniejących ścieżek czytania.\n- W gałęzi nie ma pobranych dokumentów, danych prywatnych, kluczy, binariów ani nowego APK.
+- Dodać obsługę ResearchAudit059 i research_audit059 przed ogólnymi narzędziami. Użyć właściwości history() prośby zamiast treści wklejonego cytatu.
+- Androidowy test interfejsu używa **qa-research059-inject.py** tylko w jednorazowej kopii kodu testowego, z ustawionym BOB_TEST_ONLY=1 i argumentem --test-only. Skrypt zna cztery adresy w example.org. Test android_stop059.py korzysta z jednorazowego opóźnienia dla bob-stop. Nie uruchamiać go w drzewie wydania.
+- Integracja zatrzymania obejmuje import research_stop059 po stronie serwera, sprawdzenie przed zapisem i przycisk w interfejsie. W Androidzie ResearchStop059 obejmuje osiem istniejących ścieżek czytania.
+- W gałęzi nie ma pobranych dokumentów, danych prywatnych, kluczy, binariów ani nowego APK.
 
 ## Oddzielny test z publicznymi dokumentami
 
@@ -54,4 +57,62 @@ Uruchom w katalogu repozytorium polecenie **python qa-work/desktop_online059.py*
 - Po potwierdzeniu dokumentacji Pythona skrypt blokuje nowe połączenia TLS wyłącznie w procesie testowym Windows. Na emulatorze Androida włącza tryb samolotowy i przywraca łączność w bloku finally. Kontrola obejmuje nieudane odświeżenie, dostępność poprzedniego cytatu offline i jawne ponowienie po odzyskaniu sieci.
 - Po uzyskaniu obu dokumentów o eksporcie tekstur następuje próba przerwania odczytu pary o odwróconej kolejności. Skrypt wymaga odpowiedzi o przerwaniu i potwierdzenia, że wznowione źródła mają poprzednią kolejność. Zbyt szybkie zakończenie operacji nie stanowi zaliczenia przerwania.
 - Raporty result/research-online-desktop.json i result/research-online-android.json zawierają wyłącznie statusy oraz kody przyczyn. Brak potwierdzenia, niedostępna domena, niesprawdzony etap lub błąd oznaczają niezerowy kod wyjścia.
-- W lokalnym środowisku Linux rzeczywista próba przez interfejs desktopowy zakończyła się prawidłowym niezaliczeniem trzech niedostępnych domen. Osobno potwierdzono poprawność warunków dodatnich w Chromium na uprzednio pobranych dokumentach. Dziewięć lokalnych sprawdzeń **python3 qa-work/check_online059.py** obejmuje też negatywne przykłady i symulację przywrócenia łączności. Żadna z tych prób nie zastępuje testów na docelowych systemach z aktywnym internetem.
+- W lokalnym środowisku Linux rzeczywista próba przez interfejs desktopowy zakończyła się prawidłowym niezaliczeniem trzech niedostępnych domen. Osobno potwierdzono poprawność warunków dodatnich w Chromium na uprzednio pobranych dokumentach. Dziesięć lokalnych sprawdzeń **python3 qa-work/check_online059.py** obejmuje też negatywne przykłady i symulację przywrócenia łączności. Żadna z tych prób nie zastępuje testów na docelowych systemach z aktywnym internetem.
+
+## Czytnik dużych stron
+
+Jedna analiza HTML wystarcza do wyznaczenia treści, tytułu, odsyłaczy i prostych tabel. Android dzieli dokument jsoup między czytnik tabel i czytnik artykułu. Windows przekazuje te same zdarzenia jednego HTMLParsera do trzech zbierających je części. Bufory akapitów i komórek są ograniczone. Zbyt szeroki wiersz nie pozostawia całej listy zbędnych komórek. Krótsze wiersze po pierwszej ósemce nadal powodują odrzucenie nieregularnej tabeli. Android przycina tekst z uwzględnieniem znaków spoza podstawowej płaszczyzny Unicode.
+
+Ta sama seria 13 stron w środowisku Linux. Tabela podaje medianę czasu CPU wątku dla pięciu przebiegów całej serii, bez pobierania danych. To pomiar lokalny i nie jest prognozą czasu na urządzeniu.
+
+| Czytnik | Przed optymalizacją | Po optymalizacji | Niezmienione wyniki zapisów |
+|---|---:|---:|---:|
+| Python 3.12.16 | 4 037,9 ms | 2 703,4 ms | 13 z 13 |
+| Android na OpenJDK 21, sterta maks. 64 MiB | 803 ms | 529 ms | 13 z 13 |
+
+- Zachowano wszystkie 45 trafień definicji, poprawną parę zdań z dokumentacji Blendera i pojedyncze zdanie z dokumentacji Godota. Pozostałe dokumenty nie dały fałszywego potwierdzenia.
+- Odczyty 1 200 dodatkowych kombinacji fragmentów HTML w Pythonie miały te same skróty danych wynikowych przed i po optymalizacji. W osobnej próbie z 12 000 krótkich elementów span czas wątku spadł z 2 270,5 do 203,9 ms.
+- W kopii integracyjnej przeszło 395 z 396 testów Pythona, jeden był pominięty. Na JVM przeszło 16 klas, w tym TestVisibleBudget059 i powtórki przerwania. Chromium przeszedł porównanie stron, ocenę źródeł i przerwanie. Oddzielny test JVM z włączonymi tylko w kopii danymi testowymi potwierdził kolejne odczyty po przerwaniu.
+
+### Powtórzenie pomiarów
+
+Skrypt **qa-work/replay_docs059.py** weryfikuje zestaw 13 plików opisany przez **qa-work/recorded_docs059.json**. W repozytorium pozostają publiczne adresy, rozmiary i skróty. Nie kopiujemy do niego samej zawartości stron.
+
+- Z posiadaną kopią oryginalnego zestawu użyj polecenia **python qa-work/replay_docs059.py --folder KATALOG**. Skróty muszą się zgadzać.
+- Do nowego pobrania służy **python qa-work/replay_docs059.py --download --allow-changed**. Korzysta z curl i katalogu tymczasowego. Wypisze nazwy i skróty zmienionych stron. Bez --allow-changed zmiana bajtów dokumentu przerywa sprawdzanie.
+- Opcja **--java-classpath** z lokalnymi klasami aplikacji, jsoup i org.json uruchamia również ReplayDocs059 na komputerowej JVM. W obu przypadkach domyślnie wykonywanych jest pięć przebiegów, z weryfikacją powtarzalności i liczby znalezionych odpowiedzi.
+
+W drugim pobraniu cztery strony Godota zmieniły skróty surowych danych. W sprawdzonej parze plików różnił się jeden wiersz skryptu, pomijany przy odczycie artykułu. Dla całego zestawu ponowna analiza dała takie same skróty danych wynikowych jak w poprzedniej próbie w obu implementacjach. Jest to test parserów z użyciem prawdziwych dokumentów pobranych zewnętrznym narzędziem. Łączność samej aplikacji jest sprawdzana osobno w interfejsie.
+
+### Przerwanie analizy długiej strony
+
+Czytniki sprawdzają przerwanie podczas analizy HTML, także gdy pobieranie przez sieć już się zakończyło. Czytnik Pythona kontroluje to co 128 znaczników otwierających. W Androidzie jsoup otrzymuje tekst przez kontrolowany czytnik, a odczyt elementów dokumentu i wierszy tabel zawiera dodatkowe sprawdzenia.
+
+W lokalnej próbie najpierw dwukrotnie potwierdzono parę stron, następnie wykonano sześć przerwań na przemian przy pierwszej i drugiej stronie i ponowiono cały odczyt. Każda strona miała 1 776 572 bajty treści syntetycznej. Po przerwaniu pozostawała dostępna poprzednia para. Do zapisu trafiało 1 980 bajtów w Pythonie i 1 745 w Javie. W trakcie przerwanego odczytu nie pojawił się podgląd niedokończonej strony.
+
+| Mediana od sygnału do końca pracy wątku | Przed | Po |
+|---|---:|---:|
+| Python na Linuxie | 326,7 ms | 0,8 ms |
+| Java na Linuxie, sterta maks. 64 MiB | 156 ms | poniżej 1 ms |
+
+Próba zaczynała się już na danych w pamięci. Wynik nie obejmuje reakcji interfejsu ani oczekiwania na pobranie danych. Zestaw 13 rzeczywistych dokumentów zachował identyczne wyniki w obu czytnikach. W kopii integracyjnej przeszło 397 z 398 testów Pythona, jeden był pominięty. Na JVM przeszło 16 klas i pięć powtórek TestResearchStop059. Testy Chromium potwierdziły porównanie stron, ocenę źródeł i przerwanie.
+
+### Próby z aktywnym internetem
+
+W przebiegu GitHub Actions 52752200605 dla rewizji 77985fe9 na Windows przeszło 12 z 12 warunków, w tym odczyt trzech publicznych domen, utrata sieci, ponowienie, przerwanie i zachowanie kolejności źródeł. Na emulatorze Androida przeszło sześć pierwszych warunków, w tym odczyt dokumentacji Pythona i ponowienie po wyłączeniu trybu samolotowego. Odpowiedź dotycząca Blendera i Godota nie dała potwierdzenia pary źródeł. Ten przebieg Androida nie jest zaliczony.
+
+## Niekompletna odpowiedź podczas pobierania
+
+Test **test_read_body059.py** używa standardowego parsera HTTP Pythona z odpowiedziami w pamięci. Przed poprawką osiem prób z niepełną lub niejednoznaczną odpowiedzią zwróciło nieuprawnione źródło. Dodatkowo odświeżenie zastąpiło poprawny zapis fragmentem urwanym po 59 z zapowiedzianych 500 bajtów. Po zmianie żadna z tych prób nie zwróciła źródła ani nowego cytatu. Wcześniejszy odczyt pozostał dostępny. Dopiero jawne ponowienie z pełnymi danymi pozwoliło otrzymać nowy fragment.
+
+Oba czytniki sprawdzają limit wielkości, deklarowaną długość i sposób przesłania danych. Kontrolują też czas pomiędzy kolejnymi porcjami pobieranej strony. Android już wcześniej odrzucał zbyt krótkie odpowiedzi o określonej długości. TestReadBody059 obejmuje również skończony i przerwany transfer w częściach, zduplikowane nagłówki, przekroczenie czasu i graniczny rozmiar danych. Bez zapowiedzi długości i bez podziału na części koniec połączenia może prawidłowo oznaczać koniec dokumentu. W takim przypadku nie da się ustalić kompletności samego tekstu na podstawie długości.
+
+W kopii integracyjnej przeszły 402 z 403 testów Pythona, jeden był pominięty. Przeszło 18 klas JVM wraz z wcześniejszym TestPublicHttpHeaders i pięć dodatkowych powtórek TestResearchStop059. Trzy zestawy Chromium zakończyły się powodzeniem. Próby awarii były lokalne i nie wymagały kontaktu z żadną domeną.
+
+## Przyczyna nieudanego odczytu
+
+W zadaniu 163278779480 na emulatorze Androida z pary dokumentów udało się potwierdzić jedynie odczyt Godota. Lokalna kontrola S1 odnalazła drugi oczekiwany adres. S2 nie miał zapisu. Brak podglądu i przycisków w widocznym obszarze długiej odpowiedzi dodatkowo utrudniał ocenę. Wynik pozostał niezaliczony.
+
+- Po zmianie Bob informuje o problemie osobno przy każdej nieodczytanej domenie. Rozróżnia m.in. odpowiedzi HTTP, brak adresu serwera, przekroczenie czasu, niespójne nagłówki i niepełne dane. Komunikaty korzystają z zamkniętej listy. Wyjątki, treści błędów serwera i niepotwierdzone adresy stron nie są wklejane do czatu.
+- Kontrola Androida szuka panelu pod długą odpowiedzią i zachowuje na czas testu wcześniej widoczną treść. Warunek zaliczenia nadal wymaga właściwego cytatu z każdej strony, dokładnego URL w podglądzie i przycisków obu źródeł. Testy rozróżniają problem konkretnej domeny i problem widoczności interfejsu.
+- Przeszło 12 lokalnych sprawdzeń kryteriów w **qa-work/check_online059.py**, 403 z 404 testów Pythona z jednym pominięciem i TestReadBody059 na JVM. Dodatkowo w Chromium odtworzono zestaw 12 warunków na lokalnych kopiach stron. Taki przebieg nie weryfikuje połączenia internetowego.

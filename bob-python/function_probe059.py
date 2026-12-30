@@ -65,6 +65,10 @@ def require(condition):
         raise ValueError("outside supported numeric subset")
 
 
+class ZeroDivisor(ValueError):
+    """Distinguish a reproduced division failure from unsupported syntax."""
+
+
 class Numeric:
     """A number tracks integral operations to preserve GDScript division semantics."""
     def __init__(self,value,whole=False):
@@ -135,7 +139,8 @@ class Expression:
                 v=Numeric(v.v*w.v,v.whole and w.whole)
             elif self.take("/"):
                 w=self.atom(depth)
-                require(w.v!=0)
+                if w.v==0:
+                    raise ZeroDivisor("zero")
                 integer=self.gd and v.whole and w.whole
                 if integer:
                     q=abs(int(v.v))//abs(int(w.v))
@@ -190,11 +195,20 @@ class Function:
             used.add(m[1])
             self.params.append((m[1],m[2]))
         require(1<=len(self.params)<=2)
-        self.expr=Expression(body[1],gd)
+        # The only supported conditional is a literal fallback on a zero divisor.
+        guard=re.fullmatch(r"(-?(?:0|[1-9][0-9]{0,5})) if ("+NAME+r") == 0 else ("+NAME+r") / ("+NAME+r")",body[1])
+        self.fallback=None
+        if guard:
+            require(len(self.params)==2 and self.params[0][0]==guard[3]
+                    and self.params[1][0]==guard[2]==guard[4])
+            self.fallback=int(guard[1])
+        self.expr=Expression(guard[3]+" / "+guard[4] if guard else body[1],gd)
 
     def call(self,args):
         require(len(args)==len(self.params))
         scope={key:Numeric(value,self.gd and typ=="int") for (key,typ),value in zip(self.params,args)}
+        if self.fallback is not None and args[1]==0:
+            return self.fallback
         answer=self.expr.evaluate(scope)
         require(not self.gd or self.ret!="int" or answer.whole)
         return answer.v

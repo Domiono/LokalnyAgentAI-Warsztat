@@ -70,6 +70,84 @@ def source_position(view, url):
     return None
 
 
+def read_issue(text, host):
+    """Recognize only the app's fixed labels before the first article quotation."""
+    header = text.split("„", 1)[0]
+    match = re.search(r"(?m)^Nie odczytałem " + re.escape(host) + r" \(([^)\n]{2,64})\)\.$", header)
+    if not match:
+        return None
+    if re.fullmatch(r"HTTP [1-5][0-9]{2}", match[1]):
+        return "http-" + match[1][-3:]
+    return {
+        "brak adresu serwera": "dns",
+        "przekroczony czas odczytu": "timeout",
+        "nie udało się potwierdzić połączenia TLS": "tls",
+        "niepełna odpowiedź serwera": "incomplete-response",
+        "brak połączenia z serwerem": "connection",
+        "niespójne nagłówki HTTP": "invalid-headers",
+        "brak publicznego adresu IPv4": "no-public-ipv4",
+        "niepotwierdzone przekierowanie": "redirect",
+        "nieobsługiwana kompresja": "encoding",
+        "przekroczony rozmiar strony": "size-limit",
+        "nieobsługiwany typ odpowiedzi": "content-type",
+        "brak dostępnego tekstu": "no-visible-text",
+        "niepotwierdzona odpowiedź serwera": "invalid-response",
+    }.get(match[1], "page-read-failure")
+
+
+def source_issue(view, url):
+    """Distinguish a missing read from a missing UI observation without exposing page text."""
+    if not view.text:
+        return "ui-answer-not-visible"
+    if "Porównuję wyłącznie dwa wskazane adresy" not in view.text:
+        return "ui-comparison-not-visible"
+    host = urlsplit(url).hostname
+    number = next((i for i in (1, 2) if f"Otwórz źródło {i} · {host}" in view.buttons), None)
+    if not number:
+        failure = read_issue(view.text, host)
+        if failure:
+            return failure
+        if ("Sprawdziłem publiczne strony (2 " in view.text
+                or ("Sprawdziłem publiczne strony (1 " in view.text and "Nie odczytałem " in view.text)):
+            return "ui-source-button-not-visible"
+        for label, code in (("limit", "rate-limit"), ("błąd odczytu", "page-read-failure"),
+                            ("brak pasującej treści", "no-matching-content"),
+                            ("Bez próby odczytu:", "page-not-read")):
+            if re.search(re.escape(label) + r" [1-9]", view.text):
+                return code
+        return "no-confirmed-link"
+    if not button_matches(view, number, url):
+        return "wrong-source-link"
+    marker = f"[S{number}]"
+    match = re.search(r"(?m)^" + re.escape(marker) + r" „([^\n]{30,350})”", view.text)
+    if not match:
+        return "ui-quotation-not-visible"
+    quote = match[1]
+    if not re.search(r"\bgltf\b", quote, re.I) or not re.search(r"\btextures?\b", quote, re.I):
+        return "quotation-missing-topic"
+    if not view.previews:
+        return "ui-no-preview"
+    page = next((p for p in view.previews if url in p.splitlines()), None)
+    if page is None:
+        return "ui-missing-preview-url" if not any(host in p for p in view.previews) else "different-preview-url"
+    if "źródło " + marker not in page:
+        return "wrong-preview-source-number"
+    if quote not in page:
+        return "preview-quotation-mismatch"
+    return "matched"
+
+
+def trace_comparison(view):
+    """Only numeric counts and checks of known UI elements. No captured content."""
+    header = view.text.split("„", 1)[0]
+    print("DIAG pair", "answer-chars", len(view.text), "controls", len(view.buttons),
+          "previews", len(view.previews), "preview-chars", [len(p) for p in view.previews],
+          "quotes", [len(q) for q in re.findall(r'(?m)^\[S[12]\] „([^\n]+)”', view.text)],
+          "reported", re.findall(r'Sprawdziłem publiczne strony \(([0-3]) ', header),
+          "coverage", re.findall(r'(?:limit|błąd odczytu|brak pasującej treści|powtórzona strona) ([0-5])',
+                                header), flush=True)
+
+
 def stopped(view):
     return ("Odczyt przerwany. Nie zapisałem niepełnej odpowiedzi." in view.text
             and not view.buttons and not view.links and not view.previews and "https://" not in view.text)
@@ -134,9 +212,10 @@ def exercise(driver, report):
             report.step(name, False, "no-initial-python-capture", "NOT_RUN")
 
     pair = driver.send(COMPARE, ("Porównuję wyłącznie dwa wskazane adresy",), preview=True)
+    trace_comparison(pair)
     for url in (BLENDER, GODOT):
         report.step(urlsplit(url).hostname, source_position(pair, url) is not None,
-                    "blocked-or-missing-body-link-preview", "UNVERIFIED")
+                    source_issue(pair, url), "UNVERIFIED")
     usable = report.step("two-documented-sources", documented_pair(pair), "incomplete-or-unverified-pair")
     if usable:
         interrupted = driver.cancel(CANCEL)
@@ -152,5 +231,9 @@ def exercise(driver, report):
         else:
             report.step("restore-previous-order", False, "read-did-not-stop", "NOT_RUN")
     else:
+        # Diagnostic only. Neither local recall nor a direct HTTP probe can
+        # replace a missing preview, body, or link in the original UI reply.
+        if hasattr(driver, "diagnose"):
+            driver.diagnose()
         for name in ("cancel-active-read", "restore-previous-order"):
             report.step(name, False, "no-initial-pair", "NOT_RUN")

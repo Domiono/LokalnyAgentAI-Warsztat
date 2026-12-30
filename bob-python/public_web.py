@@ -6,7 +6,7 @@ import re,unicodedata,ipaddress,socket,ssl,http.client,html,urllib.parse,time
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 import research_stop059
-from evidence_blocks import VOID, blocks as visible_blocks, hidden_element
+from evidence_blocks import VOID, Collector as BodyCollector, hidden_element
 MAX_BYTES=2*1024*1024
 DOMAIN=re.compile(r"(?<![\w@./-])(?:https://)?(?:www\.)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+(?:pl|com|org|net|eu|edu|gov|io|dev|info|de|uk|fr|co|app|me|ai|tech)(?![\w.-])",re.I)
 def fold(s):
@@ -84,10 +84,25 @@ class PinnedHTTPS(http.client.HTTPSConnection):
         try:self.sock=self._context.wrap_socket(raw,server_hostname=self.host)
         except Exception:raw.close();raise
 class Reader(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True);self.hidden=0;self.hidden_tag=None;self.mode=None;self.buf=[];self.title="";self.desc="";self.headings=[];self.href=None;self.linkbuf=[];self.raw_links=[]
+    """Tokenize the bounded document once, keeping the three visibility policies separate."""
+    def __init__(self, tables=None):
+        super().__init__(convert_charrefs=True)
+        self.body=BodyCollector(body_only=True)
+        self.tables=tables
+        self.tags_since_check=0
+        self.hidden=0;self.hidden_tag=None;self.mode=None
+        self.buf=[];self.buf_size=0;self.title="";self.desc="";self.headings=[]
+        self.href=None;self.linkbuf=[];self.link_size=0;self.raw_links=[]
+
     def handle_starttag(self,tag,attrs):
+        # A long local parse must not outlive a closed browser stream.
+        self.tags_since_check+=1
+        if self.tags_since_check>=128:
+            research_stop059.check()
+            self.tags_since_check=0
         attrs=dict(attrs);tag=tag.lower()
+        self.body.handle_starttag(tag,attrs)
+        if self.tables is not None:self.tables.handle_starttag(tag,attrs)
         if self.hidden:
             if tag==self.hidden_tag:self.hidden+=1
             return
@@ -96,12 +111,14 @@ class Reader(HTMLParser):
                 self.hidden_tag=tag
                 self.hidden=1
             return
-        if tag=="a" and len(self.raw_links)<60:self.href=attrs.get("href");self.linkbuf=[]
+        if tag=="a" and len(self.raw_links)<60:self.href=attrs.get("href");self.linkbuf=[];self.link_size=0
         if tag=="meta" and ((attrs.get("name") or "").lower()=="description" or (attrs.get("property") or "").lower()=="og:description") and not self.desc:self.desc=clean(attrs.get("content",""),350)
         if tag in ("p","li","main","article"):self.finish()
         if tag in ("title","h1","h2","h3","h4","h5","h6"):
-            self.finish();self.mode=tag;self.buf=[]
+            self.finish();self.mode=tag;self.buf=[];self.buf_size=0
     def handle_endtag(self,tag):
+        self.body.handle_endtag(tag)
+        if self.tables is not None:self.tables.handle_endtag(tag)
         if self.hidden:
             if tag==self.hidden_tag:self.hidden-=1
             return
@@ -109,8 +126,15 @@ class Reader(HTMLParser):
             self.raw_links.append((self.href,clean(" ".join(self.linkbuf),100)));self.href=None;self.linkbuf=[]
         if tag==self.mode:self.finish()
     def handle_data(self,data):
-        if not self.hidden and self.mode and sum(map(len,self.buf))<1800:self.buf.append(data)
-        if not self.hidden and self.href is not None and sum(map(len,self.linkbuf))<400:self.linkbuf.append(data)
+        self.body.handle_data(data)
+        if self.tables is not None:self.tables.handle_data(data)
+        if self.hidden:return
+        if self.mode and self.buf_size<1800:
+            part=data[:1800-self.buf_size]
+            self.buf.append(part);self.buf_size+=len(part)
+        if self.href is not None and self.link_size<400:
+            part=data[:400-self.link_size]
+            self.linkbuf.append(part);self.link_size+=len(part)
     def finish(self):
         if not self.mode:return
         s=clean(" ".join(self.buf),500);mode=self.mode;self.mode=None;self.buf=[]
@@ -119,10 +143,17 @@ class Reader(HTMLParser):
         elif mode in ("h1","h2","h3","h4","h5","h6") and len(self.headings)<6 and s not in self.headings:self.headings.append(s[:200])
 def clean(s,n):return " ".join((s or "").split())[:n]
 def extract(raw,url):
-    from web_tables055 import extract as extract_tables
-    table_capture=extract_tables(raw)
-    parser=Reader();parser.feed(raw.decode("utf-8",errors="replace"));parser.finish()
-    body=visible_blocks(raw,300,body_only=True)
+    from web_tables055 import Collector as TableCollector
+    if not isinstance(raw,bytes) or len(raw)>MAX_BYTES:
+        raise ValueError("Strona przekracza limit odczytu.")
+    research_stop059.check()
+    tables=TableCollector() if re.search(br"<table",raw,re.I) else None
+    parser=Reader(tables)
+    parser.feed(raw.decode("utf-8",errors="replace"))
+    research_stop059.check()
+    parser.finish();parser.body.flush()
+    body=parser.body.main_rows or parser.body.rows
+    table_capture=tables.capture() if tables is not None else {"tables":[],"skipped":0,"limited":False}
     # A title or a heading is metadata. Never use a hidden paragraph as a
     # fallback when the body reader deliberately returned an empty capture.
     paragraphs=[x for x in body if len(x)>=30][:8]
@@ -137,6 +168,72 @@ def extract(raw,url):
             seen.add(u);links.append({"url":u,"label":label})
         except (ValueError,TypeError):continue
     return {"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":paragraphs,"links":links,"evidence":list(dict.fromkeys(parser.headings+body))[:300],"table_capture":table_capture}
+class IncompleteDocument(ValueError):
+    """The HTTP body cannot be treated as a complete source."""
+
+
+class HttpError(ValueError):
+    def __init__(self, status):
+        super().__init__(f"Strona zwróciła HTTP {status}.")
+        self.status = status
+
+
+def issue(error):
+    """Return only local diagnostic labels. Never display arbitrary exception text."""
+    if isinstance(error, RateLimit):
+        return "limit odczytów"
+    if isinstance(error, HttpError) and type(error.status) is int and 100 <= error.status <= 599:
+        return f"HTTP {error.status}"
+    if isinstance(error, socket.gaierror):
+        return "brak adresu serwera"
+    if isinstance(error, TimeoutError):
+        return "przekroczony czas odczytu"
+    if isinstance(error, ssl.SSLError):
+        return "nie udało się potwierdzić połączenia TLS"
+    if isinstance(error, (http.client.IncompleteRead, IncompleteDocument)):
+        return "niepełna odpowiedź serwera"
+    if isinstance(error, OSError):
+        return "brak połączenia z serwerem"
+    if isinstance(error, http.client.HTTPException):
+        return "niepotwierdzona odpowiedź serwera"
+    if isinstance(error, ValueError) and error.args and isinstance(error.args[0], str):
+        labels = {
+            "Adres nie prowadzi wyłącznie do publicznego internetu.": "brak publicznego adresu IPv4",
+            "Strona przekierowuje do innej domeny.": "niepotwierdzone przekierowanie",
+            "Za dużo przekierowań.": "niepotwierdzone przekierowanie",
+            "Strona używa nieobsługiwanej kompresji.": "nieobsługiwana kompresja",
+            "Strona przekracza limit odczytu.": "przekroczony rozmiar strony",
+            "Nie jest to strona tekstowa.": "nieobsługiwany typ odpowiedzi",
+            "Strona nie zawiera dostępnego tekstu (może wymagać JavaScript).": "brak dostępnego tekstu",
+        }
+        return labels.get(error.args[0], "nie potwierdziłem treści")
+    return "nie potwierdziłem treści"
+
+
+def read_body(response, cap, deadline=None):
+    """Keep http.client framing, verifying its bounded reads did not stop at an early EOF."""
+    length = response.getheader("Content-Length")
+    transfer = response.getheader("Transfer-Encoding")
+    if transfer is not None and (length is not None or transfer.strip().lower() != "chunked"
+                                 or not response.chunked):
+        raise IncompleteDocument("Nie potwierdziłem sposobu przesłania strony.")
+    expected = None
+    if length is not None:
+        # getheader joins duplicate values with a comma. Refuse them even
+        # when both values happen to agree, as on Android.
+        if not re.fullmatch(r"[0-9]{1,18}", length.strip()):
+            raise IncompleteDocument("Nie potwierdziłem długości odpowiedzi.")
+        expected = int(length)
+        if expected > cap:
+            raise ValueError("Strona przekracza limit odczytu.")
+    data = research_stop059.read(response, cap + 1, deadline)
+    if len(data) > cap:
+        raise ValueError("Strona przekracza limit odczytu.")
+    if expected is not None and len(data) != expected:
+        raise IncompleteDocument("Pobieranie zakończyło się przed odebraniem całej odpowiedzi.")
+    return data
+
+
 def read_site(host):return read_url("https://"+host)
 def read_url(url):
     host,_=validate(url);origin=host.lower().removeprefix("www.");deadline=time.monotonic()+25
@@ -155,12 +252,10 @@ def read_url(url):
                 if not location:raise ValueError("Brak adresu przekierowania.")
                 url=urllib.parse.urljoin(url,location);continue
             if r.status==429:record_rate_limit(h,r.getheader("Retry-After"))
-            if r.status!=200:raise ValueError("Strona zwróciła HTTP "+str(r.status)+".")
+            if r.status!=200:raise HttpError(r.status)
             if r.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Strona używa nieobsługiwanej kompresji.")
             if r.getheader("Content-Type","").split(";")[0].strip().lower() not in ("text/html","application/xhtml+xml","text/plain"):raise ValueError("Nie jest to strona tekstowa.")
-            data=research_stop059.read(r,MAX_BYTES+1)
-            if len(data)>MAX_BYTES:raise ValueError("Strona przekracza limit odczytu.")
-            return extract(data,url)
+            return extract(read_body(r,MAX_BYTES,deadline),url)
         finally:conn.close()
     raise ValueError("Za dużo przekierowań.")
 def format_result(r):

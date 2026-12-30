@@ -102,9 +102,9 @@ def run(item, progress=None, preview=None, reader=None):
         if not passage:
             raise ValueError("Brak pasującego opisu wyjątku.")
         source = page_evidence.anchor(page)
-    except (ValueError, KeyError, TypeError, OSError, http.client.HTTPException):
+    except (ValueError, KeyError, TypeError, OSError, http.client.HTTPException) as unavailable:
         report("Nie potwierdziłem wpisu w dokumentacji.")
-        return hint + "\nNie udało mi się potwierdzić opisu w dokumentacji.", [], []
+        return hint + f"\nNie udało mi się potwierdzić opisu w dokumentacji ({public_web.issue(unavailable)}).", [], []
     source["excerpts"] = list(passage)
     source["citation_indexes"] = [1]
     report("Odczytano: docs.python.org")

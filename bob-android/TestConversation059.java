@@ -19,6 +19,19 @@ public final class TestConversation059 {
     }
 
     private static JSONObject observe(JSONObject test) throws Exception {
+        if (test.has("draft")) {
+            String text = test.getString("text"), draft = test.getString("draft");
+            WritingCheck059.Limit limit = WritingCheck059.request(text);
+            String topic = WritingCheck059.continuation(text, limit, test.optJSONArray("messages"));
+            String rule = limit == null ? null : WritingCheck059.grammar(limit, topic == null ? text : topic);
+            return new JSONObject().put("writing", NaturalChat.writing(text))
+                    .put("follow", NaturalChat.writingFollowup(text, "writing"))
+                    .put("limit", limit == null ? "" : (limit.maximum ? "<=" : "=") + limit.words)
+                    .put("count", WritingCheck059.count(draft))
+                    .put("list", WritingCheck059.wordList(draft))
+                    .put("topic", topic == null ? "" : topic)
+                    .put("grammar", rule == null ? 0 : rule.getBytes("UTF-8").length);
+        }
         if (test.has("history")) {
             JSONArray rows = PersonalMemory.modelHistory(test.getJSONArray("history"));
             JSONArray selected = new JSONArray();

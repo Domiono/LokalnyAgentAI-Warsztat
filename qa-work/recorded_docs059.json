@@ -1,0 +1,67 @@
+{
+  "python-exception-current.html": {
+    "url": "https://docs.python.org/3/builtins/exceptions.html",
+    "size": 145885,
+    "sha256": "92cb3bb05f6c96f4031f74b8b4fbac77a209488c9a8012e7ab89efce381461f9"
+  },
+  "python-exception-312.html": {
+    "url": "https://docs.python.org/3.12/library/exceptions.html",
+    "size": 139853,
+    "sha256": "f8e77ba95dcc8a935b608460c61b9be18985ad7731e7ed41949672f814411a9a"
+  },
+  "python-exception-311.html": {
+    "url": "https://docs.python.org/3.11/library/exceptions.html",
+    "size": 137121,
+    "sha256": "3a4c1a26eb1eb48971a95f0c6e825085216e0b8c89498905680eb260509c1cfb"
+  },
+  "python-json.html": {
+    "url": "https://docs.python.org/3/library/json.html",
+    "size": 117164,
+    "sha256": "f09c443af1a69714e1422babf68178710459a101da7a2e956aedb6760d4e682d"
+  },
+  "python-pathlib.html": {
+    "url": "https://docs.python.org/3/library/pathlib.html",
+    "size": 271233,
+    "sha256": "a0d079d566d868062ee95bfb6803913e531130511c732e211c8f3c906b4252e2"
+  },
+  "python-re.html": {
+    "url": "https://docs.python.org/3/library/re.html",
+    "size": 257722,
+    "sha256": "145d19e0d5155da3fd7f6a413ac7a39184e0416c7d58ec328f11c1c833d3e210"
+  },
+  "blender-gltf.html": {
+    "url": "https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html",
+    "size": 546987,
+    "sha256": "f6407e82e00112066c52fd997d84ebdcc836a6d1685309bc61f69e19262610da"
+  },
+  "blender-usd.html": {
+    "url": "https://docs.blender.org/manual/en/latest/files/import_export/usd.html",
+    "size": 514961,
+    "sha256": "dfe234f76725a8db077c894af9f1fef382766e33292701c5562ae35c2226ac42"
+  },
+  "blender-materials.html": {
+    "url": "https://docs.blender.org/manual/en/latest/render/materials/introduction.html",
+    "size": 466871,
+    "sha256": "75b5eb5d1d9ffeabdfe33f3e9584c06729ba43c833865c06599129f37b9298a3"
+  },
+  "godot-formats.html": {
+    "url": "https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/available_formats.html",
+    "size": 1424267,
+    "sha256": "dac6682508663df19488039eb884c5e3ac04f580671d2352aac0d08c6d1e9f52"
+  },
+  "godot-export.html": {
+    "url": "https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/model_export_considerations.html",
+    "size": 1416784,
+    "sha256": "83910a0e733c8bf20b248695ee285431c25f198c54863bfee96beb797ab9dee6"
+  },
+  "godot-gltfstate.html": {
+    "url": "https://docs.godotengine.org/en/stable/classes/class_gltfstate.html",
+    "size": 1414404,
+    "sha256": "d5570a0be6fc766d13f4f4eec72ce053b0acbabb6cc4a5b274962eda5a5bbb10"
+  },
+  "godot-physics.html": {
+    "url": "https://docs.godotengine.org/en/stable/tutorials/physics/physics_introduction.html",
+    "size": 1442229,
+    "sha256": "0abbdda518d5c8f8921fa69f7056ae93a8b9e95057f872ba822273ff6f9ca7b8"
+  }
+}

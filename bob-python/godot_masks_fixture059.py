@@ -1,0 +1,1 @@
+FILES={'masks.tscn':b'[gd_scene format=3]\n[node name="Root" type="Node3D"]\n[node name="Player" type="CharacterBody3D" parent="."]\ncollision_layer = 1\ncollision_mask = 2147483650\n[node name="Prop" type="RigidBody3D" parent="."]\ncollision_layer = 2147483648\ncollision_mask = 4\n[node name="Missing" type="Area3D" parent="."]\ncollision_layer = 1\n','bad.tscn':b'invalid'}
