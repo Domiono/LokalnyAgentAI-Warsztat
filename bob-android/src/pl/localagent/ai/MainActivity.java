@@ -1413,6 +1413,17 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] filehash=FileHash055.request(text);
+        if(filehash!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Obliczam sumę SHA-256 lokalnie…",()->{
+                String answer;
+                try{Uri u=resolveAny(filehash[0]);if(u==null||!projectAssetExists(filehash[0]))throw new IOException("Brak pliku.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=FileHash055.report(in,filehash[1]);}}
+                catch(Exception e){answer="Nie potwierdziłem sumy SHA-256; plik musi być dostępny lokalnie i mieć maks. 64 MiB.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String dupfunc=DuplicateFunc055.request(text);
         if(dupfunc!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
