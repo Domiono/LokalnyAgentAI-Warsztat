@@ -2364,10 +2364,10 @@ public class MainActivity extends Activity {
                 try{
                     Uri u=resolveAny(glbPreview[0]);if(u==null||!projectAssetExists(glbPreview[0]))throw new IOException("Brak GLB.");
                     android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException("Brak odczytu.");
-                    GlbPreview060.Result r;try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){r=GlbPreview060.build(in.getChannel(),glbPreview[1]);}
+                    GlbPreview060.Result r;try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){r=GlbPreview060.build(in.getChannel(),glbPreview[1],glbPreview[2].equals("colored"));}
                     String name=ChatMedia.save(chatMediaDir(),r.png);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
                     ui(()->{chatAppendAnchor(r.answer,name,evidence);status.setText("Podgląd gotowy.");});
-                }catch(Exception e){chatReply(GlbPreview060.BAD);}
+                }catch(Exception e){chatReply(glbPreview[2].equals("colored")?GlbBaseColor060.BAD:GlbPreview060.BAD);}
             });return;
         }
         final String glbScene=GlbScene060.request(text);

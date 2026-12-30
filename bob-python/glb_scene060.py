@@ -37,7 +37,7 @@ def point(m,p):
  v=tuple(m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i] for i in range(3))
  if not all(math.isfinite(x) and abs(x)<=1e12 for x in v):raise ValueError("position limit")
  return v
-def inspect(read,size,triangles=None):
+def inspect(read,size,triangles=None,surfaces=None):
  if not 28<=size<=2**31:raise ValueError("size")
  magic,version,declared=struct.unpack("<4sII",read(0,12));n,kind=struct.unpack("<I4s",read(12,8));off=20+n
  if magic!=b"glTF" or version!=2 or declared!=size or kind!=b"JSON" or n>2000000 or n%4 or off+8>size:raise ValueError("header")
@@ -49,6 +49,11 @@ def inspect(read,size,triangles=None):
  if not 0<=length-bs<=3 or not scenes or len(meshes)>512:raise ValueError("buffer")
  si=integer(doc["scene"]) if "scene" in doc else 0 if len(scenes)==1 else None
  if si is None or si>=len(scenes) or not isinstance(scenes[si],dict) or scenes[si].get("extensions"):raise ValueError("default scene")
+ surface_reader=None
+ if surfaces is not None:
+  if triangles is None:raise ValueError("preview")
+  from glb_basecolor060 import SurfaceReader
+  surface_reader=SurfaceReader(doc,read,base,bs)
  roots=scenes[si].get("nodes")
  if not isinstance(roots,list) or not roots or len(roots)>1000:raise ValueError("roots")
  lo=[math.inf]*3;hi=[-math.inf]*3
@@ -107,6 +112,7 @@ def inspect(read,size,triangles=None):
      if vertices is not None:vertices[j]=xyz
     if triangles is not None:
      triangles.extend(tuple(vertices[ordered[i+k]] for k in range(3)) for i in range(0,len(ordered),3))
+     if surface_reader is not None:surface_reader.add(p,count,ordered,surfaces)
     samples+=len(refs);primitives+=1
   children=node.get("children",[])
   if not isinstance(children,list) or len(children)>1000:raise ValueError("children")
@@ -119,7 +125,7 @@ def inspect(read,size,triangles=None):
          f"Instancje siatek {instances}, prymitywy {primitives}, przeliczone pozycje {samples}. "
          "Y jest osią pionową glTF. Pozycje używane przez prymitywy po hierarchii transformacji w scenie domyślnej; "
          "bez animacji, skinningu, morphów i zmian pliku.")
-def run(w,path,triangles=None):
+def run(w,path,triangles=None,surfaces=None):
  p=safe_path(w.root,path,{".glb"})
  with p.open("rb") as f:
   f.seek(0,2);size=f.tell()
@@ -127,4 +133,4 @@ def run(w,path,triangles=None):
    f.seek(off);data=f.read(n)
    if len(data)!=n:raise ValueError("read")
    return data
-  return inspect(read,size,triangles)
+  return inspect(read,size,triangles,surfaces)

@@ -52,7 +52,7 @@ final class GlbScene060 {
  final FileChannel ch;final long base,bs;final JSONArray views,acc;
  final Map<Integer,Buffer> cache=new HashMap<>();
  int samples,indexReads,instances,primitives;long used;
- List<double[][]> triangles; int[] ordered;
+ List<double[][]> triangles; int[] ordered; List<GlbBaseColor060.Face> surfaces; GlbBaseColor060 surfaceReader;
  final double[] lo={Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY},hi={Double.NEGATIVE_INFINITY,Double.NEGATIVE_INFINITY,Double.NEGATIVE_INFINITY};
  GlbScene060(FileChannel ch,long base,long bs,JSONArray views,JSONArray acc){this.ch=ch;this.base=base;this.bs=bs;this.views=views;this.acc=acc;}
  Buffer positions(Object index)throws Exception{
@@ -86,10 +86,12 @@ final class GlbScene060 {
    double[] xyz=vertices==null?null:new double[3];for(int a=0;a<3;a++){double t=m[a]*x+m[4+a]*y+m[8+a]*z+m[12+a];if(!Double.isFinite(t)||Math.abs(t)>1e12)throw new IOException("position");lo[a]=Math.min(lo[a],t);hi[a]=Math.max(hi[a],t);if(xyz!=null)xyz[a]=t;}if(vertices!=null)vertices.put(j,xyz);
   }
   if(triangles!=null)for(int j=0;j<ordered.length;j+=3)triangles.add(new double[][]{vertices.get(ordered[j]),vertices.get(ordered[j+1]),vertices.get(ordered[j+2])});
+  if(surfaceReader!=null)surfaceReader.add(p,v.count,ordered,surfaces);
   samples+=n;primitives++;
  }
  static String inspect(FileChannel ch)throws Exception{return inspect(ch,null);}
- static String inspect(FileChannel ch,List<double[][]> triangles)throws Exception{
+ static String inspect(FileChannel ch,List<double[][]> triangles)throws Exception{return inspect(ch,triangles,null);}
+ static String inspect(FileChannel ch,List<double[][]> triangles,List<GlbBaseColor060.Face> surfaces)throws Exception{
   long size=ch.size();if(size<28||size>2147483648L)throw new IOException("size");
   ByteBuffer h=read(ch,0,20);if(h.getInt()!=0x46546c67||h.getInt()!=2||Integer.toUnsignedLong(h.getInt())!=size)throw new IOException("header");
   long n=Integer.toUnsignedLong(h.getInt());if(h.getInt()!=0x4e4f534a||n>2000000||n%4!=0||20+n+8>size)throw new IOException("JSON");
@@ -101,7 +103,7 @@ final class GlbScene060 {
   JSONObject buf=bufs.getJSONObject(0);long bs=integer(buf.get("byteLength"));if(buf.has("uri")||length-bs<0||length-bs>3||scenes.length()==0)throw new IOException("buffer");
   int si=doc.has("scene")?idx(doc.get("scene")):scenes.length()==1?0:-1;if(si<0||si>=scenes.length())throw new IOException("scene");
   JSONObject scene=scenes.getJSONObject(si);if(ext(scene))throw new IOException("extensions");JSONArray roots=scene.getJSONArray("nodes");if(roots.length()==0||roots.length()>1000)throw new IOException("roots");
-  GlbScene060 audit=new GlbScene060(ch,base,bs,views,acc);audit.triangles=triangles;Set<Integer> seen=new HashSet<>();ArrayDeque<Frame> stack=new ArrayDeque<>();
+  GlbScene060 audit=new GlbScene060(ch,base,bs,views,acc);audit.triangles=triangles;audit.surfaces=surfaces;if(surfaces!=null){if(triangles==null)throw new IOException("preview");audit.surfaceReader=new GlbBaseColor060(doc,ch,base,bs);}Set<Integer> seen=new HashSet<>();ArrayDeque<Frame> stack=new ArrayDeque<>();
   for(int j=roots.length()-1;j>=0;j--)stack.push(new Frame(idx(roots.get(j)),0,identity()));
   while(!stack.isEmpty()){
    Frame f=stack.pop();if(f.i>=nodes.length()||!seen.add(f.i)||f.depth>64)throw new IOException("hierarchy");
