@@ -650,6 +650,13 @@ class ChatAgent:
             try:answer=csv_check053.run(self.s.w,csv)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem struktury CSV w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import normal_height058
+        normal_request=normal_height058.request(text)
+        if normal_request is not None:
+            try:answer=normal_height058.run(self.s.w,normal_request)
+            except FileExistsError:answer="Nie nadpisałem istniejącej mapy. Wskaż nową nazwę PNG."
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem zapisu mapy normalnej. Wymagana nieprzezroczysta mapa wysokości w szarościach; tryb bezszwowy wymaga równych przeciwległych krawędzi."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import atlas058
         atlas_request=atlas058.request(text)
         if atlas_request is not None:
