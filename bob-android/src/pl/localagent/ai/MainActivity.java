@@ -1148,6 +1148,17 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if(TodoAudit054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Szukam znaczników TODO i FIXME…",()->{
+                String answer;
+                try{FileListing f=fileListing("");List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
+                    answer=TodoAudit054.run(this::rawFile,paths,f.limited);}
+                catch(Exception e){answer="Nie udało się sprawdzić znaczników zadań.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final Integer symbolIndex=SymbolPreview054.request(text);
         if(symbolIndex!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
