@@ -1239,6 +1239,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] orm=GodotOrm057.request(text);
+        if(orm!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam deklaracje kanałów materiału ORM…",()->{
+                String answer;
+                try{if(!projectAssetExists(orm[1])||!projectAssetExists(orm[0]))throw new IOException("Brak materiału lub PNG.");Uri material=resolveAny(orm[0]);try(InputStream in=getContentResolver().openInputStream(material)){if(in==null)throw new IOException("Brak odczytu.");answer=GodotOrm057.report(strictText(ArtifactPhoto.readBounded(in,80000)),orm[1]);}}
+                catch(Exception e){answer="Nie potwierdziłem deklaracji ORM: wymagany prosty materiał Godot 4 .tres i wskazany lokalny PNG; niestandardowe lub pośrednie formaty pozostają nieznane.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] exports=GodotExports057.request(text);
         if(exports!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
