@@ -52,7 +52,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice dopasowanie silniki ustawienia edytor powierzchnie zestaw
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice dopasowanie silniki ustawienia edytor powierzchnie zestaw pytania wersje
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_pbr_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -142,7 +142,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [zestaw, powierzchnie, grafika, zrodla, online]
+        suite: [pytania, wersje, kontekst, zrodla, online, rozmowa]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:

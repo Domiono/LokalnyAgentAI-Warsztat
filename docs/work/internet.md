@@ -220,3 +220,25 @@ W oryginalnym przebiegu Pracusia 52758557271 (zadanie 163293141870) wystąpił t
 Bob odrzuca m.in. próbę potwierdzenia pojemności 4 GB na podstawie szybkości 4 GB/s, dodatniego wyniku po pominięciu słowa „minus” i ceny 1 po odcięciu dalszej części kwoty 1 024 PLN. Jeśli to samo zdanie występuje dalej w prawidłowej postaci, nadal można je potwierdzić. Automatyczne ostrzeżenie o odmiennych wartościach pomija niejednoznaczne znaki i ilorazy jednostek.
 
 Przed poprawką 13 z 13 kontrolowanych prób z uciętym fragmentem zostało błędnie zaakceptowanych w Pythonie. Po poprawce Python i JVM odrzuciły wszystkie 21 rozszerzonych przypadków, odszukały drugie prawidłowe wystąpienie każdego cytatu i potwierdziły 11 dodatkowych pełnych wartości. Sprawdzono także wąską spację w liczbach oraz 11 przypadków, w których wyświetlenie uproszczonego ostrzeżenia byłoby mylące. Na aktualnej kopii integracyjnej przeszło 606 z 608 testów Pythona, dwa pominięto, a także 21 klas JVM i trzy zestawy Chromium.
+
+## Wierność cytatu po usunięciu znaczników HTML
+
+Oba czytniki przestały wstawiać spację na każdej granicy węzła tekstowego. Pogrubienie fragmentu nazwy błędu, liczby, znaku minus lub wywołania funkcji nie rozdziela wyrazu. Jednocześnie zachowane są odstępy wstawione przez autora oraz granice oddzielnych bloków tekstu.
+
+Niezależnym punktem odniesienia był tekst węzłów z lxml 6.1.1 z ujednoliconymi białymi znakami. Próba objęła 385 krótkich akapitów z formatowaniem w 13 archiwalnych dokumentacjach. Przed poprawką oba czytniki zwróciły dokładny tekst w 165 przypadkach, po zmianie w 385 na 385. Wybrano do 36 przykładów na dokument. Nie jest to pomiar widoczności zależnej od CSS lub JavaScript. W repozytorium pozostaje sposób odtworzenia próby, bez kopii stron. lxml jest potrzebny tylko do tej opcjonalnej próby.
+
+```sh
+python3 qa-work/replay_docs059.py --inline --folder "$KATALOG" --rounds 1 --java-classpath "$KLASY"
+```
+
+Skrypt usuwa tymczasowy zestaw próbek po zakończeniu. Skrót SHA-256 zestawu w tej próbie wyniósł `5d578a8b64a21b0365ee358d56808ca89ee163b2ae2212cb09d272a631a04e3c`. Pełne odpowiedzi z 13 stron zmieniły się zgodnie ze zmianą odstępów. Nowe skróty odpowiedzi wynoszą `dbbf8753b6cca4df20590b7f8ec71bc9e317e262cfaddb0c7d1a2d4d857a6add` dla Pythona i `ae0f820ab9f5ad7358dacebe71d1dda5c9db67db4d0ba85ed0815ce1699e72b3` dla JVM.
+
+Zaliczone zostały kontrole obecności definicji, poparcia dla formatów, kompletności trzech indeksów i 12 warunków odtwarzanych na kopiach stron w Chromium. Na kopii integracyjnej przeszło 615 z 617 testów Pythona, dwa pominięto, a także 21 klas JVM i trzy zestawy Chromium.
+
+## Diagnostyka przebiegu na emulatorze
+
+W przebiegu 52765103184 zadanie 163315429646 na emulatorze zakończyło się po przekroczeniu czasu przed pierwszym potwierdzonym krokiem interfejsu. Poprzedni raport nie rozstrzygał, czy brakowało pola rozmowy, fokusu, przycisku czy poprawnego odczytu UIAutomatora. W tym samym przebiegu przeszły próby internetowe Windows, kontrolowane próby Androida z zestawami internet i zrodla oraz testy lokalne Windows.
+
+Osobna próba internetowa Androida zapisuje teraz etap, rodzaj oczekiwanej kontrolki i klasyfikację ostatniego widoku lub błędu odczytu. Nie zapisuje tekstu rozmowy, XML ani obrazu. Po testach JVM skrypt wybudza ekran i czeka na dostępne pole i przycisk wysłania. Wyłącznie podczas startu na jednorazowym emulatorze może zamknąć raz ściśle rozpoznany systemowy komunikat o braku odpowiedzi Pixel Launchera. Błąd Boba, niepełny tekst albo zablokowany przycisk nadal kończą próbę niepowodzeniem. Weryfikacja dokumentów i ich źródeł pozostała bez zmian.
+
+Lokalne uruchomienie `python3 qa-work/check_online059.py` zaliczyło 21 testów, w tym pięć nowych prób diagnozy etapu, warunków wysyłania, błędów odczytu widoku, rozróżnienia stanu sieci i braku treści w raportach. To kontrole skryptu na symulowanych widokach. Przyczyna poprzedniego przekroczenia czasu pozostaje niepotwierdzona.

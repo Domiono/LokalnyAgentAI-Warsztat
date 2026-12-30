@@ -77,6 +77,50 @@ def samples():
         yield f"u {value} kg g", "A w metrach?", "Nie można przeliczyć jednostek różnych wielkości."
         yield f"d 2024-02-{rng.randint(30,99)}", "A tydzień później?", ""
     yield from explanations()
+    yield from clarification()
+
+
+def clarification():
+    # Test each known pair with a different missing field, including units
+    # containing the Polish separator "na" and case-sensitive SI prefixes.
+    for group in GROUPS:
+        for src, ka in group:
+            for dest, kb in group:
+                a, b = LABELS.get(src, src), LABELS.get(dest, dest)
+                expected = number(Fraction(180 * ka, kb))
+                for prompt, answer, field in (
+                    (f"Przelicz 180 {src}. Podaj tylko liczbę.", f"Na jaką jednostkę przeliczyć 180 {a}?", f"Na {dest}."),
+                    (f"Przelicz {src} na {dest}. Tylko liczbę.", f"Jaką wartość w {a} mam przeliczyć na {b}?", "180"),
+                    (f"Przelicz 180 na {dest}. Tylko liczbę.", f"W jakiej jednostce jest 180? Wynik podam w {b}.", src),
+                    ("Przelicz 180. Podaj tylko liczbę.", "Z jakiej jednostki i na jaką przeliczyć 180?", f"{src} na {dest}"),
+                    (f"Przelicz na {dest}. Tylko liczbę.", f"Co mam przeliczyć na {b}?", f"180 {src}"),
+                ):
+                    yield "", prompt, answer
+                    result = everyday059.run(prompt)
+                    if result:
+                        yield result[1] or "", field, expected
+    yield "c n 180 l/h ?", "Nie rozumiem.", (
+        "Na jaką jednostkę przeliczyć 180 l/h? Podaj jednostkę docelową, np. „na l/min”."
+    )
+    yield "c n 180 l/h ?", "W kilogramach.", (
+        "Nie można przeliczyć jednostek różnych wielkości. Na jaką jednostkę przeliczyć 180 l/h?"
+    )
+    yield "c n 180 l/h ?", "Na litry na minutę.", "3"
+    yield "c n 180 l/h ?", "Ile to 180 litrów na godzinę?", "Na jaką jednostkę przeliczyć 180 l/h?"
+    yield "c n 180 l/h ?", "180 litrów na godzinę.", (
+        "Na jaką jednostkę przeliczyć 180 l/h? Podaj jednostkę docelową, np. „na l/min”."
+    )
+    yield "c u ? m cm", "2 kg", "To nie pasuje do wcześniejszych danych. Jaką wartość w m mam przeliczyć na cm?"
+    yield "c n ? m cm", "2,5 metra", "250"
+    yield "c u 180 ? ?", "180,00 litrów na godzinę", "Na jaką jednostkę przeliczyć 180 l/h?"
+    yield "c n ? km/h ?", "90 na m/s", "25"
+    yield "c n ? °C °F", "-40", "-40"
+    for bad in ("c n ? ? ?", "c x 2 m ?", "c u ? kg h", "c u 180 m cm", "c n ? ? USD",
+                "c n 1.2.3 ? l", "c u ? m cm execute", "c u 0 m  ", "y do 1.1"):
+        yield bad, "1,5", ""
+    for text in ("W Wikipedii?", "Na GitHubie", "Na cm i uruchom", "2,5 kg i zapisz", "Nie zmieniaj",
+                 "O czym rozmawialiśmy?", "Przepisz to inaczej"):
+        yield "c n 180 l/h ?", text, ""
 
 
 def explanations():
@@ -161,6 +205,12 @@ def device_dates():
         yield now, old, f"Ile dni zostało do {day} {end.year}?", result
         yield now, old, f"Ile dni od dziś do {end}?", result
         yield now, old, f"Ile dni do {day}?", "Podaj też rok, żebym mógł obliczyć różnicę dat."
+        yield now, f"y do {end.day}.{end.month}", "Nie rozumiem.", (
+            f"Potrzebuję pełnego roku dla daty {end.day:02d}.{end.month:02d}. Wpisz cztery cyfry."
+        )
+        yield now, f"y do {end.day}.{end.month}", f"{end.year%100:02d}", (
+            f"Potrzebuję pełnego roku dla daty {end.day:02d}.{end.month:02d}. Wpisz cztery cyfry."
+        )
         yield now, f"y do {end.day}.{end.month}", f"W {end.year} roku.", result
         yield date(2031, 1, 1), f"d {now}", f"A do {day}?", f"Podaj też rok, żebym mógł policzyć dni od {now}."
         yield date(2031, 1, 2), f"y do {end.day}.{end.month} {now}", str(end.year), (
@@ -190,9 +240,9 @@ def run():
     files = [source/(n+".java") for n in ("Everyday059", "NaturalChat", "Units058", "Calendar058")]
     files.append(Path(__file__).with_name("DialogueProbe059.java"))
     with tempfile.TemporaryDirectory() as d:
-        subprocess.run(["java", "-m", "jdk.compiler/com.sun.tools.javac.Main", "-encoding", "UTF-8", "-d", d,
+        subprocess.run(["java", "-XX:-UsePerfData", "-m", "jdk.compiler/com.sun.tools.javac.Main", "-encoding", "UTF-8", "-d", d,
                         *(str(p) for p in files)], check=True, timeout=60)
-        java = subprocess.run(["java", "-Xmx96m", "-cp", d, "pl.localagent.ai.DialogueProbe059"],
+        java = subprocess.run(["java", "-XX:-UsePerfData", "-Xmx96m", "-cp", d, "pl.localagent.ai.DialogueProbe059"],
                               input="".join(f"{day or ''}\t{c}\t{t}\n" for day, c, t, _ in rows), capture_output=True,
                               encoding="utf-8", timeout=120)
         if java.returncode:

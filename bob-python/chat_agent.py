@@ -429,11 +429,17 @@ class ChatAgent:
             answer,evidence=trace_reference059.run(self,trace_ref,a,progress,preview)
             return self.result(answer,anchor=evidence)
         import example_repair059
+        reply=example_repair059.answer_request(text)
+        if reply is not None:
+            self.add("user",text)
+            return self.result(example_repair059.resolve(self,a,reply),
+                               anchor={"kind":"project_read","project":self.project_key()})
         repair_file=example_repair059.request(text)
         if repair_file is not None:
             self.add("user",text if repair_file else "Dopasowanie wzoru do przykładów")
-            return self.result(example_repair059.run(self,repair_file),
-                               anchor={"kind":"project_read","project":self.project_key()})
+            detail={"kind":"project_read","project":self.project_key()}
+            answer=example_repair059.run(self,repair_file,detail)
+            return self.result(answer,anchor=detail)
         import project_regression059
         if project_regression059.request(text):
             self.add("user",text)
@@ -525,6 +531,10 @@ class ChatAgent:
         recipe_path = recipe_import059.request(text)
         if recipe_path is not None:
             return recipe_import059.load(self, recipe_path)
+        import sketch_history059
+        operation = sketch_history059.request(text)
+        if operation is not None:
+            return sketch_history059.handle(self, operation)
         import sketch_edit059
         edit = sketch_edit059.request(text)
         if edit is not None:

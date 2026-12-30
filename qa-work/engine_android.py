@@ -235,6 +235,12 @@ def main():
         records.append(row)
         (OUT/"engine-android.json").write_text(json.dumps(records),encoding="utf-8")
     records.append({"interruption":interrupt_writing()})
+    if os.environ.get("BOB_RESIDENT")=="1":
+        import engine_resident059
+        guard_memory()
+        start_button()
+        await_model()
+        engine_resident059.android(send_text,history,child,sandbox,OUT)
     (OUT/"engine-android.json").write_text(json.dumps(records),encoding="utf-8")
     check_model()
 

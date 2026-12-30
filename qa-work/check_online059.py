@@ -2,6 +2,7 @@
 from contextlib import redirect_stdout
 from dataclasses import replace
 import io
+from itertools import count
 from types import SimpleNamespace
 import sys
 import unittest
@@ -139,6 +140,92 @@ class Checks(unittest.TestCase):
         self.assertEqual([r["check"] for r in result.rows if r["state"] == "PASS"], ["chat-before-network"])
         self.assertEqual(sum(r["state"] == "UNVERIFIED" for r in result.rows), 3)
         self.assertEqual(sum(r["state"] == "NOT_RUN" for r in result.rows), 5)
+
+    @staticmethod
+    def chat(text="", enabled=True, focused=True):
+        root = ET.Element("hierarchy")
+        for kind, value in (("EditText", text), ("Button", "↑")):
+            ET.SubElement(root, "node", {"package": "pl.localagent.ai.bob", "text": value,
+                                        "class": "android.widget." + kind, "focused": str(focused).lower(),
+                                        "enabled": str(enabled or kind == "EditText").lower()})
+        return root
+
+    def test_startup_timeout_is_localized_without_exposing_view_contents(self):
+        def shell(*args):
+            if args[1] == "getprop":
+                return b"1"
+            return b"0"
+        view = ET.fromstring('<root><node package="other" text="sensitive"/></root>')
+        report = live.Report("android")
+        with patch.object(android, "snapshot", return_value=view), patch.object(android, "adb", side_effect=shell), \
+                patch.object(android.time, "monotonic", side_effect=count(0, 20)), patch.object(android.time, "sleep"), \
+                patch.object(android, "Report", return_value=report), patch.object(live.Path, "mkdir"), \
+                patch.object(live.Path, "write_text") as saved, redirect_stdout(io.StringIO()) as log:
+            self.assertEqual(android.run(), 1)
+        self.assertEqual(report.rows, [{"check": "android-startup-chat", "state": "FAIL",
+                                        "reason": "initial-composer-timeout-non-bob-view"}])
+        self.assertNotIn("sensitive", str(saved.call_args) + log.getvalue())
+
+    def test_only_exact_launcher_system_dialog_can_be_closed_once_during_startup(self):
+        for name, resource, startup, expected in (
+                ("Pixel Launcher", "aerr_close", True, 1),
+                ("Pixel Launcher", "aerr_close", False, 0),
+                ("Pixel Launcher", "aerr_wait", True, 0),
+                ("Bob", "aerr_close", True, 0)):
+            with self.subTest(name=name, resource=resource, startup=startup):
+                view = self.chat()
+                ET.SubElement(view, "node", {"package": "android", "text": name + " isn't responding"})
+                close = ET.SubElement(view, "node", {"package": "android", "text": "Close app", "enabled": "true",
+                                                     "resource-id": "android:id/" + resource})
+                with patch.object(android, "snapshot", return_value=view), patch.object(android, "tap") as tap, \
+                        patch.object(android.time, "monotonic", side_effect=count(0, 5)), \
+                        patch.object(android.time, "sleep"), patch.object(android, "adb") as adb, \
+                        redirect_stdout(io.StringIO()), self.assertRaises(android.UiTimeout):
+                    android.wait_for(android.composer, purpose="composer", startup=startup)
+                self.assertEqual((tap.call_count, adb.call_count), (expected, expected))
+                if expected:
+                    tap.assert_called_once_with(close)
+                    adb.assert_called_once_with("shell", "am", "start", "-W", "-n", android.APP)
+
+    def test_bad_snapshot_is_retried_and_not_reported_as_a_missing_document(self):
+        good = self.chat()
+        with patch.object(android, "snapshot", side_effect=[ET.ParseError("sensitive"), good]), \
+                patch.object(android.time, "sleep"):
+            self.assertIs(android.wait_for(android.composer, purpose="composer"), good[0])
+        with patch.object(android, "snapshot", side_effect=ET.ParseError("sensitive")), \
+                patch.object(android.time, "monotonic", side_effect=count(0, 10)), \
+                patch.object(android.time, "sleep"), redirect_stdout(io.StringIO()) as log:
+            with self.assertRaisesRegex(android.UiTimeout, "^composer-timeout-dump-ParseError$"):
+                android.wait_for(android.composer, purpose="composer")
+        self.assertNotIn("sensitive", log.getvalue())
+
+    def test_send_requires_focus_exact_text_and_active_button(self):
+        for focused, exact, enabled in ((False, True, True), (True, False, True),
+                                        (True, True, False), (True, True, True)):
+            with self.subTest(focused=focused, exact=exact, enabled=enabled):
+                view = self.chat("hello" if exact else "hel", enabled, focused)
+                with patch.object(android, "snapshot", return_value=view), patch.object(android, "tap") as tap, \
+                        patch.object(android.time, "monotonic", side_effect=count(0, 10)), \
+                        patch.object(android.time, "sleep"), patch.object(android, "adb") as adb, \
+                        redirect_stdout(io.StringIO()):
+                    if focused and exact and enabled:
+                        android.type_request("hello")
+                        self.assertEqual(tap.call_args.args, (view[1],))
+                    else:
+                        with self.assertRaises(android.UiTimeout):
+                            android.type_request("hello")
+                        tap.assert_called_once_with(view[0])
+                    self.assertEqual(adb.call_count, int(focused))
+
+    def test_failed_phase_keeps_network_context_without_exception_contents(self):
+        driver = android.Android.__new__(android.Android)
+        for outage, expected in ((True, "offline-refusal"), (False, "retry-after-network")):
+            driver.disconnected = outage
+            with patch.object(android, "type_request", side_effect=RuntimeError("sensitive")), \
+                    redirect_stdout(io.StringIO()) as log, self.assertRaises(android.FailedStep) as raised:
+                driver.send(live.REFRESH, ())
+            self.assertEqual((raised.exception.step, raised.exception.reason), (expected, "RuntimeError"))
+            self.assertNotIn("sensitive", log.getvalue())
 
     def test_android_previous_buttons_do_not_belong_to_cancelled_message(self):
         root = ET.fromstring('''<root><node><node text="old"/><node text="Otwórz źródło 1 · docs.python.org"/></node>

@@ -1324,7 +1324,10 @@ public class MainActivity extends Activity {
             throw new IOException(ExampleRepair059.OUTDATED);
     }
 
-    private void proposeByExamples(String path){
+    private void proposeByExamples(String path,JSONObject prior,Double reply){
+        if(reply!=null&&(prior==null||!ExampleRepair059.SCOPE.equals(prior.optString("scope"))||!FunctionProbe059.safe(path))){
+            chatAppend("assistant",ExampleRepair059.HOLD);return;
+        }
         if(path.isEmpty()){chatAppend("assistant",ExampleRepair059.BAD);return;}
         if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
         if(proposal!=null||groupProposal!=null){chatAppend("assistant",ExampleRepair059.BUSY);return;}
@@ -1332,8 +1335,23 @@ public class MainActivity extends Activity {
         job("Sprawdzam pojedyncze zmiany wzoru…",()->{
             try{
                 String project=hash(selected.toString());
+                if(!selected.equals(tree)||(reply!=null&&!project.equals(prior.optString("project")))){
+                    chatReply(ExampleRepair059.HOLD);return;
+                }
                 String raw=prefs.getString(ExampleMemory059.KEY,"{}");
                 String source=strictText(rawFile(path));
+                if(reply!=null){
+                    String updated=ExampleRepair059.complete(prior,project,path,source,raw,reply);
+                    if(updated==null||!selected.equals(tree)||proposal!=null||groupProposal!=null||
+                            !source.equals(strictText(rawFile(path)))||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}"))){
+                        chatReply(ExampleRepair059.HOLD);return;
+                    }
+                    if(!prefs.edit().putString(ExampleMemory059.KEY,updated).commit()){
+                        prefs.edit().putString(ExampleMemory059.KEY,raw).commit();
+                        chatReply("Nie potwierdziłem zapisu testów. Sprawdź wolne miejsce.");return;
+                    }
+                    raw=updated;
+                }
                 ExampleRepair059.Result result=ExampleRepair059.plan(raw,project,path,source);
                 if(!selected.equals(tree)||!source.equals(strictText(rawFile(path)))||
                         !raw.equals(prefs.getString(ExampleMemory059.KEY,"{}"))){
@@ -1347,6 +1365,8 @@ public class MainActivity extends Activity {
                 }
                 final Proposal change=prepared;
                 JSONObject evidence=new JSONObject().put("kind","project_read").put("project",project);
+                if(result.extra!=null)evidence.put("scope",ExampleRepair059.SCOPE).put("path",path)
+                        .put("source",hash(source)).put("tests",hash(raw));
                 ui(()->{
                     if(!selected.equals(tree)){chatAppend("assistant",ExampleMemory059.STALE);return;}
                     if(change!=null){
@@ -1354,7 +1374,7 @@ public class MainActivity extends Activity {
                         proposal=change;seen.clear();
                         pending.setText("Plik: "+path+"\nPRZED:\n"+source+"\nPO:\n"+change.text);
                     }
-                    chatAppendAnchor(result.answer,null,evidence);
+                    chatAppendAnchor((reply==null?"":"Zapisałem dodatkową próbę. ")+result.answer,null,evidence);
                     status.setText(change!=null?"Poprawka czeka na zapis.":"Sprawdzanie zakończone.");
                 });
             }catch(Exception e){chatReply(ExampleRepair059.BAD);}
@@ -1643,11 +1663,17 @@ public class MainActivity extends Activity {
             chatAppend("user","invalid".equals(traceRef.mode)?"Wyjaśnienie błędu z raportu":text);
             verifyTrace(traceRef,before);return;
         }
+        Double testAnswer=ExampleRepair059.answerRequest(text);
+        if(testAnswer!=null){
+            final JSONObject before=lastChatAnchor();
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            proposeByExamples(before==null?"":before.optString("path"),before,testAnswer);return;
+        }
         String repairFile=ExampleRepair059.request(text);
         if(repairFile!=null){
             hideKeyboard();chatInput.setText("");
             chatAppend("user",repairFile.isEmpty()?"Dopasowanie wzoru do przykładów":text);
-            proposeByExamples(repairFile);return;
+            proposeByExamples(repairFile,null,null);return;
         }
         if(ProjectRegression059.request(text)){runProjectExamples(text);return;}
         ExampleMemory059.Request savedTests=ExampleMemory059.request(text);
@@ -1864,6 +1890,15 @@ public class MainActivity extends Activity {
                 }catch(Exception e){
                     ui(()->{chatAppend("assistant",RecipeImport059.INVALID);status.setText("Nie wczytano recepty.");});
                 }
+            });
+            return;
+        }
+        final String sketchOperation=SketchHistory059.request(text);
+        if(sketchOperation!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam wersje szkicu 3D…",()->{
+                SketchPreview059.Result result=SketchHistory059.handle(chatHistory,chatMediaDir(),sketchOperation);
+                ui(()->{chatAppendAnchor(result.answer,result.image,result.anchor);status.setText("Szkic 3D");});
             });
             return;
         }

@@ -88,6 +88,8 @@ final class Everyday059 {
         }
         aliases("l/h", "l na godzine", "l/godz", "l/godzine");
         aliases("l/min", "l na minute", "l/minute");
+        aliases("km/h", "km na godzine", "km/godz", "km/godzine");
+        aliases("m/s", "m na sekunde", "m/sek", "m/sekunde");
         aliases("m3/h", "m3 na godzine", "m3/godz");
         aliases("h", "godzina", "godzine", "godziny", "godzin", "godzinach", "godz");
         aliases("min", "minuta", "minute", "minuty", "minut", "minutach");
@@ -192,7 +194,7 @@ final class Everyday059 {
             + String.join("|", MONTHS) + ")|\\.([0-9]{1,2}))");
     private static final Pattern PENDING_YEAR = Pattern.compile(
             "y (do|od) ([0-9]{1,2}\\.[0-9]{1,2})(?: ([0-9]{4}-[0-9]{2}-[0-9]{2}))?");
-    private static final Pattern SUPPLY_YEAR = Pattern.compile("(?:w |chodzi o )?([0-9]{4})(?: roku| r)?");
+    private static final Pattern SUPPLY_YEAR = Pattern.compile("(?:w |w roku |rok |chodzi o |mam na mysli )?([0-9]{4})(?: roku| r)?");
 
     private static String numericDates(String s) {
         Matcher m = NAMED.matcher(s);
@@ -356,6 +358,150 @@ final class Everyday059 {
     private static final Pattern NUMBER_ALONE = Pattern.compile("(?:a |teraz |a teraz )?(?:" + NUMERIC + ")");
     private static final Pattern FULL_ALONE = Pattern.compile(
             "(?:a |teraz |a teraz )?(?:z jednostka|z jednostkami|pokaz pelne przeliczenie|pokaz cale przeliczenie)");
+    private static final Pattern UNCLEAR = Pattern.compile(
+            "(?:nie rozumiem(?: wyniku| tego| obliczen)?|wyjasnij (?:to )?prosciej|wytlumacz (?:to )?prosciej)");
+
+    // A clarification remembers only validated operands, never text to replay.
+    // The question mark is a missing field, not a guessed value or unit.
+    private static final class UnitQuestion {
+        private static final Pattern PARTIAL = Pattern.compile("(?:przelicz|przeliczyc) (?:mi )?(.{1,110})");
+        private static final Pattern PAIR = Pattern.compile(" (?:na|w)(?= )");
+        private static final Pattern FILL = Pattern.compile("^(?:chodzi o|mam na mysli|wynik w|to bedzie|to jest|to|a) ");
+        private static final Pattern HELP = Pattern.compile(
+                "(?:nie rozumiem|o co chodzi|jak to podac|co mam wpisac|podaj przyklad|pokaz przyklad)");
+
+        private static String[] fragment(String text, boolean targetFirst) {
+            // Look up the entire unit before splitting "litry na godzinę".
+            String[] quantity = quantityTo(text, "?");
+            if (quantity != null) return quantity;
+            if (text.matches(NUMBER)) return new String[]{text, "?", "?"};
+            String unit = UNITS.get(text);
+            if (unit == null && (text.startsWith("na ") || text.startsWith("w "))) {
+                unit = UNITS.get(text.substring(text.indexOf(' ') + 1));
+                targetFirst |= text.startsWith("na ");
+            }
+            if (unit != null) return targetFirst ? new String[]{"?", "?", unit} : new String[]{"?", unit, "?"};
+            Matcher sep = PAIR.matcher(text);
+            while (sep.find()) {
+                String a = text.substring(0, sep.start()), b = UNITS.get(text.substring(sep.end()+1));
+                if (b == null) continue;
+                if (UNITS.containsKey(a)) return new String[]{"?", UNITS.get(a), b};
+                if (a.matches(NUMBER)) return new String[]{a, "?", b};
+            }
+            return null;
+        }
+
+        private static String[] pending(String context) {
+            if (context == null || !context.startsWith("c ") || context.length() > 64) return null;
+            String[] p = context.split(" ", -1);
+            if (p.length != 5 || !(p[1].equals("u") || p[1].equals("n"))) return null;
+            int missing = 0;
+            for (int i = 2; i < p.length; i++) {
+                if (p[i].equals("?")) missing++;
+                else if (i == 2 ? !p[i].matches(NUMBER) : !UNITS.containsValue(p[i])) return null;
+            }
+            if (missing < 1 || missing > 2) return null;
+            if (!p[3].equals("?") && !p[4].equals("?") && !compatible(p[3], p[4])) return null;
+            return p;
+        }
+
+        private static boolean compatible(String source, String target) {
+            String a = phrase(source), b = phrase(target);
+            for (Map<String,String> group : Units058.GROUPS) {
+                if (group.containsKey(a) && group.containsKey(b)) return true;
+            }
+            return false;
+        }
+
+        private static String suggest(String symbol) {
+            String key = phrase(symbol), other = null;
+            for (Map<String,String> group : Units058.GROUPS) {
+                if (!group.containsKey(key)) continue;
+                for (String unit : group.keySet()) {
+                    if (!unit.equals(key) && (other == null || unit.compareTo(other) < 0)) other = unit;
+                }
+            }
+            return Units058.LABEL.getOrDefault(other, other);
+        }
+
+        private static Result ask(String[] args, boolean numeric, boolean help) {
+            String amount = args[0].replace('.', ',');
+            String a = Units058.LABEL.getOrDefault(args[1], args[1]);
+            String b = Units058.LABEL.getOrDefault(args[2], args[2]);
+            String question, hint;
+            if (a.equals("?") && b.equals("?")) {
+                question = "Z jakiej jednostki i na jaką przeliczyć " + amount + "?";
+                hint = "Podaj obie jednostki, np. „m na cm”.";
+            } else if (amount.equals("?") && a.equals("?")) {
+                question = "Co mam przeliczyć na " + b + "?";
+                hint = "Podaj liczbę i jednostkę początkową, np. „2,5 " + suggest(b) + "”.";
+            } else if (amount.equals("?") && b.equals("?")) {
+                question = "Jaką wartość w " + a + " przeliczyć i na jaką jednostkę?";
+                hint = "Podaj liczbę i jednostkę docelową, np. „2,5 na " + suggest(a) + "”.";
+            } else if (b.equals("?")) {
+                question = "Na jaką jednostkę przeliczyć " + amount + " " + a + "?";
+                hint = "Podaj jednostkę docelową, np. „na " + suggest(a) + "”.";
+            } else if (a.equals("?")) {
+                question = "W jakiej jednostce jest " + amount + "? Wynik podam w " + b + ".";
+                hint = "Podaj jednostkę początkową, np. „" + suggest(b) + "”.";
+            } else {
+                if (!compatible(args[1], args[2])) return new Result("Nie można przeliczyć jednostek różnych wielkości.", null);
+                question = "Jaką wartość w " + a + " mam przeliczyć na " + b + "?";
+                hint = "Podaj samą liczbę, np. „2,5”.";
+            }
+            return new Result(question + (help ? " " + hint : ""), "c " + (numeric ? "n " : "u ") + String.join(" ", args));
+        }
+
+        static Result clarify(String s, String request, String context, boolean explicit) {
+            Matcher start = PARTIAL.matcher(request);
+            if (start.matches()) {
+                String body = start.group(1);
+                if (body.endsWith(" na")) body = body.substring(0, body.length()-3);
+                String[] args = fragment(body, body.startsWith("w "));
+                return args == null ? null : ask(args, explicit, false);
+            }
+            Matcher reverse = TARGET_FIRST.matcher(request);
+            if (reverse.matches() && UNITS.containsKey(reverse.group(1)) && reverse.group(2).matches(NUMBER)) {
+                return ask(new String[]{reverse.group(2), "?", UNITS.get(reverse.group(1))}, explicit, false);
+            }
+            String[] p = pending(context);
+            Matcher command = CONVERT.matcher(request);
+            if (command.matches() && (!command.group(1).equals(request) || (p == null && request.contains(" na ")))) {
+                String[] quantity = quantityTo(command.group(1), "?");
+                if (quantity != null) return ask(quantity, explicit, false);
+            }
+            if (p == null) return null;
+            boolean numeric = explicit || p[1].equals("n");
+            String[] original = Arrays.copyOfRange(p, 2, 5);
+            if (HELP.matcher(s).matches()) return ask(original, numeric, true);
+            if (NUMBER_ALONE.matcher(s).matches() || FULL_ALONE.matcher(s).matches())
+                return ask(original, NUMBER_ALONE.matcher(s).matches(), false);
+            boolean targetFirst = !original[1].equals("?") || request.startsWith("wynik w ");
+            String[] supplied = fragment(FILL.matcher(request).replaceFirst(""), targetFirst);
+            if (supplied == null) return null;
+            String[] values = original.clone();
+            for (int i = 0; i < values.length; i++) {
+                String a = original[i], b = supplied[i];
+                if (a.equals("?")) values[i] = b;
+                else if (!b.equals("?")) {
+                    boolean same = i == 0 ? new BigDecimal(a.replace(',', '.')).compareTo(new BigDecimal(b.replace(',', '.'))) == 0
+                            : phrase(a).equals(phrase(b));
+                    if (!same) {
+                        Result prompt = ask(original, numeric, false);
+                        return new Result("To nie pasuje do wcześniejszych danych. " + prompt.answer, prompt.context);
+                    }
+                }
+            }
+            if (Arrays.asList(values).contains("?")) return ask(values, numeric, Arrays.equals(values, original));
+            String answer = Units058.run("Przelicz " + values[0] + " " + values[1] + " na " + values[2]);
+            if (answer == null) return null;
+            if (answer.startsWith("Nie można przeliczyć")) {
+                Result prompt = ask(original, numeric, false);
+                return new Result(answer + " " + prompt.answer, prompt.context);
+            }
+            return formatted(answer, numeric, values);
+        }
+    }
     private static final Pattern ONLY_VALUE = Pattern.compile(
             ".+ = (-?[0-9]+(?:,[0-9]+)?) [^ ]+(?: \\(zaokrąglono .+\\))?\\.");
 
@@ -456,12 +602,19 @@ final class Everyday059 {
         if (s.isEmpty()) return null;
         if (context != null && context.startsWith("y ") && context.length() <= 21) {
             Matcher pending = PENDING_YEAR.matcher(context), year = SUPPLY_YEAR.matcher(s);
-            if (pending.matches() && year.matches()) {
+            if (pending.matches() && (year.matches() || UnitQuestion.HELP.matcher(s).matches() || s.matches("[0-9]{1,3}"))) {
                 try {
-                    Calendar058.parse(pending.group(2) + ".2000");
+                    LocalDate sample = Calendar058.parse(pending.group(2) + ".2000");
+                    LocalDate start = null;
                     if (pending.group(3) != null) {
                         if (!pending.group(1).equals("do")) return null;
-                        LocalDate start = Calendar058.parse(pending.group(3));
+                        start = Calendar058.parse(pending.group(3));
+                    }
+                    if (!year.matches()) {
+                        String marker = String.format(java.util.Locale.ROOT, "%02d.%02d", sample.getDayOfMonth(), sample.getMonthValue());
+                        return new Result("Potrzebuję pełnego roku dla daty " + marker + ". Wpisz cztery cyfry.", context);
+                    }
+                    if (start != null) {
                         return calendar("ile dni od " + start + " do " + pending.group(2) + "." + year.group(1), null, today);
                     }
                 } catch (DateTimeException invalid) {
@@ -471,12 +624,17 @@ final class Everyday059 {
             }
         }
         String[] prev = previous(context);
-        if (prev != null && EXPLAIN.matcher(s).matches()) {
+        if (prev != null && (EXPLAIN.matcher(s).matches() || UNCLEAR.matcher(s).matches())) {
             String answer = prev[0].equals("d") ? explainDate(prev) : explainUnits(prev);
             return answer == null ? null : new Result(answer, context);
         }
         String request = NUMBER_PREFIX.matcher(NUMBER_SUFFIX.matcher(s).replaceFirst("")).replaceFirst("");
         boolean explicit = !request.equals(s);
+        if (request.startsWith("przelicz") || request.startsWith("zamien") || request.startsWith("ile ")
+                || request.contains(" na ") || (context != null && context.startsWith("c "))) {
+            Result clarification = UnitQuestion.clarify(s, request, context, explicit);
+            if (clarification != null) return clarification;
+        }
         boolean previousUnits = prev != null && !prev[0].equals("d");
         boolean numeric;
         String[] q;

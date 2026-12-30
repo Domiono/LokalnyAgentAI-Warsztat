@@ -11,7 +11,7 @@ final class ExampleRepair059 {
             +"przynajmniej raz. Dla dwóch argumentów podaj trzy niezależne pary.";
     static final String NONE="Żadna z prostych zmian działania lub nawiasów nie przeszła wszystkich testów. "
             +"Nie przygotowałem poprawki.";
-    static final String MANY="Kilka poprawek pasuje do tych samych wyników. Dodaj próbę, która je rozróżnia.";
+    static final String MANY="Kilka poprawek pasuje do tych samych wyników. Nie znalazłem rozstrzygającej próby w sprawdzonym zakresie.";
     static final String OK="Bieżący wzór przechodzi wszystkie zapisane testy. Nie przygotowałem poprawki.";
     static final String BUSY="Najpierw zapisz lub odrzuć oczekującą zmianę. Nie zastąpiłem jej.";
     static final String BAD="Podaj jeden plik .py lub .gd z prostym wzorem, np. „Dopasuj wzór w koszt.py do zapisanych testów”.";
@@ -81,10 +81,62 @@ final class ExampleRepair059 {
         return result;
     }
 
+    static final String SCOPE="distinguishing_case059";
+    static final String HOLD="Brakuje aktualnego pytania o próbę. Dopasuj wzór ponownie.";
+    static final Pattern CONFIRM=Pattern.compile("zapisz wynik "+FunctionProbe059.NUMBER+" i dopasuj wzor");
+    static final int[][] GRID={{2,3},{3,2},{4,1},{1,4},{0,1},{1,0},{0,0},{-1,2},{2,-1},{7,3},{10,4},{5,7},{3,5},{11,6}};
+
+    static Double answerRequest(String text){
+        if(text==null||text.length()>160)return null;
+        Matcher m=CONFIRM.matcher(ResearchPolicy.fold(text).replaceFirst("[ .!?]+$","").replaceAll("[ \\t]+"," "));
+        return m.matches()?Double.valueOf(m.group(1).replace(',','.')):null;
+    }
     static final class Result{
         final String answer,proposal;
+        final double[] extra;
         Result(String message){this(message,null);}
-        Result(String message,String next){answer=message;proposal=next;}
+        Result(String message,String next){this(message,next,null);}
+        Result(String message,String next,double[] args){answer=message;proposal=next;extra=args;}
+    }
+    static Result distinguish(String path,List<String> winners,double[][] tests)throws Exception{
+        if(winners.size()<2||winners.size()>8||tests.length>=12)return new Result(MANY);
+        List<FunctionProbe059.Function> funcs=new ArrayList<>();
+        for(String s:winners)funcs.add(new FunctionProbe059.Function(s,path.toLowerCase(Locale.ROOT).endsWith(".gd")));
+        for(int[] pair:GRID){
+            double[] extra=tests[0].length==3?new double[]{pair[0],pair[1],0}:new double[]{pair[0],0};
+            boolean valid=true;
+            for(double[] row:tests)if(row[0]==extra[0]&&(row.length==2||row[1]==extra[1]))valid=false;
+            if(!valid)continue;
+            double[] results=new double[funcs.size()];
+            try{
+                for(int i=0;i<results.length;i++){
+                    results[i]=funcs.get(i).call(extra);
+                    if(!ExampleMemory059.NUM.matcher(ExampleMemory059.literal(results[i])).matches())valid=false;
+                }
+            }catch(IOException|ArithmeticException e){continue;}
+            Arrays.sort(results);
+            for(int i=1;i<results.length;i++)if(results[i]-results[i-1]<=1e-6)valid=false;
+            if(valid){
+                String args=Integer.toString(pair[0])+(extra.length==3?" i "+pair[1]:"");
+                return new Result("Kilka poprawek pasuje do tych samych wyników w "+path+". "
+                        +"Jaki powinien być wynik dla "+args+"? Ta próba rozróżni warianty. "
+                        +"Napisz „Zapisz wynik [liczba] i dopasuj wzór”. Zapiszę test, a zmianę kodu pokażę do zatwierdzenia.",
+                        null,extra);
+            }
+        }
+        return new Result(MANY);
+    }
+    static String complete(JSONObject prior,String project,String path,String source,String raw,double value)throws Exception{
+        if(prior==null||!SCOPE.equals(prior.optString("scope"))||!"project_read".equals(prior.optString("kind"))
+                ||!project.equals(prior.optString("project"))||!path.equals(prior.optString("path"))
+                ||!ExampleMemory059.digest(source).equals(prior.optString("source"))
+                ||!ExampleMemory059.digest(raw).equals(prior.optString("tests")))return null;
+        Result again=plan(raw,project,path,source);
+        if(again.extra==null||again.proposal!=null)return null;
+        double[] extra=again.extra.clone();
+        extra[extra.length-1]=value;
+        ExampleMemory059.Request add=new ExampleMemory059.Request("save",path,new double[][]{extra});
+        return ExampleMemory059.apply(raw,project,add,path,source).updated;
     }
 
     static Result plan(String raw,String project,String path,String source)throws Exception{
@@ -115,17 +167,18 @@ final class ExampleRepair059 {
         List<String> choices=candidates(match.group(2));
         int before=FunctionProbe059.check(path,source,tests).ok;
         if(before==tests.length)return new Result(OK);
-        String winner=null;
+        List<String> winners=new ArrayList<>();
         for(String changed:choices){
             lines[index]=match.group(1)+changed+match.group(3);
             String candidate=String.join("\n",lines);
             try {
                 if(FunctionProbe059.check(path,candidate,tests).ok!=tests.length)continue;
             }catch(IOException|ArithmeticException e){continue;}
-            if(winner!=null)return new Result(MANY);
-            winner=candidate;
+            winners.add(candidate);
         }
-        if(winner==null)return new Result(NONE);
+        if(winners.isEmpty())return new Result(NONE);
+        if(winners.size()>1)return distinguish(path,winners,tests);
+        String winner=winners.get(0);
         int n=tests.length;
         return new Result(path+", wiersz "+(index+1)+". Wśród "+choices.size()+" wariantów tylko jeden spełnia zapisane testy. "
                 +"Przed zmianą "+before+"/"+n+", po zmianie "+n+"/"+n+". "

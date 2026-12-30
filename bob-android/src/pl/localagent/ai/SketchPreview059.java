@@ -50,7 +50,13 @@ final class SketchPreview059 {
         JSONObject anchor=latest(history);
         if(anchor==null)return new Result(EMPTY,null,null);
         String answer="Szkic 3D "+DIRECTIONS[view]+". To przybliżony podgląd kształtu i materiałów bez uruchamiania Blendera.";
-        return present(previews,anchor.optJSONObject("recipe"),VIEWS[view],answer);
+        Result result=present(previews,anchor.optJSONObject("recipe"),VIEWS[view],answer);
+        try {
+            LocalBlender059.copyLinks(anchor,result.anchor);
+            return result;
+        }catch(Exception invalid) {
+            return new Result(INVALID,null,null);
+        }
     }
 
     static Result present(File previews,JSONObject recipe,String view,String answer) {

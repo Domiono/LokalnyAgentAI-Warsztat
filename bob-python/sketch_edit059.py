@@ -4,7 +4,7 @@ import re
 import material_chat059
 import template_preset
 from creative_templates import expand
-from local_blender059 import current, prepare
+from local_blender059 import current, prepare, revision
 from natural_chat import fold
 from sketch_preview059 import EMPTY, INVALID, latest, present
 from sketch_renderer059 import render
@@ -88,12 +88,44 @@ def _hex(linear):
     return "#" + "".join(f"{int(v*255+.5):02X}" for v in rgb)
 
 
+def centimetres(value):
+    return f"{value*100:.4f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def dimensions(spec):
+    return " × ".join(centimetres(spec[name]) for name in _FIELDS) + " cm"
+
+
+def summary(spec):
+    return (f"{_LABELS[spec['kind']]} {dimensions(spec)}. "
+            f"{_SURFACE_NAMES[spec['surface']]}, kolor bazowy {_hex(spec['primary_color'])}.")
+
+
 def describe(spec, copied):
-    size = " × ".join(f"{spec[name]*100:.4f}".rstrip("0").rstrip(".").replace(".", ",") for name in _FIELDS)
-    return (f"Nowy szkic 3D. {_LABELS[spec['kind']]} {size} cm. "
-            f"{_SURFACE_NAMES[spec['surface']]}, kolor bazowy {_hex(spec['primary_color'])}. "
+    return (f"Nowy szkic 3D. {summary(spec)} "
             + ("Z materiału PBR przeniosłem tylko kolor. " if copied else "")
             + "Poprzedni szkic pozostaje bez zmian.")
+
+
+def difference(before, after):
+    """Only one supported control may change per revision. Never compare unrelated jobs."""
+    changed = [key for key in _FIELDS if not _same(before[key], after[key])]
+    color = not _same(before["primary_color"], after["primary_color"])
+    material = before["surface"] != after["surface"]
+    if (before["kind"] != after["kind"] or not _same(before["secondary_color"], after["secondary_color"])
+            or sum((bool(changed), color, material)) != 1):
+        raise material_chat059.Invalid(INVALID)
+    if len(changed) == 1:
+        key = changed[0]
+        axis = ("Szerokość", "Głębokość", "Wysokość")[_FIELDS.index(key)]
+        return f"{axis} zmieniła się z {centimetres(before[key])} cm na {centimetres(after[key])} cm."
+    if changed:
+        return f"Wymiary zmieniły się z {dimensions(before)} na {dimensions(after)}."
+    if color:
+        return (f"Poprzedni kolor bazowy to {_hex(before['primary_color'])}, "
+                f"obecny to {_hex(after['primary_color'])}.")
+    return (f"Poprzedni materiał to {_SURFACE_NAMES[before['surface']].lower()}, "
+            f"obecny to {_SURFACE_NAMES[after['surface']].lower()}.")
 
 
 def revise(recipe, change, db=None):
@@ -125,7 +157,8 @@ def edit(chat, change):
     if anchor is None:
         return chat.result(EMPTY)
     draft = current(chat, anchor)
-    if not draft:
+    previous = revision(anchor)
+    if not draft or not previous:
         return chat.result(INVALID)
     try:
         updated, answer = revise(draft["recipe"], change, chat.db)
@@ -133,6 +166,7 @@ def edit(chat, change):
         return chat.result(str(error))
     image = render(updated, "studio")
     saved, _ = prepare(chat, updated)
+    saved["previous_sketch"] = previous
     if not current(chat, saved):
         return chat.result(INVALID)
     return present(chat, answer, saved, image)

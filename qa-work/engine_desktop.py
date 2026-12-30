@@ -110,6 +110,9 @@ def main():
                 report.append(row)
             from engine_interrupt059 import check_interrupt
             report.append({"interruption":check_interrupt(state,manager)})
+            if os.environ.get("BOB_RESIDENT")=="1":
+                import engine_resident059
+                engine_resident059.windows(state,manager,peak_kib)
         finally:
             manager.stop()
             state.m.db.close()

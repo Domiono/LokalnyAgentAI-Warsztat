@@ -1,1 +1,1 @@
-Validate batch test history, PBR on owned sketches and numeric quote precision.
+Validate ambiguous repair choices, remembered missing parameters and source markup.

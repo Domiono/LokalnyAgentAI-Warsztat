@@ -15,6 +15,19 @@ def _digest(recipe):
     return hashlib.sha256(json.dumps(recipe, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def revision(anchor):
+    """Include the parent so an edit back to an earlier colour remains a distinct step."""
+    digest = anchor.get("digest")
+    prior = anchor.get("previous_sketch", "")
+    if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+        return None
+    if "previous_sketch" not in anchor:
+        return digest
+    if not isinstance(prior, str) or not re.fullmatch("[0-9a-f]{64}", prior):
+        return None
+    return hashlib.sha256((digest+"."+prior).encode("ascii")).hexdigest()
+
+
 def prepare(chat, recipe):
     job = chat.s.creative.prepare(recipe)
     anchor = {"kind": "local_blender", "job": job["job_id"], "digest": _digest(job["recipe"])}
