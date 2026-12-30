@@ -1225,6 +1225,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String palette=ImagePalette055.request(text);
+        if(palette!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam kolory obrazu…",()->{
+                String answer;
+                try{Uri u=resolveAny(palette);if(u==null||!projectAssetExists(palette))throw new IOException("Brak obrazu.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=ImagePalette055.palette(ArtifactPhoto.readBounded(in,8*1024*1024));}}
+                catch(Exception e){answer="Nie potwierdziłem palety pliku "+palette+". Wymagany nieprzezroczysty PNG 8-bit 16–2048 px, maks. 8 MB, bez przeplotu.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String png=PngInfo052.request(text);
         if(png!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
