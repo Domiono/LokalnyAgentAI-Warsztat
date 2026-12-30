@@ -1,3 +1,4 @@
+# Root candidate QA: 20 new routes and previous SQLite compatibility.
 name: Bob 0.59 Windows candidate new - 21 routes
 on:
   push:
