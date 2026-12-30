@@ -349,6 +349,8 @@ class ChatAgent:
         if research_resume054.requested(text):
             answer,kept=research_resume054.latest(self.db)
             return self.result(answer or "Nie ma potwierdzonego researchu do wznowienia w bieżącej historii.",anchor=kept)
+        import pbr_verify054
+        if pbr_verify054.requested(text):return self.result(pbr_verify054.latest(self.db))
         import model_reopen054
         if model_reopen054.requested(text):
             original=model_reopen054.latest(self.db)
