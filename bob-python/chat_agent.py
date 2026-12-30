@@ -487,6 +487,12 @@ class ChatAgent:
             try:answer=glb_summary053.run(self.s.w,glb)
             except (OSError,ValueError,TypeError,AttributeError,RecursionError):answer="Nie potwierdziłem metadanych GLB 2.0 w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_nodes057
+        nodes=godot_nodes057.request(text)
+        if nodes is not None:
+            try:answer=godot_nodes057.run(self.s.w,nodes)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem ścieżek węzłów; wymagane proste deklaracje sceny i skrypt UTF-8 do 80 kB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_missing055
         if godot_missing055.requested(text):
             try:answer=godot_missing055.run(self.s.w)
