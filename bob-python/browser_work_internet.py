@@ -69,6 +69,13 @@ def verify(url, cases, audit):
                         expect(chat.nth(i * 2)).to_contain_text("treść pomijam w historii")
                         expect(chat.nth(i * 2)).not_to_contain_text("Program wymaga")
                         expect(chat.nth(i * 2)).not_to_contain_text("Instalacja wymaga")
+                    if case["input"] in ("Czy zrodla S2 i S1 sie zgadzaja?", "Porownaj wiarygodnosc S1 i S2"):
+                        expect(chat.last).to_contain_text("z jednej witryny")
+                        expect(chat.last).to_contain_text("[S1] https://example.org/bob-a")
+                        expect(chat.last).to_contain_text("[S2] https://example.org/bob-b")
+                        expect(chat.last).to_contain_text("• „Program wymaga co najmniej 4 GB")
+                        expect(chat.last).to_contain_text("• „Program wymaga co najmniej 8 GB")
+                        expect(chat.last).not_to_contain_text("24 GB")
                     if i == 2:
                         expect(chat.last).to_contain_text("Nie znalazłem tego cytatu")
                     if case["input"] == "Porownaj zrodla pod katem 4 GB":

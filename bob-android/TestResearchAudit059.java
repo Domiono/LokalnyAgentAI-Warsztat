@@ -255,9 +255,84 @@ public final class TestResearchAudit059 {
         ensure(ResearchAudit059.passages(row).isEmpty(), "missing primary indexes");
     }
 
+    static void pairRequests() throws Exception {
+        for (String prompt : Arrays.asList("Porównaj wiarygodność źródeł S2 i S1", "Porównaj źródła [S2] z [S1]",
+                "Zestaw zapisane źródła S2 i S1", "Czy S2 oraz S1 mówią to samo?",
+                "Czy źródła S2 i S1 są niezależne?", "Prosze ocen zgodnosc S2 i S1")) {
+            ResearchAudit059.Request item = ResearchAudit059.request(prompt);
+            ensure(item.first == 2 && item.second == 1 && item.history().contains("S2 i S1"), "pair");
+        }
+        for (String prompt : Arrays.asList("Porównaj wyniki 2 i 1", "Porównaj S2 z S1",
+                "Porównaj źródła pod kątem RAM", "Czy S2 i S1?", "Nie porównuj źródeł S2 i S1",
+                "Porównaj wiarygodność S2 i S1: tekst")) {
+            ensure(ResearchAudit059.request(prompt) == null, "wrong task");
+        }
+        for (String value : Arrays.asList("S0", "S10", "S01", "[S99]"))
+            ensure(answer(sample(A, B), "Porównaj źródła S2 i " + value).answer.contains("Podaj dwa różne numery"),
+                   "bad ordinal");
+        ensure(answer(sample(A, B), "Porównaj źródła S2 i S9").answer.contains("nie ma obu wskazanych"), "missing");
+        ensure(answer(null, "Porównaj źródła S2 i S1").answer.contains("Potrzebuję odpowiedzi"), "context");
+
+        String[] names = new String[9];
+        for (int i = 0; i < names.length; ++i) names[i] = "https://example.org/page" + (i + 1);
+        JSONObject saved = ResearchBundle054.combine(sample(names)).evidence;
+        String snapshot = saved.toString();
+        for (int i = 1; i <= 9; ++i) for (int j = 1; j <= 9; ++j) {
+            String prompt = "Czy źródła [S" + i + "] i S" + j + " się zgadzają?";
+            ResearchAudit059.Result outcome = answer(saved, prompt);
+            String text = outcome.answer;
+            ensure(outcome.anchor == saved, "lost context");
+            if (i == j) {
+                ensure(text.contains("Podaj dwa różne numery") && !text.contains("https:"), "same source twice");
+                continue;
+            }
+            ensure(text.contains("źródła [S" + i + "] i [S" + j + "]"), "changed source order");
+            List<String> urls = new ArrayList<>();
+            for (String line : text.split("\n")) if (line.contains("https://")) urls.add(line);
+            ensure(urls.equals(Arrays.asList("[S" + i + "] " + names[i-1],
+                                             "[S" + j + "] " + names[j-1])), "url sequence");
+            ensure(!text.contains(TITLE) && text.split("UTC", -1).length == 3, "metadata");
+            ensure(i == 2 || j == 2 ? text.contains("[S2] 8 GB") && text.contains("różnią się")
+                                     : text.contains("ten sam fragment"), "wrong comparison");
+        }
+        ensure(saved.toString().equals(snapshot), "mutated capture");
+    }
+
+    static void compareTwoCitations() throws Exception {
+        JSONObject saved = sample(A, "https://example.net/b");
+        JSONObject a = saved.getJSONArray("read_sources").getJSONObject(0);
+        JSONObject b = saved.getJSONArray("read_sources").getJSONObject(1);
+        String shared = "Wersja stacjonarna wymaga łącza z dostępem do sieci.";
+        for (JSONObject row : Arrays.asList(a, b)) {
+            row.put("excerpts", new JSONArray().put(TITLE).put(shared).put(row == a ? FOUR : EIGHT));
+            row.put("citation_indexes", new JSONArray().put(1).put(2));
+        }
+        String prompt = "Porównaj wiarygodność S2 i S1";
+        String text = answer(saved, prompt).answer;
+        for (String part : Arrays.asList("wspólnego wydawcę", "[S2] 8 GB, [S1] 4 GB", "ten sam fragment", EIGHT, FOUR))
+            ensure(text.contains(part), "second citation or ordinal");
+        b.getJSONArray("excerpts").put(2, FOUR.replace("4 GB", "4,00 GB"));
+        text = answer(saved, prompt).answer;
+        ensure(text.contains("Ta sama wartość w różnym zapisie") && !text.contains("różnią się"), "format");
+        b.getJSONArray("excerpts").put(2, EIGHT).put(1, FOUR);
+        text = answer(saved, prompt).answer;
+        ensure(text.contains("kilka wartości") && !text.contains("różnią się"), "ambiguous amount");
+        a.put("citation_indexes", new JSONArray().put(1));
+        b.put("citation_indexes", new JSONArray().put(2));
+        ensure(answer(saved, prompt).answer.contains("Nie mogę rozstrzygnąć"), "unrelated");
+        b.remove("citation_indexes");
+        text = answer(saved, prompt).answer;
+        ensure(text.contains("Brakuje oznaczeń") && !text.contains(EIGHT) && !text.contains(FOUR)
+            && !text.contains(TITLE), "unmarked or metadata");
+        b.put("url", "https://example.net/another");
+        ensure(!answer(saved, prompt).answer.contains("https:"), "mismatched URL");
+    }
+
     public static void main(String[] args) throws Exception {
         languageAndLiterals();
         quantityBoundaries();
+        pairRequests();
+        compareTwoCitations();
         integrityAndBundles();
         extractedEvidence();
         moreParagraphs();

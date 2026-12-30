@@ -199,6 +199,80 @@ class ResearchAudit(unittest.TestCase):
             row.pop("citation_indexes", None)
         self.assertIn("[S1] i [S9]", answer(bundled, "Oceń wiarygodność źródeł"))
 
+    def test_pair_is_explicit_local_and_preserves_numbers_in_each_order(self):
+        names = [f"https://example.org/page{i}" for i in range(1, 10)]
+        _, saved = research_bundle054.combine(sample(*names))
+        original = copy.deepcopy(saved)
+        with patch("public_web.read_url", side_effect=AssertionError), patch("web_search.search", side_effect=AssertionError):
+            for i in range(1, 10):
+                for j in range(1, 10):
+                    prompt = f"Czy źródła [S{i}] i S{j} się zgadzają?"
+                    item = audit.request(prompt)
+                    self.assertEqual(item.pair, (i, j))
+                    text, kept = audit.result(saved, item)
+                    self.assertIs(kept, saved)
+                    if i == j:
+                        self.assertIn("Podaj dwa różne numery", text)
+                        self.assertNotIn("https:", text)
+                        continue
+                    self.assertIn(f"źródła [S{i}] i [S{j}]", text)
+                    ordered = [f"[S{k}] {names[k-1]}" for k in (i, j)]
+                    self.assertEqual([x for x in text.splitlines() if "https://" in x], ordered)
+                    self.assertEqual(text.count("UTC"), 2)
+                    self.assertNotIn(TITLE, text)
+                    if 2 in (i, j):
+                        self.assertIn("[S2] 8 GB", text)
+                        self.assertIn("różnią się", text)
+                    else:
+                        self.assertIn("ten sam fragment", text)
+        self.assertEqual(saved, original)
+
+    def test_pair_does_not_consume_a_result_selection_or_a_topic(self):
+        for prompt in ("Porównaj wiarygodność źródeł S2 i S1", "Porównaj źródła [S2] z [S1]",
+                       "Zestaw zapisane źródła S2 i S1", "Czy S2 oraz S1 mówią to samo?",
+                       "Czy źródła S2 i S1 są niezależne?", "Prosze ocen zgodnosc S2 i S1"):
+            item = audit.request(prompt)
+            self.assertEqual(item.pair, (2, 1))
+            self.assertIn("S2 i S1", item.history())
+        for prompt in ("Porównaj wyniki 2 i 1", "Porównaj S2 z S1", "Porównaj źródła pod kątem RAM",
+                       "Czy S2 i S1?", "Nie porównuj źródeł S2 i S1", "Porównaj wiarygodność S2 i S1: tekst"):
+            self.assertIsNone(audit.request(prompt))
+        for ref in ("S0", "S10", "S01", "[S99]"):
+            self.assertIn("Podaj dwa różne numery", answer(sample(), f"Porównaj źródła S2 i {ref}"))
+        self.assertIn("nie ma obu wskazanych", answer(sample(), "Porównaj źródła S2 i S9"))
+        self.assertIn("Potrzebuję odpowiedzi", answer(None, "Porównaj źródła S2 i S1"))
+
+    def test_pair_checks_the_second_citation_and_distinguishes_ambiguous_values(self):
+        saved = sample("https://example.org/a", "https://example.net/b")
+        a, b = saved["read_sources"]
+        shared = "Wersja stacjonarna wymaga łącza z dostępem do sieci."
+        for row in (a, b):
+            row["excerpts"].insert(1, shared)
+            row["citation_indexes"] = [1, 2]
+        prompt = "Porównaj wiarygodność S2 i S1"
+        text = answer(saved, prompt)
+        for part in ("wspólnego wydawcę", "[S2] 8 GB, [S1] 4 GB", "ten sam fragment", EIGHT, FOUR):
+            self.assertIn(part, text)
+        b["excerpts"][2] = FOUR.replace("4 GB", "4,00 GB")
+        text = answer(saved, prompt)
+        self.assertIn("Ta sama wartość w różnym zapisie", text)
+        self.assertNotIn("różnią się", text)
+        b["excerpts"][2] = EIGHT
+        b["excerpts"][1] = FOUR
+        text = answer(saved, prompt)
+        self.assertIn("kilka wartości", text)
+        self.assertNotIn("różnią się", text)
+        a["citation_indexes"] = [1]
+        b["citation_indexes"] = [2]
+        self.assertIn("Nie mogę rozstrzygnąć", answer(saved, prompt))
+        del b["citation_indexes"]
+        text = answer(saved, prompt)
+        self.assertIn("Brakuje oznaczeń", text)
+        for part in (EIGHT, FOUR, TITLE):
+            self.assertNotIn(part, text)
+        b["url"] = "https://example.net/another"
+        self.assertNotIn("https:", answer(saved, prompt))
+
     def test_docs_lookup_uses_description_not_sphinx_signature(self):
         item = docs_lookup059.request("Co oznacza błąd KeyError w Pythonie?")
         text = "A requested key in a mapping cannot be found in this test example."

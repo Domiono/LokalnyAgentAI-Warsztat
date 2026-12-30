@@ -254,3 +254,13 @@ Oba czytniki sprawdzają teraz kodowanie z nagłówka HTTP, sygnaturę UTF-8 i d
 Zestawy testowe Pythona i Javy sprawdziły po dziesięć poprawnych polskich odpowiedzi, sześć pomijanych pozornych deklaracji i czternaście prób odrzucenia. W obu potwierdzono też odczyt przykładów text/plain, brak cytatu po błędzie, zachowanie starego fragmentu i poprawne ponowienie. W kopii integracyjnej przeszły 633 z 635 testów Pythona, dwa pominięto, a także 22 klasy JVM oraz trzy zestawy Chromium. Kontrola skryptu prób internetowych zaliczyła 21 testów.
 
 Odtwarzanie 13 zarchiwizowanych plików HTML przechodzi teraz także w JVM przez dekoder surowych bajtów. W obu czytnikach pozostały dotychczasowe skróty odpowiedzi i dokładne brzmienie 385 z 385 akapitów. Próba trzech indeksów dała ponownie zgodne skróty 41 220 rekordów.
+
+## Porównanie dwóch wskazanych źródeł
+
+Po odczytaniu stron można zapytać „Czy źródła S2 i S1 się zgadzają?” albo „Porównaj wiarygodność S1 i S2”. Pytanie dotyczy już zachowanych cytatów. Nie uruchamia wyszukiwania ani otwierania wyników. Po zebraniu trzech rund numeracja może obejmować S1–S9. Bob zachowuje kolejność pytania, pokazuje źródłowe adresy i czas obu odczytów, odróżnia jedną witrynę od różnych domen i przypomina o możliwym wspólnym wydawcy.
+
+Porównanie uwzględnia do dwóch cytatów z każdej odpowiedzi. Odróżnia powtórzenie tekstu od rozbieżnych wartości z tą samą jednostką i identycznym opisem. Rozpoznaje też ten sam wynik zapisany np. jako 4 GB i 4,00 GB. Kilka wartości we wspólnym opisie nie wystarcza do ustalenia rozbieżności. Przy braku oznaczonych cytatów Bob nie wnioskuje z metadanych. Brak automatycznie rozpoznanej różnicy nie rozstrzyga o zgodności witryn.
+
+W obu językach sprawdzono 72 uporządkowane pary różnych numerów oraz dziewięć powtórzeń numeru. Kontrole obejmują zmianę adresu, brak cytatu, różne opisy liczb, wieloznaczne wartości i odróżnienie pytań o wiarygodność od poleceń dotyczących wyników wyszukiwarki. Test zrodla ma 16 tur przy dwóch odczytach. Zaliczyły go Chromium oraz lokalna próba JVM z ponownym wczytaniem danych po każdej turze. W kopii integracyjnej przeszło 647 z 649 testów Pythona, dwa pominięto, a także 22 klasy JVM.
+
+Ponownie zaliczone zostały też próby Chromium z czterema odczytami i przerwaniem w trakcie pracy, utratą połączenia, odświeżeniem oraz ponowieniem. Próby na kontrolowanych danych nie zastępują odczytu rzeczywistych stron.

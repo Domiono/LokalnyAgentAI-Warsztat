@@ -50,5 +50,17 @@
   {
     "input": "Znajdz w zrodle S2 91 GB",
     "expect": "Nie znalazłem pasującego fragmentu"
+  },
+  {
+    "input": "Czy zrodla S2 i S1 sie zgadzaja?",
+    "expect": "[S2] 8 GB, [S1] 4 GB"
+  },
+  {
+    "input": "Porownaj wiarygodnosc S2 i S2",
+    "expect": "Podaj dwa różne numery od S1 do S9"
+  },
+  {
+    "input": "Porownaj wiarygodnosc S1 i S2",
+    "expect": "Porównuję zapisane źródła [S1] i [S2] bez pobierania stron."
   }
 ]
