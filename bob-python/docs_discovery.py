@@ -2,11 +2,11 @@
 No query sent to the publisher, no scraping search challenges, no code execution.
 Only document URIs from a verified same-origin inventory are candidates.
 """
-import re,zlib,http.client,time,threading
+import codecs,io,re,zlib,http.client,time,threading
 from collections import OrderedDict
 from email.utils import parsedate_to_datetime
-from urllib.parse import urljoin,urlsplit,urldefrag
-import public_web
+from urllib.parse import urljoin,urlsplit
+import public_web,research_stop059
 CAP=2*1024*1024
 INFLATED=12*1024*1024
 ROOTS={
@@ -61,15 +61,18 @@ def cache_put(root,raw,ttl,now=None):
  if ttl<=0 or len(raw)>CAP:return
  # Do not retain corrupt or empty inventories.
  if not inventory(root,raw):return
+ _store(root,raw,ttl,now)
+def _store(root,raw,ttl,now=None):
+ research_stop059.check()
  if now is None:now=time.monotonic()
  with _LOCK:
   _CACHE[root]=(now+ttl,raw);_CACHE.move_to_end(root)
   while len(_CACHE)>3:_CACHE.popitem(last=False)
-def fetch(root):
+def fetch(root,*,parsed=False):
  origin,_=public_web.validate(root);u=root+"objects.inv"
  public_web.check_cooldown(origin)
  cached=cache_get(root)
- if cached is not None:return root,cached
+ if cached is not None:return root,inventory(root,cached) if parsed else cached
  for i in range(3):
   host,path=public_web.validate(u)
   if host!=origin or not path.endswith("/objects.inv"):raise ValueError("Niedozwolony adres indeksu")
@@ -87,6 +90,7 @@ def fetch(root):
    if result.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Nieobsługiwane kodowanie")
    raw=public_web.read_body(result,CAP,time.monotonic()+12)
    final=u.rsplit("/",1)[0]+"/"
+   ttl=0
    if final==root:
     # Combine repeated cache-control directives and reject ambiguous age/date.
     meta={}
@@ -94,40 +98,126 @@ def fetch(root):
      values=result.headers.get_all(key) or []
      if values:meta[key]=",".join(values) if len(values)==1 or key not in ("Date","Age") else "invalid"
     ttl=cache_ttl(meta)
-    if ttl:cache_put(root,raw,ttl)
-   return final,raw
+   # A cacheable first request previously parsed the same index twice.
+   rows=inventory(final,raw) if parsed or ttl else None
+   if ttl and rows:_store(root,raw,ttl)
+   return final,rows if parsed else raw
   finally:conn.close()
  raise ValueError("Zbyt wiele przekierowań")
 
-def inventory(root,raw):
- if not isinstance(raw,bytes) or len(raw)>CAP:raise ValueError("Nieprawidłowy indeks")
- head=raw.split(b"\n",4)
- if len(head)!=5 or head[0].strip()!=b"# Sphinx inventory version 2" or b"zlib" not in head[3].lower():raise ValueError("Nieobsługiwany format indeksu")
- z=zlib.decompressobj();buf=z.decompress(head[4],INFLATED+1)
- if len(buf)>INFLATED or z.unconsumed_tail or not z.eof:raise ValueError("Indeks po dekompresji przekracza limit lub jest niekompletny")
- origin,_=public_web.validate(root);rows=[];seen=set()
- for line in buf.decode("utf-8","replace").splitlines()[:100000]:
-  if len(line)>2000:continue
-  m=re.fullmatch(r"(.+?)\s+(\S+:\S+)\s+(-?\d+)\s+(\S+)\s+(.*)",line)
-  if not m or m.group(2) not in ("std:doc","std:label"):continue
-  name,kind,_,location,display=m.groups()
-  if location.endswith("$"):location=location[:-1]+name
-  url=urldefrag(urljoin(root,location))[0]
-  try:host,path=public_web.validate(url)
-  except (ValueError,TypeError):continue
-  if host!=origin or not url.startswith(root) or not path.endswith(".html"):continue
-  key=(url,name)
-  if key in seen:continue
-  rows.append({"url":url,"name":name,"label":name if display=="-" else display,"kind":kind})
-  seen.add(key)
- return rows
+def _header_end(raw):
+    """Match the four bounded Sphinx v2 header lines on both platforms."""
+    if not isinstance(raw, bytes) or len(raw) > CAP:
+        raise ValueError("Nieprawidłowy indeks.")
+    headers = []
+    pos = 0
+    for _ in range(4):
+        end = raw.find(b"\n", pos, pos + 1001)
+        if end < 0:
+            raise ValueError("Nieprawidłowy nagłówek indeksu.")
+        headers.append(raw[pos:end])
+        pos = end + 1
+    if headers[0].strip() != b"# Sphinx inventory version 2" or b"zlib" not in headers[3].lower():
+        raise ValueError("Nieobsługiwany format indeksu.")
+    return pos
+
+
+def _lines(raw, pos):
+    """Inflate in blocks. Keep at most one bounded unfinished line across blocks."""
+    decoder = io.IncrementalNewlineDecoder(codecs.getincrementaldecoder("utf-8")("replace"), True)
+    source = memoryview(raw)
+    stream = zlib.decompressobj()
+    separators = ("\n", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")
+    total = lines = 0
+    pending = ""
+    while not stream.eof:
+        research_stop059.check()
+        data = stream.unconsumed_tail
+        if not data:
+            data = source[pos:pos + 32768]
+            pos += len(data)
+        block = stream.decompress(data, 65536)
+        if not data and not block and not stream.eof:
+            raise ValueError("Niekompletny indeks.")
+        total += len(block)
+        if total > INFLATED:
+            raise ValueError("Indeks po dekompresji przekracza limit.")
+        # Still check the complete stream after the entry limit. A damaged
+        # tail cannot become an apparently usable index or enter the cache.
+        if lines >= 100000:
+            continue
+        text = decoder.decode(block, final=stream.eof)
+        parts = text.splitlines()
+        if not parts:
+            continue
+        if pending is None:
+            parts[0] = None  # Discard the remainder of an oversized record.
+        elif pending:
+            parts[0] = pending + parts[0]
+        pending = "" if text.endswith(separators) else parts.pop()
+        if pending and len(pending) > 2000:
+            pending = None
+        for line in parts:
+            lines += 1
+            if line and len(line) <= 2000:
+                yield line
+            if lines >= 100000:
+                break
+    if stream.unused_data or pos < len(raw):
+        raise ValueError("Nadmiarowe dane na końcu indeksu.")
+    if pending and lines < 100000:
+        yield pending
+
+
+_ENTRY = re.compile(r"(.+?)\s+(\S+:\S+)\s+(-?\d+)\s+(\S+)\s+(.*)")
+
+
+def inventory(root, raw):
+    pos = _header_end(raw)
+    origin, _ = public_web.validate(root)
+    rows, seen, pages = [], set(), {}
+    for i, line in enumerate(_lines(raw, pos)):
+        if not i % 128:
+            research_stop059.check()
+        if "std:" not in line:
+            continue
+        m = _ENTRY.fullmatch(line)
+        if not m or m.group(2) not in ("std:doc", "std:label"):
+            continue
+        name, kind, _, location, display = m.groups()
+        if location.endswith("$"):
+            location = location[:-1] + name
+        # Labels in one manual often refer to many sections of the same
+        # page. Reuse its validated URL only within this index and root.
+        location = location.partition("#")[0]
+        url = pages.get(location)
+        if url is None:
+            try:
+                url = urljoin(root, location)
+                host, path = public_web.validate(url)
+            except (ValueError, TypeError):
+                continue
+            if host != origin or not url.startswith(root) or not path.endswith(".html"):
+                continue
+            if len(pages) >= 256:
+                pages.clear()
+            pages[location] = url
+        key = (url, name)
+        if key in seen:
+            continue
+        rows.append({"url": url, "name": name, "label": name if display == "-" else display, "kind": kind})
+        seen.add(key)
+    research_stop059.check()
+    return rows
+
 
 def select(rows,query,limit=2):
  terms=set(re.findall(r"[a-z0-9]+",public_web.fold(query)))-{"blender","godot","python","4","8","3","5","format","document","docs"}
  if terms & {"glb","gltf"}:terms.update(("model","export","import","scene"))
  weights={"gltf":7,"glb":7,"texture":4,"export":3,"import":3,"model":3,"scene":1}
  scores={}
- for row in rows:
+ for i,row in enumerate(rows):
+  if not i%128:research_stop059.check()
   words=set(re.findall(r"[a-z0-9]+",public_web.fold(row["name"]+" "+row["label"])))
   score=sum(weights.get(t,2) for t in terms if any(w==t or len(t)>=4 and w.startswith(t) for w in words))
   if score<3:continue
@@ -141,13 +231,19 @@ def select(rows,query,limit=2):
  return [r for s,r in sorted(scores.values(),key=lambda x:(-x[0],x[1]["url"]))[:limit]]
 
 def search(query,fetcher=None):
- fetcher=fetcher or fetch
  selected=selected_roots(query)
  if not selected:raise ValueError("Brak obsługiwanej dokumentacji")
  groups=[];fail=[];reasons=[]
  for name,root in selected:
+  research_stop059.check()
   try:
-   final,raw=fetcher(root);candidates=select(inventory(final,raw),query)
+   if fetcher is None:
+    _,rows=fetch(root,parsed=True)
+   else:
+    final,raw=fetcher(root)
+    rows=inventory(final,raw)
+   candidates=select(rows,query)
+   del rows
    if candidates:groups.append((name,candidates))
    else:fail.append(name);reasons.append(name+": brak dopasowania")
   except (ValueError,OSError,TimeoutError,http.client.HTTPException,zlib.error) as e:fail.append(name);reasons.append(name+": "+type(e).__name__)
