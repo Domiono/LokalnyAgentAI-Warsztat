@@ -516,6 +516,12 @@ class ChatAgent:
             try:answer=gltf_external056.run(self.s.w,gltf)
             except (OSError,ValueError,TypeError,UnicodeError,RecursionError):answer="Nie potwierdziłem deklaracji glTF 2.0. Wymagany poprawny JSON do 80 kB bez duplikatów."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import glb_animtime058
+        glb_times=glb_animtime058.request(text)
+        if glb_times is not None:
+            try:answer=glb_animtime058.run(self.s.w,glb_times)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem czasów animacji. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_summary053
         glb=glb_summary053.request(text)
         if glb is not None:
