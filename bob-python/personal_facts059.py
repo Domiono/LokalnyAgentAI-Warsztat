@@ -3,12 +3,13 @@
 Only the narrowly recognized requests are intercepted. For them, a missing,
 unreadable or ambiguous note must not cause a model to guess a personal fact.
 """
+import json
 import re
 from typing import NamedTuple
 import unicodedata
 
 from natural_chat import fold
-from personal_memory import MAX_NOTE, MAX_NOTES, STORAGE_ERROR, sensitive
+from personal_memory import MAX_NOTE, MAX_NOTES, STORAGE_ERROR, apply_stored, normalize, sensitive, stored
 
 _PREFIX = re.compile(
     r"^(?:(?:hej|czesc|witaj|bob|bobie|prosze|a|wiec)[, ]+){0,5}"
@@ -34,6 +35,14 @@ _UNCERTAIN = frozenset((
 _CONFLICT = ("Mam różne zapisy pasujące do pytania. Napisz „Co pamiętasz?”, żeby je sprawdzić. "
              "Nie zmieniłem żadnego wpisu.")
 _MISSING = "Nie widzę jednoznacznej odpowiedzi w zapisanych informacjach. Napisz „Co pamiętasz?”, żeby je sprawdzić."
+_SOURCE = re.compile(
+    r"(?:skad (?:to |o tym )?wiesz|skad (?:to )?pamietasz|pokaz (?:mi )?(?:te notatke|ten wpis|wpis z pamieci)|"
+    r"na jakiej notatce sie oparles|ktora notatke wykorzystales)"
+)
+_NO_SOURCE = "Nie mogę wskazać jednej aktualnej notatki. Napisz „Co pamiętasz?”, żeby sprawdzić wpisy."
+_NO_EDIT = ("Nie wiem, który wpis poprawić. Niczego nie zmieniłem. "
+            "Podaj obie informacje w formie „Zamiast …, zapamiętaj, że …”.")
+_REFERENCES = ("tego", "tej informacji", "tej notatki")
 
 
 class Question(NamedTuple):
@@ -139,3 +148,92 @@ def answer(notes, q):
     if len(candidates) > 1 or candidates and ambiguous:
         return _CONFLICT
     return next(iter(candidates.values()), _MISSING)
+
+
+def source_request(text):
+    if not isinstance(text, str) or not text or len(text) > 160:
+        return False
+    clean = _PREFIX.sub("", " ".join(fold(text).split()).rstrip(" .!?"), count=1)
+    return bool(_SOURCE.fullmatch(clean))
+
+
+def reference(action, note):
+    return (action == "correct" and isinstance(note, tuple) and len(note) == 2
+            and isinstance(note[0], str) and normalize(note[0]) in _REFERENCES)
+
+
+def marked(anchor):
+    return (isinstance(anchor, dict) and anchor.get("kind") == "local_chat_history"
+            and anchor.get("personal_fact") is True)
+
+
+def previous(db):
+    # The current user question was appended before this call. Preserve
+    # internal context boundaries, which the UI history intentionally hides.
+    rows = db.execute("""
+        SELECT m.role,m.content,m.context_reset,a.detail FROM chat_messages m
+        LEFT JOIN chat_anchors a ON a.message_id=m.id
+        ORDER BY m.id DESC LIMIT 6 OFFSET 1
+    """).fetchall()
+    result = []
+    for role, content, reset, detail in reversed(rows):
+        try:
+            anchor = json.loads(detail) if detail and len(detail) <= 256 else None
+        except (ValueError, TypeError, RecursionError):
+            anchor = None
+        result.append(dict(role=role, content=content, context_reset=reset, anchor=anchor))
+    return result
+
+
+def _citation(note):
+    clean = " ".join(unicodedata.normalize("NFC", note).split()).removesuffix(".")
+    return f"Skorzystałem z Twojej notatki „{clean}”. Nie sprawdzałem tej informacji w internecie."
+
+
+def _source(notes, history):
+    """Revalidate a visible answer against one current note. Never infer a
+    target from a model answer, a different topic or a partial quotation.
+    """
+    if not notes or not isinstance(history, list):
+        return None
+    citations = []
+    for stop in range(len(history), max(1, len(history)-6), -2):
+        user, reply = history[stop-2:stop]
+        if (not isinstance(user, dict) or not isinstance(reply, dict) or user.get("role") != "user"
+                or reply.get("role") != "assistant" or not marked(reply.get("anchor"))
+                or user.get("context_reset") or reply.get("context_reset")):
+            return None
+        text, displayed = user.get("content"), reply.get("content")
+        if source_request(text):
+            citations.append(displayed)
+            continue
+        q = question(text)
+        if q is None or displayed != answer(notes, q):
+            return None
+        matches = [note for note in notes if not sensitive(note) and _match(q, note)]
+        if (len(matches) != 1 or _match(q, matches[0]) != displayed
+                or any(c != _citation(matches[0]) for c in citations)):
+            return None
+        return q, matches[0]
+    return None
+
+
+def source(raw, history):
+    notes = stored(raw)
+    if notes is None:
+        return STORAGE_ERROR
+    match = _source(notes, history)
+    return _citation(match[1]) if match else _NO_SOURCE
+
+
+def correct_stored(raw, history, replacement):
+    """Only an explicit correction on the same personal subject may write."""
+    notes = stored(raw)
+    if notes is None:
+        return None, STORAGE_ERROR, False
+    match = _source(notes, history)
+    if (not match or any(normalize(v) in _REFERENCES for v in notes)
+            or not isinstance(replacement, str) or not 1 <= len(replacement) <= MAX_NOTE
+            or sensitive(replacement) or not _match(match[0], replacement)):
+        return None, _NO_EDIT, False
+    return apply_stored(raw, "correct", (match[1], replacement))

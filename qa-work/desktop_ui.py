@@ -43,6 +43,10 @@ def test_suite(name):
                         else:
                             expect(answer).to_contain_text(row["expect"], timeout=30000)
                         expect(page.locator("#chat-send")).to_be_enabled()
+                        if name=="ustawienia":
+                            import godot_timing059
+                            assert "FIXTURE_MARKER_GODOT" not in page.locator("#chat-history").inner_text()
+                            assert (folder/"project.godot").read_bytes()==godot_timing059.example()
                         if name=="trace_docs":
                             from trace_fixtures import FILES,MARK
                             assert MARK not in page.locator("#chat-history").inner_text()

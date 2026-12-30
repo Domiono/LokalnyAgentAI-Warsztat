@@ -116,8 +116,11 @@ final class MaterialChat059 {
     }
 
     static JSONObject parse(String text, String kind) throws Exception {
+        return MaterialProtocol.validate(controls(text, MaterialProtocol.preset(kind,512,42), false));
+    }
+
+    static JSONObject controls(String text, JSONObject recipe, boolean strict) throws Exception {
         String folded = NaturalChat.fold(text);
-        JSONObject recipe = MaterialProtocol.preset(kind,512,42);
         Set<String> used = new HashSet<>();
         char[] leftover = folded.toCharArray();
         Matcher field = FIELD.matcher(folded);
@@ -134,23 +137,35 @@ final class MaterialChat059 {
         Matcher size = BARE_SIZE.matcher(rest);
         while (size.find()) store(recipe,used,leftover,"resolution",size,size.start());
         if (INVALID_SIZE.matcher(new String(leftover)).find()) throw invalid("resolution");
-        return MaterialProtocol.validate(recipe);
+        if (strict && !new String(leftover).replaceAll("\\b(?:i|oraz|o|w|z|ze)\\b|[\\s,;.]","").isEmpty())
+            throw new Invalid("Po nazwie szkicu podaj tylko kolor, szorstkość, skalę, ziarno lub rozdzielczość.");
+        return recipe;
+    }
+
+    static Object controlValue(String key,String text) throws Exception {
+        Matcher m = pattern(key).matcher(text);
+        if (!m.matches()) throw invalid(key);
+        return value(key,m);
+    }
+
+    static JSONObject verified(JSONArray history, File root, File previews) throws Invalid {
+        try {
+            PbrVerify054.Material material = PbrVerify054.readLatest(history,root,previews,false);
+            if (material==null || material.seams!=4) throw new Invalid(NO_MATERIAL);
+            return MaterialProtocol.validate(material.recipe);
+        } catch (Exception e) {
+            throw new Invalid(NO_MATERIAL);
+        }
     }
 
     static JSONObject revise(JSONArray history, File root, File previews, String[] change) throws Exception {
         String key = change[0];
-        Matcher m = pattern(key).matcher(change[1]);
-        if (!m.matches()) throw invalid(key);
-        Object value = value(key,m);
-        JSONObject saved;
-        try {
-            PbrVerify054.Material material = PbrVerify054.readLatest(history,root,previews,false);
-            if (material==null || material.seams!=4) throw new Invalid(NO_MATERIAL);
-            saved = MaterialProtocol.validate(material.recipe);
-        } catch (Exception e) {
-            throw new Invalid(NO_MATERIAL);
-        }
-        return MaterialProtocol.validate(saved.put(key,value));
+        Object updated = controlValue(key,change[1]);
+        return MaterialProtocol.validate(verified(history,root,previews).put(key,updated));
+    }
+
+    static String label(String kind) {
+        return LABELS[Arrays.asList(MaterialProtocol.KINDS).indexOf(kind)];
     }
 
     static String describe(JSONObject recipe) throws Exception {
@@ -160,7 +175,7 @@ final class MaterialChat059 {
             color.append(String.format(Locale.ROOT,"%02X",MaterialEngine.byteValue(v)));
         String rough = String.format(Locale.ROOT,"%.3f",recipe.getDouble("roughness")*100)
                 .replaceFirst("0+$","").replaceFirst("\\.$","").replace('.',',');
-        String kind = LABELS[Arrays.asList(MaterialProtocol.KINDS).indexOf(recipe.getString("kind"))];
+        String kind = label(recipe.getString("kind"));
         return "Wygenerowałem cztery mapy materiału PBR „"+kind+"” "+n+"×"+n+". Kolor "+color
                 +", szorstkość "+rough+"%, skala "+Math.round(recipe.getDouble("scale"))+", ziarno "
                 +recipe.getInt("seed")+".";

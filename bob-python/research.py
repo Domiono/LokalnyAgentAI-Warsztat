@@ -2,7 +2,7 @@
 No model/tool execution from page contents; source excerpts are quoted.
 """
 import re,time,http.client
-import research_checks059, format_support059, research_stop059
+import research_checks059, format_support059, research_stop059, web_terms059
 from urllib.parse import urlsplit
 import public_web,web_search,page_evidence,docs_discovery,definition_evidence,research_coverage054
 
@@ -38,40 +38,15 @@ def query(text):
     except ValueError:return None
     return q
 
-# Short inflection changes only. A shared five-letter prefix is not enough
-# evidence, especially for technical identifiers (KeyError vs KeyErase).
-_SUFFIXES = {"a","e","i","o","u","y","em","ie","om","ow","ami","ach","iem","ej","ego","ych","ym","s","es"}
-_FORMATS = {"glb","gltf"}
-
-
 def _terms(question):
     return {k for k in re.findall(r"[a-z0-9]+",web_search.fold(question)) if len(k)>=3} - STOP
 
 
-def _identifier(key):
-    return len(key)>5 and key.endswith(("error","exception","warning"))
-
-
-def _roots(word):
-    if len(word)<5 or not word.isalpha() or _identifier(word):
-        return ()
-    return (word,) + tuple(word[:-n] for n in (1,2,3) if len(word)-n>=5 and word[-n:] in _SUFFIXES)
-
-
 def _match(row, keys):
-    words=set(re.findall(r"[a-z0-9]+",web_search.fold(row)))
-    exact=keys & words
-    if (keys & _FORMATS and not exact & _FORMATS) or (
-            any(map(_identifier,keys)) and not any(map(_identifier,exact))):
-        return 0,0,0
-    score=sum(6 if k in _FORMATS else 2 for k in exact)
-    missing=keys-exact
-    similar=0
-    if missing:
-        initials={k[:5] for k in missing if len(k)>=5}
-        roots={r for word in words if word[:5] in initials for r in _roots(word)}
-        similar=sum(any(r in roots for r in _roots(k)) for k in missing)
-    return score+similar,len(exact),similar
+    words = set(re.findall(r"[a-z0-9]+", web_search.fold(row)))
+    exact, similar = web_terms059.match(keys, words)
+    score = sum(6 if k in web_terms059.FORMATS else 2 for k in exact)
+    return score + len(similar), len(exact), len(similar)
 
 
 def _reason(question, row, precise):
@@ -234,6 +209,12 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         cited=list(dict.fromkeys(excerpts+a.get("comparison_evidence",[])))[:2]
         a["excerpts"]=list(dict.fromkeys(cited+a["excerpts"][:32]))[:32]
         a["citation_indexes"]=list(range(len(cited)))
+        # Save positions, not another copy of the page. A follow-up may ask
+        # about a different paragraph from the one quoted in the first answer.
+        paragraphs = set(body).union(cited)
+        positions = [i for i, line in enumerate(a["excerpts"]) if line in paragraphs]
+        if len(positions) > len(cited):
+            a["body_indexes"] = positions
         research_stop059.check()
         progress("Odczytano: "+_host(a["url"]))
         sources.append(a)

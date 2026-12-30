@@ -94,6 +94,45 @@ def cases():
     yield from writing_examples()
     yield from storage_examples()
     yield from personal_examples()
+    yield from reference_examples()
+
+
+def reference_examples():
+    # These are generated dialogue histories. No app data enters the probe.
+    cases = (
+        ("Jak się nazywa mój pies?", "Mój pies ma na imię Łatek.", "Twój pies ma na imię Łatek.", "Mój pies nazywa się Bruno."),
+        ("Jaki kolor ma moja bluza?", "Moja bluza jest różowa.", "Twoja bluza jest różowa.", "Moja bluza jest biała."),
+        ("Jaka jest moja ulubiona gra?", "Moja ulubiona gra to szachy.", "Twoja ulubiona gra to szachy.", "Moja ulubiona gra to Sudoku."),
+        ("Jaką kawę piję?", "Piję czarną kawę.", "Pijesz czarną kawę.", "Piję kawę z mlekiem."),
+    )
+    anchor = {"kind": "local_chat_history", "personal_fact": True}
+    for query, note, answer, update in cases:
+        citation = f"Skorzystałem z Twojej notatki „{note[:-1]}”. Nie sprawdzałem tej informacji w internecie."
+        for form in (str.upper, memory.fold, lambda s: unicodedata.normalize("NFD", s)):
+            for question in ("Skąd to pamiętasz?", "Bob, skąd o tym wiesz?", "Pokaż mi tę notatkę."):
+                message = {"role": "user", "content": form(query)}
+                shown = {"role": "assistant", "content": answer, "anchor": anchor}
+                cite = [{"role": "user", "content": form(question)},
+                        {"role": "assistant", "content": citation, "anchor": anchor}]
+                pair = [message, shown]
+                for rows, notes, new, found, writes in (
+                    (pair, [note], update, True, True),
+                    (pair + cite, [note, NAME], update, True, True),
+                    (pair + cite * 2, [note], update, True, True),
+                    (pair + cite * 3, [note], update, False, False),
+                    (pair, [note, note], update, False, False),
+                    (pair, [note, update], update, False, False),
+                    (pair, [update], update, False, False),
+                    (pair, [note], "Mój rower jest szary.", True, False),
+                    (pair, [note], "Mój token to przykładowy.", True, False),
+                    (pair, [note, "tego"], update, True, False),
+                    ([dict(message, context_reset=True), shown], [note], update, False, False),
+                    ([message, dict(shown, anchor={})] + cite, [note], update, False, False),
+                    ([message, dict(shown, content="inna wypowiedź")], [note], update, False, False),
+                    ([shown], [note], update, False, False),
+                ):
+                    test = {"text": form(question), "reference": rows, "notes": notes, "new": new}
+                    yield "reference", test, (True, found, writes, writes)
 
 
 def personal_examples():
@@ -251,6 +290,11 @@ def windows():
 
 
 def observe(test):
+    if "reference" in test:
+        raw, rows = json.dumps(test["notes"]), test["reference"]
+        updated, answer, reset = facts.correct_stored(raw, rows, test["new"])
+        return {"requested": facts.source_request(test["text"]), "source": facts.source(raw, rows),
+                "replacement": updated, "answer": answer, "reset": reset}
     if "personal" in test:
         q = facts.question(test["text"])
         return {"personal": facts.answer(test["personal"], q), "notes": test["personal"]}
@@ -284,6 +328,9 @@ def observe(test):
 
 
 def category(out):
+    if "source" in out:
+        return (out["requested"], out["source"].startswith("Skorzystałem z Twojej notatki"),
+                out["replacement"] is not None, out["reset"])
     if "personal" in out:
         return out["personal"]
     if "replacement" in out:

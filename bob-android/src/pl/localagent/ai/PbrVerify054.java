@@ -25,6 +25,8 @@ final class PbrVerify054 {
         final JSONObject recipe;
         final byte[][] maps = new byte[4][];
         int seams;
+        String id;
+        final String[] fingerprints = new String[5];
 
         Material(int n, JSONObject recipe) {
             this.n = n;
@@ -123,7 +125,8 @@ final class PbrVerify054 {
             if (!id.matches("[0-9a-f-]{36}")) throw new IOException("Id");
             File dir = new File(root.getCanonicalFile(), id);
             if (!dir.isDirectory() || !dir.getCanonicalFile().equals(dir)) throw new IOException("Katalog");
-            JSONObject report = new JSONObject(new String(read(dir,"report.json",65536),StandardCharsets.UTF_8));
+            byte[] rawReport = read(dir,"report.json",65536);
+            JSONObject report = new JSONObject(new String(rawReport,StandardCharsets.UTF_8));
             JSONObject recipe = report.getJSONObject("recipe");
             Object dim = recipe.get("resolution");
             if (!(dim instanceof Integer)) throw new IOException("Rozdzielczość");
@@ -132,6 +135,8 @@ final class PbrVerify054 {
             JSONArray names = report.getJSONArray("maps");
             if (names.length()!=4) throw new IOException("Mapy");
             Material material = new Material(n, recipe);
+            material.id = id;
+            if (retain) material.fingerprints[4] = ArtifactPhoto.sha(rawReport);
             for (int j=0; j<4; j++) {
                 if (!NAMES[j].equals(names.getString(j))) throw new IOException("Mapy");
                 byte[] raw = read(dir, NAMES[j], CAP);
@@ -141,6 +146,7 @@ final class PbrVerify054 {
                             !Arrays.equals(raw,read(previews,image,CAP))) throw new IOException("Podgląd");
                 }
                 if (scan(raw,n,j<2?3:1,retain?material.maps:null,j)) material.seams++;
+                if (retain) material.fingerprints[j] = ArtifactPhoto.sha(raw);
             }
             return material;
         }

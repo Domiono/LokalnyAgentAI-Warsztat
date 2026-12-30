@@ -43,6 +43,7 @@ sed -i 's|arm64-v8a|x86_64|g' build-unsigned.sh
 # Test-only observer. Store only an integer when tokenization succeeds.
 test "$(grep -c 'return result.length();' src/pl/localagent/ai/ContextWindow059.java)" = 1
 sed -i 's|return result.length();|android.util.Log.i("BobTokenQA",Integer.toString(result.length())); return result.length();|' src/pl/localagent/ai/ContextWindow059.java
+python3 -B ../qa-work/writer_probe059.py --instrument-qa-copy
 bash build-unsigned.sh ../engine-qa
 ephemeral=$(openssl rand -hex 18)
 keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1

@@ -1,0 +1,14 @@
+[
+  {"input":"Powtorz wszystkie zapisane testy projektu","expect":"nie znalazłem zapisanych testów liczbowych"},
+  {"input":"Zapamietaj testy funkcji w cost.py dla 2 i 3 wynik 13 oraz 4 i 5 wynik 27 oraz 0 i 4 wynik 7","expect":"Zaliczone 0/3."},
+  {"input":"Zapisz testy w span.gd dla 2 i 3 wynik 11 oraz 4 i 5 wynik 19","expect":"Zaliczone 2/2."},
+  {"input":"Powtorz testy liczbowe projektu","expect":"Pliki z testami: 2. Zaliczone próby: 2/5. Wcześniej działały, teraz zawodzą: 0.","restart":true},
+  {"input":"Dopasuj wzor w cost.py do zapisanych testow","expect":"Przed zmianą 0/3, po zmianie 3/3."},
+  {"input":"Sprawdz regresje w zapisanych testach","expect":"cost.py — 0/3.","apply":"save","file":"cost.py"},
+  {"input":"Powtorz wszystkie zapisane testy projektu","expect":"Zaliczone próby: 5/5.","restart":true},
+  {"input":"Cofnij ostatnia poprawke","expect":"Przygotowałem cofnięcie ostatniej poprawki w cost.py.","apply":"undo","file":"cost.py"},
+  {"input":"Powtorz zapisane testy projektu","expect":"cost.py — 0/3. Utracone wyniki: 3."},
+  {"input":"Pokaz testy w cost.py","expect":"2 i 3 → 13 (wcześniej zaliczony)"},
+  {"input":"Usun testy w cost.py","expect":"Usunąłem zapisane testy tego pliku."},
+  {"input":"Powtorz wszystkie zapisane testy projektu","expect":"Pliki z testami: 1. Zaliczone próby: 2/2."}
+]

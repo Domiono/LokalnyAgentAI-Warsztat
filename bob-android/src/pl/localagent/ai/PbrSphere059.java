@@ -24,6 +24,10 @@ final class PbrSphere059 {
         }
     }
 
+    static double linear(byte value) {
+        return LINEAR[value&255];
+    }
+
     static final class Preview {
         final String answer, image;
         Preview(String answer, String image) {
@@ -104,7 +108,7 @@ final class PbrSphere059 {
                 double rim = Math.pow(1-nv, 4) * (.12+.15*ny);
                 double coverage = Math.min(1, z2*radius*.5+.5);
                 for (int channel=0; channel<3; channel++) {
-                    double base = LINEAR[color[i+channel]&255];
+                    double base = linear(color[i+channel]);
                     double f0 = .04*(1-amount) + base*amount;
                     double f = f0 + (1-f0)*fresnel;
                     double reflection = spec*f + (1-f)*(1-amount)*base*nl/Math.PI;

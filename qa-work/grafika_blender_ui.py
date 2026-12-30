@@ -79,6 +79,21 @@ def main():
                 page.goto("about:blank")
                 page.goto(url)
                 expect(last.locator("img")).to_be_visible()
+                ask("Ustaw szerokość ostatniego szkicu 3D na 137 cm", "137 × 55 × 83 cm")
+                resized = json.loads(unquote(link.get_attribute("href").split(",", 1)[1]))
+                assert resized["parts"] != recipe["parts"] and resized["materials"] == recipe["materials"]
+                ask("Zmień szerokość szkicu 3D na 130 cm", "130 × 55 × 83 cm")
+                assert json.loads(unquote(link.get_attribute("href").split(",", 1)[1])) == recipe
+                ask("Zmień kolor szkicu 3D na #7E4B26", "kolor bazowy #7E4B26")
+                selected = json.loads(unquote(link.get_attribute("href").split(",", 1)[1]))
+                assert selected["parts"] == recipe["parts"] and selected["materials"] != recipe["materials"]
+                page.goto("about:blank")
+                page.goto(url)
+                expect(last.locator("img")).to_be_visible()
+                assert json.loads(unquote(link.get_attribute("href").split(",", 1)[1])) == selected
+                drafts = [json.loads(p.read_bytes()) for p in root.glob("LocalAgent/creative-jobs/*/recipe.json")]
+                assert recipe in drafts and resized in drafts and selected in drafts
+                assert not list(root.glob("LocalAgent/creative-jobs/*/output"))
                 button = last.get_by_role("button", name="Wyrenderuj lokalnie")
                 button.click()
                 expect(last).to_contain_text("Podaj ścieżkę")
@@ -105,6 +120,7 @@ def main():
                 assert not errors
                 reports = list(root.glob("LocalAgent/creative-jobs/*/output/report.json"))
                 assert len(reports) == 1
+                assert json.loads((reports[0].parents[1] / "recipe.json").read_bytes()) == selected
                 assert json.loads(reports[0].read_text(encoding="utf-8"))["dimensions_m"] == [1.3, .55, .83]
                 assert not list(project.iterdir())
                 with closing(sqlite3.connect(db)) as con:
@@ -125,6 +141,31 @@ def main():
                 assert reports[0].stat().st_mtime_ns == stamp
                 assert len(list(root.glob("LocalAgent/creative-jobs/*/output/report.json"))) == 1
                 assert not errors and not list(project.iterdir())
+                # A finished draft can be edited. Restoring it should enable an explicit
+                # new render without duplicating the completed ZIP or offering recovery.
+                ask("Zmień szerokość szkicu 3D na 145 cm", "145 × 55 × 83 cm")
+                wider = json.loads(unquote(link.get_attribute("href").split(",", 1)[1]))
+                assert wider["parts"] != selected["parts"] and wider["materials"] == selected["materials"]
+                ask("Porównaj szkic 3D z poprzednią wersją", "Szerokość zmieniła się z 130 cm na 145 cm")
+                ask("Cofnij ostatnią zmianę szkicu 3D", "Cofnąłem zmianę szkicu 3D")
+                expect(recover).to_have_count(0)
+                expect(button).to_be_visible()
+                assert json.loads(unquote(link.get_attribute("href").split(",", 1)[1])) == selected
+                page.goto("about:blank")
+                page.goto(url)
+                expect(button).to_be_visible()
+                ask("Ponów zmianę szkicu 3D", "Ponowiłem zmianę szkicu 3D")
+                assert json.loads(unquote(link.get_attribute("href").split(",", 1)[1])) == wider
+                ask("Przywróć poprzednią wersję szkicu 3D", "Cofnąłem zmianę szkicu 3D")
+                assert json.loads(unquote(link.get_attribute("href").split(",", 1)[1])) == selected
+                expect(recover).to_have_count(0)
+                expect(button).to_be_visible()
+                assert len(list(root.glob("LocalAgent/creative-jobs/*/recipe.json"))) == len(drafts) + 2
+                assert len(list(root.glob("LocalAgent/creative-jobs/*/output/report.json"))) == 1
+                assert reports[0].stat().st_mtime_ns == stamp
+                with closing(sqlite3.connect(db)) as con:
+                    assert con.execute("SELECT COUNT(*) FROM chat_media WHERE archive IS NOT NULL").fetchone()[0] == 1
+                assert not errors and not list(project.iterdir())
                 page.once("dialog", lambda dialog: dialog.accept())
                 page.locator("#tools-toggle").click()
                 page.locator("#close").click()
@@ -132,7 +173,7 @@ def main():
                 browser.close()
             proc.communicate(timeout=20)
             assert proc.returncode == 0
-            print("PASS: Blender local chat, reload, JSON export/import, sketch, cancel, render, archive, reopen, disk recovery, unchanged project")
+            print("PASS: Blender local chat, reload, JSON export/import, sketch revisions, cancel, render, archive, reopen, disk recovery, undo/redo, unchanged project")
         finally:
             if proc.poll() is None:
                 proc.terminate()

@@ -31,8 +31,8 @@ class MemorySocket:
         return BytesIO(self.data)
 
 
-def response(headers, data):
-    raw = ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=UTF-8\r\n" +
+def response(headers, data, content_type="text/html; charset=UTF-8"):
+    raw = (f"HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\n" +
            headers + ("\r\n" if headers else "") + "\r\n").encode("ascii")
     result = http.client.HTTPResponse(MemorySocket(raw + data))
     result.begin()

@@ -13,10 +13,15 @@ import source_links053
 class Request(NamedTuple):
     index: Optional[int] = None  # None asks for an audit. 0 indicates an invalid quote request.
     quote: str = ""
+    pair: tuple = ()
 
     def history(self):
         # A pasted passage may itself contain page instructions. Keep it out of
         # the conversation history passed to a model on subsequent turns.
+        if self.pair:
+            if 0 in self.pair:
+                return "Porównaj wiarygodność dwóch źródeł."
+            return f"Porównaj wiarygodność źródeł S{self.pair[0]} i S{self.pair[1]}."
         if self.index is None:
             return "Oceń wiarygodność źródeł."
         label = f" S{self.index}" if self.index else ""
@@ -27,6 +32,14 @@ _REVIEW = re.compile(
     r"(?:(?:prosze|teraz) )?(?:(?:ocen|sprawdz) (?:wiarygodnosc|niezaleznosc) "
     r"(?:tych |zapisanych |odczytanych )?zrodel|"
     r"czy (?:te )?zrodla sa (?:wiarygodne|niezalezne)|czy moge ufac tym zrodlom)"
+)
+_NUMBER = r"(s[0-9]{1,2}|\[s[0-9]{1,2}\])"
+_TWO = _NUMBER + r" (?:i|oraz|z) " + _NUMBER
+_PAIR = re.compile(
+    r"(?:(?:prosze|teraz) )?(?:(?:(?:ocen|sprawdz|porownaj) (?:wiarygodnosc|niezaleznosc|zgodnosc) "
+    r"(?:zrodel )?|(?:porownaj|zestaw) (?:zapisane |odczytane )?zrodla )" + _TWO
+    + r"|czy (?:zrodla )?" + _TWO + r" (?:sie zgadzaja|zgadzaja sie|mowia to samo|"
+    r"sa (?:niezalezne|wiarygodne|zgodne)))"
 )
 _PREFIX = r"(?:(?:prosze|teraz) )?(?:sprawdz|zweryfikuj) cytat"
 _QUOTE = re.compile(_PREFIX + r" (?:w zrodle |ze zrodla )?(?:s([1-9])|\[s([1-9])\])")
@@ -53,6 +66,11 @@ def request(text):
     head = " ".join(fold(prefix).split()).rstrip(" .!?")
     if not sep and _REVIEW.fullmatch(head):
         return Request()
+    if not sep:
+        pair = _PAIR.fullmatch(head)
+        if pair:
+            values = [value.strip("[]")[1:] for value in pair.groups() if value]
+            return Request(pair=tuple(int(n) if len(n) == 1 else 0 for n in values))
     if not re.match(_PREFIX + r"\b", head):
         return None
     match = _QUOTE.fullmatch(head)
@@ -82,6 +100,26 @@ def quoted(row):
     return selected if all(selected) else []
 
 
+def passages(row):
+    """Body paragraphs available for follow-up queries. Citations stay first.
+
+    Old captures may only mark the original answer. Never infer additional
+    body passages from titles, descriptions or unmarked excerpts.
+    """
+    primary = quoted(row)
+    if not primary or "body_indexes" not in row:
+        return primary
+    indexes = row["body_indexes"]
+    parts = row["excerpts"]
+    if (not isinstance(indexes, list) or not 1 <= len(indexes) <= len(parts)
+            or not all(type(i) is int and 0 <= i < len(parts) for i in indexes)
+            or sorted(set(indexes)) != indexes
+            or not set(row["citation_indexes"]).issubset(indexes)):
+        return primary
+    extra = [_literal(parts[i]) for i in indexes if i not in row["citation_indexes"]]
+    return list(dict.fromkeys(primary + [part for part in extra if part]))
+
+
 def _sources(anchor):
     if not isinstance(anchor, dict) or anchor.get("kind") != "research":
         return []
@@ -100,8 +138,13 @@ def _sources(anchor):
         if key in seen:
             return []
         seen.add(key)
-        verified.append((key[0].removeprefix("www."), row, quoted(row)))
+        verified.append((key[0].removeprefix("www."), row, passages(row)))
     return verified
+
+
+_RANGE = re.compile(r" ?[-–—] ?[0-9]")
+_RATIO = re.compile(r" ?[/⁄∕] ?[a-zA-Z]")
+_WITH_UNIT = re.compile(r"[0-9] ?[a-zA-Z]{1,5}$")
 
 
 def _joined(text, at, direction):
@@ -113,12 +156,24 @@ def _joined(text, at, direction):
     if inner.isalnum() or inner == "_":
         if outer.isalnum() or outer == "_" or unicodedata.category(outer).startswith("M"):
             return True
+    another = outside + direction
+    farther = text[another] if 0 <= another < len(text) else ""
+    if inner.isalnum() and outer in "/⁄∕" and farther.isalnum():
+        return True  # e.g. 4 GB cut from 4 GB/s
+    if (direction == 1 and inner.isalpha() and _RATIO.match(text, outside)
+            and _WITH_UNIT.search(text[:outside])):
+        return True
     if inner.isdecimal():
-        if direction == -1 and outer in "+-−":
+        if direction == -1 and (outer in ".," or research_checks059.modified(text[:at])):
             return True
-        another = outside + direction
-        if outer in ".,:/" and 0 <= another < len(text) and text[another].isdecimal():
+        if direction == 1 and (outer in "%‰‱°" or _RANGE.match(text, outside)):
             return True
+        if outer in ".,:/ '’–—-" and farther.isdecimal():
+            return True
+    if inner in ".,:/" and outer.isdecimal():
+        other = at - direction
+        if 0 <= other < len(text) and text[other].isdecimal():
+            return True  # a quote ending in "4." inside "4.5"
     return False
 
 
@@ -156,6 +211,28 @@ def _review(sources):
     return "\n".join(out)
 
 
+def _compare_pair(sources, pair):
+    first, second = pair
+    if first == second or not 1 <= first <= 9 or not 1 <= second <= 9:
+        return "Podaj dwa różne numery od S1 do S9, np. „Porównaj wiarygodność S1 i S2”."
+    if max(pair) > len(sources):
+        return "W ostatnim zestawieniu nie ma obu wskazanych źródeł. Sprawdź ich numery."
+    a, b = sources[first-1], sources[second-1]
+    left, right = quoted(a[1]), quoted(b[1])
+    out = [f"Porównuję zapisane źródła [S{first}] i [S{second}] bez pobierania stron.",
+           "Obie strony pochodzą z jednej witryny. Brakuje niezależnego potwierdzenia."
+           if a[0] == b[0] else "Nazwy domen są różne. Witryny mogą mieć wspólnego wydawcę."]
+    if left and right:
+        out.append(research_checks059.pair_summary(first, left, second, right))
+    else:
+        out.append("Brakuje oznaczeń cytatów. Nie porównuję treści na podstawie tytułów lub opisów.")
+    for number, (_, row, _), citations in ((first, a, left), (second, b, right)):
+        out.extend([f"[S{number}] {row['url']}", capture_time053.label(row)])
+        out.extend(f"• „{line}”" for line in citations)
+    out.append("Czas odczytu nie określa daty publikacji. Sprawdź autora i pochodzenie danych.")
+    return "\n".join(out)
+
+
 def result(anchor, item):
     """Return answer and validated context for further local follow-ups."""
     sources = _sources(anchor)
@@ -164,6 +241,8 @@ def result(anchor, item):
         return _USAGE, keep
     if not sources:
         return "Potrzebuję odpowiedzi z potwierdzonymi odczytami [S#]. Najpierw porównaj dwie strony.", None
+    if item.pair:
+        return _compare_pair(sources, item.pair), keep
     if item.index is None:
         return _review(sources), keep
     i = item.index

@@ -15,7 +15,7 @@ MORE=("Potrzebuję co najmniej trzech różnych prób. Zmień każdy argument i 
       "przynajmniej raz. Dla dwóch argumentów podaj trzy niezależne pary.")
 NONE=("Żadna z prostych zmian działania lub nawiasów nie przeszła wszystkich testów. "
       "Nie przygotowałem poprawki.")
-MANY=("Kilka poprawek pasuje do tych samych wyników. Dodaj próbę, która je rozróżnia.")
+MANY=("Kilka poprawek pasuje do tych samych wyników. Nie znalazłem rozstrzygającej próby w sprawdzonym zakresie.")
 OK="Bieżący wzór przechodzi wszystkie zapisane testy. Nie przygotowałem poprawki."
 BUSY="Najpierw zapisz lub odrzuć oczekującą zmianę. Nie zastąpiłem jej."
 BAD=("Podaj jeden plik .py lub .gd z prostym wzorem, np. „Dopasuj wzór w koszt.py do zapisanych testów”.")
@@ -77,7 +77,49 @@ def record(raw,project,path):
     return memory.checked(raw).get(memory.key(project,path))
 
 
-def plan(raw,project,path,source):
+SCOPE="distinguishing_case059"
+HOLD="Brakuje aktualnego pytania o próbę. Dopasuj wzór ponownie."
+CONFIRM=re.compile(r"zapisz wynik (-?[0-9]{1,8}(?:[.,][0-9]{1,6})?) i dopasuj wzor")
+GRID=((2,3),(3,2),(4,1),(1,4),(0,1),(1,0),(0,0),(-1,2),(2,-1),(7,3),(10,4),(5,7),(3,5),(11,6))
+
+
+def answer_request(text):
+    if not isinstance(text,str) or len(text)>160:
+        return None
+    t=memory.fold(text).rstrip(" .!?")
+    m=CONFIRM.fullmatch(re.sub(r"[ \t]+"," ",t))
+    if m:
+        return float(m[1].replace(",","."))
+    return None
+
+
+def distinguish(path,winners,tests):
+    if not 2<=len(winners)<=8 or len(tests)>=12:
+        return None
+    funcs=[probe.Function(s,path.lower().endswith(".gd")) for s in winners]
+    for pair in GRID:
+        args=pair[:len(tests[0])-1]
+        if any(tuple(t[:-1])==args for t in tests):
+            continue
+        try:
+            values=sorted(f.call(args) for f in funcs)
+            if any(not memory.NUM.fullmatch(memory.literal(v)) for v in values):
+                continue
+            if all(y-x>1e-6 for x,y in zip(values,values[1:])):
+                return args
+        except (ValueError,ArithmeticError):
+            continue
+    return None
+
+
+def challenge(path,args):
+    params=" i ".join(map(str,args))
+    return (f"Kilka poprawek pasuje do tych samych wyników w {path}. "
+            f"Jaki powinien być wynik dla {params}? Ta próba rozróżni warianty. "
+            "Napisz „Zapisz wynik [liczba] i dopasuj wzór”. Zapiszę test, a zmianę kodu pokażę do zatwierdzenia.")
+
+
+def plan(raw,project,path,source,detail=None):
     probe.require(probe.safe(path))
     try:
         item=record(raw,project,path)
@@ -103,7 +145,7 @@ def plan(raw,project,path,source):
     before,_=probe.check(path,source,cases)
     if before==len(cases):
         return OK,None
-    winner=None
+    winners=[]
     for changed in choices:
         lines[i]=match[1]+changed+match[3]
         candidate="\n".join(lines)
@@ -113,11 +155,17 @@ def plan(raw,project,path,source):
             continue
         if after!=len(cases):
             continue
-        if winner is not None:
-            return MANY,None
-        winner=candidate
-    if winner is None:
+        winners.append(candidate)
+    if not winners:
         return NONE,None
+    if len(winners)>1:
+        args=distinguish(path,winners,tests)
+        if args is None:
+            return MANY,None
+        if detail is not None:
+            detail.update(scope=SCOPE,path=path,source=digest(source),tests=digest(raw),_args=args)
+        return challenge(path,args),None
+    winner=winners[0]
     n=len(cases)
     return (f"{path}, wiersz {i+1}. Wśród {len(choices)} wariantów tylko jeden spełnia zapisane testy. "
             f"Przed zmianą {before}/{n}, po zmianie {n}/{n}. "
@@ -129,7 +177,7 @@ def stored(chat):
     return row[0] if row else "{}"
 
 
-def run(chat,path):
+def run(chat,path,detail=None):
     if not path:
         return BAD
     w=chat.s.w
@@ -139,15 +187,56 @@ def run(chat,path):
         project=chat.project_key()
         raw=stored(chat)
         old=read_bytes(w,path).decode("utf-8")
-        answer,new=plan(raw,project,path,old)
+        markers={}
+        answer,new=plan(raw,project,path,old,markers)
         if chat.project_key()!=project or read_bytes(w,path).decode("utf-8")!=old or stored(chat)!=raw:
             return memory.STALE
+        if detail is not None:
+            markers.pop("_args",None)
+            detail.update(markers)
         if new is not None:
             key=w.propose(path,new,expected=digest(old.replace("\r\n","\n")))["proposal"]
             w.pending[key].update(exact_old=digest(old),example_project=project)
         return answer
     except (OSError,ValueError,KeyError,TypeError,ArithmeticError,RecursionError,SyntaxError,sqlite3.Error):
         return BAD
+
+
+def resolve(chat,prior,expected):
+    """Only explicit feedback to our immediately preceding question can update tests."""
+    if not isinstance(prior,dict) or prior.get("kind")!="project_read" or prior.get("scope")!=SCOPE:
+        return HOLD
+    w=chat.s.w
+    if w.pending or w.groups:
+        return BUSY
+    try:
+        path=prior.get("path")
+        project=chat.project_key()
+        if project!=prior.get("project") or not isinstance(path,str) or not probe.safe(path):
+            return HOLD
+        raw=stored(chat)
+        old=read_bytes(w,path).decode("utf-8")
+        if digest(old)!=prior.get("source") or digest(raw)!=prior.get("tests"):
+            return HOLD
+        detail={}
+        _,existing=plan(raw,project,path,old,detail)
+        args=detail.get("_args")
+        if existing is not None or not args or detail.get("scope")!=SCOPE:
+            return HOLD
+        _,value=memory.apply(raw,project,"save",path,[args+(expected,)],old)
+        if (value is None or chat.project_key()!=project or old!=read_bytes(w,path).decode("utf-8")
+                or w.pending or w.groups):
+            return HOLD
+        with chat.db:
+            count=chat.db.execute("UPDATE chat_options SET value=? WHERE name=? AND value=?",(value,memory.KEY,raw)).rowcount
+            if count!=1:
+                return HOLD
+        text="Zapisałem dodatkową próbę. "
+        if chat.project_key()!=project or old!=read_bytes(w,path).decode("utf-8"):
+            return text+memory.STALE
+        return text+run(chat,path)
+    except (OSError,ValueError,KeyError,TypeError,ArithmeticError,RecursionError,SyntaxError,sqlite3.Error):
+        return HOLD
 
 
 def verify(chat,row):

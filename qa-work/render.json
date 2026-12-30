@@ -1,0 +1,12 @@
+[
+  {"input":"Przygotuj render szkicu 3D z PBR","expect":"Nie ma lokalnego szkicu 3D"},
+  {"input":"Wymodeluj lokalnie drewniana lawke 130x55x83 cm","expect":"130 × 55 × 83 cm"},
+  {"input":"Przygotuj lokalny render szkicu 3D z PBR","expect":"Nie ma zapisanego materiału PBR"},
+  {"input":"Zrob teksture PBR metalu 256","expect":"Wygenerowałem cztery mapy materiału PBR „metal” 256×256"},
+  {"input":"Przygotuj render ostatniego szkicu 3D z ostatnim materialem PBR","expect":"Przygotowałem lokalny wariant 3D z materiałem PBR „metal” 256 × 256."},
+  {"input":"Pokaz szkic 3D z lewej","expect":"Szkic 3D z lewej."},
+  {"input":"Zmien szerokosc szkicu 3D na 135 cm","expect":"Nowy szkic 3D. Ławka 135 × 55 × 83 cm"},
+  {"input":"Przygotuj teksture PBR dla szkicu 3D","expect":"Podstawą był materiał nr 1 ze szkicu 3D"},
+  {"input":"Przygotuj render szkicu 3D z PBR","expect":"Przygotowałem lokalny wariant 3D z materiałem PBR „drewno” 256 × 256."},
+  {"input":"Porownaj szkic 3D z poprzednia wersja","expect":"Szerokość zmieniła się z 130 cm na 135 cm."}
+]

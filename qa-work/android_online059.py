@@ -6,23 +6,51 @@ restores the original network state even if the UI assertion fails.
 from contextlib import contextmanager
 import re
 import shlex
+import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
 
 from android_controls import adb, tap
-from online_research059 import BLENDER, GODOT, Evidence, Report, exercise
+from online_research059 import (ASK_PYTHON, BLENDER, COMPARE, GODOT, GODOT_FILES, QUOTE,
+                                 REFRESH, RESUME, WARMUP, Evidence, Report, exercise)
 
 
 DUMP = "/data/local/tmp/bob-online-ui.xml"
 APP = "pl.localagent.ai.bob/pl.localagent.ai.MainActivity"
 
 
+class UiTimeout(TimeoutError):
+    """Contains only fixed diagnostic codes, never UI contents."""
+
+
+class FailedStep(RuntimeError):
+    def __init__(self, step, reason):
+        super().__init__(step)
+        self.step = step
+        self.reason = reason
+
+
+@contextmanager
+def stage(name):
+    print("DIAG start", name, flush=True)
+    try:
+        yield
+    except FailedStep:
+        raise
+    except Exception as exc:
+        # Never forward an adb command, page contents, editable text or XML.
+        reason = str(exc) if isinstance(exc, UiTimeout) else type(exc).__name__
+        raise FailedStep(name, reason) from None
+
+
 def snapshot():
-    adb("shell", "uiautomator", "dump", DUMP, timeout=30)
-    raw = adb("exec-out", "cat", DUMP)
-    adb("shell", "rm", "-f", DUMP)
-    return ET.fromstring(raw)
+    try:
+        adb("shell", "uiautomator", "dump", DUMP, timeout=30)
+        raw = adb("exec-out", "cat", DUMP)
+        return ET.fromstring(raw)
+    finally:
+        adb("shell", "rm", "-f", DUMP)
 
 
 def nodes(root, kind):
@@ -34,17 +62,79 @@ def find(root, kind, prefix):
     return next((n for n in nodes(root, kind) if n.get("text", "").startswith(prefix)), None)
 
 
-def wait_for(predicate, seconds=25):
-    until = time.monotonic() + seconds
+def launcher_close(root):
+    # The disposable API 35 emulator sometimes shows a Pixel Launcher ANR
+    # after boot. Only touch this exact system dialog, never a Bob error.
+    system = [n for n in root.iter("node") if n.get("package") == "android"]
+    if not any(n.get("text", "").replace("’", "'") == "Pixel Launcher isn't responding" for n in system):
+        return None
+    return next((n for n in system if n.get("text") == "Close app"
+                 and n.get("resource-id") == "android:id/aerr_close"
+                 and n.get("enabled") == "true"), None)
+
+
+def screen(root):
+    """Classification only. Do not retain activity names, XML, screenshots or chat text."""
+    if launcher_close(root) is not None:
+        return "launcher-anr"
+    pkgs = {n.get("package") for n in root.iter("node")}
+    if "android" in pkgs and any(n.get("resource-id", "").startswith("android:id/aerr_")
+                                 for n in root.iter("node")):
+        return "system-error-dialog"
+    if "pl.localagent.ai.bob" in pkgs:
+        edit = find(root, "EditText", "")
+        if edit is None:
+            return "bob-no-edit"
+        if edit.get("enabled") != "true":
+            return "bob-edit-disabled"
+        if find(root, "Button", "Przerwij odczyt") is not None:
+            return "reading"
+        if find(root, "Button", "↑") is None:
+            return "bob-no-send"
+        return "composer"
+    if "com.android.systemui" in pkgs:
+        return "system-ui"
+    if pkgs & {"com.google.android.apps.nexuslauncher", "com.android.launcher3"}:
+        return "launcher"
+    return "non-bob-view" if pkgs else "empty-hierarchy"
+
+
+def wait_for(predicate, seconds=25, *, purpose, startup=False):
+    started = time.monotonic()
+    until = started + seconds
+    last, polls, failures = "no-dump", 0, 0
+    closed_launcher = False
     while time.monotonic() < until:
+        polls += 1
         try:
-            result = predicate(snapshot())
-            if result is not None and result is not False:
-                return result
-        except ET.ParseError:
-            pass
+            root = snapshot()
+        except (ET.ParseError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            failures += 1
+            last = "dump-" + type(exc).__name__
+        else:
+            last = screen(root)
+            if startup and last == "launcher-anr" and not closed_launcher:
+                print("DIAG startup launcher-anr close-once", flush=True)
+                tap(launcher_close(root))
+                closed_launcher = True
+                time.sleep(2)
+                adb("shell", "am", "start", "-W", "-n", APP)
+                continue
+            if last not in ("system-error-dialog", "launcher-anr"):
+                result = predicate(root)
+                if result is not None and result is not False:
+                    return result
         time.sleep(.45)
-    raise TimeoutError("Android control was not visible")
+    print("DIAG timeout", purpose, "view", last, "polls", polls, "dump-errors", failures,
+          "elapsed-ms", round(1000 * (time.monotonic()-started)), flush=True)
+    raise UiTimeout(purpose + "-timeout-" + last)
+
+
+def composer(root):
+    edit = find(root, "EditText", "")
+    if edit is None or edit.get("enabled") != "true" or find(root, "Button", "↑") is None:
+        return None
+    return edit
 
 
 def swipe(root, older):
@@ -65,16 +155,21 @@ def swipe(root, older):
 def type_request(text):
     if not text.isascii() or not 1 <= len(text) <= 300:
         raise ValueError("Unexpected test prompt")
-    edit = wait_for(lambda r: find(r, "EditText", ""), 50)
+    edit = wait_for(composer, 50, purpose="composer")
     tap(edit)
+    wait_for(lambda root: any(n.get("focused") == "true" for n in nodes(root, "EditText")),
+             purpose="input-focus")
     for i in range(0, len(text), 12):
         adb("shell", "input", "text", shlex.quote(text[i:i+12].replace(" ", "%s")))
         time.sleep(.4)
-    root = wait_for(lambda r: r if any(n.get("text") == text for n in nodes(r, "EditText")) else None)
-    button = find(root, "Button", "↑")
-    if button is None:
-        raise RuntimeError("Send control missing")
-    tap(button)
+
+    def complete(root):
+        if not any(n.get("text") == text for n in nodes(root, "EditText")):
+            return None
+        button = find(root, "Button", "↑")
+        return button if button is not None and button.get("enabled") == "true" else None
+
+    tap(wait_for(complete, purpose="exact-input-and-submit"))
 
 
 def finished():
@@ -85,7 +180,7 @@ def finished():
             if n.get("text", "").startswith(("Przerwij odczyt", "Przerywam po bieżącej")):
                 return None
         return root
-    return wait_for(ready, 125)
+    return wait_for(ready, 125, purpose="read-completion")
 
 
 def current_buttons(root, answer):
@@ -259,32 +354,49 @@ class Android:
             raise RuntimeError("Use a disposable emulator")
         if setting("airplane_mode_on") != "0":
             raise RuntimeError("The live suite needs a connected emulator")
-        adb("shell", "am", "start", "-W", "-n", APP)
-        wait_for(lambda root: find(root, "EditText", ""), seconds=65)
+        with stage("start-activity"):
+            # Native test classes may have run for over a minute since boot.
+            adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+            adb("shell", "am", "start", "-W", "-n", APP)
+        with stage("startup-chat"):
+            wait_for(composer, seconds=65, purpose="initial-composer", startup=True)
 
     @contextmanager
     def offline(self):
-        wifi = setting("wifi_on")
+        with stage("network-state"):
+            wifi = setting("wifi_on")
+        self.disconnected = True
         try:
-            adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
-            if setting("wifi_on") in ("1", "2"):
-                adb("shell", "svc", "wifi", "disable")
-            time.sleep(2)
+            with stage("disconnect"):
+                adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+                if setting("wifi_on") in ("1", "2"):
+                    adb("shell", "svc", "wifi", "disable")
+                time.sleep(2)
             yield
         finally:
-            adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
-            if wifi in ("1", "2"):
-                adb("shell", "svc", "wifi", "enable")
-            time.sleep(6)
-            if setting("airplane_mode_on") != "0":
-                raise RuntimeError("Airplane mode restoration failed")
+            self.disconnected = False
+            with stage("reconnect"):
+                adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+                if wifi in ("1", "2"):
+                    adb("shell", "svc", "wifi", "enable")
+                time.sleep(6)
+                if setting("airplane_mode_on") != "0":
+                    raise RuntimeError("Airplane mode restoration failed")
 
     def outage_seen(self):
-        return setting("airplane_mode_on") == "1" and setting("wifi_on") not in ("1", "2")
+        with stage("confirm-disconnect"):
+            return setting("airplane_mode_on") == "1" and setting("wifi_on") not in ("1", "2")
 
     def send(self, text, markers, preview=False):
-        type_request(text)
-        return collect(markers, preview)
+        name = {WARMUP: "chat-before-network", ASK_PYTHON: "python-document",
+                QUOTE: "offline-verified-quote", COMPARE: "two-documented-sources",
+                REFRESH: "offline-refusal" if getattr(self, "disconnected", False) else "retry-after-network",
+                RESUME: "restore-previous-order"}.get(text)
+        if name is None:
+            name = "independent-pair" if GODOT_FILES in text else "local-recall"
+        with stage(name):
+            type_request(text)
+            return collect(markers, preview)
 
     def diagnose(self):
         for number, expected in ((1, BLENDER), (2, GODOT)):
@@ -304,11 +416,12 @@ class Android:
             print("DIAG local recall", number, outcome, flush=True)
 
     def cancel(self, text):
-        with latency():
+        with stage("cancel-active-read"), latency():
             type_request(text)
             sent = time.monotonic()
             try:
-                control = wait_for(lambda root: find(root, "Button", "Przerwij odczyt"), seconds=12)
+                control = wait_for(lambda root: find(root, "Button", "Przerwij odczyt"), seconds=12,
+                                   purpose="stop-control")
             except TimeoutError:
                 print("DIAG stop button was not seen before completion", flush=True)
                 return Evidence("")
@@ -325,7 +438,11 @@ class Android:
 def run():
     report = Report("android")
     try:
-        exercise(Android(), report)
+        with stage("emulator-preflight"):
+            driver = Android()
+        exercise(driver, report)
+    except FailedStep as exc:
+        report.step("android-" + exc.step, False, exc.reason)
     except Exception as exc:
         # Keep UI contents, clipboard and diagnostics out of uploaded reports.
         report.step("android-execution", False, type(exc).__name__)

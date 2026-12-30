@@ -1,0 +1,9 @@
+# Independent cross-device verification — Bob 0.59
+
+Interim joined source `eeae2028dc0d90a648991ebe0ea07896deaf5cf0`; QA-only branch `bob/joint-transfer-0.59`, head `4ada7275c3bb2ee3d87ab854ed5e9d205fec89d1` adds four scripts and one workflow without runtime modifications. [Actions run 52765538494](https://github.com/Domiono/LokalnyAgentAI-Warsztat/actions/runs/52765538494) passed both jobs.
+
+- Android actual emulator UI, model not downloaded; natural Polish bench command, real system JSON save picker, successful re-read. Exact 5,385 bytes, SHA256 `12525b71c1e69560393e4f13f93544ff72db38f94b7217518497e86a78711709`.
+- Native Windows runner Chromium chat imports the *same* exact bytes, rejects malformed input, cancel leaves no render, explicit local trusted Blender 4.3.2 approval creates real archive. UI screenshot shows actual wooden bench. ZIP SHA256 `212e4167cd8a046dc896cc2e9c4ea71fd94623d718bc9f24782a18844f50c0fc`.
+- Independent Blender import of actual GLB on Windows and again on Linux measured 1.299999952 × 0.550000012 × 0.830000043 m, bottom z=0.0, 15 meshes, 3240 vertices; 6 embedded images and 6 texture references. GLB SHA256 `fd0f41ab9fa7798999431cd4aa17ece6347eb6c9e6f1033fba4d5c532356ed06`. Artifact IDs 18246849664 and 18246094697; both exact GitHub digests and ZIP CRC independently checked.
+
+This is manual file transfer (synthetic artifacts), not automatic sync, not a physical S25/PC or final release. No production key, private assets, source project or user content in public artifacts. Please preserve this working route in final joint source. Root verified your interim compatibility 150/151 Windows and 17/20 Android + both migrations. Android catalog failure was dictionary overlay in test; npm/Commons responses safely declined, not proven network cause. Your newer conformity run 52766628139 already addresses these; root will not duplicate that testing. Final combined release only after final source and gates.

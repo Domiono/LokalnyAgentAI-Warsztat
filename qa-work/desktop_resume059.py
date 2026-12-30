@@ -24,7 +24,8 @@ def session(browser, folder, project, number):
          "--project", str(project), "--port", "18176", "--memory", str(folder / "memory.sqlite"),
          "--no-browser", "--photo-only"],
         cwd=ROOT / "bob-python", env=env, stdout=subprocess.PIPE, text=True, encoding="utf-8")
-    page = browser.new_page(viewport={"width": 460, "height": 860})
+    context = browser.new_context(viewport={"width": 460, "height": 860})
+    page = context.new_page()
     page.on("dialog", lambda dialog: dialog.accept())
     try:
         # The local URL contains a session token. Never print it in the test log.
@@ -43,7 +44,7 @@ def session(browser, folder, project, number):
         assert child.returncode == 0
         print("PASS closed desktop process", number, flush=True)
     finally:
-        page.close()
+        context.close()
         if child.poll() is None:
             child.terminate()
             child.wait(timeout=10)
@@ -164,13 +165,22 @@ def run(browser, folder):
         send(page, "Jaką piję kawę?", "Pijesz kawę bez cukru.", exact=True)
         send(page, "Jak się nazywa mój pies?", "Twój pies ma na imię Łatek.", exact=True)
         send(page, "Zamiast piję kawę bez cukru, zapamiętaj, że piję kawę z mlekiem.", "Poprawiłem pamięć")
+        send(page, "Przelicz 180 litrów na godzinę. Podaj tylko liczbę.", "Na jaką jednostkę przeliczyć 180 l/h?")
     with session(browser, folder, b, 15) as page:
+        send(page, "Na litry na minutę.", "3", exact=True)
         send(page, "Jaką kawę piję?", "Pijesz kawę z mlekiem.", exact=True, forbidden="cukru")
         send(page, "Zapamiętaj, że nie piję kawy.", "Zapamiętałem")
         send(page, "Jaką piję kawę?", "Mam różne zapisy", forbidden="mlekiem")
-        send(page, "Zapomnij, że mój pies ma na imię Łatek.", "Usunąłem tę informację z pamięci.")
+        send(page, "Skąd wiesz?", "Nie mogę wskazać jednej aktualnej notatki.", forbidden="cukru")
+        send(page, "Jak się nazywa mój pies?", "Twój pies ma na imię Łatek.", exact=True)
     with session(browser, folder, a, 16) as page:
-        send(page, "Jak ma na imię mój pies?", "Nie widzę jednoznacznej odpowiedzi", forbidden="Łatek")
+        send(page, "Skąd o tym wiesz?", "Skorzystałem z Twojej notatki „mój pies ma na imię Łatek”.")
+    with session(browser, folder, a, 17) as page:
+        send(page, "Zamiast tego zapamiętaj, że mój pies ma na imię Bruno.", "Poprawiłem pamięć")
+        send(page, "Jak ma na imię mój pies?", "Twój pies ma na imię Bruno.", exact=True, forbidden="Łatek")
+        send(page, "Zapomnij, że mój pies ma na imię Bruno.", "Usunąłem tę informację z pamięci.")
+    with session(browser, folder, a, 18) as page:
+        send(page, "Jak ma na imię mój pies?", "Nie widzę jednoznacznej odpowiedzi", forbidden="Bruno")
         send(page, "Usuń zapamiętane informacje", "Usunąłem zapamiętane informacje.")
     check_disk(folder, [])
     assert other.read_bytes() == original_b + b"# zmiana\n"

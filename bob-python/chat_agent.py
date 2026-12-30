@@ -133,7 +133,13 @@ class ChatAgent:
                     if links:
                         row["sources"]=[url for _,url in links];row["source_numbers"]=[number for number,_ in links]
                     if raw[0]==rows[-1][0] and raw[0]>reset_floor:
-                        if a.get("kind") == "local_blender":
+                        if a.get("kind") == "material" and row.get("media_id"):
+                            sketch = any(mid>reset_floor and item.get("kind")=="local_blender"
+                                         for mid,item in anchors.items())
+                            row["pbr_controls"] = "both" if sketch else "sphere"
+                        if a.get("kind") == "sketch_pbr" and row.get("media_id"):
+                            row["pbr_controls"] = "restore"
+                        if a.get("kind") in ("local_blender", "local_blender_pbr"):
                             import local_blender059
                             row["local_blender"] = local_blender059.current(self, a)
                         import feed_links058
@@ -159,11 +165,16 @@ class ChatAgent:
     def remembered(self):
         return personal_memory.stored(self._memory_raw()) or []
 
-    def remember(self, action, note):
+    def remember(self, action, note, *, prior=None):
         # Keep a mutation and its context reset in one SQLite transaction.
         # Reading the conversation never overwrites an unreadable note list.
         with self.db:
-            replacement, answer, reset = personal_memory.apply_stored(self._memory_raw(), action, note)
+            import personal_facts059
+            if personal_facts059.reference(action, note):
+                history = personal_facts059.previous(self.db) if personal_facts059.marked(prior) else []
+                replacement, answer, reset = personal_facts059.correct_stored(self._memory_raw(), history, note[1])
+            else:
+                replacement, answer, reset = personal_memory.apply_stored(self._memory_raw(), action, note)
             if replacement is not None:
                 self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('personal_memory',?)",
                                 (json.dumps(replacement, ensure_ascii=False),))
@@ -410,6 +421,12 @@ class ChatAgent:
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import godot_performance059
+        perf=godot_performance059.request(text,a)
+        if perf is not None:
+            self.add("user",text)
+            answer,evidence=godot_performance059.run(self,perf,a)
+            return self.result(answer,anchor=evidence)
         import trace_reference059
         trace_ref=trace_reference059.request(text)
         if trace_ref is not None:
@@ -417,15 +434,27 @@ class ChatAgent:
             answer,evidence=trace_reference059.run(self,trace_ref,a,progress,preview)
             return self.result(answer,anchor=evidence)
         import example_repair059
+        reply=example_repair059.answer_request(text)
+        if reply is not None:
+            self.add("user",text)
+            return self.result(example_repair059.resolve(self,a,reply),
+                               anchor={"kind":"project_read","project":self.project_key()})
         repair_file=example_repair059.request(text)
         if repair_file is not None:
             self.add("user",text if repair_file else "Dopasowanie wzoru do przykładów")
-            return self.result(example_repair059.run(self,repair_file),
+            detail={"kind":"project_read","project":self.project_key()}
+            answer=example_repair059.run(self,repair_file,detail)
+            return self.result(answer,anchor=detail)
+        import project_regression059
+        if project_regression059.request(text):
+            self.add("user",text)
+            return self.result(project_regression059.run(self),
                                anchor={"kind":"project_read","project":self.project_key()})
         import example_memory059
         saved_examples=example_memory059.request(text)
         if saved_examples:
-            self.add("user",text if saved_examples[0]!="help" else "Polecenie testów funkcji")
+            label={"help":"Polecenie testów funkcji","change_help":"Zmiana wyniku testu"}
+            self.add("user",label.get(saved_examples[0],text))
             answer=example_memory059.handle(self,saved_examples)
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         follow,requested_size=followup.request(text)
@@ -487,16 +516,24 @@ class ChatAgent:
             if report is None:return self.result("Nie ma wiadomości w bieżącym kontekście do zapisania.")
             return self.result("Przygotowałem lokalny tekst rozmowy. Zapisz TXT poniżej; bez załączników, możliwe skrócenia i maskowanie danych dostępowych.",anchor={"kind":"conversation_export","report":report})
         self.add("user",text)
-        if memory_command:return self.remember(*memory_command)
+        if memory_command:return self.remember(*memory_command, prior=a)
         import personal_facts059
         fact = personal_facts059.question(text)
+        direct = None
         if fact is not None:
             direct = personal_facts059.answer(personal_memory.stored(self._memory_raw()), fact)
-            return self.result(direct, anchor={"kind": "local_chat_history"})
+        elif personal_facts059.marked(a) and personal_facts059.source_request(text):
+            direct = personal_facts059.source(self._memory_raw(), personal_facts059.previous(self.db))
+        if direct:
+            return self.result(direct, anchor={"kind": "local_chat_history", "personal_fact": True})
         import research_resume054
         if research_resume054.requested(text):
             answer,kept=research_resume054.latest(self.db,research_resume054.confirmed_only(text))
             return self.result(answer or "Nie ma potwierdzonego researchu do wznowienia w bieżącej historii.",anchor=kept)
+        import sketch_material059
+        source = sketch_material059.request(text)
+        if source is not None:
+            return sketch_material059.generate(self, source)
         import material_chat059
         material_edit = material_chat059.change(text)
         if material_edit is not None:
@@ -504,10 +541,26 @@ class ChatAgent:
         photo_path = photo_chat059.import_path(text)
         if photo_path is not None:
             return photo_chat059.load(self, photo_path)
+        import surface_transfer059
+        transfer_path = surface_transfer059.request(text)
+        if transfer_path is not None:
+            return surface_transfer059.plan(self, transfer_path)
         import recipe_import059
         recipe_path = recipe_import059.request(text)
         if recipe_path is not None:
             return recipe_import059.load(self, recipe_path)
+        import sketch_history059
+        operation = sketch_history059.request(text)
+        if operation is not None:
+            return sketch_history059.handle(self, operation)
+        import sketch_edit059
+        edit = sketch_edit059.request(text)
+        if edit is not None:
+            return sketch_edit059.edit(self, edit)
+        import sketch_map059
+        mapped_view = sketch_map059.request(text)
+        if mapped_view is not None:
+            return sketch_map059.preview(self, mapped_view)
         import sketch_preview059
         view = sketch_preview059.request(text)
         if view is not None:

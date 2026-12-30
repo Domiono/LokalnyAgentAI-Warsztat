@@ -46,12 +46,17 @@ class LocalFileHistory(unittest.TestCase):
             for question, wanted in [
                 ("Bob, czy mozesz pokazac mi wiersze od 1 do 2 w pliku mathdemo.py?", "2:     return a + b"),
                 ("Co robi ten fragment?", "sumę wartości a i b"),
+                ("Nie rozumiem.", "Wiersz 2. Przyjmijmy a = 6 i b = 3. Wtedy 6 + 3 = 9."),
                 ("Jakiego narzedzia uzyles?", "Użyłem lokalnego podglądu pliku."),
+                ("A kolejne 99 wierszy?", "Podaj poprawny zakres do 40"),
+                ("Nie rozumiem.", "Napisz np. „Pokaż wiersz 1”."),
                 ("A nastepne 3 wiersze?", "5:     return x * y"),
                 ("Ktory to plik?", "mathdemo.py, wiersze 3–5 z 6."),
+                ("Pokaż wiersz 7", "Nie ma takiego wiersza w tym pliku."),
                 ("Pokaz poprzednie 2 wiersze", "Odczyt wierszy 1–2"),
                 ("A od 4 do 5?", "Odczyt wierszy 4–5"),
                 ("Wyjasnij ten fragment kodu", "iloczyn wartości x i y"),
+                ("Pokaż to na przykładzie.", "6 × 3 = 18."),
                 ("Pokaz ostatnie 2 wiersze", "6: # Koniec przykladu"),
                 ("Pokaz kolejne wiersze", "To już koniec odczytanego pliku."),
             ]:
@@ -63,6 +68,45 @@ class LocalFileHistory(unittest.TestCase):
             self.assertNotIn("return", str(self.chat.history(context_only=True)))
             self.assertEqual(self.target.read_bytes(), SOURCE.encode())
             self.assertFalse(self.state.w.pending)
+
+    def test_examples_are_local_visible_and_illustrative(self):
+        examples = {"a + b": "6 + 3 = 9.", "x - y": "6 − 3 = 3.", "a / b": "6 ÷ 3 = 2.",
+                    "x * x": "6 × 6 = 36.", "x / x": "6 ÷ 6 = 1.", "x - x": "6 − 6 = 0."}
+        for expr, expected in examples.items():
+            fixture = ("    return " + expr + "\nreturn unselected * hidden\n").encode()
+            self.target.write_bytes(fixture)
+            self.send("Pokaż wiersz 1 w pliku mathdemo.py")
+            answer = self.send("Wytłumacz prościej")
+            self.assertIn(expected, answer)
+            self.assertNotIn("unselected", answer)
+            self.assertNotIn("hidden", answer)
+            self.assertIn("Nie uruchamiałem kodu.", answer)
+            self.assertEqual(self.target.read_bytes(), fixture)
+            self.assertFalse(self.state.w.pending)
+        for code in ("return side_effect() + x", "return 3 ** 0", "return x + y # komentarz",
+                     "return password + SECRET", "return x // y"):
+            self.target.write_text(code, encoding="utf-8")
+            self.send("Pokaż plik mathdemo.py")
+            answer = self.send("Nie rozumiem tego kodu")
+            self.assertIn("Nie widzę tu prostego działania", answer)
+            self.assertNotIn("SECRET", answer)
+        self.assertIsNone(local.request("Nie rozumiem", {"kind": "project_read", "scope": "public_file058"}))
+        self.assertIsNone(local.request("Nie rozumiem", {"kind": "project_read", "located_path": "mathdemo.py"}))
+        self.assertIsNone(local.request("Nie rozumiem, a zmień kod", self.chat.last_anchor()))
+
+    def test_failed_followup_preserves_page_until_change_only(self):
+        self.send("Pokaż wiersze 1-2 w pliku mathdemo.py")
+        before = self.chat.last_anchor()
+        with patch.object(self.state.w, "path", side_effect=AssertionError("unexpected read")):
+            self.assertIn("do 40 wierszy", self.send("Pokaż kolejne 50 wierszy"))
+            self.assertIn("od 1 do 6", self.send("Nie rozumiem"))
+        self.assertEqual(self.chat.last_anchor(), {**before, "range_hint": True})
+        self.target.write_bytes(SOURCE.replace("a + b", "a - b").encode())
+        self.assertIn("Plik zmienił się", self.send("Pokaż wiersz 1"))
+        self.assertNotIn("path", self.chat.last_anchor())
+        self.send("Pokaż wiersze 1-2 w pliku mathdemo.py")
+        self.assertIn("do 40 wierszy", self.send("Pokaż wiersze 5-2 w pliku other.py"))
+        self.assertNotIn("path", self.chat.last_anchor())
 
     def test_changed_file_different_project_and_reset(self):
         self.send("Pokaż wiersze 1-2 w pliku mathdemo.py")

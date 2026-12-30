@@ -1,7 +1,7 @@
 """Conservative comparisons of the quotes retained by a single research run.
 
-Input indexes correspond to [S1] through [S3]. Never inspect titles, search
-snippets or page instructions, and never reproduce free text in a warning.
+Input indexes identify up to three sources or nine in a bundle. Never inspect
+titles, search snippets or page instructions, or quote free text in warnings.
 """
 from decimal import Decimal
 import re
@@ -13,6 +13,14 @@ _MEASURE = re.compile(
     r"(KiB|MiB|GiB|KB|MB|GB|TB|MHz|GHz|Hz|fps|FPS|ms|s|kg|km|zł|PLN|%)"
     r"(?=$|[ .,!?;:])"
 )
+
+
+# Never present a shortened unsigned amount after a sign or comparison.
+_MODIFIED = re.compile(r"(?:[-+−±∓~≈<>≤≥]|[0-9] ?[–—]|(?<!\w)(?:minus|plus)) ?$", re.IGNORECASE)
+
+
+def modified(prefix):
+    return _MODIFIED.search(prefix[-12:]) is not None
 
 
 def _quote(raw):
@@ -31,10 +39,46 @@ def _measure(line):
     before, after = line[:m.start()], line[m.end():]
     # Other digits can indicate a range, thousands separator, model or date.
     # Skip such cases instead of comparing different contexts.
-    if any(c.isdigit() for c in before + after):
+    if (modified(before) or after.lstrip().startswith(("/", "⁄", "∕"))
+            or any(c.isdigit() for c in before + after)):
         return None
     amount, unit = m.groups()
     return (before, unit, after), Decimal(amount.replace(",", ".")), amount + " " + unit
+
+
+def _repeat(i, j):
+    return (f"[S{i}] i [S{j}] zawierają ten sam fragment. "
+            "Powtórzenie nie daje niezależnego potwierdzenia.\n")
+
+
+def _difference(i, a, j, b):
+    return (f"Źródła różnią się podaną wartością. [S{i}] {a}, [S{j}] {b}. "
+            "Sprawdź datę i kontekst obu stron.\n")
+
+
+def pair_summary(i, left, j, right):
+    """Only compare the one or two original citations from each named source."""
+    repeated = changed = equal = ambiguous = ""
+    a = [line for line in map(_quote, left[:2]) if line]
+    b = [line for line in map(_quote, right[:2]) if line]
+    if set(a).intersection(b):
+        repeated = _repeat(i, j)
+    values_a = list(filter(None, map(_measure, a)))
+    values_b = list(filter(None, map(_measure, b)))
+    for key, amount, label in values_a:
+        other = [value for value in values_b if value[0] == key]
+        if not other:
+            continue
+        if len(other) > 1 or sum(x[0] == key for x in values_a) > 1:
+            ambiguous = ("W jednym odczycie jest kilka wartości w tym samym opisie. "
+                         "Pomijam je przy porównaniu.\n")
+        elif amount != other[0][1]:
+            changed = changed or _difference(i, label, j, other[0][2])
+        elif label != other[0][2] and not equal:
+            equal = f"Ta sama wartość w różnym zapisie. [S{i}] {label}, [S{j}] {other[0][2]}.\n"
+    return (changed + repeated + equal + ambiguous).strip() or (
+        "Nie rozpoznałem powtórzonego fragmentu ani porównywalnych liczb w tym samym opisie. "
+        "Nie mogę rozstrzygnąć, czy te źródła się zgadzają.")
 
 
 def summary(quotes, *, bundled=False):
@@ -47,8 +91,7 @@ def summary(quotes, *, bundled=False):
             continue
         if line in seen:
             if not repeated:
-                repeated = (f"[S{seen[line]}] i [S{i}] zawierają ten sam fragment. "
-                            "Powtórzenie nie daje niezależnego potwierdzenia.\n")
+                repeated = _repeat(seen[line], i)
             continue
         seen[line] = i
         value = _measure(line)
@@ -56,7 +99,5 @@ def summary(quotes, *, bundled=False):
             key, number, label = value
             earlier, previous, first = amounts.setdefault(key, (i, number, label))
             if previous != number:
-                changed = (f"Źródła różnią się podaną wartością. "
-                           f"[S{earlier}] {first}, [S{i}] {label}. "
-                           "Sprawdź datę i kontekst obu stron.\n")
+                changed = _difference(earlier, first, i, label)
     return repeated + changed

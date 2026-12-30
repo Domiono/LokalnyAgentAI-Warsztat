@@ -18,11 +18,21 @@ final class ResearchAudit059 {
     static final class Request {
         final int index; // -1 for an audit, 0 for an invalid quote request.
         final String quote;
+        final int first, second;
         Request(int index, String quote) {
             this.index = index;
             this.quote = quote;
+            this.first = this.second = -1;
+        }
+        Request(int first, int second) {
+            this.index = -1;
+            this.quote = "";
+            this.first = first;
+            this.second = second;
         }
         String history() {
+            if (first == 0 || second == 0) return "Porównaj wiarygodność dwóch źródeł.";
+            if (first > 0) return "Porównaj wiarygodność źródeł S" + first + " i S" + second + ".";
             if (index < 0) return "Oceń wiarygodność źródeł.";
             // A pasted passage may itself contain page instructions. Keep it
             // out of the conversation history passed to a model on later turns.
@@ -44,6 +54,13 @@ final class ResearchAudit059 {
         "(?:(?:prosze|teraz) )?(?:(?:ocen|sprawdz) (?:wiarygodnosc|niezaleznosc) "
         + "(?:tych |zapisanych |odczytanych )?zrodel|"
         + "czy (?:te )?zrodla sa (?:wiarygodne|niezalezne)|czy moge ufac tym zrodlom)");
+    private static final String NUMBER = "(s[0-9]{1,2}|\\[s[0-9]{1,2}\\])";
+    private static final String TWO = NUMBER + " (?:i|oraz|z) " + NUMBER;
+    private static final Pattern PAIR = Pattern.compile(
+        "(?:(?:prosze|teraz) )?(?:(?:(?:ocen|sprawdz|porownaj) (?:wiarygodnosc|niezaleznosc|zgodnosc) "
+        + "(?:zrodel )?|(?:porownaj|zestaw) (?:zapisane |odczytane )?zrodla )" + TWO
+        + "|czy (?:zrodla )?" + TWO + " (?:sie zgadzaja|zgadzaja sie|mowia to samo|"
+        + "sa (?:niezalezne|wiarygodne|zgodne)))");
     private static final String PREFIX = "(?:(?:prosze|teraz) )?(?:sprawdz|zweryfikuj) cytat";
     private static final Pattern START = Pattern.compile("^" + PREFIX + "\\b");
     private static final Pattern QUOTE = Pattern.compile(PREFIX
@@ -70,6 +87,11 @@ final class ResearchAudit059 {
         return hasWord ? text : "";
     }
 
+    private static int number(String value) {
+        String label = value.replace("[", "").replace("]", "");
+        return label.length() == 2 ? label.charAt(1) - '0' : 0;
+    }
+
     static Request request(String text) {
         if (text == null) return null;
         text = text.trim();
@@ -77,6 +99,13 @@ final class ResearchAudit059 {
         String head = SPACE.matcher(NaturalChat.fold(sep < 0 ? text : text.substring(0, sep)))
             .replaceAll(" ").replaceFirst("[ .!?]+$", "");
         if (sep < 0 && REVIEW.matcher(head).matches()) return new Request(-1, "");
+        if (sep < 0) {
+            Matcher pair = PAIR.matcher(head);
+            if (pair.matches()) {
+                int offset = pair.group(1) != null ? 1 : 3;
+                return new Request(number(pair.group(offset)), number(pair.group(offset+1)));
+            }
+        }
         if (!START.matcher(head).find()) return null;
         Matcher match = QUOTE.matcher(head);
         if (sep < 0 || !match.matches()) return new Request(0, "");
@@ -112,6 +141,32 @@ final class ResearchAudit059 {
         return selected;
     }
 
+    /** Body paragraphs for follow-up queries. Never promote unindexed metadata. */
+    static List<String> passages(JSONObject row) {
+        List<String> primary = quoted(row);
+        if (primary.isEmpty() || !row.has("body_indexes")) return primary;
+        JSONArray indexes = row.optJSONArray("body_indexes"), parts = row.optJSONArray("excerpts");
+        JSONArray cited = row.optJSONArray("citation_indexes");
+        if (indexes == null || indexes.length() < 1 || indexes.length() > parts.length()) return primary;
+        int previous = -1;
+        Set<Integer> seen = new HashSet<>();
+        List<String> all = new ArrayList<>(primary);
+        for (int i = 0; i < indexes.length(); i++) {
+            Object value = indexes.opt(i);
+            if (!(value instanceof Integer || value instanceof Long)) return primary;
+            long index = ((Number)value).longValue();
+            if (index <= previous || index >= parts.length()) return primary;
+            previous = (int)index;
+            seen.add(previous);
+            String line = literal(parts.opt(previous));
+            if (!line.isEmpty() && !all.contains(line)) all.add(line);
+        }
+        for (int i = 0; i < cited.length(); i++) {
+            if (!seen.contains(cited.optInt(i))) return primary;
+        }
+        return all;
+    }
+
     private static final class Source {
         final String host;
         final JSONObject row;
@@ -119,7 +174,7 @@ final class ResearchAudit059 {
         Source(String host, JSONObject row) {
             this.host = host;
             this.row = row;
-            this.parts = quoted(row);
+            this.parts = passages(row);
         }
     }
 
@@ -149,6 +204,10 @@ final class ResearchAudit059 {
         return result;
     }
 
+    private static final Pattern RANGE = Pattern.compile(" ?[-–—] ?[0-9]");
+    private static final Pattern RATIO = Pattern.compile(" ?[/⁄∕] ?[a-zA-Z]");
+    private static final Pattern WITH_UNIT = Pattern.compile("[0-9] ?[a-zA-Z]{1,5}$");
+
     private static boolean joined(String text, int at, boolean left) {
         if (left ? at == 0 : at == text.length()) return false;
         int inner = left ? text.codePointAt(at) : text.codePointBefore(at);
@@ -157,12 +216,25 @@ final class ResearchAudit059 {
         if ((Character.isLetterOrDigit(inner) || inner == '_')
                 && (Character.isLetterOrDigit(outer) || outer == '_' || type == Character.NON_SPACING_MARK
                     || type == Character.COMBINING_SPACING_MARK || type == Character.ENCLOSING_MARK)) return true;
+        int beyond = left ? at - Character.charCount(outer) : at + Character.charCount(outer);
+        int farther = left ? (beyond > 0 ? text.codePointBefore(beyond) : -1)
+                           : (beyond < text.length() ? text.codePointAt(beyond) : -1);
+        // Do not turn a transfer rate into a storage quantity.
+        if (Character.isLetterOrDigit(inner) && "/⁄∕".indexOf(outer) >= 0
+                && Character.isLetterOrDigit(farther)) return true;
+        if (!left && Character.isLetter(inner) && RATIO.matcher(text).region(at, text.length()).lookingAt()
+                && WITH_UNIT.matcher(text).region(0, at).find()) return true;
         if (Character.isDigit(inner)) {
-            if (left && "+-−".indexOf(outer) >= 0) return true;
-            if (".,:/".indexOf(outer) >= 0) {
-                if (left && at > 1) return Character.isDigit(text.codePointBefore(at - 1));
-                if (!left && at + 1 < text.length()) return Character.isDigit(text.codePointAt(at + 1));
-            }
+            if (left && (".,".indexOf(outer) >= 0 || ResearchChecks059.modified(text.substring(0, at))))
+                return true;
+            if (!left && ("%‰‱°".indexOf(outer) >= 0
+                    || RANGE.matcher(text).region(at, text.length()).lookingAt())) return true;
+            if (".,:/ '’–—-".indexOf(outer) >= 0 && Character.isDigit(farther)) return true;
+        }
+        // A quote ending in "4." inside "4.5" would still split a number.
+        if (".,:/".indexOf(inner) >= 0 && Character.isDigit(outer)) {
+            if (left && at + 1 < text.length()) return Character.isDigit(text.codePointAt(at + 1));
+            if (!left && at > 1) return Character.isDigit(text.codePointBefore(at - 1));
         }
         return false;
     }
@@ -200,12 +272,40 @@ final class ResearchAudit059 {
                 + " Korzystam tylko z zapisanych odczytów.").toString();
     }
 
+    private static void appendCitation(StringBuilder out, int index, Source source, List<String> lines) {
+        out.append("\n[S").append(index).append("] ").append(source.row.optString("url"))
+            .append("\n").append(CaptureTime053.label(source.row));
+        for (String line : lines) out.append("\n• „").append(line).append("”");
+    }
+
+    private static String comparePair(List<Source> sources, int first, int second) {
+        if (first == second || first < 1 || first > 9 || second < 1 || second > 9)
+            return "Podaj dwa różne numery od S1 do S9, np. „Porównaj wiarygodność S1 i S2”.";
+        if (Math.max(first, second) > sources.size())
+            return "W ostatnim zestawieniu nie ma obu wskazanych źródeł. Sprawdź ich numery.";
+        Source a = sources.get(first-1), b = sources.get(second-1);
+        List<String> left = quoted(a.row), right = quoted(b.row);
+        StringBuilder out = new StringBuilder("Porównuję zapisane źródła [S").append(first)
+            .append("] i [S").append(second).append("] bez pobierania stron.\n");
+        out.append(a.host.equals(b.host)
+            ? "Obie strony pochodzą z jednej witryny. Brakuje niezależnego potwierdzenia."
+            : "Nazwy domen są różne. Witryny mogą mieć wspólnego wydawcę.");
+        out.append("\n").append(left.isEmpty() || right.isEmpty()
+            ? "Brakuje oznaczeń cytatów. Nie porównuję treści na podstawie tytułów lub opisów."
+            : ResearchChecks059.pairSummary(first, left, second, right));
+        appendCitation(out, first, a, left);
+        appendCitation(out, second, b, right);
+        return out.append("\nCzas odczytu nie określa daty publikacji. Sprawdź autora i pochodzenie danych.")
+            .toString();
+    }
+
     static Result result(JSONObject anchor, Request item) {
         List<Source> sources = sources(anchor);
         JSONObject keep = sources.isEmpty() ? null : anchor;
         if (item.index >= 0 && item.quote.isEmpty()) return new Result(USAGE, keep);
         if (sources.isEmpty()) return new Result(
             "Potrzebuję odpowiedzi z potwierdzonymi odczytami [S#]. Najpierw porównaj dwie strony.", null);
+        if (item.first >= 0) return new Result(comparePair(sources, item.first, item.second), keep);
         int i = item.index;
         if (i < 0) return new Result(review(sources), keep);
         if (i < 1 || i > sources.size()) return new Result(

@@ -10,8 +10,9 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
-/** Read-only, tightly scoped answers from the user's saved statements. */
+/** Tightly scoped answers and user-initiated corrections of saved statements. */
 final class PersonalFacts059 {
     static final class Question {
         final String kind, subject, verb;
@@ -60,6 +61,14 @@ final class PersonalFacts059 {
         + "Nie zmieniłem żadnego wpisu.";
     private static final String MISSING = "Nie widzę jednoznacznej odpowiedzi w zapisanych informacjach. "
         + "Napisz „Co pamiętasz?”, żeby je sprawdzić.";
+    private static final Pattern SOURCE = Pattern.compile(
+        "(?:skad (?:to |o tym )?wiesz|skad (?:to )?pamietasz|pokaz (?:mi )?(?:te notatke|ten wpis|wpis z pamieci)|"
+        + "na jakiej notatce sie oparles|ktora notatke wykorzystales)");
+    private static final String NO_SOURCE =
+        "Nie mogę wskazać jednej aktualnej notatki. Napisz „Co pamiętasz?”, żeby sprawdzić wpisy.";
+    private static final String NO_EDIT = "Nie wiem, który wpis poprawić. Niczego nie zmieniłem. "
+        + "Podaj obie informacje w formie „Zamiast …, zapamiętaj, że …”.";
+    private static final Set<String> REFERENCES = new HashSet<>(Arrays.asList("tego", "tej informacji", "tej notatki"));
 
     static Question question(String text) {
         if (text == null || text.isEmpty() || text.length() > 160) return null;
@@ -180,5 +189,89 @@ final class PersonalFacts059 {
         }
         if (candidates.size() > 1 || (!candidates.isEmpty() && ambiguous)) return CONFLICT;
         return candidates.isEmpty() ? MISSING : candidates.values().iterator().next();
+    }
+
+    static boolean sourceRequest(String text) {
+        if (text == null || text.isEmpty() || text.length() > 160) return false;
+        String clean = NaturalChat.fold(text).replaceAll("[\\s\\p{Z}]+", " ").replaceFirst("[ .!?]+$", "");
+        return SOURCE.matcher(PREFIX.matcher(clean).replaceFirst("")).matches();
+    }
+
+    static boolean reference(PersonalMemory.Command cmd) {
+        return cmd != null && "correct".equals(cmd.action) && cmd.note != null
+                && REFERENCES.contains(PersonalMemory.normalize(cmd.note));
+    }
+
+    static boolean marked(JSONObject anchor) {
+        return anchor != null && "local_chat_history".equals(anchor.opt("kind"))
+                && Boolean.TRUE.equals(anchor.opt("personal_fact"));
+    }
+
+    private static String citation(String note) {
+        String clean = Normalizer.normalize(note, Normalizer.Form.NFC)
+                .replaceAll("[\\s\\p{Z}]+", " ").trim().replaceFirst("[.]$", "");
+        return "Skorzystałem z Twojej notatki „" + clean + "”. Nie sprawdzałem tej informacji w internecie.";
+    }
+
+    private static final class Matched {
+        final Question question;
+        final String note;
+        Matched(Question question, String note) { this.question = question; this.note = note; }
+    }
+
+    // At most the fact request and two direct references to its source.
+    // Revalidate the answer and every citation against one current note.
+    private static Matched uniqueSource(JSONArray notes, JSONArray history) {
+        if (notes == null || notes.length() == 0 || history == null) return null;
+        String cited = null;
+        for (int stop = history.length(); stop >= 2 && stop > history.length()-6; stop -= 2) {
+            JSONObject user = history.optJSONObject(stop-2), reply = history.optJSONObject(stop-1);
+            if (user == null || reply == null || !"user".equals(user.opt("role"))
+                    || !"assistant".equals(reply.opt("role")) || !marked(reply.optJSONObject("anchor"))
+                    || user.optBoolean("context_reset") || reply.optBoolean("context_reset")
+                    || !(user.opt("content") instanceof String) || !(reply.opt("content") instanceof String)) return null;
+            String text = user.optString("content"), displayed = reply.optString("content");
+            if (sourceRequest(text)) {
+                if (cited != null && !cited.equals(displayed)) return null;
+                cited = displayed;
+                continue;
+            }
+            Question q = question(text);
+            if (q == null || !displayed.equals(answer(notes, q))) return null;
+            String found = null;
+            for (int i = 0; i < notes.length(); i++) {
+                String note = notes.optString(i);
+                if (PersonalMemory.sensitive(note)) continue;
+                String result = match(q, note);
+                if (result == null) continue;
+                if (found != null || !result.equals(displayed)) return null;
+                found = note;
+            }
+            if (found == null || (cited != null && !cited.equals(citation(found)))) return null;
+            return new Matched(q, found);
+        }
+        return null;
+    }
+
+    static String source(String raw, JSONArray history) {
+        JSONArray notes = PersonalMemory.stored(raw);
+        if (notes == null) return PersonalMemory.STORAGE_ERROR;
+        Matched match = uniqueSource(notes, history);
+        return match == null ? NO_SOURCE : citation(match.note);
+    }
+
+    static PersonalMemory.Result correctStored(String raw, JSONArray history, String replacement) {
+        JSONArray notes = PersonalMemory.stored(raw);
+        if (notes == null) return new PersonalMemory.Result(null, PersonalMemory.STORAGE_ERROR);
+        Matched found = uniqueSource(notes, history);
+        if (found == null || replacement == null || replacement.isEmpty()
+                || replacement.codePointCount(0, replacement.length()) > PersonalMemory.MAX_NOTE
+                || PersonalMemory.sensitive(replacement) || match(found.question, replacement) == null)
+            return new PersonalMemory.Result(null, NO_EDIT);
+        for (int i = 0; i < notes.length(); ++i) {
+            if (REFERENCES.contains(PersonalMemory.normalize(notes.optString(i))))
+                return new PersonalMemory.Result(null, NO_EDIT);
+        }
+        return PersonalMemory.applyStored(raw, new PersonalMemory.Command("correct", found.note, replacement));
     }
 }

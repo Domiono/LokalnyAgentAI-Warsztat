@@ -1,0 +1,68 @@
+[
+  {
+    "input": "Zapisz wynik 7 i dopasuj wzor",
+    "expect": "Brakuje aktualnego pytania o próbę"
+  },
+  {
+    "input": "Zapisz testy w price.py dla 1 i 0 wynik 1 oraz 1 i 1 wynik 2 oraz 3 i 3 wynik 12",
+    "expect": "Zaliczone 0/3."
+  },
+  {
+    "input": "Dopasuj wzor w price.py do zapisanych testow",
+    "expect": "Jaki powinien być wynik dla 2 i 3?",
+    "restart": true
+  },
+  {
+    "input": "Zapisz wynik 7 i dopasuj wzor",
+    "expect": "po zmianie 4/4."
+  },
+  {
+    "input": "Powtorz testy poprawki",
+    "expect": "Propozycja price.py. Zaliczone 4/4.",
+    "apply": "save",
+    "file": "price.py"
+  },
+  {
+    "input": "Powtorz testy w price.py",
+    "expect": "Plik price.py. Zaliczone 4/4."
+  },
+  {
+    "input": "Cofnij ostatnia poprawke",
+    "expect": "Przygotowałem cofnięcie ostatniej poprawki w price.py.",
+    "apply": "undo",
+    "file": "price.py"
+  },
+  {
+    "input": "Zapisz testy w price.gd dla 1 i 0 wynik 1 oraz 1 i 1 wynik 2 oraz 3 i 3 wynik 12",
+    "expect": "Zaliczone 0/3."
+  },
+  {
+    "input": "Dopasuj wzor w price.gd do zapisanych testow",
+    "expect": "Jaki powinien być wynik dla 2 i 3?",
+    "restart": true
+  },
+  {
+    "input": "Zapisz wynik 8 i dopasuj wzor",
+    "expect": "po zmianie 4/4."
+  },
+  {
+    "input": "Powtorz testy poprawki",
+    "expect": "Propozycja price.gd. Zaliczone 4/4.",
+    "apply": "save",
+    "file": "price.gd"
+  },
+  {
+    "input": "Powtorz testy w price.gd",
+    "expect": "Plik price.gd. Zaliczone 4/4."
+  },
+  {
+    "input": "Cofnij ostatnia poprawke",
+    "expect": "Przygotowałem cofnięcie ostatniej poprawki w price.gd.",
+    "apply": "undo",
+    "file": "price.gd"
+  },
+  {
+    "input": "Powtorz zapisane testy projektu",
+    "expect": "Zaliczone próby: 1/8. Wcześniej działały, teraz zawodzą: 7."
+  }
+]

@@ -1,6 +1,7 @@
 package pl.localagent.ai;
 
 import org.json.JSONObject;
+import java.time.LocalDate;
 
 public final class TestEveryday059 {
     private static JSONObject anchor;
@@ -25,7 +26,103 @@ public final class TestEveryday059 {
         checked++;
     }
 
+    private static void clock(String text, String before, LocalDate today, String expected, String context) {
+        Everyday059.Result result = Everyday059.run(text, before, today);
+        if (result == null || !result.answer.contains(expected)
+                || !java.util.Objects.equals(result.context, context)) {
+            throw new AssertionError(text + " -> " + (result == null ? "<unhandled>" : result.answer + " / " + result.context));
+        }
+        checked++;
+    }
+
+    private static void deviceDate() throws Exception {
+        LocalDate fixed = LocalDate.of(2028, 2, 28);
+        String context = "d 2028-02-29 s 2028-02-28";
+        clock("Jaką mamy dziś datę?", null, fixed, "2028-02-28 (poniedziałek)", "d 2028-02-28");
+        clock("Jaki dzień będzie jutro?", null, fixed, "Jutro — 2028-02-29 (wtorek).", context);
+        LocalDate next = LocalDate.of(2028, 3, 5);
+        clock("Jak to policzyłeś?", context, next, "2028-02-28 + 1 dzień = 2028-02-29.", context);
+        clock("A dzień później?", context, next, "2028-03-01", "d 2028-03-01 s 2028-02-29");
+        clock("A jutro?", context, next, "2028-03-06", "d 2028-03-06 s 2028-03-05");
+        clock("Jaki był wczoraj dzień?", null, fixed, "2028-02-27", "d 2028-02-27 s 2028-02-28");
+        clock("Jaka będzie data za dwa tygodnie?", null, fixed, "2028-03-13", "d 2028-03-13 s 2028-02-28");
+        clock("Jaki dzień był tydzień temu?", null, fixed, "2028-02-21", "d 2028-02-21 s 2028-02-28");
+        clock("Ile dni od 27 lutego 2028 do dziś?", null, fixed, "1 dzień.", "d 2028-02-28 r 2028-02-27");
+        clock("Ile dni do 2028-03-01?", null, fixed, "2 dni.", "d 2028-03-01 r 2028-02-28");
+        clock("Ile dni do 2028-02-28?", null, fixed, "0 dni.", "d 2028-02-28 r 2028-02-28");
+        clock("Ile dni zostało do 29 lutego?", null, fixed, "Podaj też rok", "y do 29.2");
+        clock("W 2027 roku.", "y do 29.2", fixed, "Nieprawidłowa data kalendarzowa.", null);
+        clock("Chodzi o 2028.", "y do 29.2", fixed, "do 2028-02-29: 1 dzień.", "d 2028-02-29 r 2028-02-28");
+        clock("Ile dni minęło od 02.01?", null, fixed, "Podaj też rok", "y od 2.1");
+        clock("28", "y od 2.1", fixed, "Potrzebuję pełnego roku dla daty 02.01. Wpisz cztery cyfry.", "y od 2.1");
+        clock("Co mam wpisać?", "y od 2.1", fixed, "Wpisz cztery cyfry.", "y od 2.1");
+        clock("Mam na myśli 2028.", "y od 2.1", fixed, "57 dni.", "d 2028-02-28 r 2028-01-02");
+        clock("2028", "y od 2.1", fixed, "57 dni.", "d 2028-02-28 r 2028-01-02");
+        clock("A ile dni do 20 maja?", "d 2028-05-01", fixed, "od 2028-05-01", "y do 20.5 2028-05-01");
+        clock("2028", "y do 20.5 2028-05-01", LocalDate.of(2035,1,1), "19 dni.", "d 2028-05-20 r 2028-05-01");
+        skip("A do 20 maja?");
+        clock("Jaki był wczoraj dzień?", null, LocalDate.of(1,1,1), "poza zakresem", null);
+        clock("Jaki dzień będzie jutro?", null, LocalDate.of(9999,12,31), "poza zakresem", null);
+        for (String text : new String[]{"A jutro?", "A wczoraj miałem problem", "Jaka data za dni?",
+                "Ile dni do wakacji?", "Jaki dzień tygodnia był jutro?", "Jaka będzie data wczoraj?", "Jaka data w pliku?"}) {
+            skip(text);
+        }
+        for (String bad : new String[]{"od 2.1", "y do 0.1", "y do 31.4", "y od 1.13", "y 2.1", "y od 1.2 x",
+                "y do 1.1 2027-02-29", "y od 1.1 2025-01-01"}) {
+            if (Everyday059.run("2028", bad, fixed) != null) throw new AssertionError(bad);
+            checked++;
+        }
+        send("Ile dni do 29 lutego?", "Podaj też rok");
+        send("2028", "do 2028-02-29");
+        send("Jaki mamy dzisiaj dzień?", "Według zegara urządzenia");
+        send("A jutro?", "Jutro —");
+        anchor = null;
+    }
+
+    private static void unitQuestions() throws Exception {
+        exact("Przelicz 180 litrów na godzinę. Podaj tylko liczbę.", "Na jaką jednostkę przeliczyć 180 l/h?");
+        send("Nie rozumiem.", "Podaj jednostkę docelową, np. „na l/min”.");
+        send("W kilogramach.", "Nie można przeliczyć jednostek różnych wielkości. Na jaką jednostkę");
+        exact("Na litry na minutę.", "3");
+        exact("A 360?", "6");
+        exact("Nie rozumiem wyniku.", "60 l/h = 1 l/min. 360 ÷ 60 = 6 l/min.");
+        send("Przelicz kilometry na godzinę", "Jaką wartość w km/h");
+        exact("90 na m/s", "90 km/h = 25 m/s.");
+        exact("Przelicz 10 m na sekundę", "Na jaką jednostkę przeliczyć 10 m/s?");
+        exact("Na km na godzinę", "10 m/s = 36 km/h.");
+        exact("Przelicz metry na centymetry.", "Jaką wartość w m mam przeliczyć na cm?");
+        send("2 kg", "To nie pasuje do wcześniejszych danych.");
+        exact("2,5 metra", "2,5 m = 250 cm.");
+        exact("Przelicz 180.", "Z jakiej jednostki i na jaką przeliczyć 180?");
+        send("Wynik w l/min", "W jakiej jednostce jest 180?");
+        exact("W litrach na godzinę", "180 l/h = 3 l/min.");
+        send("Ile kilometrów to 3500?", "W jakiej jednostce jest 3500?");
+        exact("W metrach", "3500 m = 3,5 km.");
+        exact("Przelicz na hektary", "Co mam przeliczyć na ha?");
+        exact("20000 metrów kwadratowych", "20000 m² = 2 ha.");
+        for (String text : new String[]{"Przelicz 180 litrów na godzinę", "Ile to 180 litrów na godzinę?",
+                "Zamień 180 litrów na godzinę", "180 litrów na godzinę", "Przelicz 180 l/h na"}) {
+            send(text, "Na jaką jednostkę przeliczyć 180 l/h?");
+        }
+        for (String text : new String[]{"W Wikipedii?", "Na GitHubie", "Na litry na minutę i zapisz", "Zmień to w pliku",
+                "W metrach, uruchom", "2 albo 4", "https://example.invalid/", "Cofnij"}) skip(text);
+        exact("Tylko liczbę", "Na jaką jednostkę przeliczyć 180 l/h?");
+        exact("Na l/min", "3");
+        exact("Przelicz w cm", "Co mam przeliczyć na cm?");
+        exact("1 metr", "1 m = 100 cm.");
+        exact("Przelicz metry na kilogramy", "Nie można przeliczyć jednostek różnych wielkości.");
+        skip("Na litry na minutę.");
+        skip("Nie rozumiem.");
+        for (String forged : new String[]{"c n ? ? ?", "c x 2 m ?", "c u ? kg h", "c u 180 m cm", "c n ? ? USD",
+                "c n 1.2.3 ? l", "c u ? m cm execute", "c n 180 l/h ? extra"}) {
+            if (Everyday059.run("1,5", forged) != null) throw new AssertionError(forged);
+            checked++;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        deviceDate();
+        unitQuestions();
         skip("Tylko liczbę.");
         skip("Jak to policzyłeś?");
         exact("Przelicz 180 litrów na godzinę na litry na minutę. Podaj tylko liczbę.", "3");

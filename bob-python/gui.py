@@ -26,6 +26,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;background:#101
 
 body{height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#171719;color:#f1f1f2}
 header{background:#1b1b1e;padding:10px 18px;flex-shrink:0;border-bottom:1px solid #36363a}header h1{font-size:20px;margin:0}header small{display:none}
+#session-help{width:min(590px,100%);box-sizing:border-box;align-self:center;overflow:auto;line-height:1.55;padding:24px}
+#session-help h2{font-size:21px;color:#90e0cb}
+#session-help p{margin:10px 0}
 main{width:100%;max-width:none;flex:1;min-height:0;display:block;margin:0;padding:0;overflow:hidden}
 main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:column;margin:0;background:#171719;border:0;border-radius:0;padding:0;min-height:0;max-width:none}
 .chat-page>h2,.chat-page>.intro{display:none}
@@ -65,7 +68,13 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 }
 </style></head><body>
 <header><div><h1>Bob AI</h1><small>Programowanie • pamięć • GitHub</small></div><div class="row"><button id="tools-toggle">Narzędzia</button></div></header>
-<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><button id="model-stop" class="secondary" type="button" title="Zatrzymaj tę odpowiedź i zwolnij model z pamięci" hidden>Przerwij odpowiedź</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
+<section id="session-help" hidden role="alert" tabindex="-1">
+<h2>Otwórz ponownie rozmowę z Bobem</h2>
+<p>Ta karta nie ma dostępu do lokalnej sesji. W oknie, z którego uruchomiłeś Boba, otwórz ponownie pełny adres wyświetlony przy starcie.</p>
+<p>Jeśli tamto okno jest zamknięte, uruchom Boba ponownie. Wybierz ten sam projekt i tę samą bazę pamięci, aby wrócić do zapisanej rozmowy.</p>
+<p class="muted">Pełny adres daje dostęp do sesji. Zachowaj go dla siebie.</p>
+</section>
+<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div><div id="chat-recall"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><button id="model-stop" class="secondary" type="button" title="Zatrzymaj tę odpowiedź i zwolnij model z pamięci" hidden>Przerwij odpowiedź</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
 <label for="task">Co chcesz zrobić?</label><textarea id="task" placeholder="Np. znajdź błąd w calculator.py i zaproponuj poprawkę"></textarea>
 <div class="row"><button id="send">Wyślij zadanie</button><button class="secondary" id="route-task">Dobierz narzędzie AI</button><pre id="route-result">Nie wybrano narzędzia.</pre><button id="route-use" class="secondary" disabled>Otwórz proponowane narzędzie</button><button class="secondary" id="list">Pokaż pliki</button>
 <label for="search-query">Szukaj w kodzie projektu</label><input id="search-query" placeholder="np. nazwa funkcji"/><label for="search-directory">Podkatalog (opcjonalnie)</label><input id="search-directory" placeholder="np. scripts/"/><button class="secondary" id="search-project">Szukaj fragmentu</button>
@@ -162,8 +171,20 @@ function autoLabel(v){autoWorkshop=v;document.getElementById("chat-auto-toggle")
 document.getElementById("chat-auto-toggle").onclick=async()=>{if(busy)return;if(!autoWorkshop&&!confirm("Włączyć automatyczne zdjęcia i modele w publicznym, sprawdzonym warsztacie GitHub? Opis i wynik są publiczne. Tylko recepty, bez zmian main i bez płatnych usług."))return;try{const r=await api("chat_auto",{enabled:!autoWorkshop});autoLabel(r.auto_workshop)}catch(e){status(e.message)}};
 const el=id=>document.getElementById(id);
 let busy=false;let ghConnected=false;let currentProposals=[];
+let expired059=false;
+function sessionLost059(){
+ expired059=true;
+ ghConnected=false;
+ main.hidden=true;
+ el("tools-toggle").hidden=true;
+ el("session-help").hidden=false;
+ el("session-help").focus();
+ return Error("Otwórz pełny adres z okna uruchomionego Boba.");
+}
 async function api(action,data={}){
+ if(!token||expired059)throw sessionLost059();
  const response=await fetch("/api/"+action,{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify(data),credentials:"omit",cache:"no-store"});
+ if(response.status===403)throw sessionLost059();
  let value=await response.json();if(!response.ok)throw Error(value.error||"Błąd "+response.status);return value;
 }
 let previewPaused=false,previewPages=[],previewIndex=-1,latestPreviewStatus="";
@@ -213,9 +234,11 @@ el("model-stop").onclick=()=>{
  activeGeneration059.abort();
 };
 async function chatStream(text){
+ if(!token||expired059)throw sessionLost059();
  const control=new AbortController();
  try{
  const response=await fetch("/api/chat_stream",{method:"POST",signal:control.signal,headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify({text}),credentials:"omit",cache:"no-store"});
+ if(response.status===403)throw sessionLost059();
  if(!response.ok){let v=await response.json();throw Error(v.error||"Błąd "+response.status)}
  const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",result=null;
  while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});let lines=pending.split("\\n");pending=lines.pop();
@@ -338,6 +361,23 @@ function chatPhotoDraft(node,recipe){
   showTools(true);field.focus();field.scrollIntoView({block:"center"});
  };
 }
+function sketchCommand(node,text){
+ if(busy||!node.isConnected)return;
+ const field=el("chat-input");
+ if(field.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}
+ field.value=text;
+ field.dispatchEvent(new Event("input",{bubbles:true}));el("chat-send").click();
+}
+function chatPbrControls(node,mode){
+ const add=(label,command)=>{
+  const button=document.createElement("button");
+  button.type="button";button.textContent=label;
+  button.onclick=()=>sketchCommand(node,command);node.append(button);
+ };
+ if(mode==="sphere"||mode==="both")add("Pokaż na kuli","Pokaż ostatni materiał PBR na kuli");
+ if(mode==="both")add("Pokaż na szkicu 3D","Pokaż ostatni materiał PBR na szkicu 3D");
+ if(mode==="restore")add("Wróć do szkicu","Pokaż ostatni szkic 3D");
+}
 function chatBlender(node,item){
  if(!/^[a-f0-9]{24}$/.test(item.job_id)||!item.recipe)return;
  const json=JSON.stringify(item.recipe,null,2);
@@ -345,20 +385,14 @@ function chatBlender(node,item){
  summary.textContent="Sprawdź receptę 3D";code.textContent=json;details.append(summary,code);node.append(details);
  const link=document.createElement("a");link.textContent="Zapisz receptę 3D (JSON)";link.download="recipe.json";
  link.href="data:application/json;charset=utf-8,"+encodeURIComponent(json);node.append(link);
- if(!item.recover){
+ if(!item.recover&&!item.pbr){
   const view=document.createElement("select"),preview=document.createElement("button");
   view.setAttribute("aria-label","Kierunek szkicu 3D");
   for(const name of ["z ukosa","z przodu","z tyłu","z lewej","z prawej","z góry"]){
    const option=document.createElement("option");option.textContent=name;view.append(option);
   }
   preview.type="button";preview.textContent="Pokaż szkic 3D";
-  preview.onclick=()=>{
-   if(busy||!node.isConnected)return;
-   const field=el("chat-input");
-   if(field.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}
-   field.value="Pokaż ostatni szkic 3D "+view.value;
-   field.dispatchEvent(new Event("input",{bubbles:true}));el("chat-send").click();
-  };
+  preview.onclick=()=>sketchCommand(node,"Pokaż ostatni szkic 3D "+view.value);
   node.append(view,preview);
  }
  const label=document.createElement("label"),engine=document.createElement("input");
@@ -375,7 +409,8 @@ function chatBlender(node,item){
   const path=engine.value.trim();
   if(!recover&&!path){engine.focus();note.textContent="Podaj ścieżkę do zainstalowanego Blendera.";return;}
   if(recover&&!confirm("Dołączyć model zapisany przed przerwaniem pracy? Sprawdzę pliki bez uruchamiania Blendera."))return;
-  if(!recover&&!confirm("Wygenerować ten model lokalnie? Uruchomię dołączony skrypt w Blenderze z "+path+"."))return;
+  const target=item.pbr?"Wyrenderować model z potwierdzonymi mapami PBR?":"Wygenerować ten model lokalnie?";
+  if(!recover&&!confirm(target+" Uruchomię dołączony skrypt w Blenderze z "+path+"."))return;
   busy=true;button.disabled=true;el("chat-send").disabled=true;
   note.textContent=recover?"Sprawdzam zapisany wynik…":"Blender buduje model i renderuje podgląd…";
   try{
@@ -397,7 +432,7 @@ function chatRender(rows){
  openPreviews.clear();
  const initialIds=new Set((rows||[]).filter(r=>r.media_id).slice(-MAX_PREVIEWS).map(r=>r.media_id));
  for(const id of previewCache.keys())if(!initialIds.has(id))previewCache.delete(id);
- el("chat-starters").open=false;el("chat-starter-options").replaceChildren();
+ el("chat-starters").open=false;el("chat-starter-options").replaceChildren();el("chat-recall").replaceChildren();
  const box=el("chat-history");box.replaceChildren();if(!(rows||[]).length){let welcome=document.createElement("h2");welcome.textContent="Cześć! W czym mogę pomóc?";box.append(welcome);}
  for(const row of rows||[]){const node=document.createElement("div");node.className="bubble "+(row.role==="user"?"user":"assistant");const msg=document.createElement("div");msg.textContent=row.content;const sources=Array.isArray(row.sources)?row.sources.filter(u=>typeof u==="string"&&u.startsWith("https://")).slice(0,9):[];if(sources.length){const marker="Źródła odczytane przez Boba:";const idx=msg.textContent.indexOf(marker);if(idx>=0)msg.textContent=msg.textContent.slice(0,idx).trim();}node.append(msg);
   if(sources.length){for(const [i,url] of sources.entries()){const number=Number.isInteger(row.source_numbers?.[i])&&row.source_numbers[i]>0?row.source_numbers[i]:i+1;const button=document.createElement("button");button.className="secondary";button.textContent="Otwórz źródło "+number+" · "+new URL(url).hostname;button.title=url;button.onclick=async()=>{if(busy)return;busy=true;el("chat-send").disabled=true;status("Odczytuję źródło…");resetPreview();try{const r=await api("chat_send",{text:"Otwórz "+url});await chatResult(r);status("Gotowe.")}catch(e){status(e.message)}finally{busy=false;el("chat-send").disabled=false}};node.append(button);const visual=document.createElement("a");visual.textContent="Zobacz stronę S"+number+" (nowa karta)";visual.href=url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=url;node.append(visual);}}
@@ -405,6 +440,7 @@ function chatRender(rows){
   if(Array.isArray(row.tool_catalog058)){for(const entry of row.tool_catalog058.slice(0,5)){if(typeof entry.label!=="string"||typeof entry.message!=="string"||entry.message.length>300)continue;const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=entry.label;button.onclick=()=>{if(busy||node!==box.lastElementChild)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=entry.message;input.focus();status("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");};node.append(button);}}
   if(row.local_photo)chatPhotoDraft(node,row.local_photo);
   if(row.local_blender)chatBlender(node,row.local_blender);
+  if(row.pbr_controls)chatPbrControls(node,row.pbr_controls);
   if(typeof row.table_csv==="string"&&row.table_csv.length<=6000){const a=document.createElement("a");a.textContent="Zapisz tabelę (CSV)";a.download="Bob-tabela.csv";a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(row.table_csv);node.append(a);}
   if(typeof row.conversation_report==="string"&&row.conversation_report.length<=11000){const a=document.createElement("a");a.textContent="Zapisz rozmowę (TXT)";a.download="Bob-rozmowa.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.conversation_report);node.append(a);}
   if(typeof row.research_report==="string"&&row.research_report.length<=12000){const a=document.createElement("a");a.textContent="Zapisz raport źródeł (TXT)";a.download="Bob-zrodla.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.research_report);node.append(a);}
@@ -440,14 +476,37 @@ function chatPlan(p){
  yes.onclick=async()=>{if(busy||!confirm(p.warning+"\\n"+p.repo))return;busy=true;yes.disabled=true;try{const r=await api("gh_execute",{id:p.id,confirmation:"TAK"});box.replaceChildren();connected(r.info);if(r.chat)await chatResult(r.chat);status("Operacja GitHub potwierdzona.")}catch(e){status(e.message);info.textContent=e.message}finally{busy=false}};
  const no=document.createElement("button");no.textContent="Odrzuć";no.className="secondary";box.append(no);no.onclick=async()=>{if(busy)return;try{await api("gh_discard",{id:p.id});box.replaceChildren()}catch(e){status(e.message)}};
 }
+let starterSequence059=0;
 el("chat-starters").addEventListener("toggle",async(event)=>{
+ const sequence=++starterSequence059;
+ const recall=el("chat-recall");
+ recall.replaceChildren();
  const root=event.currentTarget,box=el("chat-starter-options");if(!root.open||busy)return;
  box.replaceChildren();let request;
  try{request=await api("chat_starters")}catch(e){if(root.open)box.textContent="Nie udało się przygotować przykładów.";return;}
- if(!root.open)return;
+ if(!root.open||sequence!==starterSequence059||busy)return;
+ const recent=[...el("chat-history").querySelectorAll(".bubble")].slice(-2);
+ const previous=request.previous;
+ if(typeof previous==="string"&&previous&&recent.length===2&&recent[0].classList.contains("user")&&
+    recent[1].classList.contains("assistant")&&recent[0].firstElementChild?.textContent===previous){
+  const copy=document.createElement("button");
+  copy.type="button";copy.className="secondary";copy.textContent="Edytuj kopię ostatniej wiadomości";
+  copy.onclick=()=>{
+   if(busy||!copy.isConnected||sequence!==starterSequence059||!recent[0].isConnected)return;
+   const field=el("chat-input");
+   if(field.value.length){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}
+   field.value=previous;
+   field.dispatchEvent(new Event("input",{bubbles:true}));
+   root.open=false;
+   field.focus();
+   field.setSelectionRange(field.value.length,field.value.length);
+   status("Wstawiłem kopię. Możesz ją zmienić i wysłać jako nową wiadomość.");
+  };
+  recall.append(copy);
+ }
  for(const row of (request.starters||[]).slice(0,3)){
   const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=row.label;
-  b.onclick=()=>{if(busy)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=row.message;root.open=false;input.focus();status("Opis w polu wiadomości. Wyślij, kiedy chcesz.");};
+  b.onclick=()=>{if(busy)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=row.message;input.dispatchEvent(new Event("input",{bubbles:true}));root.open=false;input.focus();status("Opis w polu wiadomości. Wyślij, kiedy chcesz.");};
   box.append(b);
  }
  el("chat-stream").scrollTop=el("chat-stream").scrollHeight;
@@ -619,8 +678,9 @@ class State:
     def action(self,name,data):
         if name=="info":return {"project":str(self.w.root),"network":self.agent.network,"proposals":self.proposals()}
         if name=="chat_starters":
-            import chat_starters053
-            return {"starters":chat_starters053.starters(self.w.root.is_dir(),self.chat.last_anchor())}
+            import chat_starters053, recall_draft059
+            return {"starters":chat_starters053.starters(self.w.root.is_dir(),self.chat.last_anchor()),
+                    "previous":recall_draft059.last(self.chat.db)}
         if name=="chat_history":return {"history":self.chat.history(),"auto_workshop":self.chat.auto_enabled()}
         if name=="chat_media":return self.chat.media(data.get("id"))
         if name=="chat_auto":return {"auto_workshop":self.chat.set_auto(data.get("enabled") is True)}

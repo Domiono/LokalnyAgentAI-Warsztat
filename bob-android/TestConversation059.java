@@ -19,6 +19,14 @@ public final class TestConversation059 {
     }
 
     private static JSONObject observe(JSONObject test) throws Exception {
+        if (test.has("reference")) {
+            String raw = test.getJSONArray("notes").toString();
+            JSONArray prior = test.getJSONArray("reference");
+            PersonalMemory.Result r = PersonalFacts059.correctStored(raw, prior, test.getString("new"));
+            return new JSONObject().put("requested", PersonalFacts059.sourceRequest(test.getString("text")))
+                    .put("source", PersonalFacts059.source(raw, prior)).put("answer", r.answer)
+                    .put("replacement", r.notes == null ? JSONObject.NULL : r.notes).put("reset", r.resetContext);
+        }
         if (test.has("personal")) {
             JSONArray notes = test.getJSONArray("personal");
             PersonalFacts059.Question q = PersonalFacts059.question(test.getString("text"));

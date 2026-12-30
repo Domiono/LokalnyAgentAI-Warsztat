@@ -1,1 +1,1 @@
-Validate exception documentation, material maps, local tool selection and known facts.
+Compare the same tests before and after a draft, check explicit case edits, render a PBR variant and verify numeric-only replies.

@@ -210,6 +210,10 @@ def main():
             assert counts and max(counts)>3072
             print("PASS actual Android template and token count with long previous exchange",counts,flush=True)
         del engine
+        # The test-only app and its native child share a UID. Collect counters only.
+        process_status=sandbox("cat","/proc/"+str(int(pid))+"/status")
+        server_peak=int(next(row.split()[1] for row in process_status.splitlines() if row.startswith("VmHWM:")))
+        assert 0<server_peak*1024<=5000000000
         before=available()
         stop=time.monotonic()
         chat("Zwolnij model z RAM","Zatrzymałem lokalny model.")
@@ -221,14 +225,22 @@ def main():
         assert child() is None
         assert int(sandbox("stat","-c","%s","files/"+PROFILE.filename))==PROFILE.size
         assert history()[:2]==old
-        row=dict(cycle=i+1,cold_and_reply_with_ui_s=round(elapsed,2),
+        row=dict(cycle=i+1,engine_peak_KiB=server_peak,cold_and_reply_with_ui_s=round(elapsed,2),
                  stop_with_ui_s=round(wait,2),chars=length,words=words,available_before_stop_KiB=before,
                  available_after_stop_KiB=after)
         row.update(response_checks)
+        import writer_probe059
+        row["writer_probe"] = writer_probe059.read(adb, i+1)
         print("PASS Android chat and process lifecycle",row,flush=True)
         records.append(row)
         (OUT/"engine-android.json").write_text(json.dumps(records),encoding="utf-8")
     records.append({"interruption":interrupt_writing()})
+    if os.environ.get("BOB_RESIDENT")=="1":
+        import engine_resident059
+        guard_memory()
+        start_button()
+        await_model()
+        engine_resident059.android(send_text,history,child,sandbox,OUT)
     (OUT/"engine-android.json").write_text(json.dumps(records),encoding="utf-8")
     check_model()
 

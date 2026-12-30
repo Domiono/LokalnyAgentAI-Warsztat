@@ -24,7 +24,7 @@ def request(text):
     return None
 
 
-def latest(db):
+def recent(db):
     rows = db.execute("""
         SELECT a.detail FROM chat_anchors a JOIN chat_messages m ON m.id=a.message_id
          WHERE m.role='assistant' AND m.id>(SELECT COALESCE(MAX(id),0) FROM chat_messages WHERE context_reset=1)
@@ -35,8 +35,11 @@ def latest(db):
         except (ValueError, TypeError, RecursionError):
             continue
         if isinstance(anchor, dict) and anchor.get("kind") == "local_blender":
-            return anchor
-    return None
+            yield anchor
+
+
+def latest(db):
+    return next(recent(db), None)
 
 
 def preview(chat, view, prior=None):
@@ -52,6 +55,11 @@ def preview(chat, view, prior=None):
     # A sketch of an already delivered model must not trigger a second ZIP recovery.
     if draft.get("recover") and prior != anchor:
         anchor = {"kind": "sketch_3d"}
+    return present(chat, answer, anchor, image)
+
+
+def present(chat, answer, anchor, image):
+    """Reuse the stored PNG when the same sketch is shown again."""
     with chat.db:
         duplicate = chat.db.execute("""
             SELECT message_id FROM chat_media

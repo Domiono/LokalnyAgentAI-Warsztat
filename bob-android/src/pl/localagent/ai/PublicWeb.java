@@ -85,6 +85,7 @@ final class PublicWeb {
         if(e instanceof EOFException)return "niepełna odpowiedź serwera";
         if(e instanceof SocketException)return "brak połączenia z serwerem";
         if(e instanceof PublicHttpHeaders.Invalid)return "niespójne nagłówki HTTP";
+        if(e instanceof PageCharset059.Invalid)return "niepotwierdzone kodowanie tekstu";
         if(e instanceof IOException) {
             // Fixed allowlist for the existing local policy and parser errors.
             String message=e.getMessage();
@@ -204,9 +205,31 @@ final class PublicWeb {
         }
     }
 
+    private static String mime(String type)throws IOException{
+        String mime=type.split(";",2)[0].trim().toLowerCase(Locale.ROOT);
+        if(!Arrays.asList("text/html","application/xhtml+xml","text/plain").contains(mime))
+            throw new IOException("Nie jest to strona tekstowa.");
+        return mime;
+    }
+
+    static Page extractDocument(String url,byte[] raw,String contentType)throws IOException{
+        if(raw.length>CAP)throw new IOException("Strona przekracza limit odczytu.");
+        ResearchStop059.check();
+        boolean plain="text/plain".equals(mime(contentType));
+        String text=PageCharset059.decode(raw,contentType);
+        if(!plain)return extractPage(url,text);
+        // Code examples in plain text must never become links or tables.
+        org.jsoup.nodes.Document document=org.jsoup.nodes.Document.createShell("");
+        document.body().appendText(text);
+        return extracted(url,document,ResearchStop059::check);
+    }
+
     static Page extractPage(String url,String raw)throws IOException{
         Runnable checkpoint=ResearchStop059::check;
-        org.jsoup.nodes.Document document=VisibleEvidence.parse(raw,checkpoint);
+        return extracted(url,VisibleEvidence.parse(raw,checkpoint),checkpoint);
+    }
+
+    private static Page extracted(String url,org.jsoup.nodes.Document document,Runnable checkpoint)throws IOException{
         VisibleEvidence.TableCapture tableCapture=VisibleEvidence.tablesIn(document,checkpoint);
         VisibleEvidence.Extraction visible=VisibleEvidence.contentIn(document,checkpoint);
         checkpoint.run();
@@ -277,8 +300,9 @@ final class PublicWeb {
                     int code=Integer.parseInt(status[1]);Map<String,String> headers=PublicHttpHeaders.read(in);
                     if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak adresu przekierowania.");url=url.resolve(loc);continue;}
                     if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new HttpError(code);
-                    String type=headers.getOrDefault("content-type","").split(";")[0].trim().toLowerCase(Locale.ROOT);if(!Arrays.asList("text/html","application/xhtml+xml","text/plain").contains(type))throw new IOException("Nie jest to strona tekstowa.");
-                    return extractPage(url.toString(),new String(body(in,headers),StandardCharsets.UTF_8));
+                    String type=headers.getOrDefault("content-type","");
+                    mime(type); // Reject non-text responses before downloading the body.
+                    return extractDocument(url.toString(),body(in,headers),type);
                 }
             }
         }

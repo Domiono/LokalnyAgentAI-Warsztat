@@ -43,6 +43,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/division_oracle059.py --godot $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/godot_timing059.py --godot $exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Conversation in a narrow Chromium window
         shell: pwsh
         run: |
@@ -50,7 +52,11 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice dopasowanie silniki
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice dopasowanie silniki ustawienia edytor powierzchnie zestaw pytania wersje tekstury korekta render
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/grafika_pbr_ui.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/grafika_transfer_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_blender_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -92,7 +98,7 @@ jobs:
         if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[graphics]')
         shell: pwsh
         run: |
-          python qa-work/graphics_stress059.py --drafts 120 --max-size 1024
+          python qa-work/graphics_stress059.py --drafts 120 --max-size 1024 --mapped | Tee-Object result/desktop-mapped.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/graphics_maps059.py --max-size 1024 | Tee-Object result/desktop-maps.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -138,7 +144,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [trace_docs, silniki, grafika, rozmowa, materialy, kontekst]
+        suite: [kontekst, korekta, render, zrodla, pamiec, pytania]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -147,6 +153,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 qa-work/validate_cases059.py
           test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
           sudo chmod a+rw /dev/kvm
           tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
@@ -259,7 +266,8 @@ jobs:
             python3 qa-work/android_ui.py "${{ matrix.suite }}"
           fi
           if [[ "${{ matrix.suite }}" == grafika ]]; then
-            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.GraphicsStress059 120 1024
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.GraphicsStress059 120 1024 mapped | tee result/android-mapped.txt
+            python3 qa-work/graphics_stress059.py --drafts 20 --max-size 1024 --mapped --android-log result/android-mapped.txt
             adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.MapSweep059 1024 | tee result/android-maps.txt
             python3 qa-work/graphics_maps059.py --android-log result/android-maps.txt --max-size 1024
           fi

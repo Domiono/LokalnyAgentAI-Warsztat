@@ -184,3 +184,83 @@ Trzy powtórzenia z lokalnych kopii i jedno ze świeżo pobranych danych potwier
 Na kopii wspólnej gałęzi zgodności 258c185 uruchomiono dodatkowe testy `test_research_rounds059` oraz `TestResearchRounds059` na Pythonie i JVM. Użyto gotowej obsługi wyboru wyników Pracusia. Po wybraniu pozycji 3, 1, 2 i dwóch kolejnych rundach powstało dokładnie dziewięć odczytów, bez powtórnego pobierania tego samego adresu. W każdej rundzie sprawdzono numery lokalne, adresy i dosłowne cytaty. Po połączeniu i wznowieniu sprawdzono komplet S1–S9, czasy, kolejność i spis źródeł do eksportu. Nagłówek z inną wartością i cytat przypisany obcej stronie zostały odrzucone. Kolejna strona kodu z oznaczeniem [S2] w treści nie odziedziczyła odsyłaczy z researchu. Jawny powrót przywrócił komplet.
 
 Próbę wykonano bez sieci na kontrolowanych odczytach z prawdziwymi parserami. Test Pythona korzystał z obsługi wiadomości aplikacji, a test Javy z klas wykorzystywanych przez Androida i zapisu JSON. Test nie zmienia mechanizmu wyboru wyników.
+
+## Wyszukiwanie w zapisanych fragmentach
+
+Porównanie zachowanych źródeł, odszukiwanie treści w jednej stronie i wyszukiwanie w historii korzystają z tych samych ograniczonych reguł odmiany słów co bieżący research. Wspólny początek nazwy nie wystarcza do powiązania dwóch różnych błędów Pythona. W pytaniach o ilość rozpoznawana liczba i jednostka muszą wystąpić obok siebie. Zdanie o czterech aplikacjach zajmujących 8 GB nie jest trafieniem dla 4 GB. Wersje 4.2 oraz 4.2.1 pozostają odrębnymi hasłami. To pomoc w odnalezieniu tekstu. Nie przelicza jednostek ani nie ustala prawdziwości wypowiedzi.
+
+Przy zbyt wielu hasłach Bob prosi o zawężenie zapytania. W obrębie strony oznacza dopasowanie częściowe. Przy porównaniu źródeł wymaga wszystkich haseł w tym samym fragmencie. Jeśli hasła w historii występują w kilku akapitach, wybiera dwa pokazujące możliwie największą część zapytania. Wyraźnie wskazuje, gdy oba razem nie pokazują całości.
+
+| Próba na kontrolowanych fragmentach | Przed | Po |
+|---|---:|---:|
+| Błędne trafienia dla 20 mylących nazw na pojedynczej stronie | 19 | 0 |
+| Błędne trafienia dla tych samych nazw w historii | 16 | 0 |
+| Błędne trafienia dla tych samych nazw w porównaniach | 16 | 0 |
+| Zachowane prawidłowe odmiany na każdej z trzech ścieżek | 14/14 | 14/14 |
+| Błędne trafienia w sześciu próbach z liczbami i wersjami na każdej ścieżce | 6 | 0 |
+
+Porównanie przed i po przeprowadzono w Pythonie. Odpowiedniki JVM przeszły te same przypadki po zmianie oraz dodatkowe próby znaku, prędkości, ilości z inną jednostką i zakresu pokazywanego podglądu. Na kopii integracyjnej przeszło 581 z 583 testów Pythona, dwa pominięto, a także 21 klas JVM i trzy zestawy Chromium. Zestaw `zrodla.json` ma teraz dziesięć tur, w tym wyszukiwanie 4 i 8 GB w zapisanych źródłach po podsumowaniu. Liczba wywołań czytnika pozostała równa dwóm.
+
+## Kolejne akapity i tytuły w zachowanych odczytach
+
+W kontrolowanym dokumencie pierwsza odpowiedź odwoływała się do 4 GB pamięci, drugi akapit podawał 7 GB przestrzeni na dysku, a nagłówek i tytuł zawierały inne liczby. Dawniej porównanie pokazywało również tytuł i nagłówek. Polecenie sprawdzenia cytatu nie rozpoznawało drugiego akapitu. W skróconym zapisie pozostawał tytuł w miejsce drugiego akapitu.
+
+Nowy zapis rozróżnia pozycje zacytowane w pierwszej odpowiedzi oraz pozostałe odczytane akapity. Zapamiętuje indeksy istniejących fragmentów, bez drugiej kopii strony. Przy porównywaniu, wyszukiwaniu w źródle S1–S9 i sprawdzaniu cytatu nie uznaje samego tytułu, nagłówka, opisu wyszukiwarki ani tekstu ukrytego za potwierdzenie. Polecenie pokazania pełnego zapisu bez hasła nadal pozwala zajrzeć do wcześniejszych pozycji pomocniczych. Starsze odczyty bez oznaczeń są opisane przy porównaniu. Wadliwe dodatkowe indeksy nie zastępują pierwotnego poprawnego cytatu.
+
+Po połączeniu rund zachowany jest dotychczasowy limit dwóch fragmentów na źródło. Pierwszeństwo mają cytaty z pierwszej odpowiedzi, następnie pozostałe akapity. Zapisanie podsumowania nie oznacza zarchiwizowania całej strony.
+
+W kopii integracyjnej przeszły 592 z 594 testów Pythona, dwa pominięto, a także 21 klas JVM i trzy zestawy Chromium. Zestaw `zrodla.json` ma obecnie 13 tur przy dwóch odczytach. W odrębnym lokalnym przebiegu klas Androida z czytnikiem testowym odtworzono te 13 tur z zapisem i ponownym wczytaniem JSON po każdym kroku. Po podsumowaniu znaleziono i sprawdzono drugi akapit o 24 GB, a liczba 91 GB występująca wyłącznie w tytule nie trafiła do wyników. Odtworzenie 13 zarchiwizowanych dokumentów zachowało wcześniejsze skróty w obu parserach. Chromium zaliczył również 12 warunków odczytu, utraty łączności, powrotu, przerwania i zachowania cytatów na lokalnych kopiach stron. Te odtworzenia nie są próbami z aktywnym internetem.
+
+## Zgodność z poprawionymi poleceniami rejestrów Pracusia
+
+W oryginalnym przebiegu Pracusia 52758557271 (zadanie 163293141870) wystąpił taki sam konflikt starszego i nowszego polecenia npm jak w zadaniu wspólnej gałęzi 163299856927. Sprawdzono późniejsze poprawki Pracusia z f04bcf3 oraz cb06835. Zarówno w kopii jego drzew, jak i po zastosowaniu tych samych różnic w tymczasowej kopii 5e5cd91 przeszła kompilacja Javy, dziewięć prób rozdzielenia poleceń, cztery testy Pythona i trzy scenariusze Chromium z kontrolowanymi odpowiedziami transportu. Oryginalny `browser_registry056.py` działa bez zmieniania jego poleceń ani oczekiwań. Nie wprowadzano równoległej implementacji npm lub PyPI.
+
+## Znak, pełna liczba i jednostka w cytacie
+
+Bob odrzuca m.in. próbę potwierdzenia pojemności 4 GB na podstawie szybkości 4 GB/s, dodatniego wyniku po pominięciu słowa „minus” i ceny 1 po odcięciu dalszej części kwoty 1 024 PLN. Jeśli to samo zdanie występuje dalej w prawidłowej postaci, nadal można je potwierdzić. Automatyczne ostrzeżenie o odmiennych wartościach pomija niejednoznaczne znaki i ilorazy jednostek.
+
+Przed poprawką 13 z 13 kontrolowanych prób z uciętym fragmentem zostało błędnie zaakceptowanych w Pythonie. Po poprawce Python i JVM odrzuciły wszystkie 21 rozszerzonych przypadków, odszukały drugie prawidłowe wystąpienie każdego cytatu i potwierdziły 11 dodatkowych pełnych wartości. Sprawdzono także wąską spację w liczbach oraz 11 przypadków, w których wyświetlenie uproszczonego ostrzeżenia byłoby mylące. Na aktualnej kopii integracyjnej przeszło 606 z 608 testów Pythona, dwa pominięto, a także 21 klas JVM i trzy zestawy Chromium.
+
+## Wierność cytatu po usunięciu znaczników HTML
+
+Oba czytniki przestały wstawiać spację na każdej granicy węzła tekstowego. Pogrubienie fragmentu nazwy błędu, liczby, znaku minus lub wywołania funkcji nie rozdziela wyrazu. Jednocześnie zachowane są odstępy wstawione przez autora oraz granice oddzielnych bloków tekstu.
+
+Niezależnym punktem odniesienia był tekst węzłów z lxml 6.1.1 z ujednoliconymi białymi znakami. Próba objęła 385 krótkich akapitów z formatowaniem w 13 archiwalnych dokumentacjach. Przed poprawką oba czytniki zwróciły dokładny tekst w 165 przypadkach, po zmianie w 385 na 385. Wybrano do 36 przykładów na dokument. Nie jest to pomiar widoczności zależnej od CSS lub JavaScript. W repozytorium pozostaje sposób odtworzenia próby, bez kopii stron. lxml jest potrzebny tylko do tej opcjonalnej próby.
+
+```sh
+python3 qa-work/replay_docs059.py --inline --folder "$KATALOG" --rounds 1 --java-classpath "$KLASY"
+```
+
+Skrypt usuwa tymczasowy zestaw próbek po zakończeniu. Skrót SHA-256 zestawu w tej próbie wyniósł `5d578a8b64a21b0365ee358d56808ca89ee163b2ae2212cb09d272a631a04e3c`. Pełne odpowiedzi z 13 stron zmieniły się zgodnie ze zmianą odstępów. Nowe skróty odpowiedzi wynoszą `dbbf8753b6cca4df20590b7f8ec71bc9e317e262cfaddb0c7d1a2d4d857a6add` dla Pythona i `ae0f820ab9f5ad7358dacebe71d1dda5c9db67db4d0ba85ed0815ce1699e72b3` dla JVM.
+
+Zaliczone zostały kontrole obecności definicji, poparcia dla formatów, kompletności trzech indeksów i 12 warunków odtwarzanych na kopiach stron w Chromium. Na kopii integracyjnej przeszło 615 z 617 testów Pythona, dwa pominięto, a także 21 klas JVM i trzy zestawy Chromium.
+
+## Diagnostyka przebiegu na emulatorze
+
+W przebiegu 52765103184 zadanie 163315429646 na emulatorze zakończyło się po przekroczeniu czasu przed pierwszym potwierdzonym krokiem interfejsu. Poprzedni raport nie rozstrzygał, czy brakowało pola rozmowy, fokusu, przycisku czy poprawnego odczytu UIAutomatora. W tym samym przebiegu przeszły próby internetowe Windows, kontrolowane próby Androida z zestawami internet i zrodla oraz testy lokalne Windows.
+
+Osobna próba internetowa Androida zapisuje teraz etap, rodzaj oczekiwanej kontrolki i klasyfikację ostatniego widoku lub błędu odczytu. Nie zapisuje tekstu rozmowy, XML ani obrazu. Po testach JVM skrypt wybudza ekran i czeka na dostępne pole i przycisk wysłania. Wyłącznie podczas startu na jednorazowym emulatorze może zamknąć raz ściśle rozpoznany systemowy komunikat o braku odpowiedzi Pixel Launchera. Błąd Boba, niepełny tekst albo zablokowany przycisk nadal kończą próbę niepowodzeniem. Weryfikacja dokumentów i ich źródeł pozostała bez zmian.
+
+Lokalne uruchomienie `python3 qa-work/check_online059.py` zaliczyło 21 testów, w tym pięć nowych prób diagnozy etapu, warunków wysyłania, błędów odczytu widoku, rozróżnienia stanu sieci i braku treści w raportach. To kontrole skryptu na symulowanych widokach. Przyczyna poprzedniego przekroczenia czasu pozostaje niepotwierdzona.
+
+W osobnym przebiegu 52766446455 test na emulatorze Androida (163319935991) zaliczył wszystkie 11 etapów z rzeczywistymi stronami, w tym odczyt dwóch fragmentów i ich przywrócenie po przerwaniu. Zaliczone zostały też próby internetowe Windows (163319935491) i zestaw zrodla na Androidzie (163319935716). Ten przebieg nie zawierał jeszcze nowych wpisów diagnostycznych etapów.
+
+## Polskie znaki i dokumenty tekstowe
+
+Dotychczas czytnik zastępował nieprawidłowe bajty znakiem zastępczym. Kontrolowane odpowiedzi HTTP w Pythonie potwierdziły utratę liter w trzech próbach z polskim tekstem w Windows-1250 i ISO-8859-2. Nieznane kodowanie i uszkodzone UTF-8 trafiały do odczytu. W przykładzie tekstowym dla programisty zwykły zapis znacznika odsyłacza stawał się klikalnym linkiem.
+
+Oba czytniki sprawdzają teraz kodowanie z nagłówka HTTP, sygnaturę UTF-8 i deklaracje na początku nagłówka HTML w pierwszych 1024 bajtach. Bez deklaracji wymagają poprawnego UTF-8. Oprócz niego obsługują ASCII, Windows-1250 i 1252 oraz ISO-8859-1 i 2. Brak spójnej deklaracji, błędne bajty lub niedozwolone znaki sterujące uniemożliwiają zapis cytatu. Odświeżenie zachowuje wtedy poprzednie źródło. Obecność dosłownego kodu HTML w dokumencie text/plain nie tworzy linków, tytułów ani tabel. Deklaracji serwera, która jest spójna z dokumentem i pozwala poprawnie zdekodować wszystkie bajty, nie da się zweryfikować jako zamierzonego przez autora alfabetu.
+
+Zestawy testowe Pythona i Javy sprawdziły po dziesięć poprawnych polskich odpowiedzi, sześć pomijanych pozornych deklaracji i czternaście prób odrzucenia. W obu potwierdzono też odczyt przykładów text/plain, brak cytatu po błędzie, zachowanie starego fragmentu i poprawne ponowienie. W kopii integracyjnej przeszły 633 z 635 testów Pythona, dwa pominięto, a także 22 klasy JVM oraz trzy zestawy Chromium. Kontrola skryptu prób internetowych zaliczyła 21 testów.
+
+Odtwarzanie 13 zarchiwizowanych plików HTML przechodzi teraz także w JVM przez dekoder surowych bajtów. W obu czytnikach pozostały dotychczasowe skróty odpowiedzi i dokładne brzmienie 385 z 385 akapitów. Próba trzech indeksów dała ponownie zgodne skróty 41 220 rekordów.
+
+## Porównanie dwóch wskazanych źródeł
+
+Po odczytaniu stron można zapytać „Czy źródła S2 i S1 się zgadzają?” albo „Porównaj wiarygodność S1 i S2”. Pytanie dotyczy już zachowanych cytatów. Nie uruchamia wyszukiwania ani otwierania wyników. Po zebraniu trzech rund numeracja może obejmować S1–S9. Bob zachowuje kolejność pytania, pokazuje źródłowe adresy i czas obu odczytów, odróżnia jedną witrynę od różnych domen i przypomina o możliwym wspólnym wydawcy.
+
+Porównanie uwzględnia do dwóch cytatów z każdej odpowiedzi. Odróżnia powtórzenie tekstu od rozbieżnych wartości z tą samą jednostką i identycznym opisem. Rozpoznaje też ten sam wynik zapisany np. jako 4 GB i 4,00 GB. Kilka wartości we wspólnym opisie nie wystarcza do ustalenia rozbieżności. Przy braku oznaczonych cytatów Bob nie wnioskuje z metadanych. Brak automatycznie rozpoznanej różnicy nie rozstrzyga o zgodności witryn.
+
+W obu językach sprawdzono 72 uporządkowane pary różnych numerów oraz dziewięć powtórzeń numeru. Kontrole obejmują zmianę adresu, brak cytatu, różne opisy liczb, wieloznaczne wartości i odróżnienie pytań o wiarygodność od poleceń dotyczących wyników wyszukiwarki. Test zrodla ma 16 tur przy dwóch odczytach. Zaliczyły go Chromium oraz lokalna próba JVM z ponownym wczytaniem danych po każdej turze. W kopii integracyjnej przeszło 647 z 649 testów Pythona, dwa pominięto, a także 22 klasy JVM.
+
+Ponownie zaliczone zostały też próby Chromium z czterema odczytami i przerwaniem w trakcie pracy, utratą połączenia, odświeżeniem oraz ponowieniem. Próby na kontrolowanych danych nie zastępują odczytu rzeczywistych stron.

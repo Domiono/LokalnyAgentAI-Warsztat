@@ -11,7 +11,7 @@ import org.json.JSONObject;
 /** CPU-only orthographic sketch of a validated Blender recipe. No execution or mesh imports. */
 final class SketchRenderer059 {
     static final int SIZE=320;
-    private static final int TILE=128;
+    static final int TILE=128;
     private static final double[] KEY={-.53,-.55,.65}, RIM={.75,.48,.45}, CAST={-.19,-.11,1};
     private static final int[][] SIGNS={{-1,-1},{-1,1},{1,1},{1,-1}};
     // Only the five texture names accepted by CreativeProtocol. No prompts or recipe data.
@@ -27,13 +27,17 @@ final class SketchRenderer059 {
         if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Anulowano szkic.");
     }
 
-    private static double dot(double[] a,double[] b) {
+    static double dot(double[] a,double[] b) {
         return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
     }
 
-    private static double[] unit(double... a) {
+    static double[] unit(double... a) {
         double s=Math.sqrt(dot(a,a));
         return new double[]{a[0]/s,a[1]/s,a[2]/s};
+    }
+
+    static double[] keyDirection() {
+        return unit(KEY);
     }
 
     private static double[][] rotation(JSONArray angles) throws Exception {
@@ -70,16 +74,22 @@ final class SketchRenderer059 {
         final double[] color;
         final double rough,metal,periodU,periodV;
         final byte[] texture;
-        Material(JSONObject m) throws Exception {
+        final SketchMap059.Surface mapped;
+        Material(JSONObject m,SketchMap059.Surface mapped) throws Exception {
             color=CreativeProtocol.vector(m.getJSONArray("color"),0,1);
             rough=m.getDouble("roughness");metal=m.getDouble("metallic");
-            String kind=m.getString("texture");
-            texture=tones(kind);
+            this.mapped=mapped;
+            String kind=mapped==null?m.getString("texture"):mapped.kind;
+            texture=mapped==null?tones(kind):null;
             switch(kind) {
                 case "wood":periodU=1.7;periodV=.36;break;
                 case "stone":periodU=periodV=.72;break;
                 case "metal":periodU=.55;periodV=.4;break;
                 case "fabric":periodU=periodV=.36;break;
+                case "brick":periodU=periodV=1.56;break;
+                case "asphalt":periodU=periodV=.65;break;
+                case "concrete":periodU=periodV=.95;break;
+                case "sand":periodU=periodV=.52;break;
                 default:periodU=periodV=1;
             }
         }
@@ -92,6 +102,7 @@ final class SketchRenderer059 {
         final double[][] matrix;
         final double bevel;
         final int index;
+        final boolean align;
 
         Part(JSONObject p,Material material,int index) throws Exception {
             this.material=material;this.index=index;
@@ -99,7 +110,10 @@ final class SketchRenderer059 {
             pos=CreativeProtocol.vector(p.getJSONArray("position"),-20,20);
             half=CreativeProtocol.vector(p.getJSONArray("size"),.015,20);
             for(int k=0;k<3;k++)half[k]*=.5;
-            matrix=rotation(p.getJSONArray("rotation"));
+            JSONArray angles=p.getJSONArray("rotation");
+            matrix=rotation(angles);
+            align=material.mapped!=null&&material.mapped.kind.equals("brick")
+                    &&angles.getDouble(0)==0&&angles.getDouble(1)==0&&angles.getDouble(2)==0;
             bevel=p.getDouble("bevel");
         }
 
@@ -126,13 +140,17 @@ final class SketchRenderer059 {
     }
 
     static byte[] render(JSONObject recipe,String view) throws Exception {
+        return render(recipe,view,null);
+    }
+
+    static byte[] render(JSONObject recipe,String view,SketchMap059.Surface surface) throws Exception {
         CreativeProtocol.validate(recipe);
         Map<String,Material> materials=new HashMap<>();
         JSONArray entries=recipe.getJSONArray("materials");
         for(int i=0;i<entries.length();i++) {
             checkInterrupted();
             JSONObject m=entries.getJSONObject(i);
-            materials.put(m.getString("id"),new Material(m));
+            materials.put(m.getString("id"),new Material(m,i==0?surface:null));
         }
         JSONArray list=recipe.getJSONArray("parts");
         Part[] parts=new Part[list.length()];
@@ -285,11 +303,12 @@ final class SketchRenderer059 {
         for(int i=1;i<3;i++)if(Math.abs(normal[i])>Math.abs(normal[k]))k=i;
         int u=k==0?1:0,v=k==2?1:2;
         if(part.half[u]<part.half[v]){int swap=u;u=v;v=swap;}
+        Material m=part.material;
+        if(part.align&&u>v){int swap=u;u=v;v=swap;}
         int flip=((u+1)%3==v?1:-1)*(normal[k]>0?1:-1);
         double[][] screen=visible?new double[face.length][5]:null;
         double[][] floor=casts?new double[face.length][2]:null;
         double[] world=new double[3];
-        Material m=part.material;
         for(int j=0;j<face.length;j++) {
             double[] raw=face[j];
             for(int i=0;i<3;i++)world[i]=dot(part.matrix[i],raw)+part.pos[i];
@@ -297,18 +316,21 @@ final class SketchRenderer059 {
                 screen[j][0]=(ox+scale*dot(right,world))*aa;
                 screen[j][1]=(oy-scale*dot(up,world))*aa;
                 screen[j][2]=dot(eye,world);
-                screen[j][3]=TILE*(raw[u]/m.periodU+part.index*.382);
-                screen[j][4]=TILE*(flip*raw[v]/m.periodV+part.index*.618);
+                // Keep rows of masonry continuous across adjacent template panels.
+                screen[j][3]=TILE*(part.align?flip*world[u]/m.periodU:raw[u]/m.periodU+part.index*.382);
+                screen[j][4]=TILE*(part.align?world[v]/m.periodV:flip*raw[v]/m.periodV+part.index*.618);
             }
             if(casts) {
                 world[0]+=.19*(world[2]-ground);world[1]+=.11*(world[2]-ground);world[2]=ground;
                 floor[j][0]=ox+scale*dot(right,world);floor[j][1]=oy-scale*dot(up,world);
             }
         }
-        int[] lit=visible?shade(m,worldNormal):null;
+        int[] lit=visible&&m.mapped==null?shade(m,worldNormal):null;
+        SketchMap059.Shader shader=visible&&m.mapped!=null
+                ?new SketchMap059.Shader(m.mapped,part.matrix,u,worldNormal,eye,part.align?flip:1):null;
         for(int j=2;j<face.length;j++) {
-            if(casts)raster(floor[0],floor[j-1],floor[j],null,null);
-            if(visible)raster(screen[0],screen[j-1],screen[j],m.texture,lit);
+            if(casts)raster(floor[0],floor[j-1],floor[j],null,null,null);
+            if(visible)raster(screen[0],screen[j-1],screen[j],m.texture,lit,shader);
         }
     }
 
@@ -317,10 +339,11 @@ final class SketchRenderer059 {
         return new double[]{(p*(c[1]-a[1])-q*(b[1]-a[1]))/det,(q*(b[0]-a[0])-p*(c[0]-a[0]))/det};
     }
 
-    private void raster(double[] a,double[] b,double[] c,byte[] tile,int[] lit) {
-        int n=tile==null?SIZE:side;
+    private void raster(double[] a,double[] b,double[] c,byte[] tile,int[] lit,SketchMap059.Shader shader) {
+        boolean floor=tile==null&&shader==null;
+        int n=floor?SIZE:side;
         double[] dz=null,du=null,dv=null,origin=a;
-        if(tile!=null) {
+        if(!floor) {
             double det=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);
             if(Math.abs(det)<1e-8)return;
             dz=gradient(a,b,c,2,det);du=gradient(a,b,c,3,det);dv=gradient(a,b,c,4,det);
@@ -343,7 +366,7 @@ final class SketchRenderer059 {
                 if(start>stop){int swap=start;start=stop;stop=swap;}
                 start=Math.max(0,start);stop=Math.min(n,stop);
                 if(stop<=start)continue;
-                if(tile==null) {
+                if(floor) {
                     Arrays.fill(shadow,y*n+start,y*n+stop,(byte)1);
                     continue;
                 }
@@ -355,10 +378,14 @@ final class SketchRenderer059 {
                     if(z>depth[index]) {
                         depth[index]=z;
                         int tx=(int)Math.floor(u)&(TILE-1),ty=(int)Math.floor(v)&(TILE-1);
-                        int tone=tile[ty*TILE+tx]&255;
-                        // Ten-bit slots let four samples add without carrying across channels.
-                        colors[index]=1<<30|Math.min(255,lit[0]*tone>>7)<<20
-                                |Math.min(255,lit[1]*tone>>7)<<10|Math.min(255,lit[2]*tone>>7);
+                        int sample=ty*TILE+tx;
+                        if(shader!=null)colors[index]=shader.pixel(sample);
+                        else {
+                            int tone=tile[sample]&255;
+                            // Ten-bit slots let four samples add without carrying across channels.
+                            colors[index]=1<<30|Math.min(255,lit[0]*tone>>7)<<20
+                                    |Math.min(255,lit[1]*tone>>7)<<10|Math.min(255,lit[2]*tone>>7);
+                        }
                     }
                     z+=dz[0];u+=du[0];v+=dv[0];
                 }

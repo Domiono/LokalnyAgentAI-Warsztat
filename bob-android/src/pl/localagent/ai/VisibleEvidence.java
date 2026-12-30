@@ -10,7 +10,7 @@ import org.jsoup.select.*;
 /** Offline HTML parsing only. Network is still handled by Bob's pinned HTTPS reader. */
 final class VisibleEvidence {
  static final int CAP=2*1024*1024,MAX_ROWS=300,MAX_BLOCK=18000;
- private static final Pattern SPACE=Pattern.compile("\\s+");
+ private static final Pattern SPACE=Pattern.compile("[\\s\\p{Z}]+");
  private static final Pattern BREAK=Pattern.compile("\\n\\s*\\n");
  private static final Set<String> BLOCK=new HashSet<>(Arrays.asList("div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr"));
  static final class Extraction {
@@ -74,7 +74,7 @@ final class VisibleEvidence {
   LinkedHashSet<String> rows=new LinkedHashSet<>();StringBuilder buf=new StringBuilder();
   Runnable flush=()->{
    if(buf.length()==0)return;
-   String value=SPACE.matcher(buf).replaceAll(" ").trim();
+   String value=buf.toString().trim();
    buf.setLength(0);
    if(value.length()<3)return;
    int start=0;
@@ -102,8 +102,12 @@ final class VisibleEvidence {
      for(int i=0;i<parts.length;i++){
       if(i>0)flush.run();
       if(buf.length()>=MAX_BLOCK)continue;
-      String part=parts[i].trim();
-      if(!part.isEmpty())buf.append(' ').append(clip(part,MAX_BLOCK-buf.length()));
+      // Inline formatting must not introduce spaces in a name, amount or
+      // punctuation. Collapse authored whitespace only, including NBSP.
+      String part=SPACE.matcher(parts[i]).replaceAll(" ");
+      if(part.startsWith(" ")&&(buf.length()==0||buf.charAt(buf.length()-1)==' '))
+       part=part.substring(1);
+      if(!part.isEmpty())buf.append(clip(part,MAX_BLOCK-buf.length()));
      }
     }
    }

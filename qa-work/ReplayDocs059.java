@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Desktop JVM only, offline. Run via replay_docs059.py after input verification. */
@@ -72,10 +73,31 @@ public final class ReplayDocs059 {
         }
     }
 
+    static void inline(JSONObject manifest, String[] args) throws Exception {
+        if (manifest.length() != 13 || args.length != 5) throw new IllegalArgumentException("Invalid corpus");
+        JSONArray examples = new JSONArray(read(Paths.get(args[4])));
+        if (examples.length() < 13 || examples.length() > 13 * 36) throw new AssertionError("Invalid sample");
+        for (int attempt = 0; attempt < Integer.parseInt(args[2]); attempt++) {
+            int failures = 0;
+            for (int i = 0; i < examples.length(); i++) {
+                JSONObject row = examples.getJSONObject(i);
+                String url = manifest.getJSONObject(row.getString("file")).getString("url");
+                PublicWeb.Page page = PublicWeb.extractDocument(url, row.getString("html").getBytes(StandardCharsets.UTF_8), "text/html");
+                if (!page.excerpts.contains(row.getString("expected"))) failures++;
+            }
+            System.out.println("JVM inline exact " + (examples.length()-failures) + " of " + examples.length());
+            if (failures != 0) throw new AssertionError("Paragraphs differ from reference");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Path folder = Paths.get(args[0]);
         JSONObject manifest = new JSONObject(read(Paths.get(args[1])));
         ThreadMXBean clock = ManagementFactory.getThreadMXBean();
+        if (args.length > 3 && "--inline".equals(args[3])) {
+            inline(manifest, args);
+            return;
+        }
         if (args.length > 3 && "--indexes".equals(args[3])) {
             indexes(folder, manifest, args, clock);
             return;
@@ -89,9 +111,9 @@ public final class ReplayDocs059 {
                 String name = it.next();
                 if (!name.matches("[a-z0-9-]+\\.html")) throw new IllegalArgumentException("Invalid name");
                 String url = manifest.getJSONObject(name).getString("url");
-                String raw = read(folder.resolve(name));
+                byte[] raw = Files.readAllBytes(folder.resolve(name));
                 long start = clock.getCurrentThreadCpuTime();
-                PublicWeb.Page page = PublicWeb.extractPage(url, raw);
+                PublicWeb.Page page = PublicWeb.extractDocument(url, raw, "text/html");
                 total += clock.getCurrentThreadCpuTime() - start;
                 String checksum = digest(page);
                 if (attempt > 0) {

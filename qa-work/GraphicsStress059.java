@@ -122,13 +122,21 @@ public final class GraphicsStress059 {
         report.put("cancelled",3).put("retry",true);
     }
 
-    private void materials(int maxSize) throws Exception {
+    private void materials(int maxSize,boolean mapped) throws Exception {
+        JSONObject digests=new JSONObject();
         File jobs = new File(root,"materials"), previews = new File(root,"previews");
         ensure(jobs.mkdir(), "job directory");
         interruptions(jobs);
         JSONArray history = new JSONArray();
         for (int i=0; i<MaterialProtocol.KINDS.length; i++) {
             String kind = MaterialProtocol.KINDS[i];
+            byte[] original=null;
+            if(mapped) {
+                JSONObject draft=LocalBlender059.snapshot(TemplatePreset.parse("Wymodeluj lokalnie "+OBJECTS[i]));
+                original=LocalBlender059.bytes(draft);
+                history=ChatProtocol.append(history,"assistant","Szkic 3D");
+                history.getJSONObject(history.length()-1).put("anchor",draft);
+            }
             int n = i==0 ? maxSize : i==1 ? Math.min(512,maxSize) : 256;
             String id = UUID.randomUUID().toString();
             File target = new File(jobs,id);
@@ -143,6 +151,19 @@ public final class GraphicsStress059 {
                     .put("anchor",new JSONObject().put("kind","material").put("job",id));
             history = persist(history);
             ensure(PbrVerify054.latest(history,jobs,previews).contains("4/4 z identycznymi"),"verified archive");
+            if(mapped) {
+                start=System.nanoTime();
+                SketchPreview059.Result result=SketchMap059.preview(history,jobs,previews,0);
+                measure("mapped_sketch",start);
+                ensure(result.image!=null&&result.answer.contains("(4 mapy "+n+" × "+n+")"),"PBR sketch");
+                history=ChatProtocol.append(history,"assistant",result.answer);
+                history.getJSONObject(history.length()-1).put("image",result.image).put("anchor",result.anchor);
+                ensure(Arrays.equals(original,LocalBlender059.bytes(SketchPreview059.latest(history))),"source");
+                byte[] png=Files.readAllBytes(new File(previews,result.image).toPath());
+                PngAlpha056.Decoded pic=PngAlpha056.decode(png);
+                ensure(pic.w==320&&pic.h==320&&pic.ch==3,"PBR size");
+                digests.put(kind,ArtifactPhoto.sha(pic.pixels));
+            }
             for (String side : new String[]{"lewej","prawej"}) {
                 start = System.nanoTime();
                 PbrSphere059.Preview result = PbrSphere059.preview(history,jobs,previews,side);
@@ -156,6 +177,7 @@ public final class GraphicsStress059 {
         history = persist(history);
         ensure(PbrVerify054.latest(history,jobs,previews).contains("4/4"), "restored material");
         report.put("materials",MaterialProtocol.KINDS.length);
+        if(mapped)report.put("mapped_sketch_rgb",digests);
     }
 
     private void print() throws Exception {
@@ -190,7 +212,7 @@ public final class GraphicsStress059 {
         try {
             GraphicsStress059 probe = new GraphicsStress059(root);
             probe.drafts(drafts);
-            probe.materials(maxSize);
+            probe.materials(maxSize,args.length>2&&"mapped".equals(args[2]));
             probe.print();
         } finally {
             remove(root);

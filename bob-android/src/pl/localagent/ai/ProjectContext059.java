@@ -43,6 +43,12 @@ final class ProjectContext059 {
     private static final List<String> EXPLAIN = Arrays.asList(
         "wyjasnij ten fragment", "wyjasnij ten fragment kodu", "co robi ten kod",
         "co robi ta funkcja", "co robi ten fragment", "wytlumacz ten fragment");
+    private static final List<String> UNCLEAR = Arrays.asList(
+        "nie rozumiem", "nie rozumiem tego", "wyjasnij prosciej", "wyjasnij to prosciej",
+        "wytlumacz prosciej", "wytlumacz to prosciej", "podaj przyklad", "pokaz przyklad");
+    private static final List<String> EXAMPLE = Arrays.asList(
+        "nie rozumiem tego kodu", "wyjasnij na przykladzie", "pokaz na przykladzie",
+        "wytlumacz na przykladzie", "pokaz to na przykladzie");
     private static final List<String> TOOL = Arrays.asList(
         "jakiego narzedzia uzyles", "czym to zrobiles", "jak to sprawdziles",
         "jak to odczytales", "jakim narzedziem to zrobiles");
@@ -100,6 +106,10 @@ final class ProjectContext059 {
         if (t.equals("pokaz znaleziony plik") || t.equals("odczytaj znaleziony plik") || t.equals("pokaz ten plik"))
             return new Request("read", null, 1, 40);
         if (local && EXPLAIN.contains(t)) return new Request("explain", null, 0, 0);
+        if (local && SCOPE.equals(anchor.opt("scope")) && (UNCLEAR.contains(t) || EXAMPLE.contains(t))) {
+            boolean hint = UNCLEAR.contains(t) && Boolean.TRUE.equals(anchor.opt("range_hint"));
+            return new Request(hint ? "hint" : "example", null, 0, 0);
+        }
         if (local && TOOL.contains(t)) return new Request("tool", null, 0, 0);
         if (WHICH.contains(t) && (local || t.contains("plik"))) return new Request("which", null, 0, 0);
         String body = VERBS.matcher(t).replaceFirst("");
@@ -148,12 +158,32 @@ final class ProjectContext059 {
                 + "–" + a.optInt("last") + " z " + a.optInt("total") + ".";
     }
 
+    private static Result rangeHelp(JSONObject a, String message) throws Exception {
+        // The last valid page stays selected. Future reads recheck the project and revision.
+        if (!valid(a)) return new Result(message, null);
+        String hint = " W ostatnim odczycie numery wierszy były od 1 do " + a.optInt("total")
+                + ". Napisz np. „Pokaż wiersz 1”.";
+        return new Result(message + hint, new JSONObject(a.toString()).put("range_hint", true));
+    }
+
     private static final Pattern EXPRESSION = Pattern.compile(
         "return +([A-Za-z_][A-Za-z0-9_]{0,40}) *([+*/-]) *([A-Za-z_][A-Za-z0-9_]{0,40})");
     private static final Pattern DEFINITION = Pattern.compile(
         "(?:async +)?(?:def|func) +([A-Za-z_][A-Za-z0-9_]{0,40})\\([^)]{0,120}\\) *:.*");
+    private static final Pattern UNSUITABLE = Pattern.compile(
+        "(?i)(?:^|_)(?:password|passwd|haslo|secret|token|key|credential|true|false|none|null|self)(?:_|$)");
 
-    private static String explain(JSONObject a, String[] lines) {
+    private static String example(int line, Matcher expr) {
+        // Fixed positive numbers only. Never evaluate the file's expression.
+        String left = expr.group(1), op = expr.group(2), right = expr.group(3);
+        int b = left.equals(right) ? 6 : 3;
+        String inputs = left.equals(right) ? left + " = 6" : left + " = 6 i " + right + " = 3";
+        String symbol = op.equals("*") ? "×" : op.equals("/") ? "÷" : op.equals("-") ? "−" : op;
+        int value = op.equals("+") ? 6+b : op.equals("-") ? 6-b : op.equals("*") ? 6*b : 6/b;
+        return "Wiersz " + line + ". Przyjmijmy " + inputs + ". Wtedy 6 " + symbol + " " + b + " = " + value + ".";
+    }
+
+    private static String explain(JSONObject a, String[] lines, boolean simplified) {
         List<String> facts = new ArrayList<>();
         facts.add(describe(a));
         String path = a.optString("path").toLowerCase(Locale.ROOT);
@@ -163,17 +193,25 @@ final class ProjectContext059 {
                 if (raw.length() > 180 || !ProjectReadPolicy.scrub(raw).equals(raw)) continue;
                 Matcher func = DEFINITION.matcher(raw.trim());
                 Matcher expr = EXPRESSION.matcher(raw.trim());
-                if (func.matches()) {
+                if (!simplified && func.matches()) {
                     facts.add("Wiersz " + n + " wygląda na definicję funkcji " + func.group(1) + ".");
-                } else if (expr.matches()) {
-                    String op = expr.group(2);
-                    String noun = op.equals("+") ? "sumę" : op.equals("-") ? "różnicę" : op.equals("*") ? "iloczyn" : "iloraz";
-                    facts.add("Dla liczb wyrażenie z wiersza " + n + " oblicza " + noun + " wartości " + expr.group(1) + " i " + expr.group(3) + ".");
+                } else if (expr.matches() && !UNSUITABLE.matcher(expr.group(1)).find()
+                        && !UNSUITABLE.matcher(expr.group(3)).find()) {
+                    if (simplified) {
+                        facts.add(example(n, expr));
+                    } else {
+                        String op = expr.group(2);
+                        String noun = op.equals("+") ? "sumę" : op.equals("-") ? "różnicę" : op.equals("*") ? "iloczyn" : "iloraz";
+                        facts.add("Dla liczb wyrażenie z wiersza " + n + " oblicza " + noun + " wartości " + expr.group(1) + " i " + expr.group(3) + ".");
+                    }
                 }
                 if (facts.size() == 5) break;
             }
         }
-        if (facts.size() == 1) facts.add("W tym fragmencie nie rozpoznałem prostej definicji funkcji ani zwracanego wyrażenia.");
+        if (simplified && facts.size() == 1)
+            facts.add("Nie widzę tu prostego działania na dwóch liczbach. Wskaż wiersz ze zwracanym wyrażeniem.");
+        else if (facts.size() == 1)
+            facts.add("W tym fragmencie nie rozpoznałem prostej definicji funkcji ani zwracanego wyrażenia.");
         facts.add("Nie uruchamiałem kodu.");
         return String.join("\n", facts);
     }
@@ -192,8 +230,13 @@ final class ProjectContext059 {
             } else return new Result(MISSING, null);
         }
         if (!pathOk(path)) return new Result(prior ? MISSING : FAILED, null);
+        if (prior && Boolean.TRUE.equals(a.opt("range_hint"))) {
+            a = new JSONObject(a.toString());
+            a.remove("range_hint");
+        }
+        if (action.equals("hint")) return rangeHelp(a, BAD_RANGE);
         if (action.equals("read") || action.equals("range")) {
-            if (start < 1 || start > end || end-start >= 40) return new Result(BAD_RANGE, null);
+            if (start < 1 || start > end || end-start >= 40) return rangeHelp(prior ? a : null, BAD_RANGE);
             width = end-start+1;
         } else if (action.equals("which")) {
             return new Result(describe(a), a);
@@ -201,8 +244,8 @@ final class ProjectContext059 {
             return new Result("Użyłem lokalnego podglądu pliku. Znam ścieżkę i zakres odczytu. "
                     + "Przed kolejnym odczytem porównam wersję pliku. Nie zapisywałem zmian.", a);
         } else {
-            width = start == -1 || action.equals("explain") ? a.optInt("width") : start;
-            if (width < 1 || width > 40) return new Result(BAD_RANGE, null);
+            width = start == -1 || action.equals("explain") || action.equals("example") ? a.optInt("width") : start;
+            if (width < 1 || width > 40) return rangeHelp(a, BAD_RANGE);
         }
 
         // Obtain exactly one bounded snapshot through the application's SAF reader.
@@ -215,7 +258,8 @@ final class ProjectContext059 {
             String[] lines = text.split("\\r\\n|\\n|\\r", -1);
             int total = lines.length - (lines[lines.length-1].isEmpty() ? 1 : 0);
             if (total != a.optInt("total")) return new Result(MISSING, null);
-            if (action.equals("explain")) return new Result(explain(a, lines), a);
+            if (action.equals("explain") || action.equals("example"))
+                return new Result(explain(a, lines, action.equals("example")), a);
             if (action.equals("next")) {
                 start = a.optInt("last")+1;
                 if (start > total) return new Result("To już koniec odczytanego pliku.", a);
@@ -234,6 +278,8 @@ final class ProjectContext059 {
         }
         ProjectReadPolicy.Slice page = ProjectReadPolicy.render(path, text, start, end,
                 action.equals("read"), action.equals("previous") || action.equals("last"));
+        if (prior && SCOPE.equals(a.opt("scope")) && page.total > 0 && start > page.total && page.first == 0)
+            return rangeHelp(a, "Nie ma takiego wiersza w tym pliku.");
         if (page.first == 0) return new Result(page.answer, null);
         JSONObject details = new JSONObject().put("kind", "project_read").put("scope", SCOPE).put("project", project)
                 .put("path", path).put("first", page.first).put("last", page.last).put("width", width)

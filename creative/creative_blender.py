@@ -8,7 +8,13 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from creative_recipe import validate_recipe
 from surface_detail059 import SurfaceDetail
 args=sys.argv[sys.argv.index("--")+1:]
-if len(args)!=2:raise ValueError("recipe and output required")
+if len(args) not in (2,4):raise ValueError("recipe and output required")
+override = None
+if len(args)==4:
+    from surface_detail059 import KINDS
+    if args[2] not in KINDS or args[3] not in ("256","512"):
+        raise ValueError("Invalid local PBR request")
+    override={"kind":args[2], "resolution":int(args[3])}
 recipe=validate_recipe(json.loads(Path(args[0]).read_text(encoding="utf-8")))
 out=Path(args[1]).resolve();out.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
@@ -18,13 +24,21 @@ asset=[];materials={}
 # Keep the preview and export in sync. All textures use one UV layer.
 N = 256
 PERIOD_METRES = {"wood": (1.7, .36), "stone": (.72, .72), "metal": (.55, .4),
-                 "fabric": (.36, .36), "solid": (1, 1)}
+                 "fabric": (.36, .36), "solid": (1, 1), "brick": (.85, .85),
+                 "asphalt": (1, 1), "concrete": (1, 1), "sand": (.85, .85)}
 surface = {m["id"]: m["texture"] for m in recipe["materials"]}
 if len({key.casefold() for key in surface}) != len(surface):
     raise ValueError("Material names must differ on case-insensitive filesystems")
 
 
-def box_uv(obj, kind, variant):
+if override:
+    first = recipe["materials"][0]
+    if first["texture"] == "solid":
+        raise ValueError("No UV surface for this material")
+    surface[first["id"]] = override["kind"]
+
+
+def box_uv(obj, kind, variant, center):
     """Match the grain to the length of each face, at consistent world scale."""
     mesh = obj.data
     layer = mesh.uv_layers.active or mesh.uv_layers.new()
@@ -39,6 +53,13 @@ def box_uv(obj, kind, variant):
         direction = orientation * (1 if face.normal[normal_axis] > 0 else -1)
         for loop_index in face.loop_indices:
             vertex = mesh.vertices[mesh.loops[loop_index].vertex_index]
+            if kind == "brick":
+                # Keep mortar courses aligned on adjacent upright panels.
+                a, b = [axis for axis in range(3) if axis != normal_axis]
+                sign = (1 if (a+1)%3 == b else -1)*(1 if face.normal[normal_axis] > 0 else -1)
+                layer.data[loop_index].uv = ((vertex.co[a]+center[a])*sign/u_period,
+                                             (vertex.co[b]+center[b])/v_period)
+                continue
             layer.data[loop_index].uv = (vertex.co[u] / u_period + shift_u,
                                          vertex.co[v] / v_period * direction + shift_v)
 
@@ -94,6 +115,27 @@ def image(name, values, noncolor=False):
     return im
 
 
+def mapped_image(identifier, channel):
+    # Load a fixed relative path under the isolated working directory. Preserve
+    # every source pixel in the packed scene and exported companion texture.
+    path = Path("pbr_"+channel+".png")
+    data = path.read_bytes()
+    im = bpy.data.images.load(str(path), check_existing=False)
+    if list(im.size) != [override["resolution"]]*2:
+        raise ValueError("Invalid map resolution")
+    name = identifier+"_"+channel
+    im.name = name
+    if channel != "basecolor":
+        im.colorspace_settings.name = "Non-Color"
+    relative = "//"+name+".png"
+    im.pack(data=data,data_len=len(data))
+    im.filepath_raw = relative
+    for packed in im.packed_files:
+        packed.filepath = relative
+    (out / (name+".png")).write_bytes(im.packed_file.data)
+    return im
+
+
 for m in recipe["materials"]:
     mat = bpy.data.materials.new(m["id"])
     mat.use_nodes = True
@@ -104,32 +146,34 @@ for m in recipe["materials"]:
     bs.inputs["Roughness"].default_value = m["roughness"]
     bs.inputs["Metallic"].default_value = m["metallic"]
     if m["texture"] != "solid":
-        rgba, normal, orm = array("f"), array("f"), array("f")
-        # Blend scene and phone maps use the same detail field. Blender stores
-        # pixel rows bottom-up. Sample a complete period without a duplicated edge.
-        field = SurfaceDetail(m["texture"], N + 1, 3, 1234, m["roughness"])
-        heights = array("f")
-        for y in range(N):
-            for x in range(N):
-                z, tone, roughness = field.sample(x, N - 1 - y)
-                heights.append(z)
-                # The recipe is linear RGB. Tone is a relative sRGB multiplier.
-                factor = tone * tone
-                rgba.extend([clamp(c*factor) for c in m["color"]] + [1])
-                # ORM stores linear data. Red is neutral: no fabricated ambient occlusion.
-                orm.extend([1, clamp(roughness), m["metallic"], 1])
-        for y in range(N):
-            for x in range(N):
-                dx = (heights[y*N + (x+1)%N] - heights[y*N + (x-1)%N]) * 1.12
-                dy = (heights[((y+1)%N)*N + x] - heights[((y-1)%N)*N + x]) * 1.12
-                length = math.sqrt(dx*dx + dy*dy + 1)
-                normal.extend([.5-.5*dx/length, .5-.5*dy/length, .5+.5/length, 1])
+        mapped = override is not None and m is first
+        if not mapped:
+            rgba, normal, orm = array("f"), array("f"), array("f")
+            # Blend scene and phone maps use the same detail field. Blender stores
+            # pixel rows bottom-up. Sample a complete period without a duplicated edge.
+            field = SurfaceDetail(m["texture"], N + 1, 3, 1234, m["roughness"])
+            heights = array("f")
+            for y in range(N):
+                for x in range(N):
+                    z, tone, roughness = field.sample(x, N - 1 - y)
+                    heights.append(z)
+                    # The recipe is linear RGB. Tone is a relative sRGB multiplier.
+                    factor = tone * tone
+                    rgba.extend([clamp(c*factor) for c in m["color"]] + [1])
+                    # ORM stores linear data. Red is neutral: no fabricated ambient occlusion.
+                    orm.extend([1, clamp(roughness), m["metallic"], 1])
+            for y in range(N):
+                for x in range(N):
+                    dx = (heights[y*N + (x+1)%N] - heights[y*N + (x-1)%N]) * 1.12
+                    dy = (heights[((y+1)%N)*N + x] - heights[((y-1)%N)*N + x]) * 1.12
+                    length = math.sqrt(dx*dx + dy*dy + 1)
+                    normal.extend([.5-.5*dx/length, .5-.5*dy/length, .5+.5/length, 1])
         tex = nodes.new("ShaderNodeTexImage")
-        tex.image = image(m["id"] + "_basecolor", rgba)
+        tex.image = mapped_image(m["id"], "basecolor") if mapped else image(m["id"] + "_basecolor", rgba)
         tex.location = (-750, 450)
         links.new(tex.outputs["Color"], bs.inputs["Base Color"])
         norm = nodes.new("ShaderNodeTexImage")
-        norm.image = image(m["id"] + "_normal", normal, True)
+        norm.image = mapped_image(m["id"], "normal") if mapped else image(m["id"] + "_normal", normal, True)
         norm.location = (-750, -250)
         n = nodes.new("ShaderNodeNormalMap")
         n.location = (-370, -250)
@@ -137,7 +181,7 @@ for m in recipe["materials"]:
         links.new(norm.outputs["Color"], n.inputs["Color"])
         links.new(n.outputs["Normal"], bs.inputs["Normal"])
         packed = nodes.new("ShaderNodeTexImage")
-        packed.image = image(m["id"] + "_orm", orm, True)
+        packed.image = mapped_image(m["id"], "orm") if mapped else image(m["id"] + "_orm", orm, True)
         packed.location = (-750, 100)
         separate = nodes.new("ShaderNodeSeparateColor")
         separate.mode = "RGB"
@@ -156,7 +200,7 @@ for variant, p in enumerate(recipe["parts"]):
     obj=bpy.context.object;obj.name=p["name"];obj.dimensions=p["size"]
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     if shape == "box":
-        box_uv(obj, surface[p["material"]], variant)
+        box_uv(obj, surface[p["material"]], variant, p["position"])
     elif shape == "cylinder":
         cylinder_uv(obj, surface[p["material"]], variant)
     if p["bevel"]>0 and shape in ("box","cylinder","cone"):
@@ -286,5 +330,7 @@ bpy.ops.wm.save_as_mainfile(filepath=str(out/"model.blend"),relative_remap=False
 scene.render.filepath=str(out/"preview.png")
 bpy.ops.render.render(write_still=True)
 report={"name":recipe["name"],"objects":len(asset),"triangles":tris,"materials":len(materials),"dimensions_m":[round(x,4) for x in size],"texture_files":sorted(p.name for p in out.glob("*.png") if p.name!="preview.png"),"blender_version":bpy.app.version_string}
+if override:
+    report["pbr"]=override
 (out/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
 print("CREATIVE_GENERATION_PASS",report,flush=True)

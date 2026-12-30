@@ -2,9 +2,11 @@ name: Bob real local engine lifecycle from chat
 on:
   push:
     branches: [work-bob/integracja]
-    paths: ['qa-work/engine_desktop.py', 'qa-work/engine_interrupt059.py', 'qa-work/engine_android.py', '.github/workflows/work-bob-lifecycle.yml', 'qa-work/engine_android.sh']
+    paths: ['qa-work/writer_probe059.py', 'qa-work/engine_resident059.py', 'qa-work/engine_desktop.py', 'qa-work/engine_interrupt059.py', 'qa-work/engine_android.py', '.github/workflows/work-bob-lifecycle.yml', 'qa-work/engine_android.sh']
 permissions:
   contents: read
+env:
+  BOB_RESIDENT: "1"
 jobs:
   desktop:
     runs-on: windows-2022
@@ -35,7 +37,7 @@ jobs:
           retention-days: 1
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:

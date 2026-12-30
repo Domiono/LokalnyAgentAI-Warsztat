@@ -26,5 +26,41 @@
   {
     "input": "Zweryfikuj cytat S1: Program wymaga co najmniej 4 GB",
     "expect": "Znalazłem ten cytat w zapisanym fragmencie [S1]"
+  },
+  {
+    "input": "Porownaj zrodla pod katem 4 GB",
+    "expect": "Brak fragmentu zawierającego wszystkie hasła"
+  },
+  {
+    "input": "Znajdz w zrodle S2 4 GB",
+    "expect": "Nie znalazłem pasującego fragmentu"
+  },
+  {
+    "input": "Znajdz w zrodle S2 8 GB",
+    "expect": "Program wymaga co najmniej 8 GB wolnej pamięci RAM."
+  },
+  {
+    "input": "Porownaj zrodla pod katem dysku",
+    "expect": "Instalacja wymaga 24 GB na dysku."
+  },
+  {
+    "input": "Sprawdz cytat S2: Instalacja wymaga 24 GB na dysku.",
+    "expect": "Znalazłem ten cytat w zapisanym fragmencie [S2]"
+  },
+  {
+    "input": "Znajdz w zrodle S2 91 GB",
+    "expect": "Nie znalazłem pasującego fragmentu"
+  },
+  {
+    "input": "Czy zrodla S2 i S1 sie zgadzaja?",
+    "expect": "[S2] 8 GB, [S1] 4 GB"
+  },
+  {
+    "input": "Porownaj wiarygodnosc S2 i S2",
+    "expect": "Podaj dwa różne numery od S1 do S9"
+  },
+  {
+    "input": "Porownaj wiarygodnosc S1 i S2",
+    "expect": "Porównuję zapisane źródła [S1] i [S2] bez pobierania stron."
   }
 ]

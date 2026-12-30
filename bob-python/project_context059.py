@@ -30,6 +30,10 @@ _NEIGHBOUR = re.compile(r"(nastepne|nastepnych|kolejne|kolejnych|poprzednie|popr
                         r"(?: ([0-9]{1,4}))?(?: (" + _LINE + r"))?(?: (?:w tym|z tego) pliku)?")
 _EXPLAIN = ("wyjasnij ten fragment", "wyjasnij ten fragment kodu", "co robi ten kod",
             "co robi ta funkcja", "co robi ten fragment", "wytlumacz ten fragment")
+_UNCLEAR = ("nie rozumiem", "nie rozumiem tego", "wyjasnij prosciej", "wyjasnij to prosciej",
+            "wytlumacz prosciej", "wytlumacz to prosciej", "podaj przyklad", "pokaz przyklad")
+_EXAMPLE = ("nie rozumiem tego kodu", "wyjasnij na przykladzie", "pokaz na przykladzie",
+            "wytlumacz na przykladzie", "pokaz to na przykladzie")
 _TOOL = ("jakiego narzedzia uzyles", "czym to zrobiles", "jak to sprawdziles",
          "jak to odczytales", "jakim narzedziem to zrobiles")
 _WHICH = ("ktory to plik", "jaki to plik", "co to za plik", "z ktorego pliku to jest",
@@ -64,6 +68,9 @@ def request(text, anchor):
         return "read", None, 1, 40
     if local and t in _EXPLAIN:
         return "explain", None, 0, 0
+    if local and anchor.get("scope") == _SCOPE and (t in _UNCLEAR or t in _EXAMPLE):
+        action = "hint" if t in _UNCLEAR and anchor.get("range_hint") is True else "example"
+        return action, None, 0, 0
     if local and t in _TOOL:
         return "tool", None, 0, 0
     if t in _WHICH and (local or "plik" in t):
@@ -108,12 +115,33 @@ def _describe(a):
     return f'Ostatnio czytałem plik {a["path"]}, wiersze {a["first"]}–{a["last"]} z {a["total"]}.'
 
 
+def _range_help(anchor, message="Podaj poprawny zakres do 40 wierszy."):
+    # A bad number does not create a file selection or move the last page.
+    # A later read must still verify the project and snapshot.
+    if not _has_selection(anchor):
+        return message, None
+    hint = f' W ostatnim odczycie numery wierszy były od 1 do {anchor["total"]}. Napisz np. „Pokaż wiersz 1”.'
+    return message + hint, {**anchor, "range_hint": True}
+
+
 _EXPRESSION = re.compile(r"return +([A-Za-z_][A-Za-z0-9_]{0,40}) *([+*/-]) *([A-Za-z_][A-Za-z0-9_]{0,40})")
 _DEFINITION = re.compile(r"(?:async +)?(?:def|func) +([A-Za-z_][A-Za-z0-9_]{0,40})\([^)]{0,120}\) *:.*")
+_UNSUITABLE = re.compile(r"(?i)(?:^|_)(?:password|passwd|haslo|secret|token|key|credential|true|false|none|null|self)(?:_|$)")
 _MATH = {"+": "sumę", "-": "różnicę", "*": "iloczyn", "/": "iloraz"}
 
 
-def _explain(a, content):
+def _example(line, expr):
+    # Illustrate the operator with fixed positive numbers only. The expression
+    # from the file is never evaluated and no project test is recorded.
+    left, op, right = expr.groups()
+    b = 6 if left == right else 3
+    inputs = f"{left} = 6" if left == right else f"{left} = 6 i {right} = 3"
+    symbol = {"*": "×", "/": "÷", "-": "−"}.get(op, op)
+    result = {"+": 6+b, "-": 6-b, "*": 6*b, "/": 6//b}[op]
+    return f"Wiersz {line}. Przyjmijmy {inputs}. Wtedy 6 {symbol} {b} = {result}."
+
+
+def _explain(a, content, example=False):
     lines = re.split(r"\r\n|\n|\r", content)
     facts = [_describe(a)]
     if a["path"].lower().endswith((".py", ".gd")):
@@ -124,13 +152,18 @@ def _explain(a, content):
             line = raw.strip()
             func = _DEFINITION.fullmatch(line)
             expr = _EXPRESSION.fullmatch(line)
-            if func:
+            if func and not example:
                 facts.append(f"Wiersz {i} wygląda na definicję funkcji {func[1]}.")
-            elif expr:
-                facts.append(f"Dla liczb wyrażenie z wiersza {i} oblicza {_MATH[expr[2]]} wartości {expr[1]} i {expr[3]}.")
+            elif expr and not (_UNSUITABLE.search(expr[1]) or _UNSUITABLE.search(expr[3])):
+                if example:
+                    facts.append(_example(i, expr))
+                else:
+                    facts.append(f"Dla liczb wyrażenie z wiersza {i} oblicza {_MATH[expr[2]]} wartości {expr[1]} i {expr[3]}.")
             if len(facts) == 5:
                 break
-    if len(facts) == 1:
+    if example and len(facts) == 1:
+        facts.append("Nie widzę tu prostego działania na dwóch liczbach. Wskaż wiersz ze zwracanym wyrażeniem.")
+    elif len(facts) == 1:
         facts.append("W tym fragmencie nie rozpoznałem prostej definicji funkcji ani zwracanego wyrażenia.")
     facts.append("Nie uruchamiałem kodu.")
     return "\n".join(facts)
@@ -152,9 +185,13 @@ def run(work, project, cmd, anchor):
             return _MISSING, None
     if not _path_ok(path):
         return _MISSING if prior else _FAILED, None
+    if prior and anchor.get("range_hint") is True:
+        anchor = {k: v for k, v in anchor.items() if k != "range_hint"}
+    if action == "hint":
+        return _range_help(anchor)
     if action in ("read", "range"):
         if not 1 <= start <= end or end-start >= 40:
-            return "Podaj poprawny zakres do 40 wierszy.", None
+            return _range_help(anchor if prior else None)
         width = end-start+1
     elif action in ("which", "tool"):
         if action == "which":
@@ -162,9 +199,9 @@ def run(work, project, cmd, anchor):
         return ("Użyłem lokalnego podglądu pliku. Znam ścieżkę i zakres odczytu. "
                 "Przed kolejnym odczytem porównam wersję pliku. Nie zapisywałem zmian."), anchor
     else:
-        width = anchor["width"] if start == -1 or action == "explain" else start
+        width = anchor["width"] if start == -1 or action in ("explain", "example") else start
         if not 1 <= width <= 40:
-            return "Podaj poprawny zakres do 40 wierszy.", None
+            return _range_help(anchor)
 
     # Obtain exactly one bounded snapshot. Always use Workspace's own path policy.
     target = work.path(path)
@@ -182,8 +219,8 @@ def run(work, project, cmd, anchor):
         lines = re.split(r"\r\n|\n|\r", text)
         if len(lines)-int(not lines[-1]) != anchor["total"]:
             return _MISSING, None
-        if action == "explain":
-            return _explain(anchor, text), anchor
+        if action in ("explain", "example"):
+            return _explain(anchor, text, action == "example"), anchor
         if action == "next":
             start = anchor["last"]+1
             if start > anchor["total"]:
@@ -201,6 +238,8 @@ def run(work, project, cmd, anchor):
             start = max(1, end-width+1)
     answer, first, last, total = project_read.render(
         path, text, start, end, preview=action == "read", backwards=action in ("previous", "last"))
+    if prior and anchor.get("scope") == _SCOPE and start > total > 0 and not first:
+        return _range_help(anchor, "Nie ma takiego wiersza w tym pliku.")
     if not first:
         return answer, None
     return answer, {"kind": "project_read", "scope": _SCOPE, "project": project, "path": path,

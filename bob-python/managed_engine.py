@@ -5,6 +5,7 @@ import contextlib,hashlib,http.client,os,secrets,socket,subprocess,time
 from pathlib import Path
 from model_profiles import PROFILES,estimated_ram,available_windows_ram
 from agent import LocalModel
+import engine_diagnostic059
 class ManagedEngine:
     text_available=True
     managed_coder=True
@@ -78,7 +79,9 @@ class ManagedEngine:
             with (self.logdir/"local-agent-engine.log").open("w",encoding="utf-8") as log:
                 self.proc=self.spawn(command,stdout=log,stderr=subprocess.STDOUT)
             for _ in range(120):
-                if self.proc.poll() is not None:raise ValueError("Silnik zakończył działanie.")
+                if self.proc.poll() is not None:
+                    hint=engine_diagnostic059.hint(self.logdir/"local-agent-engine.log")
+                    raise ValueError("Silnik zakończył działanie. "+hint)
                 if self.health(port,key):break
                 time.sleep(1)
             else:raise ValueError("Przekroczony czas ładowania modelu.")

@@ -157,11 +157,21 @@ final class PublicResearch {
    all.addAll(proof);
    JSONArray cited=new JSONArray();
    for(int i=0;i<Math.min(2,all.size());i++)cited.put(i);
+   Set<String> paragraphs=new HashSet<>(page.body);
+   paragraphs.addAll(all);
    List<String> first=page.excerpts.subList(0,Math.min(32,page.excerpts.size()));
    all.addAll(first);
    List<String> saved=new ArrayList<>(all);
    saved=saved.subList(0,Math.min(32,saved.size()));
-   sources.put(new JSONObject().put("kind","web").put("url",page.url).put("excerpts",new JSONArray(saved)).put("citation_indexes",cited).put("read_at_epoch_ms",CaptureTime053.now()));
+   // Save positions, not another copy of the page. A different paragraph
+   // may support a follow-up without having been used in the initial answer.
+   JSONObject source=new JSONObject().put("kind","web").put("url",page.url)
+       .put("excerpts",new JSONArray(saved)).put("citation_indexes",cited)
+       .put("read_at_epoch_ms",CaptureTime053.now());
+   JSONArray positions=new JSONArray();
+   for(int i=0;i<saved.size();i++)if(paragraphs.contains(saved.get(i)))positions.put(i);
+   if(positions.length()>cited.length())source.put("body_indexes",positions);
+   sources.put(source);
    quotes.add(evidence.get(0));
    progress.report("Odczytano: "+host(page.url));satisfied.add(host(page.url));links.put(page.url);if(!precise.isEmpty()&&definitionIndex==0){definitionIndex=links.length();definition=precise;}StringBuilder line=new StringBuilder("[S"+links.length()+"] ");for(int j=0;j<evidence.size();j++){if(j>0)line.append(" • ");line.append("„").append(evidence.get(j)).append("”");}lines.add(line.toString());
   }

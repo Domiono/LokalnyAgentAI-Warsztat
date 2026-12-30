@@ -14,14 +14,20 @@ def fixtures(folder, suite):
         from mixed059 import prepare
         prepare(folder)
         return
+    if suite == "pytania":
+        for name in ("price.py","price.gd"):
+            (folder/name).write_bytes(FILE_PAIRS[name][0])
+    if suite == "ustawienia":
+        import godot_timing059
+        (folder/"project.godot").write_bytes(godot_timing059.example())
     if suite == "trace_docs":
         import trace_fixtures
         trace_fixtures.create(folder)
-    if suite == "dopasowanie":
+    if suite in ("dopasowanie","zestaw"):
         for name in ("cost.py","span.gd"):
             (folder/name).write_bytes(FILE_PAIRS[name][0])
         (folder/"same.py").write_bytes(b"def same(a,b):\n    return a + b + b\n")
-    if suite == "regresja":
+    if suite in ("regresja","korekta"):
         (folder/"math.py").write_bytes(FILE_PAIRS["math.py"][0])
     if suite == "obrazy":
         import obrazy_fixtures
@@ -65,7 +71,11 @@ RATIO=b"def ratio(a, b):\r\n    return a / b\r\n"
 PIECES=b"extends RefCounted\nfunc pieces(a: int, b: int) -> int:\n    return a / b"
 COST=b"def fee(x,y):\r\n    return x + y + 7\r\n"
 SPAN=b"extends RefCounted\nfunc span(a: int, b: int) -> int:\n    return a + b * 3"
+PRICE=b"def price(x,y):\r\n    return x + x + y\r\n"
+PRICE_GD=b"extends RefCounted\nfunc price(x: int,y: int) -> int:\n    return x + x + y"
 FILE_PAIRS={
+    "price.py":(PRICE,PRICE.replace(b"x + x + y",b"x * x + y")),
+    "price.gd":(PRICE_GD,PRICE_GD.replace(b"x + x + y",b"x + x * y")),
     "cost.py":(COST,COST.replace(b"x + y",b"x * y")),
     "span.gd":(SPAN,SPAN.replace(b"a + b",b"(a + b)")),
     "ratio.py":(RATIO,RATIO.replace(b"a / b",b"-1 if b == 0 else a / b")),

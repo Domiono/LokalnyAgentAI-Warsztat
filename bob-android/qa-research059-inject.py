@@ -46,10 +46,11 @@ def main():
             }
             String amount = address.endsWith("-stop") ? "6 GB" : (address.endsWith("-b") ? "8 GB" : "4 GB");
             if (retry != 0) amount = retry == 4 ? "14 GB" : "10 GB";
-            String title = address.endsWith("-a") ? "" : "<title>QA RAM</title>";
+            String title = address.endsWith("-a") ? "" : "<title>Program wykorzystuje 91 GB na dysku.</title>";
+            String additional = address.endsWith("-b") ? "<p>Instalacja wymaga 24 GB na dysku.</p>" : "";
             return extractPage(address, title
                 + "<p hidden>Program wymaga co najmniej 99 GB wolnej pamięci RAM.</p>"
-                + "<p>Program wymaga co najmniej " + amount + " wolnej pamięci RAM.</p>");
+                + "<p>Program wymaga co najmniej " + amount + " wolnej pamięci RAM.</p>" + additional);
         }'''
     state = ("    private static final java.util.concurrent.atomic.AtomicInteger QA_RETRY = "
              "new java.util.concurrent.atomic.AtomicInteger();\n"

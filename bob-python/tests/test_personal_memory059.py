@@ -72,7 +72,7 @@ class PersonalMemory(unittest.TestCase):
         self.restart()
         for _, query, expected in examples:
             self.assertEqual(self.send(query), expected)
-            self.assertEqual(self.chat.last_anchor(), {"kind": "local_chat_history"})
+            self.assertEqual(self.chat.last_anchor(), {"kind": "local_chat_history", "personal_fact": True})
             self.assertNotIn(expected, str(self.chat.history(context_only=True)))
             self.assertEqual(before, self.stored_raw())
         self.assertIn("Poprawiłem pamięć", self.send(
@@ -127,6 +127,91 @@ class PersonalMemory(unittest.TestCase):
         self.assertEqual(self.send("Jak nazywa się mój pies?"), "Twój pies ma na imię Fado.")
         self.assertEqual(self.send("Jakiego koloru jest mój pies?"), "Twój pies jest biały.")
         self.assertEqual(self.chat.remembered(), values)
+
+    def test_source_reference_and_same_subject_correction_after_restart(self):
+        examples = (
+            ("mój pies ma na imię Łatek.", "Jak się nazywa mój pies?", "mój pies nazywa się Bruno."),
+            ("moja bluza jest żółta.", "Jaki kolor ma moja bluza?", "moja bluza jest biała."),
+            ("moja ulubiona gra to Gra planszowa.", "Jaka jest moja ulubiona gra?", "moja ulubiona gra to Sudoku."),
+            ("piję kawę bez cukru.", "Jaką piję kawę?", "piję kawę z mlekiem."),
+        )
+        for note, query, replacement in examples:
+            self.put_raw(json.dumps([note, "Inna notatka."]))
+            self.send(query)
+            self.restart()
+            before = self.stored_raw()
+            source = self.send("Bob, skąd o tym wiesz?")
+            self.assertIn("„" + note.removesuffix(".") + "”", source)
+            self.assertNotIn("Inna notatka", source)
+            self.assertNotIn(note, str(self.chat.last_anchor()))
+            self.assertNotIn(source, str(self.chat.history(context_only=True)))
+            self.assertEqual(self.send("Pokaz mi te notatke."), source)
+            self.assertEqual(before, self.stored_raw())
+            self.restart()
+            self.assertIn("Poprawiłem pamięć", self.send("Zamiast tego, zapamiętaj, że " + replacement))
+            self.assertEqual(self.chat.remembered(), [replacement, "Inna notatka."])
+            self.assertNotIn(source, str(self.chat.history(context_only=True)))
+            self.restart()
+            self.assertEqual(self.send(query), facts.answer([replacement], facts.question(query)))
+            self.assertIn("Poprawiłem pamięć", self.send("Zamiast tej informacji zapamiętaj, że " + note))
+            self.assertEqual(self.chat.remembered(), [note, "Inna notatka."])
+            self.chat.clear()
+
+    def test_pronoun_never_edits_unrelated_ambiguous_stale_or_private_notes(self):
+        note = "piję kawę bez cukru."
+        query = "Jaką piję kawę?"
+        command = "Zamiast tego zapamiętaj, że piję kawę z mlekiem."
+        raw = json.dumps([note], indent=1)
+        self.put_raw(raw)
+        self.assertIn("Niczego nie zmieniłem", self.send(command))
+        for unrelated in ("Co pamiętasz?", "Jak mam na imię?", "Zacznijmy od nowa", "Jaki kolor ma mój rower?"):
+            self.send(query)
+            self.send(unrelated)
+            self.assertIn("Niczego nie zmieniłem", self.send(command))
+            self.assertEqual(raw, self.stored_raw())
+        for new in ("mój pies ma na imię Łatek.", "piję herbatę z mlekiem.", "lubię kawę z mlekiem.",
+                    "piję kawę i herbatę.", "nie piję kawy.", "piję kawę bez"):
+            self.send(query)
+            self.assertIn("Niczego nie zmieniłem", self.send("Zamiast tej notatki zapamiętaj, że " + new))
+            self.assertEqual(raw, self.stored_raw())
+        self.send(query)
+        self.assertIn("Nie zapisuję", self.send("Zamiast tego zapamiętaj, że token SYNTHETIC_ABC"))
+        self.assertNotIn("SYNTHETIC_ABC", str(self.chat.history()))
+        self.assertEqual(raw, self.stored_raw())
+        for later in ([], [note, note], [note, "nie piję kawy."], ["piję czarną kawę."], [note, "tego"]):
+            self.put_raw(raw)
+            self.send(query)
+            changed = json.dumps(later)
+            self.put_raw(changed)
+            if later != [note, "tego"]:
+                self.assertIn("Nie mogę wskazać", self.send("Skąd to pamiętasz?"))
+            self.assertIn("Niczego nie zmieniłem", self.send(command))
+            self.assertEqual(changed, self.stored_raw())
+        self.put_raw(raw)
+        self.send(query)
+        self.put_raw("broken")
+        self.assertEqual(self.send("Skąd wiesz?"), memory.STORAGE_ERROR)
+        self.assertEqual(self.send(command), memory.STORAGE_ERROR)
+        self.assertEqual("broken", self.stored_raw())
+
+    def test_requires_consistent_visible_rows_and_typed_local_evidence(self):
+        raw = json.dumps(["piję kawę bez cukru."])
+        self.put_raw(raw)
+        for damaged in ("UPDATE chat_messages SET context_reset=1 WHERE role='user'",
+                        "UPDATE chat_messages SET content='other' WHERE role='user'",
+                        "UPDATE chat_messages SET content='other' WHERE role='assistant'",
+                        "UPDATE chat_anchors SET detail='{}'",
+                        "DELETE FROM chat_messages WHERE role='user'"):
+            self.chat.clear()
+            self.send("Jaką kawę piję?")
+            self.send("Skąd wiesz?")
+            with self.mem.db:
+                self.mem.db.execute(damaged)
+            self.assertIn("Niczego nie zmieniłem", self.send("Zamiast tego zapamiętaj, że piję kawę z mlekiem."))
+            self.assertEqual(raw, self.stored_raw())
+        for query in ("Skąd wiesz, że to działa?", "Pokaż notatki w pliku", "Pokaż wszystkie wpisy",
+                      "Pokaż ten wpis i usuń go.", "Skąd wiesz, że to prawda?", None, " " * 200):
+            self.assertFalse(facts.source_request(query))
 
     def test_malformed_storage_never_leaks_or_becomes_empty_on_read(self):
         for raw in ('["SYNTHETIC"] trailing', '{"SYNTHETIC":"hidden"}', '"SYNTHETIC"', '["SYNTHETIC", null]',
