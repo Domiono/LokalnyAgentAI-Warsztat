@@ -12,6 +12,7 @@ env:
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
   android-1:
+    if: contains(github.event.head_commit.message, '[android-1]') || !contains(github.event.head_commit.message, '[focus]')
     runs-on: ubuntu-24.04
     timeout-minutes: 95
     steps:
@@ -488,6 +489,7 @@ jobs:
           retention-days: 1
           if-no-files-found: warn
   android-2:
+    if: contains(github.event.head_commit.message, '[android-2]') || !contains(github.event.head_commit.message, '[focus]')
     runs-on: ubuntu-24.04
     timeout-minutes: 95
     steps:
@@ -1011,6 +1013,7 @@ jobs:
           retention-days: 1
           if-no-files-found: warn
   android-3:
+    if: contains(github.event.head_commit.message, '[android-3]') || !contains(github.event.head_commit.message, '[focus]')
     runs-on: ubuntu-24.04
     timeout-minutes: 95
     steps:
@@ -1491,6 +1494,7 @@ jobs:
           retention-days: 1
           if-no-files-found: warn
   android-4:
+    if: contains(github.event.head_commit.message, '[android-4]') || !contains(github.event.head_commit.message, '[focus]')
     runs-on: ubuntu-24.04
     timeout-minutes: 95
     steps:
@@ -1976,6 +1980,7 @@ jobs:
           retention-days: 1
           if-no-files-found: warn
   android-upgrade:
+    if: contains(github.event.head_commit.message, '[android-upgrade]') || !contains(github.event.head_commit.message, '[focus]')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -2036,7 +2041,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p result
-          cp /tmp/bob-build-57.log /tmp/bob-build-58.log result/
+          cp /tmp/bob-build-58.log /tmp/bob-build-59.log result/
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
@@ -2160,6 +2165,7 @@ jobs:
           retention-days: 1
           if-no-files-found: warn
   windows-new:
+    if: contains(github.event.head_commit.message, '[windows-new]') || !contains(github.event.head_commit.message, '[focus]')
     runs-on: windows-2022
     timeout-minutes: 100
     steps:
@@ -2202,6 +2208,7 @@ jobs:
           path: result/
           retention-days: 1
   windows-old-a:
+    if: contains(github.event.head_commit.message, '[windows-old-a]') || !contains(github.event.head_commit.message, '[focus]')
     runs-on: windows-2022
     timeout-minutes: 100
     steps:
@@ -2244,6 +2251,7 @@ jobs:
           path: result/
           retention-days: 1
   windows-old-b:
+    if: contains(github.event.head_commit.message, '[windows-old-b]') || !contains(github.event.head_commit.message, '[focus]')
     runs-on: windows-2022
     timeout-minutes: 100
     steps:
@@ -2286,6 +2294,7 @@ jobs:
           path: result/
           retention-days: 1
   windows-old-c:
+    if: contains(github.event.head_commit.message, '[windows-old-c]') || !contains(github.event.head_commit.message, '[focus]')
     runs-on: windows-2022
     timeout-minutes: 100
     steps:
