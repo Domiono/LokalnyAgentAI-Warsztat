@@ -91,13 +91,20 @@ final class SketchEdit059 {
         return channels;
     }
 
-    private static String hex(JSONArray channels) throws Exception {
-        StringBuilder color=new StringBuilder("#");
+    static JSONArray srgb(JSONArray channels) throws Exception {
+        JSONArray rgb=new JSONArray();
         for(int i=0;i<3;i++) {
             double v=channels.getDouble(i);
-            double srgb=v<=.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055;
-            color.append(String.format(Locale.ROOT,"%02X",MaterialEngine.byteValue(srgb)));
+            rgb.put(Math.min(1.,v<=.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055));
         }
+        return rgb;
+    }
+
+    private static String hex(JSONArray channels) throws Exception {
+        StringBuilder color=new StringBuilder("#");
+        JSONArray rgb=srgb(channels);
+        for(int i=0;i<3;i++)
+            color.append(String.format(Locale.ROOT,"%02X",MaterialEngine.byteValue(rgb.getDouble(i))));
         return color.toString();
     }
 

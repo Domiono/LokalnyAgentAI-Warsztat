@@ -1,0 +1,12 @@
+[
+  {"input":"Stworz teksture PBR dla szkicu 3D","expect":"Nie ma lokalnego szkicu 3D"},
+  {"input":"Wymodeluj lokalnie drewniana szafke 80x40x85 cm","expect":"80 × 40 × 85 cm"},
+  {"input":"Zmien kolor szkicu 3D na zielony","expect":"Nowy szkic 3D. Szafka"},
+  {"input":"Wygeneruj mapy PBR z ostatniego szkicu 3D","expect":"szorstkość 72%, skala 3, ziarno 1234. Podstawą był materiał nr 1 ze szkicu 3D."},
+  {"input":"Przygotuj teksture PBR z drugiego materialu szkicu 3D","expect":"szorstkość 45%, skala 3, ziarno 1234. Podstawą był materiał nr 2 ze szkicu 3D."},
+  {"input":"Utworz material PBR z materialu 9 szkicu 3D","expect":"Wybierz materiał istniejący w tym szkicu"},
+  {"input":"Zrob material PBR dla szkicu 3D skala 12","expect":"Podaj jedną skalę wzoru"},
+  {"input":"Zrob material PBR do szkicu 3D 256 kolor czerwony szorstkosc 36% ziarno 17","expect":"Kolor #BD3025, szorstkość 36%, skala 3, ziarno 17."},
+  {"input":"Sprawdz ostatni material PBR","expect":"4/4 z identycznymi"},
+  {"input":"Pokaz ostatni material PBR na szkicu 3D z przodu","expect":"Na szkicu z przodu widzisz materiał PBR „drewno”"}
+]

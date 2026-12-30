@@ -83,9 +83,12 @@ def _color(text):
     return _linear(srgb)
 
 
+def srgb(linear):
+    return [min(1., 12.92*v if v <= .0031308 else 1.055*v**(1/2.4)-.055) for v in linear]
+
+
 def _hex(linear):
-    rgb = [12.92*v if v <= .0031308 else 1.055*v**(1/2.4)-.055 for v in linear]
-    return "#" + "".join(f"{int(v*255+.5):02X}" for v in rgb)
+    return "#" + "".join(f"{int(v*255+.5):02X}" for v in srgb(linear))
 
 
 def centimetres(value):

@@ -88,7 +88,7 @@ def change(text):
     return (_key(match[1]), match[2]) if match else None
 
 
-def parse(text, kind):
+def controls(text, *, strict=False):
     """Consume named values first. A seed of 1024 must not change the resolution."""
     t = fold(text)
     found = {}
@@ -112,7 +112,13 @@ def parse(text, kind):
         store("resolution", match, match.start())
     if re.search(r"\b[0-9]+(?:\s*[x×]|\s*k\b)|\b[0-9]{2,}\b", "".join(remaining)):
         raise Invalid(HINTS["resolution"])
-    return validate({**preset(kind, 512, 42), **found})
+    if strict and re.sub(r"\b(?:i|oraz|o|w|z|ze)\b|[\s,;.]","", "".join(remaining)):
+        raise Invalid("Po nazwie szkicu podaj tylko kolor, szorstkość, skalę, ziarno lub rozdzielczość.")
+    return found
+
+
+def parse(text, kind):
+    return validate({**preset(kind, 512, 42), **controls(text)})
 
 
 def control_value(key, text):
@@ -149,10 +155,14 @@ def generate(chat, text=None, kind=None, update=None):
         recipe = revise(chat.db, update) if update else parse(text, kind)
     except Invalid as exc:
         return chat.result(str(exc))
+    return save(chat, recipe)
+
+
+def save(chat, recipe, note=""):
     job = chat.s.materials.prepare(recipe)
     report = chat.s.materials.render(job["job_id"])
     k, n = recipe["kind"], recipe["resolution"]
     chat.s.m.add_verified("Materiał PBR "+k, "Sprawdzony lokalny generator: cztery mapy; rozdzielczość "+str(n)+".",
                           {"result": "success", "source": "Local material generator", "job_id": job["job_id"]})
-    return chat.result(describe(recipe), material_job=job["job_id"], report=report,
+    return chat.result(describe(recipe)+note, material_job=job["job_id"], report=report,
                        anchor={"kind": "material", "material": k, "size": n})
