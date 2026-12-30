@@ -559,6 +559,12 @@ class ChatAgent:
             try:answer=glb_animtime058.run(self.s.w,glb_times)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem czasów animacji. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import obj_audit059
+        obj= obj_audit059.request(text)
+        if obj is not None:
+            try:answer=obj_audit059.run(self.s.w,obj)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem modelu OBJ. Wymagany prosty tekstowy OBJ do 2 MB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_summary053
         glb=glb_summary053.request(text)
         if glb is not None:
