@@ -36,9 +36,11 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_blender_ui.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/desktop_resume059.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/desktop_media.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -56,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [rozmowa, programowanie, pamiec, grafika, internet]
+        suite: [kontekst, funkcje, internet, grafika]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -136,6 +138,9 @@ jobs:
             echo "PASS Android runtime $cls"
           done
           python3 qa-work/android_ui.py "${{ matrix.suite }}"
+          if [[ "${{ matrix.suite }}" == kontekst ]]; then
+            python3 qa-work/android_resume059.py --with-project
+          fi
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

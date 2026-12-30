@@ -1,6 +1,6 @@
 """End-to-end Android project scenarios on disposable synthetic data."""
 from android_controls import adb, capture, dump, node, tap, wait_for, send_text, OUT
-from scenarios import cases, fixtures, ORIGINAL, FIXED
+from scenarios import cases, fixtures, FILE_PAIRS
 import sys, tempfile, time, re, xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -52,14 +52,16 @@ for n, row in enumerate(cases(suite)):
     capture(suite+'-'+str(n))
     if row.get("apply"):
         save=row["apply"]=="save"
+        file=row.get("file","Game.json")
+        ORIGINAL,FIXED=FILE_PAIRS[file]
         def disk():
-            return adb("exec-out","cat","/sdcard/Documents/BobQA/Game.json")
+            return adb("exec-out","cat","/sdcard/Documents/BobQA/"+file)
         assert disk()==(ORIGINAL if save else FIXED)
         tap(node("Zapisz poprawkę"))
         modal=wait_for(lambda root: next((v for v in root.iter('node') if
             v.get("resource-id")=="android:id/button1" and v.get("text","").lower()==("zapisz" if save else "cofnij")),None))
         tap(modal)
-        node("Zapisano Game.json" if save else "Cofnięto poprawkę w Game.json")
+        node("Zapisano "+file if save else "Cofnięto poprawkę w "+file)
         assert disk()==(FIXED if save else ORIGINAL)
         print("PASS disk byte comparison",row["apply"],flush=True)
     print("PASS Android UI", suite, n, row["expect"], flush=True)

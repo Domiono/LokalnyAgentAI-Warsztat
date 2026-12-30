@@ -112,6 +112,16 @@ final class PublicResearch {
    }
    List<String> evidence=ResearchPolicy.rank(page.body,query);
    String precise=DefinitionEvidence.select(question,page.title,page.body);
+   List<String> proof=Collections.emptyList();
+   if(official&&formatQuery(query)){
+    LinkedHashSet<String> passages=new LinkedHashSet<>(page.formatEvidence);
+    passages.addAll(page.body);
+    proof=FormatSupport059.proof(page.url,new ArrayList<>(passages));
+    if(!proof.isEmpty()){
+     formatRows.put(page.url,proof);
+     evidence=proof.subList(0,1);
+    }
+   }
    if(!precise.isEmpty())evidence=new ArrayList<>(Collections.singletonList(precise));
    String title=page.title.isEmpty()?"Odczytana strona":page.title;
    String prefix="Próba "+attempts+"/"+candidates+" · ";
@@ -124,9 +134,14 @@ final class PublicResearch {
    }
    String reason=ResearchPolicy.reason(query,evidence.get(0),!precise.isEmpty());
    preview.show(page.url,title,prefix+"źródło [S"+(links.length()+1)+"]\n"+reason+"\n"+evidence.get(0));
-   List<String> saved=new ArrayList<>(page.excerpts.subList(0,Math.min(32,page.excerpts.size())));
-   if(official&&formatQuery(query)){List<String> relevant=new ArrayList<>();LinkedHashSet<String> passages=new LinkedHashSet<>(page.formatEvidence);passages.addAll(page.body);for(String r:passages){String f=r.toLowerCase(Locale.ROOT);if(f.contains("texture")&&(f.contains(".glb")||f.contains(".gltf")||f.contains("separately"))&&relevant.size()<24)relevant.add(r);}formatRows.put(page.url,relevant);if(!relevant.isEmpty()){LinkedHashSet<String> combined=new LinkedHashSet<>(relevant);combined.addAll(saved);saved=new ArrayList<>(combined);saved=new ArrayList<>(saved.subList(0,Math.min(32,saved.size())));}}
-   if(!saved.containsAll(evidence)){LinkedHashSet<String> set=new LinkedHashSet<>(evidence);set.addAll(page.excerpts.subList(0,Math.min(30,page.excerpts.size())));saved=new ArrayList<>(set);}
+   // Keep the exact sentences associated with the recommendation available
+   // to the numbered-source and citation-verification follow-ups.
+   LinkedHashSet<String> all=new LinkedHashSet<>(proof);
+   List<String> first=page.excerpts.subList(0,Math.min(32,page.excerpts.size()));
+   if(!first.containsAll(evidence))all.addAll(evidence);
+   all.addAll(first);
+   List<String> saved=new ArrayList<>(all);
+   saved=saved.subList(0,Math.min(32,saved.size()));
    sources.put(new JSONObject().put("kind","web").put("url",page.url).put("excerpts",new JSONArray(saved)).put("read_at_epoch_ms",CaptureTime053.now()));
    quotes.add(evidence.get(0));
    progress.report("Odczytano: "+host(page.url));satisfied.add(host(page.url));links.put(page.url);if(!precise.isEmpty()&&definitionIndex==0){definitionIndex=links.length();definition=precise;}StringBuilder line=new StringBuilder("[S"+links.length()+"] ");for(int j=0;j<evidence.size();j++){if(j>0)line.append(" • ");line.append("„").append(evidence.get(j)).append("”");}lines.add(line.toString());
@@ -138,10 +153,16 @@ final class PublicResearch {
  }
  static boolean formatQuery(String q){Set<String> words=new HashSet<>(Arrays.asList(ResearchPolicy.fold(q).split("[^a-z0-9]+")));return words.containsAll(Arrays.asList("glb","gltf","texture"));}
  static String formatComparison(String q,JSONArray links,Map<String,List<String>> rows)throws Exception{
-  if(!formatQuery(q))return "";int b=0,g=0;boolean packed=false,separate=false,supported=false;
-  for(int i=0;i<links.length();i++){String u=links.getString(i),h=host(u);List<String> captured=rows.getOrDefault(u,Collections.emptyList());if(h.equals("docs.blender.org")){boolean bp=false,bs=false;for(String r:captured){String x=r.toLowerCase(Locale.ROOT);if(x.contains(".glb")&&x.contains("single")&&x.contains("texture")&&x.contains("file"))bp=true;if(x.contains(".gltf")&&x.contains(".bin")&&x.contains("texture"))bs=true;}if(bp&&bs){b=i+1;packed=true;separate=true;}}else if(h.equals("docs.godotengine.org")){for(String r:captured){String x=r.toLowerCase(Locale.ROOT);if(x.contains("gltf")&&x.contains("texture")&&x.contains("separately")){g=i+1;supported=true;}}}}
-  if(!(b>0&&g>0&&packed&&separate&&supported))return "";
-  return "Jeśli chcesz łatwo przenieść model razem z teksturami, wybrałbym GLB. Pakuje obsługiwane tekstury i siatkę w jeden plik [S"+b+"]. Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury; wymaga zachowania plików obok siebie [S"+b+"]. Godot obsługuje eksport tekstur wraz z modelem i osobno [S"+g+"]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n";
+  if(!formatQuery(q))return "";
+  int b=0,g=0;
+  for(int i=0;i<links.length();i++){
+   String u=links.getString(i),h=host(u);
+   List<String> captured=FormatSupport059.proof(u,rows.getOrDefault(u,Collections.emptyList()));
+   if(h.equals("docs.blender.org")&&captured.size()==2)b=i+1;
+   if(h.equals("docs.godotengine.org")&&captured.size()==1)g=i+1;
+  }
+  if(b==0||g==0)return "";
+  return "Jeśli chcesz łatwo przenieść model razem z teksturami, wybrałbym GLB. Pakuje obsługiwane tekstury i siatkę w jeden plik [S"+b+"]. Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury. Zachowaj powiązane pliki [S"+b+"]. Dokumentacja Godota opisuje oddzielny eksport tekstur [S"+g+"]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n";
  }
 
 }

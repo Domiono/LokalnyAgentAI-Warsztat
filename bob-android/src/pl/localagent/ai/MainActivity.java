@@ -955,6 +955,27 @@ public class MainActivity extends Activity {
         for(int i=Math.max(0,old.length()-49);i<old.length();i++)recent.put(old.get(i));
         recent.put(new JSONObject().put("task",taskText).put("lesson",lessonText).put("evidence",evidence.put("result","success")));prefs.edit().putString("lessons",recent.toString()).apply();
     }
+    private void runNumericExamples(String text,FunctionProbe059.Request probe) {
+        hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if("help".equals(probe.kind)){chatAppend("assistant",FunctionProbe059.HELP);return;}
+        if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+        final boolean patch="patch".equals(probe.kind);
+        final Proposal draft=proposal;
+        if(patch&&(groupProposal!=null||draft==null||draft.old==null||draft.undoId!=null||
+                !FunctionProbe059.safe(draft.path)||probe.path!=null&&!probe.path.equals(draft.path))){
+            chatAppend("assistant",FunctionProbe059.NO_PATCH);return;
+        }
+        final String path=patch?draft.path:probe.path;
+        job("Sprawdzam przykłady na wzorze z funkcji…",()->{
+            try {
+                String original=strictText(rawFile(path));
+                if(patch&&!hash(original).equals(draft.old)){chatReply(FunctionProbe059.STALE);return;}
+                String answer=FunctionProbe059.report(path,patch?draft.text:original,probe);
+                if(patch&&!strictText(rawFile(path)).equals(original)){chatReply(FunctionProbe059.STALE);return;}
+                chatReply(answer);
+            } catch(Exception e){chatReply(FunctionProbe059.UNSUPPORTED);}
+        });
+    }
     private void chatReply(String text){ui(()->{chatAppend("assistant",text);status.setText("Gotowe.");if(textRunning())showChatStatus("Rozmowa gotowa.");});}
     private void chatDiscard(){if(busy||ghPlan==null)return;String id=ghPlan.optString("id");if(ghSession!=null)ghSession.discard(id);chatFlow.discard(id);ghPlan=null;chatAction.setText("Odrzucono propozycję.");chatAppend("assistant","Odrzucono. Nie wykonano operacji.");}
     private JSONArray personalMemory(){try{return new JSONArray(prefs.getString("personal_memory","[]"));}catch(Exception e){return new JSONArray();}}
@@ -1389,8 +1410,12 @@ public class MainActivity extends Activity {
             reviewMergeConflict(review);
             return;
         }
+        final FunctionProbe059.Request probe=FunctionProbe059.request(text);
+        if(probe!=null){runNumericExamples(text,probe);return;}
         final BoundedRepair052.Request bounded=BoundedRepair052.request(text);
         if(bounded!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(proposal!=null||groupProposal!=null){chatAppend("assistant","Najpierw zapisz lub odrzuć bieżącą propozycję.");return;}
+            if(!FunctionProbe059.safe(bounded.path)){chatAppend("assistant","Wybierz dostępny plik projektu.");return;}
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam dokładny wzorzec poprawki…",()->{
                 try{String original=strictText(rawFile(bounded.path));BoundedRepair052.Result r=BoundedRepair052.prepare(bounded,original);validateCodeProposal(bounded.path,original,r.text);

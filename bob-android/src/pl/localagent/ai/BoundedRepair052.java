@@ -30,10 +30,8 @@ final class BoundedRepair052{
   if(!rows[ret].matches("[ \\t]+return.*")||!exact)throw new IOException("Nie potwierdzono wyrażenia.");
   String replacement=mean?"return ("+a+" + "+b+") / 2.0":percent?"return "+a+" * (1.0 - "+b+" / 100.0)":alpha?(gd?"return clampf("+a+", 0.0, 1.0)":"return max(0.0, min(1.0, "+a+"))"):(gd?"return maxi(0, "+a+" - "+b+")":"return max(0, "+a+" - "+b+")");
   String desc=mean?"Próbki 8 i 2→5, 10 i 0→5, −8 i 2→−3. Poprawia kolejność działań (suma przed dzieleniem).":percent?"Próbki 100 przy 20%→80, 200 przy 10%→180, 0% bez zmiany. Zmienia konwencję wejścia z ułamka na procent.":alpha?"Próbki −2→0, 0,25→0,25, 1→1, 3→1.":"Próbki 8−2→6, 2−8→0, 0−1→0, 8−0→8.";
-  if(alpha&&!(clamp(-2)==0&&clamp(.25)==.25&&clamp(1)==1&&clamp(3)==1)||!alpha&&!percent&&!mean&&!(stock(8,2)==6&&stock(2,8)==0&&stock(0,1)==0&&stock(8,0)==8))throw new IOException("Nie potwierdzono arytmetyki.");
-  if(percent&&!(Math.abs(100*(1.0-20.0/100)-80)<1e-8&&Math.abs(200*(1.0-10.0/100)-180)<1e-8))throw new IOException("Nie potwierdzono arytmetyki.");
-  if(mean&&!(Math.abs((8.0+2)/2.0-5)<1e-8&&Math.abs((-8.0+2)/2.0+3)<1e-8&&Math.abs((1.5+2.5)/2.0-2)<1e-8))throw new IOException("Nie potwierdzono arytmetyki.");
-  String[] original=source.split("(?<=\\n)",-1);String old=original[ret];String indent=old.substring(0,old.length()-old.replaceFirst("^[ \\t]*","").length()),end=old.endsWith("\r\n")?"\r\n":old.endsWith("\n")?"\n":"";original[ret]=indent+replacement+end;return new Result(String.join("",original),desc);
+  String[] original=source.split("(?<=\\n)",-1);String old=original[ret];String indent=old.substring(0,old.length()-old.replaceFirst("^[ \\t]*","").length()),end=old.endsWith("\r\n")?"\r\n":old.endsWith("\n")?"\n":"";original[ret]=indent+replacement+end;String changed=String.join("",original);
+  return new Result(changed,desc+FunctionProbe059.verify(req.kind,req.path,source,changed));
  }
  static double clamp(double x){return Math.max(0,Math.min(1,x));}static int stock(int a,int b){return Math.max(0,a-b);}
 }

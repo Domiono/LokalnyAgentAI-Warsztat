@@ -1,0 +1,14 @@
+[
+  {"input":"Przetestuj funkcje w pliku math.py dla 8 i 2 wynik 5 oraz 4 i 6 wynik 5","expect":"Dla 8 i 2 wynik 9, oczekiwano 5."},
+  {"input":"Popraw srednia z dwoch liczb w pliku math.py","expect":"po zmianie 5/5."},
+  {"input":"Przetestuj poprawke dla 8 i 2 wynik 5 oraz 4 i 6 wynik 5","expect":"Propozycja math.py. Testy wyrażenia 2/2."},
+  {"input":"Przetestuj poprawke dla 10 i 6 wynik 9","expect":"Dla 10 i 6 wynik 8, oczekiwano 9."},
+  {"input":"Przetestuj poprawke dla 10 i 6 wynik 8","expect":"Propozycja math.py. Testy wyrażenia 1/1.","apply":"save","file":"math.py"},
+  {"input":"Przetestuj funkcje w pliku math.py dla 8 i 2 wynik 5 oraz 100 i 4 wynik 52","expect":"Plik math.py. Testy wyrażenia 2/2."},
+  {"input":"Cofnij ostatnia poprawke","expect":"Przygotowałem cofnięcie ostatniej poprawki w math.py.","apply":"undo","file":"math.py"},
+  {"input":"Przetestuj funkcje w pliku inventory.gd dla 2 i 3 wynik 0","expect":"Dla 2 i 3 wynik -1, oczekiwano 0."},
+  {"input":"Popraw stan magazynu w pliku inventory.gd zeby nie spadal ponizej zera","expect":"po zmianie 4/4."},
+  {"input":"Przetestuj poprawke dla 2 i 3 wynik 0 oraz 16 i 1 wynik 15","expect":"Propozycja inventory.gd. Testy wyrażenia 2/2.","apply":"save","file":"inventory.gd"},
+  {"input":"Przetestuj funkcje w pliku inventory.gd dla 2 i 5 wynik 0","expect":"Plik inventory.gd. Testy wyrażenia 1/1."},
+  {"input":"Przetestuj funkcje w pliku other.py dla 0 wynik 0","expect":"Nie mogę sprawdzić tego przykładu."}
+]

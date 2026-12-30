@@ -2,7 +2,7 @@
 No model/tool execution from page contents; source excerpts are quoted.
 """
 import re,time,http.client
-import research_checks059
+import research_checks059, format_support059
 from urllib.parse import urlsplit
 import public_web,web_search,page_evidence,docs_discovery,definition_evidence,research_coverage054
 
@@ -118,15 +118,12 @@ def _format_comparison(query,sources):
     blender=next(((i,x) for i,x in enumerate(sources,1) if _host(x["url"])=="docs.blender.org"),None)
     godot=next(((i,x) for i,x in enumerate(sources,1) if _host(x["url"])=="docs.godotengine.org"),None)
     if not blender or not godot:return ""
-    b=[x.lower() for x in blender[1].get("comparison_evidence",[])]
-    g=[x.lower() for x in godot[1].get("comparison_evidence",[])]
-    packed=any(".glb" in x and "single" in x and "texture" in x and "file" in x for x in b)
-    separate=any(".gltf" in x and ".bin" in x and "texture" in x for x in b)
-    supported=any("gltf" in x and "texture" in x and "separately" in x for x in g)
-    if not (packed and separate and supported):return ""
+    for _,source in (blender,godot):
+        if not format_support059.proof(source["url"],source.get("comparison_evidence",[])):
+            return ""
     return (f"Jeśli chcesz łatwo przenieść model razem z teksturami, wybrałbym GLB. Pakuje obsługiwane tekstury i siatkę w jeden plik [S{blender[0]}]. "
-            f"Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury; wymaga zachowania plików obok siebie [S{blender[0]}]. "
-            f"Godot obsługuje eksport tekstur wraz z modelem i osobno [S{godot[0]}]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n")
+            f"Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury. Zachowaj powiązane pliki [S{blender[0]}]. "
+            f"Dokumentacja Godota opisuje oddzielny eksport tekstur [S{godot[0]}]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n")
 def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=None):
     progress=progress or (lambda text:None)
     preview=preview or (lambda event:None)
@@ -148,6 +145,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         import site_research055
         rows=[r for r in rows[:5] if isinstance(r,dict) and site_research055.matches(r.get("url"),site)]
     official=result.get("scope")=="official_docs"
+    format_query=official and {"glb","gltf","texture"}.issubset(_terms(q))
     seen=set();actual=set();blocked_hosts=set();sources=[];lines=[];definition=None;attempts=0;deadline=time.monotonic()+55
     # Resource identity ignores only the spelling of an HTTPS authority
     # (host case, explicit default port) and an empty root path. Preserve the
@@ -199,6 +197,11 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         body=[x for x in body if x!=page.get("title") and x not in page.get("headings",[]) and len(x.split())>=4 and len(x)>=30]
         excerpts=_rank(body,q)
         precise=definition_evidence.select(question,page.get('title',''),body)
+        if format_query:
+            proof=format_support059.proof(a["url"],body)
+            if proof:
+                a["comparison_evidence"]=proof
+                excerpts=proof[:1]
         if precise:excerpts=[precise]
         # Attempt count and retained source numbers are distinct. An unrelated
         # page must not be mistaken for an excerpt used in the answer.
@@ -213,10 +216,6 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         preview({"url":a["url"],"title":title,
                  "text":prefix+f"źródło [S{len(sources)+1}]\n"+_reason(q,excerpts[0],precise)
                         +"\n"+public_web.clean(excerpts[0],350)})
-        # Only the actual body captures can trigger the narrow format comparison.
-        if official and {"glb","gltf","texture"}.issubset(set(re.findall(r"[a-z0-9]+",web_search.fold(q)))):
-            comparison=[x for x in body if ("texture" in x.lower() and any(k in x.lower() for k in (".glb",".gltf","separately")))]
-            a["comparison_evidence"]=comparison[:12]
         # Keep bounded literal evidence from this confirmed source.
         a["excerpts"]=a["excerpts"][:32] if all(x in a["excerpts"][:32] for x in excerpts) else list(dict.fromkeys(excerpts+a["excerpts"][:30]))
         progress("Odczytano: "+_host(a["url"]))
@@ -238,7 +237,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     if comparison:text+=comparison
     for a in sources:
         matched=a.pop("comparison_evidence",[])
-        if comparison and matched:a["excerpts"]=list(dict.fromkeys(matched+a["excerpts"]))[:32]
+        if matched:a["excerpts"]=list(dict.fromkeys(matched+a["excerpts"]))[:32]
     if not comparison and definition:text+=f"Krótka definicja z odczytanej strony [S{definition[0]}]: „{definition[1]}”\n"
     elif not comparison:text+="Znalezione fragmenty, nie pełne potwierdzenie:\n"+"\n".join(lines)
     else:text+="\nŹródła i odczytane fragmenty są dostępne poniżej."

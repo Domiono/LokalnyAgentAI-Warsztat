@@ -3,10 +3,10 @@
 Recipes are data, no model code or network. A one-pixel duplicated seam is
 intentional: exact seam equality for exported PNGs and wrapped normal gradients.
 """
-import json,math,random,struct,zlib,secrets,re
+import json,math,struct,zlib,secrets,re
 from pathlib import Path
 from array import array
-TYPES=("asphalt","brick","concrete","wood","stone","metal","fabric","sand")
+from surface_detail059 import KINDS as TYPES, SurfaceDetail
 PRESETS={"asphalt":([.19,.20,.21],.9),"brick":([.57,.23,.13],.85),"concrete":([.48,.46,.43],.82),"wood":([.49,.27,.12],.72),"stone":([.39,.42,.42],.87),"metal":([.32,.34,.36],.45),"fabric":([.21,.32,.40],.9),"sand":([.72,.60,.38],.95)}
 def clamp(v,a=0,b=1):return max(a,min(b,v))
 def validate(v):
@@ -19,78 +19,74 @@ def validate(v):
 def preset(kind,resolution=512,seed=1234):
     color,r=PRESETS[kind]
     return validate({"kind":kind,"color":list(color),"roughness":r,"scale":3,"seed":seed,"resolution":resolution})
-def png(path,w,h,raw,channels):
+def png_bytes(w,h,raw,channels):
     def chunk(t,x):return struct.pack(">I",len(x))+t+x+struct.pack(">I",zlib.crc32(t+x)&0xffffffff)
     stride=w*channels
     content=b"".join(b"\x00"+raw[i:i+stride] for i in range(0,len(raw),stride))
     blob=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2 if channels==3 else 0,0,0,0))+chunk(b"IDAT",zlib.compress(content,6))+chunk(b"IEND",b"")
-    Path(path).write_bytes(blob)
-class PeriodicNoise:
-    def __init__(self,grid,seed,n):
-        self.g=grid;self.n=n;r=random.Random(seed);self.v=[r.random() for _ in range(grid*grid)]
-        self.coords=[]
-        for i in range(n):
-            t=i*grid/(n-1);j=int(t);f=t-j;self.coords.append((j%grid,(j+1)%grid,f*f*(3-2*f)))
-    def at(self,x,y):
-        a,b,u=self.coords[x];c,d,v=self.coords[y];g=self.g;t=self.v
-        return (t[c*g+a]*(1-u)+t[c*g+b]*u)*(1-v)+(t[d*g+a]*(1-u)+t[d*g+b]*u)*v
+    return blob
 
-def generate(recipe,out):
-    r=validate(recipe);out=Path(out)
-    if out.exists():raise ValueError("Wynikowy katalog już istnieje.")
-    out.mkdir(parents=True)
-    n=r["resolution"];k=r["kind"];seed=r["seed"];scale=round(r["scale"]);base=r["color"]
-    noise=[PeriodicNoise(g,seed+i*7919,n) for i,g in enumerate((max(2,scale*2),max(4,scale*8),max(16,scale*32)))]
-    fine_rng=random.Random(seed+92731)
-    height=array("f",[0])* (n*n);tone=array("f",[0])*(n*n);rough=array("f",[0])*(n*n)
-    for y in range(n):
-        v=y/(n-1)
-        for x in range(n):
-            u=x/(n-1);a,b,c=[q.at(x,y) for q in noise];f=.5*a+.3*b+.2*c
-            if k=="brick":
-                rows=scale*4;cols=scale*2;ry=(v*rows)%1;row=int(v*rows)%rows;rx=(u*cols+(row%2)*.5)%1
-                mortar=min(ry,1-ry,rx,1-rx);j=clamp(mortar*24)
-                h=.17+.66*j+.08*f;t=.37+.63*j+.15*(a-.5);rr=.88-.13*j
-            elif k=="wood":
-                grain=math.sin(2*math.pi*(v*scale*12+.15*math.sin(2*math.pi*u*2)+.18*b));h=.5+.09*grain+.08*c;t=.96+.14*grain+.18*(a-.5);rr=r["roughness"]+.07*(grain)
-            elif k=="metal":
-                grain=math.sin(2*math.pi*v*scale*32);h=.5+.04*grain+.04*c;t=.93+.09*grain+.1*(a-.5);rr=r["roughness"]+.08*(b-.5)
-            elif k=="fabric":
-                weave=math.sin(2*math.pi*u*scale*40)*math.sin(2*math.pi*v*scale*40);h=.5+.2*weave+.06*c;t=.9+.16*weave+.1*(a-.5);rr=.92
-            elif k=="asphalt":
-                fine=fine_rng.random();gran=clamp((c-.35)*1.6);pebble=clamp(.65*gran+.35*fine)
-                h=.26+.33*pebble+.12*b;t=.70+.44*pebble+.17*a+.18*(fine-.5);rr=.88+.08*(f-.5)
-            elif k=="sand":
-                h=.36+.3*c+.12*b;t=.85+.25*c+.16*a;rr=.94
-            elif k=="concrete":
-                h=.45+.16*b+.09*c;t=.82+.29*a+.2*c;rr=r["roughness"]+.1*(b-.5)
-            else:
-                h=.16+.64*f;t=.69+.52*f;rr=r["roughness"]+.14*(c-.5)
-            i=y*n+x;height[i]=clamp(h);tone[i]=clamp(t,0,1.3);rough[i]=clamp(rr)
-    color=bytearray(n*n*3);normal=bytearray(n*n*3);roughmap=bytearray(n*n);heightmap=bytearray(n*n)
-    period=n-1
+def png(path,w,h,raw,channels):
+    Path(path).write_bytes(png_bytes(w,h,raw,channels))
+def generate_maps(recipe):
+    """Return local map buffers. Keep only the height field in floating point."""
+    r = validate(recipe)
+    n, kind, seed = r["resolution"], r["kind"], r["seed"]
+    scale = int(r["scale"] + .5)
+    base = r["color"]
+    detail = SurfaceDetail(kind, n, scale, seed, r["roughness"])
+    height = array("f", [0]) * (n*n)
+    color, normal = bytearray(n*n*3), bytearray(n*n*3)
+    roughmap, heightmap = bytearray(n*n), bytearray(n*n)
     for y in range(n):
         for x in range(n):
-            i=y*n+x;idx=i*3
+            h, t, rr = detail.sample(x, y)
+            i = y*n + x
+            height[i] = clamp(h)
+            tone = clamp(t, 0, 1.3)
+            for j in range(3):
+                color[3*i+j] = int(clamp(base[j]*tone)*255 + .5)
+            roughmap[i] = int(clamp(rr)*255 + .5)
+            heightmap[i] = int(height[i]*255 + .5)
+
+    period = n-1
+    for y in range(n):
+        for x in range(n):
+            idx = (y*n+x)*3
             # Explicit duplicated edges; use periodic neighbors, not clamping.
-            xx=x%period;yy=y%period
-            dx=(height[yy*n+(xx+1)%period]-height[yy*n+(xx-1)%period])*2.4
-            dy=(height[((yy+1)%period)*n+xx]-height[((yy-1)%period)*n+xx])*2.4
-            mag=math.sqrt(dx*dx+dy*dy+1)
-            for j in range(3):color[idx+j]=round(clamp(base[j]*tone[i])*255)
-            normal[idx:idx+3]=bytes([round((.5-.5*dx/mag)*255),round((.5+.5*dy/mag)*255),round((.5+.5/mag)*255)])
-            roughmap[i]=round(rough[i]*255);heightmap[i]=round(height[i]*255)
+            xx, yy = x % period, y % period
+            dx = (height[yy*n+(xx+1)%period] - height[yy*n+(xx-1)%period])*2.4
+            dy = (height[((yy+1)%period)*n+xx] - height[((yy-1)%period)*n+xx])*2.4
+            mag = math.sqrt(dx*dx+dy*dy+1)
+            normal[idx] = int((.5-.5*dx/mag)*255 + .5)
+            normal[idx+1] = int((.5+.5*dy/mag)*255 + .5)
+            normal[idx+2] = int((.5+.5/mag)*255 + .5)
     # Copy edge explicitly to handle floating-point coordinate boundaries exactly.
     def edges(buf,channels):
         stride=n*channels
         for y in range(n):buf[y*stride+stride-channels:y*stride+stride]=buf[y*stride:y*stride+channels]
         buf[(n-1)*stride:n*stride]=buf[:stride]
-    for name,b,channels in (("basecolor.png",color,3),("normal.png",normal,3),("roughness.png",roughmap,1),("height.png",heightmap,1)):
-        edges(b,channels);png(out/name,n,n,bytes(b),channels)
-        assert all(b[(y*n)*channels:(y*n+1)*channels]==b[(y*n+n-1)*channels:(y*n+n)*channels] for y in range(n))
-        assert b[:n*channels]==b[(n-1)*n*channels:]
-    report={"recipe":r,"maps":["basecolor.png","normal.png","roughness.png","height.png"],"edge_continuity":"exact duplicated boundary on all 4 maps","note":"Proceduralne materiały, nie fotografie. Basecolor sRGB; normal/roughness/height w danych liniowych. Normal tangent OpenGL +Y."}
-    (out/"report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False))
+    maps = {"basecolor.png": (color, 3), "normal.png": (normal, 3),
+            "roughness.png": (roughmap, 1), "height.png": (heightmap, 1)}
+    for buf, channels in maps.values():
+        edges(buf, channels)
+    return maps
+
+
+def generate(recipe, out):
+    r = validate(recipe)
+    out = Path(out)
+    if out.exists():
+        raise ValueError("Wynikowy katalog już istnieje.")
+    out.mkdir(parents=True)
+    n = r["resolution"]
+    for name, (buf, channels) in generate_maps(r).items():
+        png(out/name, n, n, bytes(buf), channels)
+        assert all(buf[y*n*channels:(y*n+1)*channels] == buf[(y*n+n-1)*channels:(y*n+n)*channels]
+                   for y in range(n))
+        assert buf[:n*channels] == buf[(n-1)*n*channels:]
+    report={"recipe":r,"generator":"periodic-059","maps":["basecolor.png","normal.png","roughness.png","height.png"],"edge_continuity":"exact duplicated boundary on all 4 maps","note":"Proceduralne materiały, nie fotografie. Basecolor sRGB; normal/roughness/height w danych liniowych. Normal tangent OpenGL +Y."}
+    (out/"report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf-8")
     return report
 
 def material_schema():

@@ -46,23 +46,25 @@ def candidate(kind,source,gd):
  if kind=="stock" and len(args)==2 and re.search(r"stock|inventory|quantity|magazyn|remaining",f.name,re.I) and isinstance(r.value,ast.BinOp) and isinstance(r.value.op,ast.Sub) and name(r.value.left,args[0]) and name(r.value.right,args[1]):return r.lineno-1,f"return max(0, {args[0]} - {args[1]})"
  return None
 def prepare(w,req):
- kind,path=req;source=w.read(path);c=candidate(kind,source,path.lower().endswith(".gd"))
+ from project_audit052 import read_bytes
+ from function_probe059 import verify,safe
+ kind,path=req
+ if not safe(path):raise ValueError("Niedostępny plik.")
+ source=read_bytes(w,path).decode("utf-8")
+ c=candidate(kind,source,path.lower().endswith(".gd"))
  if c is None:raise ValueError("Nie znalazłem dokładnego obsługiwanego wzorca w tym pliku.")
  i,new=c;rows=source.splitlines(keepends=True);old=rows[i];indent=old[:len(old)-len(old.lstrip(" \t"))];end="\r\n" if old.endswith("\r\n") else "\n" if old.endswith("\n") else ""
  rows[i]=indent+new+end;next="".join(rows)
  if next==source:raise ValueError("Brak zmiany.")
  if kind=="alpha":
-  ok=all(max(0.0,min(1.0,v))==r for v,r in [(-2,0),(.25,.25),(1,1),(3,1)])
   desc="Próbki −2→0, 0,25→0,25, 1→1, 3→1."
  elif kind=="percent":
-  ok=all(abs(price*(1.0-percent/100.0)-expected)<1e-8 for price,percent,expected in [(100,20,80),(200,10,180),(10,0,10),(10,100,0),(50,12.5,43.75)])
   desc="Próbki 100 przy 20%→80, 200 przy 10%→180, 0% bez zmiany. Zmienia konwencję wejścia z ułamka na procent."
  elif kind=="mean":
-  ok=all(abs((a+b)/2.0-r)<1e-8 for a,b,r in [(8,2,5),(10,0,5),(-8,2,-3),(1.5,2.5,2),(0,0,0)])
   desc="Próbki 8 i 2→5, 10 i 0→5, −8 i 2→−3. Poprawia kolejność działań (suma przed dzieleniem)."
  else:
-  ok=all(max(0,a-b)==r for a,b,r in [(8,2,6),(2,8,0),(0,1,0),(8,0,8)])
   desc="Próbki 8−2→6, 2−8→0, 0−1→0, 8−0→8."
- if not ok:raise ValueError("Weryfikacja arytmetyczna niezaliczona.")
- proposal=w.propose(path,next,expected=digest(source))
+ desc+=verify(kind,path,source,next)
+ proposal=w.propose(path,next,expected=digest(source.replace("\r\n","\n")))
+ w.pending[proposal["proposal"]]["exact_old"]=digest(source)
  return proposal,desc

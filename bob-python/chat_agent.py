@@ -531,9 +531,15 @@ class ChatAgent:
             except (OSError, ValueError):
                 result = "Nie udało się potwierdzić konfliktów w projekcie."
             return self.result(result, anchor={"kind":"project_read","project":self.project_key()})
+        import function_probe059
+        probe=function_probe059.request(text)
+        if probe:
+            return self.result(function_probe059.run(self.s.w,probe))
         import bounded_repair052
         bounded=bounded_repair052.request(text)
         if bounded:
+            if self.s.w.pending or self.s.w.groups:
+                return self.result("Najpierw zapisz lub odrzuć bieżącą propozycję.")
             try:proposal,desc=bounded_repair052.prepare(self.s.w,bounded)
             except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.")
             return self.result("Przygotowałem ograniczoną poprawkę "+bounded[1]+" bez modelu. "+desc+" Nie uruchamiałem projektu. Zatwierdź zapis.")
