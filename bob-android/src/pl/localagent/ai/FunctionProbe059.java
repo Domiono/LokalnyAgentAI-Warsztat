@@ -160,6 +160,8 @@ final class FunctionProbe059 {
         final boolean gd;
         final String ret;
         final Expression expression;
+        final Integer fallback;
+        final String name;
         final List<String> params=new ArrayList<>(),types=new ArrayList<>();
         Function(String source, boolean gd)throws IOException {
             this.gd=gd;
@@ -179,6 +181,7 @@ final class FunctionProbe059 {
             Matcher body=Pattern.compile("[ \\t]+return[ \\t]+(.+)").matcher(rows.get(1));
             require(header.matches()&&body.matches()&&(!gd||header.group(3)!=null));
             ret=header.group(3);
+            name=header.group(1);
             Set<String> used=new HashSet<>(RESERVED);
             require(used.add(header.group(1)));
             for(String arg:header.group(2).split(",",-1)){
@@ -188,12 +191,22 @@ final class FunctionProbe059 {
                 types.add(m.group(2));
             }
             require(params.size()>=1&&params.size()<=2);
-            expression=new Expression(body.group(1),gd);
+            Matcher guard=Pattern.compile("(-?(?:0|[1-9][0-9]{0,5})) if ("+NAME+") == 0 else ("+NAME+") / ("+NAME+")").matcher(body.group(1));
+            if(guard.matches()){
+                require(params.size()==2&&params.get(0).equals(guard.group(3))
+                        &&params.get(1).equals(guard.group(2))&&params.get(1).equals(guard.group(4)));
+                fallback=Integer.valueOf(guard.group(1));
+                expression=new Expression(guard.group(3)+" / "+guard.group(4),gd);
+            } else {
+                fallback=null;
+                expression=new Expression(body.group(1),gd);
+            }
         }
         double call(double[] example)throws IOException {
             require(example.length==params.size()+1);
             Map<String,NumberValue> scope=new HashMap<>();
             for(int i=0;i<params.size();i++)scope.put(params.get(i),new NumberValue(example[i],gd&&"int".equals(types.get(i))));
+            if(fallback!=null&&example[1]==0)return fallback;
             NumberValue value=expression.evaluate(scope);
             require(!gd||!"int".equals(ret)||value.whole);
             return value.v;

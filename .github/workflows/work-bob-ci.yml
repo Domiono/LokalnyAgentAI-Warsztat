@@ -39,6 +39,8 @@ jobs:
           if (!$exe) { throw 'No Godot executable' }
           python qa-work/expression_oracle.py --out "$env:RUNNER_TEMP/examples.tsv" --godot $exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/division_oracle059.py --godot $exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Conversation in a narrow Chromium window
         shell: pwsh
         run: |
@@ -46,7 +48,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_blender_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -59,6 +61,12 @@ jobs:
           python bob-python/browser_work_internet.py --zrodla
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python bob-python/browser_work_stop.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify the nine independent studio objects in Blender
+        if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[studio]')
+        shell: pwsh
+        run: |
+          python qa-work/graphics_studio059.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Exercise one mixed thread across five restarts and 100 requests
         if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[mixed]')
@@ -112,7 +120,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [trwalosc]
+        suite: [diagnoza, online, grafika]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:

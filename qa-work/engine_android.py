@@ -144,7 +144,10 @@ def main():
         prompt=("Napisz jedno krotkie zdanie o lesie. Odpowiedz w pieciu slowach." if i==1
                 else "Napisz opis lasu w pieciu slowach.")
         length=chat(prompt)
-        words=len(history()[-1]["content"].split())
+        from writing_evidence059 import writing_evidence
+        response = history()[-1]["content"]
+        words = len(response.split())
+        response_checks = writing_evidence(response)
         elapsed=time.monotonic()-start
         pid=child()
         assert pid and length, "did not get an inference through the managed engine"
@@ -170,6 +173,7 @@ def main():
         row=dict(cycle=i+1,cold_and_reply_with_ui_s=round(elapsed,2),
                  stop_with_ui_s=round(wait,2),chars=length,words=words,available_before_stop_KiB=before,
                  available_after_stop_KiB=after)
+        row.update(response_checks)
         print("PASS Android chat and process lifecycle",row,flush=True)
         records.append(row)
         (OUT/"engine-android.json").write_text(json.dumps(records),encoding="utf-8")

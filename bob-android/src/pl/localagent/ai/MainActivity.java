@@ -1573,6 +1573,12 @@ public class MainActivity extends Activity {
             reviewMergeConflict(review);
             return;
         }
+        final DivisionTrace059.Request division=DivisionTrace059.request(text);
+        if(division!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            reviewDivisionReport(division);
+            return;
+        }
         final FunctionProbe059.Request probe=FunctionProbe059.request(text);
         if(probe!=null){runNumericExamples(text,probe);return;}
         final BoundedRepair052.Request bounded=BoundedRepair052.request(text);
@@ -2867,7 +2873,9 @@ public class MainActivity extends Activity {
                     throw new IOException("Model osiągnął limit odpowiedzi i nie ukończył tekstu.");
                 return choice059.getJSONObject("message").optString("content", "").trim();
             };
-            final String answer = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059)
+            boolean constrained059 = writing059 && model != null && ModelProfiles.BIELIK_SMALL.filename.equals(model.getName())
+                    && model.length() == ModelProfiles.BIELIK_SMALL.size;
+            final String answer = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059, constrained059)
                     : checkedWriter059.write(payload059);
             if(answer.isEmpty())throw new IOException("Model nie zwrócił odpowiedzi.");if("writing".equals(tool)){final JSONObject writingAnchor=new JSONObject().put("kind","writing");ui(()->{chatAppendAnchor(answer,null,writingAnchor);status.setText("Gotowe.");showChatStatus("Rozmowa gotowa.");});}else chatReply(answer);
         }catch(Exception e){String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}finally{if(temporaryCoding)restoreConversationModel();}});
@@ -3142,6 +3150,43 @@ public class MainActivity extends Activity {
             ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
         });
     }
+    private void reviewDivisionReport(DivisionTrace059.Request request){
+        if("help".equals(request.mode)){chatAppend("assistant",DivisionTrace059.HELP);return;}
+        if("refuse".equals(request.mode)){chatAppend("assistant",DivisionTrace059.REFUSE);return;}
+        if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+        boolean edit="patch".equals(request.mode);
+        if(edit&&(proposal!=null||groupProposal!=null)){chatAppend("assistant",DivisionTrace059.BUSY);return;}
+        final Uri selected=tree;
+        job("Porównuję raport z kodem i sprawdzam dzielenie…",()->{
+            String answer;
+            Proposal prepared=null;
+            try{
+                FileListing listing=fileListing("");
+                List<String> paths=new ArrayList<>();
+                for(int i=0;i<listing.paths.length();i++)paths.add(listing.paths.getString(i));
+                DivisionTrace059.Result result=DivisionTrace059.run(this::rawFile,paths,listing.limited,request);
+                if(edit&&result.candidate!=null){
+                    validateCodeProposal(result.path,result.before,result.candidate);
+                    prepared=new Proposal(result.path,result.candidate,hash(result.before),result.before);
+                }
+                answer=result.answer;
+            }catch(Exception e){answer=DivisionTrace059.REFUSE;}
+            final String result=answer;
+            final Proposal change=prepared;
+            JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(selected.toString()));
+            ui(()->{
+                if(!selected.equals(tree)){chatAppend("assistant","Zmieniono projekt. Ponów sprawdzenie.");return;}
+                if(change!=null){
+                    if(proposal!=null||groupProposal!=null){chatAppend("assistant",DivisionTrace059.BUSY);return;}
+                    proposal=change;seen.clear();
+                    pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);
+                }
+                chatAppendAnchor(result,null,evidence);
+                status.setText(change!=null?"Poprawka czeka na zapis.":"Sprawdzanie zakończone.");
+            });
+        });
+    }
+
     private void reviewMergeConflict(MergeReview059.Request request){
         if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
         boolean edit="top".equals(request.action)||"bottom".equals(request.action);

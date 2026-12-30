@@ -14,9 +14,20 @@ def fixtures(folder, suite):
         from mixed059 import prepare
         prepare(folder)
         return
+    if suite == "diagnoza":
+        for name in ("cases.gd","ratio.py"):
+            (folder/name).write_bytes(FILE_PAIRS[name][0])
+        problem=(b'Traceback (most recent call last):\n  File "C:\\demo\\entry.py", line 7, in main\n'
+                 b'    ratio(6,0)\n  File "C:\\demo\\ratio.py", line 2, in ratio\n    return a / b\n'
+                 b'           ~~^~~\nZeroDivisionError: division by zero\n')
+        (folder/"blad.txt").write_bytes(problem)
+        (folder/"inny.txt").write_bytes(problem.replace(b"line 2",b"line 55"))
+        (folder/"engine.txt").write_bytes(b"Godot Engine\n\nSCRIPT ERROR: Division by zero error in operator '/'.\n"
+                b"         at: pieces (res://cases.gd:3)\n         GDScript backtrace (most recent call first):\n"
+                b"             [0] pieces (res://cases.gd:3)\n")
     if suite == "funkcje":
         for name,(before,_) in FILE_PAIRS.items():
-            if name!="Game.json":
+            if name in ("math.py","inventory.gd"):
                 (folder/name).write_bytes(before)
         (folder/"other.py").write_bytes(b"def other(x):\n    return x / 0\n")
     if suite == "kontekst":
@@ -38,7 +49,11 @@ FIXED = b'{\r\n  "fps": 60\r\n}\r\n'
 
 MEAN=b"def average(x, y):\r\n    return x + y / 2\r\n"
 STOCK=b"extends RefCounted\nfunc stock(a: int, b: int) -> int:\n    return a - b\n"
+RATIO=b"def ratio(a, b):\r\n    return a / b\r\n"
+PIECES=b"extends RefCounted\nfunc pieces(a: int, b: int) -> int:\n    return a / b"
 FILE_PAIRS={
+    "ratio.py":(RATIO,RATIO.replace(b"a / b",b"-1 if b == 0 else a / b")),
+    "cases.gd":(PIECES,PIECES.replace(b"a / b",b"17 if b == 0 else a / b")),
     "Game.json":(ORIGINAL,FIXED),
     "math.py":(MEAN,MEAN.replace(b"x + y / 2",b"(x + y) / 2.0")),
     "inventory.gd":(STOCK,STOCK.replace(b"return a - b",b"return maxi(0, a - b)")),

@@ -46,6 +46,20 @@ class Checks(unittest.TestCase):
                     replace(PAIR, links=((1, live.GODOT), (2, live.BLENDER)))):
             self.assertFalse(live.documented_pair(bad))
 
+    def test_diagnose_without_marking_partial_reads_successful(self):
+        for view, expected in (
+                (replace(PAIR, buttons=()), "ui-source-button-not-visible"),
+                (replace(PAIR, text=""), "ui-answer-not-visible"),
+                (replace(PAIR, previews=()), "ui-no-preview"),
+                (replace(PAIR, text=TEXT.replace("glTF", "other")), "quotation-missing-topic"),
+                (replace(PAIR, previews=PAIR.previews[:1]), "ui-missing-preview-url"),
+                (replace(PAIR, text=TEXT.replace(FIRST, FIRST + " More text.")), "preview-quotation-mismatch"),
+                (live.Evidence("Porównuję wyłącznie dwa wskazane adresy. błąd odczytu 2"), "page-read-failure"),
+                (live.Evidence("Porównuję wyłącznie dwa wskazane adresy. limit 2"), "rate-limit")):
+            self.assertEqual(live.source_issue(view, live.BLENDER), expected)
+            self.assertFalse(live.documented_pair(view))
+        self.assertEqual(live.source_issue(PAIR, live.BLENDER), "matched")
+
     def test_one_missing_page_does_not_invalidate_an_independently_read_source(self):
         view = replace(PAIR, previews=PAIR.previews[:1])
         self.assertIsNone(live.source_position(view, live.BLENDER))

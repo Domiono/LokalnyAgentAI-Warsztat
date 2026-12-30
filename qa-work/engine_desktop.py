@@ -91,6 +91,8 @@ def main():
                 assert send(f"Przelicz {180+turn*60} l/h na l/min")==f"{180+turn*60} l/h = {3+turn} l/min."
                 assert manager.proc is None
                 row=dict(cycle=turn+1,answer_chars=len(reply),words=len(reply.split()),cold_and_reply_s=round(elapsed,3),stop_s=round(wait,3))
+                from writing_evidence059 import writing_evidence
+                row.update(writing_evidence(reply))
                 print("PASS chat and process lifecycle",row,flush=True)
                 previous=proc
                 report.append(row)

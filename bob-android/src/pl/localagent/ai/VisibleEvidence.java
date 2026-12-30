@@ -1,11 +1,14 @@
 package pl.localagent.ai;
 import java.util.*;
+import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.*;
 import org.jsoup.select.*;
 /** Offline HTML parsing only. Network is still handled by Bob's pinned HTTPS reader. */
 final class VisibleEvidence {
- static final int CAP=2*1024*1024,MAX_ROWS=300;
+ static final int CAP=2*1024*1024,MAX_ROWS=300,MAX_BLOCK=18000;
+ private static final Pattern SPACE=Pattern.compile("\\s+");
+ private static final Pattern BREAK=Pattern.compile("\\n\\s*\\n");
  private static final Set<String> BLOCK=new HashSet<>(Arrays.asList("div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr"));
  static final class Extraction {
   final List<String> rows, format, headings;
@@ -18,11 +21,16 @@ final class VisibleEvidence {
  }
  static List<String> extract(String html){return detailed(html).rows;}
  private static String clip(String text, int limit) {
-  return text.substring(0, Math.min(limit, text.length()));
+  if(text.length()<=limit)return text;
+  if(limit>0&&Character.isHighSurrogate(text.charAt(limit-1)))limit--;
+  return text.substring(0,limit);
  }
- static Extraction detailed(String html){
+ static Document parse(String html){
   if(html==null||html.length()>CAP)throw new IllegalArgumentException("Dokument przekracza limit odczytu.");
-  Document doc=Jsoup.parse(html);
+  return Jsoup.parse(html);
+ }
+ static Extraction detailed(String html){return contentIn(parse(html));}
+ static Extraction contentIn(Document doc){
   // Remove hidden ancestors before choosing the article. Removing a detached
   // hidden root afterwards would still leave its descendants traversable.
   doc.select("script,style,noscript,template,svg,iframe,[hidden],[aria-hidden=true]").remove();
@@ -48,10 +56,42 @@ final class VisibleEvidence {
    heading.tagName("br").empty();
   }
   LinkedHashSet<String> rows=new LinkedHashSet<>();StringBuilder buf=new StringBuilder();
-  Runnable flush=()->{String v=buf.toString().replaceAll("\\s+"," ").trim();buf.setLength(0);if(v.length()<3)return;while(v.length()>340&&rows.size()<MAX_ROWS){int cut=v.lastIndexOf(' ',340);if(cut<1)cut=340;String row=v.substring(0,cut).trim();if(!row.isEmpty())rows.add(row);v=v.substring(cut).trim();}if(!v.isEmpty()&&rows.size()<MAX_ROWS)rows.add(v);};
+  Runnable flush=()->{
+   if(buf.length()==0)return;
+   String value=SPACE.matcher(buf).replaceAll(" ").trim();
+   buf.setLength(0);
+   if(value.length()<3)return;
+   int start=0;
+   while(start<value.length()&&rows.size()<MAX_ROWS){
+    int end=Math.min(start+340,value.length());
+    if(end<value.length()){
+     int space=value.lastIndexOf(' ',end);
+     if(space>start)end=space;
+     else if(Character.isHighSurrogate(value.charAt(end-1)))end--;
+    }
+    String row=value.substring(start,end).trim();
+    if(!row.isEmpty())rows.add(row);
+    start=end;
+    while(start<value.length()&&value.charAt(start)==' ')start++;
+   }
+  };
   NodeTraversor.traverse(new NodeVisitor(){
-   @Override public void head(Node node,int depth){if(rows.size()>=MAX_ROWS)return;if(node instanceof Element&&BLOCK.contains(((Element)node).normalName()))flush.run();if(node instanceof TextNode){String text=((TextNode)node).getWholeText();String[] parts=text.split("\\n\\s*\\n",-1);for(int i=0;i<parts.length;i++){if(i>0)flush.run();if(!parts[i].trim().isEmpty()&&buf.length()<18000){buf.append(' ').append(parts[i].trim());}}}}
-   @Override public void tail(Node node,int depth){if(node instanceof Element&&BLOCK.contains(((Element)node).normalName()))flush.run();}
+   @Override public void head(Node node,int depth){
+    if(rows.size()>=MAX_ROWS)return;
+    if(node instanceof Element&&BLOCK.contains(((Element)node).normalName()))flush.run();
+    if(node instanceof TextNode){
+     String[] parts=BREAK.split(((TextNode)node).getWholeText(),-1);
+     for(int i=0;i<parts.length;i++){
+      if(i>0)flush.run();
+      if(buf.length()>=MAX_BLOCK)continue;
+      String part=parts[i].trim();
+      if(!part.isEmpty())buf.append(' ').append(clip(part,MAX_BLOCK-buf.length()));
+     }
+    }
+   }
+   @Override public void tail(Node node,int depth){
+    if(node instanceof Element&&BLOCK.contains(((Element)node).normalName()))flush.run();
+   }
   },root);
   flush.run();
   // Search exact visible paragraphs even after the 300 general rows.
@@ -60,8 +100,9 @@ final class VisibleEvidence {
   for(Element e:root.select("p,dd,li")){
    if(priority.size()>=12&&format.size()>=24)break;
    if(!e.normalName().equals("p")&&e.select("p,dd,li").stream().anyMatch(child->child!=e))continue;
-   String text=e.text().trim(),f=text.toLowerCase(Locale.ROOT);
+   String text=e.text().trim();
    if(text.length()>1000||text.length()<20)continue;
+   String f=text.toLowerCase(Locale.ROOT);
    if(f.contains("texture")&&(f.contains(".glb")||f.contains(".gltf")||f.contains("separately"))){
     if(priority.size()<12&&((f.contains(".glb")&&f.contains("single")&&f.contains("file"))||(f.contains(".gltf")&&f.contains(".bin"))||(f.contains("gltf")&&f.contains("separately"))))priority.add(text);
     else if(format.size()<24)format.add(text);
@@ -73,13 +114,19 @@ final class VisibleEvidence {
  static final class TableCapture{final List<List<List<String>>> tables;final int skipped;final boolean limited;TableCapture(List<List<List<String>>> t,int s,boolean l){tables=t;skipped=s;limited=l;}}
  static final Set<String> SKIP=new HashSet<>(Arrays.asList("head","script","style","noscript","template","svg","iframe","nav","footer","aside","header","form"));
  static boolean tableHiddenSelf(Element e){return SKIP.contains(e.normalName())||hiddenSelf(e);}
- static boolean hiddenSelf(Element e){return e.hasAttr("hidden")||e.attr("aria-hidden").trim().equalsIgnoreCase("true")||e.attr("style").toLowerCase(Locale.ROOT).replaceAll("\\s+","").matches("(?s).*(?:display:none|visibility:hidden).*");}
+ static boolean hiddenSelf(Element e){
+  if(e.hasAttr("hidden")||e.attr("aria-hidden").trim().equalsIgnoreCase("true"))return true;
+  if(!e.hasAttr("style"))return false;
+  String style=SPACE.matcher(e.attr("style").toLowerCase(Locale.ROOT)).replaceAll("");
+  return style.contains("display:none")||style.contains("visibility:hidden");
+ }
  static boolean tableHidden(Element e){for(Element p=e;p!=null;p=p.parent())if(tableHiddenSelf(p))return true;return false;}
  static TableCapture captureTables(String raw){
+  if(raw==null||raw.length()>CAP)return new TableCapture(new ArrayList<>(),0,true);
+  return tablesIn(parse(raw));
+ }
+ static TableCapture tablesIn(Document doc){
   List<List<List<String>>> tables=new ArrayList<>();int skipped=0;boolean limited=false;
-  if(raw==null||raw.length()>2*1024*1024)return new TableCapture(tables,0,true);
-  if(!raw.toLowerCase(Locale.ROOT).contains("<table"))return new TableCapture(tables,0,false);
-  Document doc=Jsoup.parse(raw);
   for(Element table:doc.select("table")){
    if(tableHidden(table))continue;
    if(tables.size()>=MAX_TABLES){limited=true;break;}
@@ -91,8 +138,9 @@ final class VisibleEvidence {
     for(Element cell:tr.children()){
      if(!Arrays.asList("td","th").contains(cell.normalName()))continue;
      if(tableHidden(cell)||(cell.hasAttr("rowspan")&&!cell.attr("rowspan").equals("1"))||(cell.hasAttr("colspan")&&!cell.attr("colspan").equals("1"))||cells.size()>=MAX_COLS){bad=true;break;}
+     if(rows.size()>=MAX_ROWS_TABLE){cells.add("");continue;}
      Element copy=cell.clone();for(Element e:new ArrayList<>(copy.select("*")))if(e!=copy&&tableHiddenSelf(e))e.remove();
-     String val=copy.text().replaceAll("\\s+"," ").trim();if(val.length()>MAX_CELL){val=val.substring(0,MAX_CELL);partial=true;}cells.add(val);
+     String val=copy.text().replaceAll("\\s+"," ").trim();if(val.length()>MAX_CELL){val=clip(val,MAX_CELL);partial=true;}cells.add(val);
     }
     if(bad||cells.size()<2||(width!=-1&&width!=cells.size())){bad=true;break;}
     width=cells.size();if(rows.size()<MAX_ROWS_TABLE)rows.add(cells);else partial=true;

@@ -234,7 +234,10 @@ class ChatAgent:
             return value["arguments"]["text"]
         if writing:
             import writing_check059
-            return writing_check059.checked(query, writing_check059.request(query), messages, write)
+            writer = getattr(self.s.agent.model, "write_text", None)
+            client = getattr(writer, "__self__", None)
+            constrained = writer if getattr(client, "managed_writer_grammar", False) is True else None
+            return writing_check059.checked(query, writing_check059.request(query), messages, write, constrained)
         return write(messages)
     def ensure_remote_available(self):
         if self.flow and self.flow.get("plan_id"):raise ValueError("Najpierw zatwierdź lub odrzuć bieżącą propozycję.")
@@ -557,6 +560,11 @@ class ChatAgent:
             except (OSError, ValueError):
                 result = "Nie udało się potwierdzić konfliktów w projekcie."
             return self.result(result, anchor={"kind":"project_read","project":self.project_key()})
+        import division_trace059
+        division=division_trace059.request(text)
+        if division:
+            return self.result(division_trace059.run(self.s.w,division),
+                               anchor={"kind":"project_read","project":self.project_key()})
         import function_probe059
         probe=function_probe059.request(text)
         if probe:

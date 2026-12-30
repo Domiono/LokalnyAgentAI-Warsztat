@@ -84,3 +84,15 @@ Wpis „Zrób teksturę PBR drewna 256, kolor #8C552D, szorstkość 0,65, skala 
 Po wyświetleniu kuli można wpisać „Zmień szorstkość ostatniego materiału PBR na 38%” albo „Zmień kolor ostatniej tekstury na brązowy”. Bob czyta i sprawdza poprzednie mapy, zachowuje pozostałe parametry i tworzy osobny wariant. Podanie samej nowej rozdzielczości bezpośrednio po wygenerowaniu materiału również zachowuje pozostałe ustawienia.
 
 TestMaterialChat059 i trzy przypadki test_material_chat059.py przeszły. Na kopii zintegrowanej gałęzi wykonano z powodzeniem 10/10 scenariuszy materialy.json i 10/10 grafika.json w Chromium. Spośród 45 wybranych testów Pythona 44 przeszły, a test wymagający Blendera uruchamiano oddzielnie z ustawioną zmienną BOB_QA_BLENDER.
+
+## Konstrukcja i detale rekwizytów
+
+Dłuższe ławki i stoły mają więcej ram, głębokie siedziska dodatkowe nogi, a stołek podnóżek. Skrzynia ma osobne deski wieka i korpusu, zawiasy, zamek oraz dzielone obejmy. W szafce doszły cokół, płyciny i uchwyty z miejscem na palce. Donicę wykończono wystającym obrzeżem. Słupek ma górną nakładkę, a latarnia kołnierz i żebra oprawy. Długie ogrodzenie dzieli się na przęsła. Ten sam opis tworzy te same części w obu aplikacjach.
+
+- Po 95 przypadków w TestPropGeometry059 i test_prop_geometry059.py sprawdziło m.in. obie strony progów dodatkowych podpór, zgodność wysokości styku wieka i korpusu oraz odstęp za uchwytem. Dodatkowa lokalna próba 4500 zestawów wymiarów ze stałym ziarnem 590223 w Pythonie nie wykryła przenikania ani oderwanych części. Największa recepta w tej próbie miała 37 części przy limicie 40.
+- W Blenderze 4.3.2 wykonano i obejrzano dziewięć podstawowych modeli po zmianie oraz sześć wariantów. Były to ławka 2,8 m, ogrodzenie 12 m, stół 12 × 12 × 15 cm, drewniana donica, czerwona szafka i czarna latarnia. Python i kod podglądu Androida na JVM odczytały 15/15 archiwów. Sprawdzono kompletność, rozmiary z raportów i brak nazwy katalogu roboczego w wynikach.
+- Na kopii zintegrowanej gałęzi wykonano 45 testów Pythona i 20 scenariuszy rozmowy w Chromium z wynikiem pozytywnym. Dołączenie rzeczywistego Blendera do jednostkowego testu renderu wymaga zmiennej środowiskowej, dlatego w tej konkretnej serii ten jeden test pominięto.
+
+Powtarzalna próba całej ścieżki komputera znajduje się w `qa-work/graphics_studio059.py`. Po wskazaniu zaufanego Blendera w `BOB_QA_BLENDER` wystarczy uruchomić `python qa-work/graphics_studio059.py`. Opcja `--props bench cabinet` ogranicza serię. Opcja `--previews nazwa_nowego_folderu` zachowuje do oceny wyłącznie obrazy PNG.
+
+Na tym samym komputerze wykonano pełną dziewięcioelementową serię testów tego skryptu. Każdy syntetyczny model przeszedł drogę od polskiego opisu przez Blender do odczytu archiwum. Czasy pojedynczych zadań wynosiły od 15,42 do 44,17 s. Obejrzano wszystkie dziewięć podglądów. W teście nie są uruchamiane żadne usługi sieciowe.

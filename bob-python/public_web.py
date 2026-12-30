@@ -6,7 +6,7 @@ import re,unicodedata,ipaddress,socket,ssl,http.client,html,urllib.parse,time
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 import research_stop059
-from evidence_blocks import VOID, blocks as visible_blocks, hidden_element
+from evidence_blocks import VOID, Collector as BodyCollector, hidden_element
 MAX_BYTES=2*1024*1024
 DOMAIN=re.compile(r"(?<![\w@./-])(?:https://)?(?:www\.)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+(?:pl|com|org|net|eu|edu|gov|io|dev|info|de|uk|fr|co|app|me|ai|tech)(?![\w.-])",re.I)
 def fold(s):
@@ -84,10 +84,19 @@ class PinnedHTTPS(http.client.HTTPSConnection):
         try:self.sock=self._context.wrap_socket(raw,server_hostname=self.host)
         except Exception:raw.close();raise
 class Reader(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True);self.hidden=0;self.hidden_tag=None;self.mode=None;self.buf=[];self.title="";self.desc="";self.headings=[];self.href=None;self.linkbuf=[];self.raw_links=[]
+    """Tokenize the bounded document once, keeping the three visibility policies separate."""
+    def __init__(self, tables=None):
+        super().__init__(convert_charrefs=True)
+        self.body=BodyCollector(body_only=True)
+        self.tables=tables
+        self.hidden=0;self.hidden_tag=None;self.mode=None
+        self.buf=[];self.buf_size=0;self.title="";self.desc="";self.headings=[]
+        self.href=None;self.linkbuf=[];self.link_size=0;self.raw_links=[]
+
     def handle_starttag(self,tag,attrs):
         attrs=dict(attrs);tag=tag.lower()
+        self.body.handle_starttag(tag,attrs)
+        if self.tables is not None:self.tables.handle_starttag(tag,attrs)
         if self.hidden:
             if tag==self.hidden_tag:self.hidden+=1
             return
@@ -96,12 +105,14 @@ class Reader(HTMLParser):
                 self.hidden_tag=tag
                 self.hidden=1
             return
-        if tag=="a" and len(self.raw_links)<60:self.href=attrs.get("href");self.linkbuf=[]
+        if tag=="a" and len(self.raw_links)<60:self.href=attrs.get("href");self.linkbuf=[];self.link_size=0
         if tag=="meta" and ((attrs.get("name") or "").lower()=="description" or (attrs.get("property") or "").lower()=="og:description") and not self.desc:self.desc=clean(attrs.get("content",""),350)
         if tag in ("p","li","main","article"):self.finish()
         if tag in ("title","h1","h2","h3","h4","h5","h6"):
-            self.finish();self.mode=tag;self.buf=[]
+            self.finish();self.mode=tag;self.buf=[];self.buf_size=0
     def handle_endtag(self,tag):
+        self.body.handle_endtag(tag)
+        if self.tables is not None:self.tables.handle_endtag(tag)
         if self.hidden:
             if tag==self.hidden_tag:self.hidden-=1
             return
@@ -109,8 +120,15 @@ class Reader(HTMLParser):
             self.raw_links.append((self.href,clean(" ".join(self.linkbuf),100)));self.href=None;self.linkbuf=[]
         if tag==self.mode:self.finish()
     def handle_data(self,data):
-        if not self.hidden and self.mode and sum(map(len,self.buf))<1800:self.buf.append(data)
-        if not self.hidden and self.href is not None and sum(map(len,self.linkbuf))<400:self.linkbuf.append(data)
+        self.body.handle_data(data)
+        if self.tables is not None:self.tables.handle_data(data)
+        if self.hidden:return
+        if self.mode and self.buf_size<1800:
+            part=data[:1800-self.buf_size]
+            self.buf.append(part);self.buf_size+=len(part)
+        if self.href is not None and self.link_size<400:
+            part=data[:400-self.link_size]
+            self.linkbuf.append(part);self.link_size+=len(part)
     def finish(self):
         if not self.mode:return
         s=clean(" ".join(self.buf),500);mode=self.mode;self.mode=None;self.buf=[]
@@ -119,10 +137,15 @@ class Reader(HTMLParser):
         elif mode in ("h1","h2","h3","h4","h5","h6") and len(self.headings)<6 and s not in self.headings:self.headings.append(s[:200])
 def clean(s,n):return " ".join((s or "").split())[:n]
 def extract(raw,url):
-    from web_tables055 import extract as extract_tables
-    table_capture=extract_tables(raw)
-    parser=Reader();parser.feed(raw.decode("utf-8",errors="replace"));parser.finish()
-    body=visible_blocks(raw,300,body_only=True)
+    from web_tables055 import Collector as TableCollector
+    if not isinstance(raw,bytes) or len(raw)>MAX_BYTES:
+        raise ValueError("Strona przekracza limit odczytu.")
+    tables=TableCollector() if re.search(br"<table",raw,re.I) else None
+    parser=Reader(tables)
+    parser.feed(raw.decode("utf-8",errors="replace"))
+    parser.finish();parser.body.flush()
+    body=parser.body.main_rows or parser.body.rows
+    table_capture=tables.capture() if tables is not None else {"tables":[],"skipped":0,"limited":False}
     # A title or a heading is metadata. Never use a hidden paragraph as a
     # fallback when the body reader deliberately returned an empty capture.
     paragraphs=[x for x in body if len(x)>=30][:8]

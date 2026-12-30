@@ -1,1 +1,1 @@
-10 mixed 100-turn chat, five process restarts and project checks
+11 local traceback, tested correction, geometry, reading and cancellation

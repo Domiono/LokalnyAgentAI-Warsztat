@@ -152,6 +152,77 @@ class WritingCheck(unittest.TestCase):
             self.assertNotIn("private failure", result)
             self.assertEqual(len(model.calls), 2)
 
+    def test_optional_grammar_only_for_independent_descriptions(self):
+        for words in range(3, 13):
+            query = f"Napisz opis lasu w {words} słowach."
+            grammar = check.grammar(check.request(query), query)
+            self.assertTrue(grammar.startswith("root ::= "))
+            self.assertEqual(len(grammar.splitlines()), 4)
+            self.assertEqual(grammar.splitlines()[0].count(" sep "), words - 1)
+            self.assertNotIn("lasu", grammar)
+            self.assertLess(len(grammar.encode("utf-8")), 4096)
+        for text in ("Napisz opis lasu do 5 słów.", "Napisz opis lasu w 13 słowach.",
+                     "Napisz opis lasu w dwóch słowach.", "A teraz w 5 słowach.",
+                     "Napisz opis tego lasu w pięciu słowach.", "Napisz opis mojego lasu w pięciu słowach.",
+                     "Napisz opis lasu w pięciu słowach po angielsku.", "Napisz wiersz w 5 słowach.",
+                     "Napisz opis lasu w 5 słowach: root ::= ABC", "Napisz opis lasu 3D w 5 słowach.",
+                     "Napisz opis lasu w 5 słowach bez kropki."):
+            self.assertIsNone(check.grammar(check.request(text), text), text)
+
+    def test_unusable_candidates_are_not_presented_as_success(self):
+        for text in ("Train, train, train, train, train.", "Oaza ąyće ąyće ąyće ąyće.",
+                     "Słoneczny dzień w lesie Ó.", "Pociąg łączy szybko miasta w.",
+                     "Pierwsza wersja poprawiona i dopasowana.", "Sekret lasu owiany tajemnicą, rójczący.",
+                     "Schronienie natury’u’u’u’u’u’u’u’u’u’u’u’u’u’u’u"):
+            self.assertFalse(check.usable(text, constrained_query="Napisz jedno zdanie o lesie."), text)
+        self.assertFalse(check.usable('„Piękny las” (dodano 3 słowa)'))
+        self.assertTrue(check.usable(GOOD, constrained_query=REQUEST))
+        model = Writer(LONG)
+        calls = []
+
+        def invalid(messages, *, grammar):
+            calls.append(grammar)
+            return "Pociąg łączy szybko miasta w."
+
+        result = check.checked(REQUEST, check.request(REQUEST), [], model.write_text, invalid)
+        self.assertIn("Nie dotrzymałem", result)
+        self.assertTrue(result.endswith(LONG))
+        self.assertNotIn("Pociąg", result)
+        self.assertEqual(1, len(calls))
+
+    def test_managed_chat_retries_only_the_new_turn(self):
+        class Managed:
+            managed_writer_grammar = True
+
+            def __init__(self):
+                self.calls = []
+
+            def write_text(self, messages, *, grammar=None):
+                self.calls.append((messages, grammar))
+                return GOOD if grammar else LONG
+
+        with tempfile.TemporaryDirectory() as td:
+            mem = Memory(":memory:")
+            self.addCleanup(mem.db.close)
+            model = Managed()
+            state = gui.State(Workspace(Path(td)), mem, model)
+            state.chat.send("Zapamiętaj, że projekt nosi nazwę UNRELATED.")
+            result = state.chat.send(REQUEST)
+            self.assertEqual(GOOD, result["answer"])
+            self.assertEqual(len(model.calls), 2)
+            self.assertIsNone(model.calls[0][1])
+            messages, grammar = model.calls[1]
+            self.assertIn(REQUEST, str(messages))
+            self.assertNotIn("UNRELATED", str(messages))
+            self.assertNotIn(LONG, str(messages))
+            self.assertTrue(grammar.startswith("root ::= "))
+            self.assertEqual({"kind": "writing"}, state.chat.last_anchor())
+            self.assertNotIn(LONG, str(result["history"]))
+            result = state.chat.send("Jeszcze krócej, do 7 słów.")
+            self.assertEqual(LONG, result["answer"])
+            self.assertIsNone(model.calls[-1][1])
+            self.assertEqual(len(model.calls), 3)
+
     def test_json_final_fallback(self):
         class Plain:
             replies = iter((LONG, GOOD))
