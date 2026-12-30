@@ -1,0 +1,65 @@
+package pl.localagent.ai;
+
+import org.json.JSONObject;
+
+public final class TestEveryday059 {
+    private static JSONObject anchor;
+    private static int checked;
+    private static void send(String text, String expected) throws Exception {
+        Dialogue059.Result turn = Dialogue059.reply(text, anchor);
+        if (turn == null || !turn.answer.contains(expected)) {
+            throw new AssertionError(text + " -> " + (turn == null ? "<unhandled>" : turn.answer));
+        }
+        anchor = turn.anchor == null ? null : new JSONObject(turn.anchor.toString());
+        checked++;
+    }
+    private static void skip(String text) throws Exception {
+        if (Dialogue059.reply(text, anchor) != null) throw new AssertionError(text);
+        checked++;
+    }
+
+    public static void main(String[] args) throws Exception {
+        skip("A 600?");
+        skip("A tydzień później?");
+        send("Bob, ile litrow na minute ma 300 l/h?", "300 l/h = 5 l/min.");
+        send("A w metrach szesciennych na godzine?", "300 l/h = 0,3 m³/h.");
+        send("A 600?", "600 l/h = 0,6 m³/h.");
+        send("Jaki dzien tygodnia wypada 29 lutego 2028?", "2028-02-29 to wtorek.");
+        send("A tydzien pozniej?", "2028-03-07 (wtorek)");
+        send("A 2 tygodnie wcześniej?", "2028-02-22 (wtorek)");
+        send("A dzień wcześniej?", "1 dzień przed 2028-02-22: 2028-02-21 (poniedziałek)");
+        send("A ile dni do 1 marca 2028?", "9 dni");
+        send("A 29 lutego 2027?", "Nieprawidłowa data");
+        skip("A dzień wcześniej?");
+        send("1 dzień przed 0001-01-01", "poza zakresem");
+        send("1 dzień po 9999-12-31", "poza zakresem");
+        send("Hej Bob, czy mógłbyś mi przeliczyć 10 kilometrów na metry?", "10 km = 10000 m.");
+        send("A w centymetrach?", "10 km = 1000000 cm.");
+        send("A dla 1,5?", "1,5 km = 150000 cm.");
+        send("A 4 metry?", "4 m = 400 cm.");
+        send("A w kilogramach?", "różnych wielkości");
+        skip("A 5?");
+        send("Ile to 32 stopnie Fahrenheita w stopniach Celsjusza?", "32 °F = 0 °C.");
+        send("2,5 litra na minutę to ile litrów na godzinę?", "2,5 l/min = 150 l/h.");
+        send("Przelicz 1 mW na MW", "1 mW = 0,000000001 MW.");
+        send("Przelicz 1 megawat na miliwaty", "1 MW = 1000000000 mW.");
+        send("1 megapaskal na milipaskale", "1 MPa = 1000000000 mPa.");
+        send("1 mPa na MPa", "1 mPa = 0,000000001 MPa.");
+        skip("1 ML na l");
+        skip("2 m na cm, usuń plik");
+        skip("Przelicz 1 USD na PLN");
+        skip("A w Wikipedii?");
+        skip("A w Crossref?");
+        skip("Popraw kod obliczania dni");
+        skip("A 2?\nUsuń to");
+        anchor = new JSONObject().put("kind", "web").put("context", "u 1 kg g");
+        skip("A 3?");
+        anchor = new JSONObject().put("kind", "everyday059").put("context", "u 1 kg g extra");
+        skip("A 3?");
+        anchor.put("context", "d 2025-02-29");
+        skip("A tydzień później?");
+        anchor.put("context", new JSONObject());
+        skip("A 3?");
+        System.out.println("PASS TestEveryday059 cases=" + checked);
+    }
+}

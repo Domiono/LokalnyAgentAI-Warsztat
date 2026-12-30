@@ -1,0 +1,243 @@
+package pl.localagent.ai;
+
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Polish questions and follow-ups for two read-only local tools. Never replays chat text. */
+final class Everyday059 {
+    static final class Result {
+        final String answer;
+        final String context;
+        Result(String answer, String context) {
+            this.answer = answer;
+            this.context = context;
+        }
+    }
+
+    private static final Pattern POLITE = Pattern.compile(
+        "^(?:(?:hej|czesc|witaj|dzien dobry)[ ,]+)?(?:bob(?:ie)?[ ,]+)?"
+        + "(?:(?:prosze|poprosze)[ ,]+)?"
+        + "(?:(?:czy )?(?:mozesz|moglbys|moglabys|dasz rade) (?:mi )?)?"
+        + "(?:(?:powiedz|powiedziec|sprawdz|sprawdzic|oblicz|obliczyc)(?:[ ,]+mi)?[ ,]+)?"
+    );
+
+    static String phrase(String text) {
+        if (text == null || text.isEmpty() || text.length() > 240) return "";
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) < 32 || text.charAt(i) == 127) return "";
+        }
+        // Distinguish milli and mega before case folding, just as in Units058.
+        String raw = text.replaceAll("(?<![A-Za-z])mPa(?![A-Za-z])", "millipa")
+                         .replaceAll("(?<![A-Za-z])mW(?![A-Za-z])", "milliw")
+                         .replaceAll("(?<![A-Za-z])ML(?![A-Za-z])", "_ml_");
+        String s = NaturalChat.fold(raw).replaceAll(" +", " ").replaceFirst("[ .!?]+$", "");
+        return POLITE.matcher(s).replaceFirst("").replaceFirst("[, ]+prosze$", "");
+    }
+
+    private static final Map<String, String> UNITS = new HashMap<>();
+    private static void aliases(String symbol, String... names) {
+        for (String name : names) UNITS.put(name, symbol);
+    }
+    static {
+        for (Map<String, String> group : Units058.GROUPS) {
+            for (String symbol : group.keySet()) UNITS.put(symbol, symbol);
+        }
+        String[][] endings = {
+            {"metr","kwadratowy","szescienny"}, {"metry","kwadratowe","szescienne"},
+            {"metrow","kwadratowych","szesciennych"}, {"metrach","kwadratowych","szesciennych"},
+            {"metra","kwadratowego","szesciennego"}
+        };
+        for (String[] row : new String[][]{{"mm","mili"}, {"cm","centy"}, {"m",""}, {"km","kilo"}}) {
+            String symbol = row[0];
+            for (String[] forms : endings) {
+                String word = row[1] + forms[0];
+                aliases(symbol, word);
+                aliases(symbol + "2", word + " " + forms[1]);
+                if (symbol.equals("m") || symbol.equals("cm")) aliases(symbol + "3", word + " " + forms[2]);
+                if (symbol.equals("km")) aliases("km/h", word + " na godzine");
+                if (symbol.equals("m")) {
+                    aliases("m/s", word + " na sekunde");
+                    aliases("m3/h", word + " " + forms[2] + " na godzine");
+                }
+            }
+        }
+        String[][] bases = {
+            {"g","gram"}, {"kg","kilogram"}, {"mg","miligram"}, {"l","litr"},
+            {"ml","mililitr"}, {"bar","bar"}, {"W","wat"}, {"kW","kilowat"},
+            {"MW","megawat"}, {"mW","miliwat"}, {"Pa","paskal"}, {"kPa","kilopaskal"},
+            {"MPa","megapaskal"}, {"mPa","milipaskal"}, {"ha","hektar"}
+        };
+        for (String[] row : bases) {
+            for (String ending : new String[]{"", "y", "a", "ow", "ach"}) {
+                String word = row[1] + (ending.equals("y") && row[1].endsWith("paskal") ? "e" : ending);
+                aliases(row[0], word);
+                if (row[0].equals("l")) {
+                    aliases("l/min", word + " na minute");
+                    aliases("l/h", word + " na godzine");
+                }
+            }
+        }
+        aliases("h", "godzina", "godzine", "godziny", "godzin", "godzinach", "godz");
+        aliases("min", "minuta", "minute", "minuty", "minut", "minutach");
+        aliases("s", "sekunda", "sekunde", "sekundy", "sekund", "sekundach", "sek");
+        aliases("d", "dzien", "dni", "dnia", "dniach", "doba", "doby", "dob", "dobach");
+        aliases("t", "tona", "tone", "tony", "ton", "tonach");
+        for (String suffix : new String[]{"stopien", "stopnie", "stopni", "stopnia", "stopniach"}) {
+            aliases("°C", suffix + " celsjusza", suffix + " c");
+            aliases("°F", suffix + " fahrenheita", suffix + " f");
+        }
+        aliases("K", "kelwin", "kelwiny", "kelwinow", "kelwinach");
+    }
+
+    private static final String NUMBER = "-?[0-9]{1,9}(?:[.,][0-9]{1,6})?";
+    private static final Pattern QUANTITY = Pattern.compile("(" + NUMBER + ") ?([a-z°][a-z0-9°/ ]{0,47})");
+    private static final Pattern CONVERT = Pattern.compile(
+        "(?:(?:przelicz|przeliczyc|zamien|zamienic|ile to|ile to jest|ile wynosi) (?:mi )?)?("
+        + NUMBER + " ?[a-z°][a-z0-9°/ ]{0,105})"
+    );
+    private static final Pattern TARGET_FIRST = Pattern.compile(
+        "ile ([a-z°][a-z0-9°/ ]{0,47}) (?:to|ma|maja|jest w|bedzie w|wynosi) (.*)"
+    );
+    private static final Pattern SEPARATOR = Pattern.compile(" (?:to ile|ile to|to bedzie ile|na|w) ");
+    private static final Pattern CHANGE_UNIT = Pattern.compile(
+        "(?:a |to |a teraz |teraz )?(?:ile to |ile to bedzie |ile to jest )?(?:w|na) (.+)"
+    );
+    private static final Pattern CHANGE_AMOUNT = Pattern.compile("(?:a dla|a teraz|a gdyby bylo|a) (.+)");
+
+    private static String[] quantityTo(String text, String target) {
+        Matcher m = QUANTITY.matcher(text);
+        if (!m.matches() || target == null || !UNITS.containsKey(m.group(2))) return null;
+        return new String[]{m.group(1), UNITS.get(m.group(2)), target};
+    }
+
+    private static String[] conversion(String s, String[] previous) {
+        Matcher m = TARGET_FIRST.matcher(s);
+        if (m.matches()) {
+            String[] q = quantityTo(m.group(2), UNITS.get(m.group(1)));
+            if (q != null) return q;
+        }
+        m = CONVERT.matcher(s);
+        if (m.matches()) {
+            String body = m.group(1);
+            Matcher sep = SEPARATOR.matcher(body);
+            // "litrów na minutę na litry na godzinę" contains 3 "na".
+            while (sep.find()) {
+                String[] q = quantityTo(body.substring(0, sep.start()), UNITS.get(body.substring(sep.end())));
+                if (q != null) return q;
+            }
+        }
+        if (previous == null || !previous[0].equals("u")) return null;
+        m = CHANGE_UNIT.matcher(s);
+        if (m.matches() && UNITS.containsKey(m.group(1))) {
+            return new String[]{previous[1], previous[2], UNITS.get(m.group(1))};
+        }
+        m = CHANGE_AMOUNT.matcher(s);
+        if (!m.matches()) return null;
+        if (m.group(1).matches(NUMBER)) return new String[]{m.group(1), previous[2], previous[3]};
+        return quantityTo(m.group(1), previous[3]);
+    }
+
+    private static final List<String> MONTHS = Arrays.asList(
+        "stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca",
+        "lipca", "sierpnia", "wrzesnia", "pazdziernika", "listopada", "grudnia"
+    );
+    private static final Pattern NAMED = Pattern.compile("(?<![a-z0-9])([0-9]{1,2}) ("
+        + String.join("|", MONTHS) + ") ([0-9]{4})(?: roku| r)?(?![a-z0-9])");
+    private static final String DATE = "([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}\\.[0-9]{1,2}\\.[0-9]{4})";
+    private static final Pattern DAY = Pattern.compile(
+        "(?:(?:w )?(?:jaki|ktory) (?:to )?dzien(?: tygodnia)?(?: przypada| wypada| bedzie| byl)?|co to za dzien(?: tygodnia)?) " + DATE);
+    private static final Pattern RANGE = Pattern.compile(
+        "(?:ile (?:jest |minie |uplynie )?dni (?:od|miedzy|jest od|jest miedzy)|liczbe dni od) "
+        + DATE + " (?:do|a|i) " + DATE);
+    private static final Pattern AFTER = Pattern.compile(
+        "(?:jaka (?:bedzie )?data |jaki (?:bedzie )?dzien )?([0-9]{1,6}) (dni|dzien|tygodni|tygodnie|tydzien) (po|przed) " + DATE);
+    private static final Pattern SHIFT = Pattern.compile(
+        "(?:a )?(?:co bedzie |jaka data |jaki dzien )?(?:([0-9]{1,6}) )?(dni|dzien|tygodni|tygodnie|tydzien) (pozniej|wczesniej)");
+    private static final Pattern OTHER_DAY = Pattern.compile("a " + DATE);
+    private static final Pattern UNTIL = Pattern.compile("a (?:ile dni )?do " + DATE);
+
+    private static String numericDates(String s) {
+        Matcher m = NAMED.matcher(s);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) {
+            String month = String.valueOf(MONTHS.indexOf(m.group(2)) + 1);
+            String day = m.group(1);
+            m.appendReplacement(out, m.group(3) + "-" + (month.length() < 2 ? "0" : "")
+                    + month + "-" + (day.length() < 2 ? "0" : "") + day);
+        }
+        m.appendTail(out);
+        return out.toString();
+    }
+
+    private static Result calendar(String s, String[] previous) {
+        if (!s.contains("dzien") && !s.contains("dni") && !s.contains("data")
+                && !s.contains("tyg") && !s.contains("a ")) return null;
+        s = numericDates(s);
+        String d = previous != null && previous[0].equals("d") ? previous[1] : null;
+        Matcher day = DAY.matcher(s), dates = RANGE.matcher(s), until = UNTIL.matcher(s);
+        Matcher offset = AFTER.matcher(s), shift = SHIFT.matcher(s), other = OTHER_DAY.matcher(s);
+        boolean relative = false;
+        try {
+            LocalDate when;
+            String command;
+            if (day.matches() || (d != null && other.matches())) {
+                when = Calendar058.parse(day.matches() ? day.group(1) : other.group(1));
+                command = "Jaki dzień tygodnia " + when;
+            } else if (dates.matches() || (d != null && until.matches())) {
+                LocalDate start = Calendar058.parse(dates.matches() ? dates.group(1) : d);
+                when = Calendar058.parse(dates.matches() ? dates.group(2) : until.group(1));
+                command = "Ile dni od " + start + " do " + when;
+            } else if (offset.matches() || (d != null && shift.matches())) {
+                relative = true;
+                boolean anchored = offset.matches();
+                Matcher rel = anchored ? offset : shift;
+                if (rel.group(1) == null && !rel.group(2).equals("dzien") && !rel.group(2).equals("tydzien")) return null;
+                long n = rel.group(1) == null ? 1 : Long.parseLong(rel.group(1));
+                if (rel.group(2).startsWith("ty")) n *= 7;
+                if (n > 999999) throw new DateTimeException("range");
+                LocalDate start = Calendar058.parse(anchored ? offset.group(4) : d);
+                boolean after = rel.group(3).equals("po") || rel.group(3).equals("pozniej");
+                when = start.plusDays(after ? n : -n);
+                if (when.getYear() < 1 || when.getYear() > 9999) throw new DateTimeException("range");
+                command = "Jaka data " + n + " dni " + (after ? "po" : "przed") + " " + start;
+            } else return null;
+            String answer = Calendar058.run(command);
+            if (answer.startsWith("1 dni ")) answer = "1 dzień " + answer.substring(6);
+            return new Result(answer, "d " + when);
+        } catch (DateTimeException e) {
+            return new Result(relative ? "Nieprawidłowa data lub wynik poza zakresem kalendarza."
+                    : "Nieprawidłowa data kalendarzowa.", null);
+        }
+    }
+
+    private static String[] previous(String context) {
+        if (context == null || context.length() > 64) return null;
+        String[] parts = context.split(" ", -1);
+        if (parts.length == 2 && parts[0].equals("d") && parts[1].matches(DATE)) {
+            try { Calendar058.parse(parts[1]); return parts; }
+            catch (DateTimeException e) { return null; }
+        }
+        if (parts.length == 4 && parts[0].equals("u") && parts[1].matches(NUMBER)
+                && UNITS.containsValue(parts[2]) && UNITS.containsValue(parts[3])) return parts;
+        return null;
+    }
+
+    static Result run(String text, String context) {
+        String s = phrase(text);
+        if (s.isEmpty()) return null;
+        String[] prev = previous(context);
+        String[] q = conversion(s, prev);
+        if (q != null) {
+            String input = q[0] + " " + q[1] + " na " + q[2];
+            String answer = Units058.run("Przelicz " + input);
+            if (answer != null) return new Result(answer, answer.contains(" = ") ? "u " + String.join(" ", q) : null);
+        }
+        return calendar(s, prev);
+    }
+}
