@@ -462,6 +462,12 @@ class ChatAgent:
         if memory_command and personal_memory.command_sensitive(memory_command):
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
         import dialogue059
+        prior_answer=previous[-1]["content"] if previous and previous[-1].get("role")=="assistant" else ""
+        explanation=dialogue059.clarify_template(text,prior_answer)
+        if explanation is not None:
+            self.add("user",text)
+            return self.result(explanation)
+        clarify_local=dialogue059.clarification(text,prior_answer)
         turn = dialogue059.reply(self, text, a)
         if turn is not None:
             return turn
@@ -1512,7 +1518,7 @@ class ChatAgent:
         if explicit is not None:return self.grounded(text,a,explicit)
         if isinstance(a,dict) and a.get("kind") in ("web","grounded") and re.match(r"^(?:ile|czy|a bez|co wynika|jak\s+to)\b",folded(text)):
             return self.grounded(text,a,None)
-        research_query=research.query(text) if intent(text)=="chat" and not symptom(text) and not follow else None
+        research_query=research.query(text) if intent(text)=="chat" and not symptom(text) and not follow and not clarify_local else None
         if research_query is not None and (research.new_topic(text) or not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
             answer,links,sources=research.run(text,research_query,progress=progress,preview=preview)
             return self.result(answer,anchor=research_more054.anchor(research_query,links,sources))
@@ -1558,7 +1564,7 @@ class ChatAgent:
                 self.s.creative.prepare(preset)
                 return self.stage(tool,preset,"Prosty model 3D "+size_note(text)+". ")
             if needs_size_help(text):return self.result(SIZE_HELP)
-            if preview_mode():return self.result("W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.")
+            if preview_mode():return self.result("W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie, szafkę i krzesło. Złożony lub niestandardowy model wymaga dalszego dopracowania.")
         if tool in ("programming","diagnosis"):
             from offline_checks import try_offline,request_kind
             if self.s.w.pending or self.s.w.groups:return self.result("Najpierw zapisz lub odrzuć poprzednią propozycję.",anchor=a if isinstance(a,dict) and a.get("kind")=="patch" else None)

@@ -12,7 +12,7 @@ final class SiteResearch055 {
   String h=value.toLowerCase(Locale.ROOT).replaceFirst("^www\\.","");PublicWeb.validate(new URI("https://"+h));if(h.length()>100)throw new IllegalArgumentException("Domena");return h;
  }
  static String[] request(String input){
-  Matcher m=Pattern.compile("(?iu)"+HEAD+"\\s+"+SCOPE+"\\s+("+DOMAIN+")\\s+(.+)").matcher(input.trim());String domain,q;
+  Matcher m=Pattern.compile("(?iu)"+HEAD+"\\s+"+SCOPE+"\\s+("+DOMAIN+")(?:\\s*[,;:]\\s*|\\s+)(.+)").matcher(input.trim());String domain,q;
   if(m.matches()){domain=m.group(1);q=m.group(2);}
   else{m=Pattern.compile("(?iu)"+HEAD+"\\s+(.+?)\\s+"+SCOPE+"\\s+("+DOMAIN+")[.!?]?").matcher(input.trim());if(!m.matches())return null;q=m.group(1);domain=m.group(2);}
   try{return new String[]{host(domain),query(q.replaceFirst("(?<![ .!?])[ .!?]+$",""))};}catch(Exception e){return new String[]{"",""};}

@@ -21,7 +21,7 @@ final class ResearchBundle054{
     List<String> body=ResearchAudit059.passages(row);
     LinkedHashSet<String> selected=new LinkedHashSet<>(body.isEmpty()?ResearchPolicy.rank(clean,q):body);
     selected.addAll(clean);
-    JSONArray excerpts=new JSONArray();for(String v:selected){excerpts.put(v);if(excerpts.length()==2)break;}
+    JSONArray excerpts=new JSONArray();for(String v:selected){excerpts.put(v);if(excerpts.length()==Math.max(2,cited.size()))break;}
     JSONObject saved=new JSONObject().put("kind","web").put("url",url).put("excerpts",excerpts);
     if(!cited.isEmpty()){
      JSONArray indexes=new JSONArray();

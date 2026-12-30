@@ -12,7 +12,7 @@ def host(value):
  if len(h)>100:raise ValueError("Domena za długa.")
  return h
 def request(text):
- m=re.fullmatch(rf"(?iu){HEAD}\s+{SCOPE}\s+({DOMAIN})\s+(.+)",text.strip())
+ m=re.fullmatch(rf"(?iu){HEAD}\s+{SCOPE}\s+({DOMAIN})(?:\s*[,;:]\s*|\s+)(.+)",text.strip())
  if m:
   domain,q=m[1],m[2]
  else:

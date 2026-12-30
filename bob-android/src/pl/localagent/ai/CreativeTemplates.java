@@ -4,7 +4,7 @@ import java.util.*;
 import org.json.*;
 
 final class CreativeTemplates {
-    static final String[] KINDS={"bench","stool","table","crate","planter","bollard","streetlamp","fence","cabinet"};
+    static final String[] KINDS={"bench","stool","table","crate","planter","bollard","streetlamp","fence","cabinet","chair"};
     static JSONObject schema()throws Exception{
         return CreativeProtocol.object(new JSONObject().put("kind",CreativeProtocol.type("string").put("enum",new JSONArray(Arrays.asList(KINDS)))).put("width",CreativeProtocol.num(.12,12)).put("depth",CreativeProtocol.num(.12,5)).put("height",CreativeProtocol.num(.15,8)).put("primary_color",CreativeProtocol.vec(0,1)).put("secondary_color",CreativeProtocol.vec(0,1)).put("surface",CreativeProtocol.type("string").put("enum",new JSONArray(Arrays.asList(CreativeProtocol.TEXTURES)))));
     }
@@ -24,6 +24,21 @@ final class CreativeTemplates {
         // Dimensions describe the complete prop, including feet, rails, handles and trim.
         final String steel="secondary";
         switch(k){
+            case "chair": {
+                double leg=Math.max(.018,Math.min(.065,Math.min(w,Math.min(d,h))*.10));
+                double top=Math.max(.018,Math.min(.045,h*.045)),seat=h*.52;
+                double side=(w-leg)/2,front=(d-leg)/2;
+                for(int i=0;i<2;i++){
+                    int sign=2*i-1;
+                    box(p,"front_leg_"+i,sign*side,-front,(seat-top)/2,leg,leg,seat-top,steel);
+                    box(p,"rear_upright_"+i,sign*side,front,h/2,leg,leg,h,steel);
+                    box(p,"side_apron_"+i,sign*side,0,seat-top-leg/2,leg,d-2*leg,leg,steel);
+                }
+                box(p,"seat",0,0,seat-top/2,w,d,top,"primary");
+                double backH=(h-seat)*.55;
+                box(p,"backrest",0,front,h-backH/2,w-2*leg,leg,backH,"primary");
+                break;
+            }
             case "stool": case "table": case "bench": {
                 boolean bench=k.equals("bench");
                 double top=Math.max(.018,Math.min(.052,h*.055)), seat=bench?h*.52:h;
@@ -203,7 +218,7 @@ final class CreativeTemplates {
     }
     static JSONObject request(String task,String error)throws Exception{
         if(task.length()<3||task.length()>1200)throw new IOException("Opisz prosty rekwizyt (3–1200 znaków).");
-        String prompt="Dobierz parametry jednego cywilnego rekwizytu 3D z dostępnych rodzajów. Zwróć dokładnie JSON schematu. bench=ławka, stool=stołek, table=stół, crate=skrzynia, planter=donica, bollard=słupek, streetlamp=latarnia, fence=ogrodzenie, cabinet=szafka. Wymiary w metrach, wysokość ławki obejmuje oparcie. Kolory RGB 0–1. surface wybierz wood/stone/metal/fabric/solid. Nie twórz kodu.";
+        String prompt="Dobierz parametry jednego cywilnego rekwizytu 3D z dostępnych rodzajów. Zwróć dokładnie JSON schematu. bench=ławka, stool=stołek, table=stół, crate=skrzynia, planter=donica, bollard=słupek, streetlamp=latarnia, fence=ogrodzenie, cabinet=szafka, chair=krzesło. Wymiary w metrach, wysokość ławki obejmuje oparcie. Kolory RGB 0–1. surface wybierz wood/stone/metal/fabric/solid. Nie twórz kodu.";
         JSONArray messages=new JSONArray().put(new JSONObject().put("role","system").put("content",prompt)).put(new JSONObject().put("role","user").put("content",task+(error.isEmpty()?"":"\nPopraw parametry: "+error.substring(0,Math.min(error.length(),300)))));
         return new JSONObject().put("model","local").put("messages",messages).put("temperature",.1).put("max_tokens",300).put("response_format",new JSONObject().put("type","json_object").put("schema",schema()));
     }

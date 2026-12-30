@@ -1,7 +1,7 @@
 """Parametric civilian prop templates; the language model chooses dimensions/materials."""
 import math
 from creative_recipe import validate_recipe, vec, num
-KINDS=("bench","stool","table","crate","planter","bollard","streetlamp","fence","cabinet")
+KINDS=("bench","stool","table","crate","planter","bollard","streetlamp","fence","cabinet","chair")
 TYPES=("wood","stone","metal","fabric","solid")
 def template_schema():
     s={"type":"string"}
@@ -30,7 +30,21 @@ def expand(spec):
                       "bevel": min(.004, min(size) * .12) if shape in ("box", "cylinder") else 0})
 
     steel = "secondary"
-    if k in ("stool", "table", "bench"):
+    if k == "chair":
+        leg=max(.018,min(.065,min(w,d,h)*.10))
+        top=max(.018,min(.045,h*.045))
+        seat=h*.52
+        side=(w-leg)/2
+        front=(d-leg)/2
+        # The rear two legs continue up as the solid backrest uprights.
+        for i,sign in enumerate((-1,1)):
+            add(f"front_leg_{i}",sign*side,-front,(seat-top)/2,leg,leg,seat-top,steel)
+            add(f"rear_upright_{i}",sign*side,front,h/2,leg,leg,h,steel)
+            add(f"side_apron_{i}",sign*side,0,seat-top-leg/2,leg,d-2*leg,leg,steel)
+        add("seat",0,0,seat-top/2,w,d,top)
+        back_h=(h-seat)*.55
+        add("backrest",0,front,h-back_h/2,w-2*leg,leg,back_h)
+    elif k in ("stool", "table", "bench"):
         top = max(.018, min(.052, h * .055))
         seat = h * .52 if k == "bench" else h
         leg = max(.02, min(.07, min(w, d) * .12))

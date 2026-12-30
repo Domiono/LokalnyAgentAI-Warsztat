@@ -24,4 +24,16 @@ final class Dialogue059 {
                 : new JSONObject().put("kind", "everyday059").put("context", result.context);
         return new Result(result.answer, evidence);
     }
+    static boolean clarification(String text,String previous){
+        if(previous==null||previous.isEmpty())return false;
+        String t=ChatProtocol.folded(text.trim()).replaceFirst("[ .!?]+$","");
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:co to znaczy|co masz na mysli|co to oznacza|wyjasnij)(?:\\s+[\"„“]([^\"”]+)[\"”])?").matcher(t);
+        return m.matches()&&(m.group(1)==null||ChatProtocol.folded(previous).contains(m.group(1).trim()));
+    }
+    static String clarifyTemplate(String text,String previous){
+        String p=previous==null?"":ChatProtocol.folded(previous);
+        if(clarification(text,previous)&&p.contains("model")&&p.contains("szablon")&&p.contains("dalszego dopracowania"))
+            return "Chodzi o to, że gotowe szablony tworzą prostą siatkę 3D z wymiarami i materiałami. Model o nietypowym kształcie wymaga dodatkowego modelowania, dopasowania geometrii i tekstur w Blenderze. Mogę przygotować szkic i receptę; nie gwarantuję gotowego realistycznego modelu.";
+        return null;
+    }
 }

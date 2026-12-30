@@ -112,6 +112,27 @@ final class ResearchPolicy {
   if(result.similar>0)message+=" Wynik obejmuje też zbliżone formy słów ("+result.similar+").";
   return message;
  }
+ // Explicit multi-part interrogatives only; preserve existing single-topic rank.
+ static List<String> facets(List<String> rows,String question){
+  String[] clauses=fold(question).replaceAll("[ .!?]+$","").split("(?:[,;]\\s*(?:(?:a|i|oraz)\\s+)?|\\s+(?:a|i|oraz)\\s+)(?=(?:ile|jaka|jaki|jakie|kiedy|gdzie|czy|jak)\\b)",-1);
+  if(clauses.length<2||clauses.length>3)return null;
+  LinkedHashSet<String> selected=new LinkedHashSet<>();
+  for(String clause:clauses){
+   Set<String> keys=terms(clause);
+   keys.removeAll(Arrays.asList("kosztuje","kosztuja","kosztowac","podaj","wynosi","wynosza","prosze"));
+   if(keys.isEmpty())return null;
+   List<String> eligible=new ArrayList<>();
+   for(String row:rows.subList(0,Math.min(300,rows.size()))){
+    if(row==null)continue;
+    Set<String> words=new HashSet<>(Arrays.asList(fold(row).split("[^a-z0-9]+")));
+    Set<String> found=new HashSet<>();
+    coverage(keys,words,found,true);
+    if(found.equals(keys))eligible.add(row);
+   }
+   selected.addAll(rank(eligible,clause));
+  }
+  return new ArrayList<>(selected);
+ }
  static List<String> rank(List<String> rows,String question){
   Set<String> keys=terms(question);
   if(keys.isEmpty())return Collections.emptyList();

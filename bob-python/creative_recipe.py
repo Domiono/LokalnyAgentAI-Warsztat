@@ -58,7 +58,7 @@ def model_recipe(model,task,error=""):
     from creative_templates import template_schema,expand
     if not isinstance(task,str) or not 3<=len(task)<=1200:raise ValueError("Opisz prosty rekwizyt (3–1200 znaków).")
     key=os.environ.get("LOCAL_AGENT_API_KEY");headers={"Authorization":"Bearer "+key} if key else None
-    prompt="Dobierz parametry jednego cywilnego rekwizytu 3D z dostępnych rodzajów. Zwróć dokładnie JSON schematu. bench=ławka, stool=stołek, table=stół, crate=skrzynia, planter=donica, bollard=słupek, streetlamp=latarnia, fence=ogrodzenie, cabinet=szafka. Wymiary w metrach; wysokość ławki obejmuje oparcie. Kolory RGB 0–1. surface wybierz wood/stone/metal/fabric/solid. Nie twórz kodu."
+    prompt="Dobierz parametry jednego cywilnego rekwizytu 3D z dostępnych rodzajów. Zwróć dokładnie JSON schematu. bench=ławka, stool=stołek, table=stół, crate=skrzynia, planter=donica, bollard=słupek, streetlamp=latarnia, fence=ogrodzenie, cabinet=szafka, chair=krzesło. Wymiary w metrach; wysokość ławki obejmuje oparcie. Kolory RGB 0–1. surface wybierz wood/stone/metal/fabric/solid. Nie twórz kodu."
     r=request_json(model.url,{"model":model.model,"messages":[{"role":"system","content":prompt},{"role":"user","content":task+("\nPopraw parametry: "+error[:300] if error else "")}],"temperature":0.1,"max_tokens":300,"response_format":{"type":"json_object","schema":template_schema()}},headers=headers,timeout=180)
     spec=json.loads(r["choices"][0]["message"]["content"])
     return expand(spec)

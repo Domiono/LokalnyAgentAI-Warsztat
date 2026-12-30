@@ -20,7 +20,7 @@ _SURFACES = {"drewno": "wood", "metal": "metal", "kamien": "stone",
              "tkanine": "fabric", "tkanina": "fabric"}
 _LABELS = {"bench": "Ławka", "stool": "Stołek", "table": "Stół", "crate": "Skrzynia",
            "planter": "Donica", "bollard": "Słupek", "streetlamp": "Latarnia",
-           "fence": "Ogrodzenie", "cabinet": "Szafka"}
+           "fence": "Ogrodzenie", "cabinet": "Szafka", "chair": "Krzesło"}
 _SURFACE_NAMES = {"wood": "Drewno", "metal": "Metal", "stone": "Kamień", "fabric": "Tkanina",
                   "solid": "Jednolita powierzchnia"}
 

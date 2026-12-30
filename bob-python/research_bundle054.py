@@ -19,7 +19,7 @@ def saved_rows(rows,q):
   cited=research_audit059.quoted(row)
   body=research_audit059.passages(row)
   match=body or research._rank(clean,q)
-  excerpts=list(dict.fromkeys(match+clean))[:2]
+  excerpts=list(dict.fromkeys(match+clean))[:max(2,len(cited))]
   saved={"kind":"web","url":url,"excerpts":excerpts}
   if cited:
    saved["citation_indexes"]=list(range(len(set(cited))))

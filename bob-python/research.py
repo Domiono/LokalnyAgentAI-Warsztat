@@ -76,6 +76,34 @@ def _rank(rows,question):
             best,quote=priority,row
     return [quote] if quote is not None else []
 
+# Separate explicitly asked clauses only. Do not treat every "and" as a
+# separate question. Each extra quote must match its own meaningful terms.
+_MULTI = re.compile(r"(?:[,;]\s*(?:(?:a|i|oraz)\s+)?|\s+(?:a|i|oraz)\s+)(?=(?:ile|jaka|jaki|jakie|kiedy|gdzie|czy|jak)\b)")
+
+def _facets(question, rows):
+    clauses = _MULTI.split(web_search.fold(question).strip(" .!?"))
+    if not 2 <= len(clauses) <= 3:
+        return None
+    selected = []
+    for clause in clauses:
+        keys = _terms(clause) - {"kosztuje","kosztuja","kosztowac","podaj","wynosi","wynosza","prosze"}
+        if not keys:
+            return None
+        # Require all substantive terms in the asked clause; avoid matching
+        # generic price language alone.
+        # Rank with the same conservative inflection rules as ordinary search.
+        eligible = []
+        for row in rows[:300]:
+            if not isinstance(row,str):continue
+            words = set(re.findall(r"[a-z0-9]+",web_search.fold(row)))
+            exact, similar = web_terms059.match(keys, words)
+            if exact | similar == keys:
+                eligible.append(row)
+        ranked = _rank(eligible, clause)
+        if ranked and ranked[0] not in selected:
+            selected.append(ranked[0])
+    return selected
+
 def _host(url):return (urlsplit(url).hostname or "").removeprefix("www.")
 def _ordered(rows):
     # Prioritize different hosts, not assumed independent publishers.
@@ -184,8 +212,9 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         body=page.get("evidence") or page.get("paragraphs",[])
         # Give substantive body paragraphs priority; do not treat a page title as proof.
         body=[x for x in body if x!=page.get("title") and x not in page.get("headings",[]) and len(x.split())>=4 and len(x)>=30]
-        excerpts=_rank(body,q)
-        precise=definition_evidence.select(question,page.get('title',''),body)
+        multi=_facets(q,body)
+        excerpts=_rank(body,q) if multi is None else multi
+        precise=definition_evidence.select(question,page.get('title',''),body) if multi is None else None
         if format_query:
             proof=format_support059.proof(a["url"],body)
             if proof:
@@ -206,7 +235,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
                  "text":prefix+f"źródło [S{len(sources)+1}]\n"+_reason(q,excerpts[0],precise)
                         +"\n"+public_web.clean(excerpts[0],350)})
         # Keep bounded literal evidence from this confirmed source.
-        cited=list(dict.fromkeys(excerpts+a.get("comparison_evidence",[])))[:2]
+        cited=list(dict.fromkeys(excerpts+a.get("comparison_evidence",[])))[:3]
         a["excerpts"]=list(dict.fromkeys(cited+a["excerpts"][:32]))[:32]
         a["citation_indexes"]=list(range(len(cited)))
         # Save positions, not another copy of the page. A follow-up may ask

@@ -38,6 +38,13 @@ def plan(chat, recipe, description):
     anchor, saved = prepare(chat, recipe)
     answer = (description + " Możesz zapisać receptę JSON lub wskazać zainstalowany Blender "
               "i wyrenderować model tutaj. Nic nie wysyłam do GitHuba.")
+    if saved.get("name")=="chair":
+        from sketch_renderer059 import render
+        from sketch_preview059 import present
+        try:image=render(saved,"studio")
+        except (ValueError,OSError):pass
+        else:
+            return present(chat, "Krzesło 3D z oparciem. To lokalny szkic, nie fotorealistyczny render. "+answer, anchor, image)
     return chat.result(answer, anchor=anchor, recipe=saved, tool="model3d")
 
 

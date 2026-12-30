@@ -126,8 +126,9 @@ final class PublicResearch {
     progress.report("Przekierowanie do odczytanej strony w "+host(page.url));
     continue;
    }
-   List<String> evidence=ResearchPolicy.rank(page.body,query);
-   String precise=DefinitionEvidence.select(question,page.title,page.body);
+   List<String> multi=ResearchPolicy.facets(page.body,query);
+   List<String> evidence=multi==null?ResearchPolicy.rank(page.body,query):multi;
+   String precise=multi==null?DefinitionEvidence.select(question,page.title,page.body):"";
    List<String> proof=Collections.emptyList();
    if(official&&formatQuery(query)){
     LinkedHashSet<String> passages=new LinkedHashSet<>(page.formatEvidence);
@@ -156,7 +157,7 @@ final class PublicResearch {
    LinkedHashSet<String> all=new LinkedHashSet<>(evidence);
    all.addAll(proof);
    JSONArray cited=new JSONArray();
-   for(int i=0;i<Math.min(2,all.size());i++)cited.put(i);
+   for(int i=0;i<Math.min(3,all.size());i++)cited.put(i);
    Set<String> paragraphs=new HashSet<>(page.body);
    paragraphs.addAll(all);
    List<String> first=page.excerpts.subList(0,Math.min(32,page.excerpts.size()));

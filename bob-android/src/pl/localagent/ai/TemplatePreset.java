@@ -4,9 +4,9 @@ import java.util.regex.*;
 import org.json.*;
 /** Narrow, deterministic preset requests. No LLM-generated tool instructions or code. */
 final class TemplatePreset {
-    private static final String[] KINDS={"bench","stool","table","crate","planter","bollard","streetlamp","fence","cabinet"};
-    private static final String[] NOUN={"lawk(?:a|e|i|o|ami)?","stol(?:ek|ka|ki|ku)","stol(?:u|em|y|ow)?","skrzyni(?:a|e|i)?","donic(?:a|e|y|zka|zke|zki)","slup(?:ek|ka|ki|ku)","latarni(?:a|e|i)?","ogrodzeni(?:e|a|u)","szafk(?:a|e|i)"};
-    private static final double[][] SIZES={{1.5,.52,.86},{.38,.38,.45},{1.2,.7,.75},{.6,.4,.35},{.45,.45,.5},{.18,.18,.9},{1.2,.4,3.8},{1.8,.12,1.1},{.8,.4,.85}};
+    private static final String[] KINDS={"bench","stool","table","crate","planter","bollard","streetlamp","fence","cabinet","chair"};
+    private static final String[] NOUN={"lawk(?:a|e|i|o|ami)?","stol(?:ek|ka|ki|ku)","stol(?:u|em|y|ow)?","skrzyni(?:a|e|i)?","donic(?:a|e|y|zka|zke|zki)","slup(?:ek|ka|ki|ku)","latarni(?:a|e|i)?","ogrodzeni(?:e|a|u)","szafk(?:a|e|i)","krzesl(?:o|a|u|e|em|ami)?"};
+    private static final double[][] SIZES={{1.5,.52,.86},{.38,.38,.45},{1.2,.7,.75},{.6,.4,.35},{.45,.45,.5},{.18,.18,.9},{1.2,.4,3.8},{1.8,.12,1.1},{.8,.4,.85},{.46,.52,.85}};
     private static final String[] MAT={"drewn(?:o|a|ian\\w*)","metal(?:u|owy|owa|owej|owe|owego|owa\\w*)?","kamien(?:ia|ny|na|nej|ne|nego)?","tkanin(?:a|y|e)"};
     private static final String[] SURF={"wood","metal","stone","fabric"};
     private static final String[] COLORS={"czerwon\\w*","niebiesk\\w*","zielon\\w*","czarn\\w*","bial\\w*","brazow\\w*","szar\\w*"};

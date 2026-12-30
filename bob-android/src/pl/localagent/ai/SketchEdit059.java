@@ -19,7 +19,7 @@ final class SketchEdit059 {
             +"|przenies kolor ostatniego materialu pbr na (?:ostatni )?szkic) 3d");
     private static final String[] AXES={"szerokosc","glebokosc","wysokosc","wymiary"};
     private static final String[] FIELDS={"width","depth","height"};
-    private static final String[] LABELS={"Ławka","Stołek","Stół","Skrzynia","Donica","Słupek","Latarnia","Ogrodzenie","Szafka"};
+    private static final String[] LABELS={"Ławka","Stołek","Stół","Skrzynia","Donica","Słupek","Latarnia","Ogrodzenie","Szafka","Krzesło"};
     static final String CUSTOM="Ten szkic nie odpowiada w całości szablonowi Boba. Zachowałem jego szczegóły bez zmian. "
             +"Możesz zapisać receptę do dalszej edycji.";
     static final String BAD_SIZE="Podaj wymiar w mm, cm lub m. Szerokość od 0,12 do 12 m, głębokość od 0,12 do 5 m, "

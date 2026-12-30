@@ -124,7 +124,7 @@ final class ResearchAudit059 {
         if (row == null || !"web".equals(row.opt("kind"))) return Collections.emptyList();
         JSONArray parts = row.optJSONArray("excerpts"), indexes = row.optJSONArray("citation_indexes");
         if (parts == null || parts.length() < 1 || parts.length() > 32
-                || indexes == null || indexes.length() < 1 || indexes.length() > 2)
+                || indexes == null || indexes.length() < 1 || indexes.length() > 3)
             return Collections.emptyList();
         List<String> selected = new ArrayList<>();
         int previous = -1;

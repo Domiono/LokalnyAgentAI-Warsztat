@@ -90,7 +90,7 @@ def quoted(row):
     indexes = row.get("citation_indexes")
     if not isinstance(parts, list) or not 1 <= len(parts) <= 32:
         return []
-    if not isinstance(indexes, list) or not 1 <= len(indexes) <= 2:
+    if not isinstance(indexes, list) or not 1 <= len(indexes) <= 3:
         return []
     if not all(type(i) is int and 0 <= i < len(parts) for i in indexes):
         return []

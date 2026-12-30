@@ -28,7 +28,7 @@ final class PublicWeb {
     static String intent(String text){
         String t=fold(text),d=domain(text);
         if(selection(text)>0)return "navigate";
-        if(t.matches("(?:(?:wiec|a|czy|to) )*(?:(?:mozesz|potrafisz|umiesz) (?:korzystac z internetu|wyszukiwac w internecie|przegladac internet)|masz dostep do internetu|jestes polaczony z internetem|korzystasz z internetu)[ ?!.]*"))return "help";
+        if(t.replaceAll("\\s+"," ").matches("(?:(?:wiec|a|czy|to) )*(?:(?:mozesz|potrafisz|umiesz|jestes w stanie) (?:korzystac z internetu|(?:wyszukiwac|szukac)(?: informacji)? w internecie|(?:przegladac|przeszukiwac) (?:internet|siec)|otwierac publiczne strony)|masz dostep do internetu|jestes polaczony z internetem|korzystasz z internetu)[ ?!.]*"))return "help";
         if(t.matches("^nie\\s+(?:sprawdz|otworz|czytaj|odczytaj|szukaj).*"))return null;
         if(Pattern.compile("^(?:sprawdz|otworz|przeczytaj|odczytaj)\\s+(?:https://|www\\.)").matcher(t).find())return "read";
         if(!domains(text).isEmpty()&&(t.equals(d)||t.equals("https://"+d)||Pattern.compile("\\b(?:stron\\w*|portal\\w*|witryn\\w*)\\b").matcher(t).find()))return "read";

@@ -13,7 +13,7 @@ DOMAIN=re.compile(r"(?<![\w@./-])(?:https://)?(?:www\.)?(?:[a-zA-Z0-9](?:[a-zA-Z
 def fold(s):
     return ''.join(c for c in unicodedata.normalize("NFKD",s.lower().replace("ł","l")) if not unicodedata.combining(c))
 def web_help(text):
-    return bool(re.fullmatch(r"(?:(?:wiec|a|czy|to) )*(?:(?:mozesz|potrafisz|umiesz) (?:korzystac z internetu|wyszukiwac w internecie|przegladac internet)|masz dostep do internetu|jestes polaczony z internetem|korzystasz z internetu)[ ?!.]*",fold(text.strip())))
+    return bool(re.fullmatch(r"(?:(?:wiec|a|czy|to) )*(?:(?:mozesz|potrafisz|umiesz|jestes w stanie) (?:korzystac z internetu|(?:wyszukiwac|szukac)(?: informacji)? w internecie|(?:przegladac|przeszukiwac) (?:internet|siec)|otwierac publiczne strony)|masz dostep do internetu|jestes polaczony z internetem|korzystasz z internetu)[ ?!.]*"," ".join(fold(text.strip()).split())))
 def domains(text):return {m.group(0).lower().removeprefix("https://") for m in DOMAIN.finditer(text)}
 def domain(text):
     matches=domains(text)

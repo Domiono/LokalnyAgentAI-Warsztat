@@ -1758,6 +1758,11 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        JSONObject priorRow=chatHistory.optJSONObject(chatHistory.length()-1);
+        String priorAnswer=priorRow!=null&&"assistant".equals(priorRow.optString("role"))?priorRow.optString("content"):"";
+        String explanation=Dialogue059.clarifyTemplate(text,priorAnswer);
+        if(explanation!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",explanation);return;}
+        boolean clarifyLocal=Dialogue059.clarification(text,priorAnswer);
         try {
             Dialogue059.Result turn = Dialogue059.reply(text, lastChatAnchor());
             if (turn != null) {
@@ -3489,7 +3494,7 @@ public class MainActivity extends Activity {
         String groundedQuestion=GroundedEvidence.explicitQuestion(text);
         if(groundedQuestion!=null){respondGrounded(text,groundedQuestion,anchor);return;}
         if(!writingIntent&&anchor!=null&&Arrays.asList("web","grounded").contains(anchor.optString("kind"))&&GroundedEvidence.followQuestion(text)){respondGrounded(text,text,anchor);return;}
-        final String researchQuery=writingIntent||!"chat".equals(ChatProtocol.intent(text))||DiagnosisProtocol.symptom(text)||Followup.resumePatch(text)||Followup.repairCheck(text)?null:ResearchPolicy.query(text);
+        final String researchQuery=clarifyLocal||writingIntent||!"chat".equals(ChatProtocol.intent(text))||DiagnosisProtocol.symptom(text)||Followup.resumePatch(text)||Followup.repairCheck(text)?null:ResearchPolicy.query(text);
         if(researchQuery!=null&&(ResearchPolicy.newTopic(text)||anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             researchJob("Szukam publicznych informacji i sprawdzam strony…",()->{
@@ -3529,6 +3534,10 @@ public class MainActivity extends Activity {
                 hideKeyboard();chatInput.setText("");chatAppend("user",text);creativeRecipe=preset;
                 job("Przygotowuję prosty model 3D…",()->{
                     if(ghSession==null||CreativeIntent.localOnly(text)){
+                        if("chair".equals(preset.optString("name"))){
+                            SketchPreview059.Result rendered=SketchPreview059.present(chatMediaDir(),preset,"studio","Krzesło 3D z oparciem. To lokalny szkic, nie fotorealistyczny render. Możesz zapisać receptę do Blendera na komputerze.");
+                            ui(()->chatAppendAnchor(rendered.answer,rendered.image,rendered.anchor));return;
+                        }
                         final JSONObject saved=LocalBlender059.snapshot(preset);
                         String info=CreativeIntent.localOnly(text)?" Na telefonie przygotowałem tylko receptę JSON do Blendera na komputerze.":" Połącz GitHub, aby go wyrenderować, lub zapisz receptę do Blendera na komputerze.";
                         ui(()->chatAppendAnchor(message+info,null,saved));return;
@@ -3536,7 +3545,7 @@ public class MainActivity extends Activity {
                     creativePlan("model3d",preset,message);
                 });return;
             }
-            if(previewModel()){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant","W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie i szafkę. Złożony lub niestandardowy model wymaga dalszego dopracowania.");return;}
+            if(previewModel()){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant","W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie, szafkę i krzesło. Złożony lub niestandardowy model wymaga dalszego dopracowania.");return;}
         }
         String offlineKind=("programming".equals(intent)||"diagnosis".equals(intent))?OfflineRepair.kind(text):null;
         boolean skipOffline=text.equals(offlineSkipText);offlineSkipText=null;
@@ -3571,7 +3580,7 @@ public class MainActivity extends Activity {
         job("Agent pracuje…",()->{try{
             if(temporaryCoding)enterCodingModel(codingTarget);
             String tool=intent;
-            if(previewModel()&&Arrays.asList("route","programming","diagnosis","model3d").contains(tool)){chatReply("model3d".equals(tool)?"Mogę sam przygotować prostą ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie lub szafkę 3D. Opisz jeden z nich bez niestandardowych wymiarów.": "Do analizy i poprawiania kodu wybierz profil programistyczny; czat pozostaje dostępny.");return;}
+            if(previewModel()&&Arrays.asList("route","programming","diagnosis","model3d").contains(tool)){chatReply("model3d".equals(tool)?"Mogę sam przygotować prostą ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie, szafkę lub krzesło 3D. Opisz jeden z nich bez niestandardowych wymiarów.": "Do analizy i poprawiania kodu wybierz profil programistyczny; czat pozostaje dostępny.");return;}
             if(ChatStartup.needsModel(tool))ensureEngine();
             if("route".equals(tool)){
                 if(!textRunning())throw new IOException("Nie uruchomiono modelu.");

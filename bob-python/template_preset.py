@@ -2,9 +2,9 @@
 import re
 from creative_intent import explicit_creative, fold, LOCAL_ONLY
 from creative_templates import expand
-KINDS=("bench","stool","table","crate","planter","bollard","streetlamp","fence","cabinet")
-NOUN=(r"lawk(?:a|e|i|o|ami)?",r"stol(?:ek|ka|ki|ku)",r"stol(?:u|em|y|ow)?",r"skrzyni(?:a|e|i)?",r"donic(?:a|e|y|zka|zke|zki)",r"slup(?:ek|ka|ki|ku)",r"latarni(?:a|e|i)?",r"ogrodzeni(?:e|a|u)",r"szafk(?:a|e|i)")
-SIZES=((1.5,.52,.86),(.38,.38,.45),(1.2,.7,.75),(.6,.4,.35),(.45,.45,.5),(.18,.18,.9),(1.2,.4,3.8),(1.8,.12,1.1),(.8,.4,.85))
+KINDS=("bench","stool","table","crate","planter","bollard","streetlamp","fence","cabinet","chair")
+NOUN=(r"lawk(?:a|e|i|o|ami)?",r"stol(?:ek|ka|ki|ku)",r"stol(?:u|em|y|ow)?",r"skrzyni(?:a|e|i)?",r"donic(?:a|e|y|zka|zke|zki)",r"slup(?:ek|ka|ki|ku)",r"latarni(?:a|e|i)?",r"ogrodzeni(?:e|a|u)",r"szafk(?:a|e|i)",r"krzesl(?:o|a|u|e|em|ami)?")
+SIZES=((1.5,.52,.86),(.38,.38,.45),(1.2,.7,.75),(.6,.4,.35),(.45,.45,.5),(.18,.18,.9),(1.2,.4,3.8),(1.8,.12,1.1),(.8,.4,.85),(.46,.52,.85))
 MAT=(r"drewn(?:o|a|ian\w*)",r"metal(?:u|owy|owa|owej|owe|owego|owa\w*)?",r"kamien(?:ia|ny|na|nej|ne|nego)?",r"tkanin(?:a|y|e)")
 SURF=("wood","metal","stone","fabric")
 COLORS=(r"czerwon\w*",r"niebiesk\w*",r"zielon\w*",r"czarn\w*",r"bial\w*",r"brazow\w*",r"szar\w*")
