@@ -1,0 +1,1 @@
+FILES={'project.godot':b'config_version=5\n','a.gd':b'extends Node\n','b.gd':b'extends Node\n','a.gd.uid':b'uid://abc123\n','b.gd.uid':b'uid://abc123\n','orphan.gd.uid':b'uid://def456\n','invalid.gd.uid':b'not a uid\n'}

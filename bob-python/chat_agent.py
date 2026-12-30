@@ -623,6 +623,11 @@ class ChatAgent:
             try:answer=import_cycles057.run(self.s.w)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem cykli importów; wybierz folder źródeł Python."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_uid059
+        if godot_uid059.requested(text):
+            try:answer=godot_uid059.run(self.s.w)
+            except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem plików UID; wybierz folder zawierający project.godot."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_missing055
         if godot_missing055.requested(text):
             try:answer=godot_missing055.run(self.s.w)
