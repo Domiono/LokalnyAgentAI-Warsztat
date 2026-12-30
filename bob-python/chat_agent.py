@@ -613,6 +613,19 @@ class ChatAgent:
             try:answer=text_encoding056.run(self.s.w,encoding)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem kodowania; wymagany dostępny plik tekstowy do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import file_locator056
+        locate=file_locator056.request(text)
+        if locate is not None:
+            try:answer,located=file_locator056.run(self.s.w,locate)
+            except (OSError,ValueError,TypeError):answer,located="Nie udało się potwierdzić położenia pliku.",None
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key(),"located_path":located})
+        if file_locator056.follow(text):
+            located=file_locator056.selected(a,self.project_key())
+            if located is None:return self.result("Najpierw znajdź jeden plik w bieżącym projekcie; nie zgaduję, który plik sprawdzić.")
+            import file_diagnosis056
+            try:answer=file_diagnosis056.run(self.s.w,located)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem diagnozy znalezionego pliku."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import file_diagnosis056
         diagnostic=file_diagnosis056.request(text)
         if diagnostic is not None:
