@@ -74,6 +74,52 @@ class Checks(unittest.TestCase):
         self.assertIsNone(live.python_url(replace(view, text="Python 3.12 KeyError")))
         self.assertIsNone(live.python_url(replace(view, text=raw + " Nie udało mi się potwierdzić")))
 
+    def test_resume_requires_both_exact_quotes_at_the_original_numbers(self):
+        def restored(text):
+            return live.restored_pair(live.Evidence(text), PAIR, live.BLENDER, live.GODOT)
+        text = ("Wróciłem do ostatniego zachowanego researchu.\nBez ponownego wyszukiwania.\n"
+                f"[S1] {live.BLENDER}\n• „{FIRST}”\n[S2] {live.GODOT}\n• „{SECOND}”")
+        self.assertTrue(restored(text))
+        for bad in (text.replace(FIRST, SECOND), text.replace(live.BLENDER, live.GODOT),
+                    text.replace("[S2]", "[S1]"), text.replace(SECOND, ""), text + "\n[S3] other",
+                    text.replace(live.BLENDER, live.BLENDER + "/longer"),
+                    text.replace("Bez ponownego wyszukiwania", "Ponownie odczytano")):
+            self.assertFalse(restored(bad))
+
+    def test_independent_cancel_and_resume_do_not_retry_or_credit_the_refused_domain(self):
+        first = "The name of a file includes the relevant path."
+        second = "A path can be chosen for this file on export."
+        a, b = live.PYTHON, live.GODOT_FILES
+        pages = live.Evidence(TEXT.replace(FIRST, first).replace(SECOND, second),
+                              ("Otwórz źródło 1 · docs.python.org", "Otwórz źródło 2 · docs.godotengine.org"),
+                              (f"{a}\nźródło [S1]\n{first}", f"{b}\nźródło [S2]\n{second}"), ((1, a), (2, b)))
+        self.assertFalse(live.documented_pair(pages))
+        self.assertEqual(live.source_position(pages, a, live.FILE_TERMS), 1)
+        self.assertIsNone(live.source_position(pages, a))
+        commands = []
+        class OtherDocs:
+            def send(self, command, *args, **kwargs):
+                commands.append(command)
+                if command == live.RESUME:
+                    return live.Evidence("Wróciłem do ostatniego zachowanego researchu.\nBez ponownego wyszukiwania.\n"
+                                         f"[S1] {a}\n• „{first}”\n[S2] {b}\n• „{second}”")
+                return pages
+
+            def cancel(self, command):
+                commands.append(command)
+                return live.Evidence("Odczyt przerwany. Nie zapisałem niepełnej odpowiedzi.")
+        result = live.Report("test")
+        with redirect_stdout(io.StringIO()):
+            result.step("two-documented-sources", False, "incomplete-or-unverified-pair")
+            live.independent_pair(OtherDocs(), result, a)
+        self.assertEqual([x["state"] for x in result.rows], ["FAIL", "PASS", "PASS", "PASS"])
+        self.assertIn(f"{a} i {b}", commands[0])
+        self.assertIn(f"{b} i {a}", commands[1])
+        self.assertEqual(commands[2], live.RESUME)
+        self.assertNotIn(live.BLENDER, str(commands))
+        with patch.object(live.Path, "mkdir"), patch.object(live.Path, "write_text"):
+            self.assertEqual(result.save(), 1)
+
     def test_partial_or_stale_result_cannot_satisfy_stop(self):
         view = live.Evidence("Odczyt przerwany. Nie zapisałem niepełnej odpowiedzi.")
         self.assertTrue(live.stopped(view))

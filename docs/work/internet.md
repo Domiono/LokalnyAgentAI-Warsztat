@@ -156,3 +156,11 @@ Pierwszy odczyt indeksu, który wydawca pozwala krótko przechować, był w Pyth
 Próba lokalna bez pobierania danych. Dla każdej strony porównano adres, wewnętrzną nazwę, etykietę i rodzaj wpisu. Pięć kolejnych pełnych przebiegów przed i po zmianie dało identyczne skróty w obu czytnikach. Przy ograniczeniu sterty JVM do 32 MiB i w kolejnej próbie do 24 MiB starsza implementacja kończyła się brakiem pamięci podczas odczytu indeksu Godota. Po zmianie wszystkie trzy rzeczywiste indeksy przeszły obie próby na OpenJDK 21 z Serial GC. Jest to test pojedynczego parsera w izolacji. Nie określa ilości pamięci potrzebnej całej aplikacji na telefonie.
 
 TestInventory059 i test_inventory059 obejmują polskie znaki rozdzielone granicą bloku, duży wiersz, powtórzenia, niewłaściwy zakres wersji, rozmiar, uszkodzony koniec pliku i przerwanie. W kopii integracyjnej przeszły 553 z 555 testów Pythona, dwa pominięto, a także 19 klas JVM i trzy zestawy Chromium.
+
+## Zgodność z równoległymi zmianami 0.59
+
+Sprawdzono osobną, niezmienioną kopię gałęzi zgodności z rewizji 258c185. Lokalnie przeszło 565 z 567 testów Pythona, dwa pominięto, a także 20 klas JVM i trzy zestawy Chromium, w tym 16 tur związanych z przerwaniem i wznowieniem.
+
+W przebiegu GitHub Actions 52758217017 na Windows przeszło 12 z 12 warunków z aktywnym internetem. Na Androidzie zaliczono dziesięć klas odczytu i źródeł w środowisku aplikacji. W próbie z internetem potwierdzono dokumentację Pythona i Godota. Serwer dokumentacji Blendera odpowiedział HTTP 403. Bob nie zapisał tej strony jako źródła. Nie zaliczono porównania obu dokumentacji ani dalszych kroków zależnych od tej pary.
+
+Następna wersja kryteriów wymaga po przerwaniu zarówno zachowania kolejności adresów, jak i obu pierwotnych cytatów pod właściwymi numerami. Gdy Blender zwróci 403, a odczyty Pythona i Godota są potwierdzone, skrypt może dodatkowo wykonać osobną próbę na dwóch publicznych dokumentach o ścieżkach plików. Nie ponawia odrzuconego adresu. Niezależnie od wyniku tej dodatkowej próby podstawowe porównanie i całe wykonanie nadal pozostają niezaliczone. Zachowanie to sprawdzono na lokalnych kopiach stron z symulowaną odmową w Chromium oraz w zestawie 16 testów kryteriów.
