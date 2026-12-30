@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 final class Undo050 {
  static final int LIMIT=80000;
  static boolean requested(String text){
-  String f=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceAll("[ .!?]+$","");
+  String f=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceAll("(?<![ .!?])[ .!?]+$","");
   return f.matches("(?:prosze )?(?:cofnij|wycofaj|odwroc) (?:ostatnia )?(?:poprawke|zmiane|edycje|zapis)(?: w projekcie)?");
  }
  static final class Record{

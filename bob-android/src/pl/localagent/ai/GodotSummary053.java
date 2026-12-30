@@ -2,7 +2,7 @@ package pl.localagent.ai;
 import java.util.Arrays;
 import org.json.*;
 final class GodotSummary053{
- static boolean request(String text){return Arrays.asList("sprawdz projekt godot","sprawdz ustawienia projektu godot","pokaz podsumowanie projektu godot","pokaz ustawienia godota").contains(NaturalChat.fold(text).replaceFirst("[ .!?]+$",""));}
+ static boolean request(String text){return Arrays.asList("sprawdz projekt godot","sprawdz ustawienia projektu godot","pokaz podsumowanie projektu godot","pokaz ustawienia godota").contains(NaturalChat.fold(text).replaceFirst("(?<![ .!?])[ .!?]+$",""));}
  static String report(JSONObject data){
   JSONObject settings=data.optJSONObject("settings"),main=data.optJSONObject("main_scene"),counts=data.optJSONObject("asset_counts");if(settings==null)settings=new JSONObject();if(main==null)main=new JSONObject();if(counts==null)counts=new JSONObject();
   String renderer=settings.optString("rendering/renderer/rendering_method");if(!Arrays.asList("gl_compatibility","mobile","forward_plus").contains(renderer))renderer="niepotwierdzony";

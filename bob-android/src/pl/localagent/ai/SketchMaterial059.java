@@ -16,7 +16,7 @@ final class SketchMaterial059 {
     static final String ROUGH="Ten materiał ma szorstkość poniżej 10%. Wybierz wartość dla map, np. „szorstkość 12%”.";
 
     static String[] request(String text) {
-        Matcher match=COMMAND.matcher(NaturalChat.fold(text).replaceAll("\\s+"," ").replaceFirst("[ .!?]+$",""));
+        Matcher match=COMMAND.matcher(NaturalChat.fold(text).replaceAll("\\s+"," ").replaceFirst("(?<![ .!?])[ .!?]+$",""));
         if(!match.matches())return null;
         int number=1;
         if("drugiego".equals(match.group(1)))number=2;

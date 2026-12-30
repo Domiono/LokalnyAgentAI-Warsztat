@@ -10,7 +10,7 @@ final class ProjectAudit052{
  static final int LIMIT=40,MAX_FILE=80000,MAX_TOTAL=2000000;
  interface Reader{byte[] read(String path)throws Exception;}
  static String[] command(String text){
-  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceFirst("[ ?!.]+$","");
+  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceFirst("(?<![ ?!.])[ ?!.]+$","");
   if(Arrays.asList("sprawdz skladnie projektu","sprawdz skladnie wszystkich plikow","sprawdz bledy skladni w projekcie").contains(t))return new String[]{"syntax"};
   String t2=t.replaceAll("\\s*,\\s*"," ");
   if(t2.matches("(?:(?:mozesz mi |mozesz |prosze )?sprawdz(?:ic)? )?czy (?:w projekcie|w plikach projektu|w moim projekcie) (?:sa|mam) bledy skladni(?:owe)?"))return new String[]{"syntax"};

@@ -150,7 +150,7 @@ final class PersonalMemory {
         Matcher find = FIND.matcher(syntax);
         if (find.matches()) return new Command("search", strip(raw.substring(find.start(1), find.end(1))));
         Matcher polite = POLITE_SAVE.matcher(syntax);
-        if (polite.matches()) return new Command("save", note(raw.substring(polite.start(1)).replaceFirst("[?]+$", "")));
+        if (polite.matches()) return new Command("save", note(raw.substring(polite.start(1)).replaceFirst("(?<![?])[?]+$", "")));
         Matcher save = SAVE.matcher(syntax);
         if (save.matches()) {
             String action = "zapomnij".equalsIgnoreCase(save.group(1)) ? "forget" : "save";
@@ -188,7 +188,7 @@ final class PersonalMemory {
     }
 
     static String normalize(String s) {
-        return NaturalChat.fold(s).replaceFirst("[.!?]+$", "").replaceAll("\\s+", " ");
+        return NaturalChat.fold(s).replaceFirst("(?<![.!?])[.!?]+$", "").replaceAll("\\s+", " ");
     }
 
     static boolean sensitive(String note) {

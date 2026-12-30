@@ -9,7 +9,7 @@ final class StaticCheck051{
  static String requested(String text){
   Matcher m=Pattern.compile("(?iu)(?:proszę\\s+|prosze\\s+)?(?:sprawdź|sprawdz|zweryfikuj)\\s+(?:składnię|skladnie|błędy składni|bledy skladni)\\s+(?:w\\s+|pliku\\s+)?([^\\r\\n]+)").matcher(text.trim());
   if(!m.matches())return null;
-  String p=m.group(1).trim().replaceFirst("[?!]+$","").replaceFirst("^[\\x22\\x27]","").replaceFirst("[\\x22\\x27]$","");
+  String p=m.group(1).trim().replaceFirst("(?<![?!])[?!]+$","").replaceFirst("^[\\x22\\x27]","").replaceFirst("[\\x22\\x27]$","");
   return p.toLowerCase(Locale.ROOT).matches(".*\\.(?:py|json|gd)$")?p:null;
  }
  static String result(String path,String source){

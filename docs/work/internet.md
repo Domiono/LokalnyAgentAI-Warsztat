@@ -264,3 +264,26 @@ Porównanie uwzględnia do dwóch cytatów z każdej odpowiedzi. Odróżnia powt
 W obu językach sprawdzono 72 uporządkowane pary różnych numerów oraz dziewięć powtórzeń numeru. Kontrole obejmują zmianę adresu, brak cytatu, różne opisy liczb, wieloznaczne wartości i odróżnienie pytań o wiarygodność od poleceń dotyczących wyników wyszukiwarki. Test zrodla ma 16 tur przy dwóch odczytach. Zaliczyły go Chromium oraz lokalna próba JVM z ponownym wczytaniem danych po każdej turze. W kopii integracyjnej przeszło 647 z 649 testów Pythona, dwa pominięto, a także 22 klasy JVM.
 
 Ponownie zaliczone zostały też próby Chromium z czterema odczytami i przerwaniem w trakcie pracy, utratą połączenia, odświeżeniem oraz ponowieniem. Próby na kontrolowanych danych nie zastępują odczytu rzeczywistych stron.
+
+## Liczby przy granicy długiego akapitu
+
+Czytnik zapisuje fragmenty po najwyżej 340 znaków. Wcześniej spacja w liczbie 1 024, pomiędzy znakiem minus a wartością albo przed drugim członem zakresu mogła wypaść na granicy dwóch wierszy. Sprawdzenie cytatu widziało wtedy samą końcówkę. Oba czytniki przenoszą wspólnie grupy cyfr, znak, rozpoznaną jednostkę i typowe zakresy. Jeśli sama liczba nie mieści się w limicie fragmentu, pomijają ją. Podczas sprawdzania cytatu uwzględniają również odstęp przed procentem i symbolem stopnia. Nie jest to analiza wszystkich istniejących zapisów wielkości fizycznych.
+
+Próba obejmowała 10 przykładów z formatowaniem HTML i wąskimi spacjami, każdy w 31 miejscach przy końcu wiersza. Porównanie tych samych wejść z kodem f884c09 wykazało następujące wyniki.
+
+| Czytnik | Rozdzielone wartości przed zmianą | Mylnie potwierdzone skróty przed zmianą | Oba typy błędów po zmianie |
+|---|---:|---:|---:|
+| Python | 77/310 | 91/310 | 0/310 |
+| JVM | 68/310 | 88/310 | 0/310 |
+
+Wszystkie 310 przypadków w obu czytnikach zachowało kompletny tekst po złączeniu wierszy. W 13 archiwalnych dokumentacjach w JVM skrót odpowiedzi nie zmienił się. W Pythonie zmiana objęła jeden podział wiersza w dokumencie python-json.html. Tekst po złączeniu jest identyczny. Nowy skrót wynosi `1d273c90ff62c4dc097a865da544ba5139a7df0980c07a844ba173c84596f8a0`. Ponownie zaliczono 385/385 kontroli akapitów w obu językach, 22 klasy JVM oraz 659 z 661 testów Pythona, z dwoma pominięciami. W Chromium przeszły próby internet oraz zrodla z 16 turami.
+
+## Wcześniejsze źródła po wyczerpaniu rund
+
+Odtworzono błąd w sekwencji z poleceniem Pracusia „Przeczytaj wyniki 3, 1 i 2”. Po wyczerpaniu trzech rund i ponownej prośbie o szukanie pytanie o wiarygodność usuwało z bieżącego kontekstu odnośnik do dziewięciu wcześniejszych źródeł. Bob nie umiał ich potem podsumować bez dodatkowej prośby o powrót do researchu.
+
+Oba programy zachowują poprzednie rundy, gdy ostatni krok nie ma bieżących odczytów, a adresy wcześniejszych źródeł i ich oznaczenia cytatów są spójne. Bob mówi o braku nowego odczytu i proponuje jawne podsumowanie. Nie pokazuje starych linków ani cytatów jako bieżących. Dla uszkodzonej listy, niedozwolonego zapytania lub nieoznaczonych fragmentów nadal odmawia.
+
+W obu wersjach zaliczono test przejścia przez trzy rundy ze zmieniającą się kolejnością i mieszanymi kodowaniami UTF-8, Windows-1250 i ISO-8859-2. Test sprawdza oznaczenia każdej rundy, stan bez wyników, podsumowanie, porównanie S9 z S1 i powrót po otwarciu innego pliku. Zaliczone zostały 22 klasy JVM, 668 z 670 testów Pythona z dwoma pominięciami i trzy zestawy Chromium. Dodatkowa lokalna próba Chromium na kontrolowanych odpowiedziach HTTP przeszła 15 tur, sprawdzając kolejność i docelowe adresy przycisków oraz odsyłaczy po każdej z nich. Pierwsze oczekiwanie tej próby skorygowano, gdyż interfejs pokazuje adresy wyników w odsyłaczach i tytułach przycisków. W kolejnej próbie sprawdzano dokładne wartości obu tych pól oraz właściwy cytat w wiadomości.
+
+Wcześniejszy stan integracyjny 85d033fb (52769496808) potwierdził odczyt rzeczywistych dokumentacji na Windows (163330341739) i Androidzie (163330341976). Widoczne były nazwy etapów od przygotowania emulatora do przywrócenia starszego zestawu. Obie wersje potwierdziły cytaty długości 122 i 335 znaków. Zadania Androida z zestawami internet (163330341844) i zrodla (163330342016, wtedy 13 tur) również przeszły, podobnie jak TestPageCharset059. W tym przebiegu nie powiodło się odrębne zadanie kontekst. To nie jest wynik wydania ani późniejszych zmian porównania par i granic liczbowych.

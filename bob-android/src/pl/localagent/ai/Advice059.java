@@ -15,7 +15,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
@@ -44,6 +43,7 @@ final class Advice059 {
     private static final Map<String,String> ALIASES = new HashMap<>();
     private static final Map<String,String> SOURCES = new HashMap<>();
     private static final Map<String,String> SCOPE = new HashMap<>();
+    private static final Map<String,String> PLAIN = new HashMap<>();
 
     private static void aliases(String canonical, String... variants) {
         for (String word : variants) ALIASES.put(word, canonical);
@@ -68,6 +68,10 @@ final class Advice059 {
         SCOPE.put("zakończony test GitHub Actions", "Przebieg GitHub Actions zakończył się sukcesem. Zakres potwierdzenia zależy od wykonanych testów.");
         SCOPE.put("raport obrazu z GitHub Actions", "Raport potwierdza odbiór obrazu i kontrolę sumy pliku. Nie ocenia zgodności obrazu z opisem.");
         SCOPE.put("potwierdzony raport Windows Sandbox", "Użytkownik potwierdził raport z Windows Sandbox. Wniosek dotyczy tej próby.");
+        PLAIN.put("lokalny generator materiałów", "Generator utworzył materiał. To nie mówi, czy podoba Ci się efekt.");
+        PLAIN.put("zakończony test GitHub Actions", "Przebieg zakończył się powodzeniem. Potwierdzenie dotyczy tylko wykonanych kroków.");
+        PLAIN.put("raport obrazu z GitHub Actions", "Dotarł obraz i zgadzała się suma pliku. Zgodność z opisem trzeba ocenić osobno.");
+        PLAIN.put("potwierdzony raport Windows Sandbox", "Mam Twoje potwierdzenie wyniku jednej próby w Windows Sandbox.");
     }
     private static Set<String> terms(String text) {
         Set<String> result = new HashSet<>();
@@ -84,18 +88,21 @@ final class Advice059 {
     }
 
     private static String canonical(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFC).trim().replaceAll("[\\s\\p{Z}]+", " ");
+        return Normalizer.normalize(text, Normalizer.Form.NFC).replaceAll("[\\s\\p{Z}]+", " ").trim();
     }
 
     private static String key(String task, String lesson) throws Exception {
-        byte[] raw = (canonical(task) + "\0" + canonical(lesson)).getBytes(StandardCharsets.UTF_8);
-        byte[] digest = MessageDigest.getInstance("SHA-256").digest(raw);
+        return fingerprint(MessageDigest.getInstance("SHA-256"), canonical(task), canonical(lesson));
+    }
+
+    private static String fingerprint(MessageDigest sha, String task, String lesson) {
+        byte[] digest = sha.digest((task + "\0" + lesson).getBytes(StandardCharsets.UTF_8));
         StringBuilder out = new StringBuilder(64);
         for (byte b : digest) out.append(Character.forDigit((b & 255) >>> 4, 16)).append(Character.forDigit(b & 15, 16));
         return out.toString();
     }
 
-    private static Set<String> muted(String raw) throws JSONException {
+    private static Set<String> muted(String raw, JSONArray lessons) throws Exception {
         if (raw == null || raw.length() > 4000) throw new IllegalArgumentException("feedback");
         JSONTokener reader = new JSONTokener(raw);
         Object value = reader.nextValue();
@@ -108,6 +115,35 @@ final class Advice059 {
                 throw new IllegalArgumentException("feedback");
             result.add(ids.getString(i));
         }
+        if (result.isEmpty()) return result;
+        // Earlier Android builds trimmed before folding nonbreaking spaces.
+        // Each field could keep one leading and/or trailing space. Recover
+        // these decisions even when only a clean copy of the lesson remains.
+        // Reading never rewrites storage. Unknown archived keys stay muted.
+        Set<String> unresolved = new HashSet<>(result);
+        Map<String,String[]> labels = new LinkedHashMap<>();
+        MessageDigest sha = MessageDigest.getInstance("SHA-256");
+        for (int i = lessons.length()-1; i >= Math.max(0, lessons.length()-MAX_ROWS); --i) {
+            JSONObject item = lessons.optJSONObject(i);
+            if (!safeRow(item)) continue;
+            String task = canonical(item.optString("task")), lesson = canonical(item.optString("lesson"));
+            String id = fingerprint(sha, task, lesson);
+            unresolved.remove(id);
+            if (unresolved.isEmpty()) return result;
+            labels.put(id, new String[]{task, lesson});
+        }
+        for (Map.Entry<String,String[]> entry : labels.entrySet()) {
+            String[] pair = entry.getValue();
+            for (int mask = 1; mask < 16; ++mask) {
+                String task = ((mask & 1) != 0 ? " " : "") + pair[0] + ((mask & 2) != 0 ? " " : "");
+                String lesson = ((mask & 4) != 0 ? " " : "") + pair[1] + ((mask & 8) != 0 ? " " : "");
+                String legacy = fingerprint(sha, task, lesson);
+                if (!unresolved.remove(legacy)) continue;
+                result.remove(legacy);
+                result.add(entry.getKey());
+                if (unresolved.isEmpty()) return result;
+            }
+        }
         return result;
     }
 
@@ -118,7 +154,7 @@ final class Advice059 {
     }
 
     static JSONArray reportRows(JSONArray lessons, String raw) throws Exception {
-        Set<String> excluded = muted(raw);
+        Set<String> excluded = muted(raw, lessons);
         JSONArray result = new JSONArray();
         for (int i = Math.max(0, lessons.length()-MAX_ROWS); i < lessons.length(); i++) {
             JSONObject row = lessons.optJSONObject(i);
@@ -188,8 +224,9 @@ final class Advice059 {
     static String recall(String lessons, String raw, String query) {
         if (query == null || query.trim().isEmpty() || query.length() > 8000) return "";
         try {
-            Map<String,Entry> records = verified(new JSONArray(lessons), null);
-            List<String> ids = rank(records, muted(raw), query, false, false);
+            JSONArray rows = new JSONArray(lessons);
+            Map<String,Entry> records = verified(rows, null);
+            List<String> ids = rank(records, muted(raw, rows), query, false, false);
             if (ids.isEmpty()) return "";
             JSONArray result = new JSONArray();
             for (String key : ids) {
@@ -219,6 +256,11 @@ final class Advice059 {
         "(?:a )?(?:skad wiesz,? ze (?:to |to rozwiazanie )?dziala|co potwierdza (?:ten )?test|"
         + "(?:jak|ile razy) (?:to )?(?:sprawdziles|sprawdzilas|zweryfikowales|zweryfikowalas)"
         + "(?: to| to rozwiazanie)?|pokaz potwierdzenie)");
+    private static final Pattern CHOICE = Pattern.compile(
+        "(?:(?:chodzi mi o|mam na mysli) )?(?:(?:nr |numer )?([1-9][0-9]?)|(pierwsze|drugie|trzecie)(?: rozwiazanie)?)");
+    private static final List<String> ORDINAL = Arrays.asList("pierwsze", "drugie", "trzecie");
+    private static final List<String> UNCLEAR = Arrays.asList("nie rozumiem", "nie rozumiem tego",
+        "wyjasnij prosciej", "wyjasnij to prosciej", "wytlumacz prosciej", "co to znaczy", "co to znaczy w praktyce");
 
     static final class Request {
         final String action, query;
@@ -252,9 +294,20 @@ final class Advice059 {
         if (t.equals("to rozwiazanie nie dziala") || t.equals("odrzuc to rozwiazanie") || t.equals("nie stosuj tego rozwiazania"))
             return new Request("reject", "", 0);
         if (anchor != null && "local_chat_history".equals(anchor.opt("kind")) && anchor.has("solutions059")) {
+            // A standalone number can only select evidence after an explicit question.
+            if (Boolean.TRUE.equals(anchor.opt("proof_choice059"))) {
+                m = CHOICE.matcher(t);
+                if (m.matches()) {
+                    int n = m.group(1) == null ? ORDINAL.indexOf(m.group(2))+1 : Integer.parseInt(m.group(1));
+                    return new Request("proof", "", n);
+                }
+            }
             m = PROOF.matcher(t);
             if (m.matches()) return new Request("proof", "", Integer.parseInt(m.group(1)));
-            if (WHY.matcher(t).matches()) return new Request("proof", "", 0);
+            int previous = anchor.opt("proof_position059") instanceof Integer ? anchor.optInt("proof_position059") : 0;
+            if (previous < 1 || previous > MAX_RESULTS) previous = 0;
+            if (UNCLEAR.contains(t)) return new Request("plain", "", previous);
+            if (WHY.matcher(t).matches()) return new Request("proof", "", previous);
         }
         return null;
     }
@@ -281,8 +334,18 @@ final class Advice059 {
         }
     }
 
+    // Keep an explanation bound to the displayed, sanitized source labels.
+    private static String proofSource(JSONArray ids, Map<String,Entry> records) throws Exception {
+        List<String> rows = new ArrayList<>();
+        for (int i = 0; i < ids.length(); ++i) {
+            String id = ids.getString(i);
+            rows.add(id + " " + records.get(id).source);
+        }
+        return key("source059", String.join(" ", rows));
+    }
+
     private static Result proof(JSONObject anchor, int position, Map<String,Entry> records,
-                                Set<String> muted, Map<String,Set<String>> runs) throws JSONException {
+                                Set<String> muted, Map<String,Set<String>> runs, boolean plain) throws Exception {
         JSONObject evidence = new JSONObject().put("kind", "local_chat_history");
         boolean blocked = anchor != null && Boolean.TRUE.equals(anchor.opt("blocked059"));
         String old = "Ta lista nie jest już aktualna. Poproś o nią ponownie.";
@@ -292,12 +355,23 @@ final class Advice059 {
             String id = ids.getString(i);
             if (!records.containsKey(id) || muted.contains(id) != blocked) return new Result(old, evidence, null);
         }
-        evidence.put("solutions059", ids).put("blocked059", blocked);
+        String scope = proofSource(ids, records);
+        if (!scope.equals(anchor.opt("proof_source059"))) return new Result(old, evidence, null);
+        evidence.put("solutions059", ids).put("blocked059", blocked).put("proof_source059", scope);
         String id = selected(anchor, blocked, position);
         if (id == null) {
-            return new Result("Które rozwiązanie mam objaśnić? Napisz np. „Pokaż potwierdzenie rozwiązania 1”.", evidence, null);
+            evidence.put("proof_choice059", true);
+            return new Result("Które rozwiązanie mam objaśnić? Podaj numer z tej listy, np. „1”.", evidence, null);
         }
+        int n = position == 0 ? 1 : position;
+        evidence.put("proof_position059", n);
         Entry entry = records.get(id);
+        String status = blocked ? "Ten wniosek jest wyłączony z podpowiedzi. " : "";
+        if (plain) {
+            String summary = PLAIN.getOrDefault(entry.source, "Zapis mówi o sukcesie. Nie wiem, co dokładnie sprawdzono.");
+            return new Result(n + ". " + entry.task + "\n" + summary + "\n" + status
+                    + "Nie uruchamiałem teraz testu.", evidence, null);
+        }
         String meaning = SCOPE.getOrDefault(entry.source, "Wpis zawiera wynik „sukces”, ale nie podaje rozpoznawanego źródła.");
         int count = runs.containsKey(id) ? runs.get(id).size() : 0;
         String detail = "Nie ustalę liczby odrębnych wykonań.";
@@ -306,8 +380,7 @@ final class Advice059 {
                     : count % 10 >= 2 && count % 10 <= 4 && !(count >= 12 && count <= 14) ? "odrębne wykonania" : "odrębnych wykonań";
             detail = "W ostatnich 50 wpisach znalazłem " + count + " " + noun + " z tego źródła.";
         }
-        String status = blocked ? "Ten wniosek jest wyłączony z podpowiedzi. " : "";
-        String answer = (position == 0 ? 1 : position) + ". " + entry.task + "\n" + meaning + " " + detail
+        String answer = n + ". " + entry.task + "\n" + meaning + " " + detail
                 + "\n" + status + "Nie uruchamiałem teraz testu.";
         return new Result(answer, evidence, null);
     }
@@ -325,8 +398,9 @@ final class Advice059 {
             return new Result("Podaj krótki temat bez danych osobistych ani dostępowych, np. „Pokaż sprawdzone rozwiązania dla PBR”.", evidence, null);
         Map<String,Set<String>> runs = action.equals("proof") ? new HashMap<>() : null;
         Map<String,Entry> records = verified(lessons, runs);
-        Set<String> muted = muted(raw);
-        if (action.equals("proof")) return proof(anchor, request.position, records, muted, runs);
+        Set<String> muted = muted(raw, lessons);
+        if (action.equals("proof") || action.equals("plain"))
+            return proof(anchor, request.position, records, muted, runs, action.equals("plain"));
         // Never silently evict feedback to make space. The user must have seen
         // the same set of unavailable entries immediately before restoring it.
         Set<String> older = new HashSet<>();
@@ -360,7 +434,9 @@ final class Advice059 {
             if (!ids.isEmpty()) {
                 lines.append(blocked ? "\nAby ponownie korzystać z wniosku, napisz „Przywróć rozwiązanie 1”."
                         : "\nJeśli wniosek jest błędny, napisz „Odrzuć rozwiązanie 1” z właściwym numerem.");
-                evidence.put("solutions059", new JSONArray(ids)).put("blocked059", blocked);
+                JSONArray selected = new JSONArray(ids);
+                evidence.put("solutions059", selected).put("blocked059", blocked)
+                        .put("proof_source059", proofSource(selected, records));
             }
             if (!older.isEmpty()) {
                 lines.append("\nStarsze blokady bez dostępnego opisu w 50 ostatnich wpisach (").append(older.size())

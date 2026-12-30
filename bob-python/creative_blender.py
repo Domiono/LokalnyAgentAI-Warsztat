@@ -116,9 +116,13 @@ def image(name, values, noncolor=False):
 
 
 def mapped_image(identifier, channel):
-    # Load a fixed relative path under the isolated working directory. Preserve
-    # every source pixel in the packed scene and exported companion texture.
-    path = Path("pbr_"+channel+".png")
+    # On Windows Blender may change its working directory during startup.
+    # Only use the private staging directory containing the approved recipe.
+    print("BOB_PBR_STAGE load_"+channel, flush=True)
+    directory = Path(args[0]).resolve(strict=True).parent
+    path = directory / ("pbr_"+channel+".png")
+    if path.is_symlink() or path.resolve(strict=True).parent != directory:
+        raise ValueError("Invalid local texture path")
     data = path.read_bytes()
     im = bpy.data.images.load(str(path), check_existing=False)
     if list(im.size) != [override["resolution"]]*2:
@@ -127,10 +131,16 @@ def mapped_image(identifier, channel):
     im.name = name
     if channel != "basecolor":
         im.colorspace_settings.name = "Non-Color"
+    print("BOB_PBR_STAGE pack_"+channel, flush=True)
     relative = "//"+name+".png"
     im.pack(data=data,data_len=len(data))
+    # Clear all previously used bytes before storing shorter portable paths.
+    # .blend writers can otherwise retain the end of an absolute path.
+    wipe = "/" * 1023
+    im.filepath_raw = wipe
     im.filepath_raw = relative
     for packed in im.packed_files:
+        packed.filepath = wipe
         packed.filepath = relative
     (out / (name+".png")).write_bytes(im.packed_file.data)
     return im
@@ -227,6 +237,7 @@ if not 0<tris<=150000:raise ValueError("Triangle budget exceeded")
 bpy.ops.object.select_all(action="DESELECT")
 for obj in asset:obj.select_set(True)
 bpy.context.view_layer.objects.active=asset[0]
+if override: print("BOB_PBR_STAGE export", flush=True)
 bpy.ops.export_scene.gltf(filepath=str(out/"model.glb"),export_format="GLB",use_selection=True,export_apply=True)
 # Scene in .blend contains model only, plus preview studio on another collection.
 preview=bpy.data.collections.new("Preview Studio");scene.collection.children.link(preview)
@@ -326,8 +337,10 @@ for screen in bpy.data.screens:
                 params = space.params
                 params.directory = b"/" * max(2, len(params.directory))
                 params.directory = b"//"
+if override: print("BOB_PBR_STAGE blend", flush=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/"model.blend"),relative_remap=False)
 scene.render.filepath=str(out/"preview.png")
+if override: print("BOB_PBR_STAGE render", flush=True)
 bpy.ops.render.render(write_still=True)
 report={"name":recipe["name"],"objects":len(asset),"triangles":tris,"materials":len(materials),"dimensions_m":[round(x,4) for x in size],"texture_files":sorted(p.name for p in out.glob("*.png") if p.name!="preview.png"),"blender_version":bpy.app.version_string}
 if override:

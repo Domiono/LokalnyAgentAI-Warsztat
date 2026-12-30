@@ -26,7 +26,7 @@ final class RecipeImport059 {
     static String request(String text, Pattern command) {
         Matcher match = command.matcher(text.trim());
         if (!match.matches()) return null;
-        String raw = match.group(1)==null ? "" : match.group(1).trim().replaceFirst("[?!]+$","");
+        String raw = match.group(1)==null ? "" : match.group(1).trim().replaceFirst("(?<![?!])[?!]+$","");
         if (raw.endsWith(".")) raw = raw.substring(0, raw.length()-1);
         if (raw.length()>=2) {
             String quotes = raw.substring(0,1)+raw.substring(raw.length()-1);

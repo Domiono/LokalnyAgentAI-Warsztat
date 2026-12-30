@@ -15,7 +15,7 @@ final class SiteResearch055 {
   Matcher m=Pattern.compile("(?iu)"+HEAD+"\\s+"+SCOPE+"\\s+("+DOMAIN+")\\s+(.+)").matcher(input.trim());String domain,q;
   if(m.matches()){domain=m.group(1);q=m.group(2);}
   else{m=Pattern.compile("(?iu)"+HEAD+"\\s+(.+?)\\s+"+SCOPE+"\\s+("+DOMAIN+")[.!?]?").matcher(input.trim());if(!m.matches())return null;q=m.group(1);domain=m.group(2);}
-  try{return new String[]{host(domain),query(q.replaceFirst("[ .!?]+$",""))};}catch(Exception e){return new String[]{"",""};}
+  try{return new String[]{host(domain),query(q.replaceFirst("(?<![ .!?])[ .!?]+$",""))};}catch(Exception e){return new String[]{"",""};}
  }
  static String query(String q)throws Exception{
   q=PublicSearchPolicy.check(q);

@@ -56,8 +56,6 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_pbr_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/grafika_transfer_ui.py
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_blender_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/desktop_resume059.py
@@ -77,30 +75,36 @@ jobs:
           python bob-python/browser_work_stop.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Check pixel samples from 90 programmatic previews
-        if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[sketch]')
+        if: always() && !cancelled() && (github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[sketch]'))
         shell: pwsh
         run: |
           python qa-work/graphics_sketch059.py --stress | Tee-Object result/desktop-sketch.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify the nine independent studio objects in Blender
-        if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[studio]')
+        if: always() && !cancelled() && (github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[studio]'))
         shell: pwsh
         run: |
           python qa-work/graphics_studio059.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Exercise one mixed thread across five restarts and 100 requests
-        if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[mixed]')
+        if: always() && !cancelled() && (github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[mixed]'))
         shell: pwsh
         run: |
           python qa-work/desktop_soak059.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Stress material generation and interrupted Blender jobs on Windows
-        if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[graphics]')
+        if: always() && !cancelled() && (github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[graphics]'))
         shell: pwsh
         run: |
           python qa-work/graphics_stress059.py --drafts 120 --max-size 1024 --mapped | Tee-Object result/desktop-mapped.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/graphics_maps059.py --max-size 1024 | Tee-Object result/desktop-maps.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Validate approved local Blender rendering from the four-map bundle
+        if: always() && !cancelled()
+        shell: pwsh
+        run: |
+          python qa-work/grafika_transfer_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
@@ -144,7 +148,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [kontekst, korekta, render, zrodla, pamiec, pytania]
+        suite: [trwalosc, kontekst, grafika, online, pytania, dopasowanie, zrodla, diagnoza, funkcje, korekta, trace_docs, regresja, render, zestaw, internet, pamiec, edytor, materialy, obrazy, powierzchnie, programowanie, rozmowa, silniki, szkice, tekstury, ustawienia, wersje]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:

@@ -4,7 +4,7 @@ import java.nio.file.Files;
 import java.util.Locale;
 final class ModelStorage053{
  static boolean request(String text){
-  String t=NaturalChat.fold(text).replaceFirst("[ .!?]+$","");
+  String t=NaturalChat.fold(text).replaceFirst("(?<![ .!?])[ .!?]+$","");
   return java.util.Arrays.asList("ile miejsca zajmuja modele","pokaz miejsce zajmowane przez modele","sprawdz miejsce na modele","ile miejsca na dysku zajmuja modele","pokaz zapisane modele").contains(t);
  }
  static String bytes(long n){return String.format(Locale.ROOT,"%d B (%.2f GB)",n,n/1e9);}

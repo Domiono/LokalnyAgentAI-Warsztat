@@ -15,7 +15,7 @@ final class ProjectRegression059 {
 
     static boolean request(String text){
         return text!=null&&text.length()<=200&&PROMPTS.contains(ResearchPolicy.fold(text)
-                .replaceFirst("[ .!?]+$","").replaceAll("[ \\t]+"," ").replaceFirst("^(?:bob,? |prosze )",""));
+                .replaceFirst("(?<![ .!?])[ .!?]+$","").replaceAll("[ \\t]+"," ").replaceFirst("^(?:bob,? |prosze )",""));
     }
     interface Inventory{List<String> files()throws Exception;}
     static List<String> sorted(List<String> files){

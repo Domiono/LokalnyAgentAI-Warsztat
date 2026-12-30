@@ -31,7 +31,7 @@ final class GodotPerformance059 {
     }
     static Request request(String text,JSONObject prior){
         if(text==null||text.length()>240)return null;
-        String t=ResearchPolicy.fold(text).replaceFirst("[ .!?]+$","").replaceAll("[ \\t]+"," ").replaceFirst("^(?:bob,? |prosze )","");
+        String t=ResearchPolicy.fold(text).replaceFirst("(?<![ .!?])[ .!?]+$","").replaceAll("[ \\t]+"," ").replaceFirst("^(?:bob,? |prosze )","");
         switch(t){
             case "sprawdz wydajnosc projektu godot": case "sprawdz ustawienia wydajnosci godota":
             case "pokaz parametry wydajnosci w godocie": case "pokaz ustawienia fps i fizyki w godocie":

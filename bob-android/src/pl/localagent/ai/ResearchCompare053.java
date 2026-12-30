@@ -6,7 +6,7 @@ import org.json.*;
 /** Side-by-side saved exact evidence; no I/O beyond the already loaded anchor. */
 final class ResearchCompare053 {
  static String request(String text){
-  Matcher m=Pattern.compile("(?:porownaj|zestaw) (?:odczytane |zapisane )?zrodla(?: pod katem| w sprawie| na temat)?[: ]+(.{1,120})").matcher(NaturalChat.fold(text.trim()).replaceFirst("[ .!?]+$",""));
+  Matcher m=Pattern.compile("(?:porownaj|zestaw) (?:odczytane |zapisane )?zrodla(?: pod katem| w sprawie| na temat)?[: ]+(.{1,120})").matcher(NaturalChat.fold(text.trim()).replaceFirst("(?<![ .!?])[ .!?]+$",""));
   return m.matches()?m.group(1).trim():null;
  }
  static String result(JSONObject a,String q){

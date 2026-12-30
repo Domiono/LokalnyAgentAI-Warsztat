@@ -55,7 +55,7 @@ final class DocsLookup059 {
     static Request request(String text) {
         if (text == null || text.length() > 160) return null;
         String t = ResearchPolicy.fold(text).replaceAll("\\s+", " ")
-            .replaceFirst("[ .!?]+$", "").replaceFirst("^prosze ", "");
+            .replaceFirst("(?<![ .!?])[ .!?]+$", "").replaceFirst("^prosze ", "");
         Matcher m = EXPLAIN.matcher(t);
         if (!m.matches()) m = AFTER.matcher(t);
         String name, version;

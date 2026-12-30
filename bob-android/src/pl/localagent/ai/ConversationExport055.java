@@ -7,7 +7,7 @@ import org.json.*;
 final class ConversationExport055 {
  static final String HEADER="Bob AI — lokalny zapis rozmowy (TXT)\nOstatnie maks. 40 wiadomości z bieżącego kontekstu. Bez załączników i historii przed zmianą kontekstu. Możliwe skrócenie i maskowanie danych dostępowych; sprawdź przed udostępnieniem.\n";
  static final int LIMIT=11000;
- static boolean requested(String text){return Arrays.asList("zapisz rozmowe jako txt","zapisz czat jako txt","eksportuj rozmowe jako txt","zapisz ostatnia rozmowe jako txt").contains(NaturalChat.fold(text).replaceFirst("[ .?!]+$",""));}
+ static boolean requested(String text){return Arrays.asList("zapisz rozmowe jako txt","zapisz czat jako txt","eksportuj rozmowe jako txt","zapisz ostatnia rozmowe jako txt").contains(NaturalChat.fold(text).replaceFirst("(?<![ .?!])[ .?!]+$",""));}
  static String safeText(String content){
   if(Pattern.compile("(?is)-----BEGIN [^\\n]{0,80}PRIVATE KEY-----").matcher(content).find())return "[ukryto wiadomość mogącą zawierać klucz prywatny]";
   List<String> lines=new ArrayList<>();

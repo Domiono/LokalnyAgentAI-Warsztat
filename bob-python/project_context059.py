@@ -90,7 +90,7 @@ def request(text, anchor):
 
 
 def _path_ok(path):
-    if not isinstance(path, str) or len(path) > 400 or any(ord(c) < 32 or ord(c) == 127 for c in path):
+    if not isinstance(path, str) or project_read.display_units(path) > 400 or any(ord(c) < 32 or ord(c) == 127 for c in path):
         return False
     if not path or ":" in path or "\\" in path:
         return False
@@ -147,7 +147,7 @@ def _explain(a, content, example=False):
     if a["path"].lower().endswith((".py", ".gd")):
         for i in range(a["first"], a["last"]+1):
             raw = lines[i-1]
-            if len(raw) > 180 or project_read.scrub(raw) != raw:
+            if project_read.display_units(raw) > 180 or project_read.scrub(raw) != raw:
                 continue
             line = raw.strip()
             func = _DEFINITION.fullmatch(line)

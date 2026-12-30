@@ -23,7 +23,7 @@ final class ExampleRepair059 {
 
     static String request(String text){
         if(text==null||text.length()>400||text.contains("\n"))return null;
-        Matcher m=ASK.matcher(text.trim().replaceAll("[ \\t]+"," ").replaceFirst("[ .!?]+$",""));
+        Matcher m=ASK.matcher(text.trim().replaceAll("[ \\t]+"," ").replaceFirst("(?<![ .!?])[ .!?]+$",""));
         if(!m.matches())return null;
         return FunctionProbe059.safe(m.group(1))?m.group(1):"";
     }
@@ -88,7 +88,7 @@ final class ExampleRepair059 {
 
     static Double answerRequest(String text){
         if(text==null||text.length()>160)return null;
-        Matcher m=CONFIRM.matcher(ResearchPolicy.fold(text).replaceFirst("[ .!?]+$","").replaceAll("[ \\t]+"," "));
+        Matcher m=CONFIRM.matcher(ResearchPolicy.fold(text).replaceFirst("(?<![ .!?])[ .!?]+$","").replaceAll("[ \\t]+"," "));
         return m.matches()?Double.valueOf(m.group(1).replace(',','.')):null;
     }
     static final class Result{

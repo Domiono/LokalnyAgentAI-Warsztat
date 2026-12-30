@@ -1,1 +1,1 @@
-Compatibility candidate f04bcf32 + cb068350, project updates and full catalog regression.
+Full verification of the same source revision across local tools, real model chat, cross-device Blender, legacy controls and update checks.

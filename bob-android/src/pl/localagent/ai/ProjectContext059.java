@@ -90,8 +90,8 @@ final class ProjectContext059 {
         if (text == null || text.isEmpty() || text.length() > 600 || text.contains("\n") || text.contains("\r")) return null;
         String raw = PREFIX.matcher(text.trim()).replaceFirst("");
         if (VERB.matcher(raw).find()) {
-            raw = VERB.matcher(raw).replaceFirst("pokaz ").replaceFirst("[?!]+$", "");
-            raw = raw.replaceFirst("[.]+$", "").trim().replace('„', '"').replace('”', '"').replace('“', '"');
+            raw = VERB.matcher(raw).replaceFirst("pokaz ").replaceFirst("(?<![?!])[?!]+$", "");
+            raw = raw.replaceFirst("(?<![.])[.]+$", "").trim().replace('„', '"').replace('”', '"').replace('“', '"');
             Matcher direct = EXPLICIT.matcher(raw);
             if (direct.matches()) {
                 String path = direct.group(3).trim().replaceFirst("^[\\x22\\x27]", "").replaceFirst("[\\x22\\x27]$", "");

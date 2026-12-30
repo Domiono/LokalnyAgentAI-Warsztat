@@ -1,1 +1,1 @@
-Compare the same tests before and after a draft, check explicit case edits, render a PBR variant and verify numeric-only replies.
+Full verification of the same source revision across local tools, real model chat, cross-device Blender, legacy controls and update checks.

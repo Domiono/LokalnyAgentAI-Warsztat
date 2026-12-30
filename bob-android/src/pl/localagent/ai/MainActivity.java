@@ -1882,7 +1882,7 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        if(NaturalChat.fold(text).replaceFirst("[ .!?]+$","").matches("(?:prosze )?(?:wlacz|wybierz|zmien na|uruchom|pobierz) (?:mi )?(?:polski model(?: bielik)?|bielika?|model bielik)")){chatInput.setText("");chatAppend("user",text);choosePolishModel(null);return;}
+        if(NaturalChat.fold(text).replaceFirst("(?<![ .!?])[ .!?]+$","").matches("(?:prosze )?(?:wlacz|wybierz|zmien na|uruchom|pobierz) (?:mi )?(?:polski model(?: bielik)?|bielika?|model bielik)")){chatInput.setText("");chatAppend("user",text);choosePolishModel(null);return;}
         try{String visualTarget=VisualBrowserCommand.target(text);if(visualTarget!=null){chatInput.setText("");chatAppend("user",text);showBrowser();browserPage.openVisual(visualTarget);return;}}catch(Exception e){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Nie mogę otworzyć tego adresu: "+e.getMessage());return;}
         if(ConversationExport055.requested(text)){
             hideKeyboard();String data=ConversationExport055.report(chatHistory);chatInput.setText("");chatAppend("user",text);

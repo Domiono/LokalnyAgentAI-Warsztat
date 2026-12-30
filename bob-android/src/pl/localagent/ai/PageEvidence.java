@@ -8,7 +8,7 @@ final class PageEvidence {
     private static String fold(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim();}
     private static String clean(String s){String p=s.replaceAll("\\s+"," ").trim();return p.substring(0,Math.min(350,p.length()));}
     static String command(String text){
-        String t=fold(text).replaceFirst("[ .!?]+$","");
+        String t=fold(text).replaceFirst("(?<![ .!?])[ .!?]+$","");
         if(Arrays.asList("pokaz wiecej tresci","pokaz cala odczytana tresc","pokaz fragmenty strony","pokaz wiecej ze strony").contains(t))return "";
         Matcher m=Pattern.compile("(?:(?:mozesz|prosze) )?(?:(?:znajdz|wyszukaj|poszukaj|sprawdz) na tej stronie|co (?:na tej stronie|ta strona) (?:napisano|mowi|podaje) o)\\s+(.+)").matcher(t);
         return m.matches()?m.group(1).trim():null;
@@ -103,7 +103,7 @@ final class PageEvidence {
     static String historyCommand(String text){
         String t=fold(text);
         Matcher m=Pattern.compile("(?:(?:mozesz|prosze) )?(?:(?:przeszukaj|wyszukaj|znajdz|poszukaj|sprawdz|szukaj) (?:w )?(?:zapisan(?:e|ych)|odczytan(?:e|ych)|przeczytan(?:e|ych)) stron(?:ach|y)?|(?:przeszukaj|szukaj|wyszukaj) lokalna historie stron)[: ]*(.*)").matcher(t);
-        return m.matches()?m.group(1).replaceFirst("[ .!?]+$","").trim():null;
+        return m.matches()?m.group(1).replaceFirst("(?<![ .!?])[ .!?]+$","").trim():null;
     }
     static final class HistoryResult{
         final String text;final List<String> sources;

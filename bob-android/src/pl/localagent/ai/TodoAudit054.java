@@ -7,7 +7,7 @@ import java.text.Normalizer;
 /** Conservative source comment TODO/FIXME inventory, never raw comment text. */
 final class TodoAudit054 {
  static boolean requested(String text){
-  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT),Normalizer.Form.NFD).replaceAll("\\p{M}","").replace('ł','l').trim().replaceAll("[ ?!.]+$","");
+  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT),Normalizer.Form.NFD).replaceAll("\\p{M}","").replace('ł','l').trim().replaceAll("(?<![ ?!.])[ ?!.]+$","");
   return t.matches("(?:pokaz|znajdz|sprawdz|wypisz) (?:mi )?(?:todo(?: i fixme)?|fixme|zadania do zrobienia|znaczniki todo(?: i fixme)?) w projekcie");
  }
  static final Pattern MARKER=Pattern.compile("^\\s*#*\\s*(TODO|FIXME)\\b",Pattern.CASE_INSENSITIVE);

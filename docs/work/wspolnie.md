@@ -41,3 +41,16 @@ W powtórzeniu 52766628139 na tej samej wersji aplikacji przeszło 21/21 nowych 
 Gałąź korzysta z przekazania 1c33df1 oraz pięciu plików próby Pracusia 4ada727, której bazą było eeae2028. Zachowano próbę standardowej recepty JSON wraz z rzeczywistym zapisem w Androidzie, odczytem na Windows i weryfikacją wymiarów modelu z Blendera. Po niej dodano oddzielny test materiału PBR do tego samego szkicu. Oba pliki powstają w systemowym oknie zapisu. Sprawdzane są bajty, struktura map, działanie odmowy przed renderem i zawartość gotowego modelu.
 
 Próba łączenia 473ea10a z ostatnim kodem Pracusia przeszła lokalnie 665 testów Pythona, kompilację i próbę rozmowy w 19 grupach. Dodatkowo połączono 85d033fb i 73e76660. Włączają opis źródła odpowiedzi z pamięci, kodowanie tekstów, edycję i powrót do poprzedniego szkicu, mapy PBR, korektę pojedynczego oczekiwanego wyniku i porównanie zaliczeń dla projektu. Poprawiono też sprawdzanie odpowiedzi „6” na „A 360?” w automatyzacji. Stan wydania pozostaje bez zmian.
+
+## Wspólny przebieg testów
+
+Do gałęzi kontrolnej dołączono integrację 2852727c. Na tej samej wersji źródeł uruchamiane są cztery odrębne zadania Actions z podziałem na wykonawców.
+
+| Zestaw | Zakres |
+| --- | --- |
+| work-bob-ci | 25 zestawów rozmowy Androida, praca z publiczną siecią oraz 100 kolejnych wiadomości. Windows uruchamia testy języka, Chromium, Blendera i Godota. |
+| work-bob-candidates | Testy zachowania starszych i nowszych poleceń Pracusia oraz aktualizacji z 0.58. |
+| work-bob-lifecycle | Start i zatrzymanie lokalnego procesu, odwołanie generowania w trakcie, użycie narzędzi przy załadowanym modelu. |
+| bob-joint-transfer-059 | Plik ze szkicem, osobny ZIP z mapami PBR i sprawdzenie grafiki w Blenderze. |
+
+Zespoły odtwarzają wstępnie te same dane w zwykłej JVM i na Linuksie. Wyjątkiem jest test zarządzania obrazami TestPreviewBudget059. Używa prawdziwych klas BitmapFactory oraz LruCache i wymaga Androida. O wynikach prób docelowych decydują dzienniki poszczególnych zadań, w tym ponowienia po błędach. Nie należy dodawać do siebie powtórzeń tych samych testów jako nowych usprawnień.

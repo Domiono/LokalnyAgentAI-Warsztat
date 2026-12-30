@@ -28,7 +28,7 @@ final class SketchEdit059 {
     static final String SAME="Szkic ma już te ustawienia. Nie utworzyłem drugiej kopii.";
 
     static String[] request(String text) {
-        String value=NaturalChat.fold(text).replaceAll("\\s+"," ").replaceFirst("[ .!?]+$","");
+        String value=NaturalChat.fold(text).replaceAll("\\s+"," ").replaceFirst("(?<![ .!?])[ .!?]+$","");
         if(COPY.matcher(value).matches())return new String[]{"pbr",""};
         Matcher match=CHANGE.matcher(value);
         return match.matches()?new String[]{match.group(1),match.group(2)==null?"":match.group(2)}:null;

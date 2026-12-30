@@ -3,7 +3,7 @@ import java.text.Normalizer;
 import java.util.*;
 final class SourceEvidence050{
  static boolean requested(String text){
-  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceAll("[ .!?]+$","");
+  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceAll("(?<![ .!?])[ .!?]+$","");
   return t.matches("(?:prosze )?(?:pokaz|wyswietl|podaj) (?:mi )?(?:ostatnia poprawke|ostatnia zmiane|ostatnie zmiany|roznice w kodzie|roznice ostatniej poprawki)");
  }
  static String[] lines(String text){if(text.isEmpty())return new String[0];return text.replace("\r\n","\n").replace('\r','\n').replaceFirst("\\n$","").split("\\n",-1);}

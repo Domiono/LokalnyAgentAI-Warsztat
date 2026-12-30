@@ -37,7 +37,7 @@ final class FunctionProbe059 {
 
     static Request request(String text) {
         if(text==null||text.length()>1200||text.contains("\n"))return null;
-        String t=text.trim().replaceAll("[ \\t]+"," ").replaceFirst("[ .!?]+$","");
+        String t=text.trim().replaceAll("[ \\t]+"," ").replaceFirst("(?<![ .!?])[ .!?]+$","");
         Matcher m=ASK.matcher(t);
         if(!m.matches())return null;
         boolean patch=NaturalChat.fold(m.group(1)).equals("poprawke");

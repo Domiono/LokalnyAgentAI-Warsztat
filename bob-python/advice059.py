@@ -34,6 +34,12 @@ _SCOPE = {
     "raport obrazu z GitHub Actions": "Raport potwierdza odbiór obrazu i kontrolę sumy pliku. Nie ocenia zgodności obrazu z opisem.",
     "potwierdzony raport Windows Sandbox": "Użytkownik potwierdził raport z Windows Sandbox. Wniosek dotyczy tej próby.",
 }
+_PLAIN = {
+    "lokalny generator materiałów": "Generator utworzył materiał. To nie mówi, czy podoba Ci się efekt.",
+    "zakończony test GitHub Actions": "Przebieg zakończył się powodzeniem. Potwierdzenie dotyczy tylko wykonanych kroków.",
+    "raport obrazu z GitHub Actions": "Dotarł obraz i zgadzała się suma pliku. Zgodność z opisem trzeba ocenić osobno.",
+    "potwierdzony raport Windows Sandbox": "Mam Twoje potwierdzenie wyniku jednej próby w Windows Sandbox.",
+}
 _STOP = {
     "aby", "albo", "ale", "bez", "chce", "czy", "dla", "gdzie", "jak", "jaka", "jaki",
     "jakie", "jest", "mam", "moje", "mozna", "napraw", "oraz", "podaj", "pokaz", "popraw",
@@ -183,6 +189,10 @@ _WHY = re.compile(
     r"(?:jak|ile razy) (?:to )?(?:sprawdziles|sprawdzilas|zweryfikowales|zweryfikowalas)"
     r"(?: to| to rozwiazanie)?|pokaz potwierdzenie)"
 )
+_CHOICE = re.compile(r"(?:(?:chodzi mi o|mam na mysli) )?(?:(?:nr |numer )?([1-9][0-9]?)|(pierwsze|drugie|trzecie)(?: rozwiazanie)?)")
+_ORDINAL = ("pierwsze", "drugie", "trzecie")
+_UNCLEAR = {"nie rozumiem", "nie rozumiem tego", "wyjasnij prosciej", "wyjasnij to prosciej",
+            "wytlumacz prosciej", "co to znaczy", "co to znaczy w praktyce"}
 
 
 def request(text, anchor=None):
@@ -202,11 +212,21 @@ def request(text, anchor=None):
     if t in ("to rozwiazanie nie dziala", "odrzuc to rozwiazanie", "nie stosuj tego rozwiazania"):
         return "reject", 0
     if isinstance(anchor, dict) and anchor.get("kind") == "local_chat_history" and "solutions059" in anchor:
+        # A standalone number only answers an explicit question about evidence.
+        # Never interpret it as feedback or as permission to run anything.
+        if anchor.get("proof_choice059") is True:
+            m = _CHOICE.fullmatch(t)
+            if m:
+                return "proof", int(m[1]) if m[1] else _ORDINAL.index(m[2])+1
         m = _PROOF.fullmatch(t)
         if m:
             return "proof", int(m[1])
+        selected = anchor.get("proof_position059")
+        previous = selected if type(selected) is int and 1 <= selected <= _MAX_RESULTS else 0
+        if t in _UNCLEAR:
+            return "plain", previous
         if _WHY.fullmatch(t):
-            return "proof", 0
+            return "proof", previous
     return None
 
 
@@ -224,17 +244,30 @@ def _selected(anchor, blocked, position):
     return ids[position-1] if 1 <= position <= len(ids) else None
 
 
-def _proof(anchor, arg, records, muted, runs):
+def _proof_source(ids, records):
+    # Feedback follows a task and lesson, but an explanation must describe the
+    # same source the user saw. Never store job metadata alongside the marker.
+    return _key("source059", " ".join(k + " " + records[k][2] for k in ids))
+
+
+def _proof(anchor, arg, records, muted, runs, plain=False):
     evidence = {"kind": "local_chat_history"}
     blocked = isinstance(anchor, dict) and anchor.get("blocked059") is True
     first = _selected(anchor, blocked, 1)
-    if not first or any(k not in records or (k in muted) != blocked for k in anchor["solutions059"]):
+    if (not first or any(k not in records or (k in muted) != blocked for k in anchor["solutions059"])
+            or anchor.get("proof_source059") != _proof_source(anchor["solutions059"], records)):
         return "Ta lista nie jest już aktualna. Poproś o nią ponownie.", evidence
-    evidence.update(solutions059=anchor["solutions059"], blocked059=blocked)
+    evidence.update(solutions059=anchor["solutions059"], blocked059=blocked, proof_source059=anchor["proof_source059"])
     key = _selected(anchor, blocked, arg)
     if not key:
-        return "Które rozwiązanie mam objaśnić? Napisz np. „Pokaż potwierdzenie rozwiązania 1”.", evidence
+        evidence["proof_choice059"] = True
+        return "Które rozwiązanie mam objaśnić? Podaj numer z tej listy, np. „1”.", evidence
+    evidence["proof_position059"] = arg or 1
     task, _, source = records[key]
+    status = "Ten wniosek jest wyłączony z podpowiedzi. " if blocked else ""
+    if plain:
+        meaning = _PLAIN.get(source, "Zapis mówi o sukcesie. Nie wiem, co dokładnie sprawdzono.")
+        return f"{arg or 1}. {task}\n{meaning}\n{status}Nie uruchamiałem teraz testu.", evidence
     meaning = _SCOPE.get(source, "Wpis zawiera wynik „sukces”, ale nie podaje rozpoznawanego źródła.")
     count = len(runs.get(key, ()))
     if count:
@@ -243,7 +276,6 @@ def _proof(anchor, arg, records, muted, runs):
         detail = f"W ostatnich 50 wpisach znalazłem {count} {noun} z tego źródła."
     else:
         detail = "Nie ustalę liczby odrębnych wykonań."
-    status = "Ten wniosek jest wyłączony z podpowiedzi. " if blocked else ""
     return f"{arg or 1}. {task}\n{meaning} {detail}\n{status}Nie uruchamiałem teraz testu.", evidence
 
 
@@ -263,8 +295,8 @@ def apply(db, command, anchor):
         return "Podaj krótki temat bez danych osobistych ani dostępowych, np. „Pokaż sprawdzone rozwiązania dla PBR”.", evidence
     runs = {} if action == "proof" else None
     records, muted = _verified(db, runs), _muted(db)
-    if action == "proof":
-        return _proof(anchor, arg, records, muted, runs)
+    if action in ("proof", "plain"):
+        return _proof(anchor, arg, records, muted, runs, action == "plain")
     # Never discard earlier negative feedback to make room automatically.
     # An explicit bulk restore applies only to the same set of absent records
     # described by the immediately preceding unfiltered list.
@@ -291,7 +323,7 @@ def apply(db, command, anchor):
         if ids:
             lines.append("Aby ponownie korzystać z wniosku, napisz „Przywróć rozwiązanie 1”." if blocked
                          else "Jeśli wniosek jest błędny, napisz „Odrzuć rozwiązanie 1” z właściwym numerem.")
-            evidence.update(solutions059=ids, blocked059=blocked)
+            evidence.update(solutions059=ids, blocked059=blocked, proof_source059=_proof_source(ids, records))
         if older:
             lines.append(f"Starsze blokady bez dostępnego opisu w 50 ostatnich wpisach ({len(older)}) nadal obowiązują. "
                          "Polecenie „Przywróć starsze odrzucone rozwiązania” usuwa wszystkie te starsze blokady.")

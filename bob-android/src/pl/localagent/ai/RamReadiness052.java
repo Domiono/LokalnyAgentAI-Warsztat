@@ -3,7 +3,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 final class RamReadiness052 {
  static boolean command(String text){
-  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceAll("[!?.]+$","");
+  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceAll("(?<![!?.])[!?.]+$","");
   return t.matches("sprawdz(?:,)? co uruchomi sie na (?:tym|moim) telefonie")||t.matches("(?:sprawdz|pokaz) (?:wolny ram|pamiec ram|dostepnosc modeli|czy modele sie zmieszcza)")||t.matches("ile (?:mam|jest) wolnego ram(?:u)?");
  }
  static String format(long free,ModelProfiles selected,long selectedBytes,boolean running,long bielikBytes,long code4Bytes,long code7Bytes){

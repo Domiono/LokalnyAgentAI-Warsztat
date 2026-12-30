@@ -2,7 +2,7 @@ package pl.localagent.ai;
 import java.text.Normalizer;
 import java.util.Locale;
 final class CapabilityPolicy {
-    private static String fold(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceFirst("[ ?!.]+$","");}
+    private static String fold(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceFirst("(?<![ ?!.])[ ?!.]+$","");}
     static String kind(String text){
         String t=fold(text);
         if(t.matches("(?:(?:a|to|wiec) )?(?:co (?:potrafisz|umiesz|mozesz)(?: robic| zrobic)?|jakie masz mozliwosci|w czym mozesz pomoc|co umiesz robic)"))return "general";

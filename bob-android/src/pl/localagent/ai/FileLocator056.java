@@ -4,7 +4,7 @@ import java.util.regex.*;
 import org.json.*;
 final class FileLocator056{
  static String request(String text){Matcher m=Pattern.compile("(?iu)(?:gdzie (?:jest|znajduje się|znajduje sie)|znajdź|znajdz|zlokalizuj)\\s+plik\\s+([A-Za-z0-9_-][A-Za-z0-9_.-]{0,119}\\.(?:py|js|ts|json|java|kt|cpp|h|c|cs|gd|md|txt|toml|html|css|yaml|yml))[?!]?").matcher(text.trim());if(!m.matches()||m.group(1).toLowerCase(Locale.ROOT).matches(".*(?:secret|credential|password|token|private_key).*"))return null;return m.group(1);}
- static boolean follow(String text){String t=NaturalChat.fold(text.trim()).replaceFirst("[ ?!.]+$","");return Arrays.asList("zdiagnozuj znaleziony plik","sprawdz co jest nie tak w znalezionym pliku","sprawdz ten znaleziony plik").contains(t);}
+ static boolean follow(String text){String t=NaturalChat.fold(text.trim()).replaceFirst("(?<![ ?!.])[ ?!.]+$","");return Arrays.asList("zdiagnozuj znaleziony plik","sprawdz co jest nie tak w znalezionym pliku","sprawdz ten znaleziony plik").contains(t);}
  static final class Result{final String text,path;Result(String t,String p){text=t;path=p;}}
  static Result locate(JSONArray paths,boolean limited,String name){
   SortedSet<String> hits=new TreeSet<>();for(int i=0;i<paths.length();i++){String p=paths.optString(i,"");if(p.substring(p.lastIndexOf('/')+1).equalsIgnoreCase(name))hits.add(p);}

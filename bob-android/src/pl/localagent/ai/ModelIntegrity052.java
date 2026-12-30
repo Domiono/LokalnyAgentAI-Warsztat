@@ -5,7 +5,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 final class ModelIntegrity052{
  static boolean requested(String text){
-  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceFirst("[ ?!.]+$","");
+  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceFirst("(?<![ ?!.])[ ?!.]+$","");
   return t.matches("sprawdz plik modelu|sprawdz integralnosc modelu|czy plik modelu jest poprawny|zweryfikuj pobrany model");
  }
  static String check(File file,long size,String sha)throws Exception{

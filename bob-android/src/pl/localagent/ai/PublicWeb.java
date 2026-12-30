@@ -18,7 +18,7 @@ final class PublicWeb {
     }
     static String domain(String text){Set<String> values=domains(text);return values.size()==1?values.iterator().next():null;}
     static int selection(String text){
-        Matcher m=Pattern.compile("(?:teraz )?(?:otworz|przeczytaj|odczytaj|wejdz w) (?:link|strone|pozycje)\\s+([1-8])").matcher(fold(text).replaceFirst("[ .!?]+$",""));
+        Matcher m=Pattern.compile("(?:teraz )?(?:otworz|przeczytaj|odczytaj|wejdz w) (?:link|strone|pozycje)\\s+([1-8])").matcher(fold(text).replaceFirst("(?<![ .!?])[ .!?]+$",""));
         return m.matches()?Integer.parseInt(m.group(1)):0;
     }
     static String explicitUrl(String text)throws Exception{

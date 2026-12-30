@@ -7,7 +7,7 @@ import java.util.zip.*;
 /** Export only a separate archive. Never writes the project or sends it to a model. */
 final class RecoveryCopy051 {
  static boolean requested(String text){
-  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceAll("[ .!?]+$","");
+  String t=Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('ł','l'),Normalizer.Form.NFKD).replaceAll("\\p{M}","").trim().replaceAll("(?<![ .!?])[ .!?]+$","");
   return t.matches("(?:prosze )?(?:pobierz|zapisz|wyeksportuj|odzyskaj) (?:mi )?(?:kopie ostatniej poprawki|kopie ostatniej zmiany|kopie oryginalnego pliku|kopie odzyskiwania)");
  }
  static byte[] archive(Undo050.Record r,String project)throws Exception{

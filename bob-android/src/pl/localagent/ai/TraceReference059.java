@@ -39,7 +39,7 @@ final class TraceReference059 {
     }
     static Request request(String text){
         if(text==null||text.length()>16000)return null;
-        String t=text.trim().replaceAll("[ \\t]+"," ").replaceFirst("[ .?!]+$","");
+        String t=text.trim().replaceAll("[ \\t]+"," ").replaceFirst("(?<![ .?!])[ .?!]+$","");
         String normal=ResearchPolicy.fold(t);
         if(FOLLOW.contains(normal))return new Request("follow",null);
         Matcher m=START.matcher(normal);
