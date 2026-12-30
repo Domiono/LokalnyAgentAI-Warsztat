@@ -12,6 +12,7 @@ import subprocess
 import time
 import urllib.request
 import polish_cases
+import pairs059
 
 PROFILES = {
     "qwen3-0.6b": (
@@ -85,12 +86,12 @@ def peak_memory(pid, android):
     return int(re.search(r"^VmHWM:\s+(\d+)", info, re.M)[1])
 
 
-def infer(url, case, extended=False, qwen3=False):
+def infer(url, case, extended=False, qwen3=False, pairs=False):
     key, turns, expected = case
     rows = [{"role": "system", "content": PROMPT}]
     rows.extend({"role": "assistant" if i % 2 else "user", "content": t}
                 for i, t in enumerate(turns))
-    body = {"messages": rows, "temperature": 0, "max_tokens": 64, "seed": 133,
+    body = {"messages": rows, "temperature": 0, "max_tokens": 12 if pairs else 64, "seed": 133,
             "cache_prompt": False}
     if qwen3:
         body["chat_template_kwargs"] = {"enable_thinking": False}
@@ -103,7 +104,7 @@ def infer(url, case, extended=False, qwen3=False):
     elapsed = time.monotonic() - start
     answer = data["choices"][0]["message"]["content"].strip()
     ok = bool(re.fullmatch(expected, answer, re.I))
-    if extended:
+    if extended or pairs:
         ok=polish_cases.grade(case, answer)
     print("CASE", key, "PASS" if ok else "MISS", "%.3fs" % elapsed, flush=True)
     return dict(case=key, correct=ok, answer=answer[:500], seconds=round(elapsed, 4),
@@ -141,7 +142,7 @@ def evaluate(opt, name):
     if opt.android:
         cmd = ["adb", "shell", "LD_LIBRARY_PATH=/data/local/tmp/bob-bin"] + cmd
     addr = "http://127.0.0.1:%s" % port
-    label = name + "-" + str(opt.context)
+    label = ("pairs-" if opt.pairs else "") + name + "-" + str(opt.context)
     start = time.monotonic()
     with (opt.output / (label + ".log")).open("wb") as stream:
         process = subprocess.Popen(cmd, stdout=stream, stderr=subprocess.STDOUT)
@@ -161,8 +162,8 @@ def evaluate(opt, name):
             startup = time.monotonic() - start
             pid = int(subprocess.check_output(["adb", "shell", "pidof", "llama-server"],
                                               text=True).strip()) if opt.android else process.pid
-            cases = polish_cases.build() if opt.extended else CASES
-            results = [infer(addr, c, opt.extended, name.startswith("qwen3-")) for c in cases]
+            cases = pairs059.build() if opt.pairs else polish_cases.build() if opt.extended else CASES
+            results = [infer(addr, c, opt.extended, name.startswith("qwen3-"), opt.pairs) for c in cases]
             if opt.extended:polish_cases.summary(results)
             peak = peak_memory(pid, opt.android)
             if peak*1024>5_000_000_000:
@@ -171,6 +172,11 @@ def evaluate(opt, name):
             median = round(statistics.median(r["seconds"] for r in results), 3)
             report = dict(profile=name, sha256=digest, context=opt.context, startup=round(startup, 3),
                           peak_kib=peak, median_s=median, passed=score, count=len(results), rows=results)
+            if opt.pairs:
+                report["pairs"]=pairs059.summarize(results)
+                report["consistent"]=sum(report["pairs"].values())
+                report["max_s"]=max(row["seconds"] for row in results)
+                report["p95_s"]=sorted(row["seconds"] for row in results)[int(.95*(len(results)-1))]
             (opt.output / (label + ".json")).write_text(json.dumps(report, ensure_ascii=False, indent=2),
                                                         encoding="utf-8")
             print("SUMMARY", name, "context", opt.context, "score", score, "/", len(results),
@@ -196,6 +202,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--extended", action="store_true")
     parser.add_argument("--android", action="store_true")
+    parser.add_argument("--pairs", action="store_true")
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--context", type=int, choices=[2048, 4096], default=2048)
     parser.add_argument("--profiles", nargs="+", choices=list(PROFILES), default=["bielik","qwen"])
