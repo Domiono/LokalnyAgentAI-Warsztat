@@ -48,3 +48,26 @@ def send_text(value):
   except Exception:
    capture('input-retry-'+str(attempt))
  raise RuntimeError('Could not enter exact test request')
+
+def last_turn(expected,submitted=None,exact=False):
+    """Only on our ephemeral emulator with disposable synthetic data.
+
+    UIAutomator exposes only visible nodes. The request can scroll off-screen
+    when the response is longer than a line. Verify the actual last pair too.
+    """
+    if os.getenv("BOB_DISPOSABLE_HISTORY")!="1" or not adb("get-serialno").startswith(b"emulator-"):
+        raise RuntimeError("Test-only synthetic emulator required")
+    for attempt in range(10):
+        raw=adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml")
+        try:
+            entry=ET.fromstring(raw).find("string[@name='chat_history']")
+            items=json.loads(entry.text) if entry is not None else []
+        except (ET.ParseError,ValueError):
+            items=[]
+        if len(items)>=2 and items[-2].get("role")=="user" and items[-1].get("role")=="assistant":
+            answer=items[-1].get("content","")
+            if (submitted is None or submitted==items[-2].get("content")) and (
+                    answer==expected if exact else expected in answer):
+                return
+        time.sleep(.5)
+    raise AssertionError("latest saved synthetic turn did not match the visible response")

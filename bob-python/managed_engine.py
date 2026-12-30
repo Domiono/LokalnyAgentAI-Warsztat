@@ -82,7 +82,10 @@ class ManagedEngine:
                 if self.health(port,key):break
                 time.sleep(1)
             else:raise ValueError("Przekroczony czas ładowania modelu.")
-            self.client=self.client_factory(port);self.active=path
+            self.client=self.client_factory(port)
+            if type(self.client) is LocalModel:
+                self.client.managed_context=int(command[command.index("-c")+1])
+            self.active=path
         except BaseException:
             self.stop()
             raise

@@ -246,7 +246,13 @@ class LocalModel:
         return message
     def write_text(self,messages):
         key=os.environ.get("LOCAL_AGENT_API_KEY");headers={"Authorization":"Bearer "+key} if key else None
-        r=request_json(self.url,{"model":self.model,"messages":messages,"temperature":0.65,"max_tokens":900},headers=headers,timeout=180)
+        body={"model":self.model,"messages":messages,"temperature":0.65,"max_tokens":900}
+        if getattr(self,"managed_context",None):
+            from context_window059 import fit,tokens
+            port=urllib.parse.urlsplit(self.url).port
+            body=fit(request_for_model(self.url,body),self.managed_context,
+                     lambda request:tokens(port,key,request))
+        r=request_json(self.url,body,headers=headers,timeout=180)
         text=r["choices"][0]["message"].get("content","").strip()
         if not text or len(text)>8000:raise ValueError("Model nie zwrócił gotowego tekstu.")
         return text

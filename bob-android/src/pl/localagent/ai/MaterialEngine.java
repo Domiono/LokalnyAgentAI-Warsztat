@@ -3,6 +3,8 @@ import org.json.*;
 import java.util.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.zip.*;
 
 /** Procedural tileable texture maps. Pure Java; no model code or network. */
@@ -63,16 +65,78 @@ final class MaterialEngine {
         ByteArrayOutputStream header=new ByteArrayOutputStream();DataOutputStream h=new DataOutputStream(header);
         h.writeInt(n);h.writeInt(n);h.writeByte(8);h.writeByte(channels==3?2:0);h.writeByte(0);h.writeByte(0);h.writeByte(0);
         chunk(out,"IHDR",header.toByteArray());
-        ByteArrayOutputStream compressed=new ByteArrayOutputStream();try(DeflaterOutputStream zip=new DeflaterOutputStream(compressed)){for(int y=0;y<n;y++){zip.write(0);zip.write(map,y*n*channels,n*channels);}}
-        chunk(out,"IDAT",compressed.toByteArray());chunk(out,"IEND",new byte[0]);out.flush();return bytes.toByteArray();
+        ByteArrayOutputStream compressed=new ByteArrayOutputStream();
+        try(DeflaterOutputStream zip=new DeflaterOutputStream(compressed)){
+            for(int y=0;y<n;y++){
+                checkInterrupted();
+                zip.write(0);
+                zip.write(map,y*n*channels,n*channels);
+            }
+        }
+        chunk(out,"IDAT",compressed.toByteArray());
+        chunk(out,"IEND",new byte[0]);
+        out.flush();
+        return bytes.toByteArray();
     }
-    static void writeMaps(File dir,Maps m,JSONObject report)throws Exception{
-        if(!dir.mkdir())throw new IOException("Katalog materiału już istnieje.");
-        String[] names={"basecolor.png","normal.png","roughness.png","height.png"};byte[][] maps={m.color,m.normal,m.rough,m.height};int[] channels={3,3,1,1};
-        for(int i=0;i<4;i++){if(!edgesEqual(maps[i],m.n,channels[i]))throw new IOException("Niezgodny brzeg.");try(FileOutputStream file=new FileOutputStream(new File(dir,names[i]))){file.write(png(m.n,maps[i],channels[i]));}}
-        report.put("maps",new JSONArray(Arrays.asList(names))).put("edge_continuity","exact duplicated boundary on all 4 maps");
-        try(FileOutputStream file=new FileOutputStream(new File(dir,"report.json"))){file.write(report.toString(2).getBytes(StandardCharsets.UTF_8));}
+
+    private static void checkInterrupted() throws InterruptedIOException {
+        if(Thread.interrupted()) throw new InterruptedIOException("Anulowano zapis materiału.");
     }
+
+    private static void writeChecked(Path target, byte[] bytes) throws IOException {
+        try (FileOutputStream stream = new FileOutputStream(target.toFile())) {
+            stream.write(bytes);
+            stream.getFD().sync();
+        }
+        byte[] chunk = new byte[16384];
+        int offset = 0;
+        try (InputStream stream = Files.newInputStream(target)) {
+            int read;
+            while ((read = stream.read(chunk)) != -1) {
+                checkInterrupted();
+                if (offset+read > bytes.length) throw new IOException("Nieprawidłowy rozmiar zapisu.");
+                for (int j=0; j<read; j++) {
+                    if (chunk[j]!=bytes[offset+j]) throw new IOException("Niezgodny zapis materiału.");
+                }
+                offset += read;
+            }
+        }
+        if (offset!=bytes.length) throw new IOException("Niepełny zapis materiału.");
+    }
+
+    static void writeMaps(File dir, Maps m, JSONObject report) throws Exception {
+        checkInterrupted();
+        Path target = dir.toPath().toAbsolutePath();
+        if (Files.exists(target) || Files.isSymbolicLink(target))
+            throw new IOException("Katalog materiału już istnieje.");
+        String[] names = {"basecolor.png", "normal.png", "roughness.png", "height.png"};
+        byte[][] maps = {m.color, m.normal, m.rough, m.height};
+        Path stage = Files.createTempDirectory(target.getParent(), ".pbr-");
+        boolean published = false;
+        try {
+            for (int i=0; i<4; i++) {
+                checkInterrupted();
+                int channels = i<2 ? 3 : 1;
+                if (!edgesEqual(maps[i], m.n, channels)) throw new IOException("Niezgodny brzeg.");
+                writeChecked(stage.resolve(names[i]), png(m.n, maps[i], channels));
+            }
+            report.put("maps", new JSONArray(Arrays.asList(names)))
+                    .put("edge_continuity", "exact duplicated boundary on all 4 maps");
+            writeChecked(stage.resolve("report.json"), report.toString(2).getBytes(StandardCharsets.UTF_8));
+            checkInterrupted();
+            // The sibling directory stays on the same filesystem. Never replace
+            // an existing material; an interrupted write must remain retryable.
+            Files.move(stage, target);
+            published = true;
+        } finally {
+            if (!published) {
+                for (String name : names) Files.deleteIfExists(stage.resolve(name));
+                Files.deleteIfExists(stage.resolve("report.json"));
+                Files.deleteIfExists(stage);
+            }
+        }
+    }
+
     static void write(File dir,JSONObject recipe)throws Exception{
         Maps m=generate(recipe);
         JSONObject report=new JSONObject().put("recipe",recipe).put("generator","periodic-059").put("note","Proceduralne materiały, nie fotografie. Basecolor sRGB; normal/roughness/height w danych liniowych. Normal tangent OpenGL +Y.");

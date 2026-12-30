@@ -1,4 +1,5 @@
 """Opt-in local browser and Blender E2E; no GitHub credentials or external model."""
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -33,6 +34,7 @@ def main():
                 page = browser.new_page(viewport={"width": 480, "height": 900})
                 errors = []
                 page.on("pageerror", lambda e: errors.append(type(e).__name__))
+                page.goto("about:blank")
                 page.goto(url)
                 expect.set_options(timeout=30000)
                 send = page.locator("#chat-send")
@@ -45,6 +47,7 @@ def main():
                     expect(send).to_be_enabled()
 
                 ask("Wymodeluj lokalnie drewnianą ławkę 130×55×83 cm", "130 × 55 × 83 cm")
+                page.goto("about:blank")
                 page.goto(url)
                 link = last.get_by_text("Zapisz receptę 3D (JSON)", exact=True)
                 expect(link).to_be_visible()
@@ -59,6 +62,11 @@ def main():
                 page.once("dialog", lambda dialog: dialog.dismiss())
                 button.click()
                 assert not list(root.glob("LocalAgent/creative-jobs/*/output"))
+                # Preserve the last confirmed draft. Later restore this private test DB
+                # to reproduce an interruption after the files reached disk.
+                snapshot = root / "before-render.sqlite"
+                with closing(sqlite3.connect(db)) as live, closing(sqlite3.connect(snapshot)) as saved:
+                    live.backup(saved)
                 page.once("dialog", lambda dialog: dialog.accept())
                 button.click()
                 expect(last).to_contain_text("Blender utworzył model lokalnie", timeout=250000)
@@ -67,6 +75,7 @@ def main():
                 expect(last.get_by_text("Zapisz pliki (ZIP)", exact=True)).to_be_visible()
                 ask("Pokaż ostatni model 3D", "Nie zlecam ponownie")
                 expect(last.locator("img")).to_be_visible()
+                page.goto("about:blank")
                 page.goto(url)
                 expect(last.locator("img")).to_be_visible()
                 assert not errors
@@ -74,10 +83,24 @@ def main():
                 assert len(reports) == 1
                 assert json.loads(reports[0].read_text(encoding="utf-8"))["dimensions_m"] == [1.3, .55, .83]
                 assert not list(project.iterdir())
-                with sqlite3.connect(db) as con:
+                with closing(sqlite3.connect(db)) as con:
                     assert con.execute("SELECT COUNT(*) FROM chat_media WHERE archive IS NOT NULL").fetchone()[0] == 1
                     assert con.execute("SELECT COUNT(*) FROM chat_media_refs").fetchone()[0] == 1
-                con.close()
+                stamp = reports[0].stat().st_mtime_ns
+                with closing(sqlite3.connect(db)) as live, closing(sqlite3.connect(snapshot)) as saved:
+                    saved.backup(live)
+                page.goto("about:blank")
+                page.goto(url)
+                recover = last.get_by_role("button", name="Odzyskaj zapisany model")
+                expect(recover).to_be_visible()
+                expect(last.get_by_label("Ścieżka do zaufanego Blendera")).to_have_count(0)
+                page.once("dialog", lambda dialog: dialog.accept())
+                recover.click()
+                expect(last).to_contain_text("Odzyskałem sprawdzony model")
+                expect(last.locator("img")).to_be_visible()
+                assert reports[0].stat().st_mtime_ns == stamp
+                assert len(list(root.glob("LocalAgent/creative-jobs/*/output/report.json"))) == 1
+                assert not errors and not list(project.iterdir())
                 page.once("dialog", lambda dialog: dialog.accept())
                 page.locator("#tools-toggle").click()
                 page.locator("#close").click()
@@ -85,7 +108,7 @@ def main():
                 browser.close()
             proc.communicate(timeout=20)
             assert proc.returncode == 0
-            print("PASS: Blender local chat, reload, JSON, cancel, render, archive, reopen, unchanged project")
+            print("PASS: Blender local chat, reload, JSON, cancel, render, archive, reopen, disk recovery, unchanged project")
         finally:
             if proc.poll() is None:
                 proc.terminate()

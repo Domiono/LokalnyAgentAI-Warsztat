@@ -8,62 +8,118 @@ final class PersonalMemory {
     static final class Command {final String action,note,replacement; Command(String a,String n){this(a,n,"");} Command(String a,String n,String r){action=a;note=n;replacement=r;}}
     static final class Result {final JSONArray notes;final String answer;final boolean resetContext;Result(JSONArray n,String a){this(n,a,false);}Result(JSONArray n,String a,boolean reset){notes=n;answer=a;resetContext=reset;}}
     private static final Pattern PREFIX = Pattern.compile(
-        "(?iu)^(?:(?:hej|cze[sś][cć]|witaj)[ ,]+)?(?:bob(?:ie)?[ ,]+)?(?:prosz[eę][ ,]+)?");
-    private static final Pattern SAVE = Pattern.compile("(?ius)(zapami[eę]taj(?: sobie)?|zapomnij)(?=[\\s,:!?]|$)(.*)");
+        "(?iu)^(?:(?:hej|cze[sś][cć]|witaj)[\\s,]+)?(?:bob(?:ie)?[\\s,]+)?(?:prosz[eę][\\s,]+)?");
+    private static final Pattern SAVE = Pattern.compile(
+        "(?ius)(zapami[eę]taj(?:\\s+sobie)?|zapomnij)(?=[\\s,:!?]|$)(.*)");
     private static final Pattern POLITE_SAVE = Pattern.compile(
-        "(?ius)(?:(?:czy )?(?:mo[zż]esz|m[oó]g[lł]by[sś]|mog[lł]aby[sś]) zapami[eę]ta[cć]|zapisz w pami[eę]ci)"
-        + "(?:\\s*[:,]\\s*|\\s+(?=[zż]e\\s+))(.+)");
-    private static final Pattern REPLACE = Pattern.compile("(?iu)(?:^|[ ,])zapami[eę]taj(?=[\\s,:]|$)");
-    private static final Pattern FIND = Pattern.compile("(?iu)(?:znajd[zź]|szukaj|wyszukaj)\\s+w\\s+pami[eę]ci\\s+(.+?)[?!]?");
+        "(?ius)(?:(?:czy\\s+)?(?:mo[zż]esz|m[oó]g[lł]by[sś]|mog[lł]aby[sś])\\s+zapami[eę]ta[cć]|zapisz\\s+w\\s+pami[eę]ci)(?:\\s*[:,]\\s*|\\s+(?=[zż]e\\s+))(.+)");
+    private static final Pattern INSTEAD = Pattern.compile(
+        "(?iu)^zamiast\\s+");
+    private static final Pattern REPLACE = Pattern.compile(
+        "(?iu)(?:^|[\\s,])zapami[eę]taj(?=[\\s,:]|$)");
+    private static final Pattern FIND = Pattern.compile(
+        "(?iu)(?:znajd[zź]|szukaj|wyszukaj)\\s+w\\s+pami[eę]ci\\s+(.+?)[?!]?");
     private static final Pattern USER_NAME = Pattern.compile(
-        "(?:(?:czy )?pamietasz[, ]+|powiedz mi[, ]+|przypomnij mi[, ]+)?"
-        + "(?:jak mam na imie|jak sie nazywam|jakie jest moje imie|jak brzmi moje imie|moje imie)");
+        "(?:a |wiec )?(?:(?:(?:czy )?(?:pamietasz|wiesz)|powiedz mi|przypomnij mi|przypomnisz mi)[, ]+)?(?:jak (?:ja )?mam na imie|jak (?:ja )?sie nazywam|jakie jest moje imie|jak brzmi moje imie|moje imie)");
+    private static final Pattern LIST = Pattern.compile(
+        "(?:co (?:juz )?(?:o mnie )?pamietasz|co (?:juz )?pamietasz o mnie|co (?:juz )?zapamietales|pokaz (?:moja )?pamiec|pokaz zapamietane informacje|moje preferencje)");
+    private static final Pattern RESET = Pattern.compile(
+        "(?:zacznijmy (?:rozmowe )?od nowa|(?:zmienmy|zmien) temat|nowy temat|(?:zresetuj|wyczysc) kontekst(?: rozmowy)?)");
     private static final Pattern NAME_NOTE = Pattern.compile(
-        "(?iu)(?:mam na imi[eę]|moje imi[eę] to|nazywam si[eę]) +"
-        + "([a-ząćęłńóśźż]{1,30}(?:-[a-ząćęłńóśźż]{1,30})?)[.!]?");
+        "(?iu)(?:mam na imi[eę]|moje imi[eę] to|nazywam si[eę]) +([a-ząćęłńóśźż]{1,30}(?:-[a-ząćęłńóśźż]{1,30})?)[.!]?");
     private static final Pattern SENSITIVE = Pattern.compile(
         "\\b(?:haslo|password|token|klucz[ _-]?api|api[ _-]?key|pin|pesel|numer karty|bearer|"
         + "sekret|secret|private[ _-]?key|credential)\\b|(?:gh[pousr]_|github_pat_|tvly-|sk-[a-z0-9]{10})"
         + "|(?<![0-9])[0-9]{11}(?![0-9])|-----begin [^\\n]*private key-----|://[^\\s/]*@");
 
+    private static final Pattern SPACES = Pattern.compile("\\s+");
+    private static final Pattern SEPARATORS = Pattern.compile("\\p{Z}");
+    private static final Pattern END = Pattern.compile("[ .!?]+$");
+    private static final Pattern CLEAR = Pattern.compile("(?:wyczysc|usun) (?:moja )?zapamietane informacje");
+    private static final Pattern LEADING_NOTE = Pattern.compile("(?iu)^[\\s,:]*(?:[zż]e(?:\\s+|$))?");
+    private static final Pattern FORMATTING = Pattern.compile("\\p{Cf}");
+
+    // Only adjacent swaps in a few words of exact read-only questions.
+    private static final Map<String, String> READ_TYPOS = new HashMap<>();
+    static {
+        for (String word : Arrays.asList("imie", "nazywam", "pamietasz", "pamiec", "przypomnij",
+                "przypomnisz", "zapamietales", "informacje", "pokaz")) {
+            for (int i = 0; i + 1 < word.length(); i++) {
+                String typo = word.substring(0, i) + word.charAt(i + 1) + word.charAt(i) + word.substring(i + 2);
+                READ_TYPOS.put(typo, word);
+            }
+        }
+    }
+
+    private static Command readQuestion(String text) {
+        if (USER_NAME.matcher(text).matches()) return new Command("user_name", "");
+        if (LIST.matcher(text).matches()) return new Command("list", "");
+        return null;
+    }
+
+    private static String strip(String s) {
+        int begin = 0, end = s.length();
+        while (begin < end && (Character.isWhitespace(s.charAt(begin)) || Character.isSpaceChar(s.charAt(begin)))) begin++;
+        while (begin < end && (Character.isWhitespace(s.charAt(end - 1)) || Character.isSpaceChar(s.charAt(end - 1)))) end--;
+        return s.substring(begin, end);
+    }
+
     private static String note(String raw) {
-        String body = raw.trim().replaceFirst("^[,:]+", "").trim();
-        return body.replaceFirst("(?iu)^[zż]e(?:\\s+|$)", "").trim();
+        Matcher lead = LEADING_NOTE.matcher(SEPARATORS.matcher(raw).replaceAll(" "));
+        return strip(raw.substring(lead.find() ? lead.end() : 0));
     }
 
     static Command command(String text) {
+        if (text == null || text.isEmpty() || text.length() > 8000) return null;
         // Never index NFC text with positions from an expanded NFKD ligature.
-        String raw = PREFIX.matcher(Normalizer.normalize(text.trim(), Normalizer.Form.NFC)).replaceFirst("");
-        if (raw.toLowerCase(Locale.ROOT).startsWith("zamiast ")) {
-            Matcher change = REPLACE.matcher(raw);
-            if (change.find(8)) {
-                String old = note(raw.substring(8, change.start()).replaceFirst("[, ]+$", ""));
+        // Replacing each space separator with one space keeps group offsets.
+        String raw = Normalizer.normalize(strip(text), Normalizer.Form.NFC);
+        String syntax = SEPARATORS.matcher(raw).replaceAll(" ");
+        Matcher prefix = PREFIX.matcher(syntax);
+        if (prefix.find()) {
+            raw = raw.substring(prefix.end());
+            syntax = syntax.substring(prefix.end());
+        }
+        Matcher start = INSTEAD.matcher(syntax);
+        if (start.find()) {
+            Matcher change = REPLACE.matcher(syntax);
+            if (change.find(start.end())) {
+                String old = note(strip(raw.substring(start.end(), change.start())).replaceFirst(",+$", ""));
                 return new Command("correct", old, note(raw.substring(change.end())));
             }
         }
-        Matcher find = FIND.matcher(raw);
-        if (find.matches()) return new Command("search", find.group(1).trim());
-        Matcher polite = POLITE_SAVE.matcher(raw);
-        if (polite.matches()) return new Command("save", note(polite.group(1).replaceFirst("[?]+$", "")));
-        Matcher save = SAVE.matcher(raw);
+        Matcher find = FIND.matcher(syntax);
+        if (find.matches()) return new Command("search", strip(raw.substring(find.start(1), find.end(1))));
+        Matcher polite = POLITE_SAVE.matcher(syntax);
+        if (polite.matches()) return new Command("save", note(raw.substring(polite.start(1)).replaceFirst("[?]+$", "")));
+        Matcher save = SAVE.matcher(syntax);
         if (save.matches()) {
             String action = "zapomnij".equalsIgnoreCase(save.group(1)) ? "forget" : "save";
-            String body = note(save.group(2));
+            String body = note(raw.substring(save.start(2)));
             return new Command(action, body.matches("[ .!?]*") ? "" : body);
         }
-        String t = NaturalChat.fold(raw).replaceAll("\\s+", " ").replaceFirst("[ .!?]+$", "");
-        if (USER_NAME.matcher(t).matches()) return new Command("user_name", "");
-        if (t.matches("(?:co (?:o mnie )?pamietasz|co (?:juz )?zapamietales|pokaz (?:moja )?pamiec|pokaz zapamietane informacje|moje preferencje)"))
-            return new Command("list", "");
-        if (t.matches("(?:wyczysc|usun) (?:moja )?zapamietane informacje")) return new Command("clear", "");
+        if (raw.length() > 160) return null;
+        String t = END.matcher(SPACES.matcher(NaturalChat.fold(raw)).replaceAll(" ")).replaceFirst("");
+        if (RESET.matcher(t).matches()) return new Command("reset_context", "");
+        if (CLEAR.matcher(t).matches()) return new Command("clear", "");
         if (t.equals("usun poufne wpisy z pamieci")) return new Command("clear_sensitive", "");
+        Command direct = readQuestion(t);
+        if (direct != null) return direct;
+        String[] words = t.split(" ");
+        for (int i = 0; i < words.length; i++) {
+            String fix = READ_TYPOS.get(words[i]);
+            if (fix != null) {
+                words[i] = fix;
+                return readQuestion(String.join(" ", words));
+            }
+        }
         return null;
     }
 
     private static String userName(JSONArray notes) {
         Map<String,String> names = new LinkedHashMap<>();
         for (int i = 0; i < notes.length(); i++) {
-            Matcher m = NAME_NOTE.matcher(notes.optString(i).trim().replaceAll("\\s+", " "));
+            Matcher m = NAME_NOTE.matcher(SPACES.matcher(SEPARATORS.matcher(strip(notes.optString(i))).replaceAll(" ")).replaceAll(" "));
             if (m.matches()) names.putIfAbsent(normalize(m.group(1)), m.group(1));
         }
         if (names.size() == 1) return "Masz na imię " + names.values().iterator().next() + ".";
@@ -77,7 +133,8 @@ final class PersonalMemory {
     }
 
     static boolean sensitive(String note) {
-        return SENSITIVE.matcher(NaturalChat.fold(note).replaceAll("\\p{Cf}", "")).find();
+        String plain = FORMATTING.matcher(NaturalChat.fold(note)).replaceAll("");
+        return SENSITIVE.matcher(SPACES.matcher(plain).replaceAll(" ")).find();
     }
 
     static boolean commandSensitive(Command c) {
@@ -97,12 +154,15 @@ final class PersonalMemory {
     static final Set<String> STOP=new HashSet<>(Arrays.asList("jaki","jaka","jakie","jest","mam","masz","moj","moja","moje","mnie","wiesz","powiedz","pamietasz","prosze","oraz","czy","tego","tym","ten","taka","takie","zrob","jak","gdzie","kiedy","ile","czego","sobie"));
     static Set<String> terms(String text){Set<String> out=new HashSet<>();Matcher m=Pattern.compile("[a-z0-9_]{3,48}").matcher(NaturalChat.fold(text));while(m.find())if(!STOP.contains(m.group()))out.add(m.group());return out;}
     static int overlap(String note,Set<String> wanted){Set<String> t=terms(note);t.retainAll(wanted);return t.size();}
-    static String search(JSONArray values,String query){JSONArray notes=visible(values);Set<String> wanted=terms(query);if(wanted.isEmpty()||query.length()>120)return "Podaj jedno lub kilka konkretnych słów do wyszukania w pamięci (maks. 120 znaków).";
+    static String search(JSONArray values,String query){JSONArray notes=visible(values);Set<String> wanted=terms(query);if(wanted.isEmpty()||query.codePointCount(0,query.length())>120)return "Podaj jedno lub kilka konkretnych słów do wyszukania w pamięci (maks. 120 znaków).";
         List<String> matches=new ArrayList<>();for(int i=0;i<notes.length();i++){String v=notes.optString(i);if(terms(v).containsAll(wanted))matches.add(v);}
         if(matches.isEmpty())return "Nie znalazłem pasującej zapisanej informacji. Nie zgaduję.";
         StringBuilder out=new StringBuilder("Zapisane w pamięci: "+matches.size()+" pasujących informacji.");for(String v:matches.subList(0,Math.min(8,matches.size())))out.append("\n• ").append(v);if(matches.size()>8)out.append("\nPokazano 8 najnowszych.");return out.toString();
     }
     static Result apply(JSONArray notes,Command command){String action=command.action,note=command.note.trim();JSONArray source=notes==null?new JSONArray():notes;
+        if (action.equals("reset_context")) {
+            return new Result(source, "Zaczynamy od nowa. Pominę starsze wiadomości. Historia i zapisane informacje zostają.", true);
+        }
         if (action.equals("user_name")) return new Result(source, userName(visible(source)));
         if (action.equals("clear_sensitive")) {
             JSONArray retained = visible(source);
@@ -124,15 +184,80 @@ final class PersonalMemory {
         }
         if(action.equals("search"))return new Result(source,search(source,note));
         if(action.equals("clear"))return new Result(new JSONArray(),"Usunąłem zapamiętane informacje. Starsze wiadomości nadal są widoczne, ale nie są podawane modelowi.",true);
-        if(action.equals("correct")){String replacement=command.replacement.trim();if(note.isEmpty()||replacement.isEmpty()||note.length()>MAX_NOTE||replacement.length()>MAX_NOTE)return new Result(source,"Podaj starą i nową informację (każda maksymalnie 300 znaków).");if(sensitive(replacement))return new Result(source,"Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.");boolean matched=false;JSONArray out=new JSONArray().put(replacement);for(int i=0;i<source.length();i++){String v=source.optString(i);if(normalize(v).equals(normalize(note)))matched=true;else if(!normalize(v).equals(normalize(replacement)))out.put(v);}return matched?new Result(out,"Poprawiłem pamięć: "+replacement+(replacement.matches("(?s).*[.!?]")?"":".")+" Starsze wiadomości pozostają widoczne, ale nie są już podawane modelowi.",true):new Result(source,"Nie znalazłem starej informacji. Napisz „Co pamiętasz?”, żeby ją zobaczyć.");}
-        if(note.isEmpty()||note.length()>MAX_NOTE)return new Result(source,"Podaj jedną konkretną informację (maksymalnie 300 znaków).");
+        if (action.equals("correct")) {
+            String replacement = command.replacement.trim();
+            if (note.isEmpty() || replacement.isEmpty() || tooLong(note) || tooLong(replacement)) {
+                return new Result(source, "Podaj starą i nową informację (każda maksymalnie 300 znaków).");
+            }
+            if (sensitive(replacement)) return new Result(source, "Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.");
+            boolean matched = false;
+            String old = normalize(note), updated = normalize(replacement);
+            JSONArray out = new JSONArray().put(replacement);
+            for (int i = 0; i < source.length(); i++) {
+                String value = source.optString(i), key = normalize(value);
+                if (key.equals(old)) matched = true;
+                else if (!key.equals(updated)) out.put(value);
+            }
+            if (!matched) return new Result(source, "Nie znalazłem starej informacji. Napisz „Co pamiętasz?”, żeby ją zobaczyć.");
+            if (out.toString().equals(source.toString())) return new Result(source, "Ta informacja jest już aktualna.");
+            String stop = replacement.matches("(?s).*[.!?]") ? "" : ".";
+            return new Result(out, "Poprawiłem pamięć: " + replacement + stop
+                    + " Starsze wiadomości pozostają widoczne, ale nie są już podawane modelowi.", true);
+        }
+        if (note.isEmpty() || tooLong(note))
+            return new Result(source, "Podaj jedną konkretną informację (maksymalnie 300 znaków).");
         JSONArray filtered=new JSONArray();for(int i=0;i<source.length();i++){String v=source.optString(i);if(!normalize(v).equals(normalize(note)))filtered.put(v);}
         if(action.equals("forget"))return filtered.length()!=source.length()?new Result(filtered,"Usunąłem tę informację z pamięci. Starsze wiadomości nadal są widoczne, ale nie są podawane modelowi.",true):new Result(source,"Nie znalazłem dokładnie tej zapisanej informacji. Napisz „Co pamiętasz?”, żeby ją zobaczyć.");
         if(sensitive(note))return new Result(source,"Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.");
         if(filtered.length()>=MAX_NOTES)return new Result(source,"Pamięć jest pełna. Usuń niepotrzebną informację, zanim dodasz następną.");
         JSONArray out=new JSONArray().put(note);for(int i=0;i<filtered.length();i++)out.put(filtered.optString(i));return new Result(out,"Zapamiętałem: "+note);
     }
-    static JSONArray modelHistory(JSONArray history){int floor=0;for(int i=0;i<history.length();i++){JSONObject row=history.optJSONObject(i);if(row==null)continue;if(row.optBoolean("context_reset")){floor=i+1;continue;}if(i>0&&"assistant".equals(row.optString("role"))&&(row.optString("content").equals("Usunąłem tę informację z pamięci. Historia rozmowy jest osobna.")||row.optString("content").equals("Usunąłem zapamiętane informacje. Historia rozmowy jest osobna."))){JSONObject prev=history.optJSONObject(i-1);if(prev!=null&&"user".equals(prev.optString("role"))){Command c=command(prev.optString("content"));if(c!=null&&(c.action.equals("forget")||c.action.equals("clear")))floor=i+1;}}}JSONArray out=new JSONArray();boolean skipReply=floor>0&&history.optJSONObject(floor-1)!=null&&"user".equals(history.optJSONObject(floor-1).optString("role"));for(int i=floor;i<history.length();i++){JSONObject row=history.optJSONObject(i);if(row==null)continue;if("user".equals(row.optString("role"))&&(command(row.optString("content"))!=null||LocalTasks058.request(row.optString("content"))!=null)){skipReply=true;continue;}if(skipReply&&"assistant".equals(row.optString("role"))){skipReply=false;continue;}skipReply=false;out.put(row);}return out;}
+    private static boolean tooLong(String note) {
+        return note.codePointCount(0, note.length()) > MAX_NOTE;
+    }
+
+    static JSONArray modelHistory(JSONArray history) {
+        int floor = 0;
+        for (int i = history.length() - 1; i >= 0; i--) {
+            JSONObject row = history.optJSONObject(i);
+            if (row == null) continue;
+            if (row.optBoolean("context_reset")) {
+                floor = i + 1;
+                break;
+            }
+            if (i == 0 || !"assistant".equals(row.optString("role"))) continue;
+            String message = row.optString("content");
+            if (!message.equals("Usunąłem tę informację z pamięci. Historia rozmowy jest osobna.")
+                    && !message.equals("Usunąłem zapamiętane informacje. Historia rozmowy jest osobna.")) continue;
+            JSONObject prior = history.optJSONObject(i - 1);
+            if (prior == null || !"user".equals(prior.optString("role"))) continue;
+            Command cmd = command(prior.optString("content"));
+            if (cmd != null && (cmd.action.equals("forget") || cmd.action.equals("clear"))) {
+                floor = i + 1;
+                break;
+            }
+        }
+        JSONArray out = new JSONArray();
+        boolean skipReply = false;
+        for (int i = floor; i < history.length(); i++) {
+            JSONObject row = history.optJSONObject(i);
+            if (row == null) continue;
+            String role = row.optString("role"), text = row.optString("content");
+            if ("user".equals(role) && (command(text) != null || LocalTasks058.request(text) != null)) {
+                skipReply = true;
+                continue;
+            }
+            // The first half of a memory command may be outside the 40-row window.
+            if ("assistant".equals(role) && (skipReply || out.length() == 0)) {
+                skipReply = false;
+                continue;
+            }
+            skipReply = false;
+            out.put(row);
+        }
+        return out;
+    }
+
     static String context(JSONArray notes){return context(notes,"");}
     static String context(JSONArray values,String query){
         if(values==null)return "";JSONArray notes=visible(values);int budget=1200;Set<String> wanted=terms(query);List<Integer> order=new ArrayList<>();for(int i=0;i<notes.length();i++)order.add(i);

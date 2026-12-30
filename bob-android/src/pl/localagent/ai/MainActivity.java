@@ -626,10 +626,23 @@ public class MainActivity extends Activity {
             if(data.has("response_format")||data.has("tools")||data.has("tool_choice"))throw new IOException("Wybrany profil jest na razie do testowania rozmowy.");
             if(ModelProfiles.qwen3(model.getName()))data.put("chat_template_kwargs",new JSONObject().put("enable_thinking",false));
         }
-        HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(url.endsWith("/health")?1500:15000);c.setReadTimeout(url.endsWith("/health")?1500:420000);c.setRequestProperty("Accept","application/json");
+        boolean count=local&&(url.endsWith("/apply-template")||url.endsWith("/tokenize"));
+        HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+        if(local)c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(count?4000:url.endsWith("/health")?1500:15000);
+        c.setReadTimeout(count?4000:url.endsWith("/health")?1500:420000);
+        c.setRequestProperty("Accept","application/json");
         if(local)c.setRequestProperty("Authorization","Bearer "+apiKey);else c.setRequestProperty("User-Agent","LocalAgentAndroid/0.2");
         if(data!=null){c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");try(OutputStream out=c.getOutputStream()){out.write(data.toString().getBytes(StandardCharsets.UTF_8));}}
         try{int code=c.getResponseCode();if(code!=200)throw new IOException("HTTP "+code);try(InputStream in=c.getInputStream()){return new JSONObject(readBounded(in,1000000));}}finally{c.disconnect();}
+    }
+    private JSONObject conversationRequest(JSONObject body)throws Exception {
+        final String base="http://127.0.0.1:"+port;
+        if(ModelProfiles.qwen3(model.getName()))body.put("chat_template_kwargs",new JSONObject().put("enable_thinking",false));
+        int capacity=ModelProfiles.compact(model.getName())?2048:3072;
+        JSONObject bounded=ContextWindow059.fit(body,capacity,
+                candidate->ContextWindow059.tokens(candidate,(path,payload)->request(base+path,payload,true)));
+        return request(base+"/v1/chat/completions",bounded,true);
     }
     private static String readBounded(InputStream in,int max)throws IOException{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(o.size()+n>max)throw new IOException("Plik zbyt duży.");o.write(b,0,n);}return new String(o.toByteArray(),StandardCharsets.UTF_8);}
     private static boolean allowedName(String s){String l=s.toLowerCase(Locale.ROOT);return !s.isEmpty()&&!s.startsWith(".")&&!s.equals("..")&&!s.contains("/")&&!s.contains("\\")&&!s.contains(":")&&!l.contains("secret")&&!l.contains("credential")&&!l.contains("password")&&!l.contains("token")&&!l.contains("private_key")&&!Arrays.asList("node_modules","venv","__pycache__").contains(l);}
@@ -2711,7 +2724,7 @@ public class MainActivity extends Activity {
                 final JSONObject directAnchor=change==null||change.old==null||tree==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",change.path).put("old",change.old).put("new",hash(change.text));
                 ui(()->{response.setText(result);if(batch!=null)pending.setText(groupPreview(batch));else if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppendAnchor(directAnchor==null?result:"Przygotowałem poprawkę w "+change.path+". Zatwierdź ją po przeglądzie. Nie zapisałem pliku. Możesz do niej wrócić po ponownym uruchomieniu.",null,directAnchor);status.setText("Zadanie zakończone.");});return;
             }
-            String answer=request("http://127.0.0.1:"+port+"/v1/chat/completions",ChatProtocol.conversation(context,personalMemory(),assistantName(),"writing".equals(tool)),true).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","").trim();
+            String answer=conversationRequest(ChatProtocol.conversation(context,personalMemory(),assistantName(),"writing".equals(tool))).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","").trim();
             if(answer.isEmpty())throw new IOException("Model nie zwrócił odpowiedzi.");if("writing".equals(tool)){final JSONObject writingAnchor=new JSONObject().put("kind","writing");ui(()->{chatAppendAnchor(answer,null,writingAnchor);status.setText("Gotowe.");showChatStatus("Rozmowa gotowa.");});}else chatReply(answer);
         }catch(Exception e){String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}finally{if(temporaryCoding)restoreConversationModel();}});
     }

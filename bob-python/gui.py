@@ -270,17 +270,20 @@ function chatBlender(node,item){
  engine.value=el("creative-engine").value;engine.placeholder=el("creative-engine").placeholder;
  engine.style.boxSizing="border-box";label.append(engine);node.append(label);
  const button=document.createElement("button"),note=document.createElement("div");
- button.type="button";button.textContent="Wyrenderuj lokalnie";
+ const recover=item.recover===true;
+ if(recover)label.remove();
+ button.type="button";button.textContent=recover?"Odzyskaj zapisany model":"Wyrenderuj lokalnie";
  note.className="notice";note.setAttribute("role","status");node.append(button,note);
  button.onclick=async()=>{
   if(busy||!node.isConnected)return;
   const path=engine.value.trim();
-  if(!path){engine.focus();note.textContent="Podaj ścieżkę do zainstalowanego Blendera.";return;}
-  if(!confirm("Wygenerować ten model lokalnie? Uruchomię dołączony skrypt w Blenderze z "+path+"."))return;
+  if(!recover&&!path){engine.focus();note.textContent="Podaj ścieżkę do zainstalowanego Blendera.";return;}
+  if(recover&&!confirm("Dołączyć model zapisany przed przerwaniem pracy? Sprawdzę pliki bez uruchamiania Blendera."))return;
+  if(!recover&&!confirm("Wygenerować ten model lokalnie? Uruchomię dołączony skrypt w Blenderze z "+path+"."))return;
   busy=true;button.disabled=true;el("chat-send").disabled=true;
-  note.textContent="Blender buduje model i renderuje podgląd…";
+  note.textContent=recover?"Sprawdzam zapisany wynik…":"Blender buduje model i renderuje podgląd…";
   try{
-   const result=await api("chat_blender_render",{job_id:item.job_id,engine:path,confirmation:true});
+   const result=await api("chat_blender_render",{job_id:item.job_id,engine:recover?"":path,recover:recover,confirmation:true});
    await chatResult(result);status("Model gotowy.");
   }catch(e){note.textContent=e.message;status("Renderowanie niepotwierdzone.");}
   finally{busy=false;button.disabled=false;el("chat-send").disabled=false;}

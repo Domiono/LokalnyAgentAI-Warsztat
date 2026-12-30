@@ -1,0 +1,49 @@
+# Grafika i modele 3D w warsztacie 0.59
+
+Wkład do wspólnego wydania. Nie zawiera osobnego APK, modelu AI, plików użytkownika ani kluczy. Do obliczeń służą istniejące narzędzia Boba, biblioteki standardowe Pythona i Androida oraz zainstalowany Blender. GitHub i zewnętrzne generatory nie uczestniczą w opisanych poniżej testach renderowania.
+
+## Co można sprawdzić w rozmowie
+
+| Polecenie | Oczekiwany efekt |
+| --- | --- |
+| Wymodeluj lokalnie drewnianą ławkę 130×55×83 cm | Obie aplikacje przygotowują receptę. Wymiary całego obiektu obejmują oparcie. Na Androidzie można zapisać JSON, na komputerze również wskazać Blender i zatwierdzić render. |
+| Zrób model 3D stołu 120×70 cm | Bob prosi o trzeci wymiar. Nie odgaduje wysokości. |
+| Pokaż ostatni model 3D | Bob ponownie sprawdza istniejące archiwum i podgląd w historii. Nie rozpoczyna nowego zadania. |
+| Zrób teksturę PBR metalu 256 | Cztery powtarzalne mapy lokalne o rozmiarze 256 × 256. |
+| Pokaż ostatni materiał PBR na kuli | Bob wczytuje poprzedni komplet map i pokazuje oświetloną kulę. |
+| Pokaż ostatni materiał PBR na kuli ze światłem z prawej | Zmienia się kierunek oświetlenia. Kolor, normalne, wysokość i szorstkość pochodzą z tego samego zestawu. |
+
+## Zmiany i punkty integracji
+
+- Współrzędne i rozmiary dziewięciu rekwizytów odpowiadają pełnym wymiarom z polecenia. Naprawiono m.in. podparcie środka siedziska, przebijające się nogi i deski, wnękę donicy, opaski skrzyni i klosz latarni.
+- Polecenia Blendera obsługują polski przecinek dziesiętny oraz mm, cm i m. Rozróżniane są prośby o szybki szkic, sam temat zdjęcia i jawny wybór obsługiwanego narzędzia.
+- Lokalna recepta przechodzi walidację także przy wznowieniu. Android zapisuje JSON dopiero po wyborze pliku i porównuje ponownie odczytane bajty. Windows uruchamia dołączony skrypt po wskazaniu zaufanego programu i potwierdzeniu. Polecenia lokalne nie wymagają GitHuba.
+- Do dystrybucji komputerowej przywrócono brakujący skrypt Blendera. Zapisuje model, scenę, podgląd i mapy przy użyciu przenośnych nazw. Tekstury są też osadzone w modelu. Blender nie dodaje ścieżki sceny do metadanych podglądu.
+- Tekstury drewna, kamienia, metalu i tkaniny mają wspólne źródło detali dla map PBR i Blendera. Kolor, relief oraz szorstkość reagują na ten sam wzór. Naprawiono regularną siatkę widoczną na kamieniu i pasy na metalowych cylindrach. Układ UV uwzględnia długość deski, zaokrąglenie słupka i płaskie końcówki cylindra.
+- Podgląd w Blenderze wykorzystuje perspektywę z ogniskową 80 mm, automatyczny kadr z narożników wszystkich części, miękkie światło główne, wypełnienie i chłodne odbicie na krawędzi. Oświetlenie i podłoga są w osobnej kolekcji poza wyeksportowanym modelem.
+- Osiem presetów PBR korzysta ze wspólnej metody próbkowania. Wymiar, ziarno, kolor i szorstkość są uwzględniane na obu platformach. Nowe mapy różnią się od tych z poprzedniego generatora. Zapisane wcześniej pliki pozostają bez zmian. Python trzyma jedną tablicę zmiennoprzecinkową zamiast trzech, co przy 1024² oszczędza 8 MiB na tym etapie.
+- Kula podglądowa 320 × 320 działa lokalnie i wykorzystuje odczytane, sprawdzone mapy. Przywracanie materiału na komputerze odczytuje tylko jedną paczkę z SQLite. Android nie łączy skompresowanych bloków w osobny bufor. Uszkodzony podgląd, błędna suma kontrolna, niepełny materiał albo reset kontekstu zatrzymują wznowienie.
+
+## Lokalne dowody testów
+
+Poniższe wyniki dotyczą Linuksa z Blenderem 4.3.2, Chromium i JVM z implementacją org.json z Androida. Kompilację aplikacji sprawdzono względem android.jar. To odrębne pomiary od natywnych prób Windows i emulatora Androida w raporcie zespołu.
+
+| Zakres | Wynik |
+| --- | --- |
+| Geometria przed eksportem | Po 81 recept w Pythonie i Javie. Dla każdej nazwy przetestowano rozmiar domyślny oraz osiem kombinacji skrajnych parametrów. Sprawdzono kontakt powierzchni, spójność i pełne gabaryty. |
+| Rzeczywiste rendery Blender | Dziewięć podstawowych modeli przeszło kontrolę po naprawie przenośności. W kolejnej serii obejrzano 16 kombinacji materiału, koloru i wielkości, dziewięć wariantów po zmianie detali i cztery ujęcia po zmianie perspektywy. Wszystkie 29 archiwów z tej serii odczytano również przez kod podglądu Androida na JVM z limitem sterty 40 MiB. |
+| Powtarzalność map | Dla ośmiu presetów porównano po cztery surowe mapy przy rozdzielczościach 256, 512 i 1024. Przy 1024 poprawiono jedno zaokrąglenie składowej normalnej cegły. Powtórzenie wykazało zgodność wszystkich 32 buforów tej rozdzielczości. |
+| Podgląd materiału | Sprawdzono 16 wizualizacji ośmiu materiałów pod dwoma kątami. Testy automatyczne mierzą m.in. przeniesienie odblasku, brak nowego katalogu materiału oraz odmowę po uszkodzeniu lub wyczyszczeniu kontekstu. |
+| Integracja rozmowy | Chromium lokalnie wykonało 8/8 poleceń z pliku grafika.json na kopii zintegrowanego drzewa. Testy Python test_pbr*.py dały 8/8, test_surface_detail059.py 3/3. JVM ukończyła TestSurfaceDetail059 i TestPbrSphere059. |
+
+Nie włączono opcji OpenImageDenoise. Lokalna dystrybucja Blendera zwróciła błąd braku obsługi. Zostawiono adaptacyjne próbkowanie Cycles na CPU. Kula jest przybliżonym podglądem do oceny materiału. Wygląd w docelowym silniku zależy również od oświetlenia, mapowania UV i ustawień koloru.
+
+## Odporność na przerwanie renderowania
+
+Blender dostaje zatwierdzoną kopię recepty w katalogu roboczym. Przed przeniesieniem wyniku Bob sprawdza jego kompletność i zgodność z tą receptą. Po błędzie lub przekroczeniu czasu zachowuje szkic do ponownego potwierdzenia. Jeżeli pliki zostały już zapisane, ale zabrakło zatwierdzenia rozmowy w bazie, przy kolejnym wejściu można odzyskać gotowy wynik. Bob porównuje sumy zapisanych plików z potwierdzeniem i nie uruchamia wówczas Blendera.
+
+- Cztery próby w test_render_retry059.py obejmują przerwanie procesu, niepełny zapis, zmianę danych, odmowę pakowania i błąd bazy. To kontrolowane próby z podstawionym wywołaniem procesu.
+- Zainstalowany Blender wykonał render ławki w test_blender_local059.py. Oba testy przeszły, włącznie z kontrolą osadzenia tekstur i wyszukaniem śladu prywatnego katalogu.
+- W grafika_blender_ui.py Chromium sprawdziło wejście do rozmowy, zapis JSON, brak ścieżki, odmowę zgody, zatwierdzenie, obraz i archiwum. Po przywróceniu samej bazy do stanu sprzed renderu odzyskano model z dysku. Plik raportu pozostał bez zmian i nie powstało drugie zadanie. Test wymusza przejście przez pustą stronę, aby za każdym razem wczytać dokument i historię od nowa.
+
+Przy zapisie map PBR obie aplikacje najpierw porównują ponownie odczytane bajty w roboczym katalogu. Zestaw staje się dostępny dopiero po zakończeniu zapisu wszystkich map i raportu. TestMaterialRetry059 oraz dwa przypadki z test_material_retry059.py potwierdziły obsługę błędu podczas zapisu, ponowienie i ochronę istniejących plików. Powtórzono testy kuli i zgodności map.

@@ -2,7 +2,16 @@
 import re,unicodedata
 DEFAULT_NAME="Bob"
 def fold(s):return ''.join(c for c in unicodedata.normalize("NFKD",s.lower().replace("ł","l")) if not unicodedata.combining(c)).strip()
-def identity_question(t):return bool(re.fullmatch(r"(?:(?:hej|czesc|witaj)[, ]+)?(?:bob(?:ie)?[, ]+)?(?:a |wiec )?(?:jak masz na imie|jak sie nazywasz|jakie masz imie|jak cie nazywac|jakie jest twoje imie)[ ?!.]*",fold(t)))
+_IDENTITY = re.compile(
+    r"(?:(?:hej|czesc|witaj)[, ]+)?(?:bob(?:ie)?[, ]+)?(?:prosze[, ]+)?(?:a |wiec )?"
+    r"(?:jak (?:ty )?masz na imie|jak (?:ty )?sie nazywasz|jakie masz imie|jak cie nazywac|jakie jest twoje imie)[ ?!.]*"
+)
+
+
+def identity_question(t):
+    return isinstance(t, str) and len(t) <= 160 and bool(_IDENTITY.fullmatch(" ".join(fold(t).split())))
+
+
 def named(t):
     m=re.fullmatch(r"(?i)(?:od teraz )?(?:nazywasz się|nazywasz sie|nazywaj się|nazywaj sie|masz na imię|masz na imie|nadaję ci imię|nadaje ci imie|twoje imię to|twoje imie to)\s+([A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż -]{0,29})[!.]?",t.strip())
     if not m:

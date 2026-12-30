@@ -214,8 +214,9 @@ class ChatAgent:
         else:messages[0]["content"]+=" Odpowiadaj krótko: zwykle 1–3 zdania. Podaj efekt i ewentualnie następny krok. Nie wypisuj kodu ani technicznych szczegółów, chyba że użytkownik o to prosi."
         rows=self.history(context_only=True)[-12:]; budget=7600 if writing else 5500; selected=[]
         for row in reversed(rows):
-            c=row["content"][:4000 if writing else 2000]
-            if len(c)>budget:break
+            c=row["content"]
+            # Keep the entire latest instruction. Older turns must fit in full.
+            if selected and (len(c)>budget or len(c)>(4000 if writing else 2000)):break
             selected.append({"role":row["role"],"content":c});budget-=len(c)
         selected=list(reversed(selected))
         while selected and selected[0]["role"]!="user":selected.pop(0)

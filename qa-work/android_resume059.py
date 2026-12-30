@@ -5,7 +5,7 @@ access and line navigation. No application data is cleared by this script.
 """
 import argparse
 
-from android_controls import adb, capture, node, send_text, wait_for
+from android_controls import adb, capture, node, send_text, wait_for, last_turn
 
 PACKAGE = "pl.localagent.ai.bob"
 ACTIVITY = PACKAGE + "/pl.localagent.ai.MainActivity"
@@ -32,16 +32,11 @@ def send(number, text, expected):
     send_text(text)
 
     def displayed(root):
-        # Use the response *after* this request. A previous matching bubble
-        # on the restored screen does not prove a new answer.
-        rows = [n.get("text", "") for n in root.iter("node")
-                if n.get("class") == "android.widget.TextView" and n.get("package") == PACKAGE]
-        for i in reversed(range(len(rows))):
-            if rows[i] == text:
-                return i + 1 < len(rows) and expected in rows[i + 1]
-        return False
+        return any(expected in n.get("text","") for n in root.iter("node")
+                   if n.get("class")=="android.widget.TextView" and n.get("package")==PACKAGE)
 
     wait_for(displayed, timeout=60)
+    last_turn(expected,submitted=text)
     capture("android-resume-" + str(number))
     print("PASS latest Android reply", number, expected, flush=True)
 
@@ -55,7 +50,8 @@ def run(with_project):
     send(2, "Przelicz 180 l/h na l/min", "180 l/h = 3 l/min.")
     current = start(current)
     send(3, "A 1740?", "1740 l/h = 29 l/min.")
-    send(4, "Jak sie nazywam?", "Masz na imię Iga.")
+    send("3-reset", "Zacznijmy od nowa", "Zaczynamy od nowa.")
+    send(4, "Jak sie nazyawm?", "Masz na imię Iga.")
     send(5, "Zamiast mam na imie Iga, zapamietaj, ze mam na imie Ola.", "Poprawiłem pamięć")
     current = start(current)
     send(6, "Jak mam na imie?", "Masz na imię Ola.")

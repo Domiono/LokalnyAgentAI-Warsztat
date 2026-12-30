@@ -1,5 +1,5 @@
 """End-to-end Android project scenarios on disposable synthetic data."""
-from android_controls import adb, capture, dump, node, tap, wait_for, send_text, OUT
+from android_controls import adb, capture, dump, node, tap, wait_for, send_text, OUT, last_turn
 from scenarios import cases, fixtures, FILE_PAIRS
 import sys, tempfile, time, re, xml.etree.ElementTree as ET
 from pathlib import Path
@@ -49,6 +49,7 @@ for n, row in enumerate(cases(suite)):
         found = reveal(row['expect'])
     assert row['expect'] in found.get('text','')
     if row.get('exact'): assert row['expect'] == found.get('text','')
+    last_turn(row["expect"],exact=row.get("exact",False))
     capture(suite+'-'+str(n))
     if row.get("apply"):
         save=row["apply"]=="save"

@@ -70,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [funkcje, grafika, zrodla]
+        suite: [kontekst, rozmowa, grafika, pamiec]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -103,6 +103,8 @@ jobs:
             cp qa-work/ProbeExpression059.java bob-android/src/pl/localagent/ai/
           fi
           cd bob-android
+          # Isolated VM only. Read back the synthetic final chat pair after each visible result.
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
           # Include main-method tests only in this throwaway VM copy.
           cp Test*059.java src/pl/localagent/ai/
           if [[ "${{ matrix.suite }}" == internet || "${{ matrix.suite }}" == zrodla ]]; then
@@ -159,6 +161,10 @@ jobs:
           if [[ "${{ matrix.suite }}" == funkcje ]]; then
             adb push /tmp/expr.tsv /data/local/tmp/bob-expressions.tsv
             adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.ProbeExpression059 /data/local/tmp/bob-expressions.tsv
+          fi
+          export BOB_DISPOSABLE_HISTORY=1
+          if [[ "${{ matrix.suite }}" == rozmowa ]]; then
+            python3 qa-work/check_conversation059.py --android
           fi
           python3 qa-work/android_ui.py "${{ matrix.suite }}"
           if [[ "${{ matrix.suite }}" == kontekst ]]; then

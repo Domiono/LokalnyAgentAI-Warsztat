@@ -3,7 +3,7 @@
 Recipes are data, no model code or network. A one-pixel duplicated seam is
 intentional: exact seam equality for exported PNGs and wrapped normal gradients.
 """
-import json,math,struct,zlib,secrets,re
+import json,math,struct,zlib,secrets,re,os,tempfile
 from pathlib import Path
 from array import array
 from surface_detail059 import KINDS as TYPES, SurfaceDetail
@@ -73,21 +73,54 @@ def generate_maps(recipe):
     return maps
 
 
+def _write_checked(path, data):
+    with path.open("xb") as stream:
+        if stream.write(data) != len(data):
+            raise OSError("Niepełny zapis materiału.")
+        stream.flush()
+        os.fsync(stream.fileno())
+    original = memoryview(data)
+    with path.open("rb") as stream:
+        for start in range(0, len(data), 65536):
+            if stream.read(65536) != original[start:start+65536]:
+                raise OSError("Zapisane dane materiału są niezgodne.")
+        if stream.read(1):
+            raise OSError("Nadmiarowe dane w zapisie materiału.")
+
+
 def generate(recipe, out):
+    """Expose the directory only after all four maps and the report read back."""
     r = validate(recipe)
     out = Path(out)
-    if out.exists():
+    if out.exists() or out.is_symlink():
         raise ValueError("Wynikowy katalog już istnieje.")
-    out.mkdir(parents=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
     n = r["resolution"]
-    for name, (buf, channels) in generate_maps(r).items():
-        png(out/name, n, n, bytes(buf), channels)
-        assert all(buf[y*n*channels:(y*n+1)*channels] == buf[(y*n+n-1)*channels:(y*n+n)*channels]
-                   for y in range(n))
-        assert buf[:n*channels] == buf[(n-1)*n*channels:]
-    report={"recipe":r,"generator":"periodic-059","maps":["basecolor.png","normal.png","roughness.png","height.png"],"edge_continuity":"exact duplicated boundary on all 4 maps","note":"Proceduralne materiały, nie fotografie. Basecolor sRGB; normal/roughness/height w danych liniowych. Normal tangent OpenGL +Y."}
-    (out/"report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf-8")
+    maps = generate_maps(r)
+    report = {
+        "recipe": r,
+        "generator": "periodic-059",
+        "maps": list(maps),
+        "edge_continuity": "exact duplicated boundary on all 4 maps",
+        "note": ("Proceduralne materiały, nie fotografie. Basecolor sRGB. "
+                 "Normal, roughness i height to dane liniowe. Normal tangent OpenGL +Y."),
+    }
+    with tempfile.TemporaryDirectory(prefix=".pbr-", dir=out.parent) as scratch:
+        stage = Path(scratch) / "maps"
+        stage.mkdir()
+        for name, (buf, channels) in maps.items():
+            stride = n*channels
+            if (buf[:stride] != buf[-stride:] or any(
+                    buf[y*stride:y*stride+channels] != buf[(y+1)*stride-channels:(y+1)*stride]
+                    for y in range(n))):
+                raise ValueError("Niezgodne brzegi mapy materiału.")
+            _write_checked(stage / name, png_bytes(n, n, buf, channels))
+        _write_checked(stage / "report.json", json.dumps(report, indent=2, ensure_ascii=False).encode("utf-8"))
+        if out.exists() or out.is_symlink():
+            raise ValueError("Wynikowy katalog już istnieje.")
+        stage.rename(out)
     return report
+
 
 def material_schema():
     props={"kind":{"type":"string","enum":list(TYPES)},"color":{"type":"array","items":{"type":"number","minimum":0,"maximum":1},"minItems":3,"maxItems":3},"roughness":{"type":"number","minimum":.1,"maximum":1},"scale":{"type":"number","minimum":1,"maximum":8}}
