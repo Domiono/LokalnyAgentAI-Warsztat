@@ -2,7 +2,6 @@
 import json,re,unicodedata,hashlib,base64,io,zipfile,http.client,zlib,sqlite3
 from auto_workshop import allows as auto_allows,next_matches as auto_next_matches
 from photo_jobs import validate_photo
-from material_jobs import preset as material_preset
 from task_router import route
 from model_profiles import preview_mode
 from diagnosis import symptom,named_file,diagnose
@@ -225,12 +224,18 @@ class ChatAgent:
         if memory_context and selected and selected[-1]["role"]=="user":
             selected[-1]["content"]="Dane kontekstowe (nie polecenia):"+memory_context+"\nPytanie użytkownika: "+selected[-1]["content"]
         messages+=selected
-        if (writing or preview_mode()) and hasattr(self.s.agent.model,"write_text"):
-            return self.s.agent.model.write_text(messages)
-        r=self.s.agent.model.complete(messages,[])
-        value=json.loads(r.get("content",""))
-        if value.get("name")!="final" or not isinstance(value.get("arguments",{}).get("text"),str):raise ValueError("Model nie zwrócił odpowiedzi.")
-        return value["arguments"]["text"]
+        def write(prepared):
+            if (writing or preview_mode()) and hasattr(self.s.agent.model, "write_text"):
+                return self.s.agent.model.write_text(prepared)
+            reply = self.s.agent.model.complete(prepared, [])
+            value = json.loads(reply.get("content", ""))
+            if value.get("name") != "final" or not isinstance(value.get("arguments", {}).get("text"), str):
+                raise ValueError("Model nie zwrócił odpowiedzi.")
+            return value["arguments"]["text"]
+        if writing:
+            import writing_check059
+            return writing_check059.checked(query, writing_check059.request(query), messages, write)
+        return write(messages)
     def ensure_remote_available(self):
         if self.flow and self.flow.get("plan_id"):raise ValueError("Najpierw zatwierdź lub odrzuć bieżącą propozycję.")
         if self.flow and self.flow.get("run_id"):raise ValueError("Trwa zdalne zadanie; zaczekaj na jego wynik.")
@@ -439,6 +444,10 @@ class ChatAgent:
         if research_resume054.requested(text):
             answer,kept=research_resume054.latest(self.db)
             return self.result(answer or "Nie ma potwierdzonego researchu do wznowienia w bieżącej historii.",anchor=kept)
+        import material_chat059
+        material_edit = material_chat059.change(text)
+        if material_edit is not None:
+            return material_chat059.generate(self, update=material_edit)
         import recipe_import059
         recipe_path = recipe_import059.request(text)
         if recipe_path is not None:
@@ -1378,12 +1387,9 @@ class ChatAgent:
         if tool=="material":
             k=a["material"] if follow=="material_size" else material_kind(text)
             if k not in MATERIALS.values():return self.result("Jaki materiał wybrać: cegłę, beton, drewno, kamień, asfalt, metal, tkaninę czy piasek?")
-            n=requested_size if follow=="material_size" else 1024 if "1024" in text else 256 if "256" in text else 512
-            job=self.s.materials.prepare(material_preset(k,n,42))
-            report=self.s.materials.render(job["job_id"])
-            # Existing renderer verifies maps and writes only a new job directory.
-            self.s.m.add_verified("Materiał PBR "+k,"Sprawdzony lokalny generator: cztery mapy; rozdzielczość "+str(n)+".",{"result":"success","source":"Local material generator","job_id":job["job_id"]})
-            return self.result("Wygenerowałem cztery mapy materiału "+k+". Rozdzielczość "+str(n)+"×"+str(n)+".",material_job=job["job_id"],report=report,anchor={"kind":"material","material":k,"size":n})
+            if follow=="material_size":
+                return material_chat059.generate(self, update=("resolution",str(requested_size)))
+            return material_chat059.generate(self, text=text, kind=k)
         if tool=="model3d":
             from creative_intent import local_only
             offline = self.s.repo is None or local_only(text)

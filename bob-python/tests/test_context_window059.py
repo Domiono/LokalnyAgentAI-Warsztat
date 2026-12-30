@@ -86,6 +86,26 @@ class ContextCases(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"osiągnął limit"):
                 LocalModel(3007).write_text(self.rows)
 
+    def test_grammar_only_for_managed_writer(self):
+        model=LocalModel(3007)
+        request=[row("user","Napisz zdanie.")]
+        grammar='root ::= "Próba."'
+        with patch("agent.request_json",return_value={"choices":[{"message":{"content":"Próba."}}]}) as complete:
+            with self.assertRaises(ValueError):
+                model.write_text(request,grammar=grammar)
+            model.managed_context=4096
+            with self.assertRaises(ValueError):
+                model.write_text(request,grammar=grammar)
+            model.managed_writer_grammar=True
+            for invalid in ("",42,"root"+"a"*8192,"root\x00"):
+                with self.assertRaises(ValueError):
+                    model.write_text(request,grammar=invalid)
+            complete.assert_not_called()
+            self.assertEqual(model.write_text(request,grammar=grammar),"Próba.")
+            self.assertEqual(complete.call_args.args[1]["grammar"],grammar)
+            self.assertEqual(model.write_text(request),"Próba.")
+            self.assertNotIn("grammar",complete.call_args.args[1])
+
     def test_integration_only_for_managed_model(self):
         model=LocalModel(3007)
         with patch("context_window059.tokens",return_value=4000) as count, \

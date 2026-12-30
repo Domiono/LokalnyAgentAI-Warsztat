@@ -27,37 +27,50 @@ final class NaturalChat {
     private static final String COUNT =
         "(?:[1-9][0-9]{0,2}|jedno|jedna|jeden|jednym|jednej|dwa|dwie|dwoch|trzy|trzech|cztery|"
         + "czterech|piec|pieciu|szesc|szesciu|siedem|siedmiu|osiem|osmiu|dziewiec|dziewieciu|"
-        + "dziesiec|dziesieciu|kilka|kilku|pare|paru)";
+        + "dziesiec|dziesieciu|jedenascie|jedenastu|dwanascie|dwunastu|trzynascie|trzynastu|"
+        + "czternascie|czternastu|pietnascie|pietnastu|szesnascie|szesnastu|siedemnascie|siedemnastu|"
+        + "osiemnascie|osiemnastu|dziewietnascie|dziewietnastu|dwadziescia|dwudziestu|kilka|"
+        + "kilku|pare|paru)";
     private static final String LENGTH =
-        "(?:(?:w|do|na) )?(?:(?:tylko|maksymalnie|dokladnie) )?"
+        "(?:(?:w|do|na) )?(?:(?:tylko|maksymalnie|dokladnie|co najwyzej|najwyzej|nie wiecej niz) )?"
         + COUNT
-        + " (?:slowach|slow|slowa|zdaniu|zdaniach|zdan|zdania|zdanie)";
+        + " (?:slowach|slowie|slowo|slow|slowa|zdaniu|zdaniach|zdan|zdania|zdanie)";
     private static final Pattern MODIFIER = Pattern.compile(
-        "^(?:(?:mi|dla mnie|prosze|na dobranoc|po polsku|tylko|dokladnie|jeszcze|bardzo|do|"
-        + "maksymalnie|krotko|zwiezle|troche|lub|albo|i|prosto)|(?:zwykl|krotk|dlug|ladn|ciekaw|"
-        + "wesol|smieszn|now|kolejn|inn|oryginaln|prost|zwiezl|zabawn|formaln|nieformaln|uprzejm|"
-        + "zrozumial|reklamow|spokojn|przyjazn|rzeczow|profesjonaln|kreatywn|grzeczn|neutraln|"
-        + "naturaln)[a-z]{0,6}|w "
+        "^(?:(?:w|na|do|nie wiecej niz|co najwyzej) "
         + COUNT
-        + " (?:slowach|zdaniu|zdaniach)|"
+        + " (?:slowach|slowie|slow|slowa|slowo|zdaniu|zdaniach)|(?:mi|dla mnie|prosze|na dobranoc|"
+        + "po polsku|tylko|dokladnie|jeszcze|bardzo|do|maksymalnie|co najwyzej|najwyzej|nie wiecej niz|"
+        + "krotko|zwiezle|troche|lub|albo|i|prosto)|(?:zwykl|krotk|dlug|ladn|ciekaw|wesol|smieszn|"
+        + "now|kolejn|inn|oryginaln|prost|zwiezl|zabawn|formaln|nieformaln|uprzejm|zrozumial|"
+        + "reklamow|spokojn|przyjazn|rzeczow|profesjonaln|kreatywn|grzeczn|neutraln|naturaln)[a-z]{0,6}|"
         + COUNT
         + ") ");
     private static final Pattern OUTPUT = Pattern.compile(
-        "^(?:zdanie|zdania|zdan|bajk[a-z]*|basn[a-z]*|opowiadani[a-z]*|historyjk[a-z]*|wiersz[a-z]*|"
-        + "historie|zyczeni[a-z]*|list|mail|e-mail|maila|e-maila|sms|wiadomosc|tekst|esej|artykul|"
-        + "streszczeni[a-z]*|opis|poradnik|notatke|zaproszenie|ogloszenie|podziekowanie|odpowiedz na (?:mail|"
-        + "maila|e-mail|e-maila|wiadomosc)|podpis pod zdjeciem|dialog|akapit|akapity|akapitow|"
-        + "opowiesc|podsumowanie|recenzje)(?=$| |\\. |\\.$)");
+        "^(?:(?:slowo|slowa|slow)(?=$|[.]| (?:o|na temat|opisujace|dotyczace) )|zdanie|zdania|"
+        + "zdan|bajk[a-z]*|basn[a-z]*|opowiadani[a-z]*|historyjk[a-z]*|wiersz[a-z]*|historie|"
+        + "zyczeni[a-z]*|list|mail|e-mail|maila|e-maila|sms|wiadomosc|tekst|esej|artykul|streszczeni[a-z]*|"
+        + "opis|poradnik|notatke|haslo reklamowe|slogan|zaproszenie|ogloszenie|podziekowanie|"
+        + "odpowiedz na (?:mail|maila|e-mail|e-maila|wiadomosc)|podpis pod zdjeciem|dialog|akapit|"
+        + "akapity|akapitow|opowiesc|podsumowanie|recenzje)(?=$| |\\. |\\.$)");
     private static final Pattern WRITE_DESTINATION = Pattern.compile(
         "(?:^| )(?:do pliku|w pliku|zapisz w|zapisz jako|zapisz do|wstaw do pliku|i (?:zapisz|"
         + "uruchom|wykonaj|wyslij|opublikuj|skomituj)|wiersz[a-z]* (?:kodu|polecen|w kodzie|"
         + "[0-9]+))(?= |$)");
     private static final Pattern REVISION = Pattern.compile(
-        "(?:(?:jeszcze|poprosze|prosze|napisz|przepisz|zrob|to|bardziej|ale) ){0,4}(?:krocej|"
+        "(?:(?:jeszcze|poprosze|prosze|napisz|odpowiedz|przepisz|zrob|to|bardziej|ale) ){0,4}(?:krocej|"
         + "zwiezlej|dluzej|prosciej|inaczej|formalnie|swobodnie|naturalnie|szczegolowo|zabawnie|"
-        + "wesolo|bez wstepu|bez naglowka|od nowa|"
+        + "wesolo|bez wstepu|bez naglowka|od nowa|(?:(?:krocej|zwiezlej|skroc(?: to)?|zmien (?:tekst|"
+        + "tresc) na|stresc to) )?"
         + LENGTH
         + ")(?: prosze)?");
+    private static final Pattern DESCRIBE = Pattern.compile(
+        "(?:opisz|scharakteryzuj) .{1,160} (?:w|na|do) "
+        + LENGTH);
+    private static final Pattern SOURCE = Pattern.compile(
+        "[/\\\\.@]|(?:^| )(?:to|ten|te|ta|plik[a-z]*|kod[a-z]*|funkcj[a-z]*|narzedzi[a-z]*|aplikacj[a-z]*|"
+        + "komend[a-z]*|zadani[a-z]*|tekstur[a-z]*|obraz[a-z]*|zdjec[a-z]*|model[a-z]*|projekt[a-z]*|"
+        + "wynik[a-z]*|github[a-z]*|internet[a-z]*|link[a-z]*|stron[a-z]*|dzis|dzisiaj|aktualn[a-z]*)(?: |"
+        + "$)");
     private static final Pattern CONTINUE = Pattern.compile(
         "(?:kontynuuj(?: (?:to|tekst|historie|bajke|opowiadanie))?|ciag dalszy|co bylo dalej|"
         + "co dalej|jeszcze jedna|jeszcze jeden|napisz (?:mi )?(?:jeszcze jedna|jeszcze jeden|"
@@ -74,6 +87,7 @@ final class NaturalChat {
         String body = writingBody(text);
         if (body.isEmpty() || WRITE_DESTINATION.matcher(body).find()) return false;
         Matcher verb = WRITE.matcher(body);
+        if (DESCRIBE.matcher(body).matches() && !SOURCE.matcher(body).find()) return true;
         if (!verb.find()) return Pattern.compile(
                 "^(?:opisz|stresc|sparafrazuj) (?:mi )?(?:ten |te |ponizszy )?(?:tekst|zdanie|wiadomosc|akapit)(?: |$)"
         ).matcher(body).find();
@@ -81,6 +95,7 @@ final class NaturalChat {
         if (verb.group().matches("napis(?:z|zesz|ac) ") && rest.matches("(?:mi )?(?:cos )?o .*")) return true;
         // Bound the number of modifiers instead of nesting repeated patterns.
         for (int i = 0; i < 10; i++) {
+            if (rest.startsWith("o ") && verb.group().matches("napis(?:z|zesz|ac) ")) return true;
             if (OUTPUT.matcher(rest).find()) return true;
             Matcher mod = MODIFIER.matcher(rest);
             if (!mod.find()) break;

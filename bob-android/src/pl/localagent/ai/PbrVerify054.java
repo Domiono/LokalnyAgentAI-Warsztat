@@ -22,12 +22,14 @@ final class PbrVerify054 {
     static final class Material {
         final int n;
         final boolean metal;
+        final JSONObject recipe;
         final byte[][] maps = new byte[4][];
         int seams;
 
-        Material(int n, boolean metal) {
+        Material(int n, JSONObject recipe) {
             this.n = n;
-            this.metal = metal;
+            this.recipe = recipe;
+            this.metal = "metal".equals(recipe.optString("kind"));
         }
     }
 
@@ -129,7 +131,7 @@ final class PbrVerify054 {
             if (n!=256 && n!=512 && n!=1024) throw new IOException("Rozdzielczość");
             JSONArray names = report.getJSONArray("maps");
             if (names.length()!=4) throw new IOException("Mapy");
-            Material material = new Material(n, "metal".equals(recipe.optString("kind")));
+            Material material = new Material(n, recipe);
             for (int j=0; j<4; j++) {
                 if (!NAMES[j].equals(names.getString(j))) throw new IOException("Mapy");
                 byte[] raw = read(dir, NAMES[j], CAP);

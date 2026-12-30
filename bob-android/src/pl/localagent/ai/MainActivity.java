@@ -1035,6 +1035,33 @@ public class MainActivity extends Activity {
         chatHistory=ChatProtocol.append(chatHistory,role,content);if("assistant".equals(role)){JSONObject row=ChatMedia.attach(chatHistory.getJSONObject(chatHistory.length()-1),image,url);if(ChatMedia.validArchiveName(archive))row.put("archive",archive);}
         prefs.edit().putString("chat_history",chatHistory.toString()).apply();renderChat();
     }catch(Exception e){status.setText("Nie zapisano historii.");}}
+    private void generateChatMaterial(JSONObject recipe)throws Exception{
+        int n=recipe.getInt("resolution");
+        String kind=recipe.getString("kind");
+        File root=new File(getFilesDir(),"material-jobs");
+        if(!root.isDirectory()&&!root.mkdirs())throw new IOException("Nie utworzono katalogu.");
+        File target=new File(root,UUID.randomUUID().toString());
+        MaterialEngine.write(target,recipe);
+        byte[] base=PbrVerify054.read(target,"basecolor.png",PbrVerify054.CAP);
+        android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeByteArray(base,0,base.length);
+        if(image==null)throw new IOException("Brak podglądu materiału.");
+        String mediaName=ChatMedia.save(chatMediaDir(),base);
+        if(!prefs.edit().putString("last_material_id",target.getName()).commit())
+            throw new IOException("Nie potwierdziłem zapisu identyfikatora materiału.");
+        chatRememberVerified("Materiał PBR "+kind,"Sprawdzony lokalny generator: cztery mapy, rozdzielczość "+n+".",
+                new JSONObject().put("source","Local material generator").put("job_id",target.getName()));
+        JSONObject materialAnchor=new JSONObject().put("kind","material").put("material",kind)
+                .put("size",n).put("job",target.getName());
+        String answer=MaterialChat059.describe(recipe);
+        ui(()->{
+            materialRecipe=recipe;
+            materialOutput=target;
+            materialPreviewView.setImageBitmap(image);
+            materialInfoView.setText("Gotowe: "+recipe.toString());
+            chatAppendAnchor(answer,mediaName,materialAnchor);
+            status.setText("Materiał gotowy.");
+        });
+    }
     private void chatRememberVerified(String taskText,String lessonText,JSONObject evidence)throws Exception{
         JSONArray old=new JSONArray(prefs.getString("lessons","[]")),recent=new JSONArray();
         for(int i=Math.max(0,old.length()-49);i<old.length();i++)recent.put(old.get(i));
@@ -1346,6 +1373,18 @@ public class MainActivity extends Activity {
         if(ResearchResume054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             try{ResearchBundle054.Result recovered=ResearchResume054.latest(chatHistory);chatAppendAnchor(recovered.text,null,recovered.evidence);}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem wznowienia zapisanego researchu.");}return;
+        }
+        final String[] materialEdit=MaterialChat059.change(text);
+        if(materialEdit!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam poprzednie mapy i tworzę nowy wariant…",()->{
+                try{
+                    JSONObject revised=MaterialChat059.revise(chatHistory,
+                            new File(getFilesDir(),"material-jobs"),chatMediaDir(),materialEdit);
+                    generateChatMaterial(revised);
+                }catch(MaterialChat059.Invalid e){chatReply(e.getMessage());}
+            });
+            return;
         }
         final String recipePath = RecipeImport059.request(text);
         if(recipePath!=null){
@@ -2786,13 +2825,14 @@ public class MainActivity extends Activity {
             }
             if(tool.equals("material")){
                 String kind=followSize>0?anchor.optString("material"):ChatProtocol.materialKind(text);if(kind==null||!Arrays.asList("brick","asphalt","concrete","wood","stone","metal","fabric","sand").contains(kind)){chatReply("Jaki materiał wybrać: cegłę, beton, drewno, kamień, asfalt, metal, tkaninę czy piasek?");return;}
-                int n=followSize>0?followSize:text.contains("1024")?1024:text.contains("256")?256:512;JSONObject recipe=MaterialProtocol.preset(kind,n,42);materialRecipe=recipe;
-                File root=new File(getFilesDir(),"material-jobs");if(!root.exists()&&!root.mkdirs())throw new IOException("Nie utworzono katalogu.");
-                File target=new File(root,UUID.randomUUID().toString());MaterialEngine.write(target,recipe);materialOutput=target;prefs.edit().putString("last_material_id",target.getName()).apply();
-                android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeFile(new File(target,"basecolor.png").getAbsolutePath());if(image==null)throw new IOException("Brak podglądu materiału.");
-                chatRememberVerified("Materiał PBR "+kind,"Sprawdzony lokalny generator: cztery mapy, rozdzielczość "+n+".",new JSONObject().put("source","Local material generator").put("job_id",target.getName()));
-                String media=null;try{media=ChatMedia.save(chatMediaDir(),java.nio.file.Files.readAllBytes(new File(target,"basecolor.png").toPath()));}catch(Exception ignored){}final String mediaName=media;
-                ui(()->{materialPreviewView.setImageBitmap(image);materialInfoView.setText("Gotowe: "+recipe.toString());try{JSONObject materialAnchor=new JSONObject().put("kind","material") .put("material",kind).put("size",n).put("job",target.getName());chatAppendAnchor("Gotowe. Materiał "+kind+", "+n+"×"+n+".",mediaName,materialAnchor);}catch(Exception ignored){}status.setText("Materiał gotowy.");});return;
+                try{
+                    JSONObject recipe=followSize>0
+                            ?MaterialChat059.revise(chatHistory,new File(getFilesDir(),"material-jobs"),
+                                    chatMediaDir(),new String[]{"resolution",String.valueOf(followSize)})
+                            :MaterialChat059.parse(text,kind);
+                    generateChatMaterial(recipe);
+                }catch(MaterialChat059.Invalid e){chatReply(e.getMessage());}
+                return;
             }
             if(tool.equals("model3d")){
                 if(!textRunning())throw new IOException("Nie uruchomiono modelu.");
@@ -2818,7 +2858,17 @@ public class MainActivity extends Activity {
                 final JSONObject directAnchor=change==null||change.old==null||tree==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",change.path).put("old",change.old).put("new",hash(change.text));
                 ui(()->{response.setText(result);if(batch!=null)pending.setText(groupPreview(batch));else if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppendAnchor(directAnchor==null?result:"Przygotowałem poprawkę w "+change.path+". Zatwierdź ją po przeglądzie. Nie zapisałem pliku. Możesz do niej wrócić po ponownym uruchomieniu.",null,directAnchor);status.setText("Zadanie zakończone.");});return;
             }
-            String answer=conversationRequest(ChatProtocol.conversation(context,personalMemory(),assistantName(),"writing".equals(tool))).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","").trim();
+            boolean writing059 = "writing".equals(tool);
+            JSONObject payload059 = ChatProtocol.conversation(context, personalMemory(), assistantName(), writing059);
+            WritingCheck059.Generator checkedWriter059 = request059 -> {
+                JSONObject choice059 = conversationRequest(request059)
+                        .getJSONArray("choices").getJSONObject(0);
+                if ("length".equals(choice059.optString("finish_reason")))
+                    throw new IOException("Model osiągnął limit odpowiedzi i nie ukończył tekstu.");
+                return choice059.getJSONObject("message").optString("content", "").trim();
+            };
+            final String answer = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059)
+                    : checkedWriter059.write(payload059);
             if(answer.isEmpty())throw new IOException("Model nie zwrócił odpowiedzi.");if("writing".equals(tool)){final JSONObject writingAnchor=new JSONObject().put("kind","writing");ui(()->{chatAppendAnchor(answer,null,writingAnchor);status.setText("Gotowe.");showChatStatus("Rozmowa gotowa.");});}else chatReply(answer);
         }catch(Exception e){String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}finally{if(temporaryCoding)restoreConversationModel();}});
     }

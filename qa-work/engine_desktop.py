@@ -54,8 +54,8 @@ def main():
         try:
             assert send("Zwolnij model z RAM")==IDLE
             previous=None
-            state.chat.add("user","Żółć, ćma, świt! "*195)
-            state.chat.add("assistant","Łąka, wąż i żółw. "*185)
+            state.chat.add("user","x=3;y=8;z=1; "*265)
+            state.chat.add("assistant","x=2;y=7;z=1; "*265)
             for turn in range(3):
                 start=time.monotonic()
                 if not turn:
@@ -73,6 +73,7 @@ def main():
                 elapsed=time.monotonic()-start
                 assert manager.is_ready() and manager.client.is_ready() and len(reply.strip())>0
                 if turn==0:
+                    print("Actual token measurements",counts,flush=True)
                     assert counts and max(counts)>4096
                     print("PASS actual desktop template and token count with long previous exchange",counts,flush=True)
                 proc=manager.proc

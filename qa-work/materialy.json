@@ -1,0 +1,12 @@
+[
+  {"input":"Zrob teksture PBR drewna kolor zielony szorstkosc 0.65 skala 4 ziarno 1024 256","expect":"256×256. Kolor #38764D, szorstkość 65%, skala 4, ziarno 1024"},
+  {"input":"Pokaz ostatni material PBR na kuli","expect":"Światło z lewej."},
+  {"input":"Zmien szorstkosc ostatniego materialu PBR na 0.38","expect":"Kolor #38764D, szorstkość 38%, skala 4, ziarno 1024"},
+  {"input":"Zmien kolor ostatniej tekstury na brazowy","expect":"Kolor #87502F, szorstkość 38%, skala 4, ziarno 1024"},
+  {"input":"Ustaw ziarno tekstury na 17","expect":"szorstkość 38%, skala 4, ziarno 17."},
+  {"input":"512 px","expect":"512×512. Kolor #87502F, szorstkość 38%, skala 4, ziarno 17."},
+  {"input":"Zrob teksture PBR metalu skala 10","expect":"Podaj jedną skalę wzoru"},
+  {"input":"Zrob teksture PBR metalu rozdzielczosc 2048","expect":"Wybierz jedną kwadratową teksturę"},
+  {"input":"Sprawdz ostatni material PBR","expect":"512 × 512: 4/4 map poprawnych"},
+  {"input":"Zmien rozdzielczosc ostatniego materialu na 256","expect":"256×256. Kolor #87502F, szorstkość 38%, skala 4, ziarno 17."}
+]

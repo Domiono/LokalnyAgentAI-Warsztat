@@ -46,7 +46,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_blender_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -72,13 +72,41 @@ jobs:
           name: desktop-evidence
           path: result/
           retention-days: 2
+  live-desktop:
+    if: contains(github.event.head_commit.message, '[online]')
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Live documentation, source trace, outage, recovery
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/check_online059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/desktop_online059.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: actual-desktop-research
+          path: result/research-online-desktop.json
+          retention-days: 2
   emulator:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        suite: [internet, grafika, pamiec]
+        suite: [online, materialy]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -177,7 +205,11 @@ jobs:
           if [[ "${{ matrix.suite }}" == rozmowa ]]; then
             python3 qa-work/check_conversation059.py --android
           fi
-          python3 qa-work/android_ui.py "${{ matrix.suite }}"
+          if [[ "${{ matrix.suite }}" == online ]]; then
+            python3 qa-work/android_online059.py
+          else
+            python3 qa-work/android_ui.py "${{ matrix.suite }}"
+          fi
           if [[ "${{ matrix.suite }}" == grafika ]]; then
             adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.GraphicsStress059 120 1024
           fi

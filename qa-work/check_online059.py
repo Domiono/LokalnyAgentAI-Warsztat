@@ -1,0 +1,115 @@
+"""Offline cross-checks for the acceptance criteria. These never report live success."""
+from contextlib import redirect_stdout
+from dataclasses import replace
+import io
+from types import SimpleNamespace
+import sys
+import unittest
+from unittest.mock import patch
+import xml.etree.ElementTree as ET
+
+import online_research059 as live
+
+with patch.dict(sys.modules, {"android_controls": SimpleNamespace(adb=None, tap=None)}):
+    import android_online059 as android
+
+
+FIRST = "This synthetic glTF example describes export of a texture."
+SECOND = "The next synthetic glTF example describes several textures."
+TEXT = ("Porównuję wyłącznie dwa wskazane adresy.\nSprawdziłem publiczne strony (2 ze znalezionych wyników).\n"
+        f"[S1] „{FIRST}”\n[S2] „{SECOND}”")
+PAIR = live.Evidence(TEXT, ("Otwórz źródło 1 · docs.blender.org",
+                            "Otwórz źródło 2 · docs.godotengine.org"),
+                     (f"{live.GODOT}\nPróba 2/2 · źródło [S2]\n{SECOND}",
+                      f"{live.BLENDER}\nPróba 1/2 · źródło [S1]\n{FIRST}"),
+                     ((1, live.BLENDER), (2, live.GODOT)))
+
+
+class Checks(unittest.TestCase):
+    def test_detect_credentials_or_malformed_domains_in_fixed_prompts(self):
+        for prompt in (live.COMPARE, live.CANCEL, live.ASK_PYTHON, live.REFRESH, live.QUOTE, live.RESUME):
+            self.assertTrue(prompt.isascii() and len(prompt) <= 300)
+            self.assertNotRegex(prompt, r"@|token|key=|http://")
+        self.assertEqual(live.COMPARE.count("https://"), 2)
+        self.assertEqual(live.CANCEL.count("https://"), 2)
+
+    def test_pair_requires_two_live_passages_preview_and_source_buttons(self):
+        self.assertTrue(live.documented_pair(PAIR))
+        for bad in (replace(PAIR, text=TEXT.replace(FIRST, "No body")),
+                    replace(PAIR, text=TEXT.replace("glTF", "other")),
+                    replace(PAIR, text=TEXT.replace("texture", "other")),
+                    replace(PAIR, text=TEXT.replace("[S1]", "[S2]")),
+                    replace(PAIR, previews=PAIR.previews[:1]),
+                    replace(PAIR, previews=(PAIR.previews[0], PAIR.previews[1].replace(FIRST, SECOND))),
+                    replace(PAIR, previews=(PAIR.previews[0], PAIR.previews[1].replace("org/", "org.example/"))),
+                    replace(PAIR, buttons=PAIR.buttons[:1]),
+                    replace(PAIR, links=((1, live.GODOT), (2, live.BLENDER)))):
+            self.assertFalse(live.documented_pair(bad))
+
+    def test_one_missing_page_does_not_invalidate_an_independently_read_source(self):
+        view = replace(PAIR, previews=PAIR.previews[:1])
+        self.assertIsNone(live.source_position(view, live.BLENDER))
+        self.assertEqual(live.source_position(view, live.GODOT), 2)
+        self.assertFalse(live.documented_pair(view))
+
+    def test_local_hint_is_not_a_confirmed_definition(self):
+        raw = f"Fragment dokumentacji [S1] „{live.PHRASE}”\n[S1] {live.PYTHON}"
+        view = live.Evidence(raw, ("Otwórz źródło 1 · docs.python.org",))
+        self.assertEqual(live.python_url(view), live.PYTHON)
+        self.assertIsNone(live.python_url(replace(view, buttons=())))
+        self.assertIsNone(live.python_url(replace(view, text="Python 3.12 KeyError")))
+        self.assertIsNone(live.python_url(replace(view, text=raw + " Nie udało mi się potwierdzić")))
+
+    def test_partial_or_stale_result_cannot_satisfy_stop(self):
+        view = live.Evidence("Odczyt przerwany. Nie zapisałem niepełnej odpowiedzi.")
+        self.assertTrue(live.stopped(view))
+        self.assertFalse(live.stopped(replace(view, buttons=PAIR.buttons)))
+        self.assertFalse(live.stopped(replace(view, previews=PAIR.previews)))
+        self.assertFalse(live.stopped(replace(view, text=view.text + live.BLENDER)))
+
+    def test_blocked_sites_are_never_passed(self):
+        class Blocked:
+            def send(self, command, *args, **kwargs):
+                if command == live.WARMUP:
+                    return live.Evidence("200 bar = 20 MPa.")
+                return live.Evidence("Nie potwierdziłem treści witryny.")
+        result = live.Report("test")
+        with redirect_stdout(io.StringIO()):
+            live.exercise(Blocked(), result)
+        self.assertEqual([r["check"] for r in result.rows if r["state"] == "PASS"], ["chat-before-network"])
+        self.assertEqual(sum(r["state"] == "UNVERIFIED" for r in result.rows), 3)
+        self.assertEqual(sum(r["state"] == "NOT_RUN" for r in result.rows), 5)
+
+    def test_android_previous_buttons_do_not_belong_to_cancelled_message(self):
+        root = ET.fromstring('''<root><node><node text="old"/><node text="Otwórz źródło 1 · docs.python.org"/></node>
+                           <node><node text="stopped"/></node></root>''')
+        self.assertEqual(android.current_buttons(root, "stopped"), ())
+        self.assertEqual(len(android.current_buttons(root, "old")), 1)
+
+    def test_android_preview_uses_the_line_with_an_exact_url(self):
+        root = ET.Element("hierarchy")
+        for kind, text in (("Button", "Podgląd pracy"), ("Button", "Poprzednia"),
+                           ("TextView", "manual\n" + PAIR.previews[0])):
+            ET.SubElement(root, "node", {"package": "pl.localagent.ai.bob",
+                                        "class": "android.widget." + kind, "text": text})
+        with patch.object(android, "tap"), patch.object(android, "snapshot", return_value=root):
+            captured, _ = android.opened_previews(root)
+        self.assertEqual(captured, ["manual\n" + PAIR.previews[0]])
+
+    def test_emulator_connectivity_restores_even_if_qa_fails(self):
+        android_driver = android.Android.__new__(android.Android)
+        calls = []
+        def shell(*args):
+            calls.append(args)
+            return b""
+        with patch.object(android, "setting", side_effect=lambda key: "1" if key == "wifi_on" else "0"), \
+                patch.object(android, "adb", side_effect=shell), patch.object(android.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "test-interruption"):
+                with android_driver.offline():
+                    raise RuntimeError("test-interruption")
+        self.assertIn(("shell", "cmd", "connectivity", "airplane-mode", "disable"), calls)
+        self.assertIn(("shell", "svc", "wifi", "enable"), calls)
+
+
+if __name__ == "__main__":
+    unittest.main()
