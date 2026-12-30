@@ -585,6 +585,13 @@ class ChatAgent:
             if capability=="engine" and engine=="configured" and hasattr(model,"is_ready"):
                 engine="ready" if model.is_ready() else "offline"
             return self.result(capabilities.answer(capability,engine,preview_mode(),self.s.repo is not None,self.auto_enabled(),managed=getattr(model,"managed_coder",False)))
+        import site_research055
+        site_request=site_research055.request(text)
+        if site_request is not None:
+            site,q=site_request
+            if not site:return self.result("Podaj jedną publiczną domenę i bezpieczne hasło wyszukiwania.")
+            answer,links,sources=site_research055.run(site,q,progress=progress,preview=preview)
+            return self.result(answer,anchor=site_research055.anchor(site,q,links,sources))
         import research_export054
         if research_export054.requested(text):
             manifest=research_export054.report(a)
@@ -599,6 +606,14 @@ class ChatAgent:
             prior=research_more054.saved(a)
             if prior is None:return self.result("Najpierw zadaj pytanie wymagające publicznego wyszukiwania.")
             q,rounds,known=prior
+            site=a.get("research_site")
+            if site is not None:
+                try:site=site_research055.host(site)
+                except (ValueError,TypeError):return self.result("Nie potwierdziłem zakresu ostatniego researchu.")
+                if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe pytanie.",anchor=site_research055.anchor(site,q,[],[],known,rounds,a.get("research_all",[])))
+                try:answer,links,sources=site_research055.run(site,q,progress=progress,preview=preview,exclude=known)
+                except (ValueError,TypeError):return self.result("Nie potwierdziłem zakresu ostatniego researchu.")
+                return self.result(answer,anchor=site_research055.anchor(site,q,links,sources,known,rounds+1,a.get("research_all",[])))
             if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",anchor=research_more054.anchor(q,[],[],known,rounds,a.get("research_all",[])))
             answer,links,sources=research.run(q,q,progress=progress,preview=preview,exclude=known)
             return self.result(answer,anchor=research_more054.anchor(q,links,sources,known,rounds+1,a.get("research_all",[])))

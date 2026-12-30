@@ -91,6 +91,10 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     except (ValueError,OSError,TimeoutError,http.client.HTTPException):
         return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",[],[]
     provider=str(result.get("provider","Publiczne wyniki"))[:180];rows=result.get("links",[])
+    site=result.get("site_host")
+    if site:
+        import site_research055
+        rows=[r for r in rows[:5] if isinstance(r,dict) and site_research055.matches(r.get("url"),site)]
     official=result.get("scope")=="official_docs"
     seen=set();actual=set();blocked_hosts=set();sources=[];lines=[];definition=None;attempts=0;deadline=time.monotonic()+55
     exclude=set(exclude or ())
@@ -116,6 +120,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             limited+=1;blocked_hosts.add(_host(url));progress("Limit odczytów: "+_host(url));continue
         except (ValueError,OSError,TimeoutError,http.client.HTTPException,KeyError,TypeError):
             failed+=1;progress("Nie udało się odczytać: "+_host(url));continue
+        if site and not site_research055.matches(a["url"],site):failed+=1;continue
         if a["url"] in actual:duplicate+=1;continue
         actual.add(a["url"])
         body=page.get("evidence") or page.get("paragraphs",[])
