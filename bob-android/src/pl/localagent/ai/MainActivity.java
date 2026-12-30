@@ -1904,6 +1904,10 @@ public class MainActivity extends Activity {
             showChatStatus("Nie udało się odczytać lokalnego kontekstu.");
             return;
         }
+        if(RamLive061.requested(text)){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            java.lang.Process p=engine;chatAppend("assistant",RamLive061.report((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE),p!=null&&p.isAlive()));return;
+        }
         final ModelBudget059.Request budget=ModelBudget059.request(text);
         if(budget!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);

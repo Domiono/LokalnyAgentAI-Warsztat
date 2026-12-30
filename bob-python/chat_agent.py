@@ -472,6 +472,10 @@ class ChatAgent:
         turn = dialogue059.reply(self, text, a)
         if turn is not None:
             return turn
+        import ram_live061
+        if ram_live061.requested(text):
+            self.add("user",text)
+            return self.result(ram_live061.handle(self.s.agent.model))
         import model_budget059
         budget=model_budget059.request(text)
         if budget is not None:
