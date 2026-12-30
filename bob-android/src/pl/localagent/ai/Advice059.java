@@ -15,7 +15,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
@@ -89,18 +88,21 @@ final class Advice059 {
     }
 
     private static String canonical(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFC).trim().replaceAll("[\\s\\p{Z}]+", " ");
+        return Normalizer.normalize(text, Normalizer.Form.NFC).replaceAll("[\\s\\p{Z}]+", " ").trim();
     }
 
     private static String key(String task, String lesson) throws Exception {
-        byte[] raw = (canonical(task) + "\0" + canonical(lesson)).getBytes(StandardCharsets.UTF_8);
-        byte[] digest = MessageDigest.getInstance("SHA-256").digest(raw);
+        return fingerprint(MessageDigest.getInstance("SHA-256"), canonical(task), canonical(lesson));
+    }
+
+    private static String fingerprint(MessageDigest sha, String task, String lesson) {
+        byte[] digest = sha.digest((task + "\0" + lesson).getBytes(StandardCharsets.UTF_8));
         StringBuilder out = new StringBuilder(64);
         for (byte b : digest) out.append(Character.forDigit((b & 255) >>> 4, 16)).append(Character.forDigit(b & 15, 16));
         return out.toString();
     }
 
-    private static Set<String> muted(String raw) throws JSONException {
+    private static Set<String> muted(String raw, JSONArray lessons) throws Exception {
         if (raw == null || raw.length() > 4000) throw new IllegalArgumentException("feedback");
         JSONTokener reader = new JSONTokener(raw);
         Object value = reader.nextValue();
@@ -113,6 +115,35 @@ final class Advice059 {
                 throw new IllegalArgumentException("feedback");
             result.add(ids.getString(i));
         }
+        if (result.isEmpty()) return result;
+        // Earlier Android builds trimmed before folding nonbreaking spaces.
+        // Each field could keep one leading and/or trailing space. Recover
+        // these decisions even when only a clean copy of the lesson remains.
+        // Reading never rewrites storage. Unknown archived keys stay muted.
+        Set<String> unresolved = new HashSet<>(result);
+        Map<String,String[]> labels = new LinkedHashMap<>();
+        MessageDigest sha = MessageDigest.getInstance("SHA-256");
+        for (int i = lessons.length()-1; i >= Math.max(0, lessons.length()-MAX_ROWS); --i) {
+            JSONObject item = lessons.optJSONObject(i);
+            if (!safeRow(item)) continue;
+            String task = canonical(item.optString("task")), lesson = canonical(item.optString("lesson"));
+            String id = fingerprint(sha, task, lesson);
+            unresolved.remove(id);
+            if (unresolved.isEmpty()) return result;
+            labels.put(id, new String[]{task, lesson});
+        }
+        for (Map.Entry<String,String[]> entry : labels.entrySet()) {
+            String[] pair = entry.getValue();
+            for (int mask = 1; mask < 16; ++mask) {
+                String task = ((mask & 1) != 0 ? " " : "") + pair[0] + ((mask & 2) != 0 ? " " : "");
+                String lesson = ((mask & 4) != 0 ? " " : "") + pair[1] + ((mask & 8) != 0 ? " " : "");
+                String legacy = fingerprint(sha, task, lesson);
+                if (!unresolved.remove(legacy)) continue;
+                result.remove(legacy);
+                result.add(entry.getKey());
+                if (unresolved.isEmpty()) return result;
+            }
+        }
         return result;
     }
 
@@ -123,7 +154,7 @@ final class Advice059 {
     }
 
     static JSONArray reportRows(JSONArray lessons, String raw) throws Exception {
-        Set<String> excluded = muted(raw);
+        Set<String> excluded = muted(raw, lessons);
         JSONArray result = new JSONArray();
         for (int i = Math.max(0, lessons.length()-MAX_ROWS); i < lessons.length(); i++) {
             JSONObject row = lessons.optJSONObject(i);
@@ -193,8 +224,9 @@ final class Advice059 {
     static String recall(String lessons, String raw, String query) {
         if (query == null || query.trim().isEmpty() || query.length() > 8000) return "";
         try {
-            Map<String,Entry> records = verified(new JSONArray(lessons), null);
-            List<String> ids = rank(records, muted(raw), query, false, false);
+            JSONArray rows = new JSONArray(lessons);
+            Map<String,Entry> records = verified(rows, null);
+            List<String> ids = rank(records, muted(raw, rows), query, false, false);
             if (ids.isEmpty()) return "";
             JSONArray result = new JSONArray();
             for (String key : ids) {
@@ -366,7 +398,7 @@ final class Advice059 {
             return new Result("Podaj krótki temat bez danych osobistych ani dostępowych, np. „Pokaż sprawdzone rozwiązania dla PBR”.", evidence, null);
         Map<String,Set<String>> runs = action.equals("proof") ? new HashMap<>() : null;
         Map<String,Entry> records = verified(lessons, runs);
-        Set<String> muted = muted(raw);
+        Set<String> muted = muted(raw, lessons);
         if (action.equals("proof") || action.equals("plain"))
             return proof(anchor, request.position, records, muted, runs, action.equals("plain"));
         // Never silently evict feedback to make space. The user must have seen

@@ -227,6 +227,21 @@ class Advice(unittest.TestCase):
         self.assertIn("Podaj krótki temat", self.send("Pokaż sprawdzone rozwiązania dla qa@example.invalid"))
         self.assertNotIn("example.invalid", str(self.state.chat.history()))
 
+    def test_nonbreaking_spaces_do_not_revive_a_rejected_lesson(self):
+        add(self.memory, "Zadanie PBR", "Poprawna próba.")
+        self.send("Pokaż sprawdzone rozwiązania")
+        self.assertIn("Wyłączyłem", self.send("Odrzuć rozwiązanie 1"))
+        for mask in range(16):
+            task = ("\u00a0" if mask & 1 else "") + "Zadanie PBR" + ("\u202f" if mask & 2 else "")
+            lesson = ("\u202f" if mask & 4 else "") + "Poprawna próba." + ("\u00a0" if mask & 8 else "")
+            add(self.memory, task, lesson)
+        self.restart()
+        self.assertEqual(self.memory.recall("PBR"), [])
+        self.assertIn("Nie mam pasujących", self.send("Pokaż sprawdzone rozwiązania"))
+        self.assertIn("Zadanie PBR", self.send("Pokaż odrzucone rozwiązania"))
+        self.assertIn("Przywróciłem", self.send("Przywróć rozwiązanie 1"))
+        self.assertEqual(len(self.memory.recall("PBR")), 1)
+
     def test_invisible_marks_never_split_sensitive_labels_or_addresses(self):
         examples = ("sekret", "klucz-api", "klucz_api", "ha\u200bsło", "to\u200cken",
                     "QA@exam\u200bple.invalid", "QA@exam\nple.invalid", "klucz\u202fAPI", "numer\u00a0karty")
