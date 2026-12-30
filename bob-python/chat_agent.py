@@ -905,6 +905,12 @@ class ChatAgent:
             except (ValueError,TypeError,KeyError):answer="Nie ma prawidłowego zapisanego odczytu strony."
             retained=a if isinstance(a,dict) and a.get("kind")=="web" else None
             return self.result(answer,anchor=retained)
+        import github_license057
+        license=github_license057.request(text)
+        if license is not None:
+            try:result=github_license057.run(license)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych metadanych licencji. Nie oznacza to braku licencji.")
+            return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"license"})
         import github_release056
         release=github_release056.request(text)
         if release is not None:
