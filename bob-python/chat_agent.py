@@ -521,6 +521,12 @@ class ChatAgent:
             try:answer=gltf_external056.run(self.s.w,gltf)
             except (OSError,ValueError,TypeError,UnicodeError,RecursionError):answer="Nie potwierdziłem deklaracji glTF 2.0. Wymagany poprawny JSON do 80 kB bez duplikatów."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import glb_transforms058
+        glb_transform=glb_transforms058.request(text)
+        if glb_transform is not None:
+            try:answer=glb_transforms058.run(self.s.w,glb_transform)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem transformacji węzłów. Wymagany poprawny GLB 2.0."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_texture058
         glb_tex=glb_texture058.request(text)
         if glb_tex is not None:
