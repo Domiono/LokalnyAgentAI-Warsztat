@@ -1,0 +1,43 @@
+name: Bob 0.59 Windows candidate old-b - 55 routes
+on:
+  push:
+    branches: [bob/windows-candidate-old-b-0.59]
+    paths: ['bob-python/**', '.github/workflows/bob-windows-candidate-old-b-059.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: windows-2022
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: d925926c12453b5ee01379e3fb49a82cc9c6c1e0
+          path: upgrade-base
+      - shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force result | Out-Null
+          $env:BOB_BASELINE_PYTHON = (Resolve-Path upgrade-base/bob-python).Path
+          cd bob-python
+          python -m unittest discover -s tests -q 2>&1 | Tee-Object ../result/regression.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $scripts = @('browser_call055.py','browser_missing055.py','browser_named055.py','browser_convexport055.py','browser_palette055.py','browser_resize055.py','browser_imgdiff055.py','browser_csvgroup055.py','browser_label055.py','browser_deps055.py','browser_wav055.py','browser_dupfunc055.py','browser_animation055.py','browser_hash055.py','browser_credential055.py','browser_diagnosis056.py','browser_encoding056.py','browser_markdown056.py','browser_jpeg056.py','browser_locator056.py','browser_alpha056.py','browser_zip056.py','browser_dedup056.py','browser_stack056.py','browser_registry056.py','browser_issues056.py','browser_learning056.py','browser_editcheck056.py','browser_gltf056.py','browser_trim056.py','browser_matrix056.py','browser_board056.py','browser_svg056.py','browser_schema056.py','browser_release056.py','browser_commits057.py','browser_const057.py','browser_crossref057.py','browser_cycles057.py','browser_edges057.py','browser_exports057.py','browser_imgw057.py','browser_keys057.py','browser_license057.py','browser_match057.py','browser_nbp057.py','browser_nodes057.py','browser_normal057.py','browser_orm057.py','browser_pack057.py','browser_recall057.py','browser_signals057.py','browser_tracks057.py','browser_values057.py','browser_wavtrim057.py')
+          foreach ($script in $scripts) {
+            python $script 2>&1 | Tee-Object -Append ../result/ui-result.log
+            $code=$LASTEXITCODE
+            Copy-Item *.png ../result/ -ErrorAction SilentlyContinue
+            Copy-Item wavtrim057-copy.wav,wavpeak058-output.wav,wavmono059-output.wav,wavfade059-output.wav ../result/ -ErrorAction SilentlyContinue
+            if ($code -ne 0) { exit $code }
+          }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bob-windows-candidate-old-b-059
+          path: result/
+          retention-days: 1
+
