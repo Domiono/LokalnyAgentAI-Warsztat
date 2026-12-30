@@ -52,9 +52,11 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice dopasowanie silniki ustawienia edytor powierzchnie zestaw pytania wersje tekstury
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice dopasowanie silniki ustawienia edytor powierzchnie zestaw pytania wersje tekstury korekta render
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_pbr_ui.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/grafika_transfer_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_blender_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -142,7 +144,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [pamiec, tekstury, kontekst, internet, zrodla, online, trace_docs]
+        suite: [kontekst, korekta, render, zrodla, pamiec, pytania]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -151,6 +153,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 qa-work/validate_cases059.py
           test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
           sudo chmod a+rw /dev/kvm
           tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"

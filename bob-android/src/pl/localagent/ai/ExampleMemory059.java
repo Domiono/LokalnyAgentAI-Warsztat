@@ -21,6 +21,13 @@ final class ExampleMemory059 {
     static final String CAPACITY="Można zachować po 12 przykładów dla 24 plików. Usuń niepotrzebne testy, aby dopisać nowe.";
     static final String DELETED="Usunąłem zapisane testy tego pliku. Kod pozostał bez zmian.";
     static final String STALE="Plik zmienił się w czasie kontroli. Ponów testy.";
+    static final String MISMATCH="Nie zgadza się plik, zestaw argumentów lub poprzedni wynik. Nie zmieniłem testów.";
+    static final String UNCHANGED="Dla tych argumentów wynik pozostaje taki sam. Nie zmieniłem testów.";
+    static final String REPLACE_HELP="Podaj jeden zapisany przykład, np. „Popraw wynik testu w math.py dla 8 i 2 z 9 na 5”.";
+    private static final String N=FunctionProbe059.NUMBER;
+    private static final String CHANGE="(?iu)(?:(?:bob,?|pros[zż][ęe]) )?(?:popraw|zmie[nń]) wynik testu";
+    static final Pattern CHANGE_PREFIX=Pattern.compile(CHANGE+"\\b");
+    static final Pattern CHANGE_FORM=Pattern.compile(CHANGE+" w (?:pliku )?("+FunctionProbe059.PATH+") dla "+N+"(?: i "+N+")? z "+N+" na "+N);
     static final Pattern ASK=Pattern.compile("(?ius)(?:(?:bob,?|pros[zż][ęe]) )?(zapami[ęe]taj|zapisz|poka[zż]|powt[oó]rz|usu[nń]) "
             +"(?:zapisane |zapami[ęe]tane )?testy(?: (?:funkcji|liczbowe))? (.*)");
     static final Pattern TARGET=Pattern.compile("(?iu)(?:(?:dla|w|z) )?(?:pliku )?("+FunctionProbe059.PATH+")(?: dla (.+))?");
@@ -34,14 +41,25 @@ final class ExampleMemory059 {
     }
     static final class Result {
         final String answer,updated;
-        final int passed,count,lost;
-        Result(String a,String u,int p,int c,int l){answer=a;updated=u;passed=p;count=c;lost=l;}
+        final int passed,count,lost,mask;
+        Result(String a,String u,int p,int c,int l,int m){answer=a;updated=u;passed=p;count=c;lost=l;mask=m;}
+        Result(String a,String u,int p,int c,int l){this(a,u,p,c,l,0);}
         Result(String a,String u){this(a,u,0,0,0);}
         Result(String a){this(a,null);}
     }
     static Request request(String text) {
         if(text==null||text.length()>8000)return null;
         String t=text.trim().replaceAll("[ \\t]+"," ").replaceFirst("[ .!?]+$","");
+        if(CHANGE_PREFIX.matcher(t).lookingAt()){
+            Matcher change=CHANGE_FORM.matcher(t);
+            if(!change.matches()||!FunctionProbe059.safe(change.group(1)))return new Request("change_help",null,null);
+            double[] old=new double[change.group(3)==null?2:3];
+            int i=0;
+            for(int j=2;j<=4;++j)if(change.group(j)!=null)old[i++]=Double.parseDouble(change.group(j).replace(',','.'));
+            double[] fresh=old.clone();
+            fresh[fresh.length-1]=Double.parseDouble(change.group(5).replace(',','.'));
+            return new Request("change",change.group(1),new double[][]{old,fresh});
+        }
         Matcher m=ASK.matcher(t);
         if(!m.matches())return null;
         String cmd=NaturalChat.fold(m.group(1)),tail=m.group(2);
@@ -115,6 +133,30 @@ final class ExampleMemory059 {
         return data;
     }
 
+    static Result compare(String raw,String project,Request req,String path,String source,String proposal)throws Exception{
+        require("patch".equals(req.mode));
+        Result after=apply(raw,project,req,path,proposal);
+        if(after.count==0)return after;
+        Result before=null;
+        try{before=apply(raw,project,req,path,source);}catch(Exception ignored){}
+        if(before==null||before.count!=after.count)
+            return new Result(after.answer+"\nNie mogę porównać wyników z obecną wersją pliku.");
+        int gains=after.mask&~before.mask,losses=before.mask&~after.mask;
+        String report="Plik "+before.passed+"/"+after.count+", poprawka "+after.passed+"/"+after.count
+                +". Naprawione próby: "+Integer.bitCount(gains)+". Utracone: "+Integer.bitCount(losses)+".";
+        if(losses!=0){
+            StringBuilder indices=new StringBuilder();
+            for(int i=0;i<after.count;++i)if((losses&(1<<i))!=0){
+                if(indices.length()>0)indices.append(", ");
+                indices.append(i+1);
+            }
+            report+="\nUwaga! Poprawka psuje próby nr "+indices+". Przejrzyj ją przed zapisem.";
+        }
+        int end=after.answer.indexOf('\n');
+        return new Result(after.answer.substring(0,end)+"\n"+report+after.answer.substring(end),null,
+                after.passed,after.count,after.lost,after.mask);
+    }
+
     static Result apply(String raw,String project,Request req,String path,String source)throws Exception {
         JSONObject data;
         try{data=checked(raw);}catch(Exception e){return new Result(CORRUPT);}
@@ -134,7 +176,7 @@ final class ExampleMemory059 {
             }
             return new Result(out.toString());
         }
-        require(save||patch||"run".equals(mode));
+        require(save||patch||"run".equals(mode)||"change".equals(mode));
         FunctionProbe059.Function f=new FunctionProbe059.Function(source,path.toLowerCase(Locale.ROOT).endsWith(".gd"));
         String sig=signature(f);
         if(!data.has(key)){
@@ -163,6 +205,19 @@ final class ExampleMemory059 {
                 rows.put(fresh);
             }
         }
+        if("change".equals(mode)){
+            require(req.examples!=null&&req.examples.length==2);
+            JSONArray old=new JSONArray(),fresh=new JSONArray();
+            for(double v:req.examples[0])old.put(literal(v));
+            for(double v:req.examples[1])fresh.put(literal(v));
+            numbers(old);numbers(fresh);require(arguments(old).equals(arguments(fresh)));
+            int index=-1;
+            for(int i=0;i<rows.length();++i)if(old.toString().equals(rows.getJSONArray(i).toString()))index=i;
+            if(index<0)return new Result(MISMATCH);
+            if(old.toString().equals(fresh.toString()))return new Result(UNCHANGED);
+            rows.put(index,fresh);
+            ever&=~(1<<index);
+        }
         int success=0;
         List<String> problems=new ArrayList<>();
         for(int i=0;i<rows.length();i++){
@@ -179,12 +234,12 @@ final class ExampleMemory059 {
             }
             problems.add("Próba "+(i+1)+". Wynik "+result+", oczekiwano "+FunctionProbe059.fmt(expected)+".");
         }
-        String label=save?"Zapamiętałem testy dla":patch?"Propozycja":"Plik";
+        String label=save?"Zapamiętałem testy dla":patch?"Propozycja":"change".equals(mode)?"Poprawiłem wynik jednego testu w":"Plik";
         int lost=Integer.bitCount(ever&~success);
         StringBuilder answer=new StringBuilder(label+" "+path+". Zaliczone "+(rows.length()-problems.size())+"/"+rows.length()+".");
         if(lost!=0)answer.append("\nWcześniej działały, teraz zawodzą: ").append(lost).append('.');
         for(int i=0;i<Math.min(3,problems.size());i++)answer.append('\n').append(problems.get(i));
-        if(patch)return new Result(answer.append("\nSprawdziłem propozycję bez zapisu. Nie zmieniam historii wyników.").toString());
+        if(patch)return new Result(answer.append("\nSprawdziłem propozycję bez zapisu. Nie zmieniam historii wyników.").toString(),null,rows.length()-problems.size(),rows.length(),lost,success);
         item.put(2,ever|success);
         answer.append("\nSprawdziłem wzór lokalnie bez uruchamiania projektu.");
         String updated=data.toString();

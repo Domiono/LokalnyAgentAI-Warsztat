@@ -385,7 +385,7 @@ function chatBlender(node,item){
  summary.textContent="Sprawdź receptę 3D";code.textContent=json;details.append(summary,code);node.append(details);
  const link=document.createElement("a");link.textContent="Zapisz receptę 3D (JSON)";link.download="recipe.json";
  link.href="data:application/json;charset=utf-8,"+encodeURIComponent(json);node.append(link);
- if(!item.recover){
+ if(!item.recover&&!item.pbr){
   const view=document.createElement("select"),preview=document.createElement("button");
   view.setAttribute("aria-label","Kierunek szkicu 3D");
   for(const name of ["z ukosa","z przodu","z tyłu","z lewej","z prawej","z góry"]){
@@ -409,7 +409,8 @@ function chatBlender(node,item){
   const path=engine.value.trim();
   if(!recover&&!path){engine.focus();note.textContent="Podaj ścieżkę do zainstalowanego Blendera.";return;}
   if(recover&&!confirm("Dołączyć model zapisany przed przerwaniem pracy? Sprawdzę pliki bez uruchamiania Blendera."))return;
-  if(!recover&&!confirm("Wygenerować ten model lokalnie? Uruchomię dołączony skrypt w Blenderze z "+path+"."))return;
+  const target=item.pbr?"Wyrenderować model z potwierdzonymi mapami PBR?":"Wygenerować ten model lokalnie?";
+  if(!recover&&!confirm(target+" Uruchomię dołączony skrypt w Blenderze z "+path+"."))return;
   busy=true;button.disabled=true;el("chat-send").disabled=true;
   note.textContent=recover?"Sprawdzam zapisany wynik…":"Blender buduje model i renderuje podgląd…";
   try{

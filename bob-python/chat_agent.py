@@ -139,7 +139,7 @@ class ChatAgent:
                             row["pbr_controls"] = "both" if sketch else "sphere"
                         if a.get("kind") == "sketch_pbr" and row.get("media_id"):
                             row["pbr_controls"] = "restore"
-                        if a.get("kind") == "local_blender":
+                        if a.get("kind") in ("local_blender", "local_blender_pbr"):
                             import local_blender059
                             row["local_blender"] = local_blender059.current(self, a)
                         import feed_links058
@@ -453,7 +453,8 @@ class ChatAgent:
         import example_memory059
         saved_examples=example_memory059.request(text)
         if saved_examples:
-            self.add("user",text if saved_examples[0]!="help" else "Polecenie testów funkcji")
+            label={"help":"Polecenie testów funkcji","change_help":"Zmiana wyniku testu"}
+            self.add("user",label.get(saved_examples[0],text))
             answer=example_memory059.handle(self,saved_examples)
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         follow,requested_size=followup.request(text)
@@ -540,6 +541,10 @@ class ChatAgent:
         photo_path = photo_chat059.import_path(text)
         if photo_path is not None:
             return photo_chat059.load(self, photo_path)
+        import surface_transfer059
+        transfer_path = surface_transfer059.request(text)
+        if transfer_path is not None:
+            return surface_transfer059.plan(self, transfer_path)
         import recipe_import059
         recipe_path = recipe_import059.request(text)
         if recipe_path is not None:

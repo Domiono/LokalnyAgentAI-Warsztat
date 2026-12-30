@@ -27,7 +27,7 @@ def fixtures(folder, suite):
         for name in ("cost.py","span.gd"):
             (folder/name).write_bytes(FILE_PAIRS[name][0])
         (folder/"same.py").write_bytes(b"def same(a,b):\n    return a + b + b\n")
-    if suite == "regresja":
+    if suite in ("regresja","korekta"):
         (folder/"math.py").write_bytes(FILE_PAIRS["math.py"][0])
     if suite == "obrazy":
         import obrazy_fixtures

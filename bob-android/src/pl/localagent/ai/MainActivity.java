@@ -636,21 +636,22 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(request==BrowserPanel.VISUAL_REQUEST){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&browserPage!=null){showBrowser();browserPage.openFromVisual(data.getData().toString());}return;}
-        if(request==LocalBlender059.EXPORT||request==PhotoChat059.EXPORT){
+        if(request==LocalBlender059.EXPORT||request==PhotoChat059.EXPORT||request==PbrTransfer059.EXPORT){
+            final boolean maps=request==PbrTransfer059.EXPORT;
             final boolean photo=request==PhotoChat059.EXPORT;
             final byte[] bytes=pendingChatRecipe;
             pendingChatRecipe=null;
             if(result!=RESULT_OK||data==null||data.getData()==null)return;
             if(bytes==null){showChatStatus("Wybierz zapis recepty ponownie.");return;}
             final Uri dest=data.getData();
-            job(photo?"Zapisuję opis obrazu…":"Zapisuję receptę Blendera…",()->{
+            job(maps?"Zapisuję mapy PBR…":photo?"Zapisuję opis obrazu…":"Zapisuję receptę Blendera…",()->{
                 boolean ok=VerifiedSave049.writeVerified(bytes,
                     ()->getContentResolver().openOutputStream(dest,"wt"),
                     ()->{try(InputStream in=getContentResolver().openInputStream(dest)){
                         if(in==null)throw new IOException("Brak odczytu.");
-                        return ArtifactPhoto.readBounded(in,LocalBlender059.CAP);
+                        return ArtifactPhoto.readBounded(in,maps?PbrTransfer059.CAP:LocalBlender059.CAP);
                     }});
-                String message=ok?(photo?"Zapisano i sprawdzono opis obrazu.":"Zapisano i sprawdzono receptę 3D."):"Nie potwierdziłem treści zapisu.";
+                String message=ok?(maps?"Zapisano i sprawdzono mapy PBR.":photo?"Zapisano i sprawdzono opis obrazu.":"Zapisano i sprawdzono receptę 3D."):"Nie potwierdziłem treści zapisu.";
                 showChatStatus(message);ui(()->status.setText(message));
             });return;
         }
@@ -1124,6 +1125,22 @@ public class MainActivity extends Activity {
                 }
             }
             if(!user&&i>resetFloor&&a!=null&&Arrays.asList("local_blender","local_photo").contains(a.optString("kind"))){
+                if(a.has("pbr_transfer"))bubble.addView(chatButton("Zapisz mapy PBR (ZIP)",v->{
+                    if(busy)return;
+                    job("Sprawdzam mapy przed zapisem…",()->{
+                        byte[] files=PbrTransfer059.archive(a,new File(getFilesDir(),"material-jobs"));
+                        ui(()->{
+                            try{
+                                pendingChatRecipe=files;
+                                Intent pick=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                                pick.setType("application/zip");
+                                pick.putExtra(Intent.EXTRA_TITLE,"Material-PBR.zip");
+                                startActivityForResult(pick,PbrTransfer059.EXPORT);
+                            }catch(Exception e){pendingChatRecipe=null;showChatStatus("Nie udało się otworzyć zapisu map.");}
+                        });
+                    });
+                }));
                 final boolean photoDraft="local_photo".equals(a.optString("kind"));
                 if(!photoDraft&&i==chatHistory.length()-1)bubble.addView(chatButton("Pokaż szkic 3D",v->{
                     if(busy)return;
@@ -1435,6 +1452,11 @@ public class MainActivity extends Activity {
 
     private void runSavedExamples(String text,ExampleMemory059.Request request){
         hideKeyboard();chatInput.setText("");
+        if("change_help".equals(request.mode)){
+            chatAppend("user","Zmiana wyniku testu");
+            chatAppend("assistant",ExampleMemory059.REPLACE_HELP);
+            return;
+        }
         if("help".equals(request.mode)){
             chatAppend("user","Polecenie testów funkcji");
             chatAppend("assistant",ExampleMemory059.HELP);
@@ -1456,7 +1478,8 @@ public class MainActivity extends Activity {
                 boolean read=!"drop".equals(request.mode)&&!"show".equals(request.mode);
                 String source=read?strictText(rawFile(path)):null;
                 if(patch&&!hash(source).equals(draft.old)){chatReply(FunctionProbe059.STALE);return;}
-                ExampleMemory059.Result checked=ExampleMemory059.apply(raw,project,request,path,patch?draft.text:source);
+                ExampleMemory059.Result checked=patch?ExampleMemory059.compare(raw,project,request,path,source,draft.text):
+                        ExampleMemory059.apply(raw,project,request,path,source);
                 if(!selected.equals(tree)||(read&&!source.equals(strictText(rawFile(path))))||
                         (patch&&proposal!=draft)||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}"))){
                     chatReply(ExampleMemory059.STALE);return;
@@ -1901,6 +1924,16 @@ public class MainActivity extends Activity {
                     String message=PhotoChat059.describe(draft);
                     ui(()->chatAppendAnchor(message,null,draft));
                 }catch(Exception e){chatReply(PhotoChat059.INVALID);}
+            });
+            return;
+        }
+        final String surfaceTransfer=PbrTransfer059.request(text);
+        if(surfaceTransfer!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam szkic i cztery mapy PBR…",()->{
+                SketchPreview059.Result result=PbrTransfer059.prepare(chatHistory,
+                        new File(getFilesDir(),"material-jobs"),chatMediaDir(),surfaceTransfer);
+                ui(()->{chatAppendAnchor(result.answer,result.image,result.anchor);status.setText("Szkic 3D i PBR");});
             });
             return;
         }

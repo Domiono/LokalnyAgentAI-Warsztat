@@ -79,3 +79,23 @@ Po odczycie można zapytać „A rozdzielczość?” lub „A przy 30 FPS?”. B
 ### Diagnostyka silnika
 
 Aplikacje czytają najwyżej ostatnie 16 KiB dziennika przy awarii startu procesu. Wyświetlają gotową sugestię dotyczącą pamięci, formatu GGUF, zajętego portu lub ogólnej zgodności. Surowe komunikaty procesu nie trafiają z tego miejsca do rozmowy. Android dodatkowo usuwa odwołanie do lokalnego klucza przy zatrzymaniu, sprawdza zamknięcie aktywności zarówno przed, jak i po utworzeniu procesu. Próba cyklu na obu platformach mierzy szczyt pamięci procesu serwera do chwili odpowiedzi. Wynik nie obejmuje pozostałych procesów, pamięci systemu ani całej sesji telefonu.
+
+### Powtarzanie testów w całym projekcie
+
+„Powtórz wszystkie zapisane testy projektu” odnajduje w bieżącym projekcie funkcje z zapisanymi przykładami, podaje wyniki dla plików i sumę przypadków. Komenda dotyczy lokalnej pamięci przykładów liczbowych. Nie uruchamia skryptów testowych znalezionych w katalogu. Zaliczenia prób bieżących plików można zapamiętać dopiero wtedy, gdy zgadzają się odczytane wersje. Pamięć jest rozdzielona według projektu i ścieżki. Aktywna propozycja nie zastępuje źródła. Po przywróceniu starszej wersji raport pokazuje, które potwierdzone wcześniej wyniki zostały utracone.
+
+### Kiedy więcej niż jedna poprawka pasuje do przykładów
+
+W próbnym pliku price.py wyrażenie początkowe to `x + x + y`. Przypadki (1, 0) → 1, (1, 1) → 2 oraz (3, 3) → 12 mają kilka zgodnych rozwiązań. Bob wybiera z małego zbioru wejść parę, która pozwala je rozróżnić. Zadaje pytanie „Jaki powinien być wynik dla 2 i 3?”. Po poleceniu „Zapisz wynik 7 i dopasuj wzór” ponownie sprawdza projekt, plik, zestaw testów i treść pytania. Zapisuje podany przykład i przygotowuje podgląd wzoru `x * x + y`. Zmiana pliku wymaga odrębnego potwierdzenia. Jeżeli nie ma wystarczających danych, Bob pozostawia sprawę otwartą.
+
+### Porównywanie skutków poprawki i sprostowanie wyniku
+
+Polecenie „Powtórz testy poprawki” zestawia każdą próbę z bieżącym plikiem. W próbie korekta obie wersje zaliczają 2 z 3 przykładów. Raport wskazuje jedną naprawioną i jedną zepsutą próbę, z numerem nowego błędu. Polecenie nie zmienia historii zaliczeń.
+
+Aby poprawić błędny oczekiwany wynik bez usuwania innych przykładów, można napisać „Popraw wynik testu w math.py dla 8 i 2 z 9 na 5”. Bob wymaga zgodności sygnatury, argumentów i starej wartości. Usuwa oznaczenie poprzedniego zaliczenia wyłącznie dla tej pary i ponownie testuje wynik na dysku. Nie oznacza go jako potwierdzonego jedynie na podstawie podglądu. Testy obejmują zmianę jednego z 12 przykładów, brak zgody przy zmianie źródła lub bazy i odtworzenie po restarcie.
+
+### Ponowne użycie pytania i powrót do sesji
+
+W panelu „Co możesz teraz zrobić?” wybierz „Edytuj kopię ostatniej wiadomości”. Wstawi się kopia ostatniej wiadomości użytkownika z zakończonej wymiany. Pole musi być puste. Wysłanie wymaga następnego działania. Opcja pomija reset rozmowy i treści rozpoznane przez istniejący filtr danych poufnych. Filtr ma ograniczony słownik.
+
+Na Windows po odświeżeniu lub po wejściu przez nieaktualny link widać instrukcję powrotu do lokalnej sesji. Zamiast zapisywać dane dostępowe w pamięci przeglądarki, Bob usuwa fragment adresu po otwarciu strony. Próba w Chromium sprawdza zachowanie dobrej karty oraz dwie osobne karty bez działającej sesji.

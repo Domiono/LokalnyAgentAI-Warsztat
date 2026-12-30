@@ -38,18 +38,25 @@ public final class TestProjectContext059 {
     public static void main(String[] args) throws Exception {
         send("Bob, czy mozesz pokazac mi wiersze od 1 do 2 w pliku mathdemo.py?", "2:     return a + b");
         send("Co robi ten fragment?", "sumę wartości a i b");
+        send("Nie rozumiem.", "Wiersz 2. Przyjmijmy a = 6 i b = 3. Wtedy 6 + 3 = 9.");
         int snapshot = reads;
         send("Jakiego narzedzia uzyles?", "Użyłem lokalnego podglądu pliku.");
+        send("A kolejne 99 wierszy?", "Podaj poprawny zakres do 40");
+        send("Nie rozumiem.", "Napisz np. „Pokaż wiersz 1”.");
         check(reads == snapshot);
         send("A nastepne 3 wiersze?", "5:     return x * y");
+        check(!anchor.has("range_hint"));
         snapshot = reads;
         send("Ktory to plik?", "mathdemo.py, wiersze 3–5 z 6.");
         check(reads == snapshot);
+        send("Pokaż wiersz 7", "Nie ma takiego wiersza w tym pliku.");
         send("Pokaz poprzednie 2 wiersze", "Odczyt wierszy 1–2");
         send("A od 4 do 5?", "Odczyt wierszy 4–5");
         send("Wyjasnij ten fragment kodu", "iloczyn wartości x i y");
+        send("Pokaż to na przykładzie.", "6 × 3 = 18.");
         send("Pokaz ostatnie 2 wiersze", "6: # Koniec przykladu");
         send("Pokaz kolejne wiersze", "To już koniec odczytanego pliku.");
+        send("Pokaż kolejne 50 wierszy", "do 40 wierszy");
         content = content.replace("\n","\r\n");
         send("Pokaż poprzednie wiersze", "Plik zmienił się");
         check(anchor == null);
@@ -93,6 +100,23 @@ public final class TestProjectContext059 {
         send("Pokaż wiersze 1-2 w tym pliku", "return a + b");
         anchor = new JSONObject().put("kind","project_read").put("project","proj");
         send("Pokaż znaleziony plik", "Najpierw odczytaj");
+        for (String[] row : new String[][]{{"a + b", "6 + 3 = 9."}, {"x - y", "6 − 3 = 3."},
+                {"a / b", "6 ÷ 3 = 2."}, {"x * x", "6 × 6 = 36."}, {"x / x", "6 ÷ 6 = 1."}, {"x - x", "6 − 6 = 0."}}) {
+            content = "    return " + row[0] + "\nreturn unselected * hidden\n";
+            send("Pokaż wiersz 1 w pliku mathdemo.py", "Odczyt wierszy");
+            String answer = send("Wytłumacz prościej", row[1]);
+            check(!answer.contains("unselected") && !answer.contains("hidden") && answer.contains("Nie uruchamiałem kodu."));
+        }
+        for (String code : new String[]{"return side_effect() + x", "return 3 ** 0", "return x + y # komentarz",
+                "return password + SECRET", "return x // y"}) {
+            content = code;
+            send("Pokaż plik mathdemo.py", "Odczyt pliku");
+            check(!send("Nie rozumiem tego kodu", "Nie widzę tu prostego działania").contains("SECRET"));
+        }
+        check(ProjectContext059.request("Nie rozumiem", remote) == null);
+        check(ProjectContext059.request("Nie rozumiem, a zmień kod", anchor) == null);
+        send("Pokaż wiersze 5-2 w pliku other.py", "do 40 wierszy");
+        check(anchor == null);
         System.out.println("PASS TestProjectContext059 checks=" + checked);
     }
 }

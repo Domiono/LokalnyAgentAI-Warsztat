@@ -1,1 +1,1 @@
-Retest recall, desktop session guidance, site charsets, single-note attribution and sketch to PBR.
+Compare the same tests before and after a draft, check explicit case edits, render a PBR variant and verify numeric-only replies.

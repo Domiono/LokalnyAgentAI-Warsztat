@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Compares up to three actual body quotes. No I/O or search-result snippets. */
+/** Compares verified body quotes. No I/O or search-result snippets. */
 final class ResearchChecks059 {
     private static final Pattern SPACE = Pattern.compile("[\\s\\p{Z}]+");
     private static final Pattern MEASURE = Pattern.compile(
@@ -61,6 +61,58 @@ final class ResearchChecks059 {
         return new Measure(line, match, index);
     }
 
+    private static String repeat(int first, int second) {
+        return "[S" + first + "] i [S" + second
+            + "] zawierają ten sam fragment. Powtórzenie nie daje niezależnego potwierdzenia.\n";
+    }
+
+    private static String difference(Measure first, Measure value) {
+        return "Źródła różnią się podaną wartością. [S" + first.index
+            + "] " + first.label + ", [S" + value.index + "] " + value.label
+            + ". Sprawdź datę i kontekst obu stron.\n";
+    }
+
+    private static List<Measure> values(List<String> lines, int index, List<String> texts) {
+        List<Measure> result = new ArrayList<>();
+        for (int n = 0; n < Math.min(2, lines.size()); ++n) {
+            String line = quote(lines.get(n));
+            if (line == null) continue;
+            texts.add(line);
+            Measure value = measure(line, index);
+            if (value != null) result.add(value);
+        }
+        return result;
+    }
+
+    private static boolean ambiguous(List<Measure> items) {
+        return items.size() == 2 && items.get(0).sameContext(items.get(1));
+    }
+
+    /** Only compare the one or two original citations from each named source. */
+    static String pairSummary(int i, List<String> left, int j, List<String> right) {
+        String changed = "", repeated = "", equal = "", skipped = "";
+        List<String> a = new ArrayList<>(), b = new ArrayList<>();
+        List<Measure> first = values(left, i, a), second = values(right, j, b);
+        for (String line : a) if (b.contains(line)) repeated = repeat(i, j);
+        for (Measure x : first) for (Measure y : second) {
+            if (!x.sameContext(y)) continue;
+            if (ambiguous(first) || ambiguous(second)) {
+                skipped = "W jednym odczycie jest kilka wartości w tym samym opisie. "
+                    + "Pomijam je przy porównaniu.\n";
+            } else if (x.number.compareTo(y.number) != 0) {
+                if (changed.isEmpty()) changed = difference(x, y);
+            } else if (!x.label.equals(y.label) && equal.isEmpty()) {
+                equal = "Ta sama wartość w różnym zapisie. [S" + i + "] " + x.label
+                    + ", [S" + j + "] " + y.label + ".\n";
+            }
+        }
+        String report = (changed + repeated + equal + skipped).trim();
+        return report.isEmpty()
+            ? "Nie rozpoznałem powtórzonego fragmentu ani porównywalnych liczb w tym samym opisie. "
+              + "Nie mogę rozstrzygnąć, czy te źródła się zgadzają."
+            : report;
+    }
+
     /** Keep [S1]...[S3] numbering even if a quote is too short to compare. */
     static String summary(List<String> quotes) {
         return summary(quotes, false);
@@ -77,8 +129,7 @@ final class ResearchChecks059 {
             if (line == null) continue;
             if (previous >= 0) {
                 if (repeated.isEmpty()) {
-                    repeated = "[S" + (previous + 1) + "] i [S" + (i + 1)
-                        + "] zawierają ten sam fragment. Powtórzenie nie daje niezależnego potwierdzenia.\n";
+                    repeated = repeat(previous + 1, i + 1);
                 }
                 continue;
             }
@@ -87,9 +138,7 @@ final class ResearchChecks059 {
             if (value == null) continue;
             for (Measure first : values) {
                 if (first.sameContext(value) && first.number.compareTo(value.number) != 0) {
-                    changed = "Źródła różnią się podaną wartością. [S" + first.index
-                        + "] " + first.label + ", [S" + value.index + "] " + value.label
-                        + ". Sprawdź datę i kontekst obu stron.\n";
+                    changed = difference(first, value);
                     break;
                 }
             }

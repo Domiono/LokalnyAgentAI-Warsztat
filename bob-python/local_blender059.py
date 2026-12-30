@@ -53,7 +53,7 @@ def _read(path, limit):
 
 def current(chat, anchor):
     """Expose the current, unchanged job only to the local UI."""
-    if not isinstance(anchor, dict) or anchor.get("kind") != "local_blender":
+    if not isinstance(anchor, dict) or anchor.get("kind") not in ("local_blender", "local_blender_pbr"):
         return None
     try:
         job = chat.s.creative._job(anchor["job"])
@@ -61,6 +61,10 @@ def current(chat, anchor):
         if _digest(recipe) != anchor.get("digest"):
             return None
         pending = {"job_id": anchor["job"], "recipe": recipe}
+        if anchor["kind"] == "local_blender_pbr":
+            import surface_transfer059
+            surface_transfer059.checked(job, anchor["pbr"])
+            pending["pbr"] = anchor["pbr"]
         output = job / "output"
         if output.is_symlink():
             return None
@@ -68,7 +72,7 @@ def current(chat, anchor):
             # A completed file transaction may precede the chat DB commit.
             # Do not re-launch Blender if Bob stopped in that narrow interval.
             receipt = json.loads(_read(output / "receipt.json", 8192))
-            if not isinstance(receipt, dict) or receipt.get("recipe") != anchor["digest"]:
+            if not isinstance(receipt, dict) or receipt.get("recipe") != _digest(_approved(pending)):
                 return None
             pending["recover"] = True
         return pending
@@ -117,17 +121,24 @@ def _package(output, report, recipe, recover):
     return packaged
 
 
+def _approved(pending):
+    if "pbr" in pending:
+        return {"recipe": pending["recipe"], "pbr": pending["pbr"]}
+    return pending["recipe"]
+
+
 def render(state, request):
     pending = current(state.chat, state.chat.last_anchor())
     if not pending or pending["job_id"] != request.get("job_id") or request.get("confirmation") is not True:
         raise ValueError("Zatwierdź aktualną, niezmienioną receptę w rozmowie.")
     job_id = pending["job_id"]
     recipe = pending["recipe"]
+    approved = _approved(pending)
     if pending.get("recover") is True:
         if request.get("recover") is not True:
             raise ValueError("Wynik jest na dysku. Otwórz ponownie rozmowę i potwierdź jego odzyskanie.")
         report = state.creative.report(job_id)
-        preview, blob = _package(state.creative._job(job_id) / "output", report, recipe, True)
+        preview, blob = _package(state.creative._job(job_id) / "output", report, approved, True)
         answer = "Odzyskałem sprawdzony model 3D z dysku bez ponownego uruchamiania Blendera."
     else:
         engine = request.get("engine")
@@ -137,9 +148,15 @@ def render(state, request):
 
         def verify(output, report):
             nonlocal packaged
-            packaged = _package(output, report, recipe, False)
+            if "pbr" in pending and current(state.chat, state.chat.last_anchor()) != pending:
+                raise ValueError("Dane materiału uległy zmianie. Wynik został odrzucony.")
+            packaged = _package(output, report, approved, False)
 
-        state.creative.render(job_id, engine, expected_recipe=recipe, verify_output=verify)
+        options = {}
+        if "pbr" in pending:
+            import surface_transfer059
+            options["surface"] = surface_transfer059.inputs(state.creative._job(job_id), pending["pbr"])
+        state.creative.render(job_id, engine, expected_recipe=recipe, verify_output=verify, **options)
         preview, blob = packaged
         answer = ("Blender utworzył model lokalnie. Poniżej znajdziesz podgląd i archiwum "
                   "z GLB, BLEND i teksturami.")
