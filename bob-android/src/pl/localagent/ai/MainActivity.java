@@ -2276,6 +2276,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String commons=CommonsImages059.request(text);
+        if(commons!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Szukam publicznych metadanych obrazów…",()->{
+                String answer;JSONObject found=null;
+                try{JSONObject result=CommonsImages059.run(commons);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","commons");}
+                catch(Exception e){answer="Nie potwierdziłem publicznych metadanych obrazów Wikimedia Commons. Nie pobierałem obrazów.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         if(PublicSearchPolicy.ambiguousSource(text)){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Wybierz jedno źródło: publiczne repozytoria GitHub, Wikipedia, Stack Overflow albo ogólne wyszukiwanie.");return;}
         final String switched=SourceSwitch058.request(text);
         if(switched!=null){
