@@ -12,7 +12,8 @@ SIZE = 320
 _TILE = 128
 # right, up and toward the viewer. The default angle matches the product studio.
 _PERIOD = {"wood": (1.7, .36), "stone": (.72, .72), "metal": (.55, .4),
-           "fabric": (.36, .36), "solid": (1, 1)}
+           "fabric": (.36, .36), "solid": (1, 1), "brick": (1.56, 1.56),
+           "asphalt": (.65, .65), "concrete": (.95, .95), "sand": (.52, .52)}
 _EYE = (1.45, -2.25, 1.15)
 _KEY = (-.53, -.55, .65)
 
@@ -183,7 +184,7 @@ def _spans(a, b, c, size):
                 yield y, max(0, start), min(size, stop)
 
 
-def _fill(a, b, c, size, colors, depth, texture, lit):
+def _fill(a, b, c, size, colors, depth, texture, lit, shader):
     bx, by, cx, cy = b[0]-a[0], b[1]-a[1], c[0]-a[0], c[1]-a[1]
     det = bx*cy-cx*by
     if abs(det) < 1e-8:
@@ -206,10 +207,14 @@ def _fill(a, b, c, size, colors, depth, texture, lit):
         for index in range(y*size+start, y*size+stop):
             if z > depth[index]:
                 depth[index] = z
-                tone = texture[(floor(v) & mask)*_TILE+(floor(u) & mask)]
-                # Three ten-bit slots let four samples add without carrying across channels.
-                colors[index] = (1 << 30 | min(255, red*tone >> 7) << 20
-                                 | min(255, green*tone >> 7) << 10 | min(255, blue*tone >> 7))
+                sample = (floor(v) & mask)*_TILE+(floor(u) & mask)
+                if shader is not None:
+                    colors[index] = shader(sample)
+                else:
+                    tone = texture[sample]
+                    # Four samples fit in each ten-bit slot without carrying across channels.
+                    colors[index] = (1 << 30 | min(255, red*tone >> 7) << 20
+                                     | min(255, green*tone >> 7) << 10 | min(255, blue*tone >> 7))
             z += zx
             u += ux
             v += vx
@@ -261,7 +266,7 @@ def _finish(colors, shadow, aa, depth, scale):
     return png_bytes(SIZE, SIZE, out, 3)
 
 
-def render(recipe, view="studio"):
+def render(recipe, view="studio", surface=None):
     checked = validate_recipe(recipe)
     right, up, eye = _camera(view)
     materials = {m["id"]: m for m in checked["materials"]}
@@ -290,8 +295,11 @@ def render(recipe, view="studio"):
 
     for variant, (part, half, rotation, position, _) in enumerate(parts):
         material = materials[part["material"]]
-        texture = _tones(material["texture"])
-        period_u, period_v = _PERIOD[material["texture"]]
+        mapped = surface if material is checked["materials"][0] else None
+        kind = mapped.kind if mapped else material["texture"]
+        texture = None if mapped else _tones(kind)
+        period_u, period_v = _PERIOD[kind]
+        align = kind == "brick" and not any(part["rotation"])
         for normal, face in _faces(part["shape"], half, part["bevel"]):
             unit = tuple(_dot(row, normal) for row in rotation)
             points = [_world(rotation, position, p) for p in face]
@@ -305,13 +313,18 @@ def render(recipe, view="studio"):
                         shadow[y*SIZE+left:y*SIZE+end] = b"\1"*(end-left)
             if _dot(unit, eye) < 1e-7:
                 continue
-            lit = _shade(material, unit, eye)
+            lit = (0, 0, 0) if mapped else _shade(material, unit, eye)
             dominant = max(range(3), key=lambda i: abs(normal[i]))
             u, v = sorted((i for i in range(3) if i != dominant), key=lambda i: -half[i])
+            if align and u > v:
+                u, v = v, u
             flip = (1 if (u+1)%3 == v else -1)*(1 if normal[dominant] > 0 else -1)
+            shader = mapped.shader(rotation, u, unit, eye, flip if align else 1) if mapped else None
+            # Keep rows of masonry continuous across adjacent template panels.
             vertices = [((ox+scale*_dot(right, p))*aa, (oy-scale*_dot(up, p))*aa,
-                         _dot(eye, p), _TILE*(raw[u]/period_u+variant*.382),
-                         _TILE*(flip*raw[v]/period_v+variant*.618)) for p, raw in zip(points, face)]
+                         _dot(eye, p), _TILE*(flip*p[u]/period_u if align else raw[u]/period_u+variant*.382),
+                         _TILE*(p[v]/period_v if align else flip*raw[v]/period_v+variant*.618))
+                        for p, raw in zip(points, face)]
             for j in range(2, len(face)):
-                _fill(vertices[0], vertices[j-1], vertices[j], n, colors, depth, texture, lit)
+                _fill(vertices[0], vertices[j-1], vertices[j], n, colors, depth, texture, lit, shader)
     return _finish(colors, shadow, aa, depth, scale)

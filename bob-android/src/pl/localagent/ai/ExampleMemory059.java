@@ -34,7 +34,9 @@ final class ExampleMemory059 {
     }
     static final class Result {
         final String answer,updated;
-        Result(String a,String u){answer=a;updated=u;}
+        final int passed,count,lost;
+        Result(String a,String u,int p,int c,int l){answer=a;updated=u;passed=p;count=c;lost=l;}
+        Result(String a,String u){this(a,u,0,0,0);}
         Result(String a){this(a,null);}
     }
     static Request request(String text) {
@@ -187,6 +189,6 @@ final class ExampleMemory059 {
         answer.append("\nSprawdziłem wzór lokalnie bez uruchamiania projektu.");
         String updated=data.toString();
         checked(updated);
-        return new Result(answer.toString(),updated.equals(raw)?null:updated);
+        return new Result(answer.toString(),updated.equals(raw)?null:updated,rows.length()-problems.size(),rows.length(),lost);
     }
 }

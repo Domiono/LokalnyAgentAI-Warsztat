@@ -1,1 +1,1 @@
-Validate explicit Godot declarations, local sketch editing and evidence matches.
+Validate batch test history, PBR on owned sketches and numeric quote precision.

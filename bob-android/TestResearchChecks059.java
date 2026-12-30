@@ -34,6 +34,12 @@ final class TestResearchChecks059 {
             text = check(requirement(pair[0]), requirement(pair[1]));
             ensure(text.isEmpty(), text);
         }
+        for (String prefix : Arrays.asList("minus", "MINUS", "plus", "−", "-", "±", "∓", "≈", ">", "≤")) {
+            String lead = "Łączny czas zmienił się o " + prefix + " ";
+            ensure(check(lead + "3 s podczas testu.", lead + "5 s podczas testu.").isEmpty(), "signed");
+        }
+        ensure(check("Limit transferu wynosi teraz 3 GB / s.", "Limit transferu wynosi teraz 5 GB / s.")
+            .isEmpty(), "rate");
         ensure(check(requirement("2 GB"), q.replace("najmniej", "najwyżej")).isEmpty(),
             "different scope");
         ensure(check(q, null, null, q).isEmpty(), "source cap");

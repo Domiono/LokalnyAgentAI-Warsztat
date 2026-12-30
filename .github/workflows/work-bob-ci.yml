@@ -52,7 +52,9 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice dopasowanie silniki ustawienia edytor
+          python qa-work/desktop_ui.py rozmowa grafika programowanie pamiec kontekst funkcje materialy diagnoza regresja obrazy szkice dopasowanie silniki ustawienia edytor powierzchnie zestaw
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/grafika_pbr_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/grafika_blender_ui.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -94,7 +96,7 @@ jobs:
         if: github.ref_name == 'work-bob/zgodnosc' || contains(github.event.head_commit.message, '[graphics]')
         shell: pwsh
         run: |
-          python qa-work/graphics_stress059.py --drafts 120 --max-size 1024
+          python qa-work/graphics_stress059.py --drafts 120 --max-size 1024 --mapped | Tee-Object result/desktop-mapped.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/graphics_maps059.py --max-size 1024 | Tee-Object result/desktop-maps.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -140,7 +142,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [ustawienia, edytor, zrodla, internet, online, kontekst]
+        suite: [zestaw, powierzchnie, grafika, zrodla, online]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -261,7 +263,8 @@ jobs:
             python3 qa-work/android_ui.py "${{ matrix.suite }}"
           fi
           if [[ "${{ matrix.suite }}" == grafika ]]; then
-            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.GraphicsStress059 120 1024
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.GraphicsStress059 120 1024 mapped | tee result/android-mapped.txt
+            python3 qa-work/graphics_stress059.py --drafts 20 --max-size 1024 --mapped --android-log result/android-mapped.txt
             adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.MapSweep059 1024 | tee result/android-maps.txt
             python3 qa-work/graphics_maps059.py --android-log result/android-maps.txt --max-size 1024
           fi

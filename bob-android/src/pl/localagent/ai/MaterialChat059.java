@@ -159,6 +159,10 @@ final class MaterialChat059 {
         return MaterialProtocol.validate(verified(history,root,previews).put(key,updated));
     }
 
+    static String label(String kind) {
+        return LABELS[Arrays.asList(MaterialProtocol.KINDS).indexOf(kind)];
+    }
+
     static String describe(JSONObject recipe) throws Exception {
         int n = recipe.getInt("resolution");
         StringBuilder color = new StringBuilder("#");
@@ -166,7 +170,7 @@ final class MaterialChat059 {
             color.append(String.format(Locale.ROOT,"%02X",MaterialEngine.byteValue(v)));
         String rough = String.format(Locale.ROOT,"%.3f",recipe.getDouble("roughness")*100)
                 .replaceFirst("0+$","").replaceFirst("\\.$","").replace('.',',');
-        String kind = LABELS[Arrays.asList(MaterialProtocol.KINDS).indexOf(recipe.getString("kind"))];
+        String kind = label(recipe.getString("kind"));
         return "Wygenerowałem cztery mapy materiału PBR „"+kind+"” "+n+"×"+n+". Kolor "+color
                 +", szorstkość "+rough+"%, skala "+Math.round(recipe.getDouble("scale"))+", ziarno "
                 +recipe.getInt("seed")+".";

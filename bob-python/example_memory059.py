@@ -103,7 +103,7 @@ def checked(raw):
     return data
 
 
-def apply(raw,project,mode,path,examples,source):
+def apply(raw,project,mode,path,examples,source,*,metrics=None):
     try:
         data=checked(raw)
     except (ValueError,TypeError,RecursionError,OverflowError):
@@ -159,6 +159,8 @@ def apply(raw,project,mode,path,examples,source):
     label={"save":"Zapamiętałem testy dla","run":"Plik","patch":"Propozycja"}[mode]
     lost=bin(ever&~success).count("1")
     answer=[f"{label} {path}. Zaliczone {len(rows)-len(failures)}/{len(rows)}."]
+    if metrics is not None:
+        metrics.update(passed=len(rows)-len(failures),count=len(rows),lost=lost)
     if lost:
         answer.append(f"Wcześniej działały, teraz zawodzą: {lost}.")
     answer.extend(failures[:3])

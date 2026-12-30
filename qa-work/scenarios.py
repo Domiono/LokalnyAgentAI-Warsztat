@@ -20,7 +20,7 @@ def fixtures(folder, suite):
     if suite == "trace_docs":
         import trace_fixtures
         trace_fixtures.create(folder)
-    if suite == "dopasowanie":
+    if suite in ("dopasowanie","zestaw"):
         for name in ("cost.py","span.gd"):
             (folder/name).write_bytes(FILE_PAIRS[name][0])
         (folder/"same.py").write_bytes(b"def same(a,b):\n    return a + b + b\n")

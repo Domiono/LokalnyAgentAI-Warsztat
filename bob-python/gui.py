@@ -338,6 +338,23 @@ function chatPhotoDraft(node,recipe){
   showTools(true);field.focus();field.scrollIntoView({block:"center"});
  };
 }
+function sketchCommand(node,text){
+ if(busy||!node.isConnected)return;
+ const field=el("chat-input");
+ if(field.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}
+ field.value=text;
+ field.dispatchEvent(new Event("input",{bubbles:true}));el("chat-send").click();
+}
+function chatPbrControls(node,mode){
+ const add=(label,command)=>{
+  const button=document.createElement("button");
+  button.type="button";button.textContent=label;
+  button.onclick=()=>sketchCommand(node,command);node.append(button);
+ };
+ if(mode==="sphere"||mode==="both")add("Pokaż na kuli","Pokaż ostatni materiał PBR na kuli");
+ if(mode==="both")add("Pokaż na szkicu 3D","Pokaż ostatni materiał PBR na szkicu 3D");
+ if(mode==="restore")add("Wróć do szkicu","Pokaż ostatni szkic 3D");
+}
 function chatBlender(node,item){
  if(!/^[a-f0-9]{24}$/.test(item.job_id)||!item.recipe)return;
  const json=JSON.stringify(item.recipe,null,2);
@@ -352,13 +369,7 @@ function chatBlender(node,item){
    const option=document.createElement("option");option.textContent=name;view.append(option);
   }
   preview.type="button";preview.textContent="Pokaż szkic 3D";
-  preview.onclick=()=>{
-   if(busy||!node.isConnected)return;
-   const field=el("chat-input");
-   if(field.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}
-   field.value="Pokaż ostatni szkic 3D "+view.value;
-   field.dispatchEvent(new Event("input",{bubbles:true}));el("chat-send").click();
-  };
+  preview.onclick=()=>sketchCommand(node,"Pokaż ostatni szkic 3D "+view.value);
   node.append(view,preview);
  }
  const label=document.createElement("label"),engine=document.createElement("input");
@@ -405,6 +416,7 @@ function chatRender(rows){
   if(Array.isArray(row.tool_catalog058)){for(const entry of row.tool_catalog058.slice(0,5)){if(typeof entry.label!=="string"||typeof entry.message!=="string"||entry.message.length>300)continue;const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=entry.label;button.onclick=()=>{if(busy||node!==box.lastElementChild)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=entry.message;input.focus();status("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");};node.append(button);}}
   if(row.local_photo)chatPhotoDraft(node,row.local_photo);
   if(row.local_blender)chatBlender(node,row.local_blender);
+  if(row.pbr_controls)chatPbrControls(node,row.pbr_controls);
   if(typeof row.table_csv==="string"&&row.table_csv.length<=6000){const a=document.createElement("a");a.textContent="Zapisz tabelę (CSV)";a.download="Bob-tabela.csv";a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(row.table_csv);node.append(a);}
   if(typeof row.conversation_report==="string"&&row.conversation_report.length<=11000){const a=document.createElement("a");a.textContent="Zapisz rozmowę (TXT)";a.download="Bob-rozmowa.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.conversation_report);node.append(a);}
   if(typeof row.research_report==="string"&&row.research_report.length<=12000){const a=document.createElement("a");a.textContent="Zapisz raport źródeł (TXT)";a.download="Bob-zrodla.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.research_report);node.append(a);}

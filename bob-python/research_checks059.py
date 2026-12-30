@@ -15,6 +15,14 @@ _MEASURE = re.compile(
 )
 
 
+# Never present a shortened unsigned amount after a sign or comparison.
+_MODIFIED = re.compile(r"(?:[-+−±∓~≈<>≤≥]|[0-9] ?[–—]|(?<!\w)(?:minus|plus)) ?$", re.IGNORECASE)
+
+
+def modified(prefix):
+    return _MODIFIED.search(prefix[-12:]) is not None
+
+
 def _quote(raw):
     if not isinstance(raw, str) or not 30 <= len(raw) <= 350:
         return None
@@ -31,7 +39,8 @@ def _measure(line):
     before, after = line[:m.start()], line[m.end():]
     # Other digits can indicate a range, thousands separator, model or date.
     # Skip such cases instead of comparing different contexts.
-    if any(c.isdigit() for c in before + after):
+    if (modified(before) or after.lstrip().startswith(("/", "⁄", "∕"))
+            or any(c.isdigit() for c in before + after)):
         return None
     amount, unit = m.groups()
     return (before, unit, after), Decimal(amount.replace(",", ".")), amount + " " + unit

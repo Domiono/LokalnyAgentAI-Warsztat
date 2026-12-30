@@ -175,6 +175,10 @@ final class ResearchAudit059 {
         return result;
     }
 
+    private static final Pattern RANGE = Pattern.compile(" ?[-–—] ?[0-9]");
+    private static final Pattern RATIO = Pattern.compile(" ?[/⁄∕] ?[a-zA-Z]");
+    private static final Pattern WITH_UNIT = Pattern.compile("[0-9] ?[a-zA-Z]{1,5}$");
+
     private static boolean joined(String text, int at, boolean left) {
         if (left ? at == 0 : at == text.length()) return false;
         int inner = left ? text.codePointAt(at) : text.codePointBefore(at);
@@ -183,12 +187,25 @@ final class ResearchAudit059 {
         if ((Character.isLetterOrDigit(inner) || inner == '_')
                 && (Character.isLetterOrDigit(outer) || outer == '_' || type == Character.NON_SPACING_MARK
                     || type == Character.COMBINING_SPACING_MARK || type == Character.ENCLOSING_MARK)) return true;
+        int beyond = left ? at - Character.charCount(outer) : at + Character.charCount(outer);
+        int farther = left ? (beyond > 0 ? text.codePointBefore(beyond) : -1)
+                           : (beyond < text.length() ? text.codePointAt(beyond) : -1);
+        // Do not turn a transfer rate into a storage quantity.
+        if (Character.isLetterOrDigit(inner) && "/⁄∕".indexOf(outer) >= 0
+                && Character.isLetterOrDigit(farther)) return true;
+        if (!left && Character.isLetter(inner) && RATIO.matcher(text).region(at, text.length()).lookingAt()
+                && WITH_UNIT.matcher(text).region(0, at).find()) return true;
         if (Character.isDigit(inner)) {
-            if (left && "+-−".indexOf(outer) >= 0) return true;
-            if (".,:/".indexOf(outer) >= 0) {
-                if (left && at > 1) return Character.isDigit(text.codePointBefore(at - 1));
-                if (!left && at + 1 < text.length()) return Character.isDigit(text.codePointAt(at + 1));
-            }
+            if (left && (".,".indexOf(outer) >= 0 || ResearchChecks059.modified(text.substring(0, at))))
+                return true;
+            if (!left && ("%‰‱°".indexOf(outer) >= 0
+                    || RANGE.matcher(text).region(at, text.length()).lookingAt())) return true;
+            if (".,:/ '’–—-".indexOf(outer) >= 0 && Character.isDigit(farther)) return true;
+        }
+        // A quote ending in "4." inside "4.5" would still split a number.
+        if (".,:/".indexOf(inner) >= 0 && Character.isDigit(outer)) {
+            if (left && at + 1 < text.length()) return Character.isDigit(text.codePointAt(at + 1));
+            if (!left && at > 1) return Character.isDigit(text.codePointBefore(at - 1));
         }
         return false;
     }

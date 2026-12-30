@@ -88,6 +88,56 @@ public final class TestResearchAudit059 {
         }
     }
 
+    static void quantityBoundaries() throws Exception {
+        for (String[] pair : new String[][]{
+            {"Limit wynosi ±4 GB wolnej pamięci.", "4 GB wolnej pamięci"},
+            {"Limit wynosi − 4 GB wolnej pamięci.", "4 GB wolnej pamięci"},
+            {"Wynik to minus 4 stopnie w styczniu.", "4 stopnie w styczniu"},
+            {"Limit transferu wynosi 4 GB/s.", "Limit transferu wynosi 4 GB"},
+            {"Limit wynosi 4 GB/s.", "Limit wynosi 4 GB"},
+            {"Koszt zakupu wynosi 1 024 PLN.", "Koszt zakupu wynosi 1"},
+            {"Limit wynosi 1 024 GB wolnej pamięci.", "024 GB wolnej pamięci"},
+            {"Limit wynosi 1’024 GB wolnej pamięci.", "024 GB wolnej pamięci"},
+            {"Limit wynosi 1'024 GB wolnej pamięci.", "024 GB wolnej pamięci"},
+            {"Wskaźnik wynosi .4 procent dziennie.", "4 procent dziennie"},
+            {"Prognoza zakłada 4–8 GB.", "Prognoza zakłada 4"},
+            {"Prognoza zakłada 4–8 GB wolnej pamięci.", "8 GB wolnej pamięci"},
+            {"Obciążenie wzrosło do 4% dziennie.", "Obciążenie wzrosło do 4"},
+            {"Prognoza zakłada 4 – 8 GB.", "Prognoza zakłada 4"},
+            {"Prognoza zakłada 4 – 8 GB wolnej pamięci.", "8 GB wolnej pamięci"},
+            {"Pojemność wynosi 4.5 GB.", "Pojemność wynosi 4."},
+            {"Pojemność wynosi 4,5 GB.", "Pojemność wynosi 4,"},
+            {"Limit transferu wynosi 4 GB / s.", "Limit transferu wynosi 4 GB"},
+            {"Wskaźnik wynosi ,4 procent dziennie.", "4 procent dziennie"},
+            {"Temperatura spadła do −4°C.", "Temperatura spadła do −4"},
+            {"Czas reakcji ≤ 4 sekundy w każdej próbie.", "4 sekundy w każdej próbie"},
+        }) {
+            ensure(!ResearchAudit059.contains(pair[0], pair[1]), "split value " + pair[1]);
+            ensure(ResearchAudit059.contains(pair[0] + " Dalej: " + pair[1], pair[1]), "later literal");
+        }
+        for (String[] pair : new String[][]{
+            {"Limit wynosi ±4 GB wolnej pamięci.", "±4 GB wolnej pamięci"},
+            {"Wynik to minus 4 stopnie w styczniu.", "minus 4 stopnie w styczniu"},
+            {"Limit transferu wynosi 4 GB/s.", "Limit transferu wynosi 4 GB/s"},
+            {"Limit transferu wynosi 4 GB / s.", "Limit transferu wynosi 4 GB / s"},
+            {"Koszt zakupu wynosi 1 024 PLN.", "Koszt zakupu wynosi 1 024"},
+            {"Limit wynosi 1’024 GB wolnej pamięci.", "1’024 GB wolnej pamięci"},
+            {"Prognoza zakłada 4 – 8 GB wolnej pamięci.", "4 – 8 GB wolnej pamięci"},
+            {"Obciążenie wzrosło do 4% dziennie.", "Obciążenie wzrosło do 4%"},
+            {"Limit wynosi 4. Dalsza część opisu.", "Limit wynosi 4."},
+            {"Wartość wynosi 4, nie pięć.", "Wartość wynosi 4"},
+            {"Obecnie 4 GB wolnej pamięci.", "4 GB wolnej pamięci"},
+        }) {
+            ensure(ResearchAudit059.contains(pair[0], pair[1]), "full value " + pair[1]);
+        }
+        JSONObject saved = sample(A,B);
+        saved.getJSONArray("read_sources").getJSONObject(0).getJSONArray("excerpts")
+            .put(1, "Koszt zakupu wynosi 1\u202f024 PLN.");
+        ensure(check(saved, 1, "Koszt zakupu wynosi 1").contains("Nie znalazłem"), "narrow space");
+        ensure(check(saved, 1, "Koszt zakupu wynosi 1 024 PLN").contains("Znalazłem ten cytat"),
+            "normalized group");
+    }
+
     static void integrityAndBundles() throws Exception {
         JSONObject a = sample(A, B);
         String original = a.toString();
@@ -207,6 +257,7 @@ public final class TestResearchAudit059 {
 
     public static void main(String[] args) throws Exception {
         languageAndLiterals();
+        quantityBoundaries();
         integrityAndBundles();
         extractedEvidence();
         moreParagraphs();
