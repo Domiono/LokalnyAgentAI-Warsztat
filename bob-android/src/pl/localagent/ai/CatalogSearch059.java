@@ -6,7 +6,7 @@ final class CatalogSearch059 {
   {"Wybierz wyniki wyszukiwania","Przeczytaj wyniki 1 i 3","internet research wyniki źródła porównanie"},
   {"Języki repozytorium","Sprawdź języki repozytorium godotengine/godot","github języki kod statystyka"},
   {"Wymiary siatki GLB","Sprawdź wymiary siatek GLB w pliku model.glb","grafika modele rozmiar siatka glb geometria"},
-  {"Szukaj tekstur w Commons","Wyszukaj tekstury w Wikimedia Commons wood texture","grafika zdjęcia obraz tekstura wikipedia commons licencja"},
+  {"Render szkicu z PBR","Przygotuj render szkicu 3D z PBR","grafika blender model szkic tekstura materiał pbr"},
   {"Zamień WAV na mono","Zamień WAV stereo.wav na mono jako output.wav","audio dźwięk wav mono stereo kanał"},
   {"Indeksy siatki GLB","Sprawdź indeksy siatek GLB w pliku model.glb","grafika modele glb siatka geometria indeksy trójkąty"},
   {"Kształty kolizji Godot","Sprawdź kształty kolizji w scenie town.tscn","godot gra kolizja kształt scena fizyka"},
