@@ -1509,6 +1509,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] atlasNames=Atlas058.request(text);
+        if(atlasNames!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Tworzę osobny atlas PNG…",()->{
+                String answer;try{Set<String> sourceIds=new HashSet<>();List<byte[]> images=new ArrayList<>();for(int i=0;i<4;i++){Uri u=resolveAny(atlasNames[i]);if(u==null||!projectAssetExists(atlasNames[i])||!sourceIds.add(DocumentsContract.getDocumentId(u)))throw new IOException("Brak odrębnych źródeł.");try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");images.add(ArtifactPhoto.readBounded(in,Atlas058.CAP));}}
+                    if(!allowedName(atlasNames[4]))throw new IOException("Nazwa.");Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)throw new IOException("Brak listy.");while(c.moveToNext()){if(ids.size()>=2000)throw new IOException("Zbyt wiele dokumentów.");ids.add(c.getString(0));if(atlasNames[4].equalsIgnoreCase(c.getString(1)))throw new java.nio.file.FileAlreadyExistsException(atlasNames[4]);}}
+                    Atlas058.Result r=Atlas058.convert(images);Uri dest=DocumentsContract.createDocument(getContentResolver(),parent,"image/png",atlasNames[4]);if(dest==null||ids.contains(DocumentsContract.getDocumentId(dest))||sourceIds.contains(DocumentsContract.getDocumentId(dest)))throw new IOException("Brak nowego pliku.");try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!atlasNames[4].equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona.");}if(!VerifiedSave049.writeVerified(r.data,()->getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,Atlas058.CAP);}}))throw new IOException("Zapis niepotwierdzony.");answer=Atlas058.report(atlasNames,r);
+                }catch(java.nio.file.FileAlreadyExistsException e){answer="Nie nadpisałem istniejącego atlasu. Wskaż nową nazwę PNG.";}catch(Exception e){answer="Nie potwierdziłem zapisu atlasu. Wymagane cztery różne PNG RGB/RGBA o jednakowych wymiarach, wynik do 1 megapiksela.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Operacja zakończona.");});
+            });return;
+        }
         final String[] boardNames=BoardPng056.request(text);
         if(boardNames!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
