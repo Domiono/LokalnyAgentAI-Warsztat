@@ -21,7 +21,7 @@ final class VerifyContext061 {
     return saved==null?hold():new Plan("saved",saved.optString("query"),saved);
    }
    if("research".equals(kind)){
-    if(anchor.has("research_site")||anchor.has("research_direct"))return hold();
+    if(anchor.has("research_site")||anchor.has("research_direct")||!"web".equals(anchor.optString("research_provider061","web")))return hold();
     String q=SourceSwitch058.query(anchor);return q==null?hold():new Plan("fresh",q,null);
    }
    return hold();

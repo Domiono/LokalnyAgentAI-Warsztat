@@ -1357,6 +1357,20 @@ class ChatAgent:
             answer,kept=research_bundle054.combine(a)
             return self.result(answer,anchor=kept)
         import research_more054
+        import research_refine061
+        aspect=research_refine061.request(text)
+        if aspect is not None and isinstance(a,dict) and a.get("kind") in ("research","search"):
+            refined=research_refine061.plan(a,aspect)
+            if refined is None:return self.result(research_refine061.HOLD,anchor=a)
+            root,q,site=refined
+            if site:
+                answer,links,sources=site_research055.run(site,q,progress=progress,preview=preview)
+                evidence=site_research055.anchor(site,q,links,sources) if links else a
+            else:
+                answer,links,sources=research.run(q,q,progress=progress,preview=preview)
+                evidence=research_more054.anchor(q,links,sources) if links else a
+            if links:evidence["research_topic061"]=root
+            return self.result(answer,anchor=evidence)
         if research_more054.requested(text):
             prior=research_more054.saved(a)
             if prior is None:return self.result("Najpierw zadaj pytanie wymagające publicznego wyszukiwania.")
@@ -1367,13 +1381,13 @@ class ChatAgent:
             if site is not None:
                 try:site=site_research055.host(site)
                 except (ValueError,TypeError):return self.result("Nie potwierdziłem zakresu ostatniego researchu.")
-                if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe pytanie.",anchor=site_research055.anchor(site,q,[],[],known,rounds,a.get("research_all",[])))
+                if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe pytanie.",anchor=research_refine061.carry(a,site_research055.anchor(site,q,[],[],known,rounds,a.get("research_all",[]))))
                 try:answer,links,sources=site_research055.run(site,q,progress=progress,preview=preview,exclude=known)
                 except (ValueError,TypeError):return self.result("Nie potwierdziłem zakresu ostatniego researchu.")
-                return self.result(answer,anchor=site_research055.anchor(site,q,links,sources,known,rounds+1,a.get("research_all",[])))
-            if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",anchor=research_more054.anchor(q,[],[],known,rounds,a.get("research_all",[])))
+                return self.result(answer,anchor=research_refine061.carry(a,site_research055.anchor(site,q,links,sources,known,rounds+1,a.get("research_all",[]))))
+            if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",anchor=research_refine061.carry(a,research_more054.anchor(q,[],[],known,rounds,a.get("research_all",[]))))
             answer,links,sources=research.run(q,q,progress=progress,preview=preview,exclude=known)
-            return self.result(answer,anchor=research_more054.anchor(q,links,sources,known,rounds+1,a.get("research_all",[])))
+            return self.result(answer,anchor=research_refine061.carry(a,research_more054.anchor(q,links,sources,known,rounds+1,a.get("research_all",[]))))
         import source_switch058
         switch=source_switch058.request(text)
         if switch is not None:
@@ -1391,7 +1405,7 @@ class ChatAgent:
             if saved is None:return self.result("Wybierz od 1 do 3 różnych numerów z ostatnich publicznych wyników. Nie otwieram innych stron.",anchor=a)
             q,found=saved
             answer,links,sources=research.run(q,q,search=lambda _:found,progress=progress,preview=preview)
-            return self.result(answer,anchor=research_more054.anchor(q,links,sources) if links else a)
+            return self.result(answer,anchor=research_refine061.carry(a,research_more054.anchor(q,links,sources) if links else a))
         import verify_context061
         if verify_context061.requested(text):
             prior=next((x["content"] for x in reversed(previous) if x["role"]=="user"),"")
@@ -1401,11 +1415,11 @@ class ChatAgent:
             if mode=="saved":
                 q,found=value
                 answer,links,sources=research.run(q,q,search=lambda _:found,progress=progress,preview=preview)
-                return self.result(answer,anchor=research_more054.anchor(q,links,sources) if links else a)
+                return self.result(answer,anchor=research_refine061.carry(a,research_more054.anchor(q,links,sources) if links else a))
             if mode=="fresh":
                 q=value
                 answer,links,sources=research.run(q,q,progress=progress,preview=preview)
-                return self.result(answer,anchor=research_more054.anchor(q,links,sources) if links else a)
+                return self.result(answer,anchor=research_refine061.carry(a,research_more054.anchor(q,links,sources) if links else a))
             # Exact public page route remains unchanged, including URL validation.
             if mode=="page":
                 text="Sprawdź w internecie"
@@ -1415,7 +1429,7 @@ class ChatAgent:
             if saved is None:return self.result("Najpierw wyszukaj publiczne informacje, a potem poproś o przeczytanie wyników.")
             q,found=saved
             answer,links,sources=research.run(q,q,search=lambda _:found,progress=progress,preview=preview)
-            return self.result(answer,anchor=research_more054.anchor(q,links,sources) if links else a)
+            return self.result(answer,anchor=research_refine061.carry(a,research_more054.anchor(q,links,sources) if links else a))
         import research_compare053
         compare_request=research_compare053.request(text)
         if compare_request is not None:

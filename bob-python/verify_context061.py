@@ -23,7 +23,7 @@ def plan(anchor, prior):
             saved=research_follow054.saved(anchor)
             return ("saved",saved) if saved else ("hold",None)
         if kind=="research":
-            if "research_site" in anchor or "research_direct" in anchor:
+            if "research_site" in anchor or "research_direct" in anchor or anchor.get("research_provider061","web")!="web":
                 return ("hold",None)
             q=source_switch058.query(anchor)
             if q is None:
