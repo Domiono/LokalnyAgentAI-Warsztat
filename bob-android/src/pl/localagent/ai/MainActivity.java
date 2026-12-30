@@ -1402,6 +1402,16 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String dupfunc=DuplicateFunc055.request(text);
+        if(dupfunc!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam powtórzone deklaracje…",()->{
+                String answer;
+                try{answer=DuplicateFunc055.report(strictText(rawFile(dupfunc)));}
+                catch(Exception e){answer="Nie potwierdziłem deklaracji funkcji w wybranym pliku GDScript.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String symbol=SymbolFind054.request(text);
         if(symbol!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
