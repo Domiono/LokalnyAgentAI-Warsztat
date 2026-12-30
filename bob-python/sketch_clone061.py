@@ -22,17 +22,11 @@ def request(text):
 def flat(p):
     return p["shape"] in ("box","cylinder") and not any(abs(v)>EPS for v in p["rotation"])
 
-def cloned(source,name,newname,dist,direction):
-    result=deepcopy(validate_recipe(source))
-    if not math.isfinite(dist) or not .001<=dist<=4 or direction not in DIRECTIONS or not re.fullmatch(r"[a-z0-9_-]{1,36}",newname):raise ValueError(BAD)
-    matches=[p for p in result["parts"] if p["name"].casefold()==name.casefold()]
-    if len(matches)!=1 or not flat(matches[0]) or any(p["name"].casefold()==newname.casefold() for p in result["parts"]):raise ValueError(BAD)
-    p=deepcopy(matches[0]);p["name"]=newname
-    dx,dy=DIRECTIONS[direction];p["position"][0]+=dx*dist;p["position"][1]+=dy*dist
+def check_placement(p,others):
     b=bounds(p);z=b[2][0]
     if z<-EPS:raise ValueError(BAD)
     grounded=abs(z)<=EPS
-    for other in result["parts"]:
+    for other in others:
         ob=bounds(other)
         if all(overlap(q,r)>EPS for q,r in zip(b,ob)):raise ValueError(BAD)
         if not flat(other) or abs(ob[2][1]-z)>EPS:continue
@@ -45,6 +39,15 @@ def cloned(source,name,newname,dist,direction):
         else:
             grounded |= all(((x-ox)/hx)**2+((y-oy)/hy)**2<=1+EPS for x in b[0] for y in b[1])
     if not grounded:raise ValueError(BAD)
+
+def cloned(source,name,newname,dist,direction):
+    result=deepcopy(validate_recipe(source))
+    if not math.isfinite(dist) or not .001<=dist<=4 or direction not in DIRECTIONS or not re.fullmatch(r"[a-z0-9_-]{1,36}",newname):raise ValueError(BAD)
+    matches=[p for p in result["parts"] if p["name"].casefold()==name.casefold()]
+    if len(matches)!=1 or not flat(matches[0]) or any(p["name"].casefold()==newname.casefold() for p in result["parts"]):raise ValueError(BAD)
+    p=deepcopy(matches[0]);p["name"]=newname
+    dx,dy=DIRECTIONS[direction];p["position"][0]+=dx*dist;p["position"][1]+=dy*dist
+    check_placement(p,result["parts"])
     result["parts"].append(p)
     return validate_recipe(result)
 def handle(chat,command):

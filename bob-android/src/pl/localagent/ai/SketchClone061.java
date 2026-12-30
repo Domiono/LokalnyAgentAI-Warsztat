@@ -14,17 +14,7 @@ final class SketchClone061{
   if((t.startsWith("powiel czesc ")||t.startsWith("skopiuj czesc "))&&t.contains("szkicu 3d"))return new String[]{"help"};
   return null;
  }
- static JSONObject cloned(JSONObject source,String name,String newname,double distance,String dir)throws Exception{
-  if(!Double.isFinite(distance)||distance<.001||distance>4||!newname.matches("[a-z0-9_-]{1,36}"))throw new IllegalArgumentException(BAD);
-  JSONObject result=new JSONObject(CreativeProtocol.validate(source).toString());JSONArray parts=result.getJSONArray("parts");
-  JSONObject selected=null;for(int i=0;i<parts.length();i++){
-   JSONObject p=parts.getJSONObject(i);
-   if(p.getString("name").equalsIgnoreCase(newname))throw new IllegalArgumentException(BAD);
-   if(p.getString("name").equalsIgnoreCase(name)){if(selected!=null)throw new IllegalArgumentException(BAD);selected=p;}
-  }
-  if(selected==null||!SketchResize060.flat(selected))throw new IllegalArgumentException(BAD);
-  JSONObject p=new JSONObject(selected.toString()).put("name",newname);JSONArray pos=p.getJSONArray("position");
-  switch(dir){case "w prawo":pos.put(0,pos.getDouble(0)+distance);break;case "w lewo":pos.put(0,pos.getDouble(0)-distance);break;case "do przodu":pos.put(1,pos.getDouble(1)-distance);break;case "do tylu":pos.put(1,pos.getDouble(1)+distance);break;default:throw new IllegalArgumentException(BAD);}
+ static void checkPlacement(JSONObject p,JSONArray parts)throws Exception{
   double[][] b=SketchParts060.bounds(p);double z=b[2][0];if(z<-EPS)throw new IllegalArgumentException(BAD);
   boolean grounded=Math.abs(z)<=EPS;
   for(int i=0;i<parts.length();i++){
@@ -37,7 +27,20 @@ final class SketchClone061{
    if(other.getString("shape").equals("box"))grounded|=b[0][0]>=ox-hx-EPS&&b[0][1]<=ox+hx+EPS&&b[1][0]>=oy-hy-EPS&&b[1][1]<=oy+hy+EPS;
    else{boolean inside=true;for(double x:b[0])for(double y:b[1])inside&=Math.pow((x-ox)/hx,2)+Math.pow((y-oy)/hy,2)<=1+EPS;grounded|=inside;}
   }
-  if(!grounded)throw new IllegalArgumentException(BAD);parts.put(p);return CreativeProtocol.validate(result);
+  if(!grounded)throw new IllegalArgumentException(BAD);
+ }
+ static JSONObject cloned(JSONObject source,String name,String newname,double distance,String dir)throws Exception{
+  if(!Double.isFinite(distance)||distance<.001||distance>4||!newname.matches("[a-z0-9_-]{1,36}"))throw new IllegalArgumentException(BAD);
+  JSONObject result=new JSONObject(CreativeProtocol.validate(source).toString());JSONArray parts=result.getJSONArray("parts");
+  JSONObject selected=null;for(int i=0;i<parts.length();i++){
+   JSONObject p=parts.getJSONObject(i);
+   if(p.getString("name").equalsIgnoreCase(newname))throw new IllegalArgumentException(BAD);
+   if(p.getString("name").equalsIgnoreCase(name)){if(selected!=null)throw new IllegalArgumentException(BAD);selected=p;}
+  }
+  if(selected==null||!SketchResize060.flat(selected))throw new IllegalArgumentException(BAD);
+  JSONObject p=new JSONObject(selected.toString()).put("name",newname);JSONArray pos=p.getJSONArray("position");
+  switch(dir){case "w prawo":pos.put(0,pos.getDouble(0)+distance);break;case "w lewo":pos.put(0,pos.getDouble(0)-distance);break;case "do przodu":pos.put(1,pos.getDouble(1)-distance);break;case "do tylu":pos.put(1,pos.getDouble(1)+distance);break;default:throw new IllegalArgumentException(BAD);}
+  checkPlacement(p,parts);parts.put(p);return CreativeProtocol.validate(result);
  }
  static SketchPreview059.Result handle(JSONArray history,File previews,String[] c){
   if(c.length==1)return new SketchPreview059.Result(HELP,null,null);

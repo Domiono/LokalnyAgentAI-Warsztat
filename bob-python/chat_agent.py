@@ -568,6 +568,10 @@ class ChatAgent:
         part_resize=sketch_resize060.request(text)
         if part_resize is not None:
             return sketch_resize060.handle(self,part_resize)
+        import sketch_move061
+        move=sketch_move061.request(text)
+        if move is not None:
+            return sketch_move061.handle(self,move)
         import sketch_clone061
         clone=sketch_clone061.request(text)
         if clone is not None:
