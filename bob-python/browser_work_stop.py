@@ -12,7 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent
 SERVER = r'''
-import os, time
+import os, socket, time
 from pathlib import Path
 import gui, public_web, web_search, docs_discovery, research_stop059
 
@@ -23,11 +23,15 @@ def no_search(*args, **kwargs):
 
 def read(url):
     key = url.rsplit("/", 1)[-1]
-    expected = "abccdefg"
+    expected = "abccdefgxyddd"
     if len(calls) >= len(expected) or key != expected[len(calls)] or url != "https://example.org/" + key:
         raise AssertionError("Unexpected page read")
     calls.append(key)
-    if key in "fg" or (key == "c" and calls.count("c") == 1):
+    if key in "xy":
+        raise socket.gaierror("Synthetic outage")
+    if key == "d" and calls.count("d") == 2:
+        raise public_web.IncompleteDocument("Synthetic early EOF")
+    if key in "fg" or (key == "c" and calls.count("c") == 1) or (key == "d" and calls.count("d") == 3):
         (signals / ("reading-" + key)).touch()
         until = time.monotonic() + 20
         while time.monotonic() < until:
@@ -39,6 +43,8 @@ def read(url):
             time.sleep(.025)
         raise AssertionError("Stream closure was not seen on the server")
     amount = {"a":4, "b":8, "c":6, "d":12, "e":16}[key]
+    if key == "d" and calls.count("d") == 4:
+        amount = 14
     html = "<p>Program wymaga co najmniej %d GB wolnej pamięci RAM.</p>" % amount
     return public_web.extract(html.encode(), url)
 
@@ -47,7 +53,7 @@ public_web.read_url = read
 web_search.search = no_search
 docs_discovery.fetch = no_search
 gui.main()
-if "".join(calls) != "abccdefg":
+if "".join(calls) != "abccdefgxyddd":
     raise AssertionError("Unexpected read count or order")
 '''
 
@@ -136,6 +142,27 @@ def exercise(browser, url, signals):
     send("Wroc do ostatniego wyszukiwania", "Wróciłem do ostatniego zachowanego researchu")
     expect(page.locator("#chat-history .bubble").last).to_contain_text("https://example.org/d")
     expect(page.locator("#chat-history .bubble")).to_have_count(18)
+    send(compare("x", "y"), "Nie odczytałem example.org (brak adresu serwera).")
+    latest = page.locator("#chat-history .bubble").last
+    expect(latest).not_to_contain_text("12 GB")
+    expect(latest).to_contain_text("Wróć do ostatnich potwierdzonych źródeł")
+    expect(latest.locator("a")).to_have_count(0)
+    send("Wroc do ostatniego wyszukiwania", "Nie ma potwierdzonego researchu do wznowienia")
+    send("Wroc do ostatnich potwierdzonych zrodel", "Przywróciłem wcześniejsze źródła")
+    expect(latest).to_contain_text("mogą dotyczyć innego pytania")
+    expect(latest).to_contain_text("[S2] https://example.org/d")
+    expect(latest).to_contain_text("12 GB")
+    send("Odswiez zrodlo S2", "niepełna odpowiedź serwera")
+    expect(latest).to_contain_text("Zachowuję poprzednie fragmenty")
+    expect(latest).not_to_contain_text("Nowy:")
+    send("Odswiez zrodlo S2")
+    stop("d", double=True)
+    send("Pokaz ostatnie potwierdzone zrodla", "Przywróciłem ostatnie potwierdzone odczyty")
+    expect(latest).to_contain_text("12 GB")
+    send("Odswiez zrodlo S2", "Ponowny odczyt tego samego publicznego źródła")
+    expect(latest).to_contain_text("14 GB")
+    expect(latest).not_to_contain_text("12 GB")
+    expect(page.locator("#chat-history .bubble")).to_have_count(32)
     page.locator("#tools-toggle").click()
     page.locator("#close").click()
     expect(page.locator("body")).to_contain_text("Agent zakończony")
@@ -171,7 +198,7 @@ def main():
             if proc.poll() is None:
                 proc.terminate()
                 proc.wait(timeout=10)
-        print("PASS Chromium: double click, stop after one preview, server disconnect, retry and local history")
+        print("PASS Chromium: double click, stop after one preview, server disconnect, offline recovery, failed refresh, stop and retry")
 
 
 if __name__ == "__main__":
