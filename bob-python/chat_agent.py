@@ -1031,6 +1031,11 @@ class ChatAgent:
             try:result=crossref057.search(paper)
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych metadanych publikacji. Nie zgaduję wyników.")
             return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"crossref"})
+        import github_tree058
+        tree_request=github_tree058.request(text)
+        if tree_request is not None:
+            try:return self.result(github_tree058.run(*tree_request))
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznej zawartości katalogu repozytorium. Nie pobieram plików ani nie zgaduję.")
         import github_commits057
         commits=github_commits057.request(text)
         if commits is not None:
