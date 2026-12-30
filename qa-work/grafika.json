@@ -1,4 +1,5 @@
 [
   {"input":"Wymodeluj stol w Blenderze 130x65x72 cm","expect":"130 × 65 × 72 cm"},
-  {"input":"Zrob model 3D lawki 130x55 cm","expect":"Podaj szerokość × głębokość × wysokość"}
+  {"input":"Zrob model 3D lawki 130x55 cm","expect":"Podaj szerokość × głębokość × wysokość"},
+  {"input":"Wymodeluj lokalnie drewniana lawke","expect":"receptę JSON"}
 ]

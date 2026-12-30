@@ -86,15 +86,13 @@ final class DocsLookup059 {
         return Collections.emptyList();
     }
 
-    interface Reader { PublicWeb.Page read(String address) throws Exception; }
-
     static PublicResearch.Result run(Request item, PublicResearch.Progress progress,
                                      PublicResearch.Preview preview) throws Exception {
         return run(item, progress, preview, PublicWeb::readPage);
     }
 
     static PublicResearch.Result run(Request item, PublicResearch.Progress progress,
-                                     PublicResearch.Preview preview, Reader reader) throws Exception {
+                                     PublicResearch.Preview preview, PublicResearch.Reader reader) throws Exception {
         String root = "https://docs.python.org/" + item.version + "/";
         String url = root + "library/exceptions.html";
         String hint = item.query + "\nWskazówka lokalna. " + HINTS.get(item.name)

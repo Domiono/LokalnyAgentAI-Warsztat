@@ -128,6 +128,9 @@ class ChatAgent:
                     if links:
                         row["sources"]=[url for _,url in links];row["source_numbers"]=[number for number,_ in links]
                     if raw[0]==rows[-1][0] and raw[0]>reset_floor:
+                        if a.get("kind") == "local_blender":
+                            import local_blender059
+                            row["local_blender"] = local_blender059.current(self, a)
                         import feed_links058
                         unread=feed_links058.links(a)
                         if unread:row["unread_feed_links"]=unread
@@ -377,6 +380,11 @@ class ChatAgent:
         turn = dialogue059.reply(self, text, a)
         if turn is not None:
             return turn
+        import model_budget059
+        budget=model_budget059.request(text)
+        if budget is not None:
+            self.add("user",text)
+            return self.result(model_budget059.handle(self.s.agent.model,budget))
         import tool_catalog058
         category=tool_catalog058.request(text)
         if category is not None:
@@ -426,11 +434,7 @@ class ChatAgent:
         if pbr_verify054.requested(text):return self.result(pbr_verify054.latest(self.db))
         import model_reopen054
         if model_reopen054.requested(text):
-            original=model_reopen054.latest(self.db)
-            if original is None:return self.result("Nie ma zachowanego, potwierdzonego modelu 3D w bieżącej historii.")
-            answer="Oto ostatni zapisany model 3D i jego podgląd. Nie zlecam ponownie generowania."
-            self.add("assistant",answer,media_ref=original)
-            return {"answer":answer,"history":self.history(),"proposals":self.s.proposals()}
+            return model_reopen054.reopen(self)
         import photo_reopen054
         if photo_reopen054.requested(text):
             original=photo_reopen054.latest(self.db)
@@ -1307,6 +1311,10 @@ class ChatAgent:
             from template_preset import parse, size_note, needs_size_help, SIZE_HELP
             preset=parse(text)
             if preset is not None:
+                from creative_intent import local_only
+                if self.s.repo is None or local_only(text):
+                    import local_blender059
+                    return local_blender059.plan(self, preset, "Prosty model 3D "+size_note(text)+".")
                 self.ensure_remote_available()
                 self.s.creative.prepare(preset)
                 return self.stage(tool,preset,"Prosty model 3D "+size_note(text)+". ")
@@ -1350,9 +1358,14 @@ class ChatAgent:
             self.s.m.add_verified("Materiał PBR "+k,"Sprawdzony lokalny generator: cztery mapy; rozdzielczość "+str(n)+".",{"result":"success","source":"Local material generator","job_id":job["job_id"]})
             return self.result("Wygenerowałem cztery mapy materiału "+k+". Rozdzielczość "+str(n)+"×"+str(n)+".",material_job=job["job_id"],report=report,anchor={"kind":"material","material":k,"size":n})
         if tool=="model3d":
-            self.ensure_remote_available()
+            from creative_intent import local_only
+            offline = self.s.repo is None or local_only(text)
+            if not offline:self.ensure_remote_available()
             from creative_recipe import model_recipe
             recipe=model_recipe(self.s.agent.model,text,"")
+            if offline:
+                import local_blender059
+                return local_blender059.plan(self, recipe, "Przygotowałem receptę modelu 3D.")
             job=self.s.creative.prepare(recipe)
             return self.stage(tool,recipe)
         if tool=="diagnosis" or (tool=="programming" and not named_file(text) and re.search(r"\b(napraw|popraw|zmien|sprawdz|przeanalizuj)\b",folded(text))):

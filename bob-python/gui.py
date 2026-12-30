@@ -256,6 +256,34 @@ function attachChatPreview(node,row,initial){
  open.onclick=load;
  if(initial)queueMicrotask(load);
 }
+function chatBlender(node,item){
+ if(!/^[a-f0-9]{24}$/.test(item.job_id)||!item.recipe)return;
+ const json=JSON.stringify(item.recipe,null,2);
+ const details=document.createElement("details"), summary=document.createElement("summary"), code=document.createElement("pre");
+ summary.textContent="Sprawdź receptę 3D";code.textContent=json;details.append(summary,code);node.append(details);
+ const link=document.createElement("a");link.textContent="Zapisz receptę 3D (JSON)";link.download="recipe.json";
+ link.href="data:application/json;charset=utf-8,"+encodeURIComponent(json);node.append(link);
+ const label=document.createElement("label"),engine=document.createElement("input");
+ label.textContent="Ścieżka do zaufanego Blendera";engine.type="text";engine.autocomplete="off";
+ engine.value=el("creative-engine").value;engine.placeholder=el("creative-engine").placeholder;
+ engine.style.boxSizing="border-box";label.append(engine);node.append(label);
+ const button=document.createElement("button"),note=document.createElement("div");
+ button.type="button";button.textContent="Wyrenderuj lokalnie";
+ note.className="notice";note.setAttribute("role","status");node.append(button,note);
+ button.onclick=async()=>{
+  if(busy||!node.isConnected)return;
+  const path=engine.value.trim();
+  if(!path){engine.focus();note.textContent="Podaj ścieżkę do zainstalowanego Blendera.";return;}
+  if(!confirm("Wygenerować ten model lokalnie? Uruchomię dołączony skrypt w Blenderze z "+path+"."))return;
+  busy=true;button.disabled=true;el("chat-send").disabled=true;
+  note.textContent="Blender buduje model i renderuje podgląd…";
+  try{
+   const result=await api("chat_blender_render",{job_id:item.job_id,engine:path,confirmation:true});
+   await chatResult(result);status("Model gotowy.");
+  }catch(e){note.textContent=e.message;status("Renderowanie niepotwierdzone.");}
+  finally{busy=false;button.disabled=false;el("chat-send").disabled=false;}
+ };
+}
 function chatRender(rows){
  openPreviews.clear();
  const initialIds=new Set((rows||[]).filter(r=>r.media_id).slice(-MAX_PREVIEWS).map(r=>r.media_id));
@@ -266,6 +294,7 @@ function chatRender(rows){
   if(sources.length){for(const [i,url] of sources.entries()){const number=Number.isInteger(row.source_numbers?.[i])&&row.source_numbers[i]>0?row.source_numbers[i]:i+1;const button=document.createElement("button");button.className="secondary";button.textContent="Otwórz źródło "+number+" · "+new URL(url).hostname;button.title=url;button.onclick=async()=>{if(busy)return;busy=true;el("chat-send").disabled=true;status("Odczytuję źródło…");resetPreview();try{const r=await api("chat_send",{text:"Otwórz "+url});await chatResult(r);status("Gotowe.")}catch(e){status(e.message)}finally{busy=false;el("chat-send").disabled=false}};node.append(button);const visual=document.createElement("a");visual.textContent="Zobacz stronę S"+number+" (nowa karta)";visual.href=url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=url;node.append(visual);}}
   if(Array.isArray(row.unread_feed_links)){for(const entry of row.unread_feed_links.slice(0,5)){if(!Number.isInteger(entry.number)||entry.number<1||entry.number>5||typeof entry.url!=="string"||!entry.url.startsWith("https://"))continue;const visual=document.createElement("a");visual.textContent="Zobacz artykuł "+entry.number+" (nieodczytany, nowa karta)";visual.href=entry.url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=entry.url;visual.onclick=ev=>{if(busy||node!==box.lastElementChild)ev.preventDefault()};node.append(visual);}}
   if(Array.isArray(row.tool_catalog058)){for(const entry of row.tool_catalog058.slice(0,5)){if(typeof entry.label!=="string"||typeof entry.message!=="string"||entry.message.length>300)continue;const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=entry.label;button.onclick=()=>{if(busy||node!==box.lastElementChild)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=entry.message;input.focus();status("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");};node.append(button);}}
+  if(row.local_blender)chatBlender(node,row.local_blender);
   if(typeof row.table_csv==="string"&&row.table_csv.length<=6000){const a=document.createElement("a");a.textContent="Zapisz tabelę (CSV)";a.download="Bob-tabela.csv";a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(row.table_csv);node.append(a);}
   if(typeof row.conversation_report==="string"&&row.conversation_report.length<=11000){const a=document.createElement("a");a.textContent="Zapisz rozmowę (TXT)";a.download="Bob-rozmowa.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.conversation_report);node.append(a);}
   if(typeof row.research_report==="string"&&row.research_report.length<=12000){const a=document.createElement("a");a.textContent="Zapisz raport źródeł (TXT)";a.download="Bob-zrodla.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.research_report);node.append(a);}
@@ -529,6 +558,9 @@ class State:
                 try:return self.creative.prepare(model_recipe(self.agent.model,data["task"],error))
                 except (ValueError,TypeError) as exc:error=str(exc)
             raise ValueError("Nie przygotowano poprawnej recepty: "+error)
+        if name=="chat_blender_render":
+            import local_blender059
+            return local_blender059.render(self, data)
         if name=="creative_render":return self.creative.render(data["job_id"],data["engine"])
         if name=="creative_preview":
             import base64

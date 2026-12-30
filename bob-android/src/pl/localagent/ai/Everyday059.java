@@ -107,7 +107,7 @@ final class Everyday059 {
     private static final Pattern TARGET_FIRST = Pattern.compile(
         "ile ([a-z°][a-z0-9°/ ]{0,47}) (?:to|ma|maja|jest w|bedzie w|wynosi) (.*)"
     );
-    private static final Pattern SEPARATOR = Pattern.compile(" (?:to ile|ile to|to bedzie ile|to jest ile|na|w) ");
+    private static final Pattern SEPARATOR = Pattern.compile(" (?:to ile|ile to|to bedzie ile|to jest ile|na|w)(?= )");
     private static final Pattern CHANGE_UNIT = Pattern.compile(
         "(?:a |to |a teraz |teraz )?(?:ile to |ile to bedzie |ile to jest )?(?:w|na) (.+)"
     );
@@ -131,7 +131,7 @@ final class Everyday059 {
             Matcher sep = SEPARATOR.matcher(body);
             // "litrów na minutę na litry na godzinę" contains 3 "na".
             while (sep.find()) {
-                String[] q = quantityTo(body.substring(0, sep.start()), UNITS.get(body.substring(sep.end())));
+                String[] q = quantityTo(body.substring(0, sep.start()), UNITS.get(body.substring(sep.end()+1)));
                 if (q != null) return q;
             }
         }

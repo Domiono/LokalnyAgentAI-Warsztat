@@ -1,0 +1,96 @@
+"""Opt-in local browser and Blender E2E; no GitHub credentials or external model."""
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import tempfile
+from urllib.parse import unquote
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1] / "bob-python"
+
+
+def main():
+    engine = os.environ["BOB_QA_BLENDER"]
+    assert Path(engine).is_file()
+    with tempfile.TemporaryDirectory(prefix="bob-ui-graphics-") as directory:
+        root = Path(directory)
+        project = root / "project"
+        project.mkdir()
+        db = root / "history.sqlite"
+        env = dict(os.environ, HOME=directory, USERPROFILE=directory, PYTHONUTF8="1")
+        cmd = [sys.executable, "-c", "import gui;gui.WindowsCredential.load=lambda self:None;gui.public_status=lambda:True;gui.main()",
+               "--project", str(project), "--port", "18085", "--memory", str(db),
+               "--no-browser", "--photo-only"]
+        proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True, encoding="utf-8")
+        try:
+            url = proc.stdout.readline().strip().split("adres: ", 1)[1]
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch(executable_path=os.environ.get("BOB_QA_BROWSER"), headless=True)
+                page = browser.new_page(viewport={"width": 480, "height": 900})
+                errors = []
+                page.on("pageerror", lambda e: errors.append(type(e).__name__))
+                page.goto(url)
+                expect.set_options(timeout=30000)
+                send = page.locator("#chat-send")
+                last = page.locator("#chat-history .bubble").last
+
+                def ask(text, expected):
+                    page.locator("#chat-input").fill(text)
+                    send.click()
+                    expect(last).to_contain_text(expected)
+                    expect(send).to_be_enabled()
+
+                ask("Wymodeluj lokalnie drewnianą ławkę 130×55×83 cm", "130 × 55 × 83 cm")
+                page.goto(url)
+                link = last.get_by_text("Zapisz receptę 3D (JSON)", exact=True)
+                expect(link).to_be_visible()
+                data = link.get_attribute("href")
+                assert data.startswith("data:application/json;")
+                recipe = json.loads(unquote(data.split(",", 1)[1]))
+                assert recipe["name"] == "bench"
+                button = last.get_by_role("button", name="Wyrenderuj lokalnie")
+                button.click()
+                expect(last).to_contain_text("Podaj ścieżkę")
+                last.get_by_label("Ścieżka do zaufanego Blendera").fill(engine)
+                page.once("dialog", lambda dialog: dialog.dismiss())
+                button.click()
+                assert not list(root.glob("LocalAgent/creative-jobs/*/output"))
+                page.once("dialog", lambda dialog: dialog.accept())
+                button.click()
+                expect(last).to_contain_text("Blender utworzył model lokalnie", timeout=250000)
+                expect(send).to_be_enabled()
+                expect(last.locator("img")).to_be_visible()
+                expect(last.get_by_text("Zapisz pliki (ZIP)", exact=True)).to_be_visible()
+                ask("Pokaż ostatni model 3D", "Nie zlecam ponownie")
+                expect(last.locator("img")).to_be_visible()
+                page.goto(url)
+                expect(last.locator("img")).to_be_visible()
+                assert not errors
+                reports = list(root.glob("LocalAgent/creative-jobs/*/output/report.json"))
+                assert len(reports) == 1
+                assert json.loads(reports[0].read_text(encoding="utf-8"))["dimensions_m"] == [1.3, .55, .83]
+                assert not list(project.iterdir())
+                with sqlite3.connect(db) as con:
+                    assert con.execute("SELECT COUNT(*) FROM chat_media WHERE archive IS NOT NULL").fetchone()[0] == 1
+                    assert con.execute("SELECT COUNT(*) FROM chat_media_refs").fetchone()[0] == 1
+                con.close()
+                page.once("dialog", lambda dialog: dialog.accept())
+                page.locator("#tools-toggle").click()
+                page.locator("#close").click()
+                expect(page.locator("body")).to_contain_text("Agent zakończony")
+                browser.close()
+            proc.communicate(timeout=20)
+            assert proc.returncode == 0
+            print("PASS: Blender local chat, reload, JSON, cancel, render, archive, reopen, unchanged project")
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                proc.wait(timeout=10)
+
+
+if __name__ == "__main__":
+    main()

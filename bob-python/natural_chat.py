@@ -2,7 +2,7 @@
 import re,unicodedata
 DEFAULT_NAME="Bob"
 def fold(s):return ''.join(c for c in unicodedata.normalize("NFKD",s.lower().replace("ł","l")) if not unicodedata.combining(c)).strip()
-def identity_question(t):return bool(re.fullmatch(r"(?:a |wiec )?(?:jak masz na imie|jak sie nazywasz|jakie masz imie|jak cie nazywac)[ ?!.]*",fold(t)))
+def identity_question(t):return bool(re.fullmatch(r"(?:(?:hej|czesc|witaj)[, ]+)?(?:bob(?:ie)?[, ]+)?(?:a |wiec )?(?:jak masz na imie|jak sie nazywasz|jakie masz imie|jak cie nazywac|jakie jest twoje imie)[ ?!.]*",fold(t)))
 def named(t):
     m=re.fullmatch(r"(?i)(?:od teraz )?(?:nazywasz się|nazywasz sie|nazywaj się|nazywaj sie|masz na imię|masz na imie|nadaję ci imię|nadaje ci imie|twoje imię to|twoje imie to)\s+([A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż -]{0,29})[!.]?",t.strip())
     if not m:

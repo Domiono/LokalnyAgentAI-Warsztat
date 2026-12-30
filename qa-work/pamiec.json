@@ -1,0 +1,18 @@
+[
+  {
+    "input": "Mam 5 GB RAM, co sie zmiesci?",
+    "expect": "6.20 GiB, brakuje 1.54 GiB"
+  },
+  {
+    "input": "Porownaj modele",
+    "expect": "Odczyt systemu", "linux": "Nie odczytałem dostępnego RAM-u"
+  },
+  {
+    "input": "Zwolnij model z RAM",
+    "expect": "Lokalny model jest już wyłączony."
+  },
+  {
+    "input": "Przelicz 180 l/h na l/min",
+    "expect": "180 l/h = 3 l/min."
+  }
+]

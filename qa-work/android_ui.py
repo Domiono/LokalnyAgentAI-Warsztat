@@ -80,7 +80,7 @@ node('Projekt: BobQA');capture('saf-granted')
 
 for n, row in enumerate(cases(suite)):
     value = row['input']
-    assert value.isascii() and len(value)<=170 and row['expect'] not in value
+    assert value.isascii() and len(value)<=170 and (row['expect']!=value if row.get('exact') else row['expect'] not in value)
     send_text(value)
     try:
         # Match a displayed result, never the editable text.

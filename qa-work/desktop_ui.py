@@ -32,6 +32,8 @@ def test_suite(name):
                 page.on("dialog", lambda dialog: dialog.accept())
                 page.goto(url)
                 for i, row in enumerate(cases(name)):
+                    if os.name!="nt" and row.get("linux"):
+                        row={**row,"expect":row["linux"]}
                     page.locator("#chat-input").fill(row["input"])
                     page.locator("#chat-send").click()
                     answer = page.locator("#chat-history .bubble").last

@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private LinearLayout panel;
     private Proposal proposal;
     private List<GroupChanges.Change> groupProposal;
+    private byte[] pendingChatRecipe;
     private JSONObject creativeRecipe,photoRecipe,materialRecipe,routeSuggestion;
     private File materialOutput;
     private ImageView materialPreviewView; private TextView materialInfoView; private int sourceMaterialSize=512;private double sourceMaterialRough=.8,sourceMaterialStrength=1.5;
@@ -468,6 +469,22 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(request==BrowserPanel.VISUAL_REQUEST){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&browserPage!=null){showBrowser();browserPage.openFromVisual(data.getData().toString());}return;}
+        if(request==LocalBlender059.EXPORT){
+            final byte[] bytes=pendingChatRecipe;
+            pendingChatRecipe=null;
+            if(result!=RESULT_OK||data==null||data.getData()==null)return;
+            if(bytes==null){showChatStatus("Wybierz zapis recepty ponownie.");return;}
+            final Uri dest=data.getData();
+            job("Zapisuję receptę Blendera…",()->{
+                boolean ok=VerifiedSave049.writeVerified(bytes,
+                    ()->getContentResolver().openOutputStream(dest,"wt"),
+                    ()->{try(InputStream in=getContentResolver().openInputStream(dest)){
+                        if(in==null)throw new IOException("Brak odczytu.");
+                        return ArtifactPhoto.readBounded(in,LocalBlender059.CAP);
+                    }});
+                showChatStatus(ok?"Zapisano i sprawdzono receptę 3D.":"Nie potwierdziłem treści zapisu.");
+            });return;
+        }
         if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT)pendingResearchExport=null;if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_CONVERSATION_EXPORT)pendingConversationExport=null;if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
         Uri uri=data.getData();
         if(request==PICK_CONVERSATION_EXPORT){byte[] bytes=pendingConversationExport;pendingConversationExport=null;if(bytes==null){chatAppend("assistant","Zapis rozmowy nie jest dostępny. Poproś o eksport ponownie.");return;}
@@ -877,6 +894,19 @@ public class MainActivity extends Activity {
             if(!user&&i==chatHistory.length()-1&&i>resetFloor)for(String[] entry:ToolCatalog058.current(a)){
                 final String message=entry[1];Button pick=chatButton(entry[0],v->{if(busy)return;boolean still=false;for(String[] x:ToolCatalog058.current(lastChatAnchor()))if(message.equals(x[1]))still=true;if(!still)return;if(!chatInput.getText().toString().trim().isEmpty()){showChatStatus("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}chatInput.setText(message);chatInput.setSelection(chatInput.length());chatInput.requestFocus();showChatStatus("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");});pick.setContentDescription(entry[0]);bubble.addView(pick);
             }
+            if(!user&&i>resetFloor&&a!=null&&"local_blender".equals(a.optString("kind"))){
+                bubble.addView(chatButton("Zapisz receptę 3D (JSON)",v->{
+                    if(busy)return;
+                    try{
+                        pendingChatRecipe=LocalBlender059.bytes(a);
+                        Intent pick=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                        pick.addCategory(Intent.CATEGORY_OPENABLE);
+                        pick.setType("application/json");
+                        pick.putExtra(Intent.EXTRA_TITLE,"recipe.json");
+                        startActivityForResult(pick,LocalBlender059.EXPORT);
+                    }catch(Exception e){pendingChatRecipe=null;showChatStatus("Nie udało się otworzyć zapisu recepty.");}
+                }));
+            }
             if(!user&&a!=null&&a.opt("table_export_index") instanceof Integer)try{
                 final String data=WebTableExport055.data(a,a.getInt("table_export_index"));
                 if(data!=null&&data.getBytes(StandardCharsets.UTF_8).length<=24000)bubble.addView(chatButton("Zapisz tabelę (CSV)",v->exportTable(data)));
@@ -1081,6 +1111,30 @@ public class MainActivity extends Activity {
             }
         } catch (Exception e) {
             showChatStatus("Nie udało się odczytać lokalnego kontekstu.");
+            return;
+        }
+        final ModelBudget059.Request budget=ModelBudget059.request(text);
+        if(budget!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if("invalid".equals(budget.action)){
+                chatAppend("assistant","Podaj dodatnią ilość wolnego RAM-u, np. 5 GB.");
+            }else if("compare".equals(budget.action)){
+                boolean example=budget.amount>0;
+                long bytes=example?budget.amount:availableRam();
+                chatAppend("assistant",ModelBudget059.summary(bytes,example,textRunning()));
+            }else if(conversationModelDuringCoding!=null){
+                chatAppend("assistant","Trwa praca z modelem programistycznym. Nie przerwałem zadania.");
+            }else if(engine==null || !engine.isAlive()){
+                chatAppend("assistant",ModelBudget059.IDLE);
+            }else{
+                job("Zwalniam model z RAM-u…",()->{
+                    try{
+                        stopEngineAndWait();
+                        ui(()->{chatPreviews.clear();chatAppend("assistant",ModelBudget059.RELEASED);
+                            showChatStatus("Model wyłączony. Narzędzia lokalne nadal są dostępne.");});
+                    }catch(IOException e){chatReply("Nie potwierdziłem zatrzymania modelu. Sprawdź stan silnika.");}
+                });
+            }
             return;
         }
         String catalog=ToolCatalog058.request(text);
@@ -2485,7 +2539,11 @@ public class MainActivity extends Activity {
                 final String message="Przygotowałem prosty model 3D "+TemplatePreset.sizeNote(text)+".";
                 hideKeyboard();chatInput.setText("");chatAppend("user",text);creativeRecipe=preset;
                 job("Przygotowuję prosty model 3D…",()->{
-                    if(ghSession==null){chatReply(message+" Połącz GitHub, aby go wyrenderować.");return;}
+                    if(ghSession==null||CreativeIntent.localOnly(text)){
+                        final JSONObject saved=LocalBlender059.snapshot(preset);
+                        String info=CreativeIntent.localOnly(text)?" Na telefonie przygotowałem tylko receptę JSON do Blendera na komputerze.":" Połącz GitHub, aby go wyrenderować, lub zapisz receptę do Blendera na komputerze.";
+                        ui(()->chatAppendAnchor(message+info,null,saved));return;
+                    }
                     creativePlan("model3d",preset,message);
                 });return;
             }
@@ -2551,7 +2609,11 @@ public class MainActivity extends Activity {
                 if(!textRunning())throw new IOException("Nie uruchomiono modelu.");
                 String err="";JSONObject recipe=null;for(int attempt=0;attempt<2;attempt++){try{JSONObject r=new JSONObject(request("http://127.0.0.1:"+port+"/v1/chat/completions",CreativeTemplates.request(text,err),true).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content"));recipe=CreativeTemplates.expand(r);break;}catch(Exception e){err=e.getMessage();}}
                 if(recipe==null)throw new IOException("Nie przygotowano poprawnej recepty: "+err);creativeRecipe=recipe;
-                if(ghSession==null){chatReply("Przygotowałem receptę prostego modelu 3D. Połącz GitHub, aby ją wygenerować.");return;}
+                if(ghSession==null||CreativeIntent.localOnly(text)){
+                    final JSONObject saved=LocalBlender059.snapshot(recipe);
+                    String info=CreativeIntent.localOnly(text)?"Przygotowałem lokalną receptę 3D do Blendera na komputerze.":"Przygotowałem receptę modelu 3D. Zapisz ją lub połącz GitHub, aby wyrenderować model.";
+                    ui(()->chatAppendAnchor(info,null,saved));return;
+                }
                 creativePlan(tool,recipe,"Model 3D przygotowany do renderowania.");return;
             }
             if(tool.equals("unclear")){chatReply("Doprecyzuj, jaki efekt mam przygotować.");return;}
