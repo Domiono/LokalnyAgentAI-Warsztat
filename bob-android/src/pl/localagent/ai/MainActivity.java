@@ -1949,6 +1949,15 @@ public class MainActivity extends Activity {
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
         }
+        final String[] rate=NbpRate057.request(text);
+        if(rate!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam oficjalny kurs średni NBP…",()->{
+                String answer;JSONObject found=null;
+                try{answer=NbpRate057.run(rate[0],rate[1]);found=new JSONObject().put("kind","search").put("query",rate[0]).put("links",new JSONArray().put(new JSONObject().put("label","Kurs NBP").put("url",NbpRate057.url(rate[0])).put("snippet",""))).put("scope","nbp");}
+                catch(Exception e){answer="Nie potwierdziłem kursu średniego NBP tabeli A dla tej waluty. Nie zgaduję kursu.";}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String paper=Crossref057.request(text);
         if(paper!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Szukam metadanych publikacji naukowych…",()->{
