@@ -26,8 +26,9 @@ final class GodotInput054{
   if(rest.startsWith("Object(InputEvent")||(rest.isEmpty()&&start+1<body.size()&&body.get(start+1).trim().startsWith("Object(InputEvent")))return "bound";
   return "unknown";
  }
- static String report(String source){
-  if(source.contains("-----BEGIN ")&&source.contains("PRIVATE KEY-----"))return "Odczyt wstrzymany.";
+ static final class Parsed{List<Entry> entries;boolean seen,partial;Parsed(List<Entry> e,boolean s,boolean p){entries=e;seen=s;partial=p;}}
+ static Parsed parse(String source){
+  if(source.contains("-----BEGIN ")&&source.contains("PRIVATE KEY-----"))throw new IllegalArgumentException("Odczyt wstrzymany");
   if(source.startsWith("\ufeff"))source=source.substring(1);
   boolean active=false,seen=false,partial=false;String name=null;List<String> body=new ArrayList<>();List<Entry> entries=new ArrayList<>();
   for(String line:source.split("\\r\\n|\\r|\\n",-1)){
@@ -38,9 +39,15 @@ final class GodotInput054{
    else if(!line.trim().isEmpty())partial=true;
   }
   if(active&&name!=null)entries.add(new Entry(name,status(body)));
-  if(!seen)return "Nie znalazłem sekcji [input] w project.godot. Wbudowane akcje Godota mogą istnieć mimo to.";
   Map<String,Integer> counts=new HashMap<>();for(Entry e:entries)counts.put(e.name,counts.getOrDefault(e.name,0)+1);
-  int bound=0,empty=0,unknown=0;for(Entry e:entries){if(counts.get(e.name)>1)e.status="unknown";if(e.status.equals("bound"))bound++;else if(e.status.equals("empty"))empty++;else {unknown++;partial=true;}}
+  for(Entry e:entries){if(counts.get(e.name)>1)e.status="unknown";if(e.status.equals("unknown"))partial=true;}
+  return new Parsed(entries,seen,partial);
+ }
+ static String report(String source){
+  Parsed parsed;try{parsed=parse(source);}catch(IllegalArgumentException e){return "Odczyt wstrzymany.";}
+  if(!parsed.seen)return "Nie znalazłem sekcji [input] w project.godot. Wbudowane akcje Godota mogą istnieć mimo to.";
+  List<Entry> entries=parsed.entries;boolean partial=parsed.partial;
+  int bound=0,empty=0,unknown=0;for(Entry e:entries){if(e.status.equals("bound"))bound++;else if(e.status.equals("empty"))empty++;else {unknown++;partial=true;}}
   StringBuilder b=new StringBuilder("Akcje sterowania Godot: "+entries.size()+"; z zapisanym zdarzeniem: "+bound+"; puste: "+empty+"; niepotwierdzone: "+unknown+".");
   for(int i=0;i<Math.min(12,entries.size());i++){Entry e=entries.get(i);String n=e.name.toLowerCase(Locale.ROOT).matches(".*(?:secret|credential|password|token|private_key).*")?"[nazwa ukryta]":e.name;
    b.append("\n• ").append(n).append(": ").append(e.status.equals("bound")?"zapisane zdarzenie":e.status.equals("empty")?"brak zdarzeń":"niepotwierdzone");}
