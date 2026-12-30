@@ -17,6 +17,8 @@ with tempfile.TemporaryDirectory() as td:
    send("Sprawdź repozytorium 1","Nie potwierdziłem publicznych informacji","overview061-held.png")
    last=send("Sprawdź repozytorium godotengine/godot czy jest aktywne","Publiczne repozytorium GitHub: godotengine/godot","overview061-live.png")
    for x in ("Stan: niezarchiwizowane","Ostatni push wg GitHub:","Domyślna gałąź:","Licencja wykryta przez GitHub: MIT","README: README.md (zweryfikowany blob","https://github.com/godotengine/godot/blob/","Nie pobierałem projektu ani nie uruchamiałem kodu"):assert x in last.inner_text(),last.inner_text()
+   assert "It provides a users" not in last.inner_text()
+   assert "Krótki cytat z README:" in last.inner_text() or "Nie znalazłem krótkiego ciągłego fragmentu" in last.inner_text()
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0
   print("PASS Windows actual UI: live public Godot repository metadata, verified README blob and URL; no selected repository held")

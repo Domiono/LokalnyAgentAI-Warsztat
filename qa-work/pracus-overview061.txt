@@ -1,1 +1,1 @@
-Public repository overview 0.61 — actual GitHub API QA
+Public repository overview 0.61 — contiguous literal README excerpt gate

@@ -53,4 +53,6 @@ send("Sprawdz repozytorium 1","Nie potwierdziłem publicznych informacji","overv
 r=send("Sprawdz repozytorium godotengine/godot czy jest aktywne","Publiczne repozytorium GitHub: godotengine/godot","overview061-live")
 for x in ("Stan: niezarchiwizowane","Ostatni push wg GitHub:","Domyślna gałąź:","Licencja wykryta przez GitHub: MIT","README: README.md (zweryfikowany blob","https://github.com/godotengine/godot/blob/","Nie pobierałem projektu ani nie uruchamiałem kodu"):assert x in r["content"],r
 assert r["anchor"]["scope"]=="repo_overview061" and len(r["anchor"]["links"])==2 and r["anchor"]["links"][0]["url"]=="https://github.com/godotengine/godot",r
+assert "It provides a users" not in r["content"]
+assert "Krótki cytat z README:" in r["content"] or "Nie znalazłem krótkiego ciągłego fragmentu" in r["content"]
 print("PASS Android actual chat: live public repository metadata and verified README hash; absent selected repo held",flush=True)

@@ -35,6 +35,24 @@ final class GithubOverview061 {
  static String digest(byte[] raw)throws Exception{
   MessageDigest md=MessageDigest.getInstance("SHA-1");md.update(("blob "+raw.length+"\0").getBytes(StandardCharsets.US_ASCII));byte[] h=md.digest(raw);StringBuilder s=new StringBuilder();for(byte b:h)s.append(String.format(Locale.ROOT,"%02x",b&255));return s.toString();
  }
+ static String plainExcerpt(String body){
+  StringBuilder marked=new StringBuilder();boolean fenced=false;
+  for(String row:body.replace("\r\n","\n").replace("\r","\n").split("\\n",-1)){
+   String l=row.trim();boolean boundary=l.startsWith("```")||l.startsWith("~~~");
+   marked.append(fenced||boundary?"~":row).append('\n');if(boundary)fenced=!fenced;
+  }
+  String[] paragraphs=marked.toString().split("\\n[ \\t]*\\n");
+  for(int i=0;i<Math.min(80,paragraphs.length);i++){
+   String[] rows=paragraphs[i].trim().split("\\n");if(rows.length>20)continue;
+   boolean held=false;for(String line:rows){String l=line.trim();if(l.isEmpty()||l.matches("(?s)^(?:#|<|!\\[|- |\\* |>|\\||`|~|=).*")||!ProjectReadPolicy.scrub(l).equals(l)){held=true;break;}}
+   if(held)continue;
+   String text=String.join(" ",rows).trim().replaceAll("(?U)\\s+"," ");
+   if(text.isEmpty()||!Character.isUpperCase(text.codePointAt(0))||Pattern.compile("(?i)https?://|@|[\\x00-\\x1f<>\\[\\]{}*_`~|]|-----BEGIN |github_pat_|ghp_").matcher(text).find())continue;
+   String[] words=text.split(" ");if(words.length<5)continue;List<String> out=new ArrayList<>();int length=0;
+   for(int j=0;j<Math.min(20,words.length);j++){int added=words[j].length()+(out.isEmpty()?0:1);if(length+added>220)break;out.add(words[j]);length+=added;}
+   if(out.size()>=5)return String.join(" ",out);
+  }return "";
+ }
  static String[] readme(byte[] bytes,String repo)throws Exception{
   JSONObject d=json(bytes);String path=d.getString("path"),sha=d.getString("sha"),url=d.getString("html_url");
   long size=count(d,"size");if(size>128*1024||!GithubTree058.safe(path)||!path.substring(path.lastIndexOf('/')+1).matches("(?i)readme(?:\\.(?:md|markdown|rst|txt))?")||!"file".equals(d.optString("type"))||!d.isNull("target")||!d.isNull("submodule_git_url")||!"base64".equals(d.optString("encoding"))||!sha.matches("[a-f0-9]{40}"))throw new IOException(BAD);
@@ -44,7 +62,7 @@ final class GithubOverview061 {
   String body=StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(raw)).toString().replaceFirst("^\\uFEFF","");
   for(int j=0;j<body.length();j++){char c=body.charAt(j);if(c<32&&c!='\r'&&c!='\n'&&c!='\t'||c==127)throw new IOException(BAD);}
   if(Pattern.compile("-----BEGIN .*PRIVATE KEY-----").matcher(body).find())throw new IOException(BAD);
-  return new String[]{path,sha,url,GithubIssueDetail060.excerpt(body)};
+  return new String[]{path,sha,url,plainExcerpt(body)};
  }
  static GithubIssueDetail060.Result run(String[] cmd,JSONObject anchor)throws Exception{
   String repo=cmd[0].isEmpty()?selected(anchor,Integer.parseInt(cmd[1])):cmd[0];GithubIssues056.query(repo,"repo");
@@ -60,7 +78,7 @@ final class GithubOverview061 {
   String state=d.getBoolean("archived")?"zarchiwizowane":d.getBoolean("disabled")?"wyłączone":"niezarchiwizowane";
   String answer="Publiczne repozytorium GitHub: "+repo+".\nStan: "+state+"; "+(d.getBoolean("fork")?"fork.":"nie jest forkiem.")+"\nOstatni push wg GitHub: "+pushed+" (UTC).\nDomyślna gałąź: "+branch+".\nGwiazdki: "+stars+"; forki: "+forks+"; otwarte zgłoszenia i PR wg GitHub: "+issues+".\nLicencja wykryta przez GitHub: "+spdx+".";
   JSONArray links=new JSONArray().put(new JSONObject().put("url",url).put("label","Repozytorium").put("snippet",""));
-  try{String[] r=readme(GithubIssueDetail060.fetch(base+"/readme"),repo);answer+="\nREADME: "+r[0]+" (zweryfikowany blob "+r[1].substring(0,12)+").\nKrótki cytat z README: „"+r[3]+"”.\nŹródło README: "+r[2];links.put(new JSONObject().put("url",r[2]).put("label","README").put("snippet",""));}
+  try{String[] r=readme(GithubIssueDetail060.fetch(base+"/readme"),repo);answer+="\nREADME: "+r[0]+" (zweryfikowany blob "+r[1].substring(0,12)+")."+(r[3].isEmpty()?"\nNie znalazłem krótkiego ciągłego fragmentu README bez odsyłaczy i znaczników.":"\nKrótki cytat z README: „"+r[3]+"”.")+"\nŹródło README: "+r[2];links.put(new JSONObject().put("url",r[2]).put("label","README").put("snippet",""));}
   catch(Exception unavailable){answer+="\nNie potwierdziłem README; nie zgaduję jego treści.";}
   answer+="\nTo dane do wstępnej oceny, nie dowód jakości, bezpieczeństwa, kompatybilności ani praw do wszystkich zasobów. Nie pobierałem projektu ani nie uruchamiałem kodu.\nŹródło: "+url;
   return new GithubIssueDetail060.Result(answer,new JSONObject().put("kind","search").put("scope","repo_overview061").put("query",repo).put("links",links));

@@ -6,7 +6,8 @@ import public_web
 from github_issues056 import REPO,CAP
 from github_license057 import repo_check
 from github_tree058 import safe
-from github_issue_detail060 import fetch,excerpt
+from github_issue_detail060 import fetch
+from project_read import scrub
 BAD="Nie potwierdziłem publicznych informacji o repozytorium. Podaj nazwę właściciel/repozytorium lub numer wyniku GitHub."
 def request(text):
     if not isinstance(text,str) or len(text)>200:return None
@@ -36,6 +37,29 @@ def metadata(raw,repo):
     if not isinstance(spdx,str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,80}",spdx) or spdx=="NOASSERTION":spdx="nie potwierdzono"
     return d,branch,pushed,spdx
 
+def plain_excerpt(body):
+    # A quote must come from one contiguous paragraph. Never skip a line
+    # inside it or strip punctuation/markup so unrelated phrases become joined.
+    marked=[];fenced=False
+    for row in body.replace("\r\n","\n").replace("\r","\n").split("\n"):
+        boundary=row.strip().startswith(("```","~~~"))
+        marked.append("~" if fenced or boundary else row)
+        if boundary:fenced=not fenced
+    normalized="\n".join(marked)
+    for paragraph in re.split(r"\n[ \t]*\n",normalized)[:80]:
+        rows=paragraph.strip().splitlines()
+        if not rows or len(rows)>20:continue
+        if any(not l.strip() or l.lstrip().startswith(("#","<","![","- ","* ",">","|","\x60","~","=")) or scrub(l.strip())!=l.strip() for l in rows):continue
+        text=" ".join(" ".join(rows).split())
+        if not text or not text[0].isupper() or re.search(r"https?://|@|[\x00-\x1f<>\[\]{}*_`~|]|-----BEGIN |github_pat_|ghp_",text,re.I):continue
+        words=text.split()
+        if len(words)<5:continue
+        out=[]
+        for word in words[:20]:
+            if len(" ".join(out+[word]))>220:break
+            out.append(word)
+        if len(out)>=5:return " ".join(out)
+    return ""
 def readme(raw,repo):
     if len(raw)>CAP:raise ValueError(BAD)
     d=json.loads(raw)
@@ -48,7 +72,7 @@ def readme(raw,repo):
     if len(b)!=size or hashlib.sha1(f"blob {size}\0".encode()+b).hexdigest()!=sha:raise ValueError(BAD)
     t=b.decode("utf-8-sig","strict")
     if any(ord(c)<32 and c not in "\r\n\t" or ord(c)==127 for c in t) or re.search(r"-----BEGIN .*PRIVATE KEY-----",t):raise ValueError(BAD)
-    return path,sha,url,excerpt(t)
+    return path,sha,url,plain_excerpt(t)
 
 def run(cmd,a):
     repo,n=cmd
@@ -64,7 +88,7 @@ def run(cmd,a):
     links=[{"url":"https://github.com/"+repo,"label":"Repozytorium","snippet":""}]
     try:
         path,sha,url,text=readme(fetch(base+"/readme"),repo)
-        lines.extend([f"README: {path} (zweryfikowany blob {sha[:12]}).",f"Krótki cytat z README: „{text}”.",f"Źródło README: {url}"])
+        lines.extend([f"README: {path} (zweryfikowany blob {sha[:12]}).",f"Krótki cytat z README: „{text}”." if text else "Nie znalazłem krótkiego ciągłego fragmentu README bez odsyłaczy i znaczników.",f"Źródło README: {url}"])
         links.append({"url":url,"label":"README","snippet":""})
     except (OSError,ValueError,TypeError,KeyError,AttributeError,TimeoutError,http.client.HTTPException):
         lines.append("Nie potwierdziłem README; nie zgaduję jego treści.")

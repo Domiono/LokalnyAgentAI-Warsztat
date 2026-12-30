@@ -20,6 +20,11 @@ class TestOverview(unittest.TestCase):
    with self.assertRaises(ValueError):ov.metadata(raw({**META,**override}),R)
   for override in ({"sha":"0"*40},{"html_url":"https://example.org/README.md"},{"path":"secret.md"},{"type":"symlink"}):
    with self.assertRaises(ValueError):ov.readme(raw({**README,**override}),R)
+ def test_contiguous_quote(self):
+  self.assertEqual(ov.plain_excerpt("An unsafe introductory line starts here.\nhttps://example.org\nThis must not become a quotation.\n\nA safe independent paragraph contains enough words."),"A safe independent paragraph contains enough words.")
+  self.assertEqual(ov.plain_excerpt("An unsafe introductory line starts here.\nhttps://example.org\nThis must not become a quotation."),"")
+  self.assertEqual(ov.plain_excerpt("One coherent paragraph has several words.\nAnother sentence follows within this paragraph."),"One coherent paragraph has several words. Another sentence follows within this paragraph.")
+  self.assertEqual(ov.plain_excerpt("~~~python\n\nDo not treat this as prose inside code.\n\n~~~\n\nA safe independent paragraph contains enough words."),"A safe independent paragraph contains enough words.")
  def test_actual_chat(self):
   with tempfile.TemporaryDirectory() as d:
    m=Memory(":memory:");s=gui.State(Workspace(d),m,NoModel())
