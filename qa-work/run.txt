@@ -1,1 +1,1 @@
-05 numeric regression on actual drafts, confirmed evidence, renderer and durable context
+06 exact source evidence, Godot formula checks and PBR preview

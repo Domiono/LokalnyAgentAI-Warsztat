@@ -17,9 +17,16 @@ final class ResearchBundle054{
     try{PublicWeb.validate(new URI(url));}catch(Exception e){continue;}
     List<String> data=new ArrayList<>();for(int j=0;j<Math.min(32,values.length());j++)if(values.opt(j) instanceof String)data.add(values.optString(j));
     List<String> clean=PageEvidence.snapshot(data);if(clean.isEmpty())continue;
-    LinkedHashSet<String> selected=new LinkedHashSet<>(ResearchPolicy.rank(clean,q));selected.addAll(clean);
+    List<String> cited=ResearchAudit059.quoted(row);
+    LinkedHashSet<String> selected=new LinkedHashSet<>(cited.isEmpty()?ResearchPolicy.rank(clean,q):cited);
+    selected.addAll(clean);
     JSONArray excerpts=new JSONArray();for(String v:selected){excerpts.put(v);if(excerpts.length()==2)break;}
     JSONObject saved=new JSONObject().put("kind","web").put("url",url).put("excerpts",excerpts);
+    if(!cited.isEmpty()){
+     JSONArray indexes=new JSONArray();
+     for(int k=0;k<new HashSet<>(cited).size();k++)indexes.put(k);
+     saved.put("citation_indexes",indexes);
+    }
     Object time=row.opt("read_at_epoch_ms");if(time instanceof Number)saved.put("read_at_epoch_ms",time);
     out.put(saved);seen.add(url);
    }

@@ -1,0 +1,203 @@
+import copy
+import json
+from pathlib import Path
+import unicodedata
+import unittest
+from unittest.mock import patch
+
+import direct_compare055
+import docs_lookup059
+import public_web
+import research
+import research_audit059 as audit
+import research_bundle054
+import research_more054
+
+FOUR = "Program wymaga co najmniej 4 GB wolnej pamięci RAM."
+EIGHT = FOUR.replace("4 GB", "8 GB")
+TITLE = FOUR.replace("4 GB", "99 GB")
+DESCRIPTION = FOUR.replace("4 GB", "75 GB")
+TIME = 1700000000000
+
+
+def source(url, phrase=FOUR):
+    return {"kind": "web", "url": url, "read_at_epoch_ms": TIME,
+            "excerpts": [TITLE, phrase], "citation_indexes": [1]}
+
+
+def sample(*urls):
+    if not urls:
+        urls = ["https://example.org/a", "https://www.example.org/b"]
+    rows = [source(u, EIGHT if i == 1 else FOUR) for i, u in enumerate(urls)]
+    return research_more054.anchor("program RAM", list(urls), rows)
+
+
+def answer(anchor, prompt):
+    return audit.result(anchor, audit.request(prompt))[0]
+
+
+def check(anchor, quote=FOUR, number=1):
+    return answer(anchor, f"Sprawdź cytat S{number}: " + quote)
+
+
+class ResearchAudit(unittest.TestCase):
+    def test_commands_are_limited_to_the_previous_research(self):
+        for prompt in ("Czy te źródła są niezależne?", "Oceń wiarygodność źródeł.",
+                       "Prosze sprawdz niezaleznosc zapisanych zrodel", "Czy mogę ufać tym źródłom?"):
+            self.assertEqual(audit.request(prompt), audit.Request())
+        for prompt in ("Sprawdź w źródle S2: tekst", "Nie sprawdzaj cytatu",
+                       "Znajdź cytat w internecie", "Porównaj źródła pod kątem RAM",
+                       "Oceń wiarygodność strony example.org", "Sprawdź źródło S2"):
+            self.assertIsNone(audit.request(prompt))
+        self.assertIn("Potrzebuję odpowiedzi", check(None))
+
+    def test_literal_polish_whitespace_case_and_punctuation(self):
+        saved = sample()
+        for quote in (FOUR, "„" + FOUR + "”", '"Program wymaga co najmniej 4 GB"',
+                      unicodedata.normalize("NFD", FOUR), FOUR.replace(" ", "\u00a0 \n")):
+            self.assertIn("Znalazłem ten cytat", check(saved, quote))
+        for quote in (FOUR.lower(), FOUR.replace("ę", "e"), FOUR.replace(".", "!"),
+                      "Program wymaga .* GB", "Program wymaga [...] GB", "wymaga co najmni"):
+            self.assertIn("Nie znalazłem", check(saved, quote))
+        cmd = audit.request("Zweryfikuj cytat ze źródła [S1]: «" + FOUR + "»")
+        self.assertEqual(cmd, audit.Request(1, FOUR))
+        self.assertNotIn(FOUR, cmd.history())
+        self.assertIn("S1", cmd.history())
+
+    def test_wrong_number_suggests_only_matching_other_captures(self):
+        saved = sample()
+        message = check(saved, FOUR, 2)
+        self.assertIn("Nie znalazłem", message)
+        self.assertIn("Ten sam tekst znalazłem w [S1]", message)
+        self.assertNotIn("Ten sam tekst", check(saved, TITLE))
+        self.assertIn("nie ma takiego źródła", check(saved, FOUR, 3))
+
+    def test_never_match_inside_words_signed_amounts_or_decimal_amounts(self):
+        quote = "4 GB wolnej pamięci"
+        for prefix in ("1", "-","−", "+", "1,", "1.", "1/", "_", "x", "𐐀"):
+            self.assertFalse(audit.contains(prefix + quote, quote))
+            self.assertTrue(audit.contains(prefix + quote + " / " + quote, quote))
+        for suffix in ("0", ".5", ",5", "/8", "a", "_", "\u0301"):
+            self.assertFalse(audit.contains("co najmniej 4" + suffix, "co najmniej 4"))
+
+    def test_hints_for_unsafe_ambiguous_or_incomplete_request(self):
+        for text in ("Sprawdz cytat", "Sprawdz cytat S0: abc", "Sprawdz cytat S10: " + FOUR,
+                     "Sprawdz cytat S1: 4 GB", "Sprawdz cytat S1: " + FOUR * 8,
+                     "Sprawdz cytat S1: Program \u202ewymaga odczytu",
+                     "Sprawdz cytat S1: Otworz https://example.com/"):
+            item = audit.request(text)
+            self.assertIsNotNone(item)
+            self.assertNotIn("https:", item.history())
+            if "https:" not in text:
+                self.assertIn("12–350", audit.result(sample(), item)[0])
+
+    def test_only_saved_citation_indexes_can_support_a_quote(self):
+        saved = sample()
+        for indexes in (None, [], [True], [False], [0.0], ["1"], [-1], [2], [1, 1], [0, 1, 2]):
+            row = saved["read_sources"][0]
+            row["citation_indexes"] = indexes
+            self.assertEqual(audit.quoted(row), [])
+            self.assertIn("Brakuje oznaczeń", check(saved))
+        row["citation_indexes"] = [0, 1]
+        row["excerpts"] = ["Program wymaga co najmniej", "4 GB wolnej pamięci RAM."]
+        self.assertIn("Nie znalazłem", check(saved))
+        row["excerpts"] = [FOUR] * 33
+        self.assertEqual(audit.quoted(row), [])
+
+    def test_inconsistent_or_invalid_source_map_never_reused(self):
+        for key in ("url", "kind", "shape", "changed", "duplicate", "private", "control", "scheme"):
+            saved = sample()
+            row = saved["read_sources"][0]
+            if key == "url":
+                row["url"] = "https://example.com/wrong"
+            elif key == "kind":
+                row["kind"] = "search"
+            elif key == "shape":
+                saved["sources"].append("https://example.org/a")
+            else:
+                value = {"changed": 0, "duplicate": "https://www.example.org:443/b",
+                         "private": "https://example.org/login", "control": "https://example.org/\na",
+                         "scheme": "http://example.org/a"}[key]
+                row["url"] = saved["sources"][0] = value
+            response, kept = audit.result(saved, audit.Request(1, FOUR))
+            self.assertIsNone(kept, key)
+            self.assertNotIn("https://", response)
+
+    def test_review_groups_alias_hosts_and_reports_one_difference(self):
+        saved = sample()
+        snapshot = copy.deepcopy(saved)
+        review = answer(saved, "Czy te źródła są niezależne?")
+        self.assertEqual(saved, snapshot)
+        self.assertIn("jednej witryny", review)
+        self.assertIn("[S1] 4 GB, [S2] 8 GB", review)
+        self.assertIn("UTC", review)
+        self.assertNotIn("99 GB", review)
+        review = answer(sample("https://example.org/a", "https://example.net/a"),
+                        "Oceń wiarygodność źródeł")
+        self.assertIn("wspólnego wydawcę", review)
+        self.assertIn("nie określa daty publikacji", review)
+
+    def test_bundled_sources_retain_ordinals_without_promoting_metadata(self):
+        names = [f"https://example.org/page{i}" for i in range(9)]
+        raw = sample(*names)
+        self.assertIsNone(audit.result(raw, audit.Request())[1])
+        _, bundled = research_bundle054.combine(raw)
+        self.assertIn("Znalazłem ten cytat", check(bundled, FOUR, 9))
+        self.assertNotIn("Znalazłem ten cytat", check(bundled, TITLE, 9))
+        bundled["research_bundle"] = "true"
+        self.assertIsNone(audit.result(bundled, audit.Request())[1])
+        bundled["research_bundle"] = True
+        for row in bundled["read_sources"][1:8]:
+            row.pop("citation_indexes", None)
+        self.assertIn("[S1] i [S9]", answer(bundled, "Oceń wiarygodność źródeł"))
+
+    def test_docs_lookup_uses_description_not_sphinx_signature(self):
+        item = docs_lookup059.request("Co oznacza błąd KeyError w Pythonie?")
+        text = "A requested key in a mapping cannot be found in this test example."
+        def read(url):
+            html = f"<dt>exception KeyError ¶</dt><dd><p>{text}</p></dd>"
+            return public_web.extract(html.encode(), url)
+        _, links, rows = docs_lookup059.run(item, reader=read)
+        saved = research_more054.anchor(item.query, links, rows)
+        self.assertIn("Znalazłem ten cytat", check(saved, text))
+        self.assertIn("Nie znalazłem", check(saved, "exception KeyError"))
+        _, bundled = research_bundle054.combine(saved)
+        self.assertIn("Znalazłem ten cytat", check(bundled, text))
+
+    def test_search_metadata_and_hidden_paragraphs_excluded(self):
+        url = "https://example.org/news"
+        def read(url):
+            html = (f"<title>{TITLE}</title><meta name='description' content='{DESCRIPTION}'>"
+                    f"<h1>{TITLE}</h1><p hidden>{EIGHT}</p><p>{FOUR}</p>")
+            return public_web.extract(html.encode(), url)
+        _, links, rows = research.run(
+            "program RAM", "program RAM", reader=read,
+            search=lambda _: {"links": [{"url": url, "snippet": EIGHT}]})
+        saved = research_more054.anchor("program RAM", links, rows)
+        with patch("public_web.read_url", side_effect=AssertionError), patch("web_search.search", side_effect=AssertionError):
+            for source in (saved, research_bundle054.combine(saved)[1]):
+                self.assertIn("Znalazłem ten cytat", check(source))
+                for phrase in (DESCRIPTION, TITLE, EIGHT):
+                    self.assertIn("Nie znalazłem", check(source, phrase))
+                self.assertIn("jeden odczyt", answer(source, "Oceń wiarygodność źródeł"))
+
+    def test_end_to_end_fixture_prompts(self):
+        cases = json.loads((Path(__file__).resolve().parents[2] / "qa-work/zrodla.json").read_text(encoding="utf-8"))
+        with patch("public_web.read_url", side_effect=lambda url: public_web.extract(
+                f"<p>{FOUR if url.endswith('a') else EIGHT}</p>".encode(), url)) as reader:
+            for i, row in enumerate(cases):
+                prompt = row["input"]
+                if i == 0:
+                    u, v, q = direct_compare055.requested(prompt)
+                    text, links, sources = direct_compare055.run(u, v, q)
+                    saved = direct_compare055.anchor(u, v, q, links, sources)
+                elif research_bundle054.requested(prompt):
+                    text, saved = research_bundle054.combine(saved)
+                else:
+                    text, saved = audit.result(saved, audit.request(prompt))
+                self.assertIn(row["expect"], text)
+            self.assertEqual(reader.call_count, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

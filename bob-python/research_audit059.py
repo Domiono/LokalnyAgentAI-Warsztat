@@ -1,0 +1,187 @@
+"""Local review of a numbered research answer. No search, page read or LLM."""
+from typing import NamedTuple, Optional
+import re
+import unicodedata
+
+import capture_time053
+from natural_chat import fold
+import public_web
+import research_checks059
+import source_links053
+
+
+class Request(NamedTuple):
+    index: Optional[int] = None  # None asks for an audit. 0 indicates an invalid quote request.
+    quote: str = ""
+
+    def history(self):
+        # A pasted passage may itself contain page instructions. Keep it out of
+        # the conversation history passed to a model on subsequent turns.
+        if self.index is None:
+            return "Oceń wiarygodność źródeł."
+        label = f" S{self.index}" if self.index else ""
+        return f"Sprawdź cytat{label} (treść pomijam w historii)."
+
+
+_REVIEW = re.compile(
+    r"(?:(?:prosze|teraz) )?(?:(?:ocen|sprawdz) (?:wiarygodnosc|niezaleznosc) "
+    r"(?:tych |zapisanych |odczytanych )?zrodel|"
+    r"czy (?:te )?zrodla sa (?:wiarygodne|niezalezne)|czy moge ufac tym zrodlom)"
+)
+_PREFIX = r"(?:(?:prosze|teraz) )?(?:sprawdz|zweryfikuj) cytat"
+_QUOTE = re.compile(_PREFIX + r" (?:w zrodle |ze zrodla )?(?:s([1-9])|\[s([1-9])\])")
+_PAIRS = {'"': '"', "„": "”", "“": "”", "«": "»"}
+_USAGE = ("Wpisz np. „Sprawdź cytat S1: Program wymaga co najmniej 4 GB”. "
+          "Podaj 12–350 znaków z jednego fragmentu. Zachowaj wielkość liter, polskie znaki i interpunkcję.")
+
+
+def _literal(raw):
+    if not isinstance(raw, str) or len(raw) > 1024:
+        return ""
+    text = " ".join(unicodedata.normalize("NFC", raw).split())
+    if not 12 <= len(text) <= 350 or " " not in text or not any(c.isalnum() for c in text):
+        return ""
+    if any(unicodedata.category(c) in ("Cc", "Cf", "Cs") for c in text):
+        return ""
+    return text
+
+
+def request(text):
+    if not isinstance(text, str):
+        return None
+    prefix, sep, body = text.strip().partition(":")
+    head = " ".join(fold(prefix).split()).rstrip(" .!?")
+    if not sep and _REVIEW.fullmatch(head):
+        return Request()
+    if not re.match(_PREFIX + r"\b", head):
+        return None
+    match = _QUOTE.fullmatch(head)
+    if not sep or not match:
+        return Request(0)
+    body = body.strip()
+    if body[:1] in _PAIRS and body[-1:] == _PAIRS[body[0]] and len(body) >= 2:
+        body = body[1:-1]
+    return Request(int(match[1] or match[2]), _literal(body))
+
+
+def quoted(row):
+    """Only indexed body evidence counts. Other saved excerpts can be metadata."""
+    if not isinstance(row, dict) or row.get("kind") != "web":
+        return []
+    parts = row.get("excerpts")
+    indexes = row.get("citation_indexes")
+    if not isinstance(parts, list) or not 1 <= len(parts) <= 32:
+        return []
+    if not isinstance(indexes, list) or not 1 <= len(indexes) <= 2:
+        return []
+    if not all(type(i) is int and 0 <= i < len(parts) for i in indexes):
+        return []
+    if len(set(indexes)) != len(indexes):
+        return []
+    selected = [_literal(parts[i]) for i in indexes]
+    return selected if all(selected) else []
+
+
+def _sources(anchor):
+    if not isinstance(anchor, dict) or anchor.get("kind") != "research":
+        return []
+    urls, rows = anchor.get("sources"), anchor.get("read_sources")
+    limit = 9 if anchor.get("research_bundle") is True else 3
+    if not isinstance(urls, list) or not isinstance(rows, list) or not 1 <= len(urls) == len(rows) <= limit:
+        return []
+    if any(not isinstance(url, str) or len(url) > 800 or
+           not re.fullmatch(r"https://[A-Za-z0-9._~%:/-]+", url) for url in urls):
+        return []
+    if len(source_links053.verified(anchor)) != len(urls):
+        return []
+    seen, verified = set(), []
+    for row in rows:
+        key = public_web.validate(row["url"])
+        if key in seen:
+            return []
+        seen.add(key)
+        verified.append((key[0].removeprefix("www."), row, quoted(row)))
+    return verified
+
+
+def _joined(text, at, direction):
+    """Disallow splitting words, identifiers and signed or decimal amounts."""
+    outside = at + direction
+    if not 0 <= outside < len(text):
+        return False
+    inner, outer = text[at], text[outside]
+    if inner.isalnum() or inner == "_":
+        if outer.isalnum() or outer == "_" or unicodedata.category(outer).startswith("M"):
+            return True
+    if inner.isdecimal():
+        if direction == -1 and outer in "+-−":
+            return True
+        another = outside + direction
+        if outer in ".,:/" and 0 <= another < len(text) and text[another].isdecimal():
+            return True
+    return False
+
+
+def contains(text, quote):
+    """Literal comparison after NFC and whitespace folding. Never cross rows."""
+    if not quote:
+        return False
+    start = text.find(quote)
+    while start >= 0:
+        if not _joined(text, start, -1) and not _joined(text, start + len(quote) - 1, 1):
+            return True
+        start = text.find(quote, start + 1)
+    return False
+
+
+def _review(sources):
+    hosts = {host for host, _, _ in sources}
+    if len(sources) == 1:
+        summary = "Mam jeden odczyt. Brakuje drugiego źródła do porównania."
+    elif len(hosts) == 1:
+        summary = "Wszystkie odczyty pochodzą z jednej witryny. Brakuje niezależnego potwierdzenia."
+    else:
+        summary = "Widzę więcej niż jedną domenę. Te witryny mogą mieć wspólnego wydawcę."
+    out = [summary]
+    quotes = [parts[0] if parts else None for _, _, parts in sources]
+    flags = research_checks059.summary(quotes, bundled=True).strip()
+    if flags:
+        out.append(flags)
+    for i, (host, row, _) in enumerate(sources, 1):
+        out.append(f"[S{i}] {host} • {capture_time053.label(row)}")
+    if None in quotes:
+        out.append("W części zapisów brak oznaczeń cytatów. Pominąłem je przy porównaniu treści.")
+    out.append("Czas odczytu nie określa daty publikacji. Sprawdź autora, datę i źródło danych."
+               " Korzystam tylko z zapisanych odczytów.")
+    return "\n".join(out)
+
+
+def result(anchor, item):
+    """Return answer and validated context for further local follow-ups."""
+    sources = _sources(anchor)
+    keep = anchor if sources else None
+    if item.index is not None and not item.quote:
+        return _USAGE, keep
+    if not sources:
+        return "Potrzebuję odpowiedzi z potwierdzonymi odczytami [S#]. Najpierw porównaj dwie strony.", None
+    if item.index is None:
+        return _review(sources), keep
+    i = item.index
+    if not 1 <= i <= len(sources):
+        return "W ostatnim zestawieniu nie ma takiego źródła.", keep
+    host, row, parts = sources[i - 1]
+    if not parts:
+        return "Brakuje oznaczeń cytatów w tym zapisie. Nie mogę sprawdzić go dosłownie.", keep
+    hits = [n for n, (_, _, values) in enumerate(sources, 1)
+            if any(contains(value, item.quote) for value in values)]
+    if i in hits:
+        lead = (f"Znalazłem ten cytat w zapisanym fragmencie [S{i}] z {host}.\n"
+                + capture_time053.label(row) + "\n"
+                "Zgodność tekstu nie potwierdza prawdziwości informacji.")
+    else:
+        lead = (f"Nie znalazłem tego cytatu w zapisanych fragmentach [S{i}]. "
+                "Na stronie może być więcej treści.")
+    others = [f"[S{n}]" for n in hits if n != i]
+    if others:
+        lead += "\nTen sam tekst znalazłem w " + ", ".join(others) + "."
+    return lead + "\nSprawdziłem zapis bez ponownego pobierania stron.", keep

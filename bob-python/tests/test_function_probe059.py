@@ -66,6 +66,21 @@ class ProbeTests(unittest.TestCase):
             _,desc=repair.prepare(w,("percent","price.gd"))
             self.assertIn("po zmianie 5/5",desc)
 
+    def test_proposal_preserves_source_newlines(self):
+        for newline in (b"\n",b"\r\n"):
+            for terminal in (True,False):
+                with self.subTest(newline=newline,terminal=terminal),tempfile.TemporaryDirectory() as td:
+                    original=newline.join([b"extends RefCounted",b"func opacity(n: float) -> float:",b"    return n"])
+                    if terminal:
+                        original+=newline
+                    p=Path(td)/"light.gd"
+                    p.write_bytes(original)
+                    w=Workspace(td)
+                    patch,_=repair.prepare(w,("alpha","light.gd"))
+                    self.assertEqual(p.read_bytes(),original)
+                    w.apply(patch["proposal"])
+                    self.assertEqual(p.read_bytes(),original.replace(b"return n",b"return clampf(n, 0.0, 1.0)"))
+
     def test_chat_draft_does_not_save_or_replace_pending(self):
         with tempfile.TemporaryDirectory() as td:
             state=gui.State(Workspace(td),Memory(":memory:"),object())

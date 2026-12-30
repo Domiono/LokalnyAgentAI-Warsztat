@@ -37,11 +37,11 @@ def _measure(line):
     return (before, unit, after), Decimal(amount.replace(",", ".")), amount + " " + unit
 
 
-def summary(quotes):
+def summary(quotes, *, bundled=False):
     """Report one repeated passage and one changed value, if applicable."""
     seen, amounts = {}, {}
     repeated = changed = ""
-    for i, raw in enumerate(quotes[:3], 1):
+    for i, raw in enumerate(quotes[:9 if bundled else 3], 1):
         line = _quote(raw)
         if not line:
             continue

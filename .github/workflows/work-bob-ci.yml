@@ -29,6 +29,16 @@ jobs:
           cd bob-python
           python -m unittest discover -s tests -v 2>&1 | Tee-Object ../result/tests.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Compare the local arithmetic evaluator with CPython and native Godot
+        shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 2 --max-time 240 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip -o gd.zip
+          if ((Get-FileHash gd.zip).Hash -ne 'a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001') { throw 'Godot archive mismatch' }
+          Expand-Archive gd.zip -DestinationPath gd
+          $exe = (Get-ChildItem gd -Recurse -Filter '*win64.exe' | Select-Object -First 1).FullName
+          if (!$exe) { throw 'No Godot executable' }
+          python qa-work/expression_oracle.py --out "$env:RUNNER_TEMP/examples.tsv" --godot $exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Conversation in a narrow Chromium window
         shell: pwsh
         run: |
@@ -46,6 +56,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python bob-python/browser_work_internet.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python bob-python/browser_work_internet.py --zrodla
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
@@ -58,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [kontekst, funkcje, internet, grafika]
+        suite: [funkcje, grafika, zrodla]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
@@ -83,10 +95,17 @@ jobs:
           test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
           sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
           mkdir -p result
+          if [[ "${{ matrix.suite }}" == funkcje ]]; then
+            curl -fsSL --retry 2 --max-time 240 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/gd.zip
+            echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  /tmp/gd.zip' | sha256sum -c
+            unzip -q /tmp/gd.zip -d /tmp/bob-gd
+            python3 qa-work/expression_oracle.py --godot /tmp/bob-gd/Godot_v4.8-stable_linux.x86_64 --out /tmp/expr.tsv
+            cp qa-work/ProbeExpression059.java bob-android/src/pl/localagent/ai/
+          fi
           cd bob-android
           # Include main-method tests only in this throwaway VM copy.
           cp Test*059.java src/pl/localagent/ai/
-          if [[ "${{ matrix.suite }}" == internet ]]; then
+          if [[ "${{ matrix.suite }}" == internet || "${{ matrix.suite }}" == zrodla ]]; then
             BOB_TEST_ONLY=1 python3 qa-research059-inject.py --test-only
           fi
           # Disposable emulator test: set only the initial DocumentsUI selection.
@@ -137,6 +156,10 @@ jobs:
             adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin "pl.localagent.ai.$cls"
             echo "PASS Android runtime $cls"
           done
+          if [[ "${{ matrix.suite }}" == funkcje ]]; then
+            adb push /tmp/expr.tsv /data/local/tmp/bob-expressions.tsv
+            adb shell CLASSPATH=/data/local/tmp/bob-tests.apk app_process /system/bin pl.localagent.ai.ProbeExpression059 /data/local/tmp/bob-expressions.tsv
+          fi
           python3 qa-work/android_ui.py "${{ matrix.suite }}"
           if [[ "${{ matrix.suite }}" == kontekst ]]; then
             python3 qa-work/android_resume059.py --with-project

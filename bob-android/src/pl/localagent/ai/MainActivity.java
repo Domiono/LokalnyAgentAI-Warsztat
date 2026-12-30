@@ -1197,6 +1197,13 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        ResearchAudit059.Request sourceAudit=ResearchAudit059.request(text);
+        if(sourceAudit!=null){
+            ResearchAudit059.Result report=ResearchAudit059.result(lastChatAnchor(),sourceAudit);
+            hideKeyboard();chatInput.setText("");chatAppend("user",sourceAudit.history());
+            chatAppendAnchor(report.answer,null,report.anchor);
+            return;
+        }
         String catalog=ToolCatalog058.request(text);
         if(catalog!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);try{chatAppendAnchor(ToolCatalog058.answer(catalog),null,ToolCatalog058.anchor(catalog));}catch(Exception e){chatAppend("assistant","Nie potwierdziłem przykładów.");}return;}
         String converted=Units058.run(text);

@@ -385,6 +385,12 @@ class ChatAgent:
         if budget is not None:
             self.add("user",text)
             return self.result(model_budget059.handle(self.s.agent.model,budget))
+        import research_audit059
+        source_audit=research_audit059.request(text)
+        if source_audit is not None:
+            answer,kept=research_audit059.result(a,source_audit)
+            self.add("user",source_audit.history())
+            return self.result(answer,anchor=kept)
         import tool_catalog058
         category=tool_catalog058.request(text)
         if category is not None:
