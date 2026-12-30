@@ -1320,6 +1320,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String alpha=PngAlpha056.request(text);
+        if(alpha!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam rzeczywisty kanał alfa tekstury…",()->{
+                String answer;
+                try{Uri u=resolveAny(alpha);if(u==null||!projectAssetExists(alpha))throw new IOException("Brak PNG.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=PngAlpha056.report(ArtifactPhoto.readBounded(in,8*1024*1024));}}
+                catch(Exception e){answer="Nie potwierdziłem kanału alfa. Wymagany PNG 8-bit bez przeplotu, palety i tRNS, maks. 1 megapiksel i 8 MiB.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String palette=ImagePalette055.request(text);
         if(palette!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
