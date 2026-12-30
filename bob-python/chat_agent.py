@@ -590,6 +590,12 @@ class ChatAgent:
             try:answer=png_info052.run(self.s.w,png)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem nagłówka PNG w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import numeric_matrix056
+        matrix=numeric_matrix056.request(text)
+        if matrix is not None:
+            try:answer=numeric_matrix056.run(self.s.w,matrix)
+            except (OSError,ValueError,TypeError,UnicodeError,RecursionError):answer="Nie potwierdziłem danych testowych. CSV musi mieć 1–20 rekordów liczbowych i nagłówki arg1…arg4 oraz expected (tyle argumentów, ile potrzebuje funkcja)."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import numeric_sample052
         sample=numeric_sample052.request(text)
         if sample:
