@@ -1637,6 +1637,15 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie przygotowałem kopii PNG. Wymagany mniejszy wymiar 16–1024 px, nieprzezroczysty PNG 8-bit i oba boki wyniku co najmniej 16 px.");}
             });return;
         }
+        final String normalAudit=NormalAudit059.request(text);
+        if(normalAudit!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam długości wektorów normalnych…",()->{
+                String answer;try{Uri u=resolveAny(normalAudit);if(u==null||!projectAssetExists(normalAudit))throw new IOException("Brak PNG.");try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=NormalAudit059.report(ArtifactPhoto.readBounded(in,NormalAudit059.LIMIT));}}
+                catch(Exception e){answer="Nie potwierdziłem wektorów normalnych. Wymagany obsługiwany RGB/RGBA PNG 8-bit.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");}); 
+            });return;
+        }
         final String[] pngChannel=PngChannel059.request(text);
         if(pngChannel!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
