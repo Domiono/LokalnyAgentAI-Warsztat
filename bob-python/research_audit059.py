@@ -82,6 +82,26 @@ def quoted(row):
     return selected if all(selected) else []
 
 
+def passages(row):
+    """Body paragraphs available for follow-up queries. Citations stay first.
+
+    Old captures may only mark the original answer. Never infer additional
+    body passages from titles, descriptions or unmarked excerpts.
+    """
+    primary = quoted(row)
+    if not primary or "body_indexes" not in row:
+        return primary
+    indexes = row["body_indexes"]
+    parts = row["excerpts"]
+    if (not isinstance(indexes, list) or not 1 <= len(indexes) <= len(parts)
+            or not all(type(i) is int and 0 <= i < len(parts) for i in indexes)
+            or sorted(set(indexes)) != indexes
+            or not set(row["citation_indexes"]).issubset(indexes)):
+        return primary
+    extra = [_literal(parts[i]) for i in indexes if i not in row["citation_indexes"]]
+    return list(dict.fromkeys(primary + [part for part in extra if part]))
+
+
 def _sources(anchor):
     if not isinstance(anchor, dict) or anchor.get("kind") != "research":
         return []
@@ -100,7 +120,7 @@ def _sources(anchor):
         if key in seen:
             return []
         seen.add(key)
-        verified.append((key[0].removeprefix("www."), row, quoted(row)))
+        verified.append((key[0].removeprefix("www."), row, passages(row)))
     return verified
 
 

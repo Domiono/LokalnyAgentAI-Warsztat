@@ -14,9 +14,10 @@ OTHER=r"(?:to|a|no|ok|dobrze|prosze|teraz|czy|mozesz|moglbys|moglabys|mi|chce|ab
 # Require a complete, unit-bearing suffix. A pair of numbers might describe
 # a texture rather than a physical object and must not silently set the height.
 _NUMBER = r"([0-9]{1,5}(?:[.,][0-9]{1,3})?)"
+_SINGLE = re.compile(_NUMBER + r"\s*(mm|cm|m)")
+_TRIPLE = r"\s*[x×]\s*".join([_NUMBER] * 3) + r"\s*(mm|cm|m)"
 _SIZE = re.compile(r"(?:\s+|,\s*)(?:(?:o\s+wymiarach|wymiary|rozmiar)\s*:?\s*)?"
-                   + r"\s*[x×]\s*".join([_NUMBER] * 3)
-                   + r"\s*(mm|cm|m)[.!?]?$")
+                   + _TRIPLE + r"[.!?]?$")
 SIZE_HELP = ("Podaj szerokość × głębokość × wysokość z jedną jednostką, np. "
              "„Zrób model 3D stołu 120 × 70 × 75 cm”. Obsługuję 0,12–12 m, "
              "0,12–5 m i 0,15–8 m. Wybierz jeden prosty rekwizyt.")
@@ -40,6 +41,32 @@ def size_note(text):
     return f"o wymiarach {labels} {match[4]} (szerokość × głębokość × wysokość)"
 
 
+def _metres(number, unit):
+    return float(number.replace(",", ".")) / {"mm": 1000, "cm": 100, "m": 1}[unit]
+
+
+def _checked_size(size):
+    w, d, h = size
+    return size if .12 <= w <= 12 and .12 <= d <= 5 and .15 <= h <= 8 else None
+
+
+def _dimensions(match):
+    if match:
+        return _checked_size([_metres(n, match[4]) for n in match.groups()[:3]])
+    return None
+
+
+def resized(size, axis, text):
+    if axis == 3:
+        return _dimensions(re.fullmatch(_TRIPLE, text))
+    match = _SINGLE.fullmatch(text)
+    if not match:
+        return None
+    result = list(size)
+    result[axis] = _metres(*match.groups())
+    return _checked_size(result)
+
+
 def parse(text):
     if not isinstance(text,str) or len(text)>220 or explicit_creative(text)!="model3d":return None
     t = _normalized(text)
@@ -57,10 +84,8 @@ def parse(text):
     if len(kind)!=1 or len(mat)>1 or len(color)>1:return None
     k=next(iter(kind));surface=SURF[next(iter(mat))] if mat else "stone" if k==4 else "metal" if k in (5,6) else "wood"
     rgb=RGB[next(iter(color))] if color else RGB[5] if surface=="wood" else RGB[6]
-    w, d, h = SIZES[k]
-    if match:
-        factor = {"mm": 1000, "cm": 100, "m": 1}[match[4]]
-        w, d, h = (float(n.replace(",", ".")) / factor for n in match.groups()[:3])
-        if not (.12 <= w <= 12 and .12 <= d <= 5 and .15 <= h <= 8):
-            return None
+    size = _dimensions(match) if match else SIZES[k]
+    if not size:
+        return None
+    w, d, h = size
     return expand({"kind":KINDS[k],"width":w,"depth":d,"height":h,"primary_color":list(rgb),"secondary_color":[.18,.19,.20],"surface":surface})

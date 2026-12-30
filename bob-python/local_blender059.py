@@ -15,12 +15,17 @@ def _digest(recipe):
     return hashlib.sha256(json.dumps(recipe, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def plan(chat, recipe, description):
+def prepare(chat, recipe):
     job = chat.s.creative.prepare(recipe)
     anchor = {"kind": "local_blender", "job": job["job_id"], "digest": _digest(job["recipe"])}
+    return anchor, job["recipe"]
+
+
+def plan(chat, recipe, description):
+    anchor, saved = prepare(chat, recipe)
     answer = (description + " Możesz zapisać receptę JSON lub wskazać zainstalowany Blender "
               "i wyrenderować model tutaj. Nic nie wysyłam do GitHuba.")
-    return chat.result(answer, anchor=anchor, recipe=job["recipe"], tool="model3d")
+    return chat.result(answer, anchor=anchor, recipe=saved, tool="model3d")
 
 
 def _read(path, limit):

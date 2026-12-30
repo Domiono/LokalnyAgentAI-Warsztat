@@ -18,7 +18,8 @@ final class ResearchBundle054{
     List<String> data=new ArrayList<>();for(int j=0;j<Math.min(32,values.length());j++)if(values.opt(j) instanceof String)data.add(values.optString(j));
     List<String> clean=PageEvidence.snapshot(data);if(clean.isEmpty())continue;
     List<String> cited=ResearchAudit059.quoted(row);
-    LinkedHashSet<String> selected=new LinkedHashSet<>(cited.isEmpty()?ResearchPolicy.rank(clean,q):cited);
+    List<String> body=ResearchAudit059.passages(row);
+    LinkedHashSet<String> selected=new LinkedHashSet<>(body.isEmpty()?ResearchPolicy.rank(clean,q):body);
     selected.addAll(clean);
     JSONArray excerpts=new JSONArray();for(String v:selected){excerpts.put(v);if(excerpts.length()==2)break;}
     JSONObject saved=new JSONObject().put("kind","web").put("url",url).put("excerpts",excerpts);
@@ -26,6 +27,11 @@ final class ResearchBundle054{
      JSONArray indexes=new JSONArray();
      for(int k=0;k<new HashSet<>(cited).size();k++)indexes.put(k);
      saved.put("citation_indexes",indexes);
+     if(body.size()>cited.size()&&cited.size()<excerpts.length()){
+      JSONArray positions=new JSONArray();
+      for(int k=0;k<excerpts.length();k++)positions.put(k);
+      saved.put("body_indexes",positions);
+     }
     }
     Object time=row.opt("read_at_epoch_ms");if(time instanceof Number)saved.put("read_at_epoch_ms",time);
     out.put(saved);seen.add(url);

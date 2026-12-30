@@ -1,1 +1,1 @@
-Validate exception documentation, material maps, local tool selection and known facts.
+Validate explicit Godot declarations, local sketch editing and evidence matches.

@@ -69,3 +69,13 @@ Polecenie „Wyjaśnij błąd z logu blad.txt” działa lokalnie. Sprawdza poje
 „Sprawdź ten wyjątek w dokumentacji” odtwarza lokalne odwołanie, także po restarcie, sprawdza aktualny projekt i skróty obu plików. Następnie odczytuje publiczną stronę Pythona o wyjątkach. Do przeglądarki trafia stały adres dokumentacji. Do wyboru opisu służy wyłącznie nazwa ze słownika. Można też napisać „Znajdź w dokumentacji rozwiązanie błędu z logu blad.txt”. Bob nie uruchamia plików z projektu ani nie wysyła ich do wyszukiwarki.
 
 Scenariusz trace_docs zawiera syntetyczny znacznik w kodzie i logu. Automatyzacja kontroluje brak znacznika w interfejsie, nienaruszone pliki i powtórny odczyt zachowanego źródła. Testy jednostkowe dodatkowo kontrolują dokładny URL i brak sieci po odmowie lub w trybie lokalnym.
+
+### Ustawienia Godota i ograniczenia fizyki
+
+„Sprawdź wydajność projektu Godot” odczytuje bez uruchamiania projektu plik project.godot w formacie 5. Obsługiwane są jawne deklaracje limitu FPS, kroków fizyki na sekundę, maksymalnej liczby kroków na klatkę i rozmiaru widoku. Każda liczba pochodzi z podanego wiersza pliku. Warianty mobile, android, desktop i windows są oddzielone od wartości bazowej. Aktywny wariant w grze może zależeć od warunków uruchomienia. Parser rezygnuje z wyniku między innymi przy powtórzonym kluczu albo niejednoznacznych liczbach.
+
+Po odczycie można zapytać „A rozdzielczość?” lub „A przy 30 FPS?”. Bob porównuje zaokrąglony w górę iloraz kroków fizyki i FPS z limitem kroków na klatkę, przy równym czasie klatek i normalnym tempie gry. Gdy brakuje wartości lub są warianty fizyki, nie podaje pojedynczego wyniku. Nie wyznacza faktycznej szybkości renderowania. Zmiana projektu lub treści pliku wstrzymuje kontynuację. W czacie ani w odwołaniu nie zapisuje się pełna treść konfiguracji. W teście 24 wygenerowanych projektów porównano 168 deklaracji z natywnym odczytem Godota 4.8.
+
+### Diagnostyka silnika
+
+Aplikacje czytają najwyżej ostatnie 16 KiB dziennika przy awarii startu procesu. Wyświetlają gotową sugestię dotyczącą pamięci, formatu GGUF, zajętego portu lub ogólnej zgodności. Surowe komunikaty procesu nie trafiają z tego miejsca do rozmowy. Android dodatkowo usuwa odwołanie do lokalnego klucza przy zatrzymaniu, sprawdza zamknięcie aktywności zarówno przed, jak i po utworzeniu procesu. Próba cyklu na obu platformach mierzy szczyt pamięci procesu serwera do chwili odpowiedzi. Wynik nie obejmuje pozostałych procesów, pamięci systemu ani całej sesji telefonu.

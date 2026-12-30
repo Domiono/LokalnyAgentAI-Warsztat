@@ -410,6 +410,12 @@ class ChatAgent:
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import godot_performance059
+        perf=godot_performance059.request(text,a)
+        if perf is not None:
+            self.add("user",text)
+            answer,evidence=godot_performance059.run(self,perf,a)
+            return self.result(answer,anchor=evidence)
         import trace_reference059
         trace_ref=trace_reference059.request(text)
         if trace_ref is not None:
@@ -508,6 +514,10 @@ class ChatAgent:
         recipe_path = recipe_import059.request(text)
         if recipe_path is not None:
             return recipe_import059.load(self, recipe_path)
+        import sketch_edit059
+        edit = sketch_edit059.request(text)
+        if edit is not None:
+            return sketch_edit059.edit(self, edit)
         import sketch_preview059
         view = sketch_preview059.request(text)
         if view is not None:

@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile boolean busy=false, closed=false;
     private volatile java.lang.Process engine;
-    private String apiKey;
+    private volatile String apiKey;
     private int port;
     private volatile File model;
     private volatile File conversationModelDuringCoding;
@@ -472,9 +472,9 @@ public class MainActivity extends Activity {
         worker.submit(()->{boolean success=false;try{op.run();success=true;}catch(Exception e){String msg="Błąd: "+String.valueOf(e.getMessage());ui(()->status.setText(msg));showChatStatus(msg);}finally{busy=false;if(success&&afterSuccess!=null)ui(afterSuccess);}});
     }
     private boolean textRunning(){java.lang.Process p=engine;return engineReady&&p!=null&&p.isAlive();}
-    private void stopEngine(){engineReady=false;java.lang.Process p=engine;if(p!=null){p.destroy();if(!p.isAlive()&&engine==p)engine=null;}}
+    private void stopEngine(){engineReady=false;apiKey=null;java.lang.Process p=engine;if(p!=null){p.destroy();if(!p.isAlive()&&engine==p)engine=null;}}
     private void stopEngineAndWait()throws InterruptedException,IOException{
-        java.lang.Process p=engine;engineReady=false;
+        java.lang.Process p=engine;engineReady=false;apiKey=null;
         if(p==null)return;
         p.destroy();
         if(!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS)){p.destroyForcibly();if(!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS))throw new IOException("Nie zwolniono poprzedniego silnika.");}
@@ -770,11 +770,16 @@ public class MainActivity extends Activity {
             }
             ProcessBuilder p=new ProcessBuilder(command);
             p.environment().put("LD_LIBRARY_PATH",libDir.getAbsolutePath());p.environment().put("TMPDIR",getCacheDir().getAbsolutePath());p.directory(getFilesDir());p.redirectErrorStream(true);p.redirectOutput(new File(getCacheDir(),"engine.log"));
-            engine=p.start();for(int i=0;i<120;i++){if(!engine.isAlive())throw new IOException("Silnik zakończył działanie. "+logTail());try{request("http://127.0.0.1:"+port+"/health",null,true);engineReady=true;showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");ui(()->status.setText("Model działa lokalnie."));return;}catch(Exception ignored){Thread.sleep(1000);}}
+            if(closed||Thread.currentThread().isInterrupted())throw new InterruptedException("Przerwano uruchamianie.");
+            java.lang.Process launched=p.start();
+            engine=launched;
+            for(int i=0;i<120;i++){
+                if(closed||Thread.currentThread().isInterrupted())throw new InterruptedException("Przerwano uruchamianie.");
+                if(!launched.isAlive())throw new IOException("Silnik zakończył działanie. "+EngineDiagnostic059.hint(new File(getCacheDir(),"engine.log")));
+                try{request("http://127.0.0.1:"+port+"/health",null,true);engineReady=true;showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");ui(()->status.setText("Model działa lokalnie."));return;}catch(Exception ignored){Thread.sleep(1000);}}
             throw new IOException("Model nie uruchomił się w czasie.");
         }catch(Exception e){stopEngine();showChatStatus("Nie udało się uruchomić rozmowy: "+e.getMessage());throw e;}
     }
-    private String logTail(){try{byte[] b=java.nio.file.Files.readAllBytes(new File(getCacheDir(),"engine.log").toPath());String s=new String(b,StandardCharsets.UTF_8);return s.substring(Math.max(0,s.length()-500));}catch(Exception e){return "";}}
     private static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte x:b)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
     private static String hash(String s)throws Exception{return hex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));}
     private JSONObject request(String url,JSONObject data,boolean local)throws Exception{
@@ -788,7 +793,11 @@ public class MainActivity extends Activity {
         c.setConnectTimeout(count?4000:url.endsWith("/health")?1500:15000);
         c.setReadTimeout(count?4000:url.endsWith("/health")?1500:420000);
         c.setRequestProperty("Accept","application/json");
-        if(local)c.setRequestProperty("Authorization","Bearer "+apiKey);else c.setRequestProperty("User-Agent","LocalAgentAndroid/0.2");
+        if(local){
+            String key=apiKey;
+            if(key==null||closed)throw new IOException("Silnik lokalny został zatrzymany.");
+            c.setRequestProperty("Authorization","Bearer "+key);
+        }else c.setRequestProperty("User-Agent","LocalAgentAndroid/0.2");
         if(data!=null){c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");try(OutputStream out=c.getOutputStream()){out.write(data.toString().getBytes(StandardCharsets.UTF_8));}}
         try{int code=c.getResponseCode();if(code!=200)throw new IOException("HTTP "+code);try(InputStream in=c.getInputStream()){return new JSONObject(readBounded(in,1000000));}}finally{c.disconnect();}
     }
@@ -1203,6 +1212,39 @@ public class MainActivity extends Activity {
         for(int i=Math.max(0,old.length()-49);i<old.length();i++)recent.put(old.get(i));
         recent.put(new JSONObject().put("task",taskText).put("lesson",lessonText).put("evidence",evidence.put("result","success")));prefs.edit().putString("lessons",recent.toString()).apply();
     }
+    private String readTimingFile(Uri selected)throws Exception {
+        if(!selected.equals(tree))throw new IOException(GodotPerformance059.STALE);
+        Uri config=resolveAny("project.godot");
+        if(config==null)throw new IOException(GodotPerformance059.BAD);
+        try(InputStream in=getContentResolver().openInputStream(config)){
+            if(in==null)throw new IOException(GodotPerformance059.BAD);
+            return strictText(ArtifactPhoto.readBounded(in,80000));
+        }
+    }
+    private void reviewPerformance(GodotPerformance059.Request perf,JSONObject prior){
+        final Uri selected=tree;
+        if(selected==null){chatAppend("assistant",perf.follow?GodotPerformance059.STALE:GodotPerformance059.BAD);return;}
+        job("Sprawdzam deklaracje w project.godot…",()->{
+            try{
+                String project=hash(selected.toString());
+                if(perf.follow&&(prior==null||!project.equals(prior.optString("project")))){
+                    chatReply(GodotPerformance059.STALE);return;
+                }
+                String source=readTimingFile(selected),stamp=hash(source);
+                if(perf.follow&&!stamp.equals(prior.optString("stamp"))){
+                    chatReply(GodotPerformance059.STALE);return;
+                }
+                String answer=GodotPerformance059.report(GodotPerformance059.declarations(source),perf);
+                if(!source.equals(readTimingFile(selected))){chatReply(GodotPerformance059.STALE);return;}
+                JSONObject anchor=new JSONObject().put("kind","project_read").put("scope",GodotPerformance059.SCOPE)
+                        .put("project",project).put("stamp",stamp);
+                ui(()->{
+                    if(!selected.equals(tree)){chatAppend("assistant",GodotPerformance059.STALE);return;}
+                    chatAppendAnchor(answer,null,anchor);status.setText("Odczyt zakończony.");
+                });
+            }catch(Exception e){chatReply(perf.follow?GodotPerformance059.STALE:GodotPerformance059.BAD);}
+        });
+    }
     private TraceReference059.Verified traceSnapshot(String path)throws Exception{
         FileListing listing=fileListing("");
         List<String> files=new ArrayList<>();
@@ -1543,6 +1585,12 @@ public class MainActivity extends Activity {
         return false;
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        GodotPerformance059.Request perf=GodotPerformance059.request(text,lastChatAnchor());
+        if(perf!=null){
+            final JSONObject before=lastChatAnchor();
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            reviewPerformance(perf,before);return;
+        }
         TraceReference059.Request traceRef=TraceReference059.request(text);
         if(traceRef!=null){
             final JSONObject before=lastChatAnchor();
@@ -1770,6 +1818,16 @@ public class MainActivity extends Activity {
                 }catch(Exception e){
                     ui(()->{chatAppend("assistant",RecipeImport059.INVALID);status.setText("Nie wczytano recepty.");});
                 }
+            });
+            return;
+        }
+        final String[] sketchEdit=SketchEdit059.request(text);
+        if(sketchEdit!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam zmiany szkicu 3D…",()->{
+                SketchPreview059.Result result=SketchEdit059.edit(chatHistory,
+                        new File(getFilesDir(),"material-jobs"),chatMediaDir(),sketchEdit);
+                ui(()->{chatAppendAnchor(result.answer,result.image,result.anchor);status.setText("Szkic 3D");});
             });
             return;
         }

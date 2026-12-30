@@ -1,6 +1,7 @@
 package pl.localagent.ai;
 
 import org.json.JSONObject;
+import java.time.LocalDate;
 
 public final class TestEveryday059 {
     private static JSONObject anchor;
@@ -25,7 +26,58 @@ public final class TestEveryday059 {
         checked++;
     }
 
+    private static void clock(String text, String before, LocalDate today, String expected, String context) {
+        Everyday059.Result result = Everyday059.run(text, before, today);
+        if (result == null || !result.answer.contains(expected)
+                || !java.util.Objects.equals(result.context, context)) {
+            throw new AssertionError(text + " -> " + (result == null ? "<unhandled>" : result.answer + " / " + result.context));
+        }
+        checked++;
+    }
+
+    private static void deviceDate() throws Exception {
+        LocalDate fixed = LocalDate.of(2028, 2, 28);
+        String context = "d 2028-02-29 s 2028-02-28";
+        clock("Jaką mamy dziś datę?", null, fixed, "2028-02-28 (poniedziałek)", "d 2028-02-28");
+        clock("Jaki dzień będzie jutro?", null, fixed, "Jutro — 2028-02-29 (wtorek).", context);
+        LocalDate next = LocalDate.of(2028, 3, 5);
+        clock("Jak to policzyłeś?", context, next, "2028-02-28 + 1 dzień = 2028-02-29.", context);
+        clock("A dzień później?", context, next, "2028-03-01", "d 2028-03-01 s 2028-02-29");
+        clock("A jutro?", context, next, "2028-03-06", "d 2028-03-06 s 2028-03-05");
+        clock("Jaki był wczoraj dzień?", null, fixed, "2028-02-27", "d 2028-02-27 s 2028-02-28");
+        clock("Jaka będzie data za dwa tygodnie?", null, fixed, "2028-03-13", "d 2028-03-13 s 2028-02-28");
+        clock("Jaki dzień był tydzień temu?", null, fixed, "2028-02-21", "d 2028-02-21 s 2028-02-28");
+        clock("Ile dni od 27 lutego 2028 do dziś?", null, fixed, "1 dzień.", "d 2028-02-28 r 2028-02-27");
+        clock("Ile dni do 2028-03-01?", null, fixed, "2 dni.", "d 2028-03-01 r 2028-02-28");
+        clock("Ile dni do 2028-02-28?", null, fixed, "0 dni.", "d 2028-02-28 r 2028-02-28");
+        clock("Ile dni zostało do 29 lutego?", null, fixed, "Podaj też rok", "y do 29.2");
+        clock("W 2027 roku.", "y do 29.2", fixed, "Nieprawidłowa data kalendarzowa.", null);
+        clock("Chodzi o 2028.", "y do 29.2", fixed, "do 2028-02-29: 1 dzień.", "d 2028-02-29 r 2028-02-28");
+        clock("Ile dni minęło od 02.01?", null, fixed, "Podaj też rok", "y od 2.1");
+        clock("2028", "y od 2.1", fixed, "57 dni.", "d 2028-02-28 r 2028-01-02");
+        clock("A ile dni do 20 maja?", "d 2028-05-01", fixed, "od 2028-05-01", "y do 20.5 2028-05-01");
+        clock("2028", "y do 20.5 2028-05-01", LocalDate.of(2035,1,1), "19 dni.", "d 2028-05-20 r 2028-05-01");
+        skip("A do 20 maja?");
+        clock("Jaki był wczoraj dzień?", null, LocalDate.of(1,1,1), "poza zakresem", null);
+        clock("Jaki dzień będzie jutro?", null, LocalDate.of(9999,12,31), "poza zakresem", null);
+        for (String text : new String[]{"A jutro?", "A wczoraj miałem problem", "Jaka data za dni?",
+                "Ile dni do wakacji?", "Jaki dzień tygodnia był jutro?", "Jaka będzie data wczoraj?", "Jaka data w pliku?"}) {
+            skip(text);
+        }
+        for (String bad : new String[]{"od 2.1", "y do 0.1", "y do 31.4", "y od 1.13", "y 2.1", "y od 1.2 x",
+                "y do 1.1 2027-02-29", "y od 1.1 2025-01-01"}) {
+            if (Everyday059.run("2028", bad, fixed) != null) throw new AssertionError(bad);
+            checked++;
+        }
+        send("Ile dni do 29 lutego?", "Podaj też rok");
+        send("2028", "do 2028-02-29");
+        send("Jaki mamy dzisiaj dzień?", "Według zegara urządzenia");
+        send("A jutro?", "Jutro —");
+        anchor = null;
+    }
+
     public static void main(String[] args) throws Exception {
+        deviceDate();
         skip("Tylko liczbę.");
         skip("Jak to policzyłeś?");
         exact("Przelicz 180 litrów na godzinę na litry na minutę. Podaj tylko liczbę.", "3");

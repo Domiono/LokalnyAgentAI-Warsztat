@@ -49,11 +49,15 @@ final class SketchPreview059 {
     static Result preview(JSONArray history,File previews,int view) {
         JSONObject anchor=latest(history);
         if(anchor==null)return new Result(EMPTY,null,null);
+        String answer="Szkic 3D "+DIRECTIONS[view]+". To przybliżony podgląd kształtu i materiałów bez uruchamiania Blendera.";
+        return present(previews,anchor.optJSONObject("recipe"),VIEWS[view],answer);
+    }
+
+    static Result present(File previews,JSONObject recipe,String view,String answer) {
         try {
-            JSONObject copy=LocalBlender059.snapshot(anchor.getJSONObject("recipe"));
-            byte[] png=SketchRenderer059.render(copy.getJSONObject("recipe"),VIEWS[view]);
+            JSONObject copy=LocalBlender059.snapshot(recipe);
+            byte[] png=SketchRenderer059.render(copy.getJSONObject("recipe"),view);
             String file=ChatMedia.save(previews,png);
-            String answer="Szkic 3D "+DIRECTIONS[view]+". To przybliżony podgląd kształtu i materiałów bez uruchamiania Blendera.";
             return new Result(answer,file,copy);
         }catch(InterruptedIOException stopped) {
             return new Result("Anulowano szkic.",null,null);

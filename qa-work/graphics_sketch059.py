@@ -66,13 +66,44 @@ def memory_check():
         print(f"PASS {name} peak {peak} Python bytes during render", flush=True)
 
 
+def revisions(count):
+    """Regenerate template geometry without drawing. Check every source after resizing."""
+    from random import Random
+    from creative_templates import KINDS, TYPES, expand
+    from sketch_edit059 import specification, revise
+
+    rng = Random(43496)
+    for kind in KINDS:
+        for i in range(count):
+            source = dict(kind=kind, surface=rng.choice(TYPES), width=rng.randint(12000, 1200000)/100000,
+                          depth=rng.randint(12000, 500000)/100000, height=rng.randint(15000, 800000)/100000,
+                          primary_color=[rng.random() for _ in range(3)],
+                          secondary_color=[rng.random() for _ in range(3)])
+            recipe = expand(source)
+            if specification(recipe) != source:
+                raise AssertionError((kind, i, "parameter recovery"))
+            value = rng.randint(120, 5000)
+            if source["width"] == value/1000:
+                value += 1
+            changed, _ = revise(recipe, ("szerokosc", f"{value} mm"))
+            if specification(changed) != dict(source, width=value/1000) or specification(recipe) != source:
+                raise AssertionError((kind, i, "unintended change"))
+        print(f"PASS {kind}, {count} repeatable revisions", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--android-log", type=Path, help="Standard output of the Java test")
     parser.add_argument("--stress", action="store_true", help="Include 40 overlapping toroids")
     parser.add_argument("--previews", type=Path, help="Optional new folder for the synthetic PNG previews")
     parser.add_argument("--memory-only", action="store_true", help="Track allocations for two isolated sketches")
+    parser.add_argument("--revisions", type=int, help="Run this many repeatable edits per template, without rendering")
     args = parser.parse_args()
+    if args.revisions is not None:
+        if not 1 <= args.revisions <= 10000:
+            parser.error("--revisions must be between 1 and 10000")
+        revisions(args.revisions)
+        return
     if args.memory_only:
         memory_check()
         return

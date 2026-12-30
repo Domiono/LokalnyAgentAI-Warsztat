@@ -79,6 +79,21 @@ def main():
                 page.goto("about:blank")
                 page.goto(url)
                 expect(last.locator("img")).to_be_visible()
+                ask("Ustaw szerokość ostatniego szkicu 3D na 137 cm", "137 × 55 × 83 cm")
+                resized = json.loads(unquote(link.get_attribute("href").split(",", 1)[1]))
+                assert resized["parts"] != recipe["parts"] and resized["materials"] == recipe["materials"]
+                ask("Zmień szerokość szkicu 3D na 130 cm", "130 × 55 × 83 cm")
+                assert json.loads(unquote(link.get_attribute("href").split(",", 1)[1])) == recipe
+                ask("Zmień kolor szkicu 3D na #7E4B26", "kolor bazowy #7E4B26")
+                selected = json.loads(unquote(link.get_attribute("href").split(",", 1)[1]))
+                assert selected["parts"] == recipe["parts"] and selected["materials"] != recipe["materials"]
+                page.goto("about:blank")
+                page.goto(url)
+                expect(last.locator("img")).to_be_visible()
+                assert json.loads(unquote(link.get_attribute("href").split(",", 1)[1])) == selected
+                drafts = [json.loads(p.read_bytes()) for p in root.glob("LocalAgent/creative-jobs/*/recipe.json")]
+                assert recipe in drafts and resized in drafts and selected in drafts
+                assert not list(root.glob("LocalAgent/creative-jobs/*/output"))
                 button = last.get_by_role("button", name="Wyrenderuj lokalnie")
                 button.click()
                 expect(last).to_contain_text("Podaj ścieżkę")
@@ -105,6 +120,7 @@ def main():
                 assert not errors
                 reports = list(root.glob("LocalAgent/creative-jobs/*/output/report.json"))
                 assert len(reports) == 1
+                assert json.loads((reports[0].parents[1] / "recipe.json").read_bytes()) == selected
                 assert json.loads(reports[0].read_text(encoding="utf-8"))["dimensions_m"] == [1.3, .55, .83]
                 assert not list(project.iterdir())
                 with closing(sqlite3.connect(db)) as con:
@@ -132,7 +148,7 @@ def main():
                 browser.close()
             proc.communicate(timeout=20)
             assert proc.returncode == 0
-            print("PASS: Blender local chat, reload, JSON export/import, sketch, cancel, render, archive, reopen, disk recovery, unchanged project")
+            print("PASS: Blender local chat, reload, JSON export/import, sketch revisions, cancel, render, archive, reopen, disk recovery, unchanged project")
         finally:
             if proc.poll() is None:
                 proc.terminate()

@@ -14,6 +14,9 @@ def fixtures(folder, suite):
         from mixed059 import prepare
         prepare(folder)
         return
+    if suite == "ustawienia":
+        import godot_timing059
+        (folder/"project.godot").write_bytes(godot_timing059.example())
     if suite == "trace_docs":
         import trace_fixtures
         trace_fixtures.create(folder)

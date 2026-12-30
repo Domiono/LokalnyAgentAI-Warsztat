@@ -164,10 +164,52 @@ public final class TestResearchAudit059 {
             "resumed docs");
     }
 
+    static void moreParagraphs() throws Exception {
+        String extra = "Po instalacji aplikacja potrzebuje 7 GB przestrzeni na dysku.";
+        String heading = extra.replace("7 GB", "88 GB");
+        String html = "<title>" + TITLE + "</title><meta name='description' content='" + DESCRIPTION
+            + "'><h1>" + heading + "</h1><p>" + FOUR + "</p><p hidden>" + EIGHT + "</p><p>" + extra + "</p>";
+        JSONObject found = new JSONObject().put("links", new JSONArray()
+            .put(new JSONObject().put("url", A).put("snippet", EIGHT)));
+        PublicResearch.Result result = PublicResearch.readResults("program RAM", "program RAM", found,
+            m->{}, (u,t,b)->{}, Collections.emptySet(), url -> PublicWeb.extractPage(url, html));
+        JSONObject saved = ResearchMore054.anchor("program RAM", result, Collections.emptySet(), 1);
+        String[] quotes = {FOUR, extra, EIGHT, DESCRIPTION, heading, TITLE};
+        int[] amounts = {4, 7, 8, 75, 88, 99};
+        for (JSONObject context : Arrays.asList(saved, ResearchBundle054.combine(saved).evidence)) {
+            JSONObject row = context.getJSONArray("read_sources").getJSONObject(0);
+            ensure(ResearchAudit059.quoted(row).equals(Collections.singletonList(FOUR)), "primary");
+            ensure(ResearchAudit059.passages(row).equals(Arrays.asList(FOUR, extra)), "paragraphs");
+            for (int i = 0; i < quotes.length; i++) {
+                String query = amounts[i] + " GB";
+                boolean expected = i < 2;
+                String comparison = ResearchCompare053.result(context, query);
+                String single = ResearchSource052.result(context,
+                    ResearchSource052.request("Znajdź w źródle S1 " + query));
+                ensure(comparison.contains(quotes[i]) == expected, "comparison " + query);
+                ensure(single.contains(quotes[i]) == expected, "single " + query);
+                ensure(check(context, 1, quotes[i]).contains("Znalazłem ten cytat") == expected,
+                    "verification " + query);
+            }
+        }
+        JSONObject row = sample(A).getJSONArray("read_sources").getJSONObject(0);
+        row.getJSONArray("excerpts").put(EIGHT);
+        for (String invalid : Arrays.asList("[]", "[1,'2']", "[1,true]", "[1,2.0]", "[1,3]",
+                "[2,1]", "[2]", "[1,2,2]", "[-1,1,2]", "[1,2,3,4]")) {
+            row.put("body_indexes", new JSONArray(invalid));
+            ensure(ResearchAudit059.passages(row).equals(Collections.singletonList(FOUR)), invalid);
+        }
+        row.put("body_indexes", new JSONArray("[1,2]"));
+        ensure(ResearchAudit059.passages(row).equals(Arrays.asList(FOUR, EIGHT)), "indexed extras");
+        row.remove("citation_indexes");
+        ensure(ResearchAudit059.passages(row).isEmpty(), "missing primary indexes");
+    }
+
     public static void main(String[] args) throws Exception {
         languageAndLiterals();
         integrityAndBundles();
         extractedEvidence();
+        moreParagraphs();
         System.out.println("PASS: literal quotations, boundaries, source integrity, local audit and nine-source bundle");
     }
 }

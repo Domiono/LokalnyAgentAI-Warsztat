@@ -32,6 +32,14 @@ def fetch_weights(path):
     assert digest.hexdigest()==profile.sha
 
 
+def peak_kib(pid):
+    if os.name=="nt":
+        raw=subprocess.check_output(["powershell","-NoProfile","-Command",
+                                     f"(Get-Process -Id {int(pid)}).PeakWorkingSet64"],text=True)
+        return int(raw.strip())//1024
+    return int(next(v.split()[1] for v in Path(f"/proc/{int(pid)}/status").read_text().splitlines() if v.startswith("VmHWM:")))
+
+
 def main():
     report=[]
     path=Path(PROFILES["bielik15"].filename).absolute()
@@ -82,6 +90,8 @@ def main():
                 assert "LOCAL_AGENT_API_KEY" in os.environ
                 if os.name=="nt":
                     assert "Silnik już pracuje" in send("Porównaj modele")
+                server_peak=peak_kib(proc.pid)
+                assert 0<server_peak*1024<=5000000000
                 stop=time.monotonic()
                 assert send("Zwolnij model z RAM")==RELEASED
                 wait=time.monotonic()-stop
@@ -91,7 +101,7 @@ def main():
                 assert send("Zwolnij model z RAM")==IDLE
                 assert send(f"Przelicz {180+turn*60} l/h na l/min")==f"{180+turn*60} l/h = {3+turn} l/min."
                 assert manager.proc is None
-                row=dict(cycle=turn+1,answer_chars=len(reply),words=len(reply.split()),cold_and_reply_s=round(elapsed,3),stop_s=round(wait,3))
+                row=dict(cycle=turn+1,engine_peak_KiB=server_peak,answer_chars=len(reply),words=len(reply.split()),cold_and_reply_s=round(elapsed,3),stop_s=round(wait,3))
                 from writing_evidence059 import writing_evidence
                 row.update(writing_evidence(reply, previous=previous_text))
                 previous_text = reply

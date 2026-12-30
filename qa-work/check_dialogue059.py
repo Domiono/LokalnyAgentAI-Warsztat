@@ -128,8 +128,64 @@ def explanations():
             )
 
 
+def device_dates():
+    # Explicit civil dates make these examples independent of the test host,
+    # local midnight and daylight-saving transitions.
+    rng = random.Random(59022026)
+    starts = [date(y, 2, 28) for y in (1800, 1900, 2000, 2024, 2028, 2100, 2400)]
+    starts += [date(2026, 12, 31), date(2026, 1, 1), date(2026, 3, 28), date(2026, 10, 24), date(2024, 2, 29)]
+    starts += [date(1700, 1, 1) + timedelta(days=rng.randrange(365 * 2200)) for _ in range(120)]
+    for now in starts:
+        source = f"Według zegara urządzenia dziś jest {now}"
+        old = "d 2025-02-02"
+        for text in ("Który dziś jest?", "Jaki mamy dziś dzień?", "Jaka jest dzisiaj data?", "Jaki mamy dzień?",
+                     "Jaką datę dziś mamy?", "Jaką datę mamy dzisiaj?", "Jaki dzień dziś mamy?",
+                     "Bob, czy możesz mi powiedzieć, jaką mamy dziś datę?"):
+            yield now, old, text, f"{source} ({DAYS[now.weekday()]})."
+        for text, n, label in (
+            ("Jaki dzień tygodnia był wczoraj?", -1, "Wczoraj"),
+            ("Jaka data przedwczoraj?", -2, "Przedwczoraj"),
+            ("A jutro?", 1, "Jutro"),
+            ("Jaki dzień będzie pojutrze?", 2, "Pojutrze"),
+            ("Jaka będzie data za pięć dni?", 5, "Za 5 dni"),
+            ("Jaka data za tydzień?", 7, "Za 7 dni"),
+            ("Jaki dzień tygodnia był dwa tygodnie temu?", -14, "14 dni temu"),
+            ("Jaka data była jeden dzień temu?", -1, "1 dzień temu"),
+        ):
+            end = now + timedelta(days=n)
+            yield now, old, text, f"{label} — {end} ({DAYS[end.weekday()]}). {source}."
+        delta = rng.randrange(2, 1400)
+        end = now + timedelta(days=delta)
+        day = f"{end.day} {MONTHS[end.month-1]}"
+        result = f"{source}. Od {now} do {end}: {delta} dni. Różnica dat (bez doliczania dnia początkowego)."
+        yield now, old, f"Ile dni zostało do {day} {end.year}?", result
+        yield now, old, f"Ile dni od dziś do {end}?", result
+        yield now, old, f"Ile dni do {day}?", "Podaj też rok, żebym mógł obliczyć różnicę dat."
+        yield now, f"y do {end.day}.{end.month}", f"W {end.year} roku.", result
+        yield date(2031, 1, 1), f"d {now}", f"A do {day}?", f"Podaj też rok, żebym mógł policzyć dni od {now}."
+        yield date(2031, 1, 2), f"y do {end.day}.{end.month} {now}", str(end.year), (
+            f"Od {now} do {end}: {delta} dni. Różnica dat (bez doliczania dnia początkowego)."
+        )
+        yield now, f"y od {end.day}.{end.month}", str(end.year), (
+            f"{source}. Od {end} do {now}: -{delta} dni. Różnica dat (bez doliczania dnia początkowego). "
+            "Data końcowa jest wcześniejsza."
+        )
+    overflow = "Nieprawidłowa data lub wynik poza zakresem kalendarza."
+    yield date.max, "", "Jaka będzie data za dzień?", overflow
+    yield date.min, "", "Jaki dzień był wczoraj?", overflow
+    yield date.max, "", "Ile dni do 31 kwietnia?", "Nieprawidłowa data kalendarzowa."
+    yield date.min, "y do 29.2", "1900", "Nieprawidłowa data kalendarzowa."
+    for context, request in (
+        ("", "A jutro?"), ("u 1 kg g", "A wczoraj?"), ("d 2025-11-31", "A pojutrze?"),
+        ("d 2025-01-01", "A jutro napisz plik"), ("y od 2.2", "2026, zapomnij o tym"),
+        ("y do 31.4", "2030"), ("y do 00.3", "2030"), ("", "Ile dni do wakacji?"),
+        ("", "Jaki dzień był jutro?"), ("", "Jaki będzie dzień wczoraj?"), ("", "Jaka data za dni?"),
+    ):
+        yield date(2026, 12, 30), context, request, ""
+
+
 def run():
-    rows = list(samples())
+    rows = [(None, *sample) for sample in samples()] + list(device_dates())
     source = ROOT / "bob-android" / "src" / "pl" / "localagent" / "ai"
     files = [source/(n+".java") for n in ("Everyday059", "NaturalChat", "Units058", "Calendar058")]
     files.append(Path(__file__).with_name("DialogueProbe059.java"))
@@ -137,7 +193,7 @@ def run():
         subprocess.run(["java", "-m", "jdk.compiler/com.sun.tools.javac.Main", "-encoding", "UTF-8", "-d", d,
                         *(str(p) for p in files)], check=True, timeout=60)
         java = subprocess.run(["java", "-Xmx96m", "-cp", d, "pl.localagent.ai.DialogueProbe059"],
-                              input="".join(f"{c}\t{t}\n" for c, t, _ in rows), capture_output=True,
+                              input="".join(f"{day or ''}\t{c}\t{t}\n" for day, c, t, _ in rows), capture_output=True,
                               encoding="utf-8", timeout=120)
         if java.returncode:
             raise RuntimeError(java.stderr[:1200])
@@ -145,10 +201,10 @@ def run():
     if len(answers) != len(rows):
         raise AssertionError(f"Expected {len(rows)} answers but received {len(answers)}")
     errors = []
-    for (context, question, expected), line in zip(rows, answers):
-        answer, anchor = everyday059.run(question, context) or ("", "")
+    for (day, context, question, expected), line in zip(rows, answers):
+        answer, anchor = everyday059.run(question, context, today=day) or ("", "")
         if answer != expected or line != f"{answer}\t{anchor or ''}":
-            errors.append((context, question, expected, answer, line))
+            errors.append((str(day), context, question, expected, answer, line))
     if errors:
         raise AssertionError(f"{len(errors)} mismatches, first 5: {errors[:5]}")
     print(f"PASS {len(rows)} cases × Python and JVM, independent values and identical contexts")

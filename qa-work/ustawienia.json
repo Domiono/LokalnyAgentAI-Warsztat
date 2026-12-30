@@ -1,0 +1,10 @@
+[
+  {"input":"Sprawdz wydajnosc projektu Godot","expect":"Limit FPS (mobile): 30 [project.godot:7]","restart":true},
+  {"input":"A ile krokow fizyki?","expect":"90 [project.godot:13]"},
+  {"input":"A przy 30 FPS?","expect":"Limit wystarcza w tym obliczeniu."},
+  {"input":"A przy 29 FPS?","expect":"Za mały limit. Fizyka może zwolnić."},
+  {"input":"A rozdzielczosc?","expect":"Szerokość widoku (baza): 1280 [project.godot:10]"},
+  {"input":"A limit FPS?","expect":"Limit FPS (android): 45 [project.godot:8]"},
+  {"input":"Czy projekt Godot nadazy z fizyka przy 60 FPS?","expect":"Przy 60 FPS potrzeba do 2 kroków na klatkę."},
+  {"input":"Jaki mam limit fps w projekcie?","expect":"0 (bez limitu w tym polu)"}
+]

@@ -61,6 +61,10 @@ for n, row in enumerate(cases(suite)):
     if row.get('exact'): assert row['expect'] == found.get('text','')
     last_turn(row["expect"],exact=row.get("exact",False),
               omitted=value if suite=="obrazy" and "000 000 000" in value else None)
+    if suite=="ustawienia":
+        import godot_timing059
+        assert "FIXTURE_MARKER_GODOT" not in dump()
+        assert adb("exec-out","cat","/sdcard/Documents/BobQA/project.godot")==godot_timing059.example()
     if suite=="trace_docs":
         from trace_fixtures import FILES,MARK
         assert MARK not in dump()

@@ -17,10 +17,14 @@ def saved_rows(rows,q):
   clean=list(dict.fromkeys(public_web.clean(v,350) for v in values[:32] if isinstance(v,str) and public_web.clean(v,350)))
   if not clean:continue
   cited=research_audit059.quoted(row)
-  match=cited or research._rank(clean,q)
+  body=research_audit059.passages(row)
+  match=body or research._rank(clean,q)
   excerpts=list(dict.fromkeys(match+clean))[:2]
   saved={"kind":"web","url":url,"excerpts":excerpts}
-  if cited:saved["citation_indexes"]=list(range(len(set(cited))))
+  if cited:
+   saved["citation_indexes"]=list(range(len(set(cited))))
+   if len(body)>len(cited) and len(cited)<len(excerpts):
+    saved["body_indexes"]=list(range(len(excerpts)))
   if type(row.get("read_at_epoch_ms")) is int:saved["read_at_epoch_ms"]=row["read_at_epoch_ms"]
   out.append(saved);seen.add(url)
  return out
