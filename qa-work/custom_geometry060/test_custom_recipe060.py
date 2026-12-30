@@ -29,3 +29,13 @@ class Centimetres(unittest.TestCase):
   self.assertEqual(p["size"],[.2,.15,.06])
   for bad in (text.replace("END",""),text.replace("20 15","nan 15"),text.replace("box base","code base")):
    with self.assertRaises((ValueError,TypeError)):parse_cm(bad)
+
+from custom_recipe060 import parse_rel
+class Relations(unittest.TestCase):
+ def test_deterministic_attachments(self):
+  text="NAME demo\nMAT wood wood 0.4 0.2 0.1\nPART base box 20 15 6 0 0 0 wood none GROUND\nPART post box 4 4 10 0 0 0 wood base TOP\nEND"
+  a,b=parse_rel(text)["parts"]
+  self.assertAlmostEqual(a["position"][2],.03)
+  self.assertAlmostEqual(b["position"][2]-.05,.06)
+  for bad in (text.replace("base TOP","missing TOP"),text.replace("base TOP","base RUN"),text.replace("none GROUND","post TOP")):
+   with self.assertRaises((ValueError,TypeError)):parse_rel(bad)

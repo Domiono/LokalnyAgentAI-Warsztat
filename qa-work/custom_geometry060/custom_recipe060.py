@@ -118,3 +118,61 @@ def parse_cm(text):
             raw["parts"].append({"shape":fields[1],"name":fields[2],"position":[n/100 for n in vals[:3]],"size":[n/100 for n in vals[3:6]],"rotation":vals[6:9],"material":fields[12]})
         else:raise ValueError("Unexpected line or field count")
     return convert(raw)
+
+# Relation protocol: model selects parts and dimensions, deterministic code
+# solves attachment positions and floor height. This is not a noun template.
+REL_PROMPT = """Design a simple original civilian 3D prop from the Polish request. Output ONLY these lines, no explanation. Dimensions in CENTIMETRES. X is width, Y depth, Z height. Choose each part and material yourself. The software computes positions; do not write coordinates. Sum vertical sizes to target total height. Colours RGB 0..1. Texture only wood/metal/stone/fabric/solid (use solid for plastic). Shapes box/cylinder/sphere/cone/torus. Root must be the first part, relationship GROUND, parent none. Following parts attach to an earlier part. TOP sits above parent's upper face. TOPLEFT/TOPRIGHT/TOPFRONT/TOPBACK sit above and align to the corresponding edge of parent. LEFT/RIGHT/FRONT/BACK touch parent's side face and align vertical centres. Angles XYZ degrees; use 0 0 0 unless tilted. Distinct short ASCII names. 3-8 parts.
+NAME object
+MAT id texture r g b
+PART name shape width depth height rx ry rz material parent relation
+END
+Example syntax, decorative stack 12 cm wide, 9 cm tall:
+NAME decoration
+MAT stone stone 0.6 0.6 0.5
+MAT gold metal 0.8 0.6 0.2
+PART pedestal box 12 12 3 0 0 0 stone none GROUND
+PART middle cylinder 8 8 4 0 0 0 stone pedestal TOP
+PART tip sphere 2 2 2 0 0 0 gold middle TOP
+END
+Do not copy the decoration. Design the requested prop using its actual named roles and dimensions."""
+def parse_rel(text):
+    from sketch_renderer059 import _rotation, _bound
+    if not isinstance(text,str) or len(text)>8000:raise ValueError("Invalid text size")
+    lines=[x.strip() for x in text.strip().splitlines() if x.strip()]
+    if lines and lines[0] in ("\x60\x60\x60","\x60\x60\x60text") and lines[-1]=="\x60\x60\x60":lines=lines[1:-1]
+    if not 4<=len(lines)<=13 or lines[-1]!="END":raise ValueError("Incomplete relation recipe")
+    name=lines[0].split()
+    if len(name)!=2 or name[0]!="NAME":raise ValueError("Missing NAME")
+    raw={"name":name[1],"materials":[],"parts":[]};extents={}
+    for line in lines[1:-1]:
+        fields=line.split()
+        if fields[0]=="MAT" and len(fields)==6 and not extents:
+            raw["materials"].append({"id":fields[1],"texture":fields[2],"color":list(map(float,fields[3:6]))})
+        elif fields[0]=="PART" and len(fields)==12:
+            _,name,shape,*tail=fields;vals=list(map(float,tail[:6]));mat,parent,relation=tail[6:]
+            if name in extents or shape not in SHAPES or not all(math.isfinite(x) for x in vals):raise ValueError("Invalid part")
+            size=[v/100 for v in vals[:3]];rotation=vals[3:]
+            if any(not .015<=v<=4 for v in size) or any(abs(v)>180 for v in rotation):raise ValueError("Invalid size/angle")
+            geom={"shape":shape,"bevel":min(.004,min(size)*.12) if shape in ("box","cylinder") else 0}
+            r=_rotation(rotation);half=[x/2 for x in size]
+            e=[_bound(geom,r,half,tuple(1.0 if a==axis else 0.0 for a in range(3))) for axis in range(3)]
+            if not extents:
+                if parent!="none" or relation!="GROUND":raise ValueError("Root attachment")
+                xyz=[0,0,e[2]]
+            else:
+                if parent not in extents:raise ValueError("Missing earlier parent")
+                q,pe=extents[parent];xyz=list(q)
+                if relation.startswith("TOP") and relation in ("TOP","TOPLEFT","TOPRIGHT","TOPFRONT","TOPBACK"):
+                    xyz[2]+=pe[2]+e[2]
+                    if relation=="TOPLEFT":xyz[0]+=-pe[0]+e[0]
+                    if relation=="TOPRIGHT":xyz[0]+=pe[0]-e[0]
+                    if relation=="TOPFRONT":xyz[1]+=-pe[1]+e[1]
+                    if relation=="TOPBACK":xyz[1]+=pe[1]-e[1]
+                elif relation in ("LEFT","RIGHT","FRONT","BACK"):
+                    axis=0 if relation in ("LEFT","RIGHT") else 1
+                    xyz[axis]+=(-1 if relation in ("LEFT","FRONT") else 1)*(pe[axis]+e[axis])
+                else:raise ValueError("Unknown relation")
+            extents[name]=(xyz,e)
+            raw["parts"].append({"name":name,"shape":shape,"position":xyz,"size":size,"rotation":rotation,"material":mat})
+        else:raise ValueError("Unexpected line or field count")
+    return convert(raw)

@@ -1,1 +1,1 @@
-Third experiment: existing Qwen Coder 3B Q4 profile, centimetre data protocol, same three cases and RAM cap. Not enabled runtime.
+Fourth experiment: Qwen Coder 3B, relation-based deterministic part positions after poor absolute-center geometry. Same held-back cases and RAM cap. Not enabled runtime.
