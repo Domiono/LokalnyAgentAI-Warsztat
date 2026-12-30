@@ -86,11 +86,12 @@ public class MainActivity extends Activity {
         panel=stream;try{chatHistory=new JSONArray(prefs.getString("chat_history","[]"));}catch(Exception ignored){}
         chatPanel=new LinearLayout(this);chatPanel.setOrientation(LinearLayout.VERTICAL);stream.addView(chatPanel);
         previewPanel=new LinearLayout(this);previewPanel.setOrientation(LinearLayout.VERTICAL);previewPanel.setPadding(dp(8),dp(6),dp(8),dp(6));previewPanel.setBackground(round(Color.rgb(38,40,44),12));stream.addView(previewPanel);previewPanel.setVisibility(View.GONE);
-        previewToggle=chatButton("Podgląd pracy · odczyt tekstu",v->{previewOpen=!previewOpen;drawResearchPreview();scrollChatBottom();});previewPanel.addView(previewToggle);
+        previewToggle=chatButton("Podgląd pracy · odczyt tekstu",v->{previewOpen=!previewOpen;drawResearchPreview();scrollChatBottom();});previewToggle.setMaxLines(2);previewToggle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        previewPanel.addView(previewToggle);
         previewContents=new LinearLayout(this);previewContents.setOrientation(LinearLayout.VERTICAL);previewPanel.addView(previewContents);previewContents.setVisibility(View.GONE);panel=previewContents;
         previewStatus=label("",12);previewText=label("",14);previewText.setTextIsSelectable(true);previewPause=chatButton("Wstrzymaj podgląd",v->{if(previewTrace.paused())previewTrace.resume();else previewTrace.pause();drawResearchPreview();});previewContents.addView(previewPause);
         LinearLayout previewNav=new LinearLayout(this);previewContents.addView(previewNav);previewPrev=chatButton("Poprzednia",v->{previewTrace.previous();drawResearchPreview();});previewNext=chatButton("Następna",v->{previewTrace.next();drawResearchPreview();});previewNav.addView(previewPrev,new LinearLayout.LayoutParams(0,-2,1));previewNav.addView(previewNext,new LinearLayout.LayoutParams(0,-2,1));previewCount=label("",12);
-        label("Tekst z rzeczywiście odczytanej strony, nie graficzna przeglądarka.",12);panel=stream;
+        label("Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.",12);panel=stream;
         chatAction=label("",14);chatAction.setTextIsSelectable(true);chatAction.setVisibility(View.GONE);
         chatActions=new LinearLayout(this);chatActions.setOrientation(LinearLayout.VERTICAL);stream.addView(chatActions);
         chatActions.addView(chatButton("Zatwierdź zadanie GitHub",v->ghApprove()));
@@ -266,7 +267,9 @@ public class MainActivity extends Activity {
     private android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private Button chatButton(String t,View.OnClickListener action){Button b=new Button(this);b.setText(t);b.setTextColor(Color.rgb(240,242,242));b.setTextSize(14);b.setAllCaps(false);b.setPadding(dp(10),dp(7),dp(10),dp(7));b.setBackground(round(Color.rgb(48,50,54),14));b.setOnClickListener(action);b.setMinHeight(dp(44));return b;}
     private void resetResearchPreview(){previewOpen=false;previewTrace.reset();previewLatestStatus="";if(previewStatus!=null)previewStatus.setText("");if(previewPanel!=null){previewPanel.setVisibility(View.GONE);drawResearchPreview();}}
-    private void drawResearchPreview(){if(previewContents==null)return;previewContents.setVisibility(previewOpen?View.VISIBLE:View.GONE);previewPause.setText(previewTrace.paused()?"Wznów podgląd":"Wstrzymaj podgląd");previewText.setText(previewTrace.current());if(!previewTrace.paused())previewStatus.setText(previewLatestStatus);previewPrev.setEnabled(previewTrace.hasPrevious());previewNext.setEnabled(previewTrace.hasNext());previewCount.setText(previewTrace.count()==0?"Nie odczytano jeszcze strony.":"Odczyt "+(previewTrace.index()+1)+" z "+previewTrace.count()+(previewTrace.paused()?" · podgląd wstrzymany":""));}
+    private void drawResearchPreview(){if(previewContents==null)return;
+        previewToggle.setText(previewTrace.caption(previewOpen,previewLatestStatus));
+        previewContents.setVisibility(previewOpen?View.VISIBLE:View.GONE);previewPause.setText(previewTrace.paused()?"Wznów podgląd":"Wstrzymaj podgląd");previewText.setText(previewTrace.current());if(!previewTrace.paused())previewStatus.setText(previewLatestStatus);previewPrev.setEnabled(previewTrace.hasPrevious());previewNext.setEnabled(previewTrace.hasNext());previewCount.setText(previewTrace.count()==0?"Nie odczytano jeszcze strony.":"Odczyt "+(previewTrace.index()+1)+" z "+previewTrace.count()+(previewTrace.paused()?" · podgląd wstrzymany":""));}
     private void researchProgress(String message){status.setText(message);if(chatModelStatus!=null)chatModelStatus.setText(message);previewLatestStatus=message;if(previewPanel!=null){previewPanel.setVisibility(View.VISIBLE);drawResearchPreview();if(previewOpen)scrollChatBottom();}}
     private void researchPreview(String url,String title,String text){previewTrace.add(title+"\n"+url+"\n\n"+text);if(previewPanel!=null){previewPanel.setVisibility(View.VISIBLE);drawResearchPreview();if(previewOpen)scrollChatBottom();}}
     private void scrollChatBottom(){if(chatScroll!=null)chatScroll.post(()->{if(chatScroll.getChildCount()>0)chatScroll.scrollTo(0,chatScroll.getChildAt(0).getHeight());});}
@@ -1076,6 +1079,42 @@ public class MainActivity extends Activity {
             JSONArray verifiedSources=new JSONArray();for(GroundedEvidence.Source source:sources)verifiedSources.put(source.url);JSONObject next=new JSONObject().put("kind","grounded").put("grounded_question",prior.isEmpty()?query:prior).put("sources",verifiedSources);
             chatAppendAnchor(GroundedEvidence.safeAnswer(result,sources),null,next);
         }catch(Exception e){android.util.Log.w("BobGrounded","Evidence failure: "+e.getClass().getSimpleName());chatAppend("assistant","Nie mogę potwierdzić odpowiedzi na podstawie zapisanych źródeł. Odczytaj je ponownie.");}
+    }
+    private boolean answerLocalRead059(String text, JSONObject anchor) {
+        final ProjectContext059.Request localRead = ProjectContext059.request(text, anchor);
+        if (localRead != null) {
+            hideKeyboard();
+            chatInput.setText("");
+            chatAppend("user", text);
+            final Uri folder059 = tree;
+            if (folder059 == null) {
+                chatAppend("assistant", "Wybierz folder projektu, aby odczytać jego pliki.");
+                return true;
+            }
+            job("Sprawdzam kontekst pliku…", () -> {
+                ProjectContext059.Result result;
+                try {
+                    result = ProjectContext059.run(localRead, anchor, hash(folder059.toString()), path -> {
+                        if (!folder059.equals(tree)) throw new IOException("Zmieniono projekt.");
+                        return rawFile(path);
+                    });
+                } catch (Exception e) {
+                    result = new ProjectContext059.Result(ProjectContext059.FAILED, null);
+                }
+                final ProjectContext059.Result displayed = result;
+                final JSONObject fallback = new JSONObject().put("kind", "project_read");
+                ui(() -> {
+                    if (!folder059.equals(tree)) {
+                        chatAppend("assistant", "Projekt się zmienił. Wskaż plik ponownie.");
+                        return;
+                    }
+                    chatAppendAnchor(displayed.answer, null, displayed.anchor == null ? fallback : displayed.anchor);
+                    status.setText("Odczyt zakończony.");
+                });
+            });
+            return true;
+        }
+        return false;
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         Advice059.Request advice = Advice059.request(text);
@@ -2156,6 +2195,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if (answerLocalRead059(text, anchor)) return;
         final String[] projectRead=ProjectReadPolicy.command(text);
         if(projectRead!=null){
             chatInput.setText("");chatAppend("user",text);

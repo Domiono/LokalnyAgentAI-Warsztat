@@ -1,0 +1,12 @@
+[
+  {"input":"Bob, czy mozesz pokazac mi wiersze od 1 do 2 w pliku mathdemo.py?", "expect":"return a + b"},
+  {"input":"Co robi ten fragment?", "expect":"sumę wartości a i b"},
+  {"input":"Jakiego narzedzia uzyles?", "expect":"Użyłem lokalnego podglądu pliku."},
+  {"input":"A nastepne 3 wiersze?", "expect":"return x * y"},
+  {"input":"Ktory to plik?", "expect":"mathdemo.py, wiersze 3–5 z 6."},
+  {"input":"Pokaz poprzednie 2 wiersze", "expect":"Odczyt wierszy 1–2"},
+  {"input":"A od 4 do 5?", "expect":"Odczyt wierszy 4–5"},
+  {"input":"Wyjasnij ten fragment kodu", "expect":"iloczyn wartości x i y"},
+  {"input":"Pokaz ostatnie 2 wiersze", "expect":"6: # Koniec przykladu"},
+  {"input":"Pokaz kolejne wiersze", "expect":"To już koniec odczytanego pliku."}
+]

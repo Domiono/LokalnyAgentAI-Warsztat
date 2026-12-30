@@ -1,0 +1,90 @@
+"""Verify chat->engine->chat on a developer machine using an isolated empty profile."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
+from model_profiles import PROFILES
+from managed_engine import ManagedEngine
+from agent import Memory, Workspace
+from gui import State
+from model_budget059 import IDLE, RELEASED
+
+
+def fetch_weights(path):
+    profile=PROFILES["bielik15"]
+    digest=hashlib.sha256()
+    if not path.exists():
+        subprocess.run(["curl.exe" if os.name=="nt" else "curl","--fail","--silent",
+                        "--show-error","--retry","2","--location","--max-time","360",profile.url,
+                        "-o",str(path)],check=True)
+    assert path.stat().st_size==profile.size
+    with path.open("rb") as src:
+        for chunk in iter(lambda:src.read(4_194_304),b""):
+            digest.update(chunk)
+    assert digest.hexdigest()==profile.sha
+
+
+def main():
+    report=[]
+    path=Path(PROFILES["bielik15"].filename).absolute()
+    fetch_weights(path)
+    if len(sys.argv)==2 and sys.argv[1]=="--fetch-only":
+        return
+    with tempfile.TemporaryDirectory() as td:
+        folder=Path(td)
+        os.environ.update(HOME=td,USERPROFILE=td)
+        opts={}
+        if sys.platform=="linux":
+            # Developer smoke check only. Windows uses the application's system call.
+            def free():
+                row=next(row for row in Path("/proc/meminfo").read_text().splitlines() if row.startswith("MemAvailable:"))
+                return int(row.split()[1])*1024
+            opts["ram"]=free
+        manager=ManagedEngine(Path(sys.argv[1]),path,threads=3,logdir=folder,**opts)
+        state=State(Workspace(folder),Memory(str(folder/"trial.db")),manager,False)
+        send=lambda text:state.chat.send(text)["answer"]
+        try:
+            assert send("Zwolnij model z RAM")==IDLE
+            previous=None
+            for turn in range(3):
+                start=time.monotonic()
+                if not turn:
+                    manager.ensure()
+                reply=send("Napisz opis lasu w pięciu słowach.")
+                elapsed=time.monotonic()-start
+                assert manager.is_ready() and manager.client.is_ready() and len(reply.strip())>0
+                proc=manager.proc
+                assert previous is None or proc is not previous and previous.poll() is not None
+                assert "LOCAL_AGENT_API_KEY" in os.environ
+                if os.name=="nt":
+                    assert "Silnik już pracuje" in send("Porównaj modele")
+                stop=time.monotonic()
+                assert send("Zwolnij model z RAM")==RELEASED
+                wait=time.monotonic()-stop
+                assert proc.poll() is not None and not manager.is_ready() and manager.proc is None
+                assert "LOCAL_AGENT_API_KEY" not in os.environ
+                assert path.stat().st_size==PROFILES["bielik15"].size
+                assert send("Zwolnij model z RAM")==IDLE
+                assert send(f"Przelicz {180+turn*60} l/h na l/min")==f"{180+turn*60} l/h = {3+turn} l/min."
+                assert manager.proc is None
+                row=dict(cycle=turn+1,answer_chars=len(reply),cold_and_reply_s=round(elapsed,3),stop_s=round(wait,3))
+                print("PASS chat and process lifecycle",row,flush=True)
+                previous=proc
+                report.append(row)
+        finally:
+            manager.stop()
+            state.m.db.close()
+        fetch_weights(path)
+        root=Path("result")
+        root.mkdir(exist_ok=True)
+        (root/"engine-desktop.json").write_text(json.dumps(report),encoding="utf-8")
+
+
+if __name__=="__main__":
+    main()

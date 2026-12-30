@@ -122,7 +122,8 @@ final class PublicResearch {
     progress.report(reason+": "+host(page.url));
     continue;
    }
-   preview.show(page.url,title,prefix+"źródło [S"+(links.length()+1)+"]\n"+evidence.get(0));
+   String reason=ResearchPolicy.reason(query,evidence.get(0),!precise.isEmpty());
+   preview.show(page.url,title,prefix+"źródło [S"+(links.length()+1)+"]\n"+reason+"\n"+evidence.get(0));
    List<String> saved=new ArrayList<>(page.excerpts.subList(0,Math.min(32,page.excerpts.size())));
    if(official&&formatQuery(query)){List<String> relevant=new ArrayList<>();LinkedHashSet<String> passages=new LinkedHashSet<>(page.formatEvidence);passages.addAll(page.body);for(String r:passages){String f=r.toLowerCase(Locale.ROOT);if(f.contains("texture")&&(f.contains(".glb")||f.contains(".gltf")||f.contains("separately"))&&relevant.size()<24)relevant.add(r);}formatRows.put(page.url,relevant);if(!relevant.isEmpty()){LinkedHashSet<String> combined=new LinkedHashSet<>(relevant);combined.addAll(saved);saved=new ArrayList<>(combined);saved=new ArrayList<>(saved.subList(0,Math.min(32,saved.size())));}}
    if(!saved.containsAll(evidence)){LinkedHashSet<String> set=new LinkedHashSet<>(evidence);set.addAll(page.excerpts.subList(0,Math.min(30,page.excerpts.size())));saved=new ArrayList<>(set);}

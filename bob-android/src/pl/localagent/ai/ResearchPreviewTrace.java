@@ -11,6 +11,12 @@ final class ResearchPreviewTrace {
  void resume(){paused=false;selected=pages.size()-1;}
  void previous(){if(selected>0){selected--;paused=true;}}
  void next(){if(selected+1<pages.size()){selected++;paused=true;}}
+ String caption(boolean open,String status){
+  if(open)return "Podgląd pracy · zwiń";
+  if(paused)return "Podgląd pracy · podgląd wstrzymany";
+  if(status==null||status.isEmpty())return "Podgląd pracy";
+  return "Podgląd pracy · "+status.substring(0,Math.min(120,status.length()));
+ }
  boolean paused(){return paused;}
  boolean hasPrevious(){return selected>0;}
  boolean hasNext(){return selected+1<pages.size();}

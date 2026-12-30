@@ -68,6 +68,7 @@ def verify(url, cases):
                     expect(page.locator("#work-preview-body")).to_contain_text(
                         "8 GB" if i == 0 else "4 GB")
                     expect(page.locator("#work-preview-body")).to_contain_text("Próba 2/2 · źródło [S2]")
+                    expect(page.locator("#work-preview-body")).to_contain_text("Pasują wszystkie hasła (2/2)")
                     page.locator("#work-preview-prev").click()
                     expect(page.locator("#work-preview-address")).to_have_text(
                         "https://example.org/bob-a")

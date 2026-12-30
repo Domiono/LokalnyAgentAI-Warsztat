@@ -42,30 +42,54 @@ def run(work,action,arg):
             row=scrub(x["text"])
             lines.append("• "+x["path"]+(":"+str(x["line"]) if x.get("line") else "")+" — "+row)
         return "Znalezione fragmenty (odczyt, bez zmian):\n"+"\n".join(lines)+f"\nSprawdzono {result['scanned']} plików."+(" Wyniki ograniczone." if result["truncated"] or len(result["matches"])>12 else "")
-    if action=="range":
-        path,start,end=arg
-        if start<1 or end<start or end-start>=40:raise ValueError("Podaj poprawny zakres do 40 wierszy.")
+    if action in ("read", "range"):
+        path, start, end = (arg, 1, 40) if action == "read" else arg
+        validate_range(start, end)
         work.path(path)
-        content=work.read(path)
-        if "-----BEGIN " in content and "PRIVATE KEY-----" in content:raise ValueError("Plik może zawierać prywatny klucz; nie pokazuję treści.")
-        lines=content.splitlines()
-        if start>len(lines):return f"Plik {path} ma {len(lines)} wierszy; wskazany początek nie istnieje."
-        out=[f"Odczyt wierszy {start}–{end} w pliku {path} (bez zmian):"];limited=end>len(lines)
-        for i in range(start-1,min(end,len(lines))):
-            row=scrub(lines[i]);limited|=len(row)>180
-            shown=f"{i+1}: {row[:180]}"
-            if sum(map(len,out))+len(shown)>2600:limited=True;break
-            out.append(shown)
-        if limited:out.append("Odczyt skrócony do istniejących wierszy i limitu tekstu.")
-        return "\n".join(out)
-    if action=="read":
-        work.path(arg) # enforce selected project and allowed path
-        text=work.read(arg)
-        if "-----BEGIN " in text and "PRIVATE KEY-----" in text:raise ValueError("Plik może zawierać prywatny klucz; nie pokazuję treści.")
-        lines=text.splitlines()
-        result=[]
-        for i,row in enumerate(lines[:40],1):
-            result.append(f"{i}: {scrub(row)[:180]}")
-            if sum(map(len,result))>=2600:break
-        return "Odczyt pliku "+arg+" (bez zmian):\n"+"\n".join(result)+("\nPokazano początek pliku." if len(result)<len(lines) or any(len(row)>180 for row in lines[:40]) else "")
+        return render(path, work.read(path), start, end, preview=action == "read")[0]
     raise ValueError("Nieznany odczyt projektu.")
+
+
+def validate_range(start, end):
+    if start < 1 or end < start or end-start >= 40:
+        raise ValueError("Podaj poprawny zakres do 40 wierszy.")
+
+
+def render(path, content, start, end, *, preview=False, backwards=False):
+    """Return display text plus actual shown line numbers. Never parse rendered source."""
+    validate_range(start, end)
+    if "-----BEGIN " in content and "PRIVATE KEY-----" in content:
+        return "Plik może zawierać prywatny klucz; nie pokazuję treści.", 0, 0, 0
+    lines = re.split(r"\r\n|\r|\n", content)
+    if not lines[-1]:
+        lines.pop()
+    total = len(lines)
+    if start > total:
+        return f"Plik {path} ma {total} wierszy; wskazany początek nie istnieje.", 0, 0, total
+    final = min(end, total)
+    header = f"Odczyt pliku {path} (bez zmian):" if preview else f"Odczyt wierszy {start}–{end} w pliku {path} (bez zmian):"
+    used = len(header)
+    shown = []
+    limited = total > end if preview else total < end
+    # Keep adjacent rows visible even when the previous page contains long lines.
+    indices = range(final, start-1, -1) if backwards else range(start, final+1)
+    for n in indices:
+        safe = scrub(lines[n-1])
+        limited |= len(safe) > 180
+        line = f"{n}: {safe[:180]}"
+        if used + len(line) + 1 > 2600:
+            limited = True
+            break
+        shown.append((n, line))
+        used += len(line) + 1
+    if not shown:
+        return "Nie mogę wyświetlić fragmentu w limicie tekstu.", 0, 0, total
+    if backwards:
+        shown.reverse()
+    first, last = shown[0][0], shown[-1][0]
+    if not preview and (first, last) != (start, end):
+        header = f"Odczyt wierszy {first}–{last} w pliku {path} (bez zmian):"
+    output = [header, *(line for _, line in shown)]
+    if limited:
+        output.append("Pokazano początek pliku." if preview else "Odczyt skrócony do istniejących wierszy i limitu tekstu.")
+    return "\n".join(output), first, last, total

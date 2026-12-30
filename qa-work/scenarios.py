@@ -10,6 +10,10 @@ def cases(suite):
 
 
 def fixtures(folder, suite):
+    if suite == "kontekst":
+        import kontekst_fixtures
+        kontekst_fixtures.create(folder)
+
     if suite == "grafika":
         import grafika_fixtures
         grafika_fixtures.create(folder)
