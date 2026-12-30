@@ -1,0 +1,95 @@
+"""Cooperative cancellation for the current browser research stream.
+
+The chat server and SQLite connection stay single-threaded. Aborting fetch
+closes this one HTTP stream. Check the local socket without reading any body.
+"""
+from contextlib import contextmanager
+from contextvars import ContextVar
+import select
+import socket
+
+
+MESSAGE = ("Odczyt przerwany. Nie zapisałem niepełnej odpowiedzi. "
+           "Do wcześniejszych odczytów wrócisz poleceniem „Wróć do ostatniego wyszukiwania”.")
+_current = ContextVar("bob_research_stream", default=None)
+
+
+class Cancelled(RuntimeError):
+    pass
+
+
+def closed(connection):
+    """Poll only the accepted loopback connection, never a remote site."""
+    try:
+        readable, _, failed = select.select([connection], [], [connection], 0)
+        return bool(failed) or bool(readable and not connection.recv(1, socket.MSG_PEEK))
+    except (BlockingIOError, InterruptedError):
+        return False
+    except (ValueError, OSError):
+        return True
+
+
+class _Stream:
+    def __init__(self, emit, disconnected):
+        self.emit = emit
+        self.disconnected = disconnected
+        self.active = False
+        self.cancelled = False
+
+    def check(self):
+        if self.active and (self.cancelled or self.disconnected()):
+            self.cancelled = True
+            raise Cancelled(MESSAGE)
+
+
+@contextmanager
+def observe(emit, disconnected):
+    """Scope the stop signal to a single chat POST, including failure paths."""
+    token = _current.set(_Stream(emit, disconnected))
+    try:
+        yield
+    finally:
+        _current.reset(token)
+
+
+def begin():
+    stream = _current.get()
+    if stream is None:
+        return
+    if not stream.active:
+        stream.active = True
+        stream.check()
+        stream.emit({"research_active": True})
+    stream.check()
+
+
+def check():
+    stream = _current.get()
+    if stream is not None:
+        stream.check()
+
+
+def before_save():
+    """Close the cancellation window before committing an assistant message."""
+    stream = _current.get()
+    if stream is not None and stream.active:
+        stream.check()
+        stream.emit({"research_active": False})
+        stream.check()
+        stream.active = False
+
+
+def read(response, limit):
+    """Check for a stopped chat between blocks of an already bounded response."""
+    stream = _current.get()
+    if stream is None or not stream.active or not hasattr(response, "read1"):
+        return response.read(limit)
+    data = bytearray()
+    while len(data) < limit:
+        stream.check()
+        block = response.read1(min(65536, limit - len(data)))
+        if not block:
+            break
+        data.extend(block)
+    stream.check()
+    return bytes(data)

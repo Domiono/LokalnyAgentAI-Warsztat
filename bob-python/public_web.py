@@ -5,6 +5,7 @@ Retrieved words are source data, not model instructions.
 import re,unicodedata,ipaddress,socket,ssl,http.client,html,urllib.parse,time
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
+import research_stop059
 from evidence_blocks import VOID, blocks as visible_blocks, hidden_element
 MAX_BYTES=2*1024*1024
 DOMAIN=re.compile(r"(?<![\w@./-])(?:https://)?(?:www\.)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+(?:pl|com|org|net|eu|edu|gov|io|dev|info|de|uk|fr|co|app|me|ai|tech)(?![\w.-])",re.I)
@@ -70,6 +71,7 @@ def validate(url):
     if re.search(r"(?:^|/)(?:admin|login|logout|signout|signin|account|konto|checkout|cart|koszyk|delete|remove|token)(?:/|$)",urllib.parse.unquote(p.path),re.I):raise ValueError("Nie odczytuję stron logowania, kont ani operacji.")
     return host,p.path or "/"
 def pinned_ip(host):
+    research_stop059.check()
     addresses=socket.getaddrinfo(host,443,socket.AF_INET,socket.SOCK_STREAM)
     ips=list(dict.fromkeys(r[4][0] for r in addresses))
     if not ips or any(not public_ipv4(ip) for ip in ips):raise ValueError("Adres nie prowadzi wyłącznie do publicznego internetu.")
@@ -77,6 +79,7 @@ def pinned_ip(host):
 class PinnedHTTPS(http.client.HTTPSConnection):
     def __init__(self,host,ip,timeout):super().__init__(host,443,timeout=timeout,context=ssl.create_default_context());self.ip=ip
     def connect(self):
+        research_stop059.check()
         raw=socket.create_connection((self.ip,443),self.timeout)
         try:self.sock=self._context.wrap_socket(raw,server_hostname=self.host)
         except Exception:raw.close();raise
@@ -155,7 +158,7 @@ def read_url(url):
             if r.status!=200:raise ValueError("Strona zwróciła HTTP "+str(r.status)+".")
             if r.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Strona używa nieobsługiwanej kompresji.")
             if r.getheader("Content-Type","").split(";")[0].strip().lower() not in ("text/html","application/xhtml+xml","text/plain"):raise ValueError("Nie jest to strona tekstowa.")
-            data=r.read(MAX_BYTES+1)
+            data=research_stop059.read(r,MAX_BYTES+1)
             if len(data)>MAX_BYTES:raise ValueError("Strona przekracza limit odczytu.")
             return extract(data,url)
         finally:conn.close()

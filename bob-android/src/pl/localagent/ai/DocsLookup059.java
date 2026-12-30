@@ -101,7 +101,9 @@ final class DocsLookup059 {
         PublicWeb.Page page;
         List<String> rows;
         try {
+            ResearchStop059.check();
             page = reader.read(url);
+            ResearchStop059.check();
             if (!url.equals(page.url) && !(root + "builtins/exceptions.html").equals(page.url))
                 throw new IllegalArgumentException("Inna wersja lub dokument.");
             rows = passage(page.documentRows, item.name);
