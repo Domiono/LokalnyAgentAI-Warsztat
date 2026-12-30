@@ -480,6 +480,12 @@ class ChatAgent:
             try:answer=html_assets052.run(self.s.w,html)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku HTML."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import csv_group055
+        grouped=csv_group055.request(text)
+        if grouped is not None:
+            try:answer=csv_group055.run(self.s.w,*grouped)
+            except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem danych CSV do grupowania."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import csv_stats054
         csv_stats=csv_stats054.request(text)
         if csv_stats is not None:
