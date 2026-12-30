@@ -35,6 +35,8 @@ with tempfile.TemporaryDirectory() as td:
    count=page.locator("#chat-history .bubble").count();before=len(requests);options.filter(has_text="Przeczytany fragment S2").click();expect(entry).to_have_value("Pokaż odczyt źródła S2");expect(page.locator("#chat-history .bubble")).to_have_count(count);assert len(requests)==before
    page.locator("#chat-send").click();expect(page.locator("#chat-history .bubble").last).to_contain_text("wykorzystuje swiatlo sloneczne")
    assert test.read_text()=="x = 1"
+   expect(page.locator("#chat-send")).to_be_enabled()
+   expect(page.locator("#chat-progress")).to_contain_text("Gotowe")
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0
   print("PASS actual Chromium: narrow 360px, inert insertion, draft preserved, S2 only after two saved reads, explicit send works, file unchanged")
