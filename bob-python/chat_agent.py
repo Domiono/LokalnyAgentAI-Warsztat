@@ -559,6 +559,10 @@ class ChatAgent:
         operation = sketch_history059.request(text)
         if operation is not None:
             return sketch_history059.handle(self, operation)
+        import sketch_surface060
+        part_surface=sketch_surface060.request(text)
+        if part_surface is not None:
+            return sketch_surface060.handle(self,part_surface)
         import sketch_resize060
         part_resize=sketch_resize060.request(text)
         if part_resize is not None:

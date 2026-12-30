@@ -82,7 +82,7 @@ final class SketchEdit059 {
         throw new MaterialChat059.Invalid(CUSTOM);
     }
 
-    private static JSONArray linear(JSONArray srgb) throws Exception {
+    static JSONArray linear(JSONArray srgb) throws Exception {
         JSONArray channels=new JSONArray();
         for(int i=0;i<3;i++) {
             double v=srgb.getDouble(i);
@@ -100,7 +100,7 @@ final class SketchEdit059 {
         return rgb;
     }
 
-    private static String hex(JSONArray channels) throws Exception {
+    static String hex(JSONArray channels) throws Exception {
         StringBuilder color=new StringBuilder("#");
         JSONArray rgb=srgb(channels);
         for(int i=0;i<3;i++)

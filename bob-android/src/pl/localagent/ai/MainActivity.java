@@ -1987,6 +1987,15 @@ public class MainActivity extends Activity {
             });
             return;
         }
+        final String[] partSurface=SketchSurface060.request(text);
+        if(partSurface!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam materiał części szkicu…",()->{
+                SketchPreview059.Result result=SketchSurface060.handle(chatHistory,chatMediaDir(),partSurface);
+                ui(()->{chatAppendAnchor(result.answer,result.image,result.anchor);status.setText("Szkic 3D");});
+            });
+            return;
+        }
         final String[] partResize=SketchResize060.request(text);
         if(partResize!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
