@@ -2313,7 +2313,8 @@ public class MainActivity extends Activity {
             job("Porównuję publiczne rewizje…",()->{
                 String answer;JSONObject found=null;
                 try{JSONObject result=GithubCompare059.run(comparison[0],comparison[1],comparison[2]);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","compare");}
-                catch(Exception e){answer="Nie potwierdziłem publicznego porównania. Podaj dwa pełne identyfikatory SHA; duże odpowiedzi pomijam.";}
+                catch(PublicWeb.RateLimit e){android.util.Log.w("BobCompare","RateLimit");answer="GitHub ograniczył odczyty. Poczekam do końca przerwy.";}
+                catch(Exception e){String m=e.getMessage();String safe=m!=null&&m.matches("HTTP [0-9]{3}|base|count|status|files|limit|response|revision|repository|Niedozwolony adres\\.|Za duży plik\\.")?m:"";android.util.Log.w("BobCompare",e.getClass().getSimpleName()+" "+safe);answer="Nie potwierdziłem publicznego porównania. Podaj dwa pełne identyfikatory SHA; duże odpowiedzi pomijam.";}
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
