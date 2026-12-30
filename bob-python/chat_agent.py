@@ -1508,6 +1508,12 @@ class ChatAgent:
             try:result=github_release056.run(release)
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznego stabilnego wydania. Nie pobrałem plików.")
             return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"release"})
+        import github_issue_detail060
+        issue_detail=github_issue_detail060.request(text)
+        if issue_detail is not None:
+            try:answer,detail=github_issue_detail060.run(issue_detail,a)
+            except (OSError,ValueError,TypeError,KeyError,AttributeError,TimeoutError,http.client.HTTPException):return self.result(github_issue_detail060.BAD)
+            return self.result(answer,anchor=detail)
         import github_issues056
         issues=github_issues056.request(text)
         if issues is not None:

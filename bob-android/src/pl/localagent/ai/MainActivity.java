@@ -3627,6 +3627,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] issueDetail=GithubIssueDetail060.request(text);
+        if(issueDetail!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Czytam publiczne zgłoszenie i komentarze…",()->{
+                String answer;JSONObject found=null;
+                try{GithubIssueDetail060.Result r=GithubIssueDetail060.run(issueDetail,anchor);answer=r.answer;found=r.anchor;}
+                catch(Exception e){answer=GithubIssueDetail060.BAD;}
+                final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] issues=GithubIssues056.request(text);
         if(issues!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Szukam publicznych zgłoszeń w repozytorium…",()->{

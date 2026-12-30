@@ -1,0 +1,1 @@
+0.60: real public GitHub issue description and first three bounded comments; source links and new catalog commands.
