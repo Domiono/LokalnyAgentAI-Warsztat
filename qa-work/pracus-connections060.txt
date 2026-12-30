@@ -1,0 +1,1 @@
+Read-only Godot signal connections audit from real chat and selected scene.

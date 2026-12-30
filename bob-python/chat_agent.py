@@ -808,6 +808,12 @@ class ChatAgent:
             try:answer=godot_nodes057.run(self.s.w,nodes)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem ścieżek węzłów; wymagane proste deklaracje sceny i skrypt UTF-8 do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_connections060
+        connections=godot_connections060.request(text)
+        if connections is not None:
+            try:answer=godot_connections060.run(self.s.w,connections)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji połączeń sygnałów sceny."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_signals057
         signal=godot_signals057.request(text)
         if signal is not None:
