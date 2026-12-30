@@ -644,6 +644,12 @@ class ChatAgent:
             try:answer=credential_check055.run(self.s.w,credential)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem kontroli danych dostępowych w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import zip_metadata056
+        zipped=zip_metadata056.request(text)
+        if zipped is not None:
+            try:answer=zip_metadata056.run(self.s.w,zipped)
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem metadanych ZIP; wymagane pojedyncze archiwum bez ZIP64 do 2 GiB, maks. 1000 wpisów i 2 MiB katalogu."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import file_hash055
         filehash=file_hash055.request(text)
         if filehash is not None:
