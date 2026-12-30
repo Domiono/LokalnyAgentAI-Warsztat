@@ -1425,6 +1425,26 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] mdhtml=MarkdownHtml058.request(text);
+        if(mdhtml!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Konwertuję Markdown do osobnego HTML…",()->{
+                String answer;
+                try{
+                    Uri source=resolveAny(mdhtml[0]);if(source==null||!projectAssetExists(mdhtml[0])||!allowedName(mdhtml[1]))throw new IOException("Brak pliku Markdown.");
+                    Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();
+                    try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)throw new IOException("Brak listy.");while(c.moveToNext()){if(ids.size()>=2000)throw new IOException("Zbyt wiele dokumentów.");ids.add(c.getString(0));if(mdhtml[1].equalsIgnoreCase(c.getString(1)))throw new java.nio.file.FileAlreadyExistsException(mdhtml[1]);}}
+                    byte[] data;try(InputStream in=getContentResolver().openInputStream(source)){if(in==null)throw new IOException("Brak odczytu.");data=MarkdownHtml058.convert(ArtifactPhoto.readBounded(in,MarkdownHtml058.LIMIT));}
+                    Uri dest=DocumentsContract.createDocument(getContentResolver(),parent,"text/html",mdhtml[1]);
+                    if(dest==null||source.equals(dest)||ids.contains(DocumentsContract.getDocumentId(dest))||DocumentsContract.getDocumentId(source).equals(DocumentsContract.getDocumentId(dest)))throw new IOException("Brak nowego pliku.");
+                    try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!mdhtml[1].equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona.");}
+                    if(!VerifiedSave049.writeVerified(data,()->getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,MarkdownHtml058.OUT);}}))throw new IOException("Zapis niepotwierdzony.");
+                    answer="Zapisano osobny dokument HTML "+mdhtml[1]+" do podglądu i druku. Nagłówki, akapity, listy i bloki kodu; pozostały Markdown jako tekst. Bez aktywnego HTML, sieci i zmian oryginału.";
+                }catch(java.nio.file.FileAlreadyExistsException e){answer="Nie nadpisałem istniejącego pliku. Wskaż nową nazwę HTML.";}
+                catch(Exception e){answer="Nie potwierdziłem zapisu HTML. Wymagany tekst UTF-8 i zamknięte bloki kodu, maks. 80 kB wejścia i 512 KiB wyniku. Nie nadpisuję plików.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Operacja zakończona.");});
+            });return;
+        }
         final String[] csvjson=CsvJson058.request(text);
         if(csvjson!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
