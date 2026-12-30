@@ -67,3 +67,12 @@ Obie próby ukończyły po 120 różnych szkiców, 18 ponownych odczytów i 16 p
 Pomiary obejmują różne warstwy aplikacji. Próba Pythona korzysta z całej ścieżki rozmowy, a Java z klas aplikacji bez interfejsu Androida. Nie są to prognozy czasów na telefonie. Największa próbka zajętości sterty JVM po operacji wyniosła 34 467 424 bajty. Odczyt historii 25 razy w Pythonie dał szczyt 55 271 bajtów w samym pomiarze tracemalloc. Te liczby nie obejmują całego procesu ani osobnego Blendera.
 
 Rzeczywisty proces Blendera przerwano w trzech osobnych próbach po zapisaniu pierwszej tekstury, modelu GLB i sceny BLEND. Po każdym przerwaniu zachowano ten sam szkic bez niepełnego wyniku. Ponowienie zakończyło się po 42,27 s. Po wymuszonym błędzie zapisu w bazie odzyskano wynik z dysku w 280 ms. Po 24 ponownych otwarciach w historii pozostało jedno archiwum o rozmiarze 2 367 366 bajtów. Próbę Androida uzupełniły trzy faktyczne przerwania wątku zapisu map, ponowienie i potwierdzony odczyt kompletu.
+
+## Recepta z drugiego urządzenia
+
+Po zapisaniu JSON na telefonie można umieścić go w wybranym projekcie na komputerze i napisać „Wczytaj receptę 3D z pliku recipe.json”. Tak samo działa import na telefonie. Bob tworzy lokalną kopię zweryfikowanych danych. Otwarcie nie uruchamia Blendera, modelu językowego ani zadań GitHuba. Osobne potwierdzenie renderu nadal obowiązuje.
+
+Sprawdzane są UTF-8, limit 64 KiB, ścieżka w projekcie, unikalność pól i schemat części. Nazwy materiałów różniące się tylko wielkością liter są odrzucane, bo na Windows mogłyby prowadzić do tego samego pliku tekstury. Po obu stronach odrzucono dodatkowy kod i uszkodzone dane.
+
+- W lokalnej wymianie Python i Java odczytały dziewięć recept 130 × 55 × 83 cm zapisanych przez drugi język. Po ponownym eksporcie parametry pozostały takie same.
+- TestRecipeImport059 oraz trzy przypadki test_recipe_import059.py przeszły. Na kopii po integracji Chromium potwierdziło 10/10 scenariuszy grafika.json. Oddzielny przebieg z Blenderem przeprowadził pełny eksport i import JSON. Usunięcie pliku transferowego po zatwierdzeniu szkicu nie zablokowało późniejszego renderowania zapisanej kopii.

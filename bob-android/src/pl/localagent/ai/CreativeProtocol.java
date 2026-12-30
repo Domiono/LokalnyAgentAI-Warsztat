@@ -42,15 +42,18 @@ final class CreativeProtocol {
     static JSONObject validate(JSONObject recipe)throws Exception{
         keys(recipe,"name","materials","parts");id(recipe.get("name"));JSONArray mats=recipe.getJSONArray("materials"),parts=recipe.getJSONArray("parts");
         if(mats.length()<1||mats.length()>8||parts.length()<1||parts.length()>40)throw new IOException("Za dużo części lub materiałów.");
-        Set<String> materialIds=new HashSet<>(),used=new HashSet<>(),partNames=new HashSet<>();
+        Set<String> materialIds=new HashSet<>(),filenames=new HashSet<>(),used=new HashSet<>(),partNames=new HashSet<>();
         for(int i=0;i<mats.length();i++){
             JSONObject m=mats.getJSONObject(i);keys(m,"id","color","roughness","metallic","texture");
-            if(!materialIds.add(id(m.get("id")))||!Arrays.asList(TEXTURES).contains(m.getString("texture")))throw new IOException("Nieznany lub powtórzony materiał.");
+            String key=id(m.get("id"));
+            if(!filenames.add(key.toLowerCase(Locale.ROOT))||!Arrays.asList(TEXTURES).contains(m.get("texture")))
+                throw new IOException("Nieznany lub powtórzony materiał.");
+            materialIds.add(key);
             vector(m.getJSONArray("color"),0,1);number(m.get("roughness"),.05,1);number(m.get("metallic"),0,1);
         }
         for(int i=0;i<parts.length();i++){
             JSONObject p=parts.getJSONObject(i);keys(p,"name","shape","position","size","rotation","material","bevel");
-            if(!partNames.add(id(p.get("name")))||!Arrays.asList(SHAPES).contains(p.getString("shape"))||!materialIds.contains(p.getString("material")))throw new IOException("Nieznany kształt/materiał lub nazwa.");
+            if(!partNames.add(id(p.get("name")))||!Arrays.asList(SHAPES).contains(p.get("shape"))||!materialIds.contains(p.get("material")))throw new IOException("Nieznany kształt/materiał lub nazwa.");
             used.add(p.getString("material"));vector(p.getJSONArray("position"),-20,20);vector(p.getJSONArray("rotation"),-180,180);double[] s=vector(p.getJSONArray("size"),.015,20);
             number(p.get("bevel"),0,Math.min(.2,Math.min(s[0],Math.min(s[1],s[2]))*.45));
         }
