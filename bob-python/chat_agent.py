@@ -1,5 +1,5 @@
 """Bounded conversational dispatcher. Model text never authorizes an external write."""
-import json,re,unicodedata,hashlib,base64,io,zipfile,http.client
+import json,re,unicodedata,hashlib,base64,io,zipfile,http.client,zlib
 from auto_workshop import allows as auto_allows,next_matches as auto_next_matches
 from photo_jobs import validate_photo
 from material_jobs import preset as material_preset
@@ -489,6 +489,12 @@ class ChatAgent:
         if csv is not None:
             try:answer=csv_check053.run(self.s.w,csv)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem struktury CSV w wybranym pliku."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import image_palette055
+        palette=image_palette055.request(text)
+        if palette is not None:
+            try:answer=image_palette055.run(self.s.w,palette)
+            except (OSError,ValueError,TypeError,UnicodeError,zlib.error):answer="Nie potwierdziłem palety pliku "+palette+". Wymagany nieprzezroczysty PNG 8-bit 16–2048 px, maks. 8 MB, bez przeplotu."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import png_info052
         png=png_info052.request(text)

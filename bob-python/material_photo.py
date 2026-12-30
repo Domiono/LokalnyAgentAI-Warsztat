@@ -18,6 +18,10 @@ def decode_png(path):
     path=Path(path).expanduser().resolve(strict=True)
     if not path.is_file() or path.suffix.lower()!=".png" or not 33<=path.stat().st_size<=20*1024*1024:raise ValueError("Wybierz prawidłowy plik PNG (maks. 20 MB).")
     raw=path.read_bytes()
+    return decode_png_bytes(raw)
+
+def decode_png_bytes(raw):
+    if not isinstance(raw,bytes) or not 33<=len(raw)<=20*1024*1024:raise ValueError("Nieprawidłowy rozmiar PNG.")
     if raw[:8]!=b"\x89PNG\r\n\x1a\n":raise ValueError("Nieprawidłowy PNG.")
     pos=8;w=h=channels=0;blocks=[];end=False
     while pos+12<=len(raw):
