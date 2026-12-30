@@ -1181,6 +1181,12 @@ class ChatAgent:
             try:result=github_commits057.run(*commits)
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych commitów wskazanego repozytorium lub gałęzi. Nie zgaduję zmian.")
             return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"commits"})
+        import github_compare059
+        comparison=github_compare059.request(text)
+        if comparison is not None:
+            try:result=github_compare059.run(*comparison)
+            except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznego porównania. Podaj dwa pełne identyfikatory SHA; duże odpowiedzi pomijam.")
+            return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"compare"})
         import github_languages059
         languages=github_languages059.request(text)
         if languages is not None:
