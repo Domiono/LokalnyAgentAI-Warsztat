@@ -500,6 +500,12 @@ class ChatAgent:
             try:answer=glb_summary053.run(self.s.w,glb)
             except (OSError,ValueError,TypeError,AttributeError,RecursionError):answer="Nie potwierdziłem metadanych GLB 2.0 w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_tracks057
+        tracks=godot_tracks057.request(text)
+        if tracks is not None:
+            try:answer=godot_tracks057.run(self.s.w,tracks)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem celów animacji. Wymagany samodzielny zasób Animation .tres i wskazana scena .tscn, UTF-8 do 80 kB."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_nodes057
         nodes=godot_nodes057.request(text)
         if nodes is not None:
