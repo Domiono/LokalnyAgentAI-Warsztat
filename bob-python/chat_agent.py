@@ -519,6 +519,14 @@ class ChatAgent:
             try:answer=json_shape052.run(self.s.w,shape)
             except (OSError,ValueError,UnicodeError,RecursionError):answer="Nie potwierdziłem struktury: plik brakujący, niepoprawny, zawiera duplikaty lub przekracza limit."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import merge_review059
+        review = merge_review059.request(text)
+        if review:
+            try:
+                result = merge_review059.run(self.s.w, review)
+            except (OSError, ValueError):
+                result = "Nie udało się potwierdzić konfliktów w projekcie."
+            return self.result(result, anchor={"kind":"project_read","project":self.project_key()})
         import bounded_repair052
         bounded=bounded_repair052.request(text)
         if bounded:
@@ -1016,6 +1024,12 @@ class ChatAgent:
                 return self.result(public_web.format_result(web),anchor=page_evidence.anchor(web))
             except (ValueError,OSError,TimeoutError,http.client.HTTPException):
                 return self.result("Nie udało się odczytać wybranego linku. Zachowałem poprzednią listę.",anchor=a)
+        import docs_lookup059
+        docs_request=docs_lookup059.request(text)
+        if docs_request is not None:
+            answer,links,sources=docs_lookup059.run(docs_request,progress=progress,preview=preview)
+            import research_more054
+            return self.result(answer,anchor=research_more054.anchor(docs_request.query,links,sources))
         import direct_compare055
         direct=direct_compare055.requested(text)
         if direct is not None:

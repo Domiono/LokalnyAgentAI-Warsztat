@@ -13,12 +13,38 @@ public final class TestEveryday059 {
         anchor = turn.anchor == null ? null : new JSONObject(turn.anchor.toString());
         checked++;
     }
+    private static void exact(String text, String expected) throws Exception {
+        Dialogue059.Result turn = Dialogue059.reply(text, anchor);
+        if (turn == null || !turn.answer.equals(expected))
+            throw new AssertionError(text + " -> " + (turn == null ? "<unhandled>" : turn.answer));
+        anchor = turn.anchor == null ? null : new JSONObject(turn.anchor.toString());
+        checked++;
+    }
     private static void skip(String text) throws Exception {
         if (Dialogue059.reply(text, anchor) != null) throw new AssertionError(text);
         checked++;
     }
 
     public static void main(String[] args) throws Exception {
+        skip("Tylko liczbę.");
+        exact("Przelicz 180 litrów na godzinę na litry na minutę. Podaj tylko liczbę.", "3");
+        exact("A 360?", "6");
+        exact("A w m³/h?", "0,36");
+        exact("A z jednostką?", "360 l/h = 0,36 m³/h.");
+        exact("Tylko liczbę.", "0,36");
+        exact("A dla 3?", "0,003");
+        exact("1 bar na Pa", "1 bar = 100000 Pa.");
+        exact("Przelicz 1 kg na h. Podaj tylko liczbę.", "Nie można przeliczyć jednostek różnych wielkości.");
+        skip("A 360?");
+        send("Przelicz 3 l/min na USD, tylko liczba.", "Nie rozpoznaję jednostek");
+        exact("Przelicz 1 l/min na m³/h, tylko liczba.", "0,06");
+        exact("Przelicz 1 l/h na l/min, tylko liczba.", "0,016666667");
+        exact("Podaj tylko liczbę: 400 litrów/h na l/min", "6,666666667");
+        exact("Przelicz 720 l na godzinę na l na minutę. Odpowiedz samą liczbą.", "12");
+        exact("Przelicz 0 m na km, podaj tylko liczbę.", "0");
+        exact("Przelicz -5,25 m na cm, sama liczba.", "-525");
+        send("Przelicz -1 K na °C. Podaj tylko liczbę.", "zera absolutnego");
+        send("Przelicz 0,001 mW na MW. Podaj tylko liczbę.", "Wynik po zaokrągleniu");
         skip("A 600?");
         skip("A tydzień później?");
         send("Bob, ile litrow na minute ma 300 l/h?", "300 l/h = 5 l/min.");

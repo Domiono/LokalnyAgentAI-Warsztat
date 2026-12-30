@@ -1,0 +1,28 @@
+[
+  {
+    "input": "Znajdz konflikty Git w projekcie",
+    "expect": "Pełne bloki: 2."
+  },
+  {
+    "input": "Porownaj strony konfliktu Git w Game.json",
+    "expect": "Górna wersja: poprawny JSON. Dolna wersja: poprawny JSON."
+  },
+  {
+    "input": "Rozwiaz konflikt w Bad.json zachowaj gorna",
+    "expect": "Nie przygotowałem poprawki."
+  },
+  {
+    "input": "Rozwiaz konflikt Git w Game.json wybierz dolna",
+    "expect": "Przygotowałem dolną wersję pliku Game.json.",
+    "apply": "save"
+  },
+  {
+    "input": "Cofnij ostatnia poprawke",
+    "expect": "Przygotowałem cofnięcie ostatniej poprawki w Game.json.",
+    "apply": "undo"
+  },
+  {
+    "input": "Co oznacza blad KeyError w Pythonie?",
+    "expect": "Wskazówka lokalna"
+  }
+]

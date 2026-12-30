@@ -93,3 +93,38 @@ class Everyday(unittest.TestCase):
         self.assertIsNone(dialogue059.reply(None, "A 3?", {"kind": "web", "context": "u 1 kg g"}))
         for text in ("1 dzień przed 0001-01-01", "1 dzień po 9999-12-31"):
             self.assertIn("poza zakresem", everyday059.run(text)[0])
+
+    def test_numeric_only_exact_result_and_followup(self):
+        requests = [
+            ("Przelicz 180 litrów na godzinę na litry na minutę. Podaj tylko liczbę.", "3"),
+            ("A 360?", "6"),
+            ("A w m³/h?", "0,36"),
+            ("A z jednostką?", "360 l/h = 0,36 m³/h."),
+            ("Tylko liczbę.", "0,36"),
+            ("A dla 3?", "0,003"),
+            ("1 bar na Pa", "1 bar = 100000 Pa."),
+            ("Przelicz 1 kg na h. Podaj tylko liczbę.", "Nie można przeliczyć jednostek różnych wielkości."),
+            ("Przelicz 1 l/min na m³/h, tylko liczba.", "0,06"),
+            ("Przelicz 1 l/h na l/min, tylko liczba.", "0,016666667"),
+            ("Podaj tylko liczbę: 400 litrów/h na l/min", "6,666666667"),
+            ("Przelicz 720 l na godzinę na l na minutę. Odpowiedz samą liczbą.", "12"),
+            ("Przelicz 0 m na km, podaj tylko liczbę.", "0"),
+            ("Przelicz -5,25 m na cm, sama liczba.", "-525"),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            memory = Memory(root / "test.sqlite")
+            try:
+                state = gui.State(Workspace(root), memory, NoModel())
+                for question, wanted in requests:
+                    with self.subTest(question=question):
+                        self.assertEqual(state.chat.send(question)["answer"], wanted)
+            finally:
+                memory.db.close()
+        for question, want in (("Przelicz 3 l/min na USD, tylko liczba.", "Nie rozpoznaję jednostek"),
+                               ("Przelicz -1 K na °C. Podaj tylko liczbę.", "zera absolutnego"),
+                               ("Przelicz 0,001 mW na MW. Podaj tylko liczbę.", "Wynik po zaokrągleniu")):
+            answer, context = everyday059.run(question)
+            self.assertIn(want, answer)
+            self.assertIsNone(context)
+        self.assertIsNone(everyday059.run("Tylko liczbę."))

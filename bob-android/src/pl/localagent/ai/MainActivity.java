@@ -1290,6 +1290,12 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Porównanie struktury zakończone.");});
             });return;
         }
+        final MergeReview059.Request review=MergeReview059.request(text);
+        if(review!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            reviewMergeConflict(review);
+            return;
+        }
         final BoundedRepair052.Request bounded=BoundedRepair052.request(text);
         if(bounded!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
@@ -2151,6 +2157,16 @@ public class MainActivity extends Activity {
             try{java.net.URI u=new java.net.URI(choice.address);PublicWeb.validate(u);readPublicPage(choice.address,u.getHost(),anchor);}
             catch(Exception e){chatAppendAnchor("Nie udało się odczytać wybranego linku. Zachowałem poprzednią listę.",null,anchor);}return;
         }
+        final DocsLookup059.Request docsRequest=DocsLookup059.request(text);
+        if(docsRequest!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam dokumentację Pythona…",()->{
+                PublicResearch.Result r=DocsLookup059.run(docsRequest,msg->ui(()->researchProgress(msg)),
+                    (url,title,body)->ui(()->researchPreview(url,title,body)));
+                JSONObject evidence=ResearchMore054.anchor(docsRequest.query,r,Collections.emptySet(),1);
+                ui(()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie dokumentacji zakończone.");});
+            });return;
+        }
         final String[] directCompare=DirectCompare055.requested(text);
         if(directCompare!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(directCompare[0].isEmpty()){chatAppend("assistant","Podaj dwa różne publiczne adresy HTTPS i temat porównania.");return;}
@@ -2825,6 +2841,57 @@ public class MainActivity extends Activity {
             ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
         });
     }
+    private void reviewMergeConflict(MergeReview059.Request request){
+        if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+        boolean edit="top".equals(request.action)||"bottom".equals(request.action);
+        if(edit && (proposal!=null || groupProposal!=null)){
+            chatAppend("assistant","Najpierw zatwierdź lub odrzuć oczekującą zmianę. Nie zastąpiłem jej.");
+            return;
+        }
+        final Uri selected=tree;
+        job("Sprawdzam znaczniki konfliktów Git…",()->{
+            String answer;
+            Proposal prepared=null;
+            try {
+                if("scan".equals(request.action)){
+                    FileListing listing=fileListing("");
+                    List<String> paths=new ArrayList<>();
+                    for(int i=0;i<listing.paths.length();i++)paths.add(listing.paths.getString(i));
+                    answer=MergeReview059.report(ProjectAudit052.scan(this::rawFile,paths,listing.limited,false));
+                }else{
+                    String path=request.path;
+                    String source=strictText(rawFile(path));
+                    MergeReview059.Review review=new MergeReview059.Review(source);
+                    if(!edit)answer=review.summary(path);
+                    else{
+                        boolean top="top".equals(request.action);
+                        String candidate=top?review.top:review.bottom;
+                        if(candidate==null)throw new IOException("Niepoprawny wariant.");
+                        validateCodeProposal(path,source,candidate);
+                        if(!source.equals(strictText(rawFile(path))))throw new IOException("Zmiana po odczycie.");
+                        prepared=new Proposal(path,candidate,hash(source),source);
+                        answer="Przygotowałem "+(top?"górną":"dolną")+" wersję pliku "+path
+                                +". Sprawdziłem składnię JSON i brak powtórzonych kluczy. Sprawdź różnice i zatwierdź zapis. Nie zmieniłem indeksu Git.";
+                    }
+                }
+            }catch(Exception e){
+                answer=request.path==null?"Nie udało się potwierdzić konfliktów w projekcie.":MergeReview059.REFUSED;
+            }
+            final String result=answer;
+            final Proposal change=prepared;
+            JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(selected.toString()));
+            ui(()->{
+                if(!selected.equals(tree)){chatAppend("assistant","Zmieniono projekt. Ponów sprawdzenie.");return;}
+                if(change!=null){
+                    proposal=change;seen.clear();
+                    pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);
+                }
+                chatAppendAnchor(result,null,evidence);
+                status.setText(change!=null?"Poprawka czeka na zapis.":"Sprawdzanie zakończone.");
+            });
+        });
+    }
+
     private void checkLocalSyntax(String path){
         if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
         job("Sprawdzam składnię bez modelu…",()->{

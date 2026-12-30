@@ -12,6 +12,7 @@ class TestTableExport(unittest.TestCase):
   from pathlib import Path
   import re
   src=Path(__file__).resolve().parents[1]/"android/src/pl/localagent/ai"
+  if not src.is_dir(): src=Path(__file__).resolve().parents[2]/"bob-android/src/pl/localagent/ai"
   if not src.is_dir(): self.skipTest("Android source outside this package")
   ids=re.findall(r"\b(PICK_\w+)\s*=\s*(\d+)",(src/"MainActivity.java").read_text())
   ids+=re.findall(r"\b(VISUAL_REQUEST)\s*=\s*(\d+)",(src/"BrowserPanel.java").read_text())

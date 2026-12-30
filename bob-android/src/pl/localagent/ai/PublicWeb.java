@@ -78,13 +78,14 @@ final class PublicWeb {
     static final class Page {
         final String url,text,title;
         final List<String[]> links;
-        final List<String> excerpts,body,formatEvidence;
+        final List<String> excerpts,body,formatEvidence,documentRows;
         final VisibleEvidence.TableCapture tableCapture;
 
         Page(String url, String text, String title, List<String[]> links, List<String> excerpts,
-             List<String> body, List<String> format, VisibleEvidence.TableCapture tables) {
+             List<String> body, VisibleEvidence.Extraction visible, VisibleEvidence.TableCapture tables) {
             this.url=url; this.text=text; this.title=title; this.links=links;
-            this.excerpts=excerpts; this.body=body; this.formatEvidence=format; this.tableCapture=tables;
+            this.excerpts=excerpts; this.body=body; this.formatEvidence=visible.format; this.tableCapture=tables;
+            this.documentRows=visible.rows;
         }
     }
 
@@ -136,7 +137,7 @@ final class PublicWeb {
                 .append(links.get(i)[1]).append(" — ").append(links.get(i)[0]);
         }
         return new Page(url,out.toString(),visible.title,links,PageEvidence.snapshot(excerpts),
-                        body,visible.format,tableCapture);
+                        body,visible,tableCapture);
     }
     static String extract(String url,String raw)throws IOException{return extractPage(url,raw).text;}
     static String read(String host)throws Exception{return readPage("https://"+host).text;}

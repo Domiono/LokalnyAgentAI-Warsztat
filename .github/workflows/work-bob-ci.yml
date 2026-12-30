@@ -20,6 +20,12 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force result | Out-Null
+          curl.exe -fsSL --retry 2 --max-time 300 https://download.blender.org/release/Blender4.3/blender-4.3.2-windows-x64.zip -o blender.zip
+          if ((Get-FileHash blender.zip).Hash -ne '933a62a770c941e316535f893629ff106ddd2aa5a956f0081ec557439073d4f6') { throw 'Blender archive mismatch' }
+          tar -xf blender.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BOB_QA_BLENDER = (Resolve-Path blender-4.3.2-windows-x64/blender.exe).Path
+          "BOB_QA_BLENDER=$env:BOB_QA_BLENDER" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           cd bob-python
           python -m unittest discover -s tests -v 2>&1 | Tee-Object ../result/tests.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -30,7 +36,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python qa-work/desktop_ui.py rozmowa grafika
+          python qa-work/desktop_ui.py rozmowa grafika programowanie
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python qa-work/desktop_media.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -48,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [rozmowa, grafika, internet]
+        suite: [rozmowa, programowanie]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:

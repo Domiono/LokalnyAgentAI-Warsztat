@@ -1,7 +1,7 @@
 """UIAutomator smoke tests on a disposable Android 35 device. Only synthetic requests."""
 import sys,json,tempfile
 from pathlib import Path
-from scenarios import cases,fixtures
+from scenarios import cases,fixtures,ORIGINAL,FIXED
 import os,re,subprocess,time,xml.etree.ElementTree as ET
 from pathlib import Path
 OUT=Path('result');OUT.mkdir(exist_ok=True)
@@ -95,4 +95,16 @@ for n, row in enumerate(cases(suite)):
     assert row['expect'] in found.get('text','')
     if row.get('exact'): assert row['expect'] == found.get('text','')
     capture(suite+'-'+str(n))
+    if row.get("apply"):
+        save=row["apply"]=="save"
+        def disk():
+            return adb("exec-out","cat","/sdcard/Documents/BobQA/Game.json")
+        assert disk()==(ORIGINAL if save else FIXED)
+        tap(node("Zapisz poprawkę"))
+        modal=wait_for(lambda root: next((v for v in root.iter('node') if
+            v.get("resource-id")=="android:id/button1" and v.get("text","").lower()==("zapisz" if save else "cofnij")),None))
+        tap(modal)
+        node("Zapisano Game.json" if save else "Cofnięto poprawkę w Game.json")
+        assert disk()==(FIXED if save else ORIGINAL)
+        print("PASS disk byte comparison",row["apply"],flush=True)
     print("PASS Android UI", suite, n, row["expect"], flush=True)

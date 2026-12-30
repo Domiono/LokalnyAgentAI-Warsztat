@@ -78,11 +78,14 @@ final class Everyday059 {
                 String word = row[1] + (ending.equals("y") && row[1].endsWith("paskal") ? "e" : ending);
                 aliases(row[0], word);
                 if (row[0].equals("l")) {
-                    aliases("l/min", word + " na minute");
-                    aliases("l/h", word + " na godzine");
+                    aliases("l/min", word + " na minute", word + "/minute", word + "/min");
+                    aliases("l/h", word + " na godzine", word + "/godzine", word + "/h");
                 }
             }
         }
+        aliases("l/h", "l na godzine", "l/godz", "l/godzine");
+        aliases("l/min", "l na minute", "l/minute");
+        aliases("m3/h", "m3 na godzine", "m3/godz");
         aliases("h", "godzina", "godzine", "godziny", "godzin", "godzinach", "godz");
         aliases("min", "minuta", "minute", "minuty", "minut", "minutach");
         aliases("s", "sekunda", "sekunde", "sekundy", "sekund", "sekundach", "sek");
@@ -98,13 +101,13 @@ final class Everyday059 {
     private static final String NUMBER = "-?[0-9]{1,9}(?:[.,][0-9]{1,6})?";
     private static final Pattern QUANTITY = Pattern.compile("(" + NUMBER + ") ?([a-z°][a-z0-9°/ ]{0,47})");
     private static final Pattern CONVERT = Pattern.compile(
-        "(?:(?:przelicz|przeliczyc|zamien|zamienic|ile to|ile to jest|ile wynosi) (?:mi )?)?("
+        "(?:(?:przelicz|przeliczyc|zamien|zamienic|ile to|ile to jest|ile to bedzie|ile wynosi) (?:mi )?)?("
         + NUMBER + " ?[a-z°][a-z0-9°/ ]{0,105})"
     );
     private static final Pattern TARGET_FIRST = Pattern.compile(
         "ile ([a-z°][a-z0-9°/ ]{0,47}) (?:to|ma|maja|jest w|bedzie w|wynosi) (.*)"
     );
-    private static final Pattern SEPARATOR = Pattern.compile(" (?:to ile|ile to|to bedzie ile|na|w) ");
+    private static final Pattern SEPARATOR = Pattern.compile(" (?:to ile|ile to|to bedzie ile|to jest ile|na|w) ");
     private static final Pattern CHANGE_UNIT = Pattern.compile(
         "(?:a |to |a teraz |teraz )?(?:ile to |ile to bedzie |ile to jest )?(?:w|na) (.+)"
     );
@@ -132,7 +135,7 @@ final class Everyday059 {
                 if (q != null) return q;
             }
         }
-        if (previous == null || !previous[0].equals("u")) return null;
+        if (previous == null || previous[0].equals("d")) return null;
         m = CHANGE_UNIT.matcher(s);
         if (m.matches() && UNITS.containsKey(m.group(1))) {
             return new String[]{previous[1], previous[2], UNITS.get(m.group(1))};
@@ -223,21 +226,56 @@ final class Everyday059 {
             try { Calendar058.parse(parts[1]); return parts; }
             catch (DateTimeException e) { return null; }
         }
-        if (parts.length == 4 && parts[0].equals("u") && parts[1].matches(NUMBER)
+        if (parts.length == 4 && (parts[0].equals("u") || parts[0].equals("n")) && parts[1].matches(NUMBER)
                 && UNITS.containsValue(parts[2]) && UNITS.containsValue(parts[3])) return parts;
         return null;
+    }
+
+    private static final String NUMERIC =
+            "(?:(?:podaj|pokaz|napisz) )?(?:(?:tylko|wylacznie) (?:liczbe|liczba)"
+            + "|sama liczbe|sama liczba|wynik bez jednostki)|odpowiedz (?:tylko |sama )?liczba";
+    private static final Pattern NUMBER_SUFFIX = Pattern.compile("(?:[.,!?;:] *| +)(?:" + NUMERIC + ")$");
+    private static final Pattern NUMBER_PREFIX = Pattern.compile("^(?:" + NUMERIC + ")[:,] +");
+    private static final Pattern NUMBER_ALONE = Pattern.compile("(?:a |teraz |a teraz )?(?:" + NUMERIC + ")");
+    private static final Pattern FULL_ALONE = Pattern.compile(
+            "(?:a |teraz |a teraz )?(?:z jednostka|z jednostkami|pokaz pelne przeliczenie|pokaz cale przeliczenie)");
+    private static final Pattern ONLY_VALUE = Pattern.compile(
+            ".+ = (-?[0-9]+(?:,[0-9]+)?) [^ ]+(?: \\(zaokrąglono .+\\))?\\.");
+
+    private static Result formatted(String answer, boolean numeric, String[] q) {
+        Matcher value = ONLY_VALUE.matcher(answer);
+        // Extract numbers only from successful deterministic conversions. An
+        // invalid temperature or incompatible dimension must retain its error.
+        if (!value.matches()) return new Result(answer, null);
+        if (numeric && value.group(1).equals("0") && answer.contains("zaokrąglono"))
+            return new Result("Wynik po zaokrągleniu byłby zerem. Wybierz mniejszą jednostkę.", null);
+        return new Result(numeric ? value.group(1) : answer, (numeric ? "n " : "u ") + String.join(" ", q));
     }
 
     static Result run(String text, String context) {
         String s = phrase(text);
         if (s.isEmpty()) return null;
         String[] prev = previous(context);
-        String[] q = conversion(s, prev);
+        String request = NUMBER_PREFIX.matcher(NUMBER_SUFFIX.matcher(s).replaceFirst("")).replaceFirst("");
+        boolean explicit = !request.equals(s);
+        boolean previousUnits = prev != null && !prev[0].equals("d");
+        boolean numeric;
+        String[] q;
+        if (previousUnits && (NUMBER_ALONE.matcher(s).matches() || FULL_ALONE.matcher(s).matches())) {
+            q = new String[]{prev[1], prev[2], prev[3]};
+            numeric = NUMBER_ALONE.matcher(s).matches();
+        } else {
+            q = conversion(request, prev);
+            numeric = explicit || (previousUnits && prev[0].equals("n") && conversion(request, null) == null);
+        }
         if (q != null) {
             String input = q[0] + " " + q[1] + " na " + q[2];
             String answer = Units058.run("Przelicz " + input);
-            if (answer != null) return new Result(answer, answer.contains(" = ") ? "u " + String.join(" ", q) : null);
+            if (answer != null) return formatted(answer, numeric, q);
         }
+        if (explicit && (request.startsWith("przelicz ") || request.startsWith("przeliczyc "))
+                && request.matches(".*[0-9].*"))
+            return new Result("Nie rozpoznaję jednostek. Podaj np. „Przelicz 180 l/h na l/min”.", null);
         return calendar(s, prev);
     }
 }
