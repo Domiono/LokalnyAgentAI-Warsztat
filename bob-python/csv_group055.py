@@ -10,7 +10,7 @@ def request(text):
  m=re.fullmatch(rf"(?iu)(?:podsumuj|zsumuj)\s+kolumn(?:ę|e|y)\s+({HEAD})\s+według\s+kolumny\s+({HEAD})\s+w\s+pliku\s+([A-Za-z0-9_./-]{{1,160}}\.csv)[?!]?",text.strip())
  if not m:m=re.fullmatch(rf"(?iu)(?:podsumuj|zsumuj)\s+kolumn(?:ę|e|y)\s+({HEAD})\s+wedlug\s+kolumny\s+({HEAD})\s+w\s+pliku\s+([A-Za-z0-9_./-]{{1,160}}\.csv)[?!]?",text.strip())
  return (m[3],m[1].strip(),m[2].strip()) if m else None
-def report(text,value,group):
+def report(text,value,group,details=None):
  options=[]
  for sep in (",",";","\t"):
   try:rows=parse(text,sep)
@@ -29,6 +29,7 @@ def report(text,value,group):
   if not NUM.fullmatch(cell):invalid+=1;continue
   n,v=groups.get(label,(0,Decimal(0)));amount=Decimal(cell.replace(",","."))
   groups[label]=(n+1,v+amount);count+=1;total+=amount
+ if details is not None:details.update(groups=groups,count=count,partial=bool(empty or invalid or bad_group or shape),total=total)
  result=f"Sumy kolumny {value} według {group}: {len(groups)} grup, {count} poprawnych rekordów; razem {display(total)}."
  for name,(n,amount) in sorted(groups.items(),key=lambda x:(-x[1][1],x[0]))[:12]:result+=f"\n• {name}: {display(amount)} ({n} rekordów)"
  if len(groups)>12:result+="\nPokazano 12 grup o największych sumach; suma razem obejmuje wszystkie."

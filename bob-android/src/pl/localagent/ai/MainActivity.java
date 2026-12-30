@@ -2708,6 +2708,18 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] csvChart=CsvChart060.request(text);
+        if(csvChart!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Rysuję wykres rzeczywistych sum CSV…",()->{
+                try{
+                    Uri u=resolveAny(csvChart[0]);if(u==null||!projectAssetExists(csvChart[0]))throw new IOException("Brak CSV.");
+                    CsvChart060.Result r;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");r=CsvChart060.build(strictText(ArtifactPhoto.readBounded(in,80000)),csvChart[1],csvChart[2]);}
+                    String name=ChatMedia.save(chatMediaDir(),r.png);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,name,evidence);status.setText("Wykres gotowy.");});
+                }catch(Exception e){chatReply(CsvChart060.BAD);}
+            });return;
+        }
         final String[] grouped=CsvGroup055.request(text);
         if(grouped!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

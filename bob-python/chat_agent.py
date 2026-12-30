@@ -931,6 +931,10 @@ class ChatAgent:
             try:answer=csv_keys057.run(self.s.w,*keys)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem duplikatów CSV w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import csv_chart060
+        csv_chart=csv_chart060.request(text)
+        if csv_chart is not None:
+            return csv_chart060.handle(self,csv_chart)
         import csv_group055
         grouped=csv_group055.request(text)
         if grouped is not None:

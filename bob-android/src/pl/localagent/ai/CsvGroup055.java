@@ -9,7 +9,9 @@ final class CsvGroup055 {
   Matcher m=Pattern.compile("(?iu)(?:podsumuj|zsumuj)\\s+kolumn(?:ę|e|y)\\s+("+head+")\\s+(?:według|wedlug)\\s+kolumny\\s+("+head+")\\s+w\\s+pliku\\s+([A-Za-z0-9_./-]{1,160}\\.csv)[?!]?").matcher(text.trim());return m.matches()?new String[]{m.group(3),m.group(1).trim(),m.group(2).trim()}:null;
  }
  static final class Agg{int n=0;BigDecimal total=BigDecimal.ZERO;}
- static String report(String text,String value,String group){
+ static final class Details{Map<String,Agg> groups;boolean partial;}
+ static String report(String text,String value,String group){return report(text,value,group,null);}
+ static String report(String text,String value,String group,Details details){
   int candidates=0;List<List<String>> rows=null;
   for(char sep:new char[]{',',';','\t'})try{List<List<String>> r=CsvCheck053.parse(text,sep);if(!r.isEmpty()&&r.get(0).size()>1){rows=r;candidates++;}}catch(IllegalArgumentException ignored){}
   if(candidates!=1)return "Nie potwierdziłem jednoznacznego separatora CSV. Nie obliczam sum grup.";
@@ -25,6 +27,7 @@ final class CsvGroup055 {
    if(cell.isEmpty()){empty++;continue;}if(!CsvStats054.NUM.matcher(cell).matches()){invalid++;continue;}
    BigDecimal amount=new BigDecimal(cell.replace(',','.'));Agg v=groups.computeIfAbsent(name,k->new Agg());v.n++;v.total=v.total.add(amount);count++;total=total.add(amount);
   }
+  if(details!=null){details.groups=groups;details.partial=empty>0||invalid>0||badGroup>0||shape>0;}
   String answer="Sumy kolumny "+value+" według "+group+": "+groups.size()+" grup, "+count+" poprawnych rekordów; razem "+CsvStats054.show(total)+".";
   List<String> names=new ArrayList<>(groups.keySet());names.sort((x,y)->{int cmp=groups.get(y).total.compareTo(groups.get(x).total);return cmp!=0?cmp:x.compareTo(y);});
   for(String name:names.subList(0,Math.min(12,names.size()))){Agg g=groups.get(name);answer+="\n• "+name+": "+CsvStats054.show(g.total)+" ("+g.n+" rekordów)";}

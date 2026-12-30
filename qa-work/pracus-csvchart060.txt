@@ -1,0 +1,1 @@
+0.60: local genuine grouped CSV chart with decimal exact sums and positive/negative pixel bar checks.
