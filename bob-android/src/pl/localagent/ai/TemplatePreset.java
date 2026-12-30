@@ -1,5 +1,6 @@
 package pl.localagent.ai;
 import java.util.*;
+import java.util.regex.*;
 import org.json.*;
 /** Narrow, deterministic preset requests. No LLM-generated tool instructions or code. */
 final class TemplatePreset {
@@ -10,10 +11,35 @@ final class TemplatePreset {
     private static final String[] SURF={"wood","metal","stone","fabric"};
     private static final String[] COLORS={"czerwon\\w*","niebiesk\\w*","zielon\\w*","czarn\\w*","bial\\w*","brazow\\w*","szar\\w*"};
     private static final double[][] RGB={{.55,.055,.04},{.055,.15,.55},{.06,.40,.16},{.035,.035,.035},{.88,.88,.84},{.31,.16,.07},{.37,.38,.39}};
-    private static final String OTHER="(?:to|a|no|ok|dobrze|prosze|teraz|czy|mozesz|moglbys|moglabys|mi|chce|abys|zeby|bys|zrob(?:ic|isz|il|ila)?|stworz(?:yc|ysz|yl|yla)?|wygeneruj(?:esz)?|wygenerowac|przygotuj|przygotowac|utworz|zbuduj|generuj|model(?:u)?|3d|rekwizyt(?:u)?|prosty|prosta|proste|prostego|prostej|parkow\\w*|kolor(?:ze|u)?|z|drewna|metalu|kamienia)";
+    private static final String OTHER="(?:to|a|no|ok|dobrze|prosze|teraz|czy|mozesz|moglbys|moglabys|mi|chce|abys|zeby|bys|zrob(?:ic|isz|il|ila)?|stworz(?:yc|ysz|yl|yla)?|wygeneruj(?:esz)?|wygenerowac|przygotuj|przygotowac|utworz|zbuduj|generuj|wymodeluj|w|blenderze|blendera|do|model(?:u)?|3d|rekwizyt(?:u)?|prosty|prosta|proste|prostego|prostej|parkow\\w*|kolor(?:ze|u)?|z|drewna|metalu|kamienia)";
+    private static final String NUMBER="([0-9]{1,5}(?:[.,][0-9]{1,3})?)";
+    private static final String SEP="\\s*[x×]\\s*";
+    private static final Pattern SIZE=Pattern.compile(
+        "(?:\\s+|,\\s*)(?:(?:o\\s+wymiarach|wymiary|rozmiar)\\s*:?\\s*)?"
+        +NUMBER+SEP+NUMBER+SEP+NUMBER+"\\s*(mm|cm|m)[.!?]?$");
+    static final String SIZE_HELP="Podaj szerokość × głębokość × wysokość z jedną jednostką, np. "
+        +"„Zrób model 3D stołu 120 × 70 × 75 cm”. Obsługuję 0,12–12 m, "
+        +"0,12–5 m i 0,15–8 m. Wybierz jeden prosty rekwizyt.";
+
+    static boolean needsSizeHelp(String text) {
+        return ChatProtocol.has(ChatProtocol.folded(text),
+            "[0-9]\\s*(?:mm|cm|m)?\\s*[x×]\\s*[0-9]|\\bwymiar(?:y|ach)\\b");
+    }
+
+    static String sizeNote(String text) {
+        Matcher match=SIZE.matcher(ChatProtocol.folded(text).trim());
+        if(!match.find())return "o standardowych wymiarach";
+        String labels=(match.group(1)+" × "+match.group(2)+" × "+match.group(3)).replace('.',',');
+        return "o wymiarach "+labels+" "+match.group(4)+" (szerokość × głębokość × wysokość)";
+    }
+
     static JSONObject parse(String text)throws Exception {
         if(text==null||text.length()>220||!"model3d".equals(CreativeIntent.explicit(text)))return null;
-        String t=ChatProtocol.folded(text).trim().replaceAll("[,.?!]+"," ").trim();
+        String t=ChatProtocol.folded(text).trim();
+        Matcher match=SIZE.matcher(t);
+        boolean sized=match.find();
+        if(sized)t=t.substring(0,match.start());
+        t=t.replaceAll("[,.?!]+"," ").trim();
         Set<Integer> kind=new LinkedHashSet<>(),mat=new LinkedHashSet<>(),color=new LinkedHashSet<>();
         for(String word:t.split("\\s+")){
             boolean known=word.matches(OTHER);
@@ -26,6 +52,12 @@ final class TemplatePreset {
         int k=kind.iterator().next();String surface=mat.isEmpty()?(k==4?"stone":k==5||k==6?"metal":"wood"):SURF[mat.iterator().next()];
         double[] rgb=color.isEmpty()?(surface.equals("wood")?RGB[5]:RGB[6]):RGB[color.iterator().next()];
         double[] sz=SIZES[k];
+        if(sized) {
+            double divisor=match.group(4).equals("mm")?1000:match.group(4).equals("cm")?100:1;
+            sz=new double[3];
+            for(int i=0;i<3;i++)sz[i]=Double.parseDouble(match.group(i+1).replace(',','.'))/divisor;
+            if(sz[0]<.12||sz[0]>12||sz[1]<.12||sz[1]>5||sz[2]<.15||sz[2]>8)return null;
+        }
         JSONObject spec=new JSONObject().put("kind",KINDS[k]).put("width",sz[0]).put("depth",sz[1]).put("height",sz[2]).put("primary_color",CreativeTemplates.vec(rgb)).put("secondary_color",CreativeTemplates.vec(.18,.19,.20)).put("surface",surface);
         return CreativeTemplates.expand(spec);
     }
