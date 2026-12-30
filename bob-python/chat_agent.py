@@ -809,6 +809,12 @@ class ChatAgent:
             try:answer=credential_check055.run(self.s.w,credential)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem kontroli danych dostępowych w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import zip_compare058
+        archive_pair=zip_compare058.request(text)
+        if archive_pair is not None:
+            try:answer=zip_compare058.run(self.s.w,*archive_pair)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem porównania archiwów. Sprawdź dwa lokalne ZIP/APK bez niebezpiecznych lub powtórzonych ścieżek, do 2 GiB i 20 000 wpisów."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import zip_metadata056
         zipped=zip_metadata056.request(text)
         if zipped is not None:
