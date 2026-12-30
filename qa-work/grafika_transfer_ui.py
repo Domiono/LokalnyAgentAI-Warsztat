@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 import struct
@@ -66,6 +67,34 @@ def check_maps(package, material, private_marker):
                     assert count == 3 and all(values[i::channels] == pixels[i::count] for i in range(3))
         for name in result.namelist():
             assert private_marker not in result.read(name), name
+
+
+def renderer_status(root):
+    """Report only fixed stage names and exception classes, never filenames or log text."""
+    logs = list(root.glob("LocalAgent/creative-jobs/*/blender.log"))
+    if not logs:
+        return "before_log"
+    with logs[-1].open("rb") as stream:
+        raw = stream.read(1024*1024).decode("utf-8", "ignore")
+    stages = re.findall(r"(?m)^BOB_PBR_STAGE ((?:load|pack)_(?:basecolor|normal|orm)|export|blend|render)\r?$", raw)
+    errors = re.findall(r"(?m)^(FileNotFoundError|RuntimeError|PermissionError|OSError|AttributeError|TypeError|ValueError|ImportError):", raw)
+    return (stages[-1] if stages else "startup")+" "+(errors[-1] if errors else "unclassified")
+
+
+def await_render(page, last, root):
+    try:
+        page.wait_for_function("""() => {
+            const bubble = [...document.querySelectorAll('#chat-history .bubble')].pop();
+            if (!bubble) return false;
+            if (bubble.textContent.includes('Blender utworzył model lokalnie')) return true;
+            const note = bubble.querySelector('.notice[role="status"]');
+            return !!note && !!note.textContent.trim() && !note.textContent.startsWith('Blender buduje');
+        }""", timeout=250000)
+        ok = "Blender utworzył model lokalnie" in last.text_content()
+    except Exception:
+        ok = False
+    if not ok:
+        raise AssertionError("Local Blender PBR stage "+renderer_status(root)) from None
 
 
 def main():
@@ -134,6 +163,7 @@ def main():
                     assert not list(root.glob("LocalAgent/creative-jobs/*/output"))
                     page.once("dialog", lambda dialog: dialog.accept())
                     button.click()
+                    await_render(page, last, root)
                     expect(last).to_contain_text("Blender utworzył model lokalnie", timeout=250000)
                     expect(last.get_by_text("Zapisz pliki (ZIP)", exact=True)).to_be_visible()
                     expect(last.locator("img")).to_be_visible()
