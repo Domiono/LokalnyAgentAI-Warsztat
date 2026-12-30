@@ -39,17 +39,27 @@ def current(chat, anchor):
         return None
     try:
         job = chat.s.creative._job(anchor["job"])
-        if (job / "output").exists():
-            return None
         recipe = validate_recipe(json.loads(_read(job / "recipe.json", 65536).decode("utf-8")))
-        if _digest(recipe) == anchor.get("digest"):
-            return {"job_id": anchor["job"], "recipe": recipe}
+        if _digest(recipe) != anchor.get("digest"):
+            return None
+        pending = {"job_id": anchor["job"], "recipe": recipe}
+        output = job / "output"
+        if output.is_symlink():
+            return None
+        if output.exists():
+            # A completed file transaction may precede the chat DB commit.
+            # Do not re-launch Blender if Bob stopped in that narrow interval.
+            receipt = json.loads(_read(output / "receipt.json", 8192))
+            if not isinstance(receipt, dict) or receipt.get("recipe") != anchor["digest"]:
+                return None
+            pending["recover"] = True
+        return pending
     except (OSError, KeyError, TypeError, ValueError, RecursionError, OverflowError):
         return None
     return None
 
 
-def archive(output, report):
+def archive(output, report, checksums=None):
     """Package verified renderer files only, never local paths, command logs or input."""
     if output.is_symlink() or not output.is_dir():
         raise ValueError("Brak katalogu wynikowego.")
@@ -65,6 +75,8 @@ def archive(output, report):
         for name in (*include, *textures):
             data = _read(output / name, remaining)
             remaining -= len(data)
+            if checksums is not None:
+                checksums[name] = hashlib.sha256(data).hexdigest()
             z.writestr(name, data)
             if raw.tell() > MAX_ZIP:
                 raise ValueError("Archiwum modelu przekracza limit podglądu.")
@@ -73,17 +85,46 @@ def archive(output, report):
     return model_preview(data), data
 
 
+def _package(output, report, recipe, recover):
+    checksums = {}
+    packaged = archive(output, report, checksums)
+    expected = {"recipe": _digest(recipe), "files": checksums}
+    receipt = output / "receipt.json"
+    if recover:
+        if json.loads(_read(receipt, 8192)) != expected:
+            raise ValueError("Pliki modelu zmieniły się po renderowaniu. Nie dołączam ich do rozmowy.")
+    else:
+        with receipt.open("x", encoding="utf-8") as f:
+            json.dump(expected, f, separators=(",", ":"))
+    return packaged
+
+
 def render(state, request):
     pending = current(state.chat, state.chat.last_anchor())
     if not pending or pending["job_id"] != request.get("job_id") or request.get("confirmation") is not True:
         raise ValueError("Zatwierdź aktualną, niezmienioną receptę w rozmowie.")
-    engine = request.get("engine")
-    if not isinstance(engine, str) or not engine.strip():
-        raise ValueError("Podaj ścieżkę do zaufanego Blendera.")
-    report = state.creative.render(pending["job_id"], engine)
-    output = state.creative._job(pending["job_id"]) / "output"
-    preview, blob = archive(output, report)
-    answer = "Blender utworzył model lokalnie. Poniżej znajdziesz podgląd i archiwum z GLB, BLEND i teksturami."
+    job_id = pending["job_id"]
+    recipe = pending["recipe"]
+    if pending.get("recover") is True:
+        if request.get("recover") is not True:
+            raise ValueError("Wynik jest na dysku. Otwórz ponownie rozmowę i potwierdź jego odzyskanie.")
+        report = state.creative.report(job_id)
+        preview, blob = _package(state.creative._job(job_id) / "output", report, recipe, True)
+        answer = "Odzyskałem sprawdzony model 3D z dysku bez ponownego uruchamiania Blendera."
+    else:
+        engine = request.get("engine")
+        if request.get("recover") is True or not isinstance(engine, str) or not engine.strip():
+            raise ValueError("Podaj ścieżkę do zaufanego Blendera.")
+        packaged = None
+
+        def verify(output, report):
+            nonlocal packaged
+            packaged = _package(output, report, recipe, False)
+
+        state.creative.render(job_id, engine, expected_recipe=recipe, verify_output=verify)
+        preview, blob = packaged
+        answer = ("Blender utworzył model lokalnie. Poniżej znajdziesz podgląd i archiwum "
+                  "z GLB, BLEND i teksturami.")
     with state.chat.db:
         mid = state.chat.add("assistant", answer, preview, archive=blob, commit=False)
         state.chat.db.execute("INSERT INTO chat_anchors VALUES(?,?)", (mid, local_marker(blob)))

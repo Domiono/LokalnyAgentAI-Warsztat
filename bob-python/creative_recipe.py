@@ -1,7 +1,7 @@
 """Constrained declarative 3D recipe and trusted Blender job planner.
 No model-provided code, paths, shell commands, or arbitrary imports.
 """
-import json, math, re, secrets, subprocess, os, sys
+import json, math, re, secrets, subprocess, os, sys, tempfile
 from pathlib import Path
 from program_adapters import inspect_glb
 
@@ -74,30 +74,99 @@ class CreativeJobs:
         job=self.root/jid
         if not job.is_dir() or job.is_symlink() or not (job/"recipe.json").is_file() or (job/"recipe.json").is_symlink():raise ValueError("Zadanie niedostępne.")
         return job
-    def render(self,jid,engine):
-        job=self._job(jid)
-        elf=Path(engine).expanduser().resolve(strict=True)
-        if not elf.is_file() or elf.name.lower() not in ("blender","blender.exe"):raise ValueError("Wybierz zaufany Blender.")
-        if (job/"output").exists():raise ValueError("To zadanie już było uruchomione. Utwórz nową kopię.")
-        validate_recipe(json.loads((job/"recipe.json").read_text(encoding="utf-8")))
-        out=job/"output";out.mkdir()
-        script=Path(__file__).with_name("creative_blender.py")
-        env={k:v for k,v in os.environ.items() if not any(t in k.upper() for t in ("TOKEN","PASSWORD","API_KEY","SECRET"))};env["PYTHONNOUSERSITE"]="1"
-        for k in ("HOME","USERPROFILE","XDG_CACHE_HOME","XDG_CONFIG_HOME","XDG_DATA_HOME","BLENDER_USER_CONFIG","BLENDER_USER_SCRIPTS"):
-            path=job/("private-"+k.lower());path.mkdir(exist_ok=True);env[k]=str(path)
-        # Only a trusted, bundled Python script receives the exact recipe and fresh output.
-        cmd=[str(elf),"--background","--factory-startup","--disable-autoexec","--threads","4","--python-exit-code","1","--python",str(script),"--",str(job/"recipe.json"),str(out)]
-        with (job/"blender.log").open("wb") as log:
-            try:result=subprocess.run(cmd,cwd=job,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=240)
-            except subprocess.TimeoutExpired:raise ValueError("Blender nie zakończył w limicie czasu. Sprawdź log zadania.")
-        if result.returncode!=0:raise ValueError("Blender zwrócił błąd. Sprawdź log zadania: "+str(job/"blender.log"))
-        return self.report(jid)
-    def report(self,jid):
-        job=self._job(jid);out=job/"output"
-        for name in ("model.glb","model.blend","preview.png","report.json"):
-            p=out/name
-            if not p.is_file() or p.is_symlink() or not p.stat().st_size:raise ValueError("Brak wynikowego "+name)
-        report=json.loads((out/"report.json").read_text(encoding="utf-8"))
-        report["glb_verified"]=inspect_glb(out,"model.glb")
-        report["files"]={name:str(out/name) for name in ("model.glb","model.blend","preview.png","report.json")}
+    @staticmethod
+    def _read_json(path):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 65536:
+            raise ValueError("Brak prawidłowych danych zadania.")
+        with path.open("rb") as f:
+            raw = f.read(65537)
+        if not 0 < len(raw) <= 65536:
+            raise ValueError("Przekroczony limit danych zadania.")
+        return json.loads(raw.decode("utf-8"))
+
+    @classmethod
+    def _inspect(cls, out, recipe):
+        if out.is_symlink() or not out.is_dir():
+            raise ValueError("Brak katalogu wynikowego.")
+        report = cls._read_json(out / "report.json")
+        maps = sorted(m["id"] + "_" + suffix + ".png" for m in recipe["materials"]
+                      if m["texture"] != "solid" for suffix in ("basecolor", "normal", "orm"))
+        if (not isinstance(report, dict) or report.get("name") != recipe["name"]
+                or report.get("objects") != len(recipe["parts"])
+                or report.get("materials") != len(recipe["materials"])
+                or report.get("texture_files") != maps):
+            raise ValueError("Raport nie pasuje do recepty Blendera.")
+        for name in ("model.glb", "model.blend", "preview.png", *maps):
+            p = out / name
+            if p.is_symlink() or not p.is_file() or not p.stat().st_size:
+                raise ValueError("Brak wynikowego " + name)
+        report["glb_verified"] = inspect_glb(out, "model.glb")
         return report
+
+    @staticmethod
+    def _paths(report, out):
+        report["files"] = {name: str(out / name) for name in
+                           ("model.glb", "model.blend", "preview.png", "report.json")}
+        return report
+
+    def render(self, jid, engine, *, expected_recipe=None, verify_output=None):
+        """Publish a complete job in one rename. Failed renders remain retryable."""
+        job = self._job(jid)
+        elf = Path(engine).expanduser().resolve(strict=True)
+        if not elf.is_file() or elf.name.lower() not in ("blender", "blender.exe"):
+            raise ValueError("Wybierz zaufany Blender.")
+        final = job / "output"
+        if final.exists() or final.is_symlink():
+            raise ValueError("To zadanie już było uruchomione. Utwórz nową kopię.")
+        recipe = validate_recipe(self._read_json(job / "recipe.json"))
+        if expected_recipe is not None and recipe != expected_recipe:
+            raise ValueError("Recepta uległa zmianie. Sprawdź ją ponownie.")
+        script = Path(__file__).with_name("creative_blender.py")
+        if script.is_symlink() or not script.is_file():
+            raise ValueError("Brak dołączonego skryptu Blendera.")
+        with tempfile.TemporaryDirectory(prefix="render-", dir=job) as work_dir:
+            work = Path(work_dir)
+            # Blender gets a private copy of the exact approved data. Neither
+            # the command nor the executable ever comes from the recipe.
+            source = work / "recipe.json"
+            source.write_text(json.dumps(recipe, ensure_ascii=False), encoding="utf-8")
+            out = work / "output"
+            out.mkdir()
+            env = {k: v for k, v in os.environ.items()
+                   if not any(t in k.upper() for t in ("TOKEN", "PASSWORD", "API_KEY", "SECRET"))}
+            env["PYTHONNOUSERSITE"] = "1"
+            for key in ("HOME", "USERPROFILE", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME",
+                        "BLENDER_USER_CONFIG", "BLENDER_USER_SCRIPTS", "TMP", "TEMP", "TMPDIR"):
+                path = work / ("private-" + key.lower())
+                path.mkdir()
+                env[key] = str(path)
+            cmd = [str(elf), "--background", "--factory-startup", "--disable-autoexec",
+                   "--threads", "4", "--python-exit-code", "1", "--python", str(script),
+                   "--", str(source), str(out)]
+            log = work / "blender.log"
+            try:
+                with log.open("xb") as stream:
+                    result = subprocess.run(cmd, cwd=work, env=env, stdout=stream,
+                                            stderr=subprocess.STDOUT, timeout=240)
+            except subprocess.TimeoutExpired as e:
+                raise ValueError("Blender przekroczył limit czasu. Możesz ponowić renderowanie.") from e
+            finally:
+                if log.is_file() and not log.is_symlink():
+                    log.replace(job / "blender.log")
+            if result.returncode:
+                raise ValueError("Blender przerwał pracę. Możesz ponowić renderowanie.")
+            report = self._inspect(out, recipe)
+            if verify_output is not None:
+                verify_output(out, report)
+            if validate_recipe(self._read_json(job / "recipe.json")) != recipe:
+                raise ValueError("Recepta zmieniła się podczas renderowania. Wynik został odrzucony.")
+            if final.exists() or final.is_symlink():
+                raise ValueError("Istnieje już wynik tej recepty.")
+            out.rename(final)
+        return self._paths(report, final)
+
+    def report(self, jid):
+        job = self._job(jid)
+        out = job / "output"
+        recipe = validate_recipe(self._read_json(job / "recipe.json"))
+        return self._paths(self._inspect(out, recipe), out)
