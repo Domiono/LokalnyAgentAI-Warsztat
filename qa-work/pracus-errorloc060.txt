@@ -1,0 +1,1 @@
+0.60: user-friendly exact error location and verified contextual source read with stale protection.

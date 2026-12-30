@@ -1047,7 +1047,8 @@ public class MainActivity extends Activity {
         }
     }
     private String strictText(byte[] raw)throws Exception{return StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(raw)).toString();}
-    private JSONObject searchProject(String query,String directory)throws Exception{
+    private JSONObject searchProject(String query,String directory)throws Exception{return searchProject(query,directory,false);}
+    private JSONObject searchProject(String query,String directory,boolean withLocations)throws Exception{
         if(query.length()<2||query.length()>120||query.contains("\n"))throw new IOException("Wpisz fragment nazwy lub kodu (2–120 znaków).");
         String q=query.toLowerCase(Locale.ROOT);FileListing listing=fileListing(directory);JSONArray list=listing.paths,matches=new JSONArray();long bytes=0;int scanned=0,skipped=0;
         boolean limited=listing.limited;
@@ -1055,10 +1056,10 @@ public class MainActivity extends Activity {
             String path=list.getString(i);
             try{
                 byte[] raw=rawFile(path);if(bytes+raw.length>2*1024*1024){limited=true;break;}
-                bytes+=raw.length;String body=strictText(raw);if(body.contains("-----BEGIN ")&&body.contains("PRIVATE KEY-----")){skipped++;continue;}String[] lines=body.split("\\r?\\n",-1);scanned++;
+                bytes+=raw.length;String body=strictText(raw);if(body.contains("-----BEGIN ")&&body.contains("PRIVATE KEY-----")){skipped++;continue;}String[] lines=body.split(withLocations?"\\r\\n|\\r|\\n":"\\r?\\n",-1);scanned++;String revision=withLocations?ArtifactPhoto.sha(raw):null;
                 boolean found=false;
                 for(int j=0;j<lines.length;j++)if(lines[j].toLowerCase(Locale.ROOT).contains(q)){
-                    String redacted=ProjectReadPolicy.scrub(lines[j]);matches.put(new JSONObject().put("path",path).put("line",j+1).put("text",redacted.substring(0,Math.min(200,redacted.length()))));found=true;
+                    String redacted=ProjectReadPolicy.scrub(lines[j]);if(withLocations&&!redacted.equals(lines[j]))continue;JSONObject hit=new JSONObject().put("path",path).put("line",j+1).put("text",redacted.substring(0,Math.min(200,redacted.length())));if(withLocations)hit.put("sha",revision);matches.put(hit);found=true;
                     if(matches.length()>=30)break;
                 }
                 if(!found&&path.toLowerCase(Locale.ROOT).contains(q))matches.put(new JSONObject().put("path",path).put("text","pasująca nazwa pliku"));
@@ -3298,6 +3299,22 @@ public class MainActivity extends Activity {
                 }catch(Exception e){answer="Nie udało się wykonać odczytu projektu.";}
                 final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        final String errorPhrase=ErrorLocations060.request(text);
+        final Integer errorIndex=ErrorLocations060.selection(text);
+        if(errorPhrase!=null||errorIndex!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam położenie komunikatu w projekcie…",()->{
+                ProjectContext059.Result result;
+                try{
+                    String project=hash(folder.toString());
+                    if(errorPhrase!=null)result=ErrorLocations060.safe(errorPhrase)?ErrorLocations060.find(searchProject(errorPhrase,"",true),project):new ProjectContext059.Result(ErrorLocations060.BAD,null);
+                    else result=ErrorLocations060.show(this::rawFile,project,anchor,errorIndex);
+                }catch(Exception e){result=new ProjectContext059.Result("Nie potwierdziłem odczytu wybranego projektu.",null);}
+                final ProjectContext059.Result r=result;
+                ui(()->{if(!folder.equals(tree)){chatAppend("assistant","Projekt się zmienił. Wskaż plik ponownie.");return;}try{chatAppendAnchor(r.answer,null,r.anchor!=null?r.anchor:new JSONObject().put("kind","project_read"));status.setText("Odczyt zakończony.");}catch(Exception e){chatAppend("assistant","Nie potwierdziłem odczytu.");}});
             });return;
         }
         if (answerLocalRead059(text, anchor)) return;

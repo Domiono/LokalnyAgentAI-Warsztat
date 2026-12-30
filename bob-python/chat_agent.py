@@ -1274,6 +1274,14 @@ class ChatAgent:
             with self.db:self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('assistant_name',?)",(name,))
             return self.result("Od teraz mam na imię "+name+".")
         if natural_chat.identity_question(text):return self.result("Mam na imię "+self.assistant_name()+".")
+        import error_locations060
+        error_phrase=error_locations060.request(text)
+        error_index=error_locations060.selection(text)
+        if error_phrase is not None or error_index is not None:
+            try:
+                answer,detail=error_locations060.find(self.s.w,self.project_key(),error_phrase) if error_phrase is not None else error_locations060.show(self.s.w,self.project_key(),a,error_index)
+            except (OSError,ValueError,TypeError,UnicodeError):answer,detail="Nie potwierdziłem odczytu wybranego projektu.",None
+            return self.result(answer,anchor=detail or {"kind":"project_read"})
         import project_context059
         local_read = project_context059.reply(self, text, a)
         if local_read is not None:
