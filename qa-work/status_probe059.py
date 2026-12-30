@@ -7,6 +7,7 @@ an unavailable integration as a passed end-to-end test.
 from pathlib import Path
 import sys
 import os
+import json
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
@@ -29,6 +30,17 @@ def observe():
 
     def parsed(raw,query):
         status.update(at_parser=True,within_limit=len(raw)<=original.CAP)
+        try:
+            document=json.loads(raw)
+            status["api_error"]=isinstance(document.get("error"),dict)
+            status["warning"]="warnings" in document
+            pages=document.get("query",{}).get("pages",[])
+            status["pages"]=len(pages)
+            status["have_metadata"]=sum("imageinfo" in item for item in pages)
+            status["api_error_type"]=next((label for label in ("ratelimited","badvalue","maxlag","missingparam","permissiondenied","readapidenied","srsearch-text-disabled","search-error","badtoken","nosuchmodule","internal_api_error")
+                                            if document.get("error",{}).get("code","")==label),None)
+        except (ValueError,TypeError,AttributeError):
+            status["invalid_envelope"]=True
         data=parse(raw,query)
         status.update(parsed=True,links=len(data["links"]))
         return data
