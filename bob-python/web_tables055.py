@@ -1,15 +1,15 @@
 """Small visible, rectangular public HTML tables; no execution or inferred cells."""
-import re
 from html.parser import HTMLParser
-from evidence_blocks import SKIP,VOID
+from evidence_blocks import SKIP,VOID,MAX_DEPTH,hidden_element
 from natural_chat import fold
 MAX_TABLES,MAX_ROWS,MAX_COLS,MAX_CELL=2,8,6,80
 class Collector(HTMLParser):
  def __init__(self):
   super().__init__(convert_charrefs=True);self.stack=[];self.hidden=0;self.table=None;self.row=None;self.cell=None;self.tables=[];self.skipped=0;self.limited=False
  def handle_starttag(self,tag,attrs):
-  a=dict(attrs)
-  hidden=tag in SKIP or "hidden" in a or str(a.get("aria-hidden","")).lower()=="true" or bool(re.search(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)",a.get("style") or "",re.I))
+  a=attrs if isinstance(attrs,dict) else dict(attrs)
+  hidden=tag in SKIP or hidden_element(tag,a)
+  if len(self.stack)>=MAX_DEPTH and tag not in VOID:raise ValueError("Dokument ma zbyt wiele zagnieżdżeń.")
   marker=(tag,hidden)
   if hidden:self.hidden+=1
   if tag not in VOID:self.stack.append(marker)
@@ -27,10 +27,12 @@ class Collector(HTMLParser):
   elif tag in ("td","th") and self.table is not None and self.row is not None:
    if self.cell is not None:self.table["bad"]=True
    if any(str(a.get(k,"1"))!="1" for k in ("rowspan","colspan")):self.table["bad"]=True
-   self.cell=[]
-  elif tag=="br" and self.cell is not None:self.cell.append(" ")
+   self.cell=[];self.cell_size=0
+  elif tag=="br" and self.cell is not None:self.handle_data(" ")
  def handle_data(self,data):
-  if self.cell is not None and not self.hidden and sum(map(len,self.cell))<400:self.cell.append(data[:400])
+  if self.cell is not None and not self.hidden and self.cell_size<400:
+   chunk=data[:400-self.cell_size]
+   self.cell.append(chunk);self.cell_size+=len(chunk)
  def handle_endtag(self,tag):
   if tag in VOID:return
   idx=next((i for i in range(len(self.stack)-1,-1,-1) if self.stack[i][0]==tag),None)
@@ -39,8 +41,8 @@ class Collector(HTMLParser):
    if tag in ("td","th") and self.cell is not None and self.row is not None:
     value=" ".join(" ".join(self.cell).split());self.cell=None
     if len(value)>MAX_CELL:self.table["partial"]=True
-    self.row.append(value[:MAX_CELL])
-    if len(self.row)>MAX_COLS:self.table["bad"]=True
+    if len(self.row)>=MAX_COLS:self.table["bad"]=True
+    else:self.row.append(value[:MAX_CELL])
    elif tag=="tr" and self.row is not None:
     if self.cell is not None or not self.row:self.table["bad"]=True;self.cell=None
     if self.table["width"] is None:self.table["width"]=len(self.row)
@@ -55,10 +57,12 @@ class Collector(HTMLParser):
     self.table=None;self.row=None;self.cell=None
   for _,hidden in self.stack[idx:]:self.hidden-=int(hidden)
   del self.stack[idx:]
+ def capture(self):
+  return {"tables":self.tables,"skipped":self.skipped+int(self.table is not None),"limited":self.limited}
 def extract(raw):
  if not isinstance(raw,bytes) or len(raw)>2*1024*1024:return {"tables":[],"skipped":0,"limited":True}
  if b"<table" not in raw.lower():return {"tables":[],"skipped":0,"limited":False}
- p=Collector();p.feed(raw.decode("utf-8","replace"));return {"tables":p.tables,"skipped":p.skipped+int(p.table is not None),"limited":p.limited}
+ p=Collector();p.feed(raw.decode("utf-8","replace"));return p.capture()
 def requested(text):
  return fold(text).rstrip(" ?!.") in ("pokaz tabele z tej strony","pokaz tabele odczytanej strony","odczytaj tabelki z tej strony")
 def result(a):

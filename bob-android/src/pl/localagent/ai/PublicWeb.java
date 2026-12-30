@@ -91,8 +91,9 @@ final class PublicWeb {
     }
 
     static Page extractPage(String url,String raw)throws IOException{
-        VisibleEvidence.TableCapture tableCapture=VisibleEvidence.captureTables(raw);
-        VisibleEvidence.Extraction visible=VisibleEvidence.detailed(raw);
+        org.jsoup.nodes.Document document=VisibleEvidence.parse(raw);
+        VisibleEvidence.TableCapture tableCapture=VisibleEvidence.tablesIn(document);
+        VisibleEvidence.Extraction visible=VisibleEvidence.contentIn(document);
         if(visible.title.isEmpty() && visible.headings.isEmpty()
                 && visible.rows.isEmpty() && tableCapture.tables.isEmpty())
             throw new IOException("Brak dostępnego tekstu (strona może wymagać JavaScript).");

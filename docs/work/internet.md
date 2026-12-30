@@ -55,3 +55,28 @@ Uruchom w katalogu repozytorium polecenie **python qa-work/desktop_online059.py*
 - Po uzyskaniu obu dokumentów o eksporcie tekstur następuje próba przerwania odczytu pary o odwróconej kolejności. Skrypt wymaga odpowiedzi o przerwaniu i potwierdzenia, że wznowione źródła mają poprzednią kolejność. Zbyt szybkie zakończenie operacji nie stanowi zaliczenia przerwania.
 - Raporty result/research-online-desktop.json i result/research-online-android.json zawierają wyłącznie statusy oraz kody przyczyn. Brak potwierdzenia, niedostępna domena, niesprawdzony etap lub błąd oznaczają niezerowy kod wyjścia.
 - W lokalnym środowisku Linux rzeczywista próba przez interfejs desktopowy zakończyła się prawidłowym niezaliczeniem trzech niedostępnych domen. Osobno potwierdzono poprawność warunków dodatnich w Chromium na uprzednio pobranych dokumentach. Dziewięć lokalnych sprawdzeń **python3 qa-work/check_online059.py** obejmuje też negatywne przykłady i symulację przywrócenia łączności. Żadna z tych prób nie zastępuje testów na docelowych systemach z aktywnym internetem.
+
+## Czytnik dużych stron
+
+Jedna analiza HTML wystarcza do wyznaczenia treści, tytułu, odsyłaczy i prostych tabel. Android dzieli dokument jsoup między czytnik tabel i czytnik artykułu. Windows przekazuje te same zdarzenia jednego HTMLParsera do trzech zbierających je części. Bufory akapitów i komórek są ograniczone. Zbyt szeroki wiersz nie pozostawia całej listy zbędnych komórek. Krótsze wiersze po pierwszej ósemce nadal powodują odrzucenie nieregularnej tabeli. Android przycina tekst z uwzględnieniem znaków spoza podstawowej płaszczyzny Unicode.
+
+Ta sama seria 13 stron w środowisku Linux. Tabela podaje medianę czasu CPU wątku dla pięciu przebiegów całej serii, bez pobierania danych. To pomiar lokalny i nie jest prognozą czasu na urządzeniu.
+
+| Czytnik | Przed optymalizacją | Po optymalizacji | Niezmienione wyniki zapisów |
+|---|---:|---:|---:|
+| Python 3.12.16 | 4 037,9 ms | 2 703,4 ms | 13 z 13 |
+| Android na OpenJDK 21, sterta maks. 64 MiB | 803 ms | 529 ms | 13 z 13 |
+
+- Zachowano wszystkie 45 trafień definicji, poprawną parę zdań z dokumentacji Blendera i pojedyncze zdanie z dokumentacji Godota. Pozostałe dokumenty nie dały fałszywego potwierdzenia.
+- Odczyty 1 200 dodatkowych kombinacji fragmentów HTML w Pythonie miały te same skróty danych wynikowych przed i po optymalizacji. W osobnej próbie z 12 000 krótkich elementów span czas wątku spadł z 2 270,5 do 203,9 ms.
+- W kopii integracyjnej przeszło 395 z 396 testów Pythona, jeden był pominięty. Na JVM przeszło 16 klas, w tym TestVisibleBudget059 i powtórki przerwania. Chromium przeszedł porównanie stron, ocenę źródeł i przerwanie. Oddzielny test JVM z włączonymi tylko w kopii danymi testowymi potwierdził kolejne odczyty po przerwaniu.
+
+### Powtórzenie pomiarów
+
+Skrypt **qa-work/replay_docs059.py** weryfikuje zestaw 13 plików opisany przez **qa-work/recorded_docs059.json**. W repozytorium pozostają publiczne adresy, rozmiary i skróty. Nie kopiujemy do niego samej zawartości stron.
+
+- Z posiadaną kopią oryginalnego zestawu użyj polecenia **python qa-work/replay_docs059.py --folder KATALOG**. Skróty muszą się zgadzać.
+- Do nowego pobrania służy **python qa-work/replay_docs059.py --download --allow-changed**. Korzysta z curl i katalogu tymczasowego. Wypisze nazwy i skróty zmienionych stron. Bez --allow-changed zmiana bajtów dokumentu przerywa sprawdzanie.
+- Opcja **--java-classpath** z lokalnymi klasami aplikacji, jsoup i org.json uruchamia również ReplayDocs059 na komputerowej JVM. W obu przypadkach domyślnie wykonywanych jest pięć przebiegów, z weryfikacją powtarzalności i liczby znalezionych odpowiedzi.
+
+W drugim pobraniu cztery strony Godota zmieniły skróty surowych danych. W sprawdzonej parze plików różnił się jeden wiersz skryptu, pomijany przy odczycie artykułu. Dla całego zestawu ponowna analiza dała takie same skróty danych wynikowych jak w poprzedniej próbie w obu implementacjach. Jest to test parserów z użyciem prawdziwych dokumentów pobranych zewnętrznym narzędziem. Łączność samej aplikacji jest sprawdzana osobno w interfejsie.
