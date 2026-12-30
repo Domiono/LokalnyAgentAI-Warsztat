@@ -546,6 +546,12 @@ class ChatAgent:
             try:answer=image_palette055.run(self.s.w,palette)
             except (OSError,ValueError,TypeError,UnicodeError,zlib.error):answer="Nie potwierdziłem palety pliku "+palette+". Wymagany nieprzezroczysty PNG 8-bit 16–2048 px, maks. 8 MB, bez przeplotu."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import jpeg_info056
+        jpeg=jpeg_info056.request(text)
+        if jpeg is not None:
+            try:answer=jpeg_info056.run(self.s.w,jpeg)
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem nagłówków JPEG w wybranym pliku."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import png_info052
         png=png_info052.request(text)
         if png is not None:
