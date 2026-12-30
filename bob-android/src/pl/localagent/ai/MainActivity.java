@@ -1837,7 +1837,7 @@ public class MainActivity extends Activity {
             job("Sprawdzam publiczne wydanie repozytorium…",()->{
                 String answer;JSONObject found=null;
                 try{JSONObject result=GithubRelease056.run(release);answer=PublicSearch.format(result);found=new JSONObject().put("kind","search").put("query",result.getString("query")).put("links",result.getJSONArray("links")).put("scope","release");}
-                catch(Exception e){answer="Nie potwierdziłem publicznego stabilnego wydania. Nie pobrałem plików.";}
+                catch(Exception e){String m=e.getMessage(),reason=e instanceof PublicWeb.RateLimit?"limit API":m!=null&&m.matches("HTTP [0-9]{3}|format|release|link|assets|repo|limit")?m:"niepotwierdzony odczyt";answer="Nie potwierdziłem publicznego stabilnego wydania ("+reason+"). Nie pobrałem plików.";}
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
