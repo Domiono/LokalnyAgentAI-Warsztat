@@ -12,5 +12,5 @@ class Markdown(unittest.TestCase):
  def test_chat(self):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d)
-   for name,t in FILES.items():(root/name).write_text(t)
-   m=Memory(root/'m.sqlite');s=gui.State(Workspace(root),m,NoModel());self.assertIn('Zapisano osobny dokument HTML',s.action('chat_send',{'text':'Zamień Markdown notes.md na output.html'})['answer']);self.assertIn('Zorza QA',(root/'output.html').read_text());self.assertIn('Nie nadpisałem',s.action('chat_send',{'text':'Zamień notes.md na existing.html'})['answer']);self.assertIn('Nie potwierdziłem',s.action('chat_send',{'text':'Zamień bad.md na held.html'})['answer']);self.assertFalse((root/'held.html').exists());self.assertEqual(FILES,{n:(root/n).read_text() for n in FILES});m.db.close()
+   for name,t in FILES.items():(root/name).write_text(t,encoding="utf-8")
+   m=Memory(root/'m.sqlite');s=gui.State(Workspace(root),m,NoModel());self.assertIn('Zapisano osobny dokument HTML',s.action('chat_send',{'text':'Zamień Markdown notes.md na output.html'})['answer']);self.assertIn('Zorza QA',(root/'output.html').read_text(encoding="utf-8"));self.assertIn('Nie nadpisałem',s.action('chat_send',{'text':'Zamień notes.md na existing.html'})['answer']);self.assertIn('Nie potwierdziłem',s.action('chat_send',{'text':'Zamień bad.md na held.html'})['answer']);self.assertFalse((root/'held.html').exists());self.assertEqual(FILES,{n:(root/n).read_text(encoding="utf-8") for n in FILES});m.db.close()
