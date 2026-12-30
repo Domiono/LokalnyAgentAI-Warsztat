@@ -552,6 +552,11 @@ class ChatAgent:
             try:answer=godot_exports057.run(self.s.w,exports)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem eksportów; wymagany prosty skrypt UTF-8 i jawne powiązanie ze skryptem korzenia sceny."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_scene_cycles058
+        if godot_scene_cycles058.requested(text):
+            try:answer=godot_scene_cycles058.run(self.s.w)
+            except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem cykli scen; wybierz katalog projektu zawierający project.godot."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import import_cycles057
         if import_cycles057.requested(text):
             try:answer=import_cycles057.run(self.s.w)
