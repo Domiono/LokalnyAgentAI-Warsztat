@@ -2066,6 +2066,14 @@ public class MainActivity extends Activity {
             });
             return;
         }
+        final String[] clone061=SketchClone061.request(text);
+        if(clone061!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Powielam wybraną część szkicu…",()->{
+                SketchPreview059.Result result=SketchClone061.handle(chatHistory,chatMediaDir(),clone061);
+                ui(()->{chatAppendAnchor(result.answer,result.image,result.anchor);status.setText("Szkic 3D");});
+            });return;
+        }
         final String[] sketchPart=SketchParts060.request(text);
         if(sketchPart!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
