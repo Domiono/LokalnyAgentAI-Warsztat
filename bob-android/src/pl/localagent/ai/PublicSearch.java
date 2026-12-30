@@ -31,23 +31,28 @@ final class PublicSearch {
             String scope=PublicSearchPolicy.fallbackScope(q);
             try{
                 JSONObject limited=specialized(scope,q);
-                limited.put("provider","Wyszukiwanie ogólne niedostępne. "+limited.getString("provider"));limited.put("scope",scope);
+                limited.put("provider",(unavailable instanceof PublicWeb.RateLimit?"Wyszukiwanie ogólne niedostępne (limit odczytów). ":"Wyszukiwanie ogólne niedostępne. ")+limited.getString("provider"));limited.put("scope",scope);
                 return limited;
             }catch(Exception unavailableAlso){
-                throw new IOException("Nie uzyskałem wyników ogólnych ani z wybranego źródła publicznego. Możesz wskazać Wikipedię lub publiczne repozytoria GitHub.");
+                if("github".equals(scope))try{
+                    JSONObject limited=specialized("wiki",q);
+                    limited.put("provider",(unavailable instanceof PublicWeb.RateLimit?"Wyszukiwanie ogólne niedostępne (limit odczytów). ":"Wyszukiwanie ogólne niedostępne. ")+"Publiczne repozytoria GitHub niedostępne. "+limited.getString("provider"));limited.put("scope","wiki");return limited;
+                }catch(Exception last){}
+                throw new IOException("Nie uzyskałem wyników ogólnych ani z dostępnych wybranych źródeł publicznych. Możesz jawnie wskazać Wikipedię lub publiczne repozytoria GitHub.");
             }
         }
     }
     static JSONObject specialized(String scope,String query)throws Exception{
+        if("stack".equals(scope))return StackOverflowSearch056.search(query);
         String q=PublicSearchPolicy.check(query),encoded=URLEncoder.encode(q,"UTF-8"),address,provider;
         if("wiki".equals(scope)){address="https://pl.wikipedia.org/w/rest.php/v1/search/page?q="+encoded+"&limit=5";provider="Wyniki tylko z polskiej Wikipedii";}
         else if("github".equals(scope)){address="https://api.github.com/search/repositories?q="+encoded+"&per_page=5";provider="Wyłącznie publiczne repozytoria GitHub (nie wyszukiwanie kodu)";}
         else throw new IOException("Nieobsługiwane źródło.");
-        HttpsURLConnection c=(HttpsURLConnection)new URL(address).openConnection(Proxy.NO_PROXY);
+        URL endpoint=new URL(address);PublicWeb.checkCooldown(endpoint.getHost());HttpsURLConnection c=(HttpsURLConnection)endpoint.openConnection(Proxy.NO_PROXY);
         c.setRequestMethod("GET");c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(18000);c.setReadTimeout(18000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("Accept-Encoding","identity");c.setRequestProperty("User-Agent","LocalAgentAI/0.22 public source search");
         JSONObject d;
         try{
-            int code=c.getResponseCode();if(code!=200)throw new IOException("Publiczne źródło zwróciło HTTP "+code+".");
+            int code=c.getResponseCode();if(code==429)PublicWeb.rateLimit(endpoint.getHost(),c.getHeaderField("Retry-After"));if(code!=200)throw new IOException("Publiczne źródło zwróciło HTTP "+code+".");
             String enc=c.getHeaderField("Content-Encoding"),type=c.getContentType();if((enc!=null&&!enc.equalsIgnoreCase("identity"))||type==null||!type.toLowerCase(Locale.ROOT).startsWith("application/json"))throw new IOException("Nieobsługiwana odpowiedź źródła.");
             ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[8192];try(InputStream in=c.getInputStream()){int n;while((n=in.read(b))!=-1){if(o.size()+n>CAP)throw new IOException("Odpowiedź przekracza limit.");o.write(b,0,n);}}d=new JSONObject(new String(o.toByteArray(),StandardCharsets.UTF_8));
         }finally{c.disconnect();}

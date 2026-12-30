@@ -1,0 +1,73 @@
+"""CI-only fixture. Alters disposable emulator sources, never release source."""
+from pathlib import Path
+import json
+p=Path("src/pl/localagent/ai/MainActivity.java");s=p.read_text()
+def repl(a,b):
+ global s
+ assert s.count(a)==1,(a,s.count(a))
+ s=s.replace(a,b)
+source="""extends RefCounted
+
+func step_speed(speed: float, throttle: float, delta: float) -> float:
+    if throttle != 0.0:
+        speed = clampf(speed + throttle * 5.0 * delta, -20.0, 20.0)
+    else:
+        speed = speed # bug, stays same
+    return speed
+"""
+quote=lambda x:json.dumps(x,ensure_ascii=True)
+repl("public class MainActivity extends Activity {", "public class MainActivity extends Activity {\n    private String qaCase,qaRunning;\n    private static final String QA_SOURCE="+quote(source)+";")
+line='if(stored!=null)try{tree=Uri.parse(stored);if(!projectGrantValid()){tree=null;previousProjectUnavailable=true;}}catch(Exception ignored){tree=null;previousProjectUnavailable=true;}'
+repl(line,line+'''
+        qaCase=getIntent().getStringExtra("qa_case");
+        if(qaCase!=null){
+            model=new File(getFilesDir(),ModelProfiles.BIELIK_SMALL.filename);
+            prefs.edit().putString("selected_model",model.getName()).apply();
+            tree="no-project".equals(qaCase)?null:Uri.parse("content://qa.synthetic/tree/demo");
+            try{
+                if(qaCase.startsWith("offline")){model.delete();if(qaCase.equals("offline-wrap-save"))java.nio.file.Files.write(new File(getFilesDir(),"qa-clock.txt").toPath(),"extends RefCounted\\n\\nfunc step_clock(hour: float, delta: float, rate: float) -> float:\\n    return hour + delta * rate\\n".getBytes(StandardCharsets.UTF_8));}else new FileOutputStream(model).close();
+                File q=new File(getFilesDir(),ModelProfiles.SEVEN.filename);
+                if("missing".equals(qaCase)||qaCase.startsWith("offline")){q.delete();}
+                else if("coder-four".equals(qaCase)){q.delete();File small=new File(getFilesDir(),ModelProfiles.CODE_FOUR.filename);try(RandomAccessFile r=new RandomAccessFile(small,"rw")){r.setLength(ModelProfiles.CODE_FOUR.size);}}
+                else try(RandomAccessFile r=new RandomAccessFile(q,"rw")){r.setLength(ModelProfiles.SEVEN.size);}
+            }catch(IOException e){throw new RuntimeException(e);}
+        }
+''')
+repl('private boolean projectGrantValid(){','private boolean projectGrantValid(){if(qaCase!=null)return !qaCase.endsWith("-revoked");')
+repl('private boolean textRunning(){java.lang.Process p=engine;', 'private boolean textRunning(){if(qaCase!=null)return qaRunning!=null&&qaRunning.equals(model.getName());java.lang.Process p=engine;')
+repl('private void stopEngine(){engineReady=false;', 'private void stopEngine(){qaRunning=null;engineReady=false;')
+repl('private void stopEngineAndWait()throws InterruptedException,IOException{','private void stopEngineAndWait()throws InterruptedException,IOException{if(qaCase!=null){qaRunning=null;return;}')
+repl('private void verifyCodingFile(File target,ModelProfiles profile)throws Exception{','private void verifyCodingFile(File target,ModelProfiles profile)throws Exception{if(qaCase!=null)return;')
+repl('private long availableRam(){','private long availableRam(){if(qaCase!=null)return ("low".equals(qaCase)||qaCase.endsWith("-low"))?(long)(4.5*1073741824L):"coder-four".equals(qaCase)?(long)(6.4*1073741824L):10L*1073741824L;')
+repl('private void ensureEngine()throws Exception{','''private void ensureEngine()throws Exception{
+        if(qaCase!=null){
+            if(qaCase.startsWith("offline"))throw new IOException("QA offline fixture: inference must not run");
+            qaRunning=model.getName();
+            if("engine-error".equals(qaCase)&&qaRunning.equals(ModelProfiles.SEVEN.filename))throw new IOException("QA synthetic engine failure");
+            showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");return;
+        }''')
+repl('private FileListing fileListing(String directory)throws Exception{','''private FileListing fileListing(String directory)throws Exception{
+        if(qaCase!=null){FileListing f=new FileListing();f.paths.put(qaCase.startsWith("offline-wrap")?"weather_clock.gd":"vehicle_controller.gd");return f;}''')
+repl('private byte[] rawFile(String path)throws Exception{','''private byte[] rawFile(String path)throws Exception{
+        if(qaCase!=null){if("offline-wrap-save".equals(qaCase)){if(!"weather_clock.gd".equals(path))throw new IOException("QA invalid clock fixture path");return java.nio.file.Files.readAllBytes(new File(getFilesDir(),"qa-clock.txt").toPath());}if("offline-wrap".equals(qaCase)){if(!"weather_clock.gd".equals(path))throw new IOException("QA invalid clock fixture path");return ("extends RefCounted\\n\\nfunc step_clock(hour: float, delta: float, rate: float) -> float:\\n    return hour + delta * rate\\n").getBytes(StandardCharsets.UTF_8);}if(!"vehicle_controller.gd".equals(path))throw new IOException("QA invalid fixture path");return QA_SOURCE.getBytes(StandardCharsets.UTF_8);}''')
+repl('private JSONObject request(String url,JSONObject data,boolean local)throws Exception{','''private JSONObject request(String url,JSONObject data,boolean local)throws Exception{
+        if(qaCase!=null){
+            if(!local||data==null||!url.endsWith("/v1/chat/completions"))throw new IOException("QA prohibits network");
+            JSONObject format=data.optJSONObject("response_format");String value;
+            if(format==null){
+                if(!ModelProfiles.BIELIK_SMALL.filename.equals(model.getName())||!model.getName().equals(qaRunning))throw new IOException("QA wrong conversation model");
+                value="QA-ROZMOWA: Bielik dziala.";
+            }else{
+                if(!("coder-four".equals(qaCase)?ModelProfiles.CODE_FOUR.filename:ModelProfiles.SEVEN.filename).equals(model.getName())||!model.getName().equals(qaRunning))throw new IOException("QA wrong coding model");
+                JSONObject properties=format.getJSONObject("schema").getJSONObject("properties"),out=new JSONObject();
+                if(properties.has("path"))out.put("path","vehicle_controller.gd").put("reason","QA synthetic");
+                else if(properties.has("action"))out.put("action","repair").put("line",7).put("cause","Brak hamowania po zwolnieniu gazu.").put("fix","Zbliz speed do zera.");
+                else if(properties.has("text"))out.put("text",QA_SOURCE.replace("speed = speed # bug, stays same","speed = move_toward(speed, 0.0, 5.0 * delta)"));
+                else throw new IOException("QA unexpected schema");
+                value=out.toString();
+            }
+            return new JSONObject().put("choices",new JSONArray().put(new JSONObject().put("message",new JSONObject().put("content",value))));
+        }''')
+repl('private Uri resolve(String rel)throws Exception{','private Uri resolve(String rel)throws Exception{if("offline-wrap-save".equals(qaCase)&&"weather_clock.gd".equals(rel))return Uri.parse("content://qa.synthetic/tree/demo/document/clock");')
+repl('()->getContentResolver().openOutputStream(target,"wt"),()->rawFile(p.path)','()->"offline-wrap-save".equals(qaCase)?new FileOutputStream(new File(getFilesDir(),"qa-clock.txt")):getContentResolver().openOutputStream(target,"wt"),()->rawFile(p.path)')
+p.write_text(s)

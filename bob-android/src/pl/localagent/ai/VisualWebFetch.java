@@ -32,13 +32,13 @@ final class VisualWebFetch {
  static Result get(String address,VisualWebPolicy.Budget budget,boolean page,String requiredHost)throws Exception {
   URI u=VisualWebPolicy.validate(address);long deadline=System.nanoTime()+25_000_000_000L;
   for(int step=0;step<4;step++){
-   budget.request();if(System.nanoTime()>deadline)throw new SocketTimeoutException("Upłynął czas odczytu.");String host=u.getHost(),path=u.getRawPath();if(requiredHost!=null&&!requiredHost.equalsIgnoreCase(host))throw new IOException("Wyszukiwarka przekierowała do innej domeny.");if(u.getRawQuery()!=null)path+="?"+u.getRawQuery();InetAddress ip=resolve(host);
+   budget.request();if(System.nanoTime()>deadline)throw new SocketTimeoutException("Upłynął czas odczytu.");String host=u.getHost(),path=u.getRawPath();if(requiredHost!=null&&!requiredHost.equalsIgnoreCase(host))throw new IOException("Wyszukiwarka przekierowała do innej domeny.");if(u.getRawQuery()!=null)path+="?"+u.getRawQuery();PublicWeb.checkCooldown(host);InetAddress ip=resolve(host);
    try(Socket raw=new Socket(Proxy.NO_PROXY)){raw.connect(new InetSocketAddress(ip,443),8000);raw.setSoTimeout(8000);SSLSocketFactory factory=(SSLSocketFactory)SSLSocketFactory.getDefault();
     try(SSLSocket tls=(SSLSocket)factory.createSocket(raw,host,443,true)){SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");params.setServerNames(Collections.singletonList(new SNIHostName(host)));tls.setSSLParameters(params);tls.startHandshake();
      tls.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+host+"\r\nUser-Agent: BobAI/0.31 public visual reader\r\nAccept: text/html,text/css,image/*,font/woff2,*/*;q=0.1\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));tls.getOutputStream().flush();
      InputStream in=new BufferedInputStream(tls.getInputStream());String[] status=line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("Nieprawidłowy HTTP.");int code=Integer.parseInt(status[1]);Map<String,String> headers=PublicHttpHeaders.read(in);
      if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak adresu przekierowania.");u=VisualWebPolicy.validate(u.resolve(loc).toString());continue;}
-     if(code!=200)throw new IOException("HTTP "+code+". Nie omijam ograniczeń strony.");String mime=headers.getOrDefault("content-type","").split(";")[0].trim().toLowerCase(Locale.ROOT);
+     if(code==429)PublicWeb.rateLimit(host,headers.get("retry-after"));if(code!=200)throw new IOException("HTTP "+code+". Nie omijam ograniczeń strony.");String mime=headers.getOrDefault("content-type","").split(";")[0].trim().toLowerCase(Locale.ROOT);
      if(!VisualWebPolicy.allowedMime(mime)||(page&&!VisualWebPolicy.pageMime(mime)))throw new IOException("Nieobsługiwany typ treści.");return new Result(u.toString(),mime,body(in,headers,budget,RESOURCE_CAP));
     }
    }
