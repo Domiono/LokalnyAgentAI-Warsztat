@@ -10,7 +10,7 @@ final class SketchHistory059 {
     static final String NO_REDO="Nie ma cofniętej zmiany do ponowienia.";
 
     static String request(String text) {
-        switch(NaturalChat.fold(text).replaceAll("\\s+"," ").replaceFirst("[ .!?]+$","")) {
+        switch(NaturalChat.fold(text).replaceAll("\\s+"," ").replaceFirst("(?<![ .!?])[ .!?]+$","")) {
             case "cofnij ostatnia zmiane szkicu 3d":
             case "cofnij zmiane szkicu 3d":
             case "przywroc poprzednia wersje szkicu 3d":return "undo";
