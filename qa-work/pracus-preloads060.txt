@@ -1,0 +1,1 @@
+0.60: literal scoped Godot preload and extends script cycle audit with actual Android/Windows QA.

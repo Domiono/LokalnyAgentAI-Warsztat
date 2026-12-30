@@ -2453,6 +2453,19 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if(GodotPreloads060.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam zależności skryptów Godot…",()->{
+                String answer;
+                try{
+                    Uri u=resolveAny("project.godot");if(u==null)throw new IOException("Brak konfiguracji.");
+                    FileListing f=new FileListing();walkGdClasses(rootDoc(),"",0,f);List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
+                    answer=GodotPreloads060.run(paths,this::rawFile,f.limited);
+                }catch(Exception e){answer="Nie potwierdziłem zależności skryptów; wybierz folder zawierający project.godot.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         if(GodotClasses060.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam globalne nazwy klas Godot…",()->{
