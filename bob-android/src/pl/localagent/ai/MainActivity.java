@@ -686,6 +686,24 @@ public class MainActivity extends Activity {
             }
         }
     }
+    private void scanTextureBudget(Uri parent,String prefix,int depth,TextureBudget054.Scan scan)throws Exception{
+        if(depth>4||scan.count()>=100||scan.dirs++>=250||scan.entries>=2000){scan.limited=true;return;}
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){
+            if(c==null){scan.limited=true;return;}
+            while(c.moveToNext()){
+                if(scan.count()>=100||scan.entries++>=2000){scan.limited=true;return;}
+                String name=c.getString(1);if(!allowedName(name))continue;Uri u=DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0));
+                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))scanTextureBudget(u,prefix+name+"/",depth+1,scan);
+                else if(name.toLowerCase(Locale.ROOT).endsWith(".png")){
+                    try(InputStream in=getContentResolver().openInputStream(u)){long[] d=PngInfo052.dimensions(PngInfo052.read(in));scan.known.add(new TextureBudget054.Entry(prefix+name,d[0],d[1]));}
+                    catch(Exception e){scan.unknown++;}
+                }
+            }
+        }
+        if(scan.count()>=100)scan.limited=true;
+    }
     private void scanProjectSizes(Uri parent,String prefix,int depth,ProjectSizes054.Scan scan)throws Exception{
         if(depth>4||scan.count()>=100||scan.dirs++>=250||scan.entries>=2000){scan.limited=true;return;}
         Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
@@ -1219,6 +1237,16 @@ public class MainActivity extends Activity {
                 try{if(diffRequest[0].equals(diffRequest[1]))throw new IOException("Wybierz dwa różne pliki.");answer=TextDiff053.report(strictText(rawFile(diffRequest[0])),strictText(rawFile(diffRequest[1])));}
                 catch(Exception e){answer="Nie potwierdziłem porównania tekstowego wybranych plików.";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        if(TextureBudget054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam nagłówki tekstur PNG…",()->{
+                String answer;
+                try{TextureBudget054.Scan scan=new TextureBudget054.Scan();scanTextureBudget(rootDoc(),"",0,scan);answer=TextureBudget054.report(scan);}
+                catch(Exception e){answer="Nie udało się potwierdzić szacunku pamięci tekstur.";}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));
+                ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
         if(ProjectSizes054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
