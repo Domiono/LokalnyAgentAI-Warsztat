@@ -109,6 +109,7 @@ class ChatAgent:
                         data=conversation_export055.valid(a)
                         if data:row["conversation_report"]=data
                     if a.get("kind")=="resized_png" and row.get("media_id"):row["resized_png"]=True
+                    if a.get("kind")=="diff_png" and row.get("media_id"):row["diff_png"]=True
                     if a.get("research_export") is True:
                         import research_export054
                         manifest=research_export054.report(a)
@@ -491,6 +492,12 @@ class ChatAgent:
             try:answer=csv_check053.run(self.s.w,csv)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem struktury CSV w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import image_diff055
+        image_diff=image_diff055.request(text)
+        if image_diff is not None:
+            try:png,answer=image_diff055.run(self.s.w,*image_diff)
+            except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie potwierdziłem porównania obrazów. Wymagane dwa różne nieprzezroczyste PNG 8-bit o tych samych wymiarach, maks. 1 megapiksel.")
+            return self.result(answer,anchor={"kind":"diff_png"},photo_image=base64.b64encode(png).decode())
         import resize_png055
         resize=resize_png055.request(text)
         if resize is not None:
