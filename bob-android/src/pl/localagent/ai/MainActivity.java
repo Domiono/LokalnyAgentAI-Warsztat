@@ -904,7 +904,7 @@ public class MainActivity extends Activity {
             try{
                 PublicWeb.Page page=PublicWeb.readPage(address);answer=page.text;JSONArray links=new JSONArray();
                 for(String[] link:page.links)links.put(new JSONObject().put("url",link[0]).put("label",link[1]));
-                webAnchor.put("url",page.url).put("host",new java.net.URI(page.url).getHost()).put("links",links).put("excerpts",new JSONArray(page.excerpts)).put("read_at_epoch_ms",CaptureTime053.now());
+                webAnchor.put("url",page.url).put("host",new java.net.URI(page.url).getHost()).put("links",links).put("excerpts",new JSONArray(page.excerpts)).put("read_at_epoch_ms",CaptureTime053.now());if(page.tableCapture!=null)webAnchor.put("table_capture",WebTables055.json(page.tableCapture));
             }catch(Exception e){answer="Nie udało się odczytać "+site+": "+e.getMessage()+". Nie będę zgadywać treści.";if(previous!=null)webAnchor=previous;}
             final String result=answer;final JSONObject evidence=webAnchor;
             ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
@@ -1334,6 +1334,10 @@ public class MainActivity extends Activity {
         }
         String capability=CapabilityPolicy.kind(text);
         if(capability!=null){chatInput.setText("");chatAppend("user",text);chatAppend("assistant",CapabilityPolicy.answer(capability,model.isFile(),textRunning(),previewModel(),ghSession!=null,prefs.getBoolean("auto_workshop",false)));return;}
+        if(WebTables055.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            try{chatAppendAnchor(WebTables055.result(anchor),null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);}
+            catch(Exception e){chatAppend("assistant","Nie potwierdziłem zapisanych tabel.");}return;
+        }
         final String[] siteRequest=SiteResearch055.request(text);
         if(siteRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(siteRequest[0].isEmpty()){chatAppend("assistant","Podaj jedną publiczną domenę i bezpieczne hasło wyszukiwania.");return;}

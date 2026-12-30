@@ -42,4 +42,35 @@ final class VisibleEvidence {
   }
   priority.addAll(format);List<String> candidates=new ArrayList<>(priority);return new Extraction(new ArrayList<>(rows),new ArrayList<>(candidates.subList(0,Math.min(24,candidates.size()))));
  }
+ static final int MAX_TABLES=2,MAX_ROWS_TABLE=8,MAX_COLS=6,MAX_CELL=80;
+ static final class TableCapture{final List<List<List<String>>> tables;final int skipped;final boolean limited;TableCapture(List<List<List<String>>> t,int s,boolean l){tables=t;skipped=s;limited=l;}}
+ static final Set<String> SKIP=new HashSet<>(Arrays.asList("head","script","style","noscript","template","svg","iframe","nav","footer","aside","header","form"));
+ static boolean tableHiddenSelf(Element e){return SKIP.contains(e.normalName())||e.hasAttr("hidden")||e.attr("aria-hidden").equalsIgnoreCase("true")||e.attr("style").toLowerCase(Locale.ROOT).replaceAll("\\s+","").matches("(?s).*(?:display:none|visibility:hidden).*");}
+ static boolean tableHidden(Element e){for(Element p=e;p!=null;p=p.parent())if(tableHiddenSelf(p))return true;return false;}
+ static TableCapture captureTables(String raw){
+  List<List<List<String>>> tables=new ArrayList<>();int skipped=0;boolean limited=false;
+  if(raw==null||raw.length()>2*1024*1024)return new TableCapture(tables,0,true);
+  if(!raw.toLowerCase(Locale.ROOT).contains("<table"))return new TableCapture(tables,0,false);
+  Document doc=Jsoup.parse(raw);
+  for(Element table:doc.select("table")){
+   if(tableHidden(table))continue;
+   if(tables.size()>=MAX_TABLES){limited=true;break;}
+   if(table.select("table").stream().anyMatch(x->x!=table)||table.parents().stream().anyMatch(x->x.normalName().equals("table"))){skipped++;continue;}
+   List<List<String>> rows=new ArrayList<>();boolean bad=false,partial=false;int width=-1;
+   for(Element tr:table.select("tr")){
+    if(tableHidden(tr))continue;
+    List<String> cells=new ArrayList<>();
+    for(Element cell:tr.children()){
+     if(!Arrays.asList("td","th").contains(cell.normalName()))continue;
+     if(tableHidden(cell)||(cell.hasAttr("rowspan")&&!cell.attr("rowspan").equals("1"))||(cell.hasAttr("colspan")&&!cell.attr("colspan").equals("1"))||cells.size()>=MAX_COLS){bad=true;break;}
+     Element copy=cell.clone();for(Element e:new ArrayList<>(copy.select("*")))if(e!=copy&&tableHiddenSelf(e))e.remove();
+     String val=copy.text().replaceAll("\\s+"," ").trim();if(val.length()>MAX_CELL){val=val.substring(0,MAX_CELL);partial=true;}cells.add(val);
+    }
+    if(bad||cells.size()<2||(width!=-1&&width!=cells.size())){bad=true;break;}
+    width=cells.size();if(rows.size()<MAX_ROWS_TABLE)rows.add(cells);else partial=true;
+   }
+   if(bad||rows.size()<2)skipped++;else{tables.add(rows);limited|=partial;}
+  }
+  return new TableCapture(tables,skipped,limited);
+ }
 }

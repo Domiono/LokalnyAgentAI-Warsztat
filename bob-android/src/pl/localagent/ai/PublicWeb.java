@@ -79,11 +79,13 @@ final class PublicWeb {
         return r.substring(0,Math.min(n,r.length()));
     }
     static final class Page {
-        final String url,text;final List<String[]> links;final List<String> excerpts,body,formatEvidence;
+        final String url,text;final List<String[]> links;final List<String> excerpts,body,formatEvidence;final VisibleEvidence.TableCapture tableCapture;
         Page(String u,String t,List<String[]> l,List<String> e,List<String> b){this(u,t,l,e,b,Collections.emptyList());}
-        Page(String u,String t,List<String[]> l,List<String> e,List<String> b,List<String> f){url=u;text=t;links=l;excerpts=e;body=b;formatEvidence=f;}
+        Page(String u,String t,List<String[]> l,List<String> e,List<String> b,List<String> f){this(u,t,l,e,b,f,null);}
+        Page(String u,String t,List<String[]> l,List<String> e,List<String> b,List<String> f,VisibleEvidence.TableCapture capture){url=u;text=t;links=l;excerpts=e;body=b;formatEvidence=f;tableCapture=capture;}
     }
     static Page extractPage(String url,String raw)throws IOException{
+        VisibleEvidence.TableCapture tableCapture=null;try{tableCapture=VisibleEvidence.captureTables(raw);}catch(Exception ignored){}
         String h=raw.replaceAll("(?is)<!--.*?-->|<(script|style|noscript|template|svg|iframe)\\b[^>]*>.*?</\\1\\s*>"," ");
         StringBuilder out=new StringBuilder("Odczytałem publiczną stronę: "+url);boolean evidence=false;List<String> excerpts=new ArrayList<>();
         Matcher t=Pattern.compile("(?is)<title\\b[^>]*>(.*?)</title\\s*>").matcher(h);if(t.find()){String s=strip(t.group(1),180);if(!s.isEmpty()){out.append("\n\nTytuł: ").append(s);excerpts.add(s);evidence=true;}}
@@ -91,7 +93,7 @@ final class PublicWeb {
         while(heads.find()&&n<5){String s=strip(heads.group(1),200);if(s.length()<3)continue;out.append(n==0?"\n\nNagłówki: ":" • ").append(s);excerpts.add(s);n++;evidence=true;}
         Matcher para=Pattern.compile("(?is)<p\\b[^>]*>(.*?)</p\\s*>").matcher(h);
         int pn=0;while(para.find()&&pn<8){String s=strip(para.group(1),350);if(s.length()>=30){if(pn==0)out.append("\n\nFragment treści: ").append(s);excerpts.add(s);evidence=true;pn++;}}
-        VisibleEvidence.Extraction detailed=VisibleEvidence.detailed(raw);List<String> expanded=detailed.rows;if(!evidence&&!expanded.isEmpty()){out.append("\n\nFragment treści: ").append(expanded.get(0));evidence=true;}if(!evidence)throw new IOException("Brak dostępnego tekstu (strona może wymagać JavaScript).");
+        VisibleEvidence.Extraction detailed=VisibleEvidence.detailed(raw);List<String> expanded=detailed.rows;if(!evidence&&!expanded.isEmpty()){out.append("\n\nFragment treści: ").append(expanded.get(0));evidence=true;}if(!evidence&&(tableCapture==null||tableCapture.tables.isEmpty()))throw new IOException("Brak dostępnego tekstu (strona może wymagać JavaScript).");
         List<String[]> links=new ArrayList<>();Set<String> seen=new HashSet<>();
         try{
             URI base=new URI(url);String origin=base.getHost().replaceFirst("^www\\.","");
@@ -105,7 +107,7 @@ final class PublicWeb {
         }catch(Exception ignored){}
         if(!links.isEmpty()){out.append("\n\nLinki na tej stronie (napisz np. otwórz link 1):");for(int i=0;i<links.size();i++)out.append("\n").append(i+1).append(". ").append(links.get(i)[1]).append(" — ").append(links.get(i)[0]);}
         List<String> mainBody=new ArrayList<>();String title=excerpts.isEmpty()?"":excerpts.get(0);for(String row:expanded)if(!row.equals(title)&&row.length()>=30&&row.split("\\s+").length>=4)mainBody.add(row);
-        if(!expanded.isEmpty()){if(excerpts.size()>0)expanded.add(0,excerpts.get(0));return new Page(url,out.toString(),links,PageEvidence.snapshot(expanded),new ArrayList<>(mainBody.subList(0,Math.min(300,mainBody.size()))),detailed.format);}return new Page(url,out.toString(),links,PageEvidence.snapshot(excerpts),new ArrayList<>(mainBody.subList(0,Math.min(300,mainBody.size()))),detailed.format);
+        if(!expanded.isEmpty()){if(excerpts.size()>0)expanded.add(0,excerpts.get(0));return new Page(url,out.toString(),links,PageEvidence.snapshot(expanded),new ArrayList<>(mainBody.subList(0,Math.min(300,mainBody.size()))),detailed.format,tableCapture);}return new Page(url,out.toString(),links,PageEvidence.snapshot(excerpts),new ArrayList<>(mainBody.subList(0,Math.min(300,mainBody.size()))),detailed.format,tableCapture);
     }
     static String extract(String url,String raw)throws IOException{return extractPage(url,raw).text;}
     static String read(String host)throws Exception{return readPage("https://"+host).text;}
