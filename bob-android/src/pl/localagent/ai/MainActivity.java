@@ -1146,6 +1146,16 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie przygotowałem formatowania: plik brakujący, niepoprawny, zawiera duplikaty lub przekracza limit.");}
             });return;
         }
+        final String[] schemaNames=JsonSchema056.request(text);
+        if(schemaNames!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam JSON według prostego schematu…",()->{
+                String answer;
+                try{answer=JsonSchema056.report(strictText(rawFile(schemaNames[0])),strictText(rawFile(schemaNames[1])));}
+                catch(Exception e){answer="Nie potwierdziłem kontroli: poprawne JSON bez duplikatów i schemat z obsługiwanym prostym podzbiorem są wymagane. Nie pobieram zewnętrznych schematów.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] shape=JsonShape052.request(text);
         if(shape!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
