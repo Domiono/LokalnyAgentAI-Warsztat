@@ -554,6 +554,12 @@ class ChatAgent:
             try:answer=html_assets052.run(self.s.w,html)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku HTML."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import csv_match057
+        match=csv_match057.request(text)
+        if match is not None:
+            try:answer=csv_match057.run(self.s.w,*match)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem porównania kluczy: wymagane dwa różne CSV z jednoznacznym separatorem i wskazanym pojedynczym nagłówkiem."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import csv_keys057
         keys=csv_keys057.request(text)
         if keys is not None:
