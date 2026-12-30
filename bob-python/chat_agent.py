@@ -596,6 +596,12 @@ class ChatAgent:
             try:answer=wav_check055.run(self.s.w,wav)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem WAV. Wymagany RIFF PCM 16-bit, 1–2 kanały, 8–96 kHz, maks. 8 MB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import normal_y057
+        normal=normal_y057.request(text)
+        if normal is not None:
+            try:png,w,h=normal_y057.run(self.s.w,normal)
+            except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem kopii mapy normalnej. Wymagany RGB/RGBA PNG 8-bit, bez przeplotu, maks. 1 megapiksel.")
+            return self.result(f"Odwróciłem kanał Y (zielony) mapy normalnej {w} × {h}: G → 255 − G. Pozostałe kanały zachowane dokładnie; metadane PNG pominięte. Nie wykrywam automatycznie konwencji OpenGL/DirectX. Oryginał bez zmian. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
         import trim_png056
         trim=trim_png056.request(text)
         if trim is not None:
