@@ -623,6 +623,14 @@ class ChatAgent:
             try:proposal=standalone_tools052.prepare(self.s.w,local_tool)
             except (OSError,ValueError) as e:return self.result("Nie utworzyłem pliku: "+str(e)[:160])
             return self.result("Przygotowałem działający lokalnie szablon HTML "+proposal["path"]+". Zatwierdź zapis nowego pliku w projekcie. Nie użyłem modelu i nie nadpisałem istniejącego kodu.")
+        import error_repair060
+        literal_edit=error_repair060.request(text)
+        if literal_edit is not None:
+            if self.s.w.pending:return self.result("Najpierw zatwierdź lub odrzuć poprzednią poprawkę.")
+            try:proposal,old,line=error_repair060.prepare(self.s.w,self.project_key(),a,literal_edit)
+            except ValueError as e:return self.result(error_repair060.CHANGED if str(e)==error_repair060.CHANGED else error_repair060.BAD)
+            except (OSError,TypeError,KeyError,UnicodeError,SyntaxError):return self.result(error_repair060.BAD)
+            return self.result(f"Przygotowałem zmianę komunikatu w {proposal['path']}, wiersz {line}: „{old}” → „{literal_edit[1]}”. Tylko jeden literał tekstowy; pozostały kod bez zmian. Zatwierdź zapis; nie uruchamiałem kodu.")
         import gd_const057
         const=gd_const057.request(text)
         if const is not None:

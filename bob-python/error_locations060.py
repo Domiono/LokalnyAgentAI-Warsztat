@@ -48,6 +48,6 @@ def show(w,project,a,index):
   start=max(1,line-3);end=line+4
   output,first,last,total=render(path,text,start,end)
   if not first or not first<=line<=last:raise ValueError()
-  anchor={"kind":"project_read","scope":"local_text059","project":project,"path":path,"first":first,"last":last,"width":end-start+1,"total":total,"revision":_revision(project,path,raw)}
+  anchor={"kind":"project_read","scope":"local_text059","project":project,"path":path,"first":first,"last":last,"width":end-start+1,"total":total,"revision":_revision(project,path,raw),"error_line060":line,"error_sha060":row["sha"]}
   return f"Wybrane miejsce {index}, wiersz komunikatu {line}.\n"+output,anchor
  except (KeyError,TypeError,ValueError,OSError,UnicodeError):return CHANGED,None

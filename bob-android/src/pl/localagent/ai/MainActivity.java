@@ -2157,6 +2157,19 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie utworzyłem pliku: "+e.getMessage());}
             });return;
         }
+        final String[] errorEdit=ErrorRepair060.request(text);
+        if(errorEdit!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            if(proposal!=null||groupProposal!=null){chatAppend("assistant","Najpierw zatwierdź lub odrzuć poprzednią poprawkę.");return;}
+            job("Sprawdzam dokładny komunikat w wybranym miejscu…",()->{
+                try{
+                    ErrorRepair060.Result r=ErrorRepair060.prepare(this::rawFile,hash(folder.toString()),anchor,errorEdit);
+                    validateCodeProposal(r.path,r.original,r.candidate);
+                    final Proposal change=new Proposal(r.path,r.candidate,hash(r.original),r.original);
+                    ui(()->{if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant","Projekt lub poprzednia propozycja zmieniły się.");return;}proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: "+r.path+"\nPRZED:\n"+r.original+"\nPO:\n"+r.candidate);chatAppend("assistant","Przygotowałem zmianę komunikatu w "+r.path+", wiersz "+r.line+": „"+r.old+"” → „"+errorEdit[1]+"”. Tylko jeden literał tekstowy; pozostały kod bez zmian. Zatwierdź zapis; nie uruchamiałem kodu.");status.setText("Poprawka czeka na zapis.");});
+                }catch(Exception e){chatReply(ErrorRepair060.CHANGED.equals(e.getMessage())?ErrorRepair060.CHANGED:ErrorRepair060.BAD);}
+            });return;
+        }
         final String[] constEdit=GdConst057.request(text);
         if(constEdit!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

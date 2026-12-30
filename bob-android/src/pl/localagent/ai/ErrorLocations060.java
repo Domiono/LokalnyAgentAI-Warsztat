@@ -41,7 +41,7 @@ final class ErrorLocations060{
    if(line<1||line>lines.length||!ProjectReadPolicy.scrub(lines[line-1]).equals(lines[line-1]))throw new IOException(CHANGED);
    ProjectContext059.Result r=ProjectContext059.run(new ProjectContext059.Request("range",path,Math.max(1,line-3),line+4),null,project,v->raw);
    if(r.anchor==null||r.anchor.optInt("first")>line||r.anchor.optInt("last")<line)throw new IOException(CHANGED);
-   return new ProjectContext059.Result("Wybrane miejsce "+index+", wiersz komunikatu "+line+".\n"+r.answer,r.anchor);
+   r.anchor.put("error_line060",line).put("error_sha060",row.getString("sha"));return new ProjectContext059.Result("Wybrane miejsce "+index+", wiersz komunikatu "+line+".\n"+r.answer,r.anchor);
   }catch(Exception e){return new ProjectContext059.Result(CHANGED,null);}
  }
 }
