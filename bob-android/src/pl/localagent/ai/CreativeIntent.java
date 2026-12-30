@@ -13,6 +13,10 @@ final class CreativeIntent {
     private static final Pattern QUALITY=Pattern.compile("\\b(?:fotorealistycz\\w*|realistycz\\w*|z-image(?:-turbo)?|wysokiej\\s+jakosci)\\b");
     private static final Pattern FAST=Pattern.compile("\\b(?:szkic\\w*|szybko|szybki\\w*|tryb\\w*\\s+szybki\\w*)\\b");
     private static final Pattern SD=Pattern.compile("\\bsd-turbo\\b");
+    static final Pattern LOCAL_ONLY=Pattern.compile(
+        "\\b(?:lokalnie|offline|bez\\s+(?:githuba?|chmury|internetu|wysylania|publikacji)|"
+        +"nie\\s+(?:wysylaj|publikuj|udostepniaj))\\b");
+    static boolean localOnly(String text){return LOCAL_ONLY.matcher(ChatProtocol.folded(text)).find();}
     static String explicit(String text){
         String t=ChatProtocol.folded(text.trim());Matcher cmd=CREATE.matcher(t);if(!cmd.find())return null;
         String tail=t.substring(cmd.end());if(ChatProtocol.has(tail,"^(?:zeby|aby|tak\\s+zeby|cos\\s+(?:ze|z)|co\\s+z)\\b"))return ChatProtocol.has(tail,"\\bnie\\s+(?:znik\\w*|przenik\\w*|zacin\\w*|dzial\\w*|wyswietl\\w*|drg\\w*)\\b")?"diagnosis":MEDIA.matcher(tail).find()?"photo_clarify":null;

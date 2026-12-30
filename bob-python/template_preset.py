@@ -1,6 +1,6 @@
 """Narrow deterministic supported prop requests; never execute model-generated code."""
 import re
-from creative_intent import explicit_creative, fold
+from creative_intent import explicit_creative, fold, LOCAL_ONLY
 from creative_templates import expand
 KINDS=("bench","stool","table","crate","planter","bollard","streetlamp","fence","cabinet")
 NOUN=(r"lawk(?:a|e|i|o|ami)?",r"stol(?:ek|ka|ki|ku)",r"stol(?:u|em|y|ow)?",r"skrzyni(?:a|e|i)?",r"donic(?:a|e|y|zka|zke|zki)",r"slup(?:ek|ka|ki|ku)",r"latarni(?:a|e|i)?",r"ogrodzeni(?:e|a|u)",r"szafk(?:a|e|i)")
@@ -27,7 +27,7 @@ def needs_size_help(text):
 
 
 def size_note(text):
-    match = _SIZE.search(fold(text).strip())
+    match = _SIZE.search(LOCAL_ONLY.sub(" ", fold(text)).strip())
     if not match:
         return "o standardowych wymiarach"
     labels = " × ".join(n.replace(".", ",") for n in match.groups()[:3])
@@ -36,7 +36,7 @@ def size_note(text):
 
 def parse(text):
     if not isinstance(text,str) or len(text)>220 or explicit_creative(text)!="model3d":return None
-    t = fold(text).strip()
+    t = LOCAL_ONLY.sub(" ", fold(text)).strip()
     match = _SIZE.search(t)
     if match:
         t = t[:match.start()]

@@ -15,6 +15,15 @@ FAST = re.compile(r"\b(?:szkic\w*|szybko|szybki\w*|tryb\w*\s+szybki\w*)\b")
 SD = re.compile(r"\bsd-turbo\b")
 
 
+LOCAL_ONLY = re.compile(
+    r"\b(?:lokalnie|offline|bez\s+(?:githuba?|chmury|internetu|wysylania|publikacji)|"
+    r"nie\s+(?:wysylaj|publikuj|udostepniaj))\b")
+
+
+def local_only(text):
+    return bool(LOCAL_ONLY.search(fold(text)))
+
+
 def explicit_creative(text):
     t=fold(text.strip()); match=CREATE.match(t)
     if not match:return None

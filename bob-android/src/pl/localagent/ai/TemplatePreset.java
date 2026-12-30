@@ -27,7 +27,7 @@ final class TemplatePreset {
     }
 
     static String sizeNote(String text) {
-        Matcher match=SIZE.matcher(ChatProtocol.folded(text).trim());
+        Matcher match=SIZE.matcher(CreativeIntent.LOCAL_ONLY.matcher(ChatProtocol.folded(text)).replaceAll(" ").trim());
         if(!match.find())return "o standardowych wymiarach";
         String labels=(match.group(1)+" × "+match.group(2)+" × "+match.group(3)).replace('.',',');
         return "o wymiarach "+labels+" "+match.group(4)+" (szerokość × głębokość × wysokość)";
@@ -35,7 +35,7 @@ final class TemplatePreset {
 
     static JSONObject parse(String text)throws Exception {
         if(text==null||text.length()>220||!"model3d".equals(CreativeIntent.explicit(text)))return null;
-        String t=ChatProtocol.folded(text).trim();
+        String t=CreativeIntent.LOCAL_ONLY.matcher(ChatProtocol.folded(text)).replaceAll(" ").trim();
         Matcher match=SIZE.matcher(t);
         boolean sized=match.find();
         if(sized)t=t.substring(0,match.start());
