@@ -1188,6 +1188,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String gltf=GltfExternal056.request(text);
+        if(gltf!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam lokalne pliki modelu glTF…",()->{
+                String answer;
+                try{Uri u=resolveAny(gltf);if(u==null||!projectAssetExists(gltf))throw new IOException("Brak glTF.");
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=GltfExternal056.report(strictText(ArtifactPhoto.readBounded(in,80000)),gltf,p->{Uri a=resolveAny(p);if(a==null||!projectAssetExists(p))return null;try(Cursor c=getContentResolver().query(a,new String[]{DocumentsContract.Document.COLUMN_SIZE},null,null,null)){return c!=null&&c.moveToFirst()&&!c.isNull(0)?c.getLong(0):-1L;}});}}
+                catch(Exception e){answer="Nie potwierdziłem deklaracji glTF 2.0. Wymagany poprawny JSON do 80 kB bez duplikatów.";}
+                final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String glbPath=GlbSummary053.request(text);
         if(glbPath!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
