@@ -1,1 +1,1 @@
-Bounded non-template sketch composition, first actual UI run
+Repeat real Android UI after fixing flaky physical chat text input; same production code.
