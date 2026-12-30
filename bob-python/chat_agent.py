@@ -585,6 +585,13 @@ class ChatAgent:
             try:answer=csv_match057.run(self.s.w,*match)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem porównania kluczy: wymagane dwa różne CSV z jednoznacznym separatorem i wskazanym pojedynczym nagłówkiem."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import csv_json058
+        csvjson=csv_json058.request(text)
+        if csvjson is not None:
+            try:answer=csv_json058.run(self.s.w,csvjson)
+            except FileExistsError:answer="Nie nadpisałem istniejącego pliku. Wskaż nową nazwę JSON."
+            except (OSError,ValueError,TypeError):answer="Nie potwierdziłem zapisu JSON. Wymagany poprawny CSV, jednoznaczny separator, niepowtórzone nagłówki i zgodne rekordy; maks. 80 kB wejścia i 512 KiB wyniku. Nie nadpisuję plików."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import csv_keys057
         keys=csv_keys057.request(text)
         if keys is not None:
