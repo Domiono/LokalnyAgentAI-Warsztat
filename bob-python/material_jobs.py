@@ -90,7 +90,7 @@ def generate(recipe,out):
         assert all(b[(y*n)*channels:(y*n+1)*channels]==b[(y*n+n-1)*channels:(y*n+n)*channels] for y in range(n))
         assert b[:n*channels]==b[(n-1)*n*channels:]
     report={"recipe":r,"maps":["basecolor.png","normal.png","roughness.png","height.png"],"edge_continuity":"exact duplicated boundary on all 4 maps","note":"Proceduralne materiały, nie fotografie. Basecolor sRGB; normal/roughness/height w danych liniowych. Normal tangent OpenGL +Y."}
-    (out/"report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False))
+    (out/"report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf-8")
     return report
 
 def material_schema():

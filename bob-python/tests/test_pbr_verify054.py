@@ -23,3 +23,13 @@ class TestPbr(unittest.TestCase):
     z.writestr("report.json",json.dumps({"recipe":{"resolution":n},"maps":list(NAMES)}))
    self.assertIn("4/4 map poprawnych strukturalnie, 4/4",archive_report(out.getvalue(),(p/NAMES[0]).read_bytes()))
    with self.assertRaises(ValueError):archive_report(out.getvalue(),b"different")
+ def test_utf8_generator_reports(self):
+  from material_jobs import generate,preset
+  from material_photo import generate_from_image
+  with tempfile.TemporaryDirectory() as d:
+   p=Path(d);generate(preset("brick",256,42),p/"generated")
+   png(p/"source.png",32,32,bytes([120])*32*32*3,3)
+   generate_from_image(p/"source.png",p/"photo",256,.8,1.3)
+   for name in ("generated","photo"):
+    r=json.loads((p/name/"report.json").read_bytes().decode("utf-8"))
+    self.assertTrue(r["note"])
