@@ -92,6 +92,7 @@ class ChatAgent:
                 safe.append(row)
             return personal_memory.model_history(safe)
         display=[]
+        reset_floor=max((i for i,_,_,reset in rows if reset),default=0)
         for row,raw in zip(entries,[x for x in rows if x[1] in ("user","assistant")]):
             row={k:v for k,v in row.items() if k!="context_reset"}
             if row["role"]=="assistant":
@@ -103,6 +104,10 @@ class ChatAgent:
                         import web_table_export055
                         data=web_table_export055.data(a,a["table_export_index"])
                         if data:row["table_csv"]=data
+                    if raw[0]>reset_floor and a.get("kind")=="conversation_export":
+                        import conversation_export055
+                        data=conversation_export055.valid(a)
+                        if data:row["conversation_report"]=data
                     if a.get("research_export") is True:
                         import research_export054
                         manifest=research_export054.report(a)
@@ -347,6 +352,17 @@ class ChatAgent:
         memory_command=personal_memory.command(text)
         if memory_command and personal_memory.command_sensitive(memory_command):
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
+        import conversation_export055
+        if conversation_export055.requested(text):
+            rows=[]
+            for role,content,reset,detail in reversed(self.db.execute("SELECT m.role,m.content,m.context_reset,a.detail FROM chat_messages m LEFT JOIN chat_anchors a ON a.message_id=m.id ORDER BY m.id DESC LIMIT 40").fetchall()):
+                try:kind=json.loads(detail).get("kind") if detail else None
+                except (ValueError,TypeError,AttributeError):kind=None
+                rows.append((role,content,reset,kind))
+            report=conversation_export055.report(rows)
+            self.add("user",text)
+            if report is None:return self.result("Nie ma wiadomości w bieżącym kontekście do zapisania.")
+            return self.result("Przygotowałem lokalny tekst rozmowy. Zapisz TXT poniżej; bez załączników, możliwe skrócenia i maskowanie danych dostępowych.",anchor={"kind":"conversation_export","report":report})
         self.add("user",text)
         if memory_command:return self.remember(*memory_command)
         import research_resume054
