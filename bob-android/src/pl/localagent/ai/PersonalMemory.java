@@ -7,6 +7,65 @@ final class PersonalMemory {
     static final int MAX_NOTES=20, MAX_NOTE=300;
     static final class Command {final String action,note,replacement; Command(String a,String n){this(a,n,"");} Command(String a,String n,String r){action=a;note=n;replacement=r;}}
     static final class Result {final JSONArray notes;final String answer;final boolean resetContext;Result(JSONArray n,String a){this(n,a,false);}Result(JSONArray n,String a,boolean reset){notes=n;answer=a;resetContext=reset;}}
+    // At most 20 notes of 300 code points, even when a supplementary
+    // character is represented by two JSON escapes.
+    private static final int MAX_STORED = 80000;
+    private static final String STORAGE_ERROR = "Nie mogę odczytać zapisanych informacji. Niczego nie zmieniłem. "
+            + "Aby usunąć całą pamięć osobistą, napisz „Usuń zapamiętane informacje”.";
+    private static final Pattern JSON_STRING = Pattern.compile(
+        "\"(?:[^\"\\\\\\x00-\\x1f]++|\\\\(?:[\"\\\\/bfnrt]|u[0-9a-fA-F]{4}))*+\"");
+
+    // Android's JSON reader also accepts unquoted strings and trailing data.
+    // Check just the flat array shape first. Never descend into nested values.
+    private static int skipSpaces(String text, int start) {
+        while (start < text.length() && " \t\r\n".indexOf(text.charAt(start)) >= 0) ++start;
+        return start;
+    }
+
+    static JSONArray stored(String raw) {
+        if (raw == null || raw.length() > MAX_STORED) return null;
+        int i = skipSpaces(raw, 0);
+        if (i >= raw.length() || raw.charAt(i) != '[') return null;
+        i = skipSpaces(raw, i+1);
+        JSONArray out = new JSONArray();
+        if (i < raw.length() && raw.charAt(i) == ']') return skipSpaces(raw, i+1) == raw.length() ? out : null;
+        Matcher string = JSON_STRING.matcher(raw);
+        try {
+            while (i < raw.length() && out.length() < MAX_NOTES) {
+                if (!string.region(i, raw.length()).lookingAt()) return null;
+                String note = new JSONTokener(string.group()).nextValue().toString();
+                if (tooLong(note) || note.matches("[\\s\\p{Z}]*")) return null;
+                for (int j = 0; j < note.length();) {
+                    int c = note.codePointAt(j);
+                    if (c >= 0xd800 && c <= 0xdfff) return null;
+                    j += Character.charCount(c);
+                }
+                out.put(note);
+                i = skipSpaces(raw, string.end());
+                if (i >= raw.length()) return null;
+                if (raw.charAt(i) == ']') return skipSpaces(raw, i+1) == raw.length() ? out : null;
+                if (raw.charAt(i) != ',') return null;
+                i = skipSpaces(raw, i+1);
+            }
+        } catch (JSONException malformed) {
+            return null;
+        }
+        return null;
+    }
+
+    // Only the explicit clear action may replace unreadable data. A null
+    // replacement tells the storage layer to leave the existing value alone.
+    static Result applyStored(String raw, Command command) {
+        JSONArray before = stored(raw);
+        boolean clear = command.action.equals("clear");
+        if (before == null) {
+            if (!clear && !command.action.equals("reset_context")) return new Result(null, STORAGE_ERROR);
+            before = new JSONArray();
+        }
+        Result result = apply(before, command);
+        boolean changed = clear || !result.notes.toString().equals(before.toString());
+        return new Result(changed ? result.notes : null, result.answer, result.resetContext);
+    }
     private static final Pattern PREFIX = Pattern.compile(
         "(?iu)^(?:(?:hej|cze[sś][cć]|witaj)[\\s,]+)?(?:bob(?:ie)?[\\s,]+)?(?:prosz[eę][\\s,]+)?");
     private static final Pattern SAVE = Pattern.compile(

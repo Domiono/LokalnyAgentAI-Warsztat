@@ -142,6 +142,21 @@ def run(browser, folder):
         send(page, "Przywróć rozwiązanie 1", "Przywróciłem to rozwiązanie do lokalnych podpowiedzi.")
     with session(browser, folder, a, 11) as page:
         send(page, "Pokaż sprawdzone rozwiązania dla PBR", "Źródło wyniku — lokalny generator materiałów.")
+    # Damage a disposable fixture only after the application has closed. A
+    # read, failed update and ordinary restart must preserve its exact bytes.
+    damaged = '{"SYNTHETIC_BROKEN":"incomplete"}'
+    with closing(sqlite3.connect(folder / "memory.sqlite")) as db, db:
+        db.execute("UPDATE chat_options SET value=? WHERE name='personal_memory'", (damaged,))
+    with session(browser, folder, a, 12) as page:
+        send(page, "Co pamiętasz?", "Niczego nie zmieniłem.", forbidden="SYNTHETIC_BROKEN")
+        send(page, "Zapamiętaj, że mam na imię Ola.", "Nie mogę odczytać zapisanych informacji.")
+    with closing(sqlite3.connect(folder / "memory.sqlite")) as db:
+        assert db.execute("SELECT value FROM chat_options WHERE name='personal_memory'").fetchone()[0] == damaged
+    with session(browser, folder, a, 13) as page:
+        send(page, "Jak mam na imię?", "Nie mogę odczytać zapisanych informacji.")
+        send(page, "Usuń zapamiętane informacje", "Usunąłem zapamiętane informacje.")
+        send(page, "Jak mam na imię?", "Nie mam zapisanego imienia.", forbidden="Ola")
+    check_disk(folder, [])
     assert other.read_bytes() == original_b + b"# zmiana\n"
 
 

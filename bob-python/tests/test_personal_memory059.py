@@ -32,6 +32,53 @@ class PersonalMemory(unittest.TestCase):
     def send(self, question):
         return self.chat.send(question)["answer"]
 
+    def put_raw(self, raw):
+        with self.mem.db:
+            self.mem.db.execute("INSERT OR REPLACE INTO chat_options(name, value) VALUES('personal_memory',?)", (raw,))
+
+    def stored_raw(self):
+        return self.mem.db.execute("SELECT value FROM chat_options WHERE name='personal_memory'").fetchone()[0]
+
+    def test_storage_roundtrip_and_read_only_queries(self):
+        notes = ['A "quoted" note.', "Łódź/Śląsk", "linia\nnr 2", "Mój pies ma na imię Łatek."]
+        raw = json.dumps(notes, indent=3, ensure_ascii=True)
+        self.put_raw(raw)
+        for text in ("Co pamiętasz?", "Jak mam na imię?", "Znajdź w pamięci pies",
+                     "Zapomnij, że brak tej notatki", "Zacznijmy od nowa"):
+            self.send(text)
+            self.assertEqual(self.stored_raw(), raw)
+        self.assertEqual(self.chat.remembered(), notes)
+        self.assertIn("Zapamiętałem", self.send("Zapamiętaj, że dodaję wpis."))
+        self.restart()
+        self.assertEqual(self.chat.remembered(), ["dodaję wpis."] + notes)
+        maximum = ["😀" * memory.MAX_NOTE] * memory.MAX_NOTES
+        self.put_raw(json.dumps(maximum, ensure_ascii=True))
+        self.assertEqual(self.chat.remembered(), maximum)
+
+    def test_malformed_storage_never_leaks_or_becomes_empty_on_read(self):
+        for raw in ('["SYNTHETIC"] trailing', '{"SYNTHETIC":"hidden"}', '"SYNTHETIC"', '["SYNTHETIC", null]',
+                    '["SYNTHETIC", 8]', '["SYNTHETIC", ["nested"]]', '["SYNTHETIC",]',
+                    "['SYNTHETIC']", '["\\q"]', '["\\ud800"]', '["\\ude00"]', '[" "]',
+                    "null", "{}" * 8000, "[" * 18000, " " * 80001 + "[]",
+                    json.dumps(["😀" * 301]), json.dumps(["SYNTHETIC"] * 21), '["SYNTHETIC"]\x00extra',
+                    b'["SYNTHETIC"]', None):
+            self.put_raw(raw)
+            self.assertEqual(self.chat.remembered(), [])
+            for text in ("Co pamiętasz?", "Jak mam na imię?", "Zapamiętaj, że mam na imię Ewa.",
+                         "Zapomnij, że lubię kawę.", "Usuń poufne wpisy z pamięci"):
+                self.assertIn("Niczego nie zmieniłem.", self.send(text))
+                self.assertEqual(self.stored_raw(), raw)
+            self.assertIn("Zaczynamy od nowa.", self.send("Zmieńmy temat"))
+            self.assertEqual(self.stored_raw(), raw)
+        self.assertNotIn("SYNTHETIC", str(self.chat.history()))
+        self.restart()
+        self.assertIn("Niczego nie zmieniłem.", self.send("Co pamiętasz?"))
+        self.assertIn("Usunąłem zapamiętane informacje", self.send("Usuń zapamiętane informacje"))
+        self.assertEqual(self.stored_raw(), "[]")
+        self.assertEqual(self.chat.history(context_only=True), [])
+        self.assertIn("Zapamiętałem", self.send("Zapamiętaj, że mam na imię Ewa."))
+        self.assertEqual(self.send("Jak mam na imię?"), "Masz na imię Ewa.")
+
     def test_explicit_name_is_separate_from_assistant(self):
         self.assertIn("Nie mam zapisanego", self.send("Bob, jak mam na imię?"))
         self.assertEqual(self.send("Bob, jak masz na imię?"), "Mam na imię Bob.")

@@ -19,6 +19,14 @@ public final class TestConversation059 {
     }
 
     private static JSONObject observe(JSONObject test) throws Exception {
+        if (test.has("storage")) {
+            String raw = test.getString("storage");
+            PersonalMemory.Command cmd = PersonalMemory.command(test.getString("text"));
+            PersonalMemory.Result r = PersonalMemory.applyStored(raw, cmd);
+            return new JSONObject().put("valid", PersonalMemory.stored(raw) != null)
+                    .put("answer", r.answer).put("reset", r.resetContext)
+                    .put("replacement", r.notes == null ? JSONObject.NULL : r.notes);
+        }
         if (test.has("draft")) {
             String text = test.getString("text"), draft = test.getString("draft");
             WritingCheck059.Limit limit = WritingCheck059.request(text);

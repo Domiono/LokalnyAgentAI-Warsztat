@@ -2,6 +2,8 @@ package pl.localagent.ai;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.util.Arrays;
+import java.util.Collections;
 
 public final class TestPersonalMemory059 {
     private static int checked;
@@ -23,7 +25,48 @@ public final class TestPersonalMemory059 {
         history.put(new JSONObject().put("role", "assistant").put("content", r.answer));
     }
 
+    private static String repeat(String text, int times) {
+        return String.join("", Collections.nCopies(times, text));
+    }
+
+    private static void storage() throws Exception {
+        String raw = "  [\"Łódź\\/Śląsk\", \"linia\\nnr 2\", \"A \\\"quoted\\\" note.\"] \t";
+        JSONArray accepted = PersonalMemory.stored(raw);
+        check(accepted.length() == 3 && accepted.getString(1).equals("linia\nnr 2"));
+        for (String text : Arrays.asList("Co pamiętasz?", "Jak mam na imię?", "Znajdź w pamięci pies",
+                "Zapomnij, że brak tej notatki", "Zacznijmy od nowa")) {
+            check(PersonalMemory.applyStored(raw, PersonalMemory.command(text)).notes == null);
+        }
+        PersonalMemory.Result update = PersonalMemory.applyStored(raw,
+                PersonalMemory.command("Zapamiętaj, że dodaję wpis."));
+        check(update.notes.length() == 4 && update.notes.getString(0).equals("dodaję wpis."));
+        String escaped = repeat("\\" + "ud83d" + "\\" + "ude00", PersonalMemory.MAX_NOTE);
+        String maximum = "[" + String.join(",", Collections.nCopies(PersonalMemory.MAX_NOTES, "\"" + escaped + "\"")) + "]";
+        JSONArray decoded = PersonalMemory.stored(maximum);
+        check(decoded.length() == 20 && decoded.getString(19).equals(repeat("😀", 300)));
+        for (String broken : new String[]{"[\"SYNTHETIC\"] trailing", "{\"SYNTHETIC\":\"hidden\"}", "\"SYNTHETIC\"",
+                "[\"SYNTHETIC\", null]", "[\"SYNTHETIC\", 8]", "[\"SYNTHETIC\", [\"nested\"]]", "[\"SYNTHETIC\",]",
+                "['SYNTHETIC']", "[\"\\q\"]", "[\"\\" + "ud800\"]", "[\"\\" + "ude00\"]", "[\" \"]",
+                "null", repeat("{}", 8000), repeat("[", 18000), repeat(" ", 80001) + "[]",
+                "[\"" + repeat("😀", 301) + "\"]", "[" + repeat("\"SYNTHETIC\",",20) + "\"SYNTHETIC\"]",
+                "[\"SYNTHETIC\"]\0extra", null}) {
+            check(PersonalMemory.stored(broken) == null);
+            for (String text : Arrays.asList("Co pamiętasz?", "Jak mam na imię?", "Zapamiętaj, że mam na imię Ewa.",
+                    "Zapomnij, że lubię kawę.", "Usuń poufne wpisy z pamięci")) {
+                PersonalMemory.Result r = PersonalMemory.applyStored(broken, PersonalMemory.command(text));
+                check(r.notes == null && !r.resetContext && r.answer.contains("Niczego nie zmieniłem.")
+                        && !r.answer.contains("SYNTHETIC"));
+            }
+            PersonalMemory.Result reset = PersonalMemory.applyStored(broken, PersonalMemory.command("Zmieńmy temat"));
+            check(reset.notes == null && reset.resetContext);
+            PersonalMemory.Result clear = PersonalMemory.applyStored(broken,
+                    PersonalMemory.command("Usuń zapamiętane informacje"));
+            check(clear.notes.length() == 0 && clear.resetContext);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        storage();
         send("Bob, jak mam na imię?", "Nie mam zapisanego");
         check(NaturalChat.identityQuestion("Bob, jak masz na imię?"));
         check(!NaturalChat.identityQuestion("Jak mam na imię?"));

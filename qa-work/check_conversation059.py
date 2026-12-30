@@ -91,6 +91,25 @@ def cases():
             yield f"notes-{i}", {"text": t, "notes": notes}, target
     yield from windows()
     yield from writing_examples()
+    yield from storage_examples()
+
+
+def storage_examples():
+    cases = [
+        ('  ["Łódź", "dąb\\/sosna"]\t', True), ('["A \\"quoted\\" note."]', True),
+        ('["\\ud83d\\ude00"]', True), ('["line\\n\\tbreak"]', True), ("[]", True),
+        ('{"name":"SYNTHETIC"}', False), ('"SYNTHETIC"', False), ('["SYNTHETIC", null]', False),
+        ('["SYNTHETIC", ["nested"]]', False), ('["SYNTHETIC",]', False), ('["SYNTHETIC"] trailing', False),
+        ("['SYNTHETIC']", False), ('["\\q"]', False), ('["\\ud800"]', False), ('["\\ude00"]', False),
+        ('[" "]', False), ("null", False), ("[1]", False), ("[false]", False),
+        (json.dumps(["note"] * 21), False), (json.dumps(["😀" * 301]), False),
+        (json.dumps(["😀" * 300]), True),
+    ]
+    for raw, valid in cases:
+        for text, writes, reset in (("Co pamiętasz?", False, False), ("Zacznijmy od nowa", False, True),
+                                    ("Zapamiętaj, że lubię kawę.", valid, False),
+                                    ("Usuń zapamiętane informacje", True, True)):
+            yield "storage", {"text": text, "storage": raw}, (valid, writes, reset)
 
 
 def writing_examples():
@@ -174,6 +193,10 @@ def windows():
 
 
 def observe(test):
+    if "storage" in test:
+        raw = test["storage"]
+        replacement, answer, reset = memory.apply_stored(raw, *memory.command(test["text"]))
+        return {"valid": memory.stored(raw) is not None, "answer": answer, "reset": reset, "replacement": replacement}
     if "draft" in test:
         text, draft = test["text"], test["draft"]
         limit = writing.request(text)
@@ -200,6 +223,8 @@ def observe(test):
 
 
 def category(out):
+    if "replacement" in out:
+        return out["valid"], out["replacement"] is not None, out["reset"]
     if "limit" in out:
         tags = ",".join(k for k in ("writing", "follow") if out[k])
         return tags, out["limit"], out["count"], out["list"], bool(out["topic"])
