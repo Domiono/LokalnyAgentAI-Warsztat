@@ -577,6 +577,12 @@ class ChatAgent:
             try:answer=glb_summary053.run(self.s.w,glb)
             except (OSError,ValueError,TypeError,AttributeError,RecursionError):answer="Nie potwierdziłem metadanych GLB 2.0 w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import godot_masks059
+        masks=godot_masks059.request(text)
+        if masks is not None:
+            try:answer=godot_masks059.run(self.s.w,masks)
+            except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem masek kolizji. Wymagane dwa różne jednoznaczne węzły tego samego wymiaru z jawną warstwą i maską."
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_collisions059
         collision=godot_collisions059.request(text)
         if collision is not None:
