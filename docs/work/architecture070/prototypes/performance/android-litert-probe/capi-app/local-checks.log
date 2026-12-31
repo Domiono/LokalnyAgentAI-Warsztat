@@ -1,0 +1,16 @@
+test_reject (test_verifier.Gate.test_reject) ... ok
+test_shape_only (test_verifier.Gate.test_shape_only) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK
+android/os/Debug.class ('getPss', '()J') actual SDK descriptor PASS
+android/os/BaseBundle.class ('putLong', '(Ljava/lang/String;J)V') actual SDK descriptor PASS
+android/os/BaseBundle.class ('getLong', '(Ljava/lang/String;)J') actual SDK descriptor PASS
+android/os/Process.class ('killProcess', '(I)V') actual SDK descriptor PASS
+android/os/IBinder.class ('linkToDeath', '(Landroid/os/IBinder$DeathRecipient;I)V') actual SDK descriptor PASS
+SDK jar SHA256 4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b
+Initial SDK static check only; separate actual Java compile proof now recorded. No NDK/JNI or Android runtime.
+local-vendor-proof.json: OK
+Bash syntax PASS. C API core compile prior pre-reset PASS; recovered source not independently linked.

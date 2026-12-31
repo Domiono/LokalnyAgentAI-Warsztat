@@ -1,0 +1,11 @@
+Actual local JDK compiler module 21.0.13.1 invoked against exact Android API35 SDK jar; -source 8 -target 8. Exit code 0.
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+4 warnings
+pl/bob/capiprobe/NativeCapi.class class_major 52 sha256 fe03d58ed1f36022b84f056a17cb39ff977349d219195405decfb39a9be1c496
+pl/bob/capiprobe/ProbeService.class class_major 52 sha256 4c2b6b8a2c091c94aab58d4540591bf212dc9d74d6fb7e8817669d7bf04b2ec8
+pl/bob/capiprobe/ProbeTest$1.class class_major 52 sha256 ced2560412b80a710496e355cf47cf73462cc23b62126a64206d99fb09369a0c
+pl/bob/capiprobe/ProbeTest.class class_major 52 sha256 70eb5d3bd427bc4ed9530f3abbcdc376b3946a9eddae50e22080360195d89921
+Only text digest evidence retained. No actual D8, NDK/JNI link, Android runtime, or classfiles included.
