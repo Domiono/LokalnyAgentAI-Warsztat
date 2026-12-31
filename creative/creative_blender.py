@@ -201,6 +201,7 @@ for m in recipe["materials"]:
         links.new(separate.outputs[2], bs.inputs["Metallic"])
     materials[m["id"]] = mat
 for variant, p in enumerate(recipe["parts"]):
+    variant=p.get("uv_phase_index",variant)
     shape=p["shape"]
     if shape=="box":bpy.ops.mesh.primitive_cube_add(size=2)
     elif shape=="cylinder":bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=1,depth=2)

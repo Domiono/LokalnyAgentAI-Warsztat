@@ -14,7 +14,7 @@ assert queries==['Silnik Delta'] and reads==f.URLS,(queries,reads)
 """
 with tempfile.TemporaryDirectory() as td:
  d=Path(td);env={**os.environ,"HOME":td,"USERPROFILE":td}
- from source_identity_fixture065 import Q,FOLLOW,EXPECTED
+ from source_identity_fixture065 import Q,FOLLOW,EXPECTED,SELECTED,SITE_EXPECTED
  p=subprocess.Popen([sys.executable,"-c",SERVER,"--project",td,"--port","18081","--memory",str(d/"memory.sqlite"),"--no-browser","--photo-only"],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env)
  try:
   url=p.stdout.readline().strip().split("adres: ",1)[1]
@@ -22,9 +22,11 @@ with tempfile.TemporaryDirectory() as td:
    browser=pw.chromium.launch(headless=True);page=browser.new_page(viewport={"width":480,"height":920});page.on("dialog",lambda x:x.accept());page.goto(url);expect.set_options(timeout=60000)
    def send(text,result,label):
     page.locator("#chat-input").fill(text);page.locator("#chat-send").click();last=page.locator("#chat-history .bubble").last;expect(last).to_contain_text(result);expect(page.locator("#chat-send")).to_be_enabled();page.screenshot(path=str(ROOT/label));return last
-   send(Q,"Sprawdziłem publiczne strony","identity065-search.png")
+   first=send(Q,"Sprawdziłem publiczne strony","identity065-search.png")
+   expect(first).to_contain_text("Wspólne deklaracje pochodzenia: 1; zachowane rezerwowo: 1.")
    last=send(FOLLOW,EXPECTED,"identity065-audit.png")
-   assert "Wspólna deklarowana nazwa witryny: [S1], [S2]" in last.inner_text()
+   assert SITE_EXPECTED in last.inner_text()
+   for i,u in enumerate(SELECTED,1):expect(last).to_contain_text(f"[S{i}] {u}")
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   out,err=p.communicate(timeout=20);assert p.returncode==0,err
   print("PASS Windows actual UI: declared canonical and publisher provenance, shared identity signal, no canonical fetch")

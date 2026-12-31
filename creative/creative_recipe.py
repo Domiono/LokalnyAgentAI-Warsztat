@@ -29,13 +29,17 @@ def validate_recipe(value):
         ids.add(name);mats.append({"id":name,"color":vec(m["color"],3,0,1,"kolor"),"roughness":num(m["roughness"],0.05,1,"roughness"),"metallic":num(m["metallic"],0,1,"metallic"),"texture":m["texture"]})
     parts=[];names=set()
     for p in value["parts"]:
-        if not isinstance(p,dict) or set(p)!={"name","shape","position","size","rotation","material","bevel"}:raise ValueError("Nieprawidłowa część.")
+        if not isinstance(p,dict) or set(p)-{"uv_phase_index"}!={"name","shape","position","size","rotation","material","bevel"}:raise ValueError("Nieprawidłowa część.")
         name=p["name"]
         if not isinstance(name,str) or not ID.fullmatch(name) or name in names:raise ValueError("Powtórzona lub niedozwolona nazwa części.")
         if p["shape"] not in SHAPES or not isinstance(p["material"],str) or p["material"] not in ids:raise ValueError("Nieznany kształt lub materiał.")
         size=vec(p["size"],3,0.015,20,"wymiary")
         bevel=num(p["bevel"],0,min(0.2,min(size)*0.45),"fazowanie")
         names.add(name);parts.append({"name":name,"shape":p["shape"],"position":vec(p["position"],3,-20,20,"pozycja"),"size":size,"rotation":vec(p["rotation"],3,-180,180,"obrót"),"material":p["material"],"bevel":bevel})
+        if "uv_phase_index" in p:
+            phase=p["uv_phase_index"]
+            if type(phase) is not int or not 0<=phase<MAX_PARTS:raise ValueError("Nieprawidłowa faza UV.")
+            parts[-1]["uv_phase_index"]=phase
     if not parts or not all(any(p["material"]==m["id"] for p in parts) for m in mats):raise ValueError("Każdy materiał musi być użyty.")
     return {"name":value["name"],"materials":mats,"parts":parts}
 def schema():

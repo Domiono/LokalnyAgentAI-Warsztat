@@ -27,11 +27,14 @@ def send(q,expected,label):
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
-from source_identity_fixture065 import Q,FOLLOW,EXPECTED,URLS,CANON
-send(Q,"Sprawdziłem publiczne strony","identity065-search")
+from source_identity_fixture065 import Q,FOLLOW,EXPECTED,URLS,CANON,SELECTED,SITE_EXPECTED
+first=send(Q,"Sprawdziłem publiczne strony","identity065-search")
+assert first["anchor"]["sources"]==SELECTED and "Wspólne deklaracje pochodzenia: 1; zachowane rezerwowo: 1." in first["content"],first
 r=send(FOLLOW,EXPECTED,"identity065-audit")
-assert "Wspólna deklarowana nazwa witryny: [S1], [S2]" in r["content"] and r["anchor"]["sources"]==URLS,r
+assert SITE_EXPECTED in r["content"] and r["anchor"]["sources"]==SELECTED,r
+for i,u in enumerate(SELECTED,1):assert f"[S{i}] {u}" in r["content"],r
 log=adb("logcat","-d","-s","BobIdentityQA:I").decode()
 assert log.count("search Silnik Delta")==1 and CANON not in log,log
 for url in URLS:assert log.count("read "+url)==1,log
+assert [line.split("read ",1)[1] for line in log.splitlines() if "read " in line]==URLS,log
 print("PASS Android actual chat: declared canonical and publisher provenance, shared identity signal, no canonical fetch",flush=True)

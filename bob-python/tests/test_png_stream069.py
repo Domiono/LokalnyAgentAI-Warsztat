@@ -6,6 +6,15 @@ from png_stream_reference069 import decode as old
 from png_stream_fixture069 import cases
 from material_jobs import png_bytes
 def rss():
+ if sys.platform.startswith("linux"):
+  # Linux getrusage.ru_maxrss can retain the parent's pre-exec high
+  # watermark. VmHWM tracks this child executable's actual mm peak RSS.
+  for row in Path("/proc/self/status").read_text().splitlines():
+   if row.startswith("VmHWM:"):
+    _,value,unit=row.split()
+    if unit!="kB" or int(value)<=0:raise RuntimeError("Invalid Linux VmHWM")
+    return int(value)*1024
+  raise RuntimeError("Linux VmHWM unavailable")
  if os.name!="nt":
   import resource
   return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*1024

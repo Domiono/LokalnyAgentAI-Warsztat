@@ -123,12 +123,19 @@ def interpret(text):
         if not named and targets and len(targets)==1:return None
         if not valid_text(text) or not targets or not 2<=len(targets)<=MAX_TARGETS or (named and not named[0]):return Goal("hold",(),(),"reuse_scope")
         return Goal("reuse",targets,tuple(dict.fromkeys(Path(p).suffix.lower() for p in targets)),named[0] if named else "")
+    # Explicit routine commands have their own bounded whole-plan validation.
+    # A generic/paired goal must not consume them (including rejected plans).
+    import project_routines065, portable_routines067
+    if project_routines065.request(text) is not None or portable_routines067.request(text) is not None:return None
     # Detect a local multi-artifact goal or a request with unresolved plural
     # targets. Single exact file operations use existing 0.67 tool routes.
     comparison=bool(HASH_CUE.search(t) and COMPARISON_REF.search(t));family=sem.infer(text) if not ps else None
     if (READ_CUE.search(t) or comparison) and INSPECT_CUE.search(t) and any(PRIVATE_PATH.search(fold(p)) for p in ps):return Goal("hold",(),(),"scope")
     import intent_corrections066
     if intent_corrections066.request(text) is not None:return None
+    # An explicit bounded batch owns its complete grammar and safety checks.
+    import readonly_batch065
+    if readonly_batch065.request(text) is not None:return None
     import observation_groups069
     grouped=observation_groups069.interpret(text)
     if grouped is not None:return grouped
@@ -648,6 +655,7 @@ def start_if_goal(chat,text,progress):
     # Existing typed explicit plan has stronger semantics than this fallback;
     # never override a known recipe with a generic default.
     new=interpret(text)
+    legacy_error=None
     try:
         existing=legacy_plan.request(text)
         if existing is not None:
@@ -655,9 +663,9 @@ def start_if_goal(chat,text,progress):
             # A recognized shared-artifact scope is complete only through its
             # strict binder. A permissive old matcher might omit an unsupported
             # second observation or reverse requested order.
+            prepared,legacy_error=legacy_plan.prepare(existing)
             if new.reason not in ("grouped_observations","grouped_scope","grouped_limit"):
-                prepared,error=legacy_plan.prepare(existing)
-                if prepared is not None and error is None:return None
+                if prepared is not None and legacy_error is None:return None
     except (ValueError,TypeError,ArithmeticError,RecursionError):pass
     import config_key_goal068
     if new is None:
@@ -670,7 +678,13 @@ def start_if_goal(chat,text,progress):
             result=config_key_goal068.request(chat,text,"diagnosis",progress,semantic=True)
             if result is not None:return result
     chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
-    if new.mode=="hold":return chat.result("Nie potwierdziłem każdego żądanego wyniku osobno. Podaj konkretne parametry tych plików; niczego jeszcze nie odczytałem." if new.reason in ("paired_scope","grouped_scope") else MIXED if new.reason=="mixed" else LIMIT if new.reason in ("limit","grouped_limit") else "Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem." if new.reason=="hash_scope" else HOLD)
+    if new.mode=="hold":
+        import polite_read066
+        if new.reason in ("paired_scope","grouped_scope"):
+            if polite_read066.normalize(text)[1]:return chat.result(polite_read066.HOLD)
+            detail=("\n"+legacy_error) if legacy_error else ""
+            return chat.result("Nie potwierdziłem każdego żądanego wyniku osobno. Podaj konkretne parametry tych plików; niczego jeszcze nie odczytałem."+detail)
+        return chat.result(MIXED if new.reason=="mixed" else LIMIT if new.reason in ("limit","grouped_limit") else "Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem." if new.reason=="hash_scope" else HOLD)
     return run_goal(chat,sha(text),new,new.targets,{},progress)
 
 def resume_existing(chat,text,progress):

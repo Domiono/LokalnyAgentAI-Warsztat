@@ -20,6 +20,15 @@ def fixture(rng,w,h,channels,filter_mode=0,split=0):
  return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,ctype,0,0,0))+b"".join(chunk(b"IDAT",compressed[i:i+step]) for i in range(0,len(compressed),step))+chunk(b"IEND",b"")
 
 def rss():
+ if sys.platform.startswith("linux"):
+  # Linux getrusage.ru_maxrss can retain the parent's pre-exec high
+  # watermark. VmHWM tracks this child executable's actual mm peak RSS.
+  for row in Path("/proc/self/status").read_text().splitlines():
+   if row.startswith("VmHWM:"):
+    _,value,unit=row.split()
+    if unit!="kB" or int(value)<=0:raise RuntimeError("Invalid Linux VmHWM")
+    return int(value)*1024
+  raise RuntimeError("Linux VmHWM unavailable")
  if os.name!="nt":
   import resource
   return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*1024

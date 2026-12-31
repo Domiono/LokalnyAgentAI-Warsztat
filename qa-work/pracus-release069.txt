@@ -1,1 +1,1 @@
-Final exact regression and direct migrations; 102 independent dual-platform improvements verified. Release blocked on all final QA and outstanding crash scan retry.
+Final exact regression and direct migrations after preserving older routine/read compatibility, actual renderer parity and approval guard; 103 verified features; require all final QA.

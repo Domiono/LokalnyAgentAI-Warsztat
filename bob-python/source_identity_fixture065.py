@@ -3,7 +3,11 @@ Q="Przeszukaj internet Silnik Delta"
 FOLLOW="Czy te zrodla sa niezalezne?"
 URLS=["https://example.com/article","https://example.org/copy","https://example.net/another"]
 CANON="https://example.edu/original"
-EXPECTED="Wspólny deklarowany adres kanoniczny: [S1], [S2]"
+# Provider order remains URLS; the selected order reserves the related second
+# result until the other observed publisher is retained as S2.
+SELECTED=[URLS[0],URLS[2],URLS[1]]
+EXPECTED="Wspólny deklarowany adres kanoniczny: [S1], [S3]"
+SITE_EXPECTED="Wspólna deklarowana nazwa witryny: [S1], [S3]"
 HTMLS=[
  '<html><head><title>Synthetic QA</title><link rel="canonical" href="'+CANON+'"><meta property="og:site_name" content="Gamma Media"></head><body><p>Silnik Delta posiada długi tekst testowy o publicznym urządzeniu.</p></body></html>',
  '<html><head><title>Synthetic QA</title><link rel="canonical" href="'+CANON+'"><meta property="og:site_name" content="Gamma Media"></head><body><p>Silnik Delta występuje w syntetycznym artykule przeznaczonym do testów.</p></body></html>',

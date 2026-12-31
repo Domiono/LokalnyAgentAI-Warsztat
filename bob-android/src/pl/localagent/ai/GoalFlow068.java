@@ -66,9 +66,13 @@ final class GoalFlow068{
   Goal portable=PortableRole069.parse(text);if(portable!=null)return portable;
   String[] named=GoalWorkflowShape068.named(text);String reuse=named==null?GoalWorkflowShape068.tail(text):named[1];
   if(reuse!=null){if(MeasurementFollow067.request(text)!=null)return null;List<String> targets=replyTargets(reuse);if(named==null&&targets!=null&&targets.size()==1)return null;if(!validText(text)||targets==null||targets.size()<2||targets.size()>MAX_TARGETS||(named!=null&&named[0]==null))return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"reuse_scope");return new Goal("reuse",targets,new ArrayList<>(new LinkedHashSet<>(GoalWorkflowShape068.types(targets))),named==null?"":named[0]);}
+  // Explicit routines use their own whole-plan validation before general goals.
+  if(ProjectRoutines065.request(text)!=null||PortableRoutines067.request(text)!=null)return null;
   boolean comparison=HASH_CUE.matcher(t).find()&&COMPARISON_REF.matcher(t).find();String family=ps.isEmpty()?SemanticFileScope068.infer(text):null;
   if((READ.matcher(t).find()||comparison)&&INSPECT.matcher(t).find())for(String path:ps)if(PRIVATE_PATH.matcher(NaturalChat.fold(path)).find())return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"scope");
   if(IntentCorrections066.request(text)!=null)return null;
+  // Explicit bounded batches retain their own validation and dispatch.
+  if(ReadonlyBatch065.request(text)!=null)return null;
   Goal grouped=ObservationGroups069.interpret(text);if(grouped!=null)return grouped;
   Goal compound=PairedGoal068.interpret(text);if(compound!=null)return compound;
   if(ADVICE.matcher(t).find()||!(family!=null||(READ.matcher(t).find()||comparison)&&INSPECT.matcher(t).find()&&(ps.size()>=2||comparison&&ps.size()==1||ps.isEmpty()&&LOCAL.matcher(t).find()&&(PLURAL.matcher(t).find()||AUTO_SCOPE.matcher(t).find()))))return null;
@@ -164,10 +168,10 @@ final class GoalFlow068{
   return new Action(g,source,targets,f,false);
  }
  static Action start(String text,String project)throws Exception{
-  Goal g=interpret(text);
-  try{List<String> existing=NaturalReadPlan066.request(text);if(existing!=null){if(g==null||!(g.mode.equals("paired")||g.mode.equals("hold")&&Arrays.asList("paired_scope","grouped_scope","grouped_limit").contains(g.reason)))return null;if(!Arrays.asList("grouped_observations","grouped_scope","grouped_limit").contains(g.reason)){NaturalReadPlan066.Plan parsed=NaturalReadPlan066.prepare(existing);if(parsed!=null&&parsed.steps!=null&&parsed.error==null)return null;}}}catch(Exception ignored){}
+  Goal g=interpret(text);String legacyError=null;
+  try{List<String> existing=NaturalReadPlan066.request(text);if(existing!=null){if(g==null||!(g.mode.equals("paired")||g.mode.equals("hold")&&Arrays.asList("paired_scope","grouped_scope","grouped_limit").contains(g.reason)))return null;NaturalReadPlan066.Plan parsed=NaturalReadPlan066.prepare(existing);legacyError=parsed==null?null:parsed.error;if(!Arrays.asList("grouped_observations","grouped_scope","grouped_limit").contains(g.reason)){if(parsed!=null&&parsed.steps!=null&&parsed.error==null)return null;}}}catch(Exception ignored){}
   if(g==null)return null;
-  if(g.mode.equals("hold"))return new Action(Arrays.asList("paired_scope","grouped_scope").contains(g.reason)?"Nie potwierdziłem każdego żądanego wyniku osobno. Podaj konkretne parametry tych plików; niczego jeszcze nie odczytałem.":g.reason.equals("mixed")?MIXED:Arrays.asList("limit","grouped_limit").contains(g.reason)?LIMIT:g.reason.equals("hash_scope")?"Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem.":HOLD,null);
+  if(g.mode.equals("hold")){if(Arrays.asList("paired_scope","grouped_scope").contains(g.reason)){if(PoliteRead066.normalize(text).hold)return new Action(PoliteRead066.HOLD,null);return new Action("Nie potwierdziłem każdego żądanego wyniku osobno. Podaj konkretne parametry tych plików; niczego jeszcze nie odczytałem."+(legacyError==null?"":"\n"+legacyError),null);}return new Action(g.reason.equals("mixed")?MIXED:Arrays.asList("limit","grouped_limit").contains(g.reason)?LIMIT:g.reason.equals("hash_scope")?"Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem.":HOLD,null);}
   if(project==null)return new Action("Wybierz folder źródeł projektu. "+HOLD,null);
   return new Action(g,TextWorkshop065.digest(text),g.targets,new JSONObject(),false);
  }

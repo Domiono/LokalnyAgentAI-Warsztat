@@ -22,6 +22,10 @@ jobs:
             cases: goal_flow068 goal_repair_follow068 wav_trim_follow068 goal_report068
             injection: none
             runtime: goal
+          - id: legacy-local-read
+            cases: legacy_read_compat069
+            injection: none
+            runtime: none
           - id: local-creative
             cases: presetlocal066 modelmaterial067 scenegoal068 radialgoal068 local_chair_save068 parametricrevision069 glbfitdims069
             injection: none
@@ -53,6 +57,10 @@ jobs:
           - id: web-recovery069
             cases: research_recovery_body069
             injection: inject_research_recovery_body069.py
+            runtime: none
+          - id: review-revision069
+            cases: reviewrevision069
+            injection: none
             runtime: none
           - id: web-twoquestions069
             cases: research_twoquestions069

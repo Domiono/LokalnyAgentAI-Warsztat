@@ -2,6 +2,19 @@
 from pathlib import Path
 import re,unittest
 JAVA=Path(__file__).resolve().parents[2]/"bob-android/src/pl/localagent/ai/MainActivity.java"
+# 0.69 added these exact local-only proof types; they must never disappear
+# together from proposal construction, approval, pending revision, or remote hold.
+NEW069={
+ "androidThemeMarker069":"verifyAndroidTheme069",
+ "androidActivityMarker069":"verifyAndroidActivity069",
+ "androidIdMarker069":"verifyAndroidId069",
+ "esmMarker069":"verifyEsmLink069",
+ "jsNumericMarker069":"verifyJsNumeric069",
+ "mutableDefaultMarker069":"verifyMutableDefault069",
+ "cwdPathMarker069":"verifyCwdPath069",
+ "typeCycleMarker069":"verifyTypeCycle069",
+ "godotStartMarker069":"verifyGodotStart069",
+}
 class AndroidApprovalWiring(unittest.TestCase):
  def test_both_specialized_guards_called_before_any_single_write(self):
   source=JAVA.read_text(encoding="utf-8")
@@ -16,6 +29,7 @@ class AndroidApprovalWiring(unittest.TestCase):
   names=["verifySymptomRepair066","verifyPackageImport066","verifyComposition066"]
   for extra in ("verifyGodotSignal066","verifyTraceName066","verifyGodotNode067","verifyTraceKeyword067","verifyTraceAttribute067","verifySchemaDefaults067","verifyTraceFile067","verifyMaskRepair067","verifyInputRepair067","verifyConditionRepair067","verifyCodingWorkflow068","verifyReviewChecks068","verifyGoalRepairFollow068"):
    if ("private void "+extra+"(") in source:names.append(extra)
+  names.extend(NEW069.values())
   for name in names:
    matches=[m for m in re.finditer(r"try\{"+name+r"\(p\);\}",single)]
    self.assertEqual(len(matches),2,f"Expected early and final actual call to {name}")
@@ -47,4 +61,20 @@ class AndroidApprovalWiring(unittest.TestCase):
    self.assertIn("change.goalRepairSource068=ArtifactPhoto.sha(raw)",source)
    self.assertIn("change.goalRepairCount068=count",source)
    self.assertIn("GoalRepairFollow068.snapshot(strictText(raw),p.goalRepairCount068)",source)
+  for marker in NEW069:
+   self.assertIn("next."+marker+"=r.marker",source,marker)
+   required.add(marker)
   self.assertEqual(guards,required)
+  # Exact active generic pending-revision guard (it constructs a new Proposal
+  # without copying proof). This must protect *all* local-only markers before
+  # any candidate/model invocation, not merely happen to refuse later.
+  at=source.index("final PendingRevision065.Cmd pendingRevision=")
+  before=source[at:source.index("boolean temporary=",at)]
+  self.assertIn("chatReply(PendingRevision065.BAD);return;",before)
+  for marker in required|{"repairTransfer067"}:
+   self.assertIn("draft."+marker+"!=null",before,marker)
+  scoped=re.search(r"final boolean scoped066=(.*?);",source)
+  self.assertIsNotNone(scoped)
+  for marker in NEW069:
+   self.assertIn("p."+marker+"!=null",scoped.group(1),marker)
+
