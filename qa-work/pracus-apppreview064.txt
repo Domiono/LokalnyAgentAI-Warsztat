@@ -1,1 +1,1 @@
-0.64 actual isolated offline program preview; verified in-memory main document only, Android regression retry
+0.64 actual isolated offline program preview; Android QA avoid dismissing dialog with Back when no IME

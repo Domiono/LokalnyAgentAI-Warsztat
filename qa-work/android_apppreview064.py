@@ -82,7 +82,13 @@ def webfields(r):
  return fields if fields else None
 def fill_web(i,value):
  field=wait_for(lambda r:webfields(r)[i] if webfields(r) and len(webfields(r))>i else None)
- tap(field);adb("shell","input","text",value);adb("shell","input","keyevent","4");time.sleep(.6)
+ tap(field);time.sleep(.5);adb("shell","input","text",value);time.sleep(.6)
+ # This emulator often has a hardware keyboard: Back closes the entire dialog
+ # when no IME is visible. Only dismiss a positively observed input method.
+ ime=adb("shell","dumpsys","input_method").decode("utf-8","replace")
+ if re.search(r"\bmInputShown=true\b",ime):
+  adb("shell","input","keyevent","4");time.sleep(.6)
+ node("Podgląd programu (offline)")
 fill_web(0,"100");fill_web(1,"3")
 tap(node("Oblicz"));wait_for(lambda r:next((n for n in r.iter("node") if n.get("text","")=="300" or n.get("content-desc","")=="300"),None));capture("apppreview064-calculator")
 tap(wait_for(lambda r:next((n for n in r.iter("node") if n.get("text","").casefold()=="zamknij"),None)));time.sleep(1)
