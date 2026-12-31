@@ -3283,6 +3283,16 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie spakowałem map PBR. Wymagane trzy różne PNG w skali szarości 8-bit, bez przeplotu, o tych samych wymiarach, maks. 1 megapiksel każda.");}
             });return;
         }
+        final String[] edgeFix=TextureEdgesRepair062.request(text);
+        if(edgeFix!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Wyrównuję przeciwległe krawędzie tekstury…",()->{
+                try{Uri u=resolveAny(edgeFix[0]);if(u==null||!projectAssetExists(edgeFix[0]))throw new IOException(TextureEdgesRepair062.BAD);
+                    int n=Integer.parseInt(edgeFix[1]);NormalY057.Result r;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(TextureEdgesRepair062.BAD);r=TextureEdgesRepair062.convert(ArtifactPhoto.readBounded(in,8*1024*1024),n);}
+                    String name=ChatMedia.save(chatMediaDir(),r.data);JSONObject evidence=new JSONObject().put("kind","resized_png").put("source_uri",u.toString());ui(()->{chatAppendAnchor(TextureEdgesRepair062.answer(r.w,r.h,n),name,evidence);status.setText("Kopia gotowa.");});
+                }catch(Exception e){chatReply(TextureEdgesRepair062.BAD);}
+            });return;
+        }
         final String normalize=NormalNormalize062.request(text);
         if(normalize!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

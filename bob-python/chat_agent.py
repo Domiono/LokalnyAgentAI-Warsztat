@@ -1155,6 +1155,12 @@ class ChatAgent:
             try:png,w,h=pbr_pack057.run(self.s.w,*packed)
             except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie spakowałem map PBR. Wymagane trzy różne PNG w skali szarości 8-bit, bez przeplotu, o tych samych wymiarach, maks. 1 megapiksel każda.")
             return self.result(f"Spakowałem mapy PBR do osobnego RGB PNG {w} × {h}: R = AO, G = roughness, B = metallic. Próbki zachowane dokładnie; metadane PNG pominięte. Oryginały bez zmian. W silniku ustaw teksturę jako dane liniowe i odczyt kanałów zgodnie z mapowaniem. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
+        import texture_edges_repair062
+        edge_fix=texture_edges_repair062.request(text)
+        if edge_fix is not None:
+            try:png,w,h=texture_edges_repair062.run(self.s.w,*edge_fix)
+            except (OSError,ValueError,TypeError,zlib.error):return self.result(texture_edges_repair062.BAD)
+            return self.result(texture_edges_repair062.answer(w,h,edge_fix[1]),anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
         import normal_normalize062
         normalize=normal_normalize062.request(text)
         if normalize is not None:
