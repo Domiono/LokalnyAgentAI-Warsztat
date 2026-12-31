@@ -202,7 +202,7 @@ final class PublicResearch {
    JSONObject source=new JSONObject().put("kind","web").put("url",page.url)
        .put("excerpts",new JSONArray(saved)).put("citation_indexes",cited)
        .put("read_at_epoch_ms",CaptureTime053.now());
-   JSONArray sourceLinks=new JSONArray();for(String[] l:page.links)sourceLinks.put(new JSONObject().put("url",l[0]).put("label",l[1]));source.put("links",sourceLinks);if(page.externalRefs068.length()>0)source.put(PublicReferences068.KEY,page.externalRefs068);
+   JSONArray sourceLinks=new JSONArray();for(String[] l:page.links)sourceLinks.put(new JSONObject().put("url",l[0]).put("label",l[1]));source.put("links",sourceLinks);if(page.externalRefs068.length()>0)source.put(PublicReferences068.KEY,page.externalRefs068);if(page.internalRefs069.length()>0)source.put(InternalReferences069.KEY,page.internalRefs069);
    if(context066!=null)source.put("section_context066",new JSONObject().put("heading",context066[0]).put("body_index",0));
    if(page.sourceDates065.length()>0)source.put("source_dates065",page.sourceDates065);
    if(page.sourceIdentity065.length()>0)source.put("source_identity065",page.sourceIdentity065);

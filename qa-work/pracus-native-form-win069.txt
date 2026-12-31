@@ -1,0 +1,1 @@
+Reviewed 0.69 exact Java UTF8 and Windows form build/UI retry

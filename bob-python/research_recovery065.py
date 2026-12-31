@@ -72,7 +72,7 @@ def run(question,q,progress=None,preview=None):
   # The restricted fallback must keep the actual indexed body, not just
   # displayed citations. This permits later local refinement and explicit
   # follow-up of observed references without another general search.
-  saved={k:row[k] for k in ("kind","url","host","read_at_epoch_ms","source_dates065","source_identity065","links","external_refs068") if k in row}
+  saved={k:row[k] for k in ("kind","url","host","read_at_epoch_ms","source_dates065","source_identity065","links","external_refs068","internal_refs069") if k in row}
   passages=list(dict.fromkeys(matches+body))[:32]
   saved.update(excerpts=passages,citation_indexes=list(range(len(matches))),body_indexes=list(range(len(passages))))
   kept.append(saved)

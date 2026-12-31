@@ -1,0 +1,63 @@
+name: Bob 0.69 native form Windows retry
+on:
+  push:
+    branches: [bob/pracus-0.69]
+    paths: ['qa-work/pracus-native-form-win069.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  desktop:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Windows SDK/JDK setup, actual two typed source and signed APK variants
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BOB_FORM_REQUIRE_APK="1"
+          if (-not $env:ANDROID_HOME) { throw 'Android SDK not available on Windows runner' }
+          if ($env:JAVA_HOME_21_X64) { $env:JAVA_HOME=$env:JAVA_HOME_21_X64 }
+          $sdkmanager=Get-ChildItem $env:ANDROID_HOME -Filter sdkmanager.bat -Recurse -File | Select-Object -First 1
+          if (-not $sdkmanager) { throw 'Android SDK manager unavailable' }
+          if (-not (Test-Path "$env:ANDROID_HOME/platforms/android-35/android.jar")) { & $sdkmanager.FullName "--sdk_root=$env:ANDROID_HOME" 'platforms;android-35'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          if (-not (Test-Path "$env:ANDROID_HOME/build-tools/36.0.0/lib/d8.jar")) { & $sdkmanager.FullName "--sdk_root=$env:ANDROID_HOME" 'build-tools;36.0.0'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          cd bob-python
+          $cases = ,@("native_form_intent069","test_native_form_intent069.py","browser_native_form_intent069.py")
+          python -m unittest discover -s tests -p test_native_form069.py -v 2>&1 | Tee-Object ../result/generator-unit.txt
+          if ($LASTEXITCODE) { exit 1 }
+          $failed=0
+          foreach ($case in $cases) {
+            $name=$case[0]
+            $out="../result/$name"
+            New-Item -ItemType Directory -Force $out | Out-Null
+            python -m unittest discover -s tests -p $case[1] -v 2>&1 | Tee-Object "$out/unit.txt"
+            $unit=$LASTEXITCODE
+            python $case[2] 2>&1 | Tee-Object "$out/ui.txt"
+            $ui=$LASTEXITCODE
+            Copy-Item "$name*.png" $out -ErrorAction SilentlyContinue
+            Copy-Item "nativeformintent069*.png" $out -ErrorAction SilentlyContinue
+            Copy-Item "nativeformintent069*.zip" $out -ErrorAction SilentlyContinue
+            Copy-Item "nativeformintent069*.apk" $out -ErrorAction SilentlyContinue
+            Copy-Item "$name*.html" $out -ErrorAction SilentlyContinue
+            Copy-Item "$name*.zip" $out -ErrorAction SilentlyContinue
+            Copy-Item "$name*-result.txt" $out -ErrorAction SilentlyContinue
+            "$name unit=$unit ui=$ui" | Tee-Object -Append ../result/status.txt
+            if ($unit -or $ui) { $failed=1 }
+          }
+          if ($failed) { exit 1 }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: native-form-win069-windows
+          path: result/
+          retention-days: 2

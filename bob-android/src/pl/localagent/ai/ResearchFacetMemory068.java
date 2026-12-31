@@ -15,7 +15,7 @@ final class ResearchFacetMemory068{
    for(ResearchAudit059.Source source:verified){
     if(source.parts.isEmpty())return null;
     JSONObject row=new JSONObject();
-    for(String k:new String[]{"kind","url","excerpts","citation_indexes","body_indexes","read_at_epoch_ms","source_dates065","source_identity065","links"})if(source.row.has(k))row.put(k,source.row.get(k));
+    for(String k:new String[]{"kind","url","excerpts","citation_indexes","body_indexes","read_at_epoch_ms","source_dates065","source_identity065","links",InternalReferences069.KEY})if(source.row.has(k))row.put(k,source.row.get(k));
     rows.put(row);urls.put(row.getString("url"));
    }
    return new JSONObject().put("kind","research").put("research_query",q).put("research_topic061",root).put("sources",urls).put("read_sources",rows);

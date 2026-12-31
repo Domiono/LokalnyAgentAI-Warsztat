@@ -14,18 +14,24 @@ final class ResearchLinkFacet067{
   Set<String> seen=new HashSet<>();for(SourceLinks053.Link l:verified)seen.add(PublicResearch.resourceKey(l.url));
   for(SourceLinks053.Link prior:verified){
    JSONObject row=rows.optJSONObject(prior.number-1);if(ResearchAudit059.quoted(row).isEmpty())continue;
-   JSONArray links=row.optJSONArray("links");if(links==null)continue;
-   for(int i=0;i<Math.min(8,links.length());i++){
-    JSONObject item=links.optJSONObject(i);if(item==null||!(item.opt("label") instanceof String))continue;
+   List<String> body=ResearchAudit059.passages(row);
+   JSONArray internal=row.optJSONArray(InternalReferences069.KEY),links=row.optJSONArray("links");
+   for(JSONArray list:new JSONArray[]{internal,links}){
+   if(list==null)continue;
+   for(int i=0;i<Math.min(8,list.length());i++){
+    JSONObject item=list.optJSONObject(i);if(item==null||!(item.opt("label") instanceof String))continue;
+    String context=list==internal?item.optString("context"):"";
+    if(list==internal&&(!body.contains(context)||!context.contains(item.optString("label"))||!InternalReferences069.eligible(item.optString("url"),prior.url)))continue;
     String url=item.optString("url"),key=PublicResearch.resourceKey(url),label=item.optString("label");
     if(key==null||seen.contains(key)||!PublicResearch.host(url).equals(PublicResearch.host(prior.url)))continue;
     try{
      String path=new URI(url).getPath();if(path.toLowerCase(Locale.ROOT).matches(".*\\.(pdf|zip|apk|exe|msi|docx|xlsx)$"))continue;
      label=label.substring(0,Math.min(100,label.length()));
-     List<PageEvidence.Scored> hits=PageEvidence.matches(Collections.singletonList(label+" "+path.replace('/',' ').replace('-',' ')),needed,true);
+     List<PageEvidence.Scored> hits=PageEvidence.matches(Collections.singletonList(label+" "+path.replace('/',' ').replace('-',' ')+" "+context),needed,true);
      if(hits.isEmpty()||!hits.get(0).found.equals(needed))continue;
      seen.add(key);out.add(new Candidate(url,label,prior.number));if(out.size()>=2)return out;
     }catch(Exception e){continue;}
+   }
    }
   }
   return out;

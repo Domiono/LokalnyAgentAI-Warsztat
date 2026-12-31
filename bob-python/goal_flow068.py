@@ -22,6 +22,7 @@ import goal_workflow_shape068 as shape
 import portable_role069 as portable
 import semantic_file_scope068 as sem
 import goal_runner068 as lifecycle
+import goal_recheck069 as recheck
 from goal_read_runner068 import ChatStore
 from readonly_batch065 import FAIL
 
@@ -487,11 +488,15 @@ def stored_scope(chat):
     try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",portable.KEY,revision.KEY} else None
     except (ValueError,TypeError,RecursionError):return None
 
-def execute(chat,src,steps,fields,progress=None,resume=False):
+def execute(chat,src,steps,fields,progress=None,resume=False,refresh=None):
     plan=typed_plan(chat,src,steps);store=ChatStore(chat)
     try:old=lifecycle.load(store)
     except (ValueError,TypeError,KeyError,OSError):return chat.result(RETRY)
-    if resume:
+    if refresh is not None:
+        previous_anchor,scope,old_raw,old_scope_raw,old_reports=refresh
+        if old is None or old["phase"]!="done" or old.get("plan_sha")!=plan["plan_sha"] or stored_scope(chat)!=scope or store.load()!=old_raw:return chat.result(recheck.HOLD)
+        durable=store;store=recheck.Temporary()
+    elif resume:
         scope=stored_scope(chat)
         if old is None or not scope or scope.get("plan_sha068")!=plan["plan_sha"]:return chat.result(RETRY)
     else:
@@ -504,6 +509,7 @@ def execute(chat,src,steps,fields,progress=None,resume=False):
     def adapter(d):
         spec,step=expected[d["id"]]
         if spec!=d or chat.project_key()!=plan["project"]:raise ValueError("Scope changed")
+        if refresh is not None and (stored_scope(chat)!=scope or durable.load()!=old_raw):raise ValueError("Refresh scope changed")
         safe_path(chat.s.w.root,step.path)
         raw=legacy_plan.step_report(chat,("",[(step.kind,step.slots)],None))
         outcome,text=verified_report(raw,step.kind,step.path)
@@ -524,7 +530,19 @@ def execute(chat,src,steps,fields,progress=None,resume=False):
         else:
             with research_stop059.local_goal_window068() as cancelled:
                 state=lifecycle.run(plan,store,adapter,verify,validate_plan=contract.valid_plan,validate_result=contract.valid_result,verify_saved=verify_saved,resume=resume,progress=update,cancelled=cancelled)
-    except (ValueError,OSError,TypeError,KeyError):return chat.result(RETRY)
+    except (ValueError,OSError,TypeError,KeyError):return chat.result(recheck.HOLD,anchor=previous_anchor) if refresh is not None else chat.result(RETRY)
+    if refresh is not None:
+        if state["phase"]!="done" or state["next"]!=len(steps) or cancelled():return chat.result(recheck.HOLD,anchor=previous_anchor if stored_scope(chat)==scope and durable.load()==old_raw else None)
+        if chat.project_key()!=plan["project"] or stored_scope(chat)!=scope or durable.load()!=old_raw or saved_evidence(chat,previous_anchor)!=(steps,old_reports):return chat.result(recheck.HOLD)
+        # CAS old checkpoint and exact saved scope in the existing single DB
+        # transaction. No stale refresh can replace a different completed goal.
+        try:
+            with chat.db:
+                if stored_scope(chat)!=scope or chat.project_key()!=plan["project"]:return chat.result(recheck.HOLD)
+                row=chat.db.execute("UPDATE chat_options SET value=? WHERE name=? AND value=? AND EXISTS(SELECT 1 FROM chat_options WHERE name=? AND value=?)",(store.load(),lifecycle.KEY,old_raw,SCOPE_KEY,old_scope_raw))
+                if row.rowcount!=1:return chat.result(recheck.HOLD)
+        except (ValueError,OSError,TypeError,KeyError):return chat.result(recheck.HOLD)
+        return chat.result(recheck.comparison(steps,old_reports,[item["result"]["message"] for item in state["reports"]],LABELS),anchor=previous_anchor)
     reports=[]
     for i,item in enumerate(state["reports"],1):
         step=steps[i-1];message=item["result"]["message"]
@@ -755,6 +773,8 @@ def explain_previous(chat,a):
 def request(chat,text,a,progress=None):
     if not isinstance(text,str):return None
     t=" ".join(fold(text).split()).rstrip(" .!?")
+    if recheck.request(text) and (isinstance(a,dict) and a.get("goal_flow068") or "plan" in t):
+        chat.add("user",text);return recheck.fresh(chat,a,progress)
     if t=="zapomnij wybor pomiaru":
         chat.add("user",text)
         try:pref.save(chat,pref.forget(pref.load(chat),chat.project_key(),pref.now()))

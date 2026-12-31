@@ -123,7 +123,7 @@ class Reader(HTMLParser):
         self.hidden=0;self.hidden_tag=None;self.mode=None
         self.buf=[];self.buf_size=0;self.title="";self.desc="";self.headings=[]
         self.href=None;self.linkbuf=[];self.link_size=0;self.raw_links=[]
-        self.head=False;self.dates={};self.identity={};self.reference068=False;self.references068=[]
+        self.head=False;self.dates={};self.identity={};self.reference068=False;self.references068=[];self.internal069=False;self.internal_refs069=[]
 
     def handle_starttag(self,tag,attrs):
         # A long local parse must not outlive a closed browser stream.
@@ -160,7 +160,8 @@ class Reader(HTMLParser):
                 self.link_size += 1
         if tag=="a":
             href=attrs.get("href");self.reference068=not self.body.hidden and any(x[0] in ("p","li","dd") for x in self.body.stack) and isinstance(href,str) and href.startswith(("https://","//")) and len(self.references068)<24
-            self.href=href if len(self.raw_links)<60 or self.reference068 else None
+            self.internal069=not self.body.hidden and any(x[0] in ("p","li","dd") for x in self.body.stack) and isinstance(href,str) and 1<=len(href)<=800 and not href.startswith("#") and len(self.internal_refs069)<24
+            self.href=href if len(self.raw_links)<60 or self.reference068 or self.internal069 else None
             self.linkbuf=[];self.link_size=0
         if tag=="meta" and ((attrs.get("name") or "").lower()=="description" or (attrs.get("property") or "").lower()=="og:description") and not self.desc:self.desc=clean(attrs.get("content",""),350)
         if tag in ("p","li","main","article"):self.finish()
@@ -180,7 +181,9 @@ class Reader(HTMLParser):
             if self.reference068 and not self.body.hidden and len(self.references068)<24:
                 prefix="".join(self.body.buf).strip()
                 self.references068.append((self.href,label,prefix,any(x[0]=="cite" for x in self.body.stack)))
-            self.href=None;self.linkbuf=[];self.reference068=False
+            if self.internal069 and not self.body.hidden and len(self.internal_refs069)<24:
+                self.internal_refs069.append((self.href,label,"".join(self.body.buf).strip()))
+            self.href=None;self.linkbuf=[];self.reference068=False;self.internal069=False
         if tag==self.mode:self.finish()
     def handle_data(self,data):
         self.body.handle_data(data)
@@ -255,6 +258,9 @@ def extract(raw,url,content_type="text/html"):
         import public_references068
         references=public_references068.capture(parser.references068,body,url)
         if references:result[public_references068.KEY]=references
+        import internal_references069
+        internal=internal_references069.capture(parser.internal_refs069,body,url)
+        if internal:result[internal_references069.KEY]=internal
     if parser.dates:result["source_dates065"]=parser.dates
     if parser.identity:
         import source_identity065

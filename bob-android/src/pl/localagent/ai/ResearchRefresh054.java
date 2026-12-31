@@ -36,7 +36,7 @@ final class ResearchRefresh054{
   List<String> retained=new ArrayList<>(new LinkedHashSet<>(matches));for(String v:body)if(!retained.contains(v)&&retained.size()<32)retained.add(v);
   JSONArray cites=new JSONArray(),positions=new JSONArray();for(int i=0;i<retained.size();i++){positions.put(i);if(i<matches.size())cites.put(i);}
   fresh.put("excerpts",new JSONArray(retained)).put("citation_indexes",cites).put("body_indexes",positions);
-  if(page.sourceDates065.length()>0)fresh.put("source_dates065",page.sourceDates065);if(page.sourceIdentity065.length()>0)fresh.put("source_identity065",page.sourceIdentity065);if(page.externalRefs068.length()>0)fresh.put(PublicReferences068.KEY,page.externalRefs068);
+  if(page.sourceDates065.length()>0)fresh.put("source_dates065",page.sourceDates065);if(page.sourceIdentity065.length()>0)fresh.put("source_identity065",page.sourceIdentity065);if(page.externalRefs068.length()>0)fresh.put(PublicReferences068.KEY,page.externalRefs068);if(page.internalRefs069.length()>0)fresh.put(InternalReferences069.KEY,page.internalRefs069);
   JSONArray urls=a.getJSONArray("sources"),rows=new JSONArray(a.getJSONArray("read_sources").toString());JSONObject old=rows.getJSONObject(index-1);rows.put(index-1,fresh);
   ResearchMore054.Prior saved=ResearchMore054.saved(a);if(saved==null)return failed(a,"niezweryfikowany zakres");
   JSONArray other=new JSONArray(),all=a.optJSONArray("research_all");Set<String> current=new HashSet<>();for(int i=0;i<urls.length();i++)current.add(urls.optString(i));

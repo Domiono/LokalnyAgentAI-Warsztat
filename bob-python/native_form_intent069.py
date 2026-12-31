@@ -173,6 +173,10 @@ def route(chat,text,prior):
  if active(prior) or valid_plan(prior):
   last=chat.db.execute("SELECT context_reset FROM chat_messages ORDER BY id DESC LIMIT 1").fetchone()
   if last and last[0]:prior=None
+ if active(prior):
+  import native_form_revision069
+  revised=native_form_revision069.route(chat,text,prior)
+  if revised is not None:return revised
  req=request(text,prior)
  if req is None:return None
  action,mode,fields=req

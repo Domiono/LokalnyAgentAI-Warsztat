@@ -14,15 +14,26 @@ def candidates(a,plan,aspect):
   origin=public_web.validate(url)[0].removeprefix("www.")
   row=rows[n-1]
   if not research_audit059.quoted(row):continue
-  links=row.get("links")
-  if not isinstance(links,list):continue
-  for item in links[:8]:
+  import internal_references069
+  body=research_audit059.passages(row)
+  internal=row.get(internal_references069.KEY,[])
+  links=row.get("links",[])
+  # Actual body provenance first, legacy numbered navigation still available.
+  candidates=[]
+  if isinstance(internal,list):
+   for item in internal[:8]:
+    if not isinstance(item,dict) or not isinstance(item.get("label"),str):continue
+    context=item.get("context")
+    if context in body and item["label"] in context and internal_references069.eligible(item.get("url"),url):
+     candidates.append((item,context))
+  if isinstance(links,list):candidates.extend((item,"") for item in links[:8])
+  for item,context in candidates:
    try:
     target=item["url"];key=public_web.validate(target);label=item["label"]
     if not isinstance(label,str) or key in seen or key[0].removeprefix("www.")!=origin:continue
     path=unquote(urlsplit(target).path)
     if path.lower().endswith((".pdf",".zip",".apk",".exe",".msi",".docx",".xlsx")):continue
-    hits=page_evidence.matches([label[:100]+" "+path.replace("/"," ").replace("-"," ")],needed)
+    hits=page_evidence.matches([label[:100]+" "+path.replace("/"," ").replace("-"," ")+" "+context],needed)
     if not hits or hits[0][0]!=needed:continue
     seen.add(key);out.append((target,n,label[:100]))
    except (ValueError,TypeError,KeyError,AttributeError):continue

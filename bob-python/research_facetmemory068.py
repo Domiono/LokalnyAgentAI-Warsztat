@@ -16,7 +16,7 @@ def snapshot(a,root):
     verified=audit._sources(a)
     if not verified or len(verified)>3 or any(not audit.quoted(row) for _,row,_ in verified):return None
     # Keep only observed body metadata; exclude prior result/goal/derived claims.
-    rows=[{k:row[k] for k in ("kind","url","excerpts","citation_indexes","body_indexes","read_at_epoch_ms","source_dates065","source_identity065","links") if k in row} for _,row,_ in verified]
+    rows=[{k:row[k] for k in ("kind","url","excerpts","citation_indexes","body_indexes","read_at_epoch_ms","source_dates065","source_identity065","links","internal_refs069") if k in row} for _,row,_ in verified]
     return {"kind":"research","research_query":q,"research_topic061":root,"sources":[row["url"] for row in rows],"read_sources":rows}
 
 def carry(old,new,plan):

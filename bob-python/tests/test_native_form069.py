@@ -27,7 +27,7 @@ class NativeForm(unittest.TestCase):
  def test_missing_toolchain(self):
   with patch.dict(os.environ,{"ANDROID_HOME":"","ANDROID_SDK_ROOT":""}):
    with self.assertRaises(FileNotFoundError):f.build_archive(f.source_archive(FIELDS))
- @unittest.skipUnless(shutil.which("java"),"Requires local JDK")
+ @unittest.skipUnless(d.toolchain_status() or shutil.which("java"),"Requires local JDK")
  def test_actual_jvm_validation_csv(self):
   with tempfile.TemporaryDirectory() as td:
    root=Path(td);source=f.static()["src/pl/bob/form/FormRules.java"];(root/"FormRules.java").write_bytes(source)
@@ -37,8 +37,15 @@ class NativeForm(unittest.TestCase):
     List<List<String>> rows=Arrays.asList(Arrays.asList("=2+2","-2,5","2026-12-30"),Arrays.asList("Kot","7","2026-12-31"));
     System.out.write(FormRules.csv(labels,types,rows).getBytes(java.nio.charset.StandardCharsets.UTF_8));}}'''
    (root/"Check.java").write_text(code,encoding="utf-8")
-   subprocess.run(["java","-m","jdk.compiler/com.sun.tools.javac.Main","-d",td,str(root/"FormRules.java"),str(root/"Check.java")],check=True,capture_output=True,timeout=60)
-   result=subprocess.run(["java","-cp",td,"Check"],check=True,capture_output=True,timeout=20)
+   # Use the same confirmed JDK as the actual APK builder. Windows CI sets
+   # JAVA_HOME explicitly; a bare PATH java may be a different installation.
+   tc=d.toolchain()
+   java=str(tc["java"]) if tc else shutil.which("java")
+   self.assertIsNotNone(java)
+   result=subprocess.run([java,"-m","jdk.compiler/com.sun.tools.javac.Main","-encoding","UTF-8","-proc:none","-d",td,str(root/"FormRules.java"),str(root/"Check.java")],capture_output=True,timeout=60)
+   self.assertEqual(result.returncode,0,result.stderr.decode("utf-8",errors="replace")+"\n"+result.stdout.decode("utf-8",errors="replace"))
+   result=subprocess.run([java,"-cp",td,"Check"],capture_output=True,timeout=20)
+   self.assertEqual(result.returncode,0,result.stderr.decode("utf-8",errors="replace"))
    self.assertEqual(result.stdout,CSV)
  def test_actual_offline_build_when_toolchain_explicit(self):
   if not d.toolchain_status():self.skipTest("No configured offline SDK")
