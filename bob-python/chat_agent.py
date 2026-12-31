@@ -983,6 +983,10 @@ class ChatAgent:
             try:answer=godot_phone_ready062.run(self.s.w)
             except (OSError,ValueError,TypeError,UnicodeError):answer=godot_phone_ready062.BAD
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import startup_progress063
+        progress=startup_progress063.request(text)
+        if progress:
+            return self.result(startup_progress063.handle(self,progress),anchor={"kind":"local_chat_history"})
         import startup_plan062
         if startup_plan062.request(text):
             return self.result(startup_plan062.handle(self),anchor={"kind":"local_chat_history"})

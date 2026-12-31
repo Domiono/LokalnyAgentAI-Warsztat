@@ -2926,6 +2926,20 @@ public class MainActivity extends Activity {
                 String result=answer;JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if(StartupProgress063.request(text)!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            final String sourceTree=tree.toString();
+            job("Sprawdzam postęp naprawy startu Godot…",()->{
+                String answer;
+                try{final String scope=hash(sourceTree);GodotStartup062.Details details=new GodotStartup062.Details();
+                    GodotStartup062.run(path->{Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException(GodotStartup062.BAD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(GodotStartup062.BAD);String body=strictText(ArtifactPhoto.readBounded(in,80000));if(body.contains("-----BEGIN ")&&body.contains("PRIVATE KEY-----"))throw new IOException(GodotStartup062.BAD);return body;}}, this::projectAssetExists,details);
+                    if(tree==null||!scope.equals(hash(tree.toString())))throw new IOException(StartupProgress063.HOLD);
+                    String raw=prefs.getString(ProjectTasks062.KEY,"{}");ProjectTasks062.Result r=StartupProgress063.prepare(raw,scope,details,StartupProgress063.request(text));
+                    answer=r.answer;if(r.raw!=null&&(!raw.equals(prefs.getString(ProjectTasks062.KEY,"{}"))||!prefs.edit().putString(ProjectTasks062.KEY,r.raw).commit()))answer=StartupProgress063.HOLD;
+                }catch(Exception e){answer=StartupProgress063.HOLD;}
+                String result=answer;ui(()->{try{chatAppendAnchor(result,null,new JSONObject().put("kind","local_chat_history"));status.setText("Odczyt zakończony.");}catch(Exception e){chatReply(StartupProgress063.HOLD);}});
+            });return;
+        }
         if(StartupPlan062.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             final String sourceTree=tree.toString();

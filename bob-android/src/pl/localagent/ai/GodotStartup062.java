@@ -8,7 +8,7 @@ final class GodotStartup062{
  interface Read{String read(String p)throws Exception;}
  interface Exists{boolean exists(String p)throws Exception;}
  static class Edge{String ref;List<String> chain;boolean uid;Edge(String r,List<String> c,boolean u){ref=r;chain=c;uid=u;}}
- static final class Details{final List<String> paths=new ArrayList<>();final List<Boolean> uid=new ArrayList<>();boolean partial;}
+ static final class Details{final List<String> paths=new ArrayList<>();final List<Boolean> uid=new ArrayList<>();final Set<String> present=new HashSet<>();boolean partial;}
  static String run(Read read,Exists exists)throws Exception{return run(read,exists,null);}
  static String run(Read read,Exists exists,Details details)throws Exception{
   String body=read.read("project.godot"),section="";List<String> main=new ArrayList<>();Map<String,String> auto=new LinkedHashMap<>();boolean partial=false;
@@ -31,9 +31,9 @@ final class GodotStartup062{
    String p=e.ref.substring(6),lower=p.toLowerCase(Locale.ROOT);List<String> chain=new ArrayList<>(e.chain);chain.add(p);
    try{
     if(!exists.exists(p)){if(details!=null){details.paths.add(p);details.uid.add(e.uid);}missing.add(String.join(" → ",chain)+(e.uid?" (ma UID; możliwe przeniesienie)":""));continue;}
-    if(!lower.matches(".*\\.(tscn|tres|gd)$")){if(!lower.matches(".*\\.(png|jpg|jpeg|webp|wav|ogg|mp3|svg|ttf|otf)$"))uncertain++;continue;}
+    if(!lower.matches(".*\\.(tscn|tres|gd)$")){if(!lower.matches(".*\\.(png|jpg|jpeg|webp|wav|ogg|mp3|svg|ttf|otf)$"))uncertain++;else if(details!=null&&!e.uid)details.present.add(p);continue;}
     body=read.read(p);total+=body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;if(total>4*1024*1024){partial=true;break;}
-    scanned++;List<Edge> next=new ArrayList<>();
+    scanned++;if(details!=null&&!e.uid)details.present.add(p);List<Edge> next=new ArrayList<>();
     if(lower.endsWith(".gd")){
      String[] lines=body.split("\\r\\n|\\r|\\n",-1);
      if(lines.length>5000||body.contains("\"\"\"")||body.contains("'''")){partial=true;continue;}
