@@ -31,9 +31,9 @@ def phrase_shape(text):
     return bool(PHRASE.fullmatch(s) and 2<=len(s.split())<=10 and LEAD.match(f) and not MUTATION.search(f) and not sensitive(s) and scrub(s)==s)
 def phrase_ok(text):
     if not phrase_shape(text) or intent_audit066.route(text)[0]!="F":return False
-    import tool_catalog058,tool_selfcheck065,model_evaluation065,intent_benchmark066,artifact_intent065,project_regression059,personal_memory,intent_health067
+    import learning_audit068,tool_catalog058,tool_selfcheck065,model_evaluation065,intent_benchmark066,artifact_intent065,project_regression059,personal_memory,intent_health067
     if (project_vocabulary065.request(text) is not None or project_routines065.request(text) is not None
-        or tool_catalog058.request(text) is not None or tool_selfcheck065.request(text)
+        or learning_audit068.request(text) is not None or tool_catalog058.request(text) is not None or tool_selfcheck065.request(text)
         or model_evaluation065.request(text) is not None or intent_benchmark066.request(text) is not None
         or artifact_intent065.request(text) is not None or project_regression059.request(text)
         or personal_memory.command(text) is not None or intent_health067.request(text) is not None):return False

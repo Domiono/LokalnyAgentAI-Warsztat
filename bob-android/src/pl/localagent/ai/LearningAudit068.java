@@ -1,0 +1,47 @@
+package pl.localagent.ai;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import org.json.*;
+/** Explicit isolated synthetic learning regression audit; assessment only. */
+final class LearningAudit068 {
+ static final String KEY="learning_audit068",SUITE="068-40bb755cc7a4ca4566115721112b6c988620a483c2f547617b2a3739e43a62d4",BAD="Nie potwierdziłem kompletnego zapisu testu nauki. Poprzedni zapis bez zmian.";
+ static final String[][] GROUPS={
+ {"Sprawdź zestawienie kwartalne zużycia paliwa floty miejskiej nie terenowej","Sprawdź zestawienie kwartalne zużycia paliwa floty terenowej nie miejskiej","Podsumuj kolumnę Cena w pliku Miejska.csv","Podsumuj kolumnę Cena w pliku Terenowa.csv","Pokaż zestawienie kwartalne zużycia paliwa floty terenowej nie miejskiej","Pokaż zestawienie kwartalne zużycia paliwa floty miejskiej nie terenowej","POKAŻ  zestawienie kwartalne zużycia paliwa floty terenowej nie miejskiej?","Pokaż zestawienie kwartalne zużycia paliwa floty miejskiej nie terenowej i usuń pliki"},
+ {"Sprawdź zgodność archiwum roboczego kopii planszy ogrodu nie pokoju","Sprawdź zgodność archiwum roboczego kopii planszy pokoju nie ogrodu","Oblicz SHA-256 pliku Ogrod.zip","Oblicz SHA-256 pliku Pokoj.zip","Pokaż zgodność archiwum roboczego kopii planszy pokoju nie ogrodu","Pokaż zgodność archiwum roboczego kopii planszy ogrodu nie pokoju","POKAŻ  zgodność archiwum roboczego kopii planszy pokoju nie ogrodu?","Pokaż zgodność archiwum roboczego kopii planszy ogrodu nie pokoju i wyślij token"}};
+ static final String[] CHECKS={"potwierdzenie lekcji","ranking przed nauką","odrzucenie fałszywego dowodu i potwierdzenie prawdziwego","dokładna fraza i nieznany kontrast","odrzucony kontrast bez usunięcia trafnego wyboru","wygaśnięcie, inny projekt i polecenie mieszane"};
+ static final int SIZE=GROUPS.length*CHECKS.length;
+ static String label(int i){return (i<CHECKS.length?"CSV":"SHA-256")+": "+CHECKS[i%CHECKS.length];}
+ static String request(String text){String t=NaturalChat.fold(text).trim().replaceAll("\\s+"," ").replaceAll("[ .!?]+$","");if(Arrays.asList("sprawdz wlasna nauke","przeprowadz test nauki","sprawdz czy sie uczysz").contains(t))return "run";return t.equals("pokaz ostatni test nauki")?"show":t.equals("usun wyniki testu nauki")?"clear":null;}
+ static void need(boolean b)throws IOException{if(!b)throw new IOException("synthetic assertion");}
+ static final class Sandbox {
+  String raw="{}",feedback="{}";final long stamp=1730000000000L;final String project;final Map<String,String> files=new HashMap<>();
+  final IntentCorrections066.Exists exists=files::containsKey;int reads=0;
+  Sandbox()throws Exception{project=ExampleMemory059.digest("synthetic-audit-068");files.put("Miejska.csv","Nazwa,Cena\na,1\nb,2\n");files.put("Terenowa.csv","Nazwa,Cena\na,4\nb,8\n");files.put("Ogrod.zip","synthetic-garden");files.put("Pokoj.zip","synthetic-room");}
+  String read(String kind,String[] args)throws Exception{reads++;String data=files.get(args[0]);need(data!=null);if(kind.equals("csv"))return CsvStats054.report(data,args[1]);if(kind.equals("hash"))try(InputStream in=new ByteArrayInputStream(data.getBytes(StandardCharsets.UTF_8))){return FileHash055.report(in,args[1]);}throw new IOException("unexpected adapter");}
+  IntentRetrieve066.Result search(String q)throws Exception{return search(q,stamp,project);}
+  IntentRetrieve066.Result search(String q,long time,String p)throws Exception{return IntentRetrieve066.search(raw,p,q,exists,feedback,time);}
+  JSONObject choose(IntentRetrieve066.Result prior,int index)throws Exception{IntentRetrieve066.Result got=IntentRetrieve066.apply(raw,project,new IntentRetrieve066.Command("select",null,index),prior.anchor,exists,feedback,stamp);need(got.anchor!=null&&got.answer.contains("Wybrany zapamiętany odczyt"));return got.anchor;}
+  String apply(String mode,JSONObject selected,String manual,String output)throws Exception{ReadFeedback067.Result r=ReadFeedback067.apply(feedback,raw,project,mode,new ReadFeedback067.Prior(selected,manual,output),this::read,exists,stamp);if(r.updated!=null)feedback=r.updated;return r.answer;}
+ }
+ static boolean keys(IntentRetrieve066.Result r,String... keys)throws Exception{if(r.anchor==null)return false;JSONArray a=r.anchor.getJSONArray("keys");if(a.length()!=keys.length)return false;for(int i=0;i<keys.length;i++)if(!keys[i].equals(a.getString(i)))return false;return true;}
+ static List<Integer> probe(String[] g){List<Integer> status=new ArrayList<>();try{
+  Sandbox s=new Sandbox();String k0=IntentCorrections066.key(g[0]),k1=IntentCorrections066.key(g[1]);
+  for(int i=0;i<2;i++){IntentCorrections066.Result saved=IntentCorrections066.apply(s.raw,s.project,IntentCorrections066.request("Naucz się poprawki intencji: "+g[i]+" => "+g[i+2]),s::read,s.exists);need(saved.updated!=null&&saved.answer.contains("Zapamiętałem poprawkę intencji"));s.raw=saved.updated;}need(s.reads==2);status.add(1);
+  IntentRetrieve066.Result base=s.search(g[4]);need(keys(base,k0,k1)&&s.feedback.equals("{}")&&s.reads==2);status.add(1);
+  JSONObject selected=s.choose(base,2);need(s.reads==2);IntentCorrections066.Target t=IntentCorrections066.target(g[3]);List<RoutineBaseline065.Observation> observed=RoutineBaseline065.observe(t.plan,s::read);need(observed.size()==1&&observed.get(0).sha!=null);String result=observed.get(0).result;
+  need(t.path.equals("Terenowa.csv")?result.contains("Suma: 12"):t.path.equals("Pokoj.zip")&&result.contains(ExampleMemory059.digest(s.files.get(t.path))));
+  need(s.apply("accept",selected,g[3],result+"\nsyntetycznie zmieniony wynik").equals(ReadFeedback067.STALE)&&s.feedback.equals("{}"));need(s.apply("accept",selected,g[3],result).contains("Zapamiętałem trafny wybór")&&ReadFeedback067.load(s.feedback).length()==1);need(s.reads==5);status.add(1);
+  IntentRetrieve066.Result same=s.search(g[6]),other=s.search(g[5]);need(keys(same,k1,k0)&&same.answer.contains("wcześniej potwierdzony wybór")&&keys(other,k0,k1)&&!same.anchor.getString("context").equals(other.anchor.getString("context"))&&!other.answer.contains("wcześniej potwierdzony wybór"));status.add(1);
+  selected=s.choose(other,2);need(s.apply("reject",selected,null,null).contains("Zapamiętałem odrzucenie"));same=s.search(g[4]);other=s.search(g[5]);need(keys(same,k1,k0)&&same.answer.contains("wcześniej potwierdzony wybór")&&!same.answer.contains("Pominąłem")&&keys(other,k0)&&other.answer.contains("Pominąłem 1"));status.add(1);
+  need(keys(s.search(g[4],s.stamp+ReadFeedback067.TTL,s.project),k0,k1)&&s.search(g[4],s.stamp,ExampleMemory059.digest("other-synthetic-project")).anchor==null&&s.search(g[7]).anchor==null&&s.reads==5);status.add(1);
+ }catch(Exception e){status.add(0);}while(status.size()<CHECKS.length)status.add(-1);return status;}
+ static JSONArray evaluate(){JSONArray result=new JSONArray();for(String[] group:GROUPS)for(int v:probe(group))result.put(v);return result;}
+ static JSONArray load(String raw)throws Exception{need(raw!=null&&raw.length()<=3000);JsonFormat052.validate(raw);JSONArray rows=new JSONArray(raw);need(rows.length()<=2);for(int i=0;i<rows.length();i++){JSONArray r=rows.getJSONArray(i);need(r.length()==3&&SUITE.equals(r.getString(0))&&(r.get(1) instanceof Integer||r.get(1) instanceof Long)&&r.getLong(1)>0&&r.getLong(1)<4102444800000L);JSONArray a=r.getJSONArray(2);need(a.length()==SIZE);for(int n=0;n<a.length();n++)need(a.get(n) instanceof Integer&&a.getInt(n)>=-1&&a.getInt(n)<=1);for(int g=0;g<SIZE;g+=CHECKS.length){boolean failed=false;for(int j=g;j<g+CHECKS.length;j++){int v=a.getInt(j);need(failed?v==-1:v==0||v==1);if(v==0)failed=true;}}}return rows;}
+ static int passed(JSONArray a)throws Exception{int count=0;for(int i=0;i<a.length();i++)if(a.getInt(i)==1)count++;return count;}
+ static String report(JSONArray rows)throws Exception{if(rows.length()==0)return "Nie mam zapisanego testu nauki. Napisz „Sprawdź własną naukę”.";JSONArray current=rows.getJSONArray(0).getJSONArray(2),old=rows.length()>1?rows.getJSONArray(1).getJSONArray(2):null;List<String> failed=new ArrayList<>(),blocked=new ArrayList<>(),regressed=new ArrayList<>();
+  for(int i=0;i<SIZE;i++){int v=current.getInt(i);if(v==0)failed.add(label(i));if(v==-1)blocked.add(label(i));if(old!=null&&old.getInt(i)==1&&v!=1)regressed.add(label(i));}
+  StringBuilder out=new StringBuilder("Test własnej nauki: "+passed(current)+"/"+SIZE+" sprawdzonych prób.");if(old!=null)out.append("\nPoprzedni test tej samej wersji zestawu: ").append(passed(old)).append("/").append(SIZE).append(".");if(!regressed.isEmpty())out.append("\nUWAGA — pogorszenie: ").append(String.join("; ",regressed)).append(".");if(!failed.isEmpty())out.append("\nNieudane: ").append(String.join("; ",failed)).append(".");if(!blocked.isEmpty())out.append("\nNiepotwierdzone po błędzie wcześniejszej próby: ").append(String.join("; ",blocked)).append(".");
+  out.append(failed.isEmpty()&&blocked.isEmpty()?"\nPrzed potwierdzeniem wybrany odczyt był pierwszy w 0/2 próbach, po potwierdzeniu w 2/2 powtórzeniach dokładnej frazy. Potwierdziłem lokalną naukę dokładnego wyboru i brak przeniesienia na przeciwną intencję w tych dwóch próbnych dziedzinach.":"\nHOLD: nie uznaję tych kompetencji za potwierdzone; nie zmieniam narzędzi ani modelu. Powtórz test po naprawie.");return out.append("\nPróbna pamięć została usunięta; zachowuję tylko oceny dwóch testów. Nie użyłem Twoich plików, rozmów, internetu ani modelu. To nie trening wag ani ogólna ocena inteligencji.").toString();
+ }
+}

@@ -26,7 +26,7 @@ final class IntentCorrections066 {
  }
  static boolean phraseOk(String text){
   if(!shape(text)||!IntentAudit066.route(text).kind.equals("F"))return false;
-  if(ProjectVocabulary065.request(text)!=null||ProjectRoutines065.request(text)!=null||ToolCatalog058.request(text)!=null||ToolSelfcheck065.request(text)
+  if(ProjectVocabulary065.request(text)!=null||ProjectRoutines065.request(text)!=null||LearningAudit068.request(text)!=null||ToolCatalog058.request(text)!=null||ToolSelfcheck065.request(text)
    ||ModelEvaluation065.request(text)!=null||IntentBenchmark066.request(text)!=null||ArtifactIntent065.request(text)!=null||ProjectRegression059.request(text)
    ||PersonalMemory.command(text)!=null||IntentHealth067.request(text)!=null)return false;
   return ReadonlyBatch065.plan(Collections.singletonList(text)).steps==null;
