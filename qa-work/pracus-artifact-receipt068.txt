@@ -1,0 +1,1 @@
+Confirm integrated new artifact receipt, exact native process death and no overwrite.

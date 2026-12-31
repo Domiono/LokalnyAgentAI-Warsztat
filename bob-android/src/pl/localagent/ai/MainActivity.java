@@ -446,6 +446,30 @@ public class MainActivity extends Activity {
             else if(formats.contains(GoalFlow068.ext(rel))&&GoalFlow068.autoLexical(rel))f.paths.put(rel);
         }}
     }
+    private byte[] derivedRead068(Uri folder,String path)throws Exception{
+        if(!Objects.equals(folder,tree)||!GoalFlow068.lexical(path))throw new IOException("Brak zakresu");Uri src=resolveAny(path);if(src==null||!projectAssetExists(path))throw new IOException("Brak PNG");try(InputStream in=getContentResolver().openInputStream(src)){if(in==null)throw new IOException("Brak odczytu");return ArtifactPhoto.readBounded(in,DerivedGoal068.CAP);}
+    }
+    private Set<String> derivedAbsent068(Uri folder,String output)throws Exception{
+        if(!Objects.equals(folder,tree)||!DerivedGoal068.validPath(output,true))throw new IOException("Brak zakresu");Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();int count=0;
+        try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)throw new IOException("Brak listy");while(c.moveToNext()){if(++count>2000)throw new IOException("Limit metadanych");ids.add(c.getString(0));if(output.equalsIgnoreCase(c.getString(1)))throw new java.nio.file.FileAlreadyExistsException(output);}}return ids;
+    }
+    private boolean derivedDistinct068(Uri folder,String source,String output)throws Exception{if(!Objects.equals(folder,tree))return false;Uri a=resolveAny(source),b=resolveAny(output);return a!=null&&b!=null&&!DocumentsContract.getDocumentId(a).equals(DocumentsContract.getDocumentId(b));}
+    private void derivedPublish068(Uri folder,String source,String output,byte[] data)throws Exception{
+        Set<String> ids=derivedAbsent068(folder,output);Uri src=resolveAny(source);if(src==null||!projectAssetExists(source))throw new IOException("Brak źródła");Uri dest=DocumentsContract.createDocument(getContentResolver(),rootDoc(),"image/png",output);
+        if(dest==null||ids.contains(DocumentsContract.getDocumentId(dest))||DocumentsContract.getDocumentId(src).equals(DocumentsContract.getDocumentId(dest)))throw new IOException("Niepotwierdzony nowy dokument");
+        try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!output.equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona");}
+        if(!Objects.equals(folder,tree)||!derivedDistinct068(folder,source,output))throw new IOException("Brak potwierdzonego zakresu");
+        // SAF does not guarantee atomic physical publication. Only write the
+        // confirmed new document ID and verify bytes; never re-run on recovery.
+        Uri selected=resolveAny(output);if(selected==null||!DocumentsContract.getDocumentId(selected).equals(DocumentsContract.getDocumentId(dest)))throw new IOException("Dokument zmienił się");
+        if(!VerifiedSave049.writeVerified(data,()->getContentResolver().openOutputStream(dest,"wt"),()->derivedRead068(folder,output)))throw new IOException("Zapis niepotwierdzony");
+    }
+    private void runDerivedGoal068(DerivedGoal068.Goal action,String text,Uri folder,JSONObject prior,JSONArray oldHistory){
+        if(busy)return;if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
+        busy=true;status.setText("Przygotowuję lokalny plan PNG…");final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);activeGoalStop068=stop;researchStopButton.setText("Przerwij plan przed zapisem");researchStopButton.setEnabled(true);researchStopButton.setVisibility(View.VISIBLE);
+        worker.submit(()->{TextWorkshop065.Result result;try{String project=hash(folder.toString());DerivedGoal068.Host host=new DerivedGoal068.Host(project,path->derivedRead068(folder,path),out->{derivedAbsent068(folder,out);},(src,out,data)->derivedPublish068(folder,src,out,data),(src,out)->derivedDistinct068(folder,src,out),()->Objects.equals(folder,tree),()->closed||appHidden||stop.get()||Thread.currentThread().isInterrupted(),msg->ui(()->{status.setText(msg);showChatStatus(msg);}),new ArtifactReceipt068.PrefStore(prefs));result=action.control==null?DerivedGoal068.run(host,text,action):DerivedGoal068.control(host,action,prior,oldHistory);}
+            catch(Exception e){result=new TextWorkshop065.Result(DerivedGoal068.UNCERTAIN,null);}final TextWorkshop065.Result done=result;ui(()->{if(activeGoalStop068!=stop)return;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);chatAppendAnchor(done.text,null,done.anchor);status.setText("Lokalny etap zakończony.");showChatStatus("Gotowe.");refreshChatActions();});});
+    }
     private void runGoal068(GoalFlow068.Action action,Uri folder,JSONArray history,String project){
         if(busy)return;busy=true;status.setText("Przygotowuję lokalny plan…");
         final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);activeGoalStop068=stop;
@@ -2381,6 +2405,8 @@ public class MainActivity extends Activity {
         }catch(Exception e){showChatStatus(WritingRevision066.HOLD);}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        DerivedGoal068.Goal derived=DerivedGoal068.request(text);if(derived==null&&lastChatAnchor()!=null&&lastChatAnchor().optBoolean("derived_goal068")&&TaskStatus067.request(text))derived=new DerivedGoal068.Goal("status");
+        if(derived!=null){JSONObject prior=lastChatAnchor();JSONArray before=chatHistory;try{before=new JSONArray(chatHistory.toString());}catch(Exception ignored){}hideKeyboard();chatInput.setText("");chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatny cel]":text);if(derived.hold){chatReply(DerivedGoal068.HOLD);return;}runDerivedGoal068(derived,text,tree,prior,before);return;}
         GoalFlow068.Action goalAction068=null;final Uri goalFolder068=tree;
         try{goalAction068=GoalFlow068.request(chatHistory,lastChatAnchor(),text,goalFolder068==null?null:hash(goalFolder068.toString()),goalScopeStore068());}
         catch(Exception e){if(GoalFlow068.interpret(text)!=null||lastChatAnchor()!=null&&lastChatAnchor().optBoolean("goal_flow068"))goalAction068=new GoalFlow068.Action(GoalFlow068.HOLD,null);}
@@ -2501,6 +2527,18 @@ public class MainActivity extends Activity {
                     JSONObject evidence=new JSONObject().put("kind","local_chat_history");
                     ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(RadialGoal068.BAD);}
+            });return;
+        }
+        final String textureLight=TextureLight068.request(text);
+        if(textureLight!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(TextureLight068.BAD);return;}
+            job("Sprawdzam i wyrównuję oświetlenie tekstury…",()->{
+                try{Uri u=resolveAny(textureLight);if(u==null||!projectAssetExists(textureLight))throw new IOException(TextureLight068.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(TextureLight068.BAD);raw=ArtifactPhoto.readBounded(in,8*1024*1024);}
+                    TextureLight068.Result r=TextureLight068.convert(raw);if(!folder.equals(tree))throw new IOException(TextureLight068.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.data);JSONObject evidence=new JSONObject().put("kind","resized_png").put("source_uri",u.toString());
+                    ui(()->{chatAppendAnchor(TextureLight068.answer(r),image,evidence);status.setText("Kopia gotowa.");});
+                }catch(Exception e){chatReply(TextureLight068.BAD);}
             });return;
         }
         final SceneHostCompiler068.Plan sceneGoal=SceneHostCompiler068.request(text);

@@ -471,6 +471,9 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import derived_goal068
+        derived_result=derived_goal068.handle(self,text,a,progress)
+        if derived_result is not None:return derived_result
         import goal_flow068
         goal_result=goal_flow068.request(self,text,a,progress)
         if goal_result is not None:return goal_result
@@ -540,6 +543,10 @@ class ChatAgent:
         radial_goal=radial_goal068.request(text)
         if radial_goal is not None:
             return radial_goal068.handle(self,radial_goal)
+        import texture_light068
+        texture_light=texture_light068.request(text)
+        if texture_light is not None:
+            return texture_light068.handle(self,texture_light)
         import scene_host_compiler068
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:

@@ -26,7 +26,7 @@ final class CodingWorkflow068{
  }
  static Bundle numericBundle(String path,String source,List<double[]> rows,String label,String project,String stored)throws Exception{
   Evaluate check=body->{FunctionProbe059.Function f=new FunctionProbe059.Function(body,path.endsWith(".gd"));List<String> out=new ArrayList<>();
-   for(double[] row:rows)try{out.add(Math.abs(f.call(Arrays.copyOf(row,row.length-1))-row[row.length-1])<=1e-8?"pass":"fail");}catch(FunctionProbe059.ZeroDivisor e){out.add("fail");}catch(Exception e){out.add("unknown");}return out;};
+   for(double[] row:rows)try{out.add(Math.abs(f.call(row)-row[row.length-1])<=1e-8?"pass":"fail");}catch(FunctionProbe059.ZeroDivisor e){out.add("fail");}catch(Exception e){out.add("unknown");}return out;};
   Propose propose=()->{String raw=stored;if(raw==null){if(rows.size()<3||rows.size()>12)return null;raw=ExampleMemory059.apply("{}",project,new ExampleMemory059.Request("save",path,rows.toArray(new double[0][])),path,source).updated;if(raw==null)return null;}return ExampleRepair059.plan(raw,project,path,source).proposal;};
   return new Bundle("Próby liczbowe",label,check.run(source),check,propose);
  }
