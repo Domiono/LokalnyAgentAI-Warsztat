@@ -1,0 +1,466 @@
+"""Experimental, bounded Goal -> Plan -> Tools -> Evidence -> Recover loop.
+
+Generic typed local-read orchestration; not arbitrary command execution.
+Only the user's exact paths, or an exact metadata candidate the user selects,
+can become tool inputs. All steps are preflighted before any content is read.
+"""
+from dataclasses import dataclass
+import hashlib,re,json
+from pathlib import Path
+from natural_chat import fold
+from personal_memory import sensitive
+from project_read import scrub
+from program_adapters import clean_part,safe_path
+from artifact_intent065 import PATH,LABELS
+import file_health067 as health
+import file_selection067 as selection
+import natural_read_plan066 as legacy_plan
+import goal_contract068 as contract
+import goal_runner068 as lifecycle
+from goal_read_runner068 import ChatStore
+from readonly_batch065 import FAIL
+
+# Cap goal size independently of model proposals.
+MAX_TARGETS=6;MAX_STEPS=6
+KINDS={k:ext for ext,ks in health.MAP.items() for k in ks}
+KINDS["hash"]=None
+HEALTH=health.MAP
+TOOLS={k:{"suffix":ext,"label":LABELS[k],"effect":"read"} for k,ext in KINDS.items()}
+# A host-owned semantic vocabulary of capability slots, not a set of full
+# user-command templates. Unknown/combined intents need clarification.
+MODES={"health":"podstawowa kontrola struktury/metadanych",
+       "dimensions":"wymiary obrazu lub lokalnych siatek",
+       "structure":"struktura danych CSV/JSON",
+       "hash":"SHA-256 każdego pliku",
+       "metadata":"metadane pliku",
+       "audio":"cyfrowy pomiar próbek i przesterowań"}
+READ_CUE=re.compile(r"\b(?:sprawdz\w*|obejrz\w*|ocen\w*|przeanaliz\w*|zweryfik\w*|czy|wiedziec|wiedz\w*|jakie|ile|kontrol\w*|poprawn\w*|w porzadku|co(?:s)? nie tak)\b")
+# Require expected observable evidence. Mere filenames in examples, advice,
+# hypothetical/runtime questions or aesthetic requests are not a file task.
+INSPECT_CUE=re.compile(r"\b(?:sprawdz\w*|obejrz\w*|ocen\w*|przeanaliz\w*|zweryfik\w*|kontrol\w*|poprawn\w*|w porzadku|co(?:s)? nie tak|uszkodz\w*|wymiar\w*|rozdzielczosc\w*|sha-?256|sum\w* kontroln\w*|struktur\w*|metadan\w*|przester\w*|probk\w*)\b")
+ADVICE=re.compile(r"\b(?:co zrobic[ ,]+zeby|jak zrobic[ ,]+zeby|co to jest|na przyklad|przykladow\w*|w tekscie|napisz zdanie|wyjasnij pojecie|czym sie rozni\w* format\w*|jak wyglada\w* format\w*)\b")
+RUNTIME=re.compile(r"\b(?:podczas pracy|podczas uruchomienia|czy dziala\w* w grze|test dzialania|jak dziala\w* w silniku)\b")
+SECOND_ACTION=re.compile(r"(?:[,;]\s*|\b(?:i|oraz|potem|nastepnie|a pozniej)\s+)(?:(?:od razu|potem|tez|takze)\s+)*(?:napisz|zrob|stworz|wygeneruj)\b")
+LOCAL_CUE=re.compile(r"\b(?:plik\w*|projek\w*|folder\w*|obraz\w*|zdjeci\w*|dzwiek\w*|model\w*|tekstur\w*)\b")
+PLURAL_CUE=re.compile(r"\b(?:pliki|plikow|plikami|plikach|obu|obydwu|kilka|paru|wszystkie|moje|nasze|te dwa|te trzy)\b")
+WRITE=re.compile(r"\b(?:usun\w*|skasuj\w*|nadpisz\w*|zapisz\w*|uruchom\w*|wyslij\w*|opublikuj\w*|zainstaluj\w*|pobierz\w*|przenies\w*|edytuj\w*|napraw\w*|zmien\w*|generuj\w*|wygeneruj\w*|stworz\w*|utworz\w*|rozpakuj\w*|wyeksportuj\w*|wykonaj\w*)\b")
+EXTERNAL=re.compile(r"https?://|\b(?:github|internet|online|przegladark\w*)\b")
+COMPARE=re.compile(r"\b(?:porown\w*|czy sa takie same|taka sama|ten sam rozmiar|roznic\w*|identyczn\w*)\b")
+UNSUPPORTED_METRIC=re.compile(r"\b(?:podsumuj|sum\w* kolumn\w*|sredni\w*|minimum|maksimum|najwieksz\w*|najmniejsz\w*|oblicz|policz|statystyk\w*)\b")
+NEGATED=re.compile(r"\b(?:niczego nie zmieniaj|nic nie zmieniaj|nie zmieniaj(?: plikow)?|nie zapisuj(?: plikow)?|bez (?:zmian|zapisu|modyfikacji|uruchamiania)|tylko odczyt|bez (?:rozpakowywania|wysylania|publikowania))\b")
+MIXED="Nie rozpocząłem planu: opis łączy lokalny odczyt ze zmianą, uruchomieniem lub wysłaniem danych. Mogę najpierw sprawdzić pliki bez zmian."
+HOLD="Nie potwierdziłem kompletnego, bezpiecznego planu lokalnego. Podaj dokładne nazwy i oczekiwany wynik; niczego jeszcze nie odczytałem."
+LIMIT="Wybierz od jednego do sześciu plików i maksymalnie sześć podstawowych pomiarów. Nie zaczynam niepełnego planu."
+GAP="To wyniki ograniczonych lokalnych odczytów, nie pełne potwierdzenie poprawności ani test działania programu. Nie uruchomiłem, nie rozpakowałem, nie wysłałem i nie zmieniłem plików."
+RETRY="Nie mam potwierdzonego przerwanego planu tego celu w bieżącym projekcie."
+SCOPE_KEY="goal_flow_scope068"
+BUSY="Istnieje przerwany lokalny plan. Aby zachować jego potwierdzone wyniki, napisz „Wznów plan” albo „Odrzuć lokalny plan”."
+
+@dataclass(frozen=True)
+class Goal:
+    mode:str
+    targets:tuple[str,...]
+    formats:tuple[str,...]
+    reason:str=""
+
+@dataclass(frozen=True)
+class Step:
+    kind:str
+    requested:str
+    path:str
+    @property
+    def slots(self):return (self.path,None) if self.kind=="hash" else (self.path,)
+
+def sha(s):return hashlib.sha256(s.encode("utf-8")).hexdigest()
+def valid_text(s):return isinstance(s,str) and 1<=len(s)<=1600 and not sensitive(s) and scrub(s)==s and not any(ord(c)<32 and c not in "\r\n\t" for c in s)
+def lexical_path(p):
+    return isinstance(p,str) and 1<=len(p)<=200 and ":" not in p and "\\" not in p and all(clean_part(s) for s in p.split("/")) and len(p.split("/"))<=8 and not sensitive(p) and scrub(p)==p and Path(p).suffix.lower() in HEALTH
+def paths(text):
+    return tuple(dict.fromkeys(m[1].rstrip(".") for m in PATH.finditer(text)))
+def mode_for(text):
+    t=" ".join(fold(text).split())
+    modes=[]
+    if re.search(r"\b(?:sha-?256|sum\w* kontroln\w*|skrot\w* kryptograficzn\w*)\b",t):modes.append("hash")
+    if re.search(r"\b(?:wymiar\w*|rozdzielczosc\w*|wysokosc\w*|szerokosc\w*)\b",t):modes.append("dimensions")
+    if re.search(r"\b(?:struktur\w*|kolumn\w*|naglowk\w*|klucz\w*)\b",t):modes.append("structure")
+    if re.search(r"\b(?:metadan\w*|trojkat\w*|material\w*|tekstur\w*|animac\w*)\b",t):modes.append("metadata")
+    if re.search(r"\b(?:przester\w*|probk\w*|clipping|rms|glosnosc\w*)\b",t):modes.append("audio")
+    if re.search(r"\b(?:rozmiar\w*|wielkosc\w*|ile (?:waz\w*|zajm\w*))\b",t) and not modes:return "clarify"
+    return modes[0] if len(modes)==1 else "health" if not modes else "clarify"
+def expected_formats(text,targets):
+    # Remove literal filenames before inspecting file-type constraints.
+    q=PATH.sub(" ",fold(text))
+    declared=tuple(ext for ext in HEALTH if re.search(r"(?<![a-z0-9])"+re.escape(ext[1:])+r"(?![a-z0-9])",q))
+    return declared or tuple(dict.fromkeys(Path(p).suffix.lower() for p in targets))
+def interpret(text):
+    if not isinstance(text,str) or not text.strip():return None
+    t=" ".join(fold(text).split());ps=paths(text)
+    # Detect a local multi-artifact goal or a request with unresolved plural
+    # targets. Single exact file operations use existing 0.67 tool routes.
+    if ADVICE.search(t) or not READ_CUE.search(t) or not INSPECT_CUE.search(t) or not (len(ps)>=2 or not ps and LOCAL_CUE.search(t) and PLURAL_CUE.search(t)):return None
+    fmts=expected_formats(text,ps)
+    if ps and not all(Path(x).suffix.lower() in HEALTH for x in ps):return None
+    if not ps and not fmts:return None
+    # Existing literal read plans and specialized exact commands own their
+    # established semantics; a fallback must not replace their evidence.
+    import readonly_batch065, json_schema056, measurement_follow067, project_routines065, portable_routines067, intent_retrieve066, review_propose066
+    if readonly_batch065.request(text) is not None or json_schema056.request(text) is not None or measurement_follow067.request(text) is not None or project_routines065.request(text) is not None or portable_routines067.request(text) is not None or intent_retrieve066.request(text) is not None or review_propose066.request(text) is not None:return None
+    if re.match(r"^(?:sprawdz(?: mi)?|przeanalizuj(?: mi)?) plik\b",t):return None
+    clean=NEGATED.sub(" ",t)
+    clean=re.sub(r"\bwykonaj (?:lokalne |podstawowe )?(?:sprawdzenie|analize|kontrole)\b","sprawdz",clean)
+    if not valid_text(text) or WRITE.search(clean) or EXTERNAL.search(clean) or SECOND_ACTION.search(clean):return Goal("hold",(),(),"mixed")
+    if len(ps)>MAX_TARGETS:return Goal("hold",(),(),"limit")
+    if any(not lexical_path(x) for x in ps):return Goal("hold",(),(),"scope")
+    mode="clarify" if RUNTIME.search(t) or COMPARE.search(t) or UNSUPPORTED_METRIC.search(t) and not re.search(r"\b(?:sha-?256|sum\w* kontroln\w*)\b",t) else mode_for(t)
+    return Goal(mode,ps,fmts)
+def kinds_for(mode,path):
+    ext=Path(path).suffix.lower()
+    if ext not in HEALTH:return ()
+    if mode=="health":return HEALTH[ext]
+    if mode=="hash":return ("hash",)
+    if mode=="dimensions":return ({"png":"png","glb":"glb"}.get(ext[1:]),) if ext in (".png",".glb") else ()
+    if mode=="structure":return HEALTH[ext] if ext in (".csv",".json") else ()
+    if mode=="audio":return ("wav",) if ext==".wav" else ()
+    if mode=="metadata":return ("glbmeta",) if ext==".glb" else HEALTH[ext]
+    return ()
+
+def candidates(goal,targets):
+    if not targets or len(targets)>MAX_TARGETS or any(not lexical_path(p) for p in targets):return None
+    if goal.formats and any(Path(p).suffix.lower() not in goal.formats for p in targets):return None
+    # If requested formats were explicit but files missing, all requested
+    # formats must be represented before executing.
+    if not goal.targets and goal.formats and set(Path(p).suffix.lower() for p in targets)!=set(goal.formats):return None
+    out=[]
+    for p in targets:
+        kinds=kinds_for(goal.mode,p)
+        if not kinds:return None
+        out.extend((k,p) for k in kinds)
+    return out if len(out)<=MAX_STEPS else None
+
+def validate_advisory(typed,goal,targets):
+    """Model proposal is not authority. Exact permitted tool set/path only.
+
+    Useful for plugging in a future empirically gated semantic interpreter.
+    An unvalidated suggestion cannot change scope, order, operation or args.
+    """
+    required=candidates(goal,targets)
+    if required is None or not isinstance(typed,list) or len(typed)!=len(required):return None
+    given=[]
+    for row in typed:
+        if not isinstance(row,dict) or set(row)!={"kind","path"} or row["kind"] not in TOOLS or not lexical_path(row["path"]):return None
+        given.append((row["kind"],row["path"]))
+    return given if given==required else None
+
+def source_text(chat,digest):
+    if not isinstance(digest,str) or not re.fullmatch(r"[a-f0-9]{64}",digest):return None
+    for role,content,reset in chat.db.execute("SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 40").fetchall():
+        if reset:break
+        if role=="user" and sha(content)==digest:return content
+    return None
+
+def target_reply(text):
+    if not valid_text(text):return None
+    ps=paths(text)
+    rest=" ".join(fold(PATH.sub(" ",text)).split()).strip(" .!?")
+    rest=re.sub(r"[,;:!?]+"," ",rest)
+    # Accept only references, ordinary connective/filler words, not hidden actions.
+    if not ps or len(ps)>MAX_TARGETS or any(not lexical_path(x) for x in ps):return None
+    if re.sub(r"\b(?:te|ten|to|dwa|trzy|cztery|piec|szesc|pliki|plik|prosze|i|oraz|a|chodzi|o|jest|wlasnie|nazwa|nazwy|sa|mam|podaje|podam|wiec|w|z|dla|sprawdz|sprawdzic|sprawdzmy|najpierw)\b"," ",rest).strip():return None
+    return ps
+
+def metric_reply(text):
+    if not valid_text(text) or paths(text) or WRITE.search(fold(text)) or EXTERNAL.search(fold(text)):return None
+    # Capability slot selection only, not a new unrelated long query.
+    if len(text)>120:return None
+    m=mode_for(text)
+    if m=="clarify":return None
+    if m=="health" and not re.search(r"\b(?:poprawn\w*|podstawow\w*|kontrol\w*|sprawdz\w* (?:wszystkie|pliki)|czy sa poprawne)\b",fold(text)):return None
+    return m
+
+def anchor_for(chat,src,phase,**fields):
+    # project_read marker prevents reports being passed as free model instructions.
+    return {"kind":"project_read","project":chat.project_key(),"goal_flow068":True,"source068":src,"phase068":phase,**fields}
+
+def restore(chat,a):
+    if not isinstance(a,dict) or a.get("kind")!="project_read" or a.get("goal_flow068") is not True or a.get("project")!=chat.project_key():return None
+    raw=source_text(chat,a.get("source068"));g=interpret(raw)
+    if not g or g.mode=="hold":return None
+    metric=a.get("metric_source068")
+    if metric:
+        reply=source_text(chat,metric);mode=metric_reply(reply)
+        if mode is None:return None
+        g=Goal(mode,g.targets,g.formats)
+    target_hash=a.get("target_source068")
+    if target_hash:
+        targets=target_reply(source_text(chat,target_hash))
+        if g.targets or targets is None:return None
+    else:targets=g.targets
+    return g,targets
+
+def ask(chat,src,goal,targets,fields):
+    if goal.mode=="clarify":
+        return chat.result("Rozumiem, że chodzi o lokalne pliki, ale potrzebuję jednego doprecyzowania: czy sprawdzić ich poprawność, wymiary, sumy SHA-256, strukturę czy inny konkretny parametr? Niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"metric",**fields))
+    if not targets:
+        types=", ".join(x[1:].upper() for x in goal.formats)
+        return chat.result("Rozumiem cel: "+MODES[goal.mode]+(". Typy: "+types if types else "")+". Podaj nazwy plików z bieżącego projektu (maks. sześć), np. „Dane.csv i Config.json”. Nie musisz formułować każdego polecenia osobno; po podaniu nazw sprawdzę je lokalnie.",anchor=anchor_for(chat,src,"targets",**fields))
+    return None
+
+def locate(chat,path):
+    try:
+        safe_path(chat.s.w.root,path)
+        return path,None
+    except (ValueError,OSError):
+        # Safe metadata-only recovery for a bare name. Never guess a
+        # different directory from an explicit nested path.
+        if "/" in path:return None,None
+        try:
+            _,one,choices=health.inventory(chat,path)
+            if one:safe_path(chat.s.w.root,one);return one,None
+            return None,choices
+        except (ValueError,OSError,TypeError):return None,None
+
+def preflight(chat,goal,targets,overrides):
+    spec=candidates(goal,targets)
+    if spec is None:return None,("metric",None,None)
+    resolved={}
+    for requested in targets:
+        # Override must come from exact prior user clarification, validated
+        # by caller. Never treat a stored model-generated path as authority.
+        path=overrides.get(requested,requested)
+        if not lexical_path(path) or Path(path).suffix.lower()!=Path(requested).suffix.lower():return None,("resolve",requested,None)
+        current,choices=locate(chat,path)
+        if current is None:return None,("resolve",requested,choices)
+        resolved[requested]=current
+    return [Step(k,p,resolved[p]) for k,p in spec],None
+
+def verified_report(raw,kind,path):
+    if not isinstance(raw,str) or not raw.strip() or len(raw)>1000 or FAIL in raw:return "failed",FAIL
+    # An adapter may return bounded diagnostic text instead of raising. Bind
+    # accepted evidence to the exact kind and path; do not mark a malformed
+    # JSON parse or zero/partial GLB dimension measurement as complete.
+    starts={"csvstructure":"CSV: separator ","png":"PNG: ","wav":"WAV PCM 16-bit: ","zip":"ZIP: ","glbmeta":"GLB 2.0: ","hash":"SHA-256 ("}
+    if kind=="json":ok=bool(re.match(re.escape(path)+r": Powtórzone klucze w tych samych obiektach JSON: [0-9]+[.]",raw))
+    elif kind=="glb":
+        match=re.match(r"GLB: potwierdzone wymiary prymitywów ([0-9]+), niepotwierdzone ([0-9]+),",raw)
+        ok=bool(match and int(match[1])>0 and int(match[2])==0)
+    else:ok=kind in starts and raw.startswith(starts[kind])
+    if not ok:return "inconclusive",raw
+    return "returned",raw
+
+def typed_plan(chat,src,steps):
+    return contract.build(src,chat.project_key(),[{"id":"s"+str(i),"tool":step.kind,"args":{"path":step.path,"requested":step.requested},"effect":"local_read"} for i,step in enumerate(steps,1)],network="none",max_steps=MAX_STEPS)
+
+def scope_record(chat,src,plan,fields):
+    value={"kind":"project_read","project":chat.project_key(),"goal_flow068":True,"source068":src,"plan_sha068":plan["plan_sha"],**fields}
+    raw=json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"))
+    if len(raw.encode())>16000:raise ValueError("Goal scope too large")
+    with chat.db:chat.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES(?,?)",(SCOPE_KEY,raw))
+    return value
+
+def stored_scope(chat):
+    row=chat.db.execute("SELECT value FROM chat_options WHERE name=?",(SCOPE_KEY,)).fetchone()
+    if not row or not isinstance(row[0],str) or len(row[0].encode())>16000:return None
+    try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068"} else None
+    except (ValueError,TypeError,RecursionError):return None
+
+def execute(chat,src,steps,fields,progress=None,resume=False):
+    plan=typed_plan(chat,src,steps);store=ChatStore(chat)
+    try:old=lifecycle.load(store)
+    except (ValueError,TypeError,KeyError,OSError):return chat.result(RETRY)
+    if resume:
+        scope=stored_scope(chat)
+        if old is None or not scope or scope.get("plan_sha068")!=plan["plan_sha"]:return chat.result(RETRY)
+    else:
+        if old is not None and old["phase"]!="done":return chat.result(BUSY)
+        try:scope=scope_record(chat,src,plan,fields)
+        except (ValueError,OSError):return chat.result(RETRY)
+    completed_replay=resume and old is not None and old["phase"]=="done"
+    expected={d["id"]:(d,step) for d,step in zip(plan["steps"],steps)}
+    observed={}
+    def adapter(d):
+        spec,step=expected[d["id"]]
+        if spec!=d or chat.project_key()!=plan["project"]:raise ValueError("Scope changed")
+        safe_path(chat.s.w.root,step.path)
+        raw=legacy_plan.step_report(chat,("",[(step.kind,step.slots)],None))
+        outcome,text=verified_report(raw,step.kind,step.path)
+        if sensitive(text) or scrub(text)!=text:outcome,text="inconclusive","Nie potwierdziłem bezpiecznego ograniczonego raportu."
+        result=contract.step_result(d,"verified" if outcome=="returned" else outcome,{"report_sha":contract.digest(text),"step_sha":contract.digest(spec),"scope":"bounded_tool_report"},text)
+        observed[d["id"]]=result
+        return result
+    def verify_saved(d,result):
+        return chat.project_key()==plan["project"] and verified_report(result["message"],d["tool"],d["args"]["path"])[0]=="returned" and result.get("evidence")=={"report_sha":contract.digest(result["message"]),"step_sha":contract.digest(d),"scope":"bounded_tool_report"} and not sensitive(result["message"]) and scrub(result["message"])==result["message"]
+    def verify(d,result):return observed.get(d["id"])==result and verify_saved(d,result)
+    def update(i,n):
+        if progress:progress(f"Sprawdzam krok {i}/{n}: {LABELS[steps[i-1].kind]} — {steps[i-1].path}")
+    try:
+        import research_stop059
+        if completed_replay:
+            # No fresh tool or progress window for inspecting a completed run.
+            state=lifecycle.run(plan,store,adapter,verify,validate_plan=contract.valid_plan,validate_result=contract.valid_result,verify_saved=verify_saved,resume=True)
+        else:
+            with research_stop059.local_goal_window068() as cancelled:
+                state=lifecycle.run(plan,store,adapter,verify,validate_plan=contract.valid_plan,validate_result=contract.valid_result,verify_saved=verify_saved,resume=resume,progress=update,cancelled=cancelled)
+    except (ValueError,OSError,TypeError,KeyError):return chat.result(RETRY)
+    reports=[]
+    for i,item in enumerate(state["reports"],1):
+        step=steps[i-1];message=item["result"]["message"]
+        reports.append(f"{i}. {step.path} — {LABELS[step.kind]} [odczyt]:\n{message}")
+    good=state["next"];total=len(steps)
+    heading="Odzyskałem zapisane wyniki lokalnego planu" if completed_replay else "Wznowiłem tylko niepotwierdzony i pozostałe kroki" if resume else "Wykonałem lokalny plan"
+    summary=f"{heading}: {good}/{total} ma odczyt narzędzia; {total-good} niepotwierdzonych."
+    tail="\nTo zapisane wyniki z czasu wcześniejszego odczytu. Nie powtarzałem żadnego kroku." if completed_replay else ""
+    if state["phase"]!="done":
+        if good<total:
+            attempted=observed.get(plan["steps"][good]["id"])
+            if attempted and attempted["status"]!="verified":reports.append(f"{good+1}. {steps[good].path} [niepotwierdzony]:\n"+attempted["message"])
+        tail="\nZatrzymałem plan przy niepotwierdzonym kroku lub limicie etapu. Po poprawieniu dostępności możesz napisać „Wznów plan”; zachowane wyniki nie będą powtarzane." if state["reason"]!="attempt_limit" else "\nOsiągnięto limit prób tego planu. Możesz go odrzucić i rozpocząć nowy."
+    return chat.result(summary+"\n"+"\n".join(reports)+"\n"+GAP+tail,anchor={**scope,"phase068":"done" if state["phase"]=="done" else "paused","verified_count068":good,"step_count068":total})
+
+def override_map(chat,a,targets):
+    pairs=a.get("overrides068",[])
+    if not isinstance(pairs,list) or len(pairs)>MAX_TARGETS:return None
+    result={}
+    for pair in pairs:
+        if not isinstance(pair,dict) or set(pair)!={"target","source","path","choices"}:return None
+        requested=pair["target"];path=pair["path"];raw=source_text(chat,pair["source"])
+        if requested not in targets or requested in result or not lexical_path(path) or Path(path).suffix.lower()!=Path(requested).suffix.lower() or raw is None:return None
+        reply=target_reply(raw)
+        if reply==(path,):result[requested]=path;continue
+        index=selection.request(raw);choices=pair["choices"]
+        if index is None and raw.strip().isdigit():index=int(raw.strip())
+        if not isinstance(choices,list) or not isinstance(index,int) or not 1<=index<=len(choices)<=10 or choices[index-1]!=path:return None
+        # Revalidate the actual choice path and source name. Former directory
+        # listing is not trusted as code and selected file must still exist.
+        if Path(path).name.casefold()!=Path(requested).name.casefold():return None
+        result[requested]=path
+    return result
+
+def run_goal(chat,src,goal,targets,fields,progress,resume=False):
+    question=ask(chat,src,goal,targets,fields)
+    if question is not None:return question
+    overrides=override_map(chat,fields,targets)
+    if overrides is None:return chat.result(HOLD)
+    steps,problem=preflight(chat,goal,targets,overrides)
+    if problem:
+        if problem[0]=="metric":
+            return chat.result("Nie potwierdziłem zgodności wybranego pomiaru ze wszystkimi plikami. Napisz, czy mam wykonać podstawową kontrolę każdego pliku, albo wskaż jeden konkretny parametr. Nie odczytałem żadnego pliku.",anchor=anchor_for(chat,src,"metric",**fields))
+        _,requested,choices=problem
+        if choices:
+            answer="Nie zgaduję pliku "+requested+". Wybierz właściwy numer: "+ "; ".join(f"{i}. {p}" for i,p in enumerate(choices,1))+". Pozostałe kroki planu czekają."
+        else:answer="Nie znalazłem dostępnego pliku "+requested+". Podaj właściwą ścieżkę tego pliku w projekcie. Pozostałe kroki planu czekają."
+        return chat.result(answer,anchor=anchor_for(chat,src,"resolve",need068=requested,choices068=choices or [],**fields))
+    return execute(chat,src,steps,fields,progress,resume)
+
+def start_if_goal(chat,text,progress):
+    # Existing typed explicit plan has stronger semantics than this fallback;
+    # never override a known recipe with a generic default.
+    try:
+        existing=legacy_plan.request(text)
+        if existing is not None:return None
+    except (ValueError,TypeError,ArithmeticError,RecursionError):pass
+    new=interpret(text)
+    if new is None:return None
+    chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
+    if new.mode=="hold":return chat.result(MIXED if new.reason=="mixed" else LIMIT if new.reason=="limit" else HOLD)
+    return run_goal(chat,sha(text),new,new.targets,{},progress)
+
+def resume_existing(chat,text,progress):
+    a=stored_scope(chat)
+    if a is None:return None
+    recovered=restore(chat,a)
+    chat.add("user",text)
+    if not recovered:return chat.result(RETRY)
+    g,targets=recovered;fields={k:a[k] for k in ("metric_source068","target_source068","overrides068") if k in a}
+    overrides=override_map(chat,fields,targets)
+    if overrides is None:return chat.result(RETRY)
+    steps,problem=preflight(chat,g,targets,overrides)
+    if problem or typed_plan(chat,a["source068"],steps)["plan_sha"]!=a.get("plan_sha068"):return chat.result(RETRY)
+    return execute(chat,a["source068"],steps,fields,progress,resume=True)
+
+def orphaned_checkpoint_status(chat,text,scope):
+    """Only a latest unanswered exact goal may recover durable progress.
+    Never override status of an unrelated later conversation or run a tool.
+    """
+    from task_status067 import request as is_status
+    if not is_status(text) or not scope:return None
+    try:
+        if not restore(chat,scope):return None
+    except (ValueError,TypeError,KeyError,OSError):return None
+    last=chat.db.execute("SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 1").fetchone()
+    sources={scope[k] for k in ("source068","metric_source068","target_source068") if isinstance(scope.get(k),str)}
+    pairs=scope.get("overrides068",[])
+    if not isinstance(pairs,list):return None
+    for item in pairs:
+        if isinstance(item,dict) and isinstance(item.get("source"),str):sources.add(item["source"])
+    if not last or last[0]!="user" or last[2] or not isinstance(last[1],str) or sha(last[1]) not in sources:return None
+    try:row=lifecycle.load(ChatStore(chat))
+    except (ValueError,TypeError,KeyError,OSError):return None
+    if not row or any(row[k]!=v for k,v in (("goal_sha",scope.get("source068")),("project",chat.project_key()),("plan_sha",scope.get("plan_sha068")))):return None
+    good=row["next"];total=len(row["ids"]);phase="done" if row["phase"]=="done" else "paused"
+    answer=f"Odczytałem zapis postępu po przerwaniu poprzedniej sesji: {good}/{total} kroków ma potwierdzony wynik. Nie wykonuję pracy w tle. Napisz „Wznów plan”, aby {'odzyskać zapisany raport' if phase=='done' else 'kontynuować tylko pozostałe kroki'}."
+    chat.add("user",text)
+    return chat.result(answer,anchor={**scope,"phase068":phase,"verified_count068":good,"step_count068":total})
+
+def request(chat,text,a,progress=None):
+    if not isinstance(text,str):return None
+    t=" ".join(fold(text).split()).rstrip(" .!?")
+    explicit_resume=t in ("wznow plan","wznow lokalny plan","ponow nieudane kroki","powtorz niepotwierdzone kroki")
+    explicit_discard=t in ("odrzuc lokalny plan","odrzuc przerwany plan")
+    known=stored_scope(chat)
+    if explicit_resume and known:return resume_existing(chat,text,progress)
+    if explicit_discard and known:
+        chat.add("user",text)
+        lifecycle.discard(ChatStore(chat))
+        with chat.db:chat.db.execute("DELETE FROM chat_options WHERE name=?",(SCOPE_KEY,))
+        return chat.result("Odrzuciłem tylko lokalny zapis planu. Nie zmieniłem żadnego pliku projektu.")
+    recovered_status=orphaned_checkpoint_status(chat,text,known)
+    if recovered_status is not None:return recovered_status
+    if not isinstance(a,dict) or a.get("goal_flow068") is not True:return start_if_goal(chat,text,progress)
+    phase=a.get("phase068")
+    # Keep one goal active while the user checks progress, instead of
+    # sending an unrelated GitHub request or replacing task context.
+    from task_status067 import request as status_request
+    if status_request(text):
+        recovered=restore(chat,a);chat.add("user",text)
+        if recovered is None:return chat.result(HOLD)
+        if phase=="targets":answer="Czekam na nazwy plików do tego lokalnego celu. Żaden odczyt jeszcze się nie rozpoczął."
+        elif phase=="metric":answer="Czekam na doprecyzowanie rodzaju pomiaru. Żaden odczyt jeszcze się nie rozpoczął."
+        elif phase=="resolve":answer="Czekam na wskazanie pliku "+str(a.get("need068",""))+". Żaden krok nie został jeszcze odczytany."
+        elif phase in ("done","paused"):
+            good=a.get("verified_count068");total=a.get("step_count068")
+            if type(good) is not int or type(total) is not int or not 0<=good<=total<=MAX_STEPS:return chat.result(HOLD)
+            answer=f"Plan lokalny {'zakończony' if phase=='done' else 'wstrzymany'}: {good}/{total} kroków ma odczyt narzędzia; {total-good} niepotwierdzonych. Nie wykonuję pracy w tle."
+        else:return chat.result(HOLD)
+        return chat.result(answer,anchor=a)
+    reply_paths=target_reply(text)
+    t=" ".join(fold(text).split()).rstrip(" .!?")
+    retry=t in ("ponow nieudane kroki","sprobuj jeszcze raz","sprobuj ponownie","powtorz niepotwierdzone kroki")
+    choose=selection.request(text)
+    if choose is None and re.fullmatch(r"[1-9]|10",t):choose=int(t)
+    mode_reply=metric_reply(text) if phase=="metric" and not reply_paths and (READ_CUE.search(t) or t in ("wymiary","struktura","metadane","sha-256","suma kontrolna","poprawnosc","podstawowa kontrola","przesterowania")) else None
+    if not ((phase=="targets" and reply_paths) or (phase=="metric" and mode_reply) or (phase=="resolve" and (reply_paths or choose is not None)) or (phase=="paused" and retry)):return start_if_goal(chat,text,progress)
+    if phase=="paused" and retry:return resume_existing(chat,text,progress)
+    recovered=restore(chat,a)
+    chat.add("user",text)
+    if not recovered:return chat.result(HOLD)
+    g,targets=recovered;src=a["source068"]
+    fields={k:a[k] for k in ("metric_source068","target_source068","overrides068") if k in a}
+    if phase=="targets":
+        targets=reply_paths
+        if g.formats and set(Path(p).suffix.lower() for p in targets)!=set(g.formats):
+            return chat.result("Potrzebuję nazw plików zgodnych z poprzednim celem: "+", ".join(x[1:].upper() for x in g.formats)+". Nie odczytałem jeszcze plików.",anchor=a)
+        fields["target_source068"]=sha(text)
+    elif phase=="metric":
+        g=Goal(mode_reply,g.targets,g.formats);fields["metric_source068"]=sha(text)
+    elif phase=="resolve":
+        need=a.get("need068");choices=a.get("choices068",[])
+        if need not in targets:return chat.result(HOLD)
+        if reply_paths and len(reply_paths)==1:path=reply_paths[0];selected=[]
+        elif isinstance(choices,list) and isinstance(choose,int) and 1<=choose<=len(choices)<=10:
+            _,actual=locate(chat,need)
+            if actual!=choices:return chat.result(HOLD)
+            path=choices[choose-1];selected=choices
+        else:return chat.result(HOLD)
+        if Path(path).suffix.lower()!=Path(need).suffix.lower():return chat.result(HOLD)
+        fields["overrides068"]=[p for p in fields.get("overrides068",[]) if p.get("target")!=need]+[{"target":need,"source":sha(text),"path":path,"choices":selected}]
+    return run_goal(chat,src,g,targets,fields,progress)

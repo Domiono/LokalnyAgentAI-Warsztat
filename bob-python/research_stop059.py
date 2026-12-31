@@ -80,6 +80,22 @@ def before_save():
         stream.active = False
 
 
+@contextmanager
+def local_goal_window068():
+    """Expose the current stream's own stop control to durable local steps.
+
+    Do not mark the stream as an ordinary research read: on disconnect the
+    goal runner commits its verified prefix and handles pause itself. The
+    generic research exception must not replace that state.
+    """
+    stream=_current.get()
+    if stream is None:
+        yield (lambda:False)
+        return
+    stream.emit({"research_active":True})
+    try:yield stream.disconnected
+    finally:stream.emit({"research_active":False})
+
 def read(response, limit, deadline=None):
     """Check stop requests and total time between bounded response blocks."""
     stream = _current.get()

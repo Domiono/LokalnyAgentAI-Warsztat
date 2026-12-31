@@ -1,0 +1,72 @@
+name: Bob 0.68 local goal lifecycle proof
+on:
+  push:
+    branches: [bob/pracus-0.68]
+    paths: ['qa-work/pracus-goal-runner068.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          python qa-work/goal_runner_hashes068.py | Tee-Object result/source-sha256.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cd bob-python
+          python -m unittest discover -s tests -p test_goal*068.py -v 2>&1 | Tee-Object ../result/windows.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: goal-runner068-windows
+          path: result/
+          retention-days: 2
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          python3 qa-work/goal_runner_hashes068.py | tee result/source-sha256.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          export PATH="$(dirname "$tool"):$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-goal-user" ANDROID_AVD_HOME="$RUNNER_TEMP/bob-goal-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobgoal -p "$ANDROID_AVD_HOME/bobgoal.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobgoal -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none >/tmp/bobgoal-emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/bobgoal-emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          BOB_TEST_ONLY=1 bash qa-work/run_goal_runner068.sh 2>&1 | tee result/android-native.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: goal-runner068-android
+          path: result/
+          retention-days: 2

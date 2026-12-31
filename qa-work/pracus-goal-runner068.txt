@@ -1,0 +1,1 @@
+Validate durable local task checkpoint, cancellation, crash and completed replay.

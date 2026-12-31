@@ -1,0 +1,1 @@
+Validate actual natural Polish local multi-step goal workflow, failure and retry.

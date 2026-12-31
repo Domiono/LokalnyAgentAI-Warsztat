@@ -238,7 +238,7 @@ class ChatAgent:
         self.db.execute("DELETE FROM chat_anchors WHERE message_id NOT IN (SELECT id FROM chat_messages)")
         if commit:self.db.commit()
         return cursor.lastrowid
-    def clear(self):self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.drafts.forget();self.db.commit()
+    def clear(self):self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068')");self.drafts.forget();self.db.commit()
     def result(self,text,anchor=None,**extra):
         import research_stop059
         research_stop059.before_save()
@@ -471,6 +471,9 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import goal_flow068
+        goal_result=goal_flow068.request(self,text,a,progress)
+        if goal_result is not None:return goal_result
         import writing_revision066
         revision=writing_revision066.request(text)
         if revision is not None and writing_revision066.eligible(a) and not natural_chat.writing_followup(text,a):
@@ -533,6 +536,10 @@ class ChatAgent:
             return self.result(creative_request066.HOLD if creative_kind066=="creative_hold" else creative_request066.MULTI)
         if creative_kind066 in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import scene_host_compiler068
+        scene_goal=scene_host_compiler068.request(text)
+        if scene_goal is not None:
+            return scene_host_compiler068.handle(self,text,scene_goal)
         import model_material067
         material_model= model_material067.request(text)
         if material_model is not None:
@@ -2481,9 +2488,9 @@ class ChatAgent:
         explicit_research=research.explicit_read_query(text)
         if explicit_research is not None:
             if not explicit_research:return self.result("Podaj publiczny temat bez prywatnych danych i ścieżek plików.")
-            import research_recovery065
-            answer,links,sources=research_recovery065.run(text,explicit_research,progress=progress,preview=preview)
-            return self.result(answer,anchor=research_more054.anchor(explicit_research,links,sources))
+            import goal_public_research068
+            answer,kept=goal_public_research068.run(text,explicit_research,"explicit",a,progress=progress,preview=preview)
+            return self.result(answer,anchor=kept)
         specialized=web_search.specialized_query(text)
         if specialized:
             if len(specialized[1])<2:return self.result("Co mam wyszukać w tym źródle?")
@@ -2548,9 +2555,9 @@ class ChatAgent:
             return self.grounded(text,a,None)
         research_query=research.query(text) if intent(text)=="chat" and not symptom(text) and not follow and not clarify_local else None
         if research_query is not None and (research.new_topic(text) or not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
-            import research_recovery065
-            answer,links,sources=research_recovery065.run(text,research_query,progress=progress,preview=preview)
-            return self.result(answer,anchor=research_more054.anchor(research_query,links,sources))
+            import goal_public_research068
+            answer,kept=goal_public_research068.run(text,research_query,"natural",a,progress=progress,preview=preview)
+            return self.result(answer,anchor=kept)
         if follow=="resume_patch":
             saved=self.drafts.load()
             if not saved:return self.result("Nie ma zapisanej poprawki do wznowienia.")
@@ -2635,6 +2642,9 @@ class ChatAgent:
             repaired=symptom_repair066.handle(self,text)
             if isinstance(repaired,tuple):return self.result(repaired[0],anchor=repaired[1])
             if repaired is not None:return self.result(repaired)
+        import coding_goal_host068
+        goal_coding=coding_goal_host068.request(self,text,tool,progress)
+        if goal_coding is not None:return goal_coding
         if preview_mode() and tool in ("programming","diagnosis") and getattr(self.s.agent.model,"managed_coder",False):return self.temporary_code(tool,text,progress)
         import diagnosis_fallback065 as fallback
         if fallback.eligible(tool,text) and (preview_mode() or getattr(self.s.agent.model,"text_available",True) is False):return self.result(fallback.run(self,text))

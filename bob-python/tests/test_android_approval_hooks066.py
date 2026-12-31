@@ -14,7 +14,7 @@ class AndroidApprovalWiring(unittest.TestCase):
   write=single.index("Undo050.Record undoRecord=null")
   final_write=single.index("VerifiedSave049.writeVerified")
   names=["verifySymptomRepair066","verifyPackageImport066","verifyComposition066"]
-  for extra in ("verifyGodotSignal066","verifyTraceName066","verifyGodotNode067","verifyTraceKeyword067","verifyTraceAttribute067","verifySchemaDefaults067","verifyTraceFile067","verifyMaskRepair067","verifyInputRepair067","verifyConditionRepair067"):
+  for extra in ("verifyGodotSignal066","verifyTraceName066","verifyGodotNode067","verifyTraceKeyword067","verifyTraceAttribute067","verifySchemaDefaults067","verifyTraceFile067","verifyMaskRepair067","verifyInputRepair067","verifyConditionRepair067","verifyCodingWorkflow068"):
    if ("private void "+extra+"(") in source:names.append(extra)
   for name in names:
    matches=[m for m in re.finditer(r"try\{"+name+r"\(p\);\}",single)]
@@ -39,6 +39,6 @@ class AndroidApprovalWiring(unittest.TestCase):
   self.assertIsNotNone(m,"Missing actual remote scoped hold")
   guards=set(re.findall(r"p\.([A-Za-z0-9_]+)!=null",m.group(1)))
   required={"projectExamples065","symptomMarker066","packageImport066","compositionMarker066"}
-  for marker in ("signalMarker066","traceNameMarker066","nodeMarker067","traceKeywordMarker067","traceAttributeMarker067","schemaMarker067","traceFileMarker067","maskMarker067","inputMarker067","conditionMarker067"):
+  for marker in ("signalMarker066","traceNameMarker066","nodeMarker067","traceKeywordMarker067","traceAttributeMarker067","schemaMarker067","traceFileMarker067","maskMarker067","inputMarker067","conditionMarker067","workflowMarker068"):
    if "next."+marker+"=r.marker" in source:required.add(marker)
   self.assertEqual(guards,required)
