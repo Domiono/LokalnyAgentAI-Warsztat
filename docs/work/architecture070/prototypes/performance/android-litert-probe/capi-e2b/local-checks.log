@@ -1,0 +1,74 @@
+Actual pinned vendor header C11 syntax PASS; no native link.
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+4 warnings
+actual-java-compile-exit=0
+test_aggregate (test_supervise.Gate.test_aggregate) ... ok
+test_multiple_or_unreadable (test_supervise.Gate.test_multiple_or_unreadable) ... ok
+test_worker_gone (test_supervise.Gate.test_worker_gone) ... ok
+test_dialogue_wrong (test_evaluate.Proof.test_dialogue_wrong) ... ok
+test_fixture (test_evaluate.Proof.test_fixture) ... FAIL
+test_unsafe (test_evaluate.Proof.test_unsafe) ... ok
+
+======================================================================
+FAIL: test_fixture (test_evaluate.Proof.test_fixture)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<local-source>/test_evaluate.py", line 13, in test_fixture
+    r=evaluate(self.rows,self.s,self.gold);self.assertEqual(r['intent']['metrics']['exact'],16);self.assertEqual(r['dialogue']['objective_pass'],8)
+                                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 7 != 8
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.013s
+
+FAILED (failures=1)
+pl/bob/capie2b/NativeModel.class major 52 0409c3aee71cb3f6490812f74cf59921b59f0b9ec5fc97fd8c53a1d3f137c2e0
+pl/bob/capie2b/ProbeService.class major 52 f66bbf1d97ddd63a30cbcad7baec00bbd8fd9d0c6738a1b18629ffe4c4430dd4
+pl/bob/capie2b/ProbeTest$Worker$1.class major 52 873b008542ef903d6c83cc2503a3c1bfaafee6bc9eea00237922f97b6acd27a6
+pl/bob/capie2b/ProbeTest$Worker.class major 52 1d945b050db4546716aed718149516f0a82936ac6c763230db86fd981bd8d194
+pl/bob/capie2b/ProbeTest.class major 52 9a394db2de8251928bfe167b3b1a8a2d1a27c644c0db3030b457c0172199dea9
+
+Pre-inference synthetic fixture correction: account for Polish locative bibliotece in summary lexical check (bibliote stem). No actual model result used.
+test_aggregate (test_supervise.Gate.test_aggregate) ... ok
+test_multiple_or_unreadable (test_supervise.Gate.test_multiple_or_unreadable) ... ok
+test_worker_gone (test_supervise.Gate.test_worker_gone) ... ok
+test_dialogue_wrong (test_evaluate.Proof.test_dialogue_wrong) ... ok
+test_fixture (test_evaluate.Proof.test_fixture) ... ok
+test_unsafe (test_evaluate.Proof.test_unsafe) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.008s
+
+OK
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+4 warnings
+actual-final-java-compile-exit=0
+test_aggregate (test_supervise.Gate.test_aggregate) ... ok
+test_multiple_or_unreadable (test_supervise.Gate.test_multiple_or_unreadable) ... ok
+test_worker_gone (test_supervise.Gate.test_worker_gone) ... ok
+test_dialogue_wrong (test_evaluate.Proof.test_dialogue_wrong) ... ok
+test_fixture (test_evaluate.Proof.test_fixture) ... ok
+test_unsafe (test_evaluate.Proof.test_unsafe) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.009s
+
+OK
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+4 warnings
+actual-final-java-sdk-compile-exit=0
+Final SDK35 Java8 class digests only:
+pl/bob/capie2b/NativeModel.class major 52 0409c3aee71cb3f6490812f74cf59921b59f0b9ec5fc97fd8c53a1d3f137c2e0
+pl/bob/capie2b/ProbeService.class major 52 f66bbf1d97ddd63a30cbcad7baec00bbd8fd9d0c6738a1b18629ffe4c4430dd4
+pl/bob/capie2b/ProbeTest$Worker$1.class major 52 6da4452ebf5d697e3a2b20ed219be07f6ca333a9ad618e413a3efe1cfb08ac06
+pl/bob/capie2b/ProbeTest$Worker.class major 52 07bda780d2b334128ddd1c3a1545863cadb4763ac66fd1c0e7b4c2aa50a52170
+pl/bob/capie2b/ProbeTest.class major 52 e49731526841876f3d526b702c57dada38546aa9a74498ee27f4aa97071bdd8c

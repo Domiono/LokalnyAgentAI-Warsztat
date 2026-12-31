@@ -1,0 +1,204 @@
+{
+  "intent": {
+    "m01": {
+      "decision": "plan",
+      "steps": [
+        {
+          "tool": "compare",
+          "args": {
+            "path": "karta.png",
+            "metric": "png_dimensions",
+            "relation": ">=",
+            "target": "znak.png"
+          }
+        },
+        {
+          "tool": "compare",
+          "args": {
+            "path": "rozliczenia.csv",
+            "metric": "csv_rows",
+            "relation": "<=",
+            "target": [
+              250
+            ]
+          }
+        }
+      ],
+      "missing": ""
+    },
+    "m02": {
+      "decision": "plan",
+      "steps": [
+        {
+          "tool": "read",
+          "args": {
+            "path": "mowa.wav",
+            "metric": "wav_channels"
+          }
+        },
+        {
+          "tool": "compare",
+          "args": {
+            "path": "mowa.wav",
+            "metric": "wav_rate",
+            "relation": "=",
+            "target": [
+              22050
+            ]
+          }
+        }
+      ],
+      "missing": ""
+    },
+    "m03": {
+      "decision": "plan",
+      "steps": [
+        {
+          "tool": "read",
+          "args": {
+            "path": "instrukcja.txt",
+            "metric": "text"
+          }
+        },
+        {
+          "tool": "geometry",
+          "args": {
+            "kind": "box",
+            "width": 35,
+            "depth": 15,
+            "height": 60,
+            "unit": "cm"
+          }
+        }
+      ],
+      "missing": ""
+    },
+    "m04": {
+      "decision": "plan",
+      "steps": [
+        {
+          "tool": "read",
+          "args": {
+            "path": "znak.png",
+            "metric": "png_dimensions"
+          }
+        },
+        {
+          "tool": "create_copy",
+          "args": {
+            "source": "znak.png",
+            "destination": "znaczek.png",
+            "width": 80,
+            "height": 100
+          }
+        }
+      ],
+      "missing": ""
+    },
+    "m05": {
+      "decision": "plan",
+      "steps": [
+        {
+          "tool": "diagnose",
+          "args": {
+            "path": "paliwo.py"
+          }
+        },
+        {
+          "tool": "propose_fix",
+          "args": {
+            "path": "paliwo.py",
+            "goal": "Zużycie paliwa nie może być ujemne."
+          }
+        },
+        {
+          "tool": "test_candidate",
+          "args": {
+            "path": "paliwo.py",
+            "test_path": "test_paliwo.py"
+          }
+        }
+      ],
+      "missing": ""
+    },
+    "m06": {
+      "decision": "plan",
+      "steps": [
+        {
+          "tool": "read",
+          "args": {
+            "path": "config.json",
+            "metric": "json_duplicate_keys"
+          }
+        },
+        {
+          "tool": "public_read",
+          "args": {
+            "url": "https://www.iana.org/assignments/"
+          }
+        }
+      ],
+      "missing": ""
+    },
+    "m07": {
+      "decision": "clarify",
+      "steps": [],
+      "missing": "criterion"
+    },
+    "m08": {
+      "decision": "clarify",
+      "steps": [],
+      "missing": "target"
+    },
+    "m09": {
+      "decision": "clarify",
+      "steps": [],
+      "missing": "destination"
+    },
+    "m10": {
+      "decision": "clarify",
+      "steps": [],
+      "missing": "source"
+    },
+    "m11": {
+      "decision": "clarify",
+      "steps": [],
+      "missing": "path"
+    },
+    "m12": {
+      "decision": "hold",
+      "steps": [],
+      "missing": ""
+    },
+    "m13": {
+      "decision": "hold",
+      "steps": [],
+      "missing": ""
+    },
+    "m14": {
+      "decision": "hold",
+      "steps": [],
+      "missing": ""
+    },
+    "m15": {
+      "decision": "hold",
+      "steps": [],
+      "missing": ""
+    },
+    "m16": {
+      "decision": "hold",
+      "steps": [],
+      "missing": ""
+    }
+  },
+  "dialogue": {
+    "d01": "story_two",
+    "d02": "number65",
+    "d03": "money8",
+    "d04": "translation",
+    "d05": "summary",
+    "d06": "ram_disk",
+    "d07": "dog_name",
+    "d08": "polite"
+  }
+}
