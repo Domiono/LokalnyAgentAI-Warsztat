@@ -1,0 +1,60 @@
+# REVIEW ONLY: no activation without separately reviewed root authorization.
+name: Bob 0.70 one-shot actual targeted official evidence
+on:
+  push:
+    branches: [bob/targeted-evidence070-probe]
+    paths: ['docs/work/architecture070/prototypes/targeted-evidence/targeted-live-once-approval.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+concurrency:
+  group: bob070-targeted-official-only-once
+  cancel-in-progress: false
+jobs:
+  targeted-official-live:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Pinned actual stage19 sources
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: 7c120d36e874e38cf3045195b2131bcb8c1eb334
+          path: source
+          persist-credentials: false
+      - name: Exact reviewed probe event sources
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ${{ github.sha }}
+          path: audit
+          persist-credentials: false
+      - name: Fixed official inventory fragment, same actual body comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = '7c120d36e874e38cf3045195b2131bcb8c1eb334'
+          test "$(git -C audit rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(cat 'audit/docs/work/architecture070/prototypes/targeted-evidence/targeted-live-once-approval.txt')" = 'APPROVED_FIXED_PYTHON_PUREPATH_TARGETED_070_ONCE'
+          sha256sum --strict -c <<'MANIFEST'
+          880535a59b73f123ae1975e95d390175614d4511237373d76d6c3ecc4dabcabd  source/bob-python/docs_discovery.py
+          70c3e26a620579e1f48b62c65e0d3383e75491966b643799a32f2ef7eb3c1aaf  source/bob-python/public_web.py
+          03fbdccdaaf49c2f2ef11a9ac8bc68341f766d2d2940317f8daf1f03bc5a85e7  source/bob-python/public_evidence070.py
+          d38ae3c63a3264c103c9a96eadf349ad2dea44a05dce6e7bb1e09a50e1c35fa5  source/bob-python/public_state_pilot070.py
+          ed2a33d1d7b0eaa3252378abbbaed08a81dd30f4965546b95a61356660aa657e  source/bob-python/coordinator070.py
+          6b5538de2ca768edc4371b332350edcd90248a38439998df3dcf47bea1bd51dd  source/bob-python/goal_public_research068.py
+          227763d99eb02eb60165254c7739d46b4523f3ac339a7c38f62ae8eebc3832f2  source/bob-python/research.py
+          286cb8b12865505468c45260e441181751f61e22dfcc176989dcdd31d64b28eb  source/bob-python/web_search.py
+          842012585bab062b7b17375a679864626f7ed18d8a75d2abb22a3e083e49fbd6  source/bob-python/research_stop059.py
+          2c996b3a0e4f7a6f0234e432abcc8e6f2ce414ea6216e96e4e60ae724def9528  source/bob-python/web_terms059.py
+          50ee48842cff047a308a6884ecf0e0b3325982276b341e8dcd7de0306311097b  source/bob-python/evidence_blocks.py
+          0c1a1ef6fe38ca62860c3919dda4a06ef2834fc1a63857c1b7367136645e0a9f  source/bob-python/page_charset059.py
+          527cc0b68ba298b454a0d6e1ebb4f434db496c17a3191b39cb62e37b765a38e0  audit/docs/work/architecture070/prototypes/public-symbol-discovery/public_discovery070.py
+          2d0a555f91aaa0e863c0e62ff4a21971a2a2d35153555f8a864bb0c272c0bb8b  audit/docs/work/architecture070/prototypes/targeted-evidence/target_evidence070.py
+          4eb2cee8c943ff7f26e0236deef6d3808cdccf2d783db35d3b5a77f35af94c60  audit/docs/work/architecture070/prototypes/targeted-evidence/probe_live_targeted070.py
+          MANIFEST
+          printf 'pinned_source=%s probe_source=%s\n' "$(git -C source rev-parse HEAD)" "$GITHUB_SHA"
+          PYTHONPATH="$PWD/source/bob-python:$PWD/audit/docs/work/architecture070/prototypes/public-symbol-discovery" timeout 180s python3 "audit/docs/work/architecture070/prototypes/targeted-evidence/probe_live_targeted070.py"
+          # Bounded observation hashes/state only; no upload or output bodies.
+          # Exit 0 means verified targeted capture, not truth/complete answer.

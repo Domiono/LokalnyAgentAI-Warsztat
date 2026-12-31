@@ -1,0 +1,10 @@
+{
+  "status": "INERT review only",
+  "source_commit": "7c120d36e874e38cf3045195b2131bcb8c1eb334",
+  "files": {
+    "one-shot-targeted-live.yml.review": "8ee7859138128e794245048ed366d9c04e07cd43b0076f24acac7148b1797f37",
+    "test_probe_live_targeted070.py": "6ce0af53f637f702fa2525a65ae999d9b1e5843c903c4c0fa79b1249a415661c",
+    "probe_live_targeted070.py": "4eb2cee8c943ff7f26e0236deef6d3808cdccf2d783db35d3b5a77f35af94c60"
+  },
+  "actual_local": "3/3 real synthetic loopback HTTP; YAML/Bash/15 pinned source hashes verified. No hosted live test or application mount."
+}
