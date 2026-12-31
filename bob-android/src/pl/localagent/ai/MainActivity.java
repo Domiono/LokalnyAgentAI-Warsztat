@@ -2979,6 +2979,16 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(SceneHostCompiler068.BAD);}
             });return;
         }
+        final PartMaterial069.Cmd partMaterial=PartMaterial069.request(text);
+        if(partMaterial!=null){final JSONObject materialBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(partMaterial.bad){chatReply(PartMaterial069.BAD);return;}
+            job("Sprawdzam i zmieniam materiał tylko wybranych części…",()->{
+                try{AbsoluteModel064.Result r=PartMaterial069.build(getCacheDir(),partMaterial,materialBefore);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(PartMaterial069.BAD);}
+            });return;
+        }
         final ModelMaterial067.Cmd modelMaterial=ModelMaterial067.request(text);
         if(modelMaterial!=null){final JSONObject materialBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(modelMaterial.bad){chatReply(ModelMaterial067.BAD);return;}

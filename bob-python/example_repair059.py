@@ -80,7 +80,7 @@ def record(raw,project,path):
 SCOPE="distinguishing_case059"
 HOLD="Brakuje aktualnego pytania o próbę. Dopasuj wzór ponownie."
 CONFIRM=re.compile(r"zapisz wynik (-?[0-9]{1,8}(?:[.,][0-9]{1,6})?) i dopasuj wzor")
-GRID=((2,3),(3,2),(4,1),(1,4),(0,1),(1,0),(0,0),(-1,2),(2,-1),(7,3),(10,4),(5,7),(3,5),(11,6))
+GRID=((2,3),(3,2),(4,1),(1,4),(0,1),(1,0),(0,0),(-1,2),(2,-1),(7,3),(10,4),(5,7),(3,5),(11,6),(-2,-2),(-1,-1),(1,1),(3,3),(4,4),(5,5),(0,2),(2,0))
 
 
 def answer_request(text):
@@ -97,6 +97,7 @@ def distinguish(path,winners,tests):
     if not 2<=len(winners)<=8 or len(tests)>=12:
         return None
     funcs=[probe.Function(s,path.lower().endswith(".gd")) for s in winners]
+    best=None
     for pair in GRID:
         args=pair[:len(tests[0])-1]
         if any(tuple(t[:-1])==args for t in tests):
@@ -105,17 +106,26 @@ def distinguish(path,winners,tests):
             values=sorted(f.call(args) for f in funcs)
             if any(not memory.NUM.fullmatch(memory.literal(v)) for v in values):
                 continue
-            if all(y-x>1e-6 for x,y in zip(values,values[1:])):
-                return args
+            # Conservative connected buckets: outputs within tolerance
+            # never count as separate evidence. Minimise worst remaining
+            # variants; prefer the greatest number of separated pairs.
+            sizes=[1]
+            for x,y in zip(values,values[1:]):
+                if y-x<=1e-6:sizes[-1]+=1
+                else:sizes.append(1)
+            if len(sizes)==len(values):return args
+            if len(sizes)>1:
+                score=(max(sizes),sum(n*n for n in sizes))
+                if best is None or score<best[0]:best=(score,args)
         except (ValueError,ArithmeticError):
             continue
-    return None
+    return best[1] if best else None
 
 
 def challenge(path,args):
     params=" i ".join(map(str,args))
     return (f"Kilka poprawek pasuje do tych samych wyników w {path}. "
-            f"Jaki powinien być wynik dla {params}? Ta próba rozróżni warianty. "
+            f"Jaki powinien być wynik dla {params}? Ta próba zawęzi lub rozróżni warianty. "
             "Napisz „Zapisz wynik [liczba] i dopasuj wzór”. Zapiszę test, a zmianę kodu pokażę do zatwierdzenia.")
 
 
@@ -234,7 +244,7 @@ def run(chat,path,detail=None):
         return BAD
 
 
-def resolve(chat,prior,expected):
+def resolve(chat,prior,expected,next_detail=None):
     """Only explicit feedback to our immediately preceding question can update tests."""
     if not isinstance(prior,dict) or prior.get("kind")!="project_read" or prior.get("scope")!=SCOPE:
         return HOLD
@@ -266,7 +276,7 @@ def resolve(chat,prior,expected):
         text="Zapisałem dodatkową próbę. "
         if chat.project_key()!=project or old!=read_bytes(w,path).decode("utf-8"):
             return text+memory.STALE
-        return text+run(chat,path)
+        return text+run(chat,path,next_detail)
     except (OSError,ValueError,KeyError,TypeError,ArithmeticError,RecursionError,SyntaxError,sqlite3.Error):
         return HOLD
 

@@ -6,34 +6,70 @@ from program_adapters import safe_path
 def request(text):
  m=re.fullmatch(r"(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\s+(?:przezroczystość|przezroczystosc|kanał\s+alfa|kanal\s+alfa)\s+(?:obrazu|tekstury|png)\s+w\s+pliku\s+([A-Za-z0-9_./-]{1,160}\.png)[?!]?",text.strip())
  return m[1] if m else None
+def _scanlines(raw,stride,height):
+ # All chunks have passed CRC/order/bounds before this second header walk.
+ # zlib emits at most 64 KiB at a time; retain only a partial scanline.
+ view=memoryview(raw);pending=bytearray(stride+1);used=0;total=0
+ expected=(stride+1)*height;stream=zlib.decompressobj()
+ def chunks():
+  nonlocal total
+  pos=8
+  while pos+12<=len(raw):
+   n=struct.unpack_from(">I",raw,pos)[0];kind=raw[pos+4:pos+8];start=pos+8;stop=start+n;pos=stop+4
+   if kind==b"IEND":break
+   if kind!=b"IDAT":continue
+   for i in range(start,stop,65536):
+    part=view[i:min(stop,i+65536)]
+    while part:
+     block=stream.decompress(part,min(65536,expected-total+1))
+     total+=len(block)
+     if total>expected or stream.unused_data:raise ValueError("inflate")
+     if block:yield block
+     tail=stream.unconsumed_tail
+     if len(tail)==len(part) and not block:raise ValueError("inflate")
+     part=tail
+  while not stream.eof:
+   block=stream.decompress(b"",min(65536,expected-total+1))
+   if not block:break
+   total+=len(block)
+   if total>expected or stream.unused_data:raise ValueError("inflate")
+   yield block
+  if total!=expected or not stream.eof or stream.unconsumed_tail or stream.unused_data:raise ValueError("inflate")
+ for block in chunks():
+  b=memoryview(block);pos=0
+  while pos<len(b):
+   n=min(len(b)-pos,len(pending)-used);pending[used:used+n]=b[pos:pos+n];used+=n;pos+=n
+   if used==len(pending):
+    yield pending
+    used=0
+ if used:raise ValueError("inflate")
 def decode(raw):
  if not 33<=len(raw)<=8*1024*1024:raise ValueError("limit")
  w,h,bit,color=header(raw[:33]);channels={0:1,2:3,4:2,6:4}.get(color)
  if not channels or bit!=8 or raw[28]!=0 or w*h>1024*1024:raise ValueError("unsupported")
- pos=8;blocks=[];closed=False;ended=False
+ pos=8;view=memoryview(raw);idat=False;closed=False;ended=False
  while pos+12<=len(raw):
   n=struct.unpack_from(">I",raw,pos)[0];kind=raw[pos+4:pos+8];start=pos+8;stop=start+n
   if stop+4>len(raw):raise ValueError("truncated")
-  data=raw[start:stop]
-  if zlib.crc32(kind+data)&0xffffffff!=struct.unpack_from(">I",raw,stop)[0]:raise ValueError("crc")
+  data=view[start:stop]
+  if zlib.crc32(data,zlib.crc32(kind))&0xffffffff!=struct.unpack_from(">I",raw,stop)[0]:raise ValueError("crc")
   if kind in (b"tRNS",b"acTL",b"fcTL",b"fdAT"):raise ValueError("unsupported")
   if kind==b"IHDR":
    if pos!=8 or n!=13:raise ValueError("header")
   elif kind==b"IDAT":
    if closed:raise ValueError("IDAT")
-   blocks.append(data)
+   idat=True
   elif kind==b"IEND":
    if n!=0:raise ValueError("IEND")
    ended=True;pos=stop+4;break
   elif kind[:1].isupper() and kind!=b"PLTE":raise ValueError("critical")
-  if blocks and kind!=b"IDAT":closed=True
+  if idat and kind!=b"IDAT":closed=True
   pos=stop+4
- if not ended or pos!=len(raw) or not blocks:raise ValueError("incomplete")
- stride=w*channels;expected=(stride+1)*h;stream=zlib.decompressobj();scan=stream.decompress(b"".join(blocks),expected+1)
- if len(scan)!=expected or not stream.eof or stream.unconsumed_tail or stream.unused_data:raise ValueError("inflate")
+ if not ended or pos!=len(raw) or not idat:raise ValueError("incomplete")
+ stride=w*channels
  prev=bytearray(stride);pixels=bytearray(w*h*channels);zero=partial=opaque=0;minx=w;miny=h;maxx=maxy=-1
- for y in range(h):
-  f=scan[y*(stride+1)];line=bytearray(scan[y*(stride+1)+1:(y+1)*(stride+1)])
+ for y,row in enumerate(_scanlines(raw,stride,h)):
+  f=row[0];line=row[1:]
   if f>4:raise ValueError("filter")
   if f:
    for i in range(stride):

@@ -19,9 +19,11 @@ final class ResearchBundle054{
     List<String> clean=PageEvidence.snapshot(data);if(clean.isEmpty())continue;
     List<String> cited=ResearchAudit059.quoted(row);
     List<String> body=ResearchAudit059.passages(row);
-    LinkedHashSet<String> selected=new LinkedHashSet<>(body.isEmpty()?ResearchPolicy.rank(clean,q):body);
-    selected.addAll(clean);
-    JSONArray excerpts=new JSONArray();for(String v:selected){excerpts.put(v);if(excerpts.length()==Math.max(2,cited.size()))break;}
+    // Keep only verified indexed body for modern captures. Preserve the
+    // old display-only fallback for legacy unindexed rows, never proof.
+    LinkedHashSet<String> selected=new LinkedHashSet<>(cited.isEmpty()?ResearchPolicy.rank(clean,q):body);
+    if(cited.isEmpty())selected.addAll(clean);
+    JSONArray excerpts=new JSONArray();for(String v:selected){excerpts.put(v);if(excerpts.length()==(cited.isEmpty()?2:8))break;}
     JSONObject saved=new JSONObject().put("kind","web").put("url",url).put("excerpts",excerpts);
     if(!cited.isEmpty()){
      JSONArray indexes=new JSONArray();
@@ -47,6 +49,13 @@ final class ResearchBundle054{
   JSONArray links=new JSONArray();StringBuilder b=new StringBuilder("Zapisane odczyty z tego researchu: "+rows.length()+" źródeł. Bez ponownego wyszukiwania i bez pobierania stron.");
   for(int i=0;i<rows.length();i++){JSONObject r=rows.getJSONObject(i);String u=r.getString("url");links.put(u);b.append("\n[S").append(i+1).append("] ").append(u).append("\n").append(CaptureTime053.label(r));String ctx=SectionEvidence066.label(r);if(!ctx.isEmpty())b.append("\n").append(ctx);b.append("\n• „").append(r.getJSONArray("excerpts").getString(0)).append("”");}
   JSONObject e=new JSONObject(a.toString()).put("sources",links).put("read_sources",rows).put("research_bundle",true);
+  boolean indexed=true;for(int i=0;i<rows.length();i++)if(ResearchAudit059.quoted(rows.optJSONObject(i)).isEmpty())indexed=false;
+  if(rows.length()>=4&&indexed&&ResearchRefine061.safe(a.getString("research_query"))!=null)try{
+   ResearchSynthesis068.Result synthesis=ResearchSynthesis068.assess(e,a.getString("research_query"),false,true);
+   for(String key:new String[]{"goal_public068","evidence_trace068","verification_claim066","research_export","research_export_mode068"})e.remove(key);
+   e.put(ResearchSynthesis068.KEY,synthesis.data);
+   return new Result(b.append("\nTo zebrane wcześniej przeczytane fragmenty, nie nowe potwierdzenie.\n").append(synthesis.report).toString(),e);
+  }catch(Exception ignored){}
   return new Result(b.append("\nTo zebrane wcześniej przeczytane fragmenty, nie nowe potwierdzenie. Nie oceniam automatycznie zgodności lub niezależności źródeł.").toString(),e);
  }
 }

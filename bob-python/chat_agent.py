@@ -666,6 +666,10 @@ class ChatAgent:
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
             return scene_host_compiler068.handle(self,text,scene_goal)
+        import part_material069
+        part_material=part_material069.request(text)
+        if part_material is not None:
+            return part_material069.handle(self,text,part_material,a)
         import model_material067
         material_model= model_material067.request(text)
         if material_model is not None:
@@ -879,8 +883,8 @@ class ChatAgent:
         reply=example_repair059.answer_request(text)
         if reply is not None:
             self.add("user",text)
-            return self.result(example_repair059.resolve(self,a,reply),
-                               anchor={"kind":"project_read","project":self.project_key()})
+            detail={"kind":"project_read","project":self.project_key()}
+            return self.result(example_repair059.resolve(self,a,reply,detail),anchor=detail)
         repair_file=example_repair059.request(text)
         if repair_file is not None:
             self.add("user",text if repair_file else "Dopasowanie wzoru do przykładów")

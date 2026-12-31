@@ -7,7 +7,7 @@ final class ResearchCoverage068{
  static Set<String> matched(String value,Set<String> keys){List<PageEvidence.Scored> hits=PageEvidence.matches(Collections.singletonList(value),keys,true);return hits.isEmpty()?Collections.emptySet():hits.get(0).found;}
  static Result assess(List<ResearchAudit059.Source> rows,String q)throws Exception{
   Set<String> keys=PageEvidence.localKeys(q);ResearchNumbers066 nums=new ResearchNumbers066(q);
-  if(rows.isEmpty()||rows.size()>3||keys.isEmpty()||keys.size()>PageEvidence.MAX_QUERY_TERMS)return new Result(null,"",false);
+  if(rows.isEmpty()||rows.size()>9||keys.isEmpty()||keys.size()>PageEvidence.MAX_QUERY_TERMS)return new Result(null,"",false);
   Set<String> covered=new TreeSet<>();JSONArray sources=new JSONArray(),contexts=new JSONArray();List<String> ids=new ArrayList<>();boolean full=false;
   for(int n=0;n<rows.size();n++){
    ResearchAudit059.Source row=rows.get(n);int i=n+1;Set<String> found=new TreeSet<>();PageEvidence.Scored best=null;

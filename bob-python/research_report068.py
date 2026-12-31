@@ -11,7 +11,7 @@ def report(a):
  rows=audit._sources(a)
  if not rows or any(not audit.quoted(row) for _,row,_ in rows):return None
  q=a.get("research_query");proof={}
- if isinstance(q,str) and safe(q) and len(rows)<=3:
+ if isinstance(q,str) and safe(q) and len(rows)<=(9 if a.get('research_bundle') is True else 3):
   proof,_,_=research_synthesis068.assess(a,q)
  out=["Bob AI — raport odczytanych publicznych źródeł",f"Liczba potwierdzonych odczytów: {len(rows)}",f"Różne domeny: {len({host for host,_,_ in rows})}. Niezależność wydawców niepotwierdzona.","Raport zapisany lokalnie z ograniczonego zachowanego odczytu. Nie pobierałem stron ponownie."]
  if a.get("interrupted_public068") is True:out.append("Odczyt był przerwany; zapisano tylko ukończone źródła, nie pełną odpowiedź.")

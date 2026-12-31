@@ -17,7 +17,7 @@ final class ResearchSynthesis068 {
   Set<String> keys=PageEvidence.localKeys(q);ResearchNumbers066 nums=new ResearchNumbers066(q);
   Map<Integer,List<String>> matches=new LinkedHashMap<>();Map<Integer,String> hosts=new LinkedHashMap<>();Map<Integer,String[]> identities=new LinkedHashMap<>();
   Map<List<String>,List<Value>> groups=new LinkedHashMap<>();
-  if(rows.size()<=3&&!keys.isEmpty()&&keys.size()<=PageEvidence.MAX_QUERY_TERMS){
+  if(rows.size()<=(anchor!=null&&Boolean.TRUE.equals(anchor.opt("research_bundle"))?9:3)&&!keys.isEmpty()&&keys.size()<=PageEvidence.MAX_QUERY_TERMS){
    for(int n=0;n<rows.size();n++){ResearchAudit059.Source row=rows.get(n);int i=n+1;List<String> full=new ArrayList<>();
     for(PageEvidence.Scored hit:PageEvidence.matches(row.parts,keys,true))if(hit.found.equals(keys)&&nums.permits(hit.text)&&!full.contains(hit.text)&&full.size()<3)full.add(hit.text);
     if(full.isEmpty())continue;matches.put(i,full);hosts.put(i,row.host);identities.put(i,identity(row.row));

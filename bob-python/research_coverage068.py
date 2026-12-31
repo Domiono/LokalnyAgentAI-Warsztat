@@ -3,7 +3,7 @@ import goal_contract068 as contract, research_audit059 as audit, research_number
 import page_evidence,section_evidence066
 def assess(rows,q):
     keys=page_evidence.local_keys(q);nums=numbers.constraints(q)
-    if not rows or len(rows)>3 or not 1<=len(keys)<=page_evidence.MAX_QUERY_TERMS:return None,""
+    if not rows or len(rows)>9 or not 1<=len(keys)<=page_evidence.MAX_QUERY_TERMS:return None,""
     covered=set();sources=[];context=[]
     for i,(_,row,parts) in enumerate(rows,1):
         hits=[(found,score,v) for found,score,v in page_evidence.matches(parts,keys) if numbers.permits(v,nums)]

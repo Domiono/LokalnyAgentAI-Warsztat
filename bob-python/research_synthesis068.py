@@ -20,7 +20,7 @@ def assess(anchor,q,*,current=False,cached=False):
  rows=research_audit059._sources(anchor)
  keys=page_evidence.local_keys(q);nums=research_numbers066.constraints(q)
  matches={};hosts={};identities={};groups=defaultdict(list)
- if rows and len(rows)<=3 and 1<=len(keys)<=page_evidence.MAX_QUERY_TERMS:
+ if rows and len(rows)<=(9 if anchor.get('research_bundle') is True else 3) and 1<=len(keys)<=page_evidence.MAX_QUERY_TERMS:
   for i,(host,row,parts) in enumerate(rows,1):
    full=list(dict.fromkeys(v for found,_,v in page_evidence.matches(parts,keys) if found==keys and research_numbers066.permits(v,nums)))[:3]
    if not full:continue

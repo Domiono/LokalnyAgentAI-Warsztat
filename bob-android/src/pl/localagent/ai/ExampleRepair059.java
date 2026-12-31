@@ -84,7 +84,7 @@ final class ExampleRepair059 {
     static final String SCOPE="distinguishing_case059";
     static final String HOLD="Brakuje aktualnego pytania o próbę. Dopasuj wzór ponownie.";
     static final Pattern CONFIRM=Pattern.compile("zapisz wynik "+FunctionProbe059.NUMBER+" i dopasuj wzor");
-    static final int[][] GRID={{2,3},{3,2},{4,1},{1,4},{0,1},{1,0},{0,0},{-1,2},{2,-1},{7,3},{10,4},{5,7},{3,5},{11,6}};
+    static final int[][] GRID={{2,3},{3,2},{4,1},{1,4},{0,1},{1,0},{0,0},{-1,2},{2,-1},{7,3},{10,4},{5,7},{3,5},{11,6},{-2,-2},{-1,-1},{1,1},{3,3},{4,4},{5,5},{0,2},{2,0}};
 
     static Double answerRequest(String text){
         if(text==null||text.length()>160)return null;
@@ -102,6 +102,7 @@ final class ExampleRepair059 {
         if(winners.size()<2||winners.size()>8||tests.length>=12)return new Result(MANY);
         List<FunctionProbe059.Function> funcs=new ArrayList<>();
         for(String s:winners)funcs.add(new FunctionProbe059.Function(s,path.toLowerCase(Locale.ROOT).endsWith(".gd")));
+        double[] best=null;int worst=Integer.MAX_VALUE,pairs=Integer.MAX_VALUE;
         for(int[] pair:GRID){
             double[] extra=tests[0].length==3?new double[]{pair[0],pair[1],0}:new double[]{pair[0],0};
             boolean valid=true;
@@ -114,17 +115,17 @@ final class ExampleRepair059 {
                     if(!ExampleMemory059.NUM.matcher(ExampleMemory059.literal(results[i])).matches())valid=false;
                 }
             }catch(IOException|ArithmeticException e){continue;}
-            Arrays.sort(results);
-            for(int i=1;i<results.length;i++)if(results[i]-results[i-1]<=1e-6)valid=false;
-            if(valid){
-                String args=Integer.toString(pair[0])+(extra.length==3?" i "+pair[1]:"");
-                return new Result("Kilka poprawek pasuje do tych samych wyników w "+path+". "
-                        +"Jaki powinien być wynik dla "+args+"? Ta próba rozróżni warianty. "
-                        +"Napisz „Zapisz wynik [liczba] i dopasuj wzór”. Zapiszę test, a zmianę kodu pokażę do zatwierdzenia.",
-                        null,extra);
-            }
+            if(!valid)continue;Arrays.sort(results);
+            List<Integer> sizes=new ArrayList<>();sizes.add(1);
+            for(int i=1;i<results.length;i++)if(results[i]-results[i-1]<=1e-6)sizes.set(sizes.size()-1,sizes.get(sizes.size()-1)+1);else sizes.add(1);
+            if(sizes.size()==results.length){best=extra;break;}
+            if(sizes.size()>1){int max=Collections.max(sizes),score=0;for(int n:sizes)score+=n*n;if(max<worst||max==worst&&score<pairs){best=extra;worst=max;pairs=score;}}
         }
-        return new Result(MANY);
+        if(best==null)return new Result(MANY);
+        String args=Integer.toString((int)best[0])+(best.length==3?" i "+(int)best[1]:"");
+        return new Result("Kilka poprawek pasuje do tych samych wyników w "+path+". "
+                +"Jaki powinien być wynik dla "+args+"? Ta próba zawęzi lub rozróżni warianty. "
+                +"Napisz „Zapisz wynik [liczba] i dopasuj wzór”. Zapiszę test, a zmianę kodu pokażę do zatwierdzenia.",null,best);
     }
     static String complete(JSONObject prior,String project,String path,String source,String raw,double value)throws Exception{
         if(prior==null||!SCOPE.equals(prior.optString("scope"))||!"project_read".equals(prior.optString("kind"))

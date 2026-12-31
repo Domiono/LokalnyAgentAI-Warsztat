@@ -33,13 +33,19 @@ with tempfile.TemporaryDirectory() as td:
     with page.expect_download() as downloaded:last.get_by_text("Zapisz pliki (ZIP)",exact=True).click()
     dest=d/(label+".zip");downloaded.value.save_as(str(dest));return dest.read_bytes()
    first=download(last,"first");verify_bundle(first,raw);page.screenshot(path=str(ROOT/"binaryresult069-first.png"))
-   page.reload();last=page.locator("#chat-history .bubble").last;expect(last).to_contain_text("wyłącznie geometrię")
+   # Bob deliberately removes the fragment token from the visible URL. A
+   # plain reload must not have session access. Reopen using the original
+   # authorized startup URL in a fresh document, without exposing the token.
+   page.reload();expect(page.locator("#session-help")).to_be_visible();expect(page.locator("#chat-history .bubble")).to_have_count(0)
+   page.close()
+   page=browser.new_page(viewport={"width":800,"height":920},accept_downloads=True);page.on("dialog",lambda x:x.accept());page.goto(url)
+   last=page.locator("#chat-history .bubble").last;expect(last).to_contain_text("wyłącznie geometrię")
    assert download(last,"reopen")==first;page.screenshot(path=str(ROOT/"binaryresult069-reopened.png"))
    assert not (d/"base64-observed.txt").exists()
    assert (d/"prop.glb").read_bytes()==raw
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0
-  print("PASS Windows actual browser scene result no >1 MiB base64 conversions; identical ZIP download after reload; original unchanged")
+  print("PASS Windows actual browser scene result no >1 MiB base64 conversions; plain reload denied, identical ZIP after authorized reopen; original unchanged")
  finally:
   if p.poll() is None:
    p.terminate()
