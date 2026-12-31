@@ -679,6 +679,10 @@ class ChatAgent:
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
             return scene_host_compiler068.handle(self,text,scene_goal)
+        import symmetry069
+        symmetry=symmetry069.request(text)
+        if symmetry is not None:
+            return symmetry069.handle(self,text,symmetry,a)
         import append_part069
         append_part=append_part069.request(text)
         if append_part is not None:

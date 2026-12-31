@@ -24,18 +24,47 @@ final class ResearchClaim065{
   List<String> words=new ArrayList<>(Arrays.asList(ResearchPolicy.fold(claim).split(" ")));
   if(line.equals(String.join(" ",words)))return "yes";words.add(idx,"nie");return line.equals(String.join(" ",words))?"no":null;
  }
+ static final class Evidence069{
+  final String host;final JSONObject row;final Set<String> status;
+  Evidence069(String h,JSONObject r,Set<String> s){host=h;row=r;status=new LinkedHashSet<>(s);}
+ }
+ static String[] identity069(JSONObject row){
+  JSONObject d=row.optJSONObject("source_identity065");String site=SourceIdentity065.single(d,"site_name"),canonical=SourceIdentity065.single(d,"canonical");
+  return new String[]{site==null?null:ResearchPolicy.fold(site),canonical==null?null:PublicResearch.resourceKey(canonical)};
+ }
+ static boolean related069(JSONObject a,JSONObject b){
+  String[] x=identity069(a),y=identity069(b);for(int i=0;i<2;i++)if(x[i]!=null&&x[i].equals(y[i]))return true;return false;
+ }
+ static boolean enough069(List<Evidence069> direct){
+  Set<String> polarity=new HashSet<>();for(Evidence069 e:direct)polarity.addAll(e.status);if(polarity.size()>1)return true;
+  for(int i=0;i<direct.size();i++)for(int j=i+1;j<direct.size();j++)if(!direct.get(i).host.equals(direct.get(j).host)&&!related069(direct.get(i).row,direct.get(j).row))return true;
+  return false;
+ }
+ static List<Evidence069> pick069(List<Evidence069> direct){
+  if(direct.size()<=3)return new ArrayList<>(direct);
+  List<Integer> chosen=new ArrayList<>();chosen.add(0);Set<String> polarity=new HashSet<>(direct.get(0).status);
+  for(int i=1;i<direct.size();i++)if(!polarity.containsAll(direct.get(i).status)){chosen.add(i);polarity.addAll(direct.get(i).status);break;}
+  for(int i=1;i<direct.size();i++){
+   if(chosen.contains(i))continue;boolean distinct=true;Evidence069 e=direct.get(i);
+   for(int j:chosen)if(e.host.equals(direct.get(j).host)||related069(e.row,direct.get(j).row))distinct=false;
+   if(distinct){chosen.add(i);break;}
+  }
+  for(int i=0;i<direct.size()&&chosen.size()<3;i++)if(!chosen.contains(i))chosen.add(i);
+  Collections.sort(chosen);List<Evidence069> out=new ArrayList<>();for(int j:chosen)out.add(direct.get(j));return out;
+ }
  static ResearchPair062.Result run(String[] spec,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{
   if(spec.length!=2)return new ResearchPair062.Result(HOLD,null);
   String claim=spec[0];int idx=Integer.parseInt(spec[1]);List<String> words=new ArrayList<>(Arrays.asList(claim.split(" ")));words.remove(idx);String[] queries={claim,String.join(" ",words)};
-  Set<String> seen=new LinkedHashSet<>(),hosts=new HashSet<>(),polarities=new HashSet<>(),keys=PageEvidence.localKeys(claim);
-  JSONArray links=new JSONArray(),rows=new JSONArray();List<JSONObject> weak067=new ArrayList<>();StringBuilder out=new StringBuilder("Sprawdzam publiczne stwierdzenie: "+claim+". Nie rozstrzygam na podstawie samych wyników wyszukiwarki.");
-  for(int n=0;n<queries.length&&hosts.size()<2;n++){
+  Set<String> seen=new LinkedHashSet<>(),keys=PageEvidence.localKeys(claim);
+  List<Evidence069> directRows=new ArrayList<>(),weak067=new ArrayList<>();StringBuilder out=new StringBuilder("Sprawdzam publiczne stwierdzenie: "+claim+". Nie rozstrzygam na podstawie samych wyników wyszukiwarki.");
+  for(int n=0;n<queries.length&&!enough069(directRows);n++){
    String q=queries[n];ResearchStop059.check();if(ResearchRefine061.safe(q)==null)continue;progress.report(n==0?"Szukam pełnych deklaracji.":"Szukam po temacie i przedmiocie stwierdzenia.");
    PublicResearch.Result r=PublicResearch.runMore(claim,q,progress,(u,t,b)->preview.show(u,t,b.replace("źródło [S","odczyt [R")),seen);
+   // Examine every bounded actual read before selecting the displayed set.
    for(int j=0;j<Math.min(r.links.length(),r.readSources.length());j++){
     ResearchStop059.check();String url=r.links.optString(j);if(PublicResearch.resourceKey(url)==null||seen.contains(url))continue;
     JSONObject row=r.readSources.optJSONObject(j);if(row==null||!url.equals(row.optString("url")))continue;seen.add(url);
-    String host=PublicResearch.host(url);if(hosts.contains(host))continue;
+    String host=PublicResearch.host(url);
     List<String> passages=ResearchAudit059.passages(row),chosen=new ArrayList<>();Map<String,String> direct=new LinkedHashMap<>();
     for(String v:passages){String polarity=ResearchConflicts066.polarity(v,claim,idx);if(polarity!=null)direct.put(polarity,v);}
     if(!direct.isEmpty())chosen.addAll(direct.values());
@@ -44,18 +73,32 @@ final class ResearchClaim065{
     JSONArray indexes=new JSONArray();for(int k=0;k<chosen.size();k++)indexes.put(k);
     JSONObject saved=new JSONObject().put("kind","web").put("url",url).put("excerpts",new JSONArray(chosen)).put("citation_indexes",indexes);
     if(row.has("read_at_epoch_ms"))saved.put("read_at_epoch_ms",row.get("read_at_epoch_ms"));if(row.optJSONObject("source_dates065")!=null)saved.put("source_dates065",row.getJSONObject("source_dates065"));if(row.optJSONObject("source_identity065")!=null)saved.put("source_identity065",row.getJSONObject("source_identity065"));
-    if(direct.isEmpty()){weak067.add(saved);continue;}
-    links.put(url);rows.put(saved);hosts.add(host);polarities.addAll(direct.keySet());
-    String label=direct.size()>1?"sprzeczne deklaracje w jednym odczycie":direct.containsKey("yes")?"dosłownie zgodne stwierdzenie":direct.containsKey("no")?"dosłownie przeciwne stwierdzenie":"pasujące słowa, bez rozstrzygnięcia";
-    out.append("\n[S"+rows.length()+"] "+url+" — "+label);for(String v:chosen)out.append("\n• „"+v+"”");if(hosts.size()>=2)break;
+    (direct.isEmpty()?weak067:directRows).add(new Evidence069(host,saved,direct.keySet()));
+   }
+   if(r.text.contains("Nie udało mi się uzyskać wyników")||(r.text.contains("Nieudane: limit")&&!r.text.contains("Nieudane: limit 0, błąd odczytu 0,"))){
+    out.append("\nNie potwierdziłem dalszych odczytów w dostępnym zakresie. Nie ponawiam automatycznie.");break;
    }
   }
-  for(JSONObject saved:weak067){if(hosts.size()>=2)break;String url=saved.getString("url");if(!hosts.add(PublicResearch.host(url)))continue;links.put(url);rows.put(saved);out.append("\n[S"+rows.length()+"] "+url+" — pasujące słowa, bez rozstrzygnięcia");JSONArray chosen=saved.getJSONArray("excerpts");for(int i=0;i<chosen.length();i++)out.append("\n• „"+chosen.getString(i)+"”");}
+  List<Evidence069> selected=pick069(directRows);Set<String> hosts=new HashSet<>(),polarities=new HashSet<>();
+  for(Evidence069 e:selected){hosts.add(e.host);polarities.addAll(e.status);}
+  for(Evidence069 e:weak067){if(selected.size()>=3||hosts.size()>=2)break;if(hosts.add(e.host))selected.add(e);}
+  JSONArray rows=new JSONArray(),links=new JSONArray();
+  for(Evidence069 e:selected){
+   JSONObject saved=e.row;String url=saved.getString("url");
+   links.put(url);rows.put(saved);
+   String label=e.status.size()>1?"sprzeczne deklaracje w jednym odczycie":e.status.contains("yes")?"dosłownie zgodne stwierdzenie":e.status.contains("no")?"dosłownie przeciwne stwierdzenie":"pasujące słowa, bez rozstrzygnięcia";
+   out.append("\n[S"+rows.length()+"] "+url+" — "+label);JSONArray chosen=saved.getJSONArray("excerpts");for(int k=0;k<chosen.length();k++)out.append("\n• „"+chosen.getString(k)+"”");
+  }
+  for(int i=0;i<selected.size();i++)for(int j=i+1;j<selected.size();j++){
+   Evidence069 a=selected.get(i),b=selected.get(j);
+   if(related069(a.row,b.row))out.append("\nDeklarowane wspólne pochodzenie [S"+(i+1)+"] i [S"+(j+1)+"]. Nie liczę go jako niezależne potwierdzenie.");
+   if(!a.status.isEmpty()&&!b.status.isEmpty()&&ResearchSynthesis068.overlap(ResearchAudit059.quoted(a.row),ResearchAudit059.quoted(b.row)))out.append("\nPowtórzony dosłowny tekst [S"+(i+1)+"] i [S"+(j+1)+"].");
+  }
   if(!weak067.isEmpty())out.append("\nPełne deklaracje mają pierwszeństwo przed fragmentami zawierającymi tylko pasujące słowa.");
   if(polarities.size()>1)out.append("\nOdczytane deklaracje są sprzeczne. Nie rozstrzygam, która jest prawdziwa.");
   else if(!polarities.isEmpty())out.append("\nZnalazłem dosłowną deklarację "+(polarities.contains("yes")?"zgodną":"przeciwną")+", ale nie jest to dowód prawdziwości ani kompletnej aktualności.");
   else out.append("\nNie znalazłem jednoznacznej dosłownej deklaracji. Nie zgaduję odpowiedzi tak/nie.");
-  out.append(hosts.size()<2?"\nBrakuje drugiego pasującego odczytu z innej domeny.":"\nDwie odczytane domeny; niezależność wydawców niepotwierdzona.");
+  out.append(hosts.size()<2?"\nBrakuje drugiego pasującego odczytu z innej domeny.":hosts.size()==2?"\nDwie odczytane domeny; niezależność wydawców niepotwierdzona.":"\n"+hosts.size()+" odczytane domeny; niezależność wydawców niepotwierdzona.");
   JSONObject anchor=rows.length()==0?null:new JSONObject().put("kind","research").put("sources",links).put("read_sources",rows).put("research_bundle",true).put("research_claim065",true);
   return new ResearchPair062.Result(out.toString(),anchor);
  }

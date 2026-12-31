@@ -3135,6 +3135,15 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(SceneHostCompiler068.BAD);}
             });return;
         }
+        final Symmetry069.Cmd symmetry=Symmetry069.request(text);
+        if(symmetry!=null){final JSONObject partBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam symetrię i kontakty…",()->{
+                try{AbsoluteModel064.Result r=Symmetry069.build(getCacheDir(),symmetry,partBefore);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(Symmetry069.BAD);}
+            });return;
+        }
         final AppendPart069.Cmd appendPart=AppendPart069.request(text);
         if(appendPart!=null){final JSONObject partBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Dodaję części i sprawdzam model…",()->{

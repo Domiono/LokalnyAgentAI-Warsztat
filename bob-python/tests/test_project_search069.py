@@ -33,33 +33,50 @@ class TestProjectSearch069(unittest.TestCase):
   # expanded data, stable sibling still found. Real file edit is test-owned.
   from unittest.mock import patch
   with tempfile.TemporaryDirectory() as td:
-   root=Path(td);p=root/"a.txt";p.write_text("needle\n");(root/"b.txt").write_text("needle\n");w=Workspace(root)
-   original=Path.open
+   w=Workspace(td);root=w.root;p=root/"a.txt";initial=b"needle\n";expanded=initial+b"x"*100000
+   p.write_bytes(initial);(root/"b.txt").write_bytes(initial)
+   original=Path.open;mutation=[]
    def opened(self,*args,**kw):
-    if self==p and args and args[0]=="rb":
-     with original(self,"wb") as target:target.write(b"needle\n"+b"x"*100000)
+    if args and args[0]=="rb" and self==p:
+     with original(self,"wb") as target:target.write(expanded)
+     mutation.append((self.stat().st_size,self.stat().st_ino))
     return original(self,*args,**kw)
    with patch.object(Path,"open",opened):r=w.search("needle",with_locations=True)
+   self.assertEqual(len(mutation),1,"real growth hook must fire on canonical Workspace path")
+   self.assertEqual(mutation[0][0],len(expanded));self.assertEqual(p.read_bytes(),expanded)
+   self.assertEqual((root/"b.txt").read_bytes(),initial)
+   print("ProjectSearch069 growth mutation bytes",len(initial),"->",mutation[0][0],flush=True)
    self.assertEqual([x["path"] for x in r["matches"]],["b.txt"])
    self.assertEqual(r["skipped"],1)
  def test_actual_rebound_path_held(self):
   from unittest.mock import patch
   with tempfile.TemporaryDirectory() as td:
-   root=Path(td);p=root/"a.txt";p.write_text("needle\n");(root/"b.txt").write_text("needle\n");w=Workspace(root)
-   original=Path.open
+   w=Workspace(td);root=w.root;p=root/"a.txt";initial=b"needle\n"
+   p.write_bytes(initial);(root/"b.txt").write_bytes(initial)
+   previous=p.stat();original=Path.open;mutation=[]
    def opened(self,*args,**kw):
     f=original(self,*args,**kw)
-    if self==p and args and args[0]=="rb":
-     # Rename an already-open file only on platforms where the standard
-     # open handle permits it. Windows uses a pre-open replacement below.
-     try:p.rename(root/"old.bin")
+    if args and args[0]=="rb" and self==p:
+     # Windows can refuse rename on an open handle. Then move the
+     # original before reopening replacement; assert actual distinct inode.
+     try:p.rename(root/"old.bin");mode="open-handle"
      except PermissionError:
-      f.close();p.rename(root/"old.bin")
-      with original(p,"wb") as target:target.write(b"changed")
-      return original(p,*args,**kw)
-     with original(p,"wb") as target:target.write(b"changed")
+      f.close();p.rename(root/"old.bin");mode="pre-open"
+     with original(p,"wb") as target:target.write(initial)
+     os.utime(p,ns=(previous.st_atime_ns,previous.st_mtime_ns))
+     replacement=p.stat()
+     mutation.append((mode,replacement.st_ino,replacement.st_size,replacement.st_mtime_ns))
+     if mode=="pre-open":return original(p,*args,**kw)
     return f
    with patch.object(Path,"open",opened):r=w.search("needle",with_locations=True)
+   self.assertEqual(len(mutation),1,"real replacement hook must fire on canonical Workspace path")
+   mode,inode,size,mtime=mutation[0]
+   self.assertNotEqual(inode,previous.st_ino)
+   self.assertEqual(size,previous.st_size);self.assertEqual(mtime,previous.st_mtime_ns)
+   self.assertEqual((root/"old.bin").stat().st_ino,previous.st_ino)
+   self.assertEqual((root/"old.bin").read_bytes(),initial)
+   self.assertEqual(p.read_bytes(),initial);self.assertEqual((root/"b.txt").read_bytes(),initial)
+   print("ProjectSearch069 replacement mutation",mode,"distinct file identity",flush=True)
    self.assertEqual([x["path"] for x in r["matches"]],["b.txt"])
    self.assertEqual(r["skipped"],1)
 if __name__=="__main__":unittest.main()

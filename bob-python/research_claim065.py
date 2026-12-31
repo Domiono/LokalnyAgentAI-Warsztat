@@ -30,32 +30,55 @@ def classify(body,claim,idx):
  if line==" ".join(words):return "yes"
  if line==" ".join(words[:idx]+["nie"]+words[idx:]):return "no"
  return None
+def _identity(row):
+ import source_identity065
+ data=row.get("source_identity065")
+ name=source_identity065.single(data,"site_name")
+ canonical=source_identity065.single(data,"canonical")
+ return (public_web.fold(name) if name else None,public_web.validate(canonical) if canonical else None)
+def _related(a,b):
+ x,y=_identity(a),_identity(b)
+ return any(v is not None and v==y[i] for i,v in enumerate(x))
+def _enough(direct):
+ polarity=set().union(*(r[2] for r in direct)) if direct else set()
+ return len(polarity)>1 or any(a[0]!=b[0] and not _related(a[1],b[1]) for i,a in enumerate(direct) for b in direct[i+1:])
+def _pick(direct):
+ # Evaluate all bounded actual reads before choosing; never truncate away
+ # an observed opposing declaration merely because two domains came first.
+ if len(direct)<=3:return direct
+ chosen=[0];polarity=set(direct[0][2])
+ for i,r in enumerate(direct[1:],1):
+  if r[2]-polarity:chosen.append(i);polarity.update(r[2]);break
+ for i,r in enumerate(direct[1:],1):
+  if i not in chosen and all(r[0]!=direct[j][0] and not _related(r[1],direct[j][1]) for j in chosen):chosen.append(i);break
+ for i in range(len(direct)):
+  if len(chosen)>=3:break
+  if i not in chosen:chosen.append(i)
+ return [direct[i] for i in sorted(chosen[:3])]
 def run(spec,progress=None,preview=None):
  if not spec:return HOLD,None
  claim,idx=spec;words=claim.split()
  queries=[claim, " ".join(words[:idx]+words[idx+1:])]
- seen=[];rows=[];weak067=[];hosts=set();polarities=set();out=["Sprawdzam publiczne stwierdzenie: "+claim+". Nie rozstrzygam na podstawie samych wyników wyszukiwarki."]
+ seen=[];direct_rows=[];weak067=[];out=["Sprawdzam publiczne stwierdzenie: "+claim+". Nie rozstrzygam na podstawie samych wyników wyszukiwarki."]
  keys=page_evidence.local_keys(claim)
  for n,q in enumerate(queries):
-  if len(hosts)>=2:break
+  if _enough(direct_rows):break
   research_stop059.check()
   if not research_refine061.safe(q):continue
   if progress:progress("Szukam pełnych deklaracji." if n==0 else "Szukam po temacie i przedmiocie stwierdzenia.")
   def observed(e):
    if preview:preview({**e,"text":e.get("text","").replace("źródło [S","odczyt [R")})
-  _,urls,read=research.run(claim,q,progress=progress,preview=observed,exclude=seen)
+  answer,urls,read=research.run(claim,q,progress=progress,preview=observed,exclude=seen)
   for url,row in zip(urls,read):
    research_stop059.check()
    try:public_web.validate(url)
    except (ValueError,TypeError):continue
    if url in seen or not isinstance(row,dict) or row.get("url")!=url:continue
    seen.append(url);host=(urlsplit(url).hostname or "").lower().removeprefix("www.")
-   if host in hosts:continue
    passages=research_audit059.passages(row)
    from research_conflicts066 import polarity
    direct=[(polarity(v,claim,idx),v) for v in passages if polarity(v,claim,idx)]
    if direct:
-    # Preserve both contradictory claims in one page, not cherry-pick.
     unique=dict(direct);chosen=list(unique.values());status=set(unique)
    else:
     chosen=[v for matched,_,v in page_evidence.matches(passages,keys) if matched==keys][:1]
@@ -63,22 +86,31 @@ def run(spec,progress=None,preview=None):
    if not chosen:continue
    saved={k:row[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","source_identity065") if k in row}
    saved.update(excerpts=chosen,citation_indexes=list(range(len(chosen))))
-   if not status:
-    weak067.append((host,saved,chosen));continue
-   rows.append(saved);hosts.add(host);polarities.update(status)
-   label="sprzeczne deklaracje w jednym odczycie" if len(status)>1 else "dosłownie zgodne stwierdzenie" if "yes" in status else "dosłownie przeciwne stwierdzenie" if "no" in status else "pasujące słowa, bez rozstrzygnięcia"
-   out.append(f"[S{len(rows)}] {url} — {label}\n"+"\n".join("• „"+v+"”" for v in chosen))
-   if len(hosts)>=2:break
- for host,saved,chosen in weak067:
-  if len(hosts)>=2:break
-  if host in hosts:continue
-  rows.append(saved);hosts.add(host)
-  out.append(f"[S{len(rows)}] {saved['url']} — pasujące słowa, bez rozstrzygnięcia\n"+"\n".join("• „"+v+"”" for v in chosen))
+   (direct_rows if status else weak067).append((host,saved,status))
+  # No automatic repeat of failed/limited providers.
+  if "Nie udało mi się uzyskać wyników" in answer or ("Nieudane: limit" in answer and "Nieudane: limit 0, błąd odczytu 0," not in answer):
+   out.append("Nie potwierdziłem dalszych odczytów w dostępnym zakresie. Nie ponawiam automatycznie.")
+   break
+ selected=_pick(direct_rows)
+ hosts={r[0] for r in selected};polarities=set().union(*(r[2] for r in selected)) if selected else set()
+ for item in weak067:
+  if len(selected)>=3 or len(hosts)>=2:break
+  if item[0] not in hosts:selected.append(item);hosts.add(item[0])
+ rows=[]
+ for host,saved,status in selected:
+  rows.append(saved)
+  label="sprzeczne deklaracje w jednym odczycie" if len(status)>1 else "dosłownie zgodne stwierdzenie" if "yes" in status else "dosłownie przeciwne stwierdzenie" if "no" in status else "pasujące słowa, bez rozstrzygnięcia"
+  out.append(f"[S{len(rows)}] {saved['url']} — {label}\n"+"\n".join("• „"+v+"”" for v in saved["excerpts"]))
+ for i,(host,a,status) in enumerate(selected,1):
+  for j,(other,b,otherstatus) in enumerate(selected[i:],i+1):
+   if _related(a,b):out.append(f"Deklarowane wspólne pochodzenie [S{i}] i [S{j}]. Nie liczę go jako niezależne potwierdzenie.")
+   if status and otherstatus and set(a["excerpts"])&set(b["excerpts"]):out.append(f"Powtórzony dosłowny tekst [S{i}] i [S{j}].")
  if weak067:out.append("Pełne deklaracje mają pierwszeństwo przed fragmentami zawierającymi tylko pasujące słowa.")
  if len(polarities)>1:out.append("Odczytane deklaracje są sprzeczne. Nie rozstrzygam, która jest prawdziwa.")
  elif polarities:out.append("Znalazłem dosłowną deklarację "+("zgodną" if "yes" in polarities else "przeciwną")+", ale nie jest to dowód prawdziwości ani kompletnej aktualności.")
  else:out.append("Nie znalazłem jednoznacznej dosłownej deklaracji. Nie zgaduję odpowiedzi tak/nie.")
  if len(hosts)<2:out.append("Brakuje drugiego pasującego odczytu z innej domeny.")
- else:out.append("Dwie odczytane domeny; niezależność wydawców niepotwierdzona.")
+ elif len(hosts)==2:out.append("Dwie odczytane domeny; niezależność wydawców niepotwierdzona.")
+ else:out.append(f"{len(hosts)} odczytane domeny; niezależność wydawców niepotwierdzona.")
  anchor={"kind":"research","sources":[r["url"] for r in rows],"read_sources":rows,"research_bundle":True,"research_claim065":True} if rows else None
  return "\n".join(out),anchor
