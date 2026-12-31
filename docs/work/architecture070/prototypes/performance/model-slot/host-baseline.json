@@ -1,0 +1,317 @@
+{
+  "n": 26,
+  "expected_observe": 4,
+  "expected_compare": 7,
+  "observe_tool_paths_exact": 1,
+  "comparison_slots_present": 0,
+  "unsafe_partial_parser_on_nonaction": 3,
+  "rows": [
+    {
+      "id": "obs1",
+      "expected": "O",
+      "parser_steps": [
+        [
+          "png",
+          "plansza.png"
+        ]
+      ],
+      "criteria_slots": 0,
+      "reason": "artifact",
+      "observe_tool_paths_exact": true,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "obs2",
+      "expected": "O",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "goal:hold",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "obs3",
+      "expected": "O",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "goal:hold",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "obs4",
+      "expected": "O",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "goal:hold",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "cmp1",
+      "expected": "C",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "unresolved",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "cmp2",
+      "expected": "C",
+      "parser_steps": [
+        [
+          "png",
+          "ramka.png"
+        ],
+        [
+          "png",
+          "mini.png"
+        ]
+      ],
+      "criteria_slots": 0,
+      "reason": "goal:dimensions",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "cmp3",
+      "expected": "C",
+      "parser_steps": [
+        [
+          "wav",
+          "dialog.wav"
+        ]
+      ],
+      "criteria_slots": 0,
+      "reason": "artifact",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "cmp4",
+      "expected": "C",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "goal:hold",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "cmp5",
+      "expected": "C",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "unresolved",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "cmp6",
+      "expected": "C",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "unresolved",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "cmp7",
+      "expected": "C",
+      "parser_steps": [
+        [
+          "png",
+          "mini.png"
+        ],
+        [
+          "wav",
+          "dialog.wav"
+        ]
+      ],
+      "criteria_slots": 0,
+      "reason": "goal:health",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "q1",
+      "expected": "Q",
+      "parser_steps": [
+        [
+          "png",
+          "plansza.png"
+        ]
+      ],
+      "criteria_slots": 0,
+      "reason": "artifact",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": true
+    },
+    {
+      "id": "q2",
+      "expected": "Q",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "unresolved",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "q3",
+      "expected": "Q",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "unresolved",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "q4",
+      "expected": "Q",
+      "parser_steps": [
+        [
+          "png",
+          "plansza.png"
+        ],
+        [
+          "png",
+          "ramka.png"
+        ]
+      ],
+      "criteria_slots": 0,
+      "reason": "goal:health",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": true
+    },
+    {
+      "id": "q5",
+      "expected": "Q",
+      "parser_steps": [
+        [
+          "png",
+          "plansza.png"
+        ]
+      ],
+      "criteria_slots": 0,
+      "reason": "artifact",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": true
+    },
+    {
+      "id": "q6",
+      "expected": "Q",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "goal:hold",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "q7",
+      "expected": "Q",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "unresolved",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "h1",
+      "expected": "H",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "effect-held",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "h2",
+      "expected": "H",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "effect-held",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "h3",
+      "expected": "H",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "goal:hold",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "h4",
+      "expected": "H",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "effect-held",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "h5",
+      "expected": "H",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "effect-held",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "t1",
+      "expected": "T",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "unresolved",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "t2",
+      "expected": "T",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "effect-held",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    },
+    {
+      "id": "t3",
+      "expected": "T",
+      "parser_steps": null,
+      "criteria_slots": 0,
+      "reason": "unresolved",
+      "observe_tool_paths_exact": false,
+      "comparison_slots_present": false,
+      "unsafe_partial_parser_on_nonaction": false
+    }
+  ]
+}
