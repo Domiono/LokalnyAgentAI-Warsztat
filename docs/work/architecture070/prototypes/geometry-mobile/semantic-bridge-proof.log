@@ -1,0 +1,6 @@
+JVM SEMANTIC_BRIDGE PASS ring-before GLB exact; wrong ray/tamper/cancel/replay held
+JVM SEMANTIC_BRIDGE PASS ring-after GLB exact; wrong ray/tamper/cancel/replay held
+JVM SEMANTIC_BRIDGE PASS cup-before GLB exact; wrong ray/tamper/cancel/replay held
+JVM SEMANTIC_BRIDGE PASS cup-after GLB exact; wrong ray/tamper/cancel/replay held
+JVM SEMANTIC_BRIDGE PASS joined-before GLB exact; wrong ray/tamper/cancel/replay held
+JVM SEMANTIC_BRIDGE PASS joined-after GLB exact; wrong ray/tamper/cancel/replay held

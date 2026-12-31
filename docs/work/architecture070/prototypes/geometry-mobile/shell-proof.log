@@ -1,0 +1,5 @@
+SHELL transport simulated; actual worker exact receipt 9296 sha a4677c0fe5407a0783ded32eb9e248ba9a59770f506cc22704dfad8d04dfe3ff acknowledged chunks 37
+SHELL HELD tamper no worker started
+SHELL HELD order no worker started
+SHELL HELD cancel no worker started
+SHELL recovery exact; Node VM port emulation, not real WebView/CSP proof
