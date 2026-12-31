@@ -29,8 +29,12 @@ final class GodotMissing055 {
   }
   out.partial|=!start;return out;
  }
+ static final String STALE="Stan sprawdzanych ścieżek zasobów zmienił się podczas kontroli. Powtórz audyt scen Godot. Nie potwierdzam poprzedniego wyniku.";
+ static int state(ScriptAssets052.Exists exists,String path){
+  try{return exists.file(path)?1:0;}catch(Exception e){return -1;}
+ }
  static String run(ProjectAudit052.Reader reader,List<String> files,boolean limited,ScriptAssets052.Exists exists){
-  int eligible=0,total=0,scanned=0,failed=0,refs=0,missing=0,uid=0,unconfirmed=0;List<String> rows=new ArrayList<>();
+  int eligible=0,total=0,scanned=0,failed=0,refs=0,missing=0,uid=0,unconfirmed=0;List<String> rows=new ArrayList<>();Map<String,Integer> states=new LinkedHashMap<>();
   for(String p:files){String lower=p.toLowerCase(Locale.ROOT);if(!lower.endsWith(".tscn")&&!lower.endsWith(".tres"))continue;
    if(eligible++>=ProjectAudit052.LIMIT){limited=true;break;}
    try{
@@ -39,10 +43,15 @@ final class GodotMissing055 {
     if(source.contains("-----BEGIN ")&&source.contains("PRIVATE KEY-----")){limited=true;continue;}
     Scan s=scan(source);limited|=s.partial;
     for(Hit h:s.hits){refs++;if(!SceneSummary053.printable(h.ref)){unconfirmed++;continue;}
-     try{if(!exists.file(h.ref.substring(6))){missing++;if(h.uid)uid++;if(rows.size()<15)rows.add("• "+ProjectAudit052.label(p)+":"+h.line+" — "+h.ref+(h.uid?" (ma UID)":""));}}catch(Exception e){unconfirmed++;}
+     // Resolve exact literal once per audit, never beyond this call.
+     String ref=h.ref.substring(6);Integer status=states.get(ref);
+     if(status==null){status=state(exists,ref);states.put(ref,status);}
+     if(status==0){missing++;if(h.uid)uid++;if(rows.size()<15)rows.add("• "+ProjectAudit052.label(p)+":"+h.line+" — "+h.ref+(h.uid?" (ma UID)":""));}
+     else if(status<0)unconfirmed++;
     }
    }catch(Exception e){failed++;}
   }
+  for(Map.Entry<String,Integer> e:states.entrySet())if(state(exists,e.getKey())!=e.getValue())return STALE;
   String answer="Brakujące ścieżki zasobów scen Godot: "+missing+" (z UID: "+uid+"); sprawdzone odwołania: "+refs+"; niepotwierdzone: "+unconfirmed+". Sprawdzono "+scanned+" plików scen/zasobów; niedostępne: "+failed+".";
   if(!rows.isEmpty())answer+="\n"+String.join("\n",rows);
   if(limited||failed>0||missing>15)answer+="\nWynik ograniczony; nie sprawdzono wszystkich deklaracji.";

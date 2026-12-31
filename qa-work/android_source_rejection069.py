@@ -79,9 +79,31 @@ def raw():
 def sources(row,expected):
  a=row.get("anchor",{});assert a.get("sources")==expected and [x["url"] for x in a.get("read_sources",[])]==expected
  assert all("citation_indexes" in x and x["citation_indexes"] for x in a["read_sources"])
-sources(send(SEARCH,"Sprawdziłem publiczne strony","reject069-start"),URLS)
+initial=send(SEARCH,"Sprawdziłem publiczne strony","reject069-start");sources(initial,URLS)
 seen=log();assert seen==["search "+Q,"read "+URLS[0],"read "+URLS[1]];send(REJECT,"Zapamiętałem odrzucenie","reject069-save");assert log()==seen
-assert URLS[0] in raw() and Q not in raw() and "obsluguje format" not in raw()
+# Android JSONObject may JSON-escape "/" in URLs. Validate decoded semantics
+# and the complete row, not a raw URL substring or a weaker success message.
+saved=raw()
+try:
+ import source_rejection069 as exclusion
+ from agent import digest
+ key=exclusion.topic(Q)
+ identity=digest(key+"\n"+URLS[0])
+ records=exclusion.load(saved)
+ assert set(records)=={identity}
+ row=records[identity]
+ evidence=initial["anchor"]["read_sources"][0]
+ import research_audit059 as audit
+ assert row==[key,URLS[0],evidence["read_at_epoch_ms"],row[3],digest(audit.quoted(evidence)[0])]
+ assert row[3]>=row[2]
+ # Privacy is checked after unescaping as well as over the stored serialization.
+ decoded=json.dumps(records,ensure_ascii=False)
+ for encoded in (saved,decoded):
+  assert Q not in encoded and "obsluguje format" not in encoded
+except (AssertionError,TypeError,ValueError,KeyError):
+ # Only synthetic QA data; retain the exact raw record if the retry fails.
+ (OUT/"reject069-invalid-record.txt").write_text(str(saved),encoding="utf-8")
+ raise
 sources(send(REPEAT,"Powtórne publiczne wyszukiwanie z Twoim wyłączeniem","reject069-repeat"),[URLS[1]])
 assert log()[len(seen):]==["search "+Q,"read "+URLS[1]]
 adb("shell","am","force-stop","pl.localagent.ai.bob")

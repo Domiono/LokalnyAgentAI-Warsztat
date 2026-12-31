@@ -26,6 +26,7 @@ def scan(source):
   if len(attrs)!=len(pairs) or "path" not in attrs:partial=True;continue
   hits.append((n,attrs["path"],bool(attrs.get("uid"))))
  return hits,partial or not start
+STALE="Stan sprawdzanych ścieżek zasobów zmienił się podczas kontroli. Powtórz audyt scen Godot. Nie potwierdzam poprzedniego wyniku."
 def run(w):
  safe_path(w.root,"project.godot",{".godot"})
  files=[];limited=False;dirs=entries=0;errors=[]
@@ -46,7 +47,7 @@ def run(w):
    if entries>2000 or len(files)>LIMIT:limited=True;break
    if name.lower().endswith((".tscn",".tres")) and clean_part(name):files.append((Path(base)/name).relative_to(w.root).as_posix())
   if entries>2000 or len(files)>LIMIT:break
- limited|=bool(errors) or len(files)>LIMIT;total=scanned=failed=refs=missing=uid=unconfirmed=0;rows=[]
+ limited|=bool(errors) or len(files)>LIMIT;total=scanned=failed=refs=missing=uid=unconfirmed=0;rows=[];states={}
  for path in files[:LIMIT]:
   try:
    with safe_path(w.root,path,{".tscn",".tres"}).open("rb") as f:raw=f.read(80001)
@@ -59,12 +60,17 @@ def run(w):
     refs+=1
     if not printable(ref):
      unconfirmed+=1;continue
-    status=resource_status(w.root,ref)["status"]
+    # Same literal path within this bounded audit only. Count every
+    # declaration, but do not repeat expensive path resolution per occurrence.
+    if ref not in states:states[ref]=resource_status(w.root,ref)["status"]
+    status=states[ref]
     if status=="missing":
      missing+=1;uid+=int(has_uid)
      if len(rows)<15:rows.append(f"• {safe_label(path)}:{n} — {ref}"+(" (ma UID)" if has_uid else ""))
     elif status!="exists":unconfirmed+=1
   except (ValueError,OSError,UnicodeError):failed+=1
+ # Fresh state check for every observed path; refuse a mixed report.
+ if any(resource_status(w.root,ref)["status"]!=state for ref,state in states.items()):return STALE
  answer=f"Brakujące ścieżki zasobów scen Godot: {missing} (z UID: {uid}); sprawdzone odwołania: {refs}; niepotwierdzone: {unconfirmed}. Sprawdzono {scanned} plików scen/zasobów; niedostępne: {failed}."
  if rows:answer+="\n"+"\n".join(rows)
  if limited or failed or missing>15:answer+="\nWynik ograniczony; nie sprawdzono wszystkich deklaracji."

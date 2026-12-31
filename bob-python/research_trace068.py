@@ -26,6 +26,8 @@ def request(text,a):
  raw=text.strip();t=fold(raw).rstrip(" .!?")
  if t in NUMBER_ASK:return "number",None
  if t in CERTAINTY:return "certain",None
+ import research_basis069
+ if t in research_basis069.ASK:return "basis",None
  m=re.fullmatch(r"(?iu)(?:a\s+)?sk[ąa]d(?:\s+(?:jest|masz|wzi[ąa][łl]e[śs]))?\s+(.+)",raw)
  if m:
   v=_value(m[1])
@@ -128,6 +130,11 @@ def run(a,previous,spec):
  kind,value=spec
  sources=_source_scope(a)
  if not sources:return NONE,_clear(a)
+ if kind=="basis":
+  import research_basis069
+  d=_derived(a,previous,None)
+  if d:return d
+  return research_basis069.answer(a,previous,_quote_line),_clear(a)
  if kind=="source":
   if not 1<=value<=len(sources):return NONE,_clear(a)
   _,row,parts=sources[value-1]

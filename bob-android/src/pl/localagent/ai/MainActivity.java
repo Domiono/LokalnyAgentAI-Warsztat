@@ -3459,6 +3459,33 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(FileChoiceMemory069.BAD);}
             });return;
         }
+        final String[] importPolicy069=ImportPolicy069.request(text);
+        if(importPolicy069!=null){
+            final Uri folder=tree;final Proposal draft=proposal;hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(folder==null){chatReply(ImportPolicy069.BAD);return;}
+            job("Sprawdzam lokalne zakazy importu…",()->{
+                try{
+                    String raw=prefs.getString(ImportPolicy069.KEY,"{}"),project=hash(folder.toString());
+                    ImportPolicy069.Result result=ImportPolicy069.apply(raw,project,importPolicy069);String answer=result.answer;
+                    if(result.rules!=null){
+                        boolean editing="draft".equals(importPolicy069[0]);
+                        if(editing&&(draft==null||groupProposal!=null||draft.undoId!=null)){chatReply(ImportPolicy069.BAD);return;}
+                        String path=editing?draft.path:importPolicy069[1];
+                        if(!FunctionProbe059.safe(path)||!path.toLowerCase(Locale.ROOT).endsWith(".py")){chatReply(ImportPolicy069.BAD);return;}
+                        String old=strictText(rawFile(path)),next=editing?draft.text:null;
+                        if(editing&&!hash(old).equals(draft.old)){chatReply(ImportPolicy069.STALE);return;}
+                        answer=ImportPolicy069.report(path,result.rules,old,next);
+                        if(!old.equals(strictText(rawFile(path)))||editing&&(proposal!=draft||groupProposal!=null||!next.equals(draft.text))){chatReply(ImportPolicy069.STALE);return;}
+                    }
+                    if(!folder.equals(tree)||!raw.equals(prefs.getString(ImportPolicy069.KEY,"{}"))){chatReply(ImportPolicy069.STALE);return;}
+                    if(result.updated!=null&&!prefs.edit().putString(ImportPolicy069.KEY,result.updated).commit()){
+                        prefs.edit().putString(ImportPolicy069.KEY,raw).commit();chatReply(ImportPolicy069.STALE);return;
+                    }
+                    final String done=answer;JSONObject evidence=new JSONObject().put("kind","project_read").put("project",project);
+                    ui(()->{chatAppendAnchor(done,null,evidence);status.setText("Odczyt zakończony.");});
+                }catch(Exception e){chatReply(ImportPolicy069.BAD);}
+            });return;
+        }
         GoalFlow068.Action goalAction068=null;final Uri goalFolder068=tree;
         try{goalAction068=GoalFlow068.request(chatHistory,lastChatAnchor(),text,goalFolder068==null?null:hash(goalFolder068.toString()),goalScopeStore068(),goalWorkflowStore068());}
         catch(Exception e){if(GoalFlow068.interpret(text)!=null||lastChatAnchor()!=null&&lastChatAnchor().optBoolean("goal_flow068"))goalAction068=new GoalFlow068.Action(GoalFlow068.HOLD,null);}
@@ -6243,6 +6270,18 @@ public class MainActivity extends Activity {
                     String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
                     ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(GlbRelativePlace066.BAD);}
+            });return;
+        }
+        final String[] orient=GlbOrient069.request(text);
+        if(orient!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(GlbOrient069.BAD);return;}
+            job("Obracam cały model i sprawdzam wymiary…",()->{
+                try{Uri uri=resolveAny(orient[0]);if(uri==null||!projectAssetExists(orient[0]))throw new IOException(GlbOrient069.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(GlbOrient069.BAD);raw=ArtifactPhoto.readBounded(in,GlbOrient069.CAP);}
+                    GlbFit062.Result r=GlbOrient069.build(getCacheDir(),raw,Double.parseDouble(orient[1]),orient[2],"yes".equals(orient[3]));if(!folder.equals(tree))throw new IOException(GlbOrient069.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(GlbOrient069.BAD);}
             });return;
         }
         final String[] mirror=GlbMirror067.request(text);

@@ -22,6 +22,7 @@ final class ResearchTrace068 {
   String raw=text.trim(),t=ResearchPolicy.fold(raw).replaceFirst("[ .!?]+$","");
   if(NUMBER_ASK.contains(t))return new Request("number",null,0);
   if(CERTAINTY.contains(t))return new Request("certain",null,0);
+  if(ResearchBasis069.ASK.contains(t))return new Request("basis",null,0);
   Matcher m=Pattern.compile("(?iu)(?:a\\s+)?sk[ąa]d(?:\\s+(?:jest|masz|wzi[ąa][łl]e[śs]))?\\s+(.+)").matcher(raw);
   if(m.matches()){List<String> v=value(m.group(1));if(v!=null)return new Request("number",v,0);}
   m=Pattern.compile("(?:(?:a|to|teraz) )?(?:(?:sprawdz|pokaz|przejrzyj|co podaje) (?:(?:jeszcze|to|te) )*)?("+String.join("|",ORDINALS)+") zrodlo").matcher(t);
@@ -94,6 +95,7 @@ final class ResearchTrace068 {
  }
  static Result run(JSONObject a,String previous,Request spec)throws Exception{
   List<ResearchAudit059.Source> sources=ResearchAudit059.sources(a);if(sources.isEmpty())return new Result(NONE,clear(a));
+  if("basis".equals(spec.kind)){Result derived=derived(a,previous,null);if(derived!=null)return derived;return new Result(ResearchBasis069.answer(a,previous),clear(a));}
   if("source".equals(spec.kind)){
    int i=spec.source;if(i<1||i>sources.size())return new Result(NONE,clear(a));
    ResearchAudit059.Source r=sources.get(i-1);List<String> q=ResearchAudit059.quoted(r.row);if(q.isEmpty())return new Result(NONE,clear(a));

@@ -1,1 +1,1 @@
-Bounded transient XML read while retaining exact source citations and trace, Android only
+Validate exact decoded source URL and privacy proof, preserving actual source trace and transient XML controls

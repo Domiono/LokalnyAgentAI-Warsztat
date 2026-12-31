@@ -630,6 +630,11 @@ class ChatAgent:
         if learned_choice is not None:
             self.add("user",text)
             return file_choice_memory069.handle(self,a,learned_choice)
+        import import_policy069
+        import_policy=import_policy069.request(text)
+        if import_policy is not None:
+            self.add("user",text)
+            return self.result(import_policy069.handle(self,import_policy),anchor={"kind":"project_read","project":self.project_key()})
         import goal_flow068
         goal_result=goal_flow068.request(self,text,a,progress)
         if goal_result is not None:return goal_result
@@ -1718,6 +1723,10 @@ class ChatAgent:
         relative_place=glb_relative_place066.request(text)
         if relative_place is not None:
             return glb_relative_place066.handle(self,relative_place)
+        import glb_orient069
+        orient=glb_orient069.request(text)
+        if orient is not None:
+            return glb_orient069.handle(self,orient)
         import glb_mirror067
         mirror=glb_mirror067.request(text)
         if mirror is not None:
