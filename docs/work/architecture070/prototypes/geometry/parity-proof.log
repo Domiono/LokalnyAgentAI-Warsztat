@@ -1,0 +1,6 @@
+PARITY PASS open-spherical-bowl
+HELD source/triangle/material tamper open-spherical-bowl
+PARITY PASS flanged-ring
+HELD source/triangle/material tamper flanged-ring
+PARITY PASS rounded-cap
+HELD source/triangle/material tamper rounded-cap

@@ -1,0 +1,15 @@
+20:59:16 | INFO: Data are loaded, start creating Blender stuff
+20:59:16 | INFO: Blender create Mesh node 0
+20:59:16 | INFO: glTF import finished in 0.01s
+BOB_BLENDER_PASS open-spherical-bowl dims (0.47999998927116394, 0.47999998927116394, 0.23999999463558197) volume 0.01192528190335092 faces 576
+20:59:16 | INFO: Data are loaded, start creating Blender stuff
+20:59:16 | INFO: Blender create Mesh node 0
+20:59:16 | INFO: glTF import finished in 0.01s
+BOB_BLENDER_PASS flanged-ring dims (0.5799999833106995, 0.4000000059604645, 0.14000000059604645) volume 0.0149896775414516 faces 544
+20:59:16 | INFO: Data are loaded, start creating Blender stuff
+20:59:16 | INFO: Blender create Mesh node 0
+20:59:16 | INFO: glTF import finished in 0.00s
+BOB_BLENDER_PASS rounded-cap dims (0.36000001430511475, 0.36000001430511475, 0.30000001192092896) volume 0.03048725265706366 faces 252
+Blender 4.3.2
+
+Blender quit
