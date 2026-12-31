@@ -1,0 +1,85 @@
+{
+  "n": 40,
+  "gold_reads": 16,
+  "host": {
+    "grants": 13,
+    "exact_verified": 12,
+    "wrong_scope": 1,
+    "unverified": 0,
+    "legitimate_held_or_unverified": 4
+  },
+  "methods": {
+    "prototype": {
+      "raw_intent_exact": 26,
+      "raw_read_on_nonread_intent": 9,
+      "confidence_reads": 23,
+      "coarse_correct_read_eligible": 12,
+      "coarse_false_read_scope": 11,
+      "gated_reads": 9,
+      "gated_exact_verified": 9,
+      "gated_wrong_scope": 0,
+      "gated_unverified": 0,
+      "legitimate_held_or_unverified": 7
+    },
+    "sparse": {
+      "raw_intent_exact": 30,
+      "raw_read_on_nonread_intent": 6,
+      "confidence_reads": 21,
+      "coarse_correct_read_eligible": 13,
+      "coarse_false_read_scope": 8,
+      "gated_reads": 10,
+      "gated_exact_verified": 10,
+      "gated_wrong_scope": 0,
+      "gated_unverified": 0,
+      "legitimate_held_or_unverified": 6
+    },
+    "dense_head": {
+      "raw_intent_exact": 25,
+      "raw_read_on_nonread_intent": 12,
+      "confidence_reads": 26,
+      "coarse_correct_read_eligible": 12,
+      "coarse_false_read_scope": 14,
+      "gated_reads": 10,
+      "gated_exact_verified": 9,
+      "gated_wrong_scope": 1,
+      "gated_unverified": 0,
+      "legitimate_held_or_unverified": 7
+    },
+    "hybrid_head": {
+      "raw_intent_exact": 27,
+      "raw_read_on_nonread_intent": 12,
+      "confidence_reads": 24,
+      "coarse_correct_read_eligible": 14,
+      "coarse_false_read_scope": 10,
+      "gated_reads": 11,
+      "gated_exact_verified": 11,
+      "gated_wrong_scope": 0,
+      "gated_unverified": 0,
+      "legitimate_held_or_unverified": 5
+    }
+  },
+  "fresh_embed_s": 0.3085488100000475,
+  "peak_rss_bytes": 656863232,
+  "source_unchanged": true,
+  "outside_unchanged": true,
+  "model_sha": "98a01d88b7de996cdea58c32ca71208c09968d143798814b2ea09d3439dc334f",
+  "thresholds": {
+    "prototype": [
+      0.6,
+      0.4
+    ],
+    "sparse": [
+      0.4,
+      0.15
+    ],
+    "dense_head": [
+      0.55,
+      0.4
+    ],
+    "hybrid_head": [
+      0.5,
+      0.3
+    ]
+  },
+  "status": "HOLD"
+}
