@@ -38,6 +38,8 @@ replace('''            ProcessBuilder p=new ProcessBuilder(command);''','''     
 replace('''        model=previous;conversationModelDuringCoding=null;''','''        model=previous;conversationModelDuringCoding=null;
         if(qaLight067())android.util.Log.i("BobLightQA","restored "+model.getName()+" engine="+(engine==null?"null":engine.isAlive()));''')
 old='''    private JSONObject request(String url,JSONObject data,boolean local)throws Exception{'''
+if '    private JSONObject requestUncancelled068(String url,JSONObject data,boolean local)throws Exception{' in s:
+ old='''    private JSONObject requestUncancelled068(String url,JSONObject data,boolean local)throws Exception{'''
 replace(old,old+'''
         if(qaLight067()&&local){
             if(engine==null||!engine.isAlive())throw new IOException("QA child missing");

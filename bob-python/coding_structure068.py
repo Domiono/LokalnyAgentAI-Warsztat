@@ -45,6 +45,9 @@ def inspect(goal,paths,sources,project,allow):
     for p,i,q in links[:8]:out.append(f"{safe_label(p)}:{i} → {safe_label(q)}")
     for p,i,q in relevant[:8]:out.append(f"{safe_label(p)}:{i} — brak {safe_label(q)}.py lub __init__.py widocznego pakietu.")
     if not relevant:
+        import coding_symbol068
+        symbol=coding_symbol068.inspect(paths,sources,links,reach,allow,uncertain or bool(missing))
+        if symbol is not None:return "\n".join(out+[symbol[0]]),symbol[1],symbol[2],"symbol"
         out.append("Nie wykryłem brakującego modułu w tych jawnych powiązaniach. To nie wyklucza błędu wykonania. Nie uruchamiałem projektu.")
         return "\n".join(out),None,None
     # Require actual caller→fault edge; do not stage from a name match alone.
@@ -71,10 +74,13 @@ def scan(chat,goal,allow):
     if chat.project_key()!=project or w.list_inventory()!=inv or any(sha(read_bytes(w,p))!=v for p,v in marks.items()):raise RuntimeError(repair.STALE)
     marker=None
     if result[2]:
-        legacy=repair.scan(chat)
-        if not legacy or legacy[1]!=result[1] or legacy[2]!=result[2] or legacy[3]["files"]!=marks:raise RuntimeError(repair.STALE)
-        marker=legacy[3]
-    return (*result,marker,sha(str(inv)),marks)
+        if len(result)==4 and result[3]=="symbol":
+            marker={"kind":"symbol068","goal":goal,"project":project,"inventory":sha(str(inv)),"files":marks,"path":result[1],"new":sha(result[2])}
+        else:
+            legacy=repair.scan(chat)
+            if not legacy or legacy[1]!=result[1] or legacy[2]!=result[2] or legacy[3]["files"]!=marks:raise RuntimeError(repair.STALE)
+            marker=legacy[3]
+    return (*result[:3],marker,sha(str(inv)),marks)
 def plan(chat,goal,allow):
     steps=[{"id":"inspect","tool":"coding_dependency_graph","args":{"candidate":allow},"effect":"local_candidate" if allow else "local_read"}]
     if allow:steps.append({"id":"review","tool":"coding_review","args":{},"effect":"review_proposal"})

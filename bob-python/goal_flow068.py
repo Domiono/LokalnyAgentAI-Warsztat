@@ -16,6 +16,7 @@ import file_health067 as health
 import file_selection067 as selection
 import natural_read_plan066 as legacy_plan
 import goal_contract068 as contract
+import goal_metric_preference068 as pref
 import goal_runner068 as lifecycle
 from goal_read_runner068 import ChatStore
 from readonly_batch065 import FAIL
@@ -286,7 +287,11 @@ def metric_options(goal,targets):
     return [(m,l) for m,l in labels if not targets or candidates(Goal(m,goal.targets,goal.formats),targets) is not None]
 
 def metric_choice(text,goal,targets):
-    opts=metric_options(goal,targets);t=" ".join(fold(text).split()).rstrip(" .!?") if isinstance(text,str) else ""
+    opts=metric_options(goal,targets)
+    if pref.correction_like(text):
+        mode=pref.contrast(text)
+        return mode if goal.reason=="size" and mode in {x[0] for x in opts} and len(opts)==2 and valid_text(text) else None
+    t=" ".join(fold(text).split()).rstrip(" .!?") if isinstance(text,str) else ""
     num=re.fullmatch(r"(?:wybieram |wybierz )?([1-3])",t)
     if num:return opts[int(num[1])-1][0] if int(num[1])<=len(opts) else None
     m=metric_reply(text)
@@ -329,7 +334,7 @@ def ask(chat,src,goal,targets,fields):
     if goal.mode=="clarify":
         opts=metric_options(goal,targets)
         if len(opts)<2:return chat.result("Nie mam potwierdzonego pomiaru tego celu w całym zakresie. Jaki konkretny lokalny parametr plików mam sprawdzić? Niczego jeszcze nie odczytałem.")
-        return chat.result("Który wynik chcesz otrzymać? "+"; ".join(f"{i}. {label}" for i,(_,label) in enumerate(opts,1))+". Niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"metric",**fields))
+        return chat.result("Który wynik chcesz otrzymać? "+"; ".join(f"{i}. {label}" for i,(_,label) in enumerate(opts,1))+". Niczego jeszcze nie odczytałem."+(pref.advice(chat,goal.formats,[m for m,_ in opts]) if goal.reason=="size" else ""),anchor=anchor_for(chat,src,"metric",**fields))
     if not targets:
         types=", ".join(x[1:].upper() for x in goal.formats)
         return chat.result("Rozumiem cel: "+MODES[goal.mode]+(". Typy: "+types if types else "")+". Podaj nazwy plików z bieżącego projektu (maks. sześć), np. „Dane.csv i Config.json”. Nie musisz formułować każdego polecenia osobno; po podaniu nazw sprawdzę je lokalnie.",anchor=anchor_for(chat,src,"targets",**fields))
@@ -455,6 +460,18 @@ def execute(chat,src,steps,fields,progress=None,resume=False):
             attempted=observed.get(plan["steps"][good]["id"])
             if attempted and attempted["status"]!="verified":reports.append(f"{good+1}. {steps[good].path} [niepotwierdzony]:\n"+attempted["message"])
         tail="\nZatrzymałem plan przy niepotwierdzonym kroku lub limicie etapu. Po poprawieniu dostępności możesz napisać „Wznów plan”; zachowane wyniki nie będą powtarzane." if state["reason"]!="attempt_limit" else "\nOsiągnięto limit prób tego planu. Możesz go odrzucić i rozpocząć nowy."
+    # Learn only from actual completed reads plus an explicit corrective contrast
+    # to the immediately preceding unresolved size goal (never a numbered choice).
+    if state["phase"]=="done" and good==total and not completed_replay:
+        original=interpret(source_text(chat,src))
+        correction=source_text(chat,fields.get("metric_source068"))
+        mode=pref.contrast(correction)
+        if original and original.reason=="size" and original.targets and mode and metric_choice(correction,original,original.targets)==mode and all(step.kind in kinds_for(mode,step.path) for step in steps):
+            try:
+                raw=pref.remember(pref.load(chat),chat.project_key(),original.formats,mode,pref.now())
+                if raw:
+                    pref.save(chat,raw);tail+="\nZapamiętałem ten wybór pomiaru dla tego projektu. Przy podobnym celu zaproponuję go, ale poczekam na Twój wybór. Możesz napisać „Zapomnij wybór pomiaru”."
+            except (ValueError,OSError,TypeError):pass
     return chat.result(summary+"\n"+"\n".join(reports)+"\n"+GAP+tail,anchor={**scope,"phase068":"done" if state["phase"]=="done" else "paused","verified_count068":good,"step_count068":total})
 
 def override_map(chat,a,targets):
@@ -557,6 +574,11 @@ def orphaned_checkpoint_status(chat,text,scope):
 def request(chat,text,a,progress=None):
     if not isinstance(text,str):return None
     t=" ".join(fold(text).split()).rstrip(" .!?")
+    if t=="zapomnij wybor pomiaru":
+        chat.add("user",text)
+        try:pref.save(chat,pref.forget(pref.load(chat),chat.project_key(),pref.now()))
+        except (ValueError,OSError,TypeError):return chat.result("Nie potwierdziłem usunięcia wyboru pomiaru.")
+        return chat.result("Zapomniałem wybory pomiaru dla tego projektu. Nie zmieniłem żadnego pliku.")
     explicit_resume=t in ("wznow plan","wznow lokalny plan","ponow nieudane kroki","powtorz niepotwierdzone kroki")
     explicit_discard=t in ("odrzuc lokalny plan","odrzuc przerwany plan")
     known=stored_scope(chat)
@@ -591,12 +613,12 @@ def request(chat,text,a,progress=None):
     retry=t in ("ponow nieudane kroki","sprobuj jeszcze raz","sprobuj ponownie","powtorz niepotwierdzone kroki")
     choose=selection.request(text)
     if choose is None and re.fullmatch(r"[1-9]|10",t):choose=int(t)
-    metric_response=phase=="metric" and not reply_paths and (choose is not None or re.fullmatch(r"(?:wybieram |wybierz )?[1-3]",t) or metric_reply(text) is not None)
+    metric_response=phase=="metric" and not reply_paths and (choose is not None or re.fullmatch(r"(?:wybieram |wybierz )?[1-3]",t) or metric_reply(text) is not None or pref.correction_like(text))
     expected_response=phase=="hash_expected" and (exact_expected(text) is not None or re.fullmatch(r"[a-f0-9]{1,128}",t) or t.startswith("oczekiwana suma"))
     if not ((phase=="targets" and reply_paths) or metric_response or expected_response or (phase=="resolve" and (reply_paths or choose is not None)) or (phase=="paused" and retry)):return start_if_goal(chat,text,progress)
     if phase=="paused" and retry:return resume_existing(chat,text,progress)
     recovered=restore(chat,a)
-    chat.add("user",text)
+    chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
     if not recovered:return chat.result(HOLD)
     g,targets=recovered;src=a["source068"]
     fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD) if k in a}

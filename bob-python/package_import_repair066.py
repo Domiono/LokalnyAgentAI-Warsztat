@@ -93,7 +93,11 @@ def handle(chat):
 def verify(chat,row):
     marker=row.get("package_import066")
     if marker is None:return
-    try:live=scan(chat)
+    try:
+        if marker.get("kind")=="symbol068":
+            import coding_structure068
+            live=coding_structure068.scan(chat,marker["goal"],True)
+        else:live=scan(chat)
     except Exception as e:raise ValueError(STALE) from e
     if live is None or live[3]!=marker or live[1]!=row.get("path") or live[2]!=row.get("text"):raise ValueError(STALE)
 

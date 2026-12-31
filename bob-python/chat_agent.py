@@ -539,6 +539,10 @@ class ChatAgent:
             return self.result(creative_request066.HOLD if creative_kind066=="creative_hold" else creative_request066.MULTI)
         if creative_kind066 in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import axial_bore068
+        axial_bore=axial_bore068.request(text)
+        if axial_bore is not None:
+            return axial_bore068.handle(self,axial_bore)
         import radial_goal068
         radial_goal=radial_goal068.request(text)
         if radial_goal is not None:
@@ -910,6 +914,9 @@ class ChatAgent:
         memory_command=personal_memory.command(text)
         if memory_command and personal_memory.command_sensitive(memory_command):
             return self.result("Nie zapisuję haseł, tokenów ani poufnych numerów w pamięci rozmowy.")
+        import research_trace068
+        trace068=research_trace068.handle(self,text,a)
+        if trace068 is not None:return trace068
         import dialogue059
         prior_answer=previous[-1]["content"] if previous and previous[-1].get("role")=="assistant" else ""
         explanation=dialogue059.clarify_template(text,prior_answer)

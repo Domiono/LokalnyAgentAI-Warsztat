@@ -479,6 +479,11 @@ public class MainActivity extends Activity {
             try{
                 GoalFlow068.Host host=new GoalFlow068.Host(project,path->goalResolve068(folder,path),(kind,args)->readLocalTool065(folder,kind,args),()->folder!=null&&Objects.equals(folder,tree),new GoalReadRunner068.PrefStore(prefs),goalScopeStore068(),()->closed||appHidden||stop.get()||Thread.currentThread().isInterrupted(),(i,n)->ui(()->{status.setText("Sprawdzam lokalny krok "+i+"/"+n+"…");showChatStatus("Sprawdzam lokalny krok "+i+"/"+n+"…");}));
                 host.inventory=formats->goalUniqueTypes068(folder,formats);
+                host.preference=new GoalFlow068.ScopeStore(){
+                    public String load(){return prefs.getString(GoalMetricPreference068.KEY,null);}
+                    public void save(String raw)throws IOException{if(!prefs.edit().putString(GoalMetricPreference068.KEY,raw).commit())throw new IOException("Nie zapisano wyboru pomiaru");}
+                    public void clear()throws IOException{if(!prefs.edit().remove(GoalMetricPreference068.KEY).commit())throw new IOException("Nie usunięto wyboru pomiaru");}
+                };
                 result=GoalFlow068.run(history,action,host);
             }catch(Exception e){result=new TextWorkshop065.Result("Nie potwierdziłem lokalnego planu. Jeśli jest przerwany zapis, napisz „Wznów plan”. Niczego nie uruchamiam ponownie sam.",null);}
             final TextWorkshop065.Result done=result;
@@ -620,6 +625,7 @@ public class MainActivity extends Activity {
         if(!hex(sum.digest()).equals(profile.sha))throw new IOException("Model kodowania nie przeszedł kontroli SHA-256.");
     }
     private boolean enterCodingModel(File target)throws Exception{
+        codingInferenceInterrupted068=null;
         final StartupCancel066 turn=new StartupCancel066();startupGeneration066=turn;
         ui(()->{activeStartup066=turn;modelStopButton.setText("Przerwij przygotowanie modelu");modelStopButton.setEnabled(true);modelStopButton.setVisibility(View.VISIBLE);});
         Exception failure=null;
@@ -651,7 +657,7 @@ public class MainActivity extends Activity {
         if(previous==null)return;
         String warning=null;
         try{stopEngineAndWait();}catch(InterruptedException e){Thread.currentThread().interrupt();warning="Model kodowania nie został jeszcze zwolniony.";}catch(IOException e){warning=e.getMessage();}
-        model=previous;conversationModelDuringCoding=null;
+        model=previous;conversationModelDuringCoding=null;codingInferenceInterrupted068=null;
         showChatStatus(warning==null?"Przywrócono model rozmowy. Napisz wiadomość, a uruchomię go automatycznie.":warning+" Przed uruchomieniem rozmowy sprawdzę, czy proces zakończono.");
     }
     private void offerCodingDownload(String resumeText){
@@ -1119,7 +1125,35 @@ public class MainActivity extends Activity {
     }
     private static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte x:b)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
     private static String hash(String s)throws Exception{return hex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));}
+    // Worker-owned interruption of a temporary code model request only. The
+    // button never spans validation, project writes, checkpoint or approval I/O.
+    private String codingInferenceInterrupted068;
+    private boolean publishCodingInterrupted068(){
+        if(codingInferenceInterrupted068==null)return false;
+        final String message=codingInferenceInterrupted068;
+        ui(()->{try{chatAppendAnchor(message,null,new JSONObject().put("kind",ModelStop059.KIND));status.setText("Odpowiedź przerwana.");showChatStatus("Odpowiedź przerwana.");}catch(Exception ignored){chatReply(message);}});
+        return true;
+    }
     private JSONObject request(String url,JSONObject data,boolean local)throws Exception{
+        boolean coding=conversationModelDuringCoding!=null&&local&&data!=null&&url.equals("http://127.0.0.1:"+port+"/v1/chat/completions");
+        if(!coding)return requestUncancelled068(url,data,local);
+        if(codingInferenceInterrupted068!=null)throw new IOException(codingInferenceInterrupted068);
+        if(!textRunning())throw new IOException("Nie potwierdziłem własnego procesu kodowania.");
+        final ModelStop059 turn=new ModelStop059(engine);
+        ui(()->{activeGeneration=turn;modelStopButton.setText("Przerwij odpowiedź");modelStopButton.setEnabled(true);modelStopButton.setVisibility(View.VISIBLE);});
+        JSONObject result=null;Exception failure=null;
+        try{turn.check();result=requestUncancelled068(url,data,local);}catch(Exception e){failure=e;}
+        boolean interrupted=turn.finish();
+        ui(()->{if(activeGeneration==turn){activeGeneration=null;modelStopButton.setVisibility(View.GONE);}});
+        if(interrupted){
+            String message="Odpowiedź przerwana. Zatrzymałem lokalny model programowania i zwolniłem go z pamięci. Nie zatwierdzałem zapisów; wcześniejsze potwierdzone wyniki pozostają.";
+            try{stopEngineAndWait();}catch(InterruptedException e){Thread.currentThread().interrupt();message=ModelStop059.UNCERTAIN;}catch(IOException|RuntimeException e){message=ModelStop059.UNCERTAIN;}
+            codingInferenceInterrupted068=message;
+            throw new IOException(message);
+        }
+        if(failure!=null)throw failure;return result;
+    }
+    private JSONObject requestUncancelled068(String url,JSONObject data,boolean local)throws Exception{
         if(local&&data!=null&&previewModel()&&url.endsWith("/v1/chat/completions")){
             if(data.has("response_format")||data.has("tools")||data.has("tool_choice"))throw new IOException("Wybrany profil jest na razie do testowania rozmowy.");
             if(ModelProfiles.qwen3(model.getName()))data.put("chat_template_kwargs",new JSONObject().put("enable_thinking",false));
@@ -2519,6 +2553,16 @@ public class MainActivity extends Activity {
             }
             chatAppend("assistant","creative_hold".equals(creativeKind066)?CreativeRequest066.HOLD:CreativeRequest066.MULTI);return;
         }
+        final AxialBore068.Cmd axialBore=AxialBore068.request(text);
+        if(axialBore!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam lokalną bryłę z otworem na wylot…",()->{
+                try{GlbFit062.Result r=AxialBore068.build(getCacheDir(),axialBore);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(AxialBore068.BAD);}
+            });return;
+        }
         final RadialGoal068.Cmd radialGoal=RadialGoal068.request(text);
         if(radialGoal!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam lokalną bryłę obrotową…",()->{
@@ -3257,6 +3301,13 @@ public class MainActivity extends Activity {
         }
         JSONObject priorRow=chatHistory.optJSONObject(chatHistory.length()-1);
         String priorAnswer=priorRow!=null&&"assistant".equals(priorRow.optString("role"))?priorRow.optString("content"):"";
+        JSONObject traceAnchor068=lastChatAnchor();
+        ResearchTrace068.Request trace068=ResearchTrace068.request(text,traceAnchor068);
+        if(trace068!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            try{ResearchTrace068.Result result=ResearchTrace068.run(traceAnchor068,priorAnswer,trace068);chatAppendAnchor(result.text,null,result.evidence);}
+            catch(Exception e){chatAppendAnchor(ResearchTrace068.HOLD,null,traceAnchor068);}
+            return;
+        }
         String explanation=Dialogue059.clarifyTemplate(text,priorAnswer);
         if(explanation!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",explanation);return;}
         boolean clarifyLocal=Dialogue059.clarification(text,priorAnswer);
@@ -4361,7 +4412,7 @@ public class MainActivity extends Activity {
                     if(!folder.equals(tree)||proposal!=draft||groupProposal!=null||!current.equals(draft.text)||!old.equals(draft.old)||!Arrays.equals(original,rawFile(draft.path))){chatReply(PendingRevision065.STALE);return;}
                     Proposal change=new Proposal(draft.path,next,old,source);JSONObject evidence=new JSONObject().put("kind","patch").put("project",hash(folder.toString())).put("path",change.path).put("old",old).put("new",hash(next));
                     ui(()->{if(!folder.equals(tree)||proposal!=draft){chatReply(PendingRevision065.STALE);return;}proposal=change;pending.setText("Plik: "+change.path+"\nPRZED:\n"+source+"\nPO:\n"+next);chatAppendAnchor("Przygotowałem nową wersję poprawki w "+change.path+". Zastąpiłem tylko propozycję, nie plik. Przejrzyj ją ponownie i sprawdź testy przed zapisem. Sprawdzenie składni ograniczone; nie uruchomiłem kodu.",null,evidence);refreshChatActions();});
-                }catch(Exception e){chatReply(PendingRevision065.HOLD);}
+                }catch(Exception e){if(!publishCodingInterrupted068())chatReply(PendingRevision065.HOLD);}
                 finally{if(temporary)restoreConversationModel();}
             });return;
         }
@@ -6866,12 +6917,12 @@ public class MainActivity extends Activity {
             if(!textRunning())throw new IOException("Nie uruchomiono modelu.");
             if((tool.equals("diagnosis")||tool.equals("programming"))&&(proposal!=null||groupProposal!=null)){chatReply("Najpierw zapisz lub odrzuć poprzednią propozycję.");return;}
             if(tool.equals("diagnosis")||(tool.equals("programming")&&!DiagnosisProtocol.named(text)&&ChatProtocol.has(ChatProtocol.folded(text),"\\b(napraw|popraw|zmien|sprawdz|przeanalizuj)\\b"))){
-                proposal=null;groupProposal=null;seen.clear();String result=diagnoseFromDescription(text);Proposal change=proposal;
+                proposal=null;groupProposal=null;seen.clear();String result=diagnoseFromDescription(text);if(publishCodingInterrupted068())return;Proposal change=proposal;
                 final JSONObject patchAnchor=change==null||change.old==null||tree==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",change.path).put("old",change.old).put("new",hash(change.text));
                 ui(()->{response.setText(result);if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);String displayed=result+(change!=null&&ChatProtocol.folded(text).contains("pokaz popraw")?"\n"+patchSummary(change.oldText,change.text):"");chatAppendAnchor(displayed,null,patchAnchor);status.setText("Diagnoza zakończona.");});return;
             }
             if(tool.equals("programming")){
-                proposal=null;groupProposal=null;seen.clear();String result=runModel(text,useNet);Proposal change=proposal;List<GroupChanges.Change> batch=groupProposal;
+                proposal=null;groupProposal=null;seen.clear();String result=runModel(text,useNet);if(publishCodingInterrupted068())return;Proposal change=proposal;List<GroupChanges.Change> batch=groupProposal;
                 final JSONObject directAnchor=change==null||change.old==null||tree==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",change.path).put("old",change.old).put("new",hash(change.text));
                 ui(()->{response.setText(result);if(batch!=null)pending.setText(groupPreview(batch));else if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppendAnchor(directAnchor==null?result:"Przygotowałem poprawkę w "+change.path+". Zatwierdź ją po przeglądzie. Nie zapisałem pliku. Możesz do niej wrócić po ponownym uruchomieniu.",null,directAnchor);status.setText("Zadanie zakończone.");});return;
             }
@@ -6926,7 +6977,7 @@ public class MainActivity extends Activity {
             if(failure059!=null)throw failure059;
             final String answer=generated059;
             if(answer.isEmpty())throw new IOException("Model nie zwrócił odpowiedzi.");if("writing".equals(tool)){final JSONObject writingAnchor=new JSONObject().put("kind","writing");ui(()->{chatAppendAnchor(answer,null,writingAnchor);status.setText("Gotowe.");showChatStatus("Rozmowa gotowa.");});}else chatReply(answer);
-        }catch(Exception e){String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}finally{if(temporaryCoding)restoreConversationModel();}});
+        }catch(Exception e){if(publishCodingInterrupted068())return;String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}finally{if(temporaryCoding)restoreConversationModel();}});
     }
     private void chatPoll(boolean explicit){if(busy)return;if(ghSession==null){if(explicit)chatAppend("assistant","Najpierw połącz repozytorium GitHub.");return;}
         if(!chatFlow.hasRun()){if(explicit)chatAppend("assistant","Nie ma bieżącego zadania do sprawdzenia. Ukończone wyniki pozostają w rozmowie.");return;}
@@ -7719,8 +7770,13 @@ public class MainActivity extends Activity {
                 if(!allow)throw new IOException(CodingWorkflow068.HOLD);
                 String old=strictText(rawFile(r.path));validateCodeProposal(r.path,old,r.next);
                 if(negativeBlocked065(hash(folder.toString()),r.path,old,r.next,prefs.getString(ExampleMemory059.KEY,"{}")))throw new IOException(NegativeLesson065.BLOCK);
-                PackageImportRepair066.Result live=packageScan066(folder);
-                if(live==null||!r.marker.equals(live.marker)||!r.next.equals(live.next))throw new IOException(PackageImportRepair066.STALE);
+                if("symbol068".equals(new JSONObject(r.marker).optString("kind"))){
+                    CodingStructure068.Result live=structureScan068(folder,goal,true);
+                    if(live==null||!r.marker.equals(live.marker)||!r.next.equals(live.next))throw new IOException(PackageImportRepair066.STALE);
+                }else{
+                    PackageImportRepair066.Result live=packageScan066(folder);
+                    if(live==null||!r.marker.equals(live.marker)||!r.next.equals(live.next))throw new IOException(PackageImportRepair066.STALE);
+                }
                 GoalContract068.stepResult(plan.getJSONArray("steps").getJSONObject(1),"awaiting_approval",new JSONObject().put("path",r.path).put("candidate_sha",hash(r.next)),"Plik bez zmian; propozycja wymaga zatwierdzenia.");
                 next=new Proposal(r.path,r.next,hash(old),old);next.packageImport066=r.marker;next.codingStructure068=true;
             }else next=null;
@@ -7731,8 +7787,14 @@ public class MainActivity extends Activity {
     }
     private void verifyPackageImport066(Proposal p)throws Exception{
         if(p.packageImport066==null)return;
-        PackageImportRepair066.Result r=packageScan066(tree);
-        if(r==null||!p.packageImport066.equals(r.marker)||!p.path.equals(r.path)||!p.text.equals(r.next)||proposal!=p)throw new IOException(PackageImportRepair066.STALE);
+        JSONObject marker=new JSONObject(p.packageImport066);
+        if("symbol068".equals(marker.optString("kind"))){
+            CodingStructure068.Result r=structureScan068(tree,marker.getString("goal"),true);
+            if(r==null||!p.packageImport066.equals(r.marker)||!p.path.equals(r.path)||!p.text.equals(r.next)||proposal!=p)throw new IOException(PackageImportRepair066.STALE);
+        }else{
+            PackageImportRepair066.Result r=packageScan066(tree);
+            if(r==null||!p.packageImport066.equals(r.marker)||!p.path.equals(r.path)||!p.text.equals(r.next)||proposal!=p)throw new IOException(PackageImportRepair066.STALE);
+        }
         if(p.codingStructure068&&negativeBlocked065(hash(tree.toString()),p.path,strictText(rawFile(p.path)),p.text,prefs.getString(ExampleMemory059.KEY,"{}")))throw new IOException(NegativeLesson065.BLOCK);
     }
     private SymptomRepair066.Result symptomScan066(Uri folder,String task)throws Exception{

@@ -29,7 +29,7 @@ final class GoalFlow068{
  interface Scope{boolean valid()throws Exception;}
  interface ScopeStore{String load()throws Exception;void save(String raw)throws Exception;void clear()throws Exception;}
  static class Host{
-  String project;Resolver resolver;TypeInventory inventory;ReadonlyBatch065.Reader reader;Scope scope;GoalRunner068.Store checkpoint;ScopeStore scopeStore;GoalRunner068.Cancel cancel;GoalRunner068.Progress progress;
+  String project;Resolver resolver;TypeInventory inventory;ReadonlyBatch065.Reader reader;Scope scope;GoalRunner068.Store checkpoint;ScopeStore scopeStore,preference;GoalRunner068.Cancel cancel;GoalRunner068.Progress progress;
   Host(String p,Resolver r,ReadonlyBatch065.Reader rd,Scope sc,GoalRunner068.Store cp,ScopeStore ss,GoalRunner068.Cancel c,GoalRunner068.Progress pr){project=p;resolver=r;reader=rd;scope=sc;checkpoint=cp;scopeStore=ss;cancel=c;progress=pr;}
  }
  static class Action{Goal goal;String source;List<String> targets;JSONObject fields,keep;String direct,operation;boolean resume;Action(String a,JSONObject k){direct=a;keep=k;}Action(Goal g,String s,List<String> t,JSONObject f,boolean r){goal=g;source=s;targets=t;fields=f;resume=r;}}
@@ -136,7 +136,7 @@ final class GoalFlow068{
   if(!targets.isEmpty())rows.removeIf(row->skeleton(new Goal(row[0],goal.targets,goal.formats,""),goal.targets)==null);
   return rows;
  }
- static String metricChoice(String text,Goal goal,List<String> targets){if(text==null)return null;List<String[]> rows=metricOptions(goal,targets);Matcher m=Pattern.compile("(?:wybieram |wybierz )?([1-3])").matcher(norm(text).replaceFirst("[ .!?]+$",""));if(m.matches()){int i=Integer.parseInt(m.group(1));return i<=rows.size()?rows.get(i-1)[0]:null;}String mode=replyMode(text);for(String[] row:rows)if(row[0].equals(mode))return mode;return null;}
+ static String metricChoice(String text,Goal goal,List<String> targets){if(text==null)return null;List<String[]> rows=metricOptions(goal,targets);if(GoalMetricPreference068.correctionLike(text)){String choice=GoalMetricPreference068.contrast(text);if(!goal.reason.equals("size")||rows.size()!=2||!validText(text)||choice==null)return null;for(String[] row:rows)if(row[0].equals(choice))return choice;return null;}Matcher m=Pattern.compile("(?:wybieram |wybierz )?([1-3])").matcher(norm(text).replaceFirst("[ .!?]+$",""));if(m.matches()){int i=Integer.parseInt(m.group(1));return i<=rows.size()?rows.get(i-1)[0]:null;}String mode=replyMode(text);for(String[] row:rows)if(row[0].equals(mode))return mode;return null;}
  static String exactExpected(String text){if(text==null)return null;Matcher m=Pattern.compile("(?:oczekiwana(?: suma)?[: ]+)?([a-fA-F0-9]{64})[.!?]?").matcher(text.trim());return m.matches()?m.group(1).toLowerCase(Locale.ROOT):null;}
  static Action restore(JSONArray h,JSONObject a,String project)throws Exception{
   if(a==null||project==null||!"project_read".equals(a.optString("kind"))||!a.optBoolean("goal_flow068")||!project.equals(a.optString("project")))return null;
@@ -161,7 +161,7 @@ final class GoalFlow068{
   JSONArray pairs=saved.optJSONArray("overrides068");if(pairs!=null)for(int i=0;i<pairs.length();i++){JSONObject p=pairs.optJSONObject(i);if(p!=null&&hash.equals(p.optString("source")))return true;}return false;
  }
  static Action request(JSONArray h,JSONObject a,String text,String project,ScopeStore store)throws Exception{
-  String t=norm(text).replaceFirst("[ .!?]+$","");boolean explicitResume=Arrays.asList("wznow plan","wznow lokalny plan","ponow nieudane kroki","powtorz niepotwierdzone kroki").contains(t);
+  String t=norm(text).replaceFirst("[ .!?]+$","");if(t.equals("zapomnij wybor pomiaru")){Action reset=new Action((Goal)null,"",Collections.emptyList(),new JSONObject(),false);reset.operation="forget_preference";return reset;}boolean explicitResume=Arrays.asList("wznow plan","wznow lokalny plan","ponow nieudane kroki","powtorz niepotwierdzone kroki").contains(t);
   boolean discard=Arrays.asList("odrzuc lokalny plan","odrzuc przerwany plan").contains(t);JSONObject saved=storedScope(store);
   if(discard&&saved!=null){Action out=new Action("",null);out.operation="discard";return out;}
   if(explicitResume&&saved!=null){Action r=restore(h,saved,project);if(r==null)return new Action(RETRY,null);r.resume=true;return r;}
@@ -174,7 +174,7 @@ final class GoalFlow068{
    return new Action(answer,a);
   }
   List<String> rp=replyTargets(text);Integer choose=FileSelection067.request(text);if(choose==null&&t.matches("[1-9]|10"))choose=Integer.parseInt(t);
-  boolean mr=phase.equals("metric")&&rp==null&&(choose!=null||t.matches("(?:wybieram |wybierz )?[1-3]")||replyMode(text)!=null);
+  boolean mr=phase.equals("metric")&&rp==null&&(choose!=null||t.matches("(?:wybieram |wybierz )?[1-3]")||replyMode(text)!=null||GoalMetricPreference068.correctionLike(text));
   boolean er=phase.equals("hash_expected")&&(exactExpected(text)!=null||t.matches("[a-f0-9]{1,128}")||t.startsWith("oczekiwana suma"));
   boolean retry=Arrays.asList("sprobuj jeszcze raz","sprobuj ponownie").contains(t);
   if(phase.equals("paused")&&retry){Action r=restore(h,saved,project);if(r==null)return new Action(RETRY,null);r.resume=true;return r;}
@@ -212,6 +212,7 @@ final class GoalFlow068{
  }
  static TextWorkshop065.Result answer(Host host,Action a,String phase,String msg)throws Exception{return new TextWorkshop065.Result(msg,anchor(host.project,a.source,phase,a.fields));}
  static TextWorkshop065.Result run(JSONArray history,Action a,Host host)throws Exception{
+  if("forget_preference".equals(a.operation)){if(!host.scope.valid()||host.preference==null)return new TextWorkshop065.Result("Nie potwierdziłem usunięcia wyboru pomiaru.",null);host.preference.save(GoalMetricPreference068.forget(host.preference.load(),host.project,System.currentTimeMillis()));return new TextWorkshop065.Result("Zapomniałem wybory pomiaru dla tego projektu. Nie zmieniłem żadnego pliku.",null);}
   if("discard".equals(a.operation)){host.checkpoint.clear();host.scopeStore.clear();return new TextWorkshop065.Result("Odrzuciłem tylko lokalny zapis planu. Nie zmieniłem żadnego pliku projektu.",null);}
   if("status_checkpoint".equals(a.operation)){
    if(!host.scope.valid())return new TextWorkshop065.Result(RETRY,null);JSONObject saved=storedScope(host.scopeStore),row=GoalRunner068.load(host.checkpoint);
@@ -222,7 +223,7 @@ final class GoalFlow068{
   if(a.direct!=null)return new TextWorkshop065.Result(a.direct,a.keep);
   if(!host.scope.valid())return new TextWorkshop065.Result(HOLD,null);
   if(a.goal.mode.equals("hash_expected"))return answer(host,a,"hash_expected","Do porównania SHA-256 pliku "+a.targets.get(0)+" potrzebuję oczekiwanej sumy (64 znaki szesnastkowe). Podaj ją; niczego jeszcze nie odczytałem.");
-  if(a.goal.mode.equals("clarify")){List<String[]> rows=metricOptions(a.goal,a.targets);if(rows.size()<2)return new TextWorkshop065.Result("Nie mam potwierdzonego pomiaru tego celu w całym zakresie. Jaki konkretny lokalny parametr plików mam sprawdzić? Niczego jeszcze nie odczytałem.",null);List<String> labels=new ArrayList<>();for(int j=0;j<rows.size();j++)labels.add((j+1)+". "+rows.get(j)[1]);return answer(host,a,"metric","Który wynik chcesz otrzymać? "+String.join("; ",labels)+". Niczego jeszcze nie odczytałem.");}
+  if(a.goal.mode.equals("clarify")){List<String[]> rows=metricOptions(a.goal,a.targets);if(rows.size()<2)return new TextWorkshop065.Result("Nie mam potwierdzonego pomiaru tego celu w całym zakresie. Jaki konkretny lokalny parametr plików mam sprawdzić? Niczego jeszcze nie odczytałem.",null);List<String> labels=new ArrayList<>();for(int j=0;j<rows.size();j++)labels.add((j+1)+". "+rows.get(j)[1]);return answer(host,a,"metric","Który wynik chcesz otrzymać? "+String.join("; ",labels)+". Niczego jeszcze nie odczytałem."+(a.goal.reason.equals("size")?GoalMetricPreference068.advice(host,a.goal,rows):""));}
   if(a.fields.has(AUTO_FIELD)){List<String> current=host.inventory==null?null:host.inventory.unique(a.goal.formats);if(host.cancel.requested())return new TextWorkshop065.Result("Przerwałem ponowne sprawdzenie zakresu. Zapis poprzedniego planu bez zmian.",null);if(!a.targets.equals(current))return new TextWorkshop065.Result(RETRY,null);}
   if(a.targets.isEmpty()&&autoScope(MeasurementFollow067.sourceText(history,a.source),a.goal)){List<String> exact=host.inventory==null?null:host.inventory.unique(a.goal.formats);if(host.cancel.requested())return answer(host,a,"targets","Przerwałem przegląd metadanych folderu. Niczego jeszcze nie odczytałem.");if(autoTargetsValid(exact,a.goal)){if(skeleton(a.goal,exact)==null)return new TextWorkshop065.Result("Znalazłem pliki, ale nie potwierdziłem pomiaru wszystkich typów w limicie sześciu kroków. Wskaż mniejszy zakres lub inny pomiar; niczego jeszcze nie odczytałem.",null);a.targets=exact;a.fields.put(AUTO_FIELD,new JSONArray(exact));}else return answer(host,a,"targets","Nie znalazłem jednoznacznego, bezpiecznego zestawu po jednym pliku każdego wskazanego typu w wybranym projekcie. Podaj dokładne nazwy plików; niczego jeszcze nie odczytałem.");}
   if(a.targets.isEmpty()){
@@ -276,6 +277,13 @@ final class GoalFlow068{
    JSONObject attempted=observed.get("s"+(good+1));
    if(good<total&&attempted!=null&&!"verified".equals(attempted.optString("status")))out.append("\n").append(good+1).append(". ").append(steps.get(good).path).append(" [niepotwierdzony]:\n").append(attempted.optString("message"));
    tail="attempt_limit".equals(state.optString("reason"))?"\nOsiągnięto limit prób tego planu. Możesz go odrzucić i rozpocząć nowy.":"\nZatrzymałem plan przy niepotwierdzonym kroku lub limicie etapu. Po poprawieniu dostępności możesz napisać „Wznów plan”; zachowane wyniki nie będą powtarzane.";
+  }
+  if("done".equals(state.optString("phase"))&&good==total&&!completedReplay&&host.preference!=null&&host.scope.valid()){
+   Goal original=interpret(MeasurementFollow067.sourceText(history,a.source));String correction=MeasurementFollow067.sourceText(history,a.fields.optString("metric_source068")),mode=GoalMetricPreference068.contrast(correction);
+   if(original!=null&&original.reason.equals("size")&&!original.targets.isEmpty()&&mode!=null&&mode.equals(metricChoice(correction,original,original.targets))){
+    boolean checked=true;for(Step step:steps)if(!kinds(mode,step.path).contains(step.kind))checked=false;
+    if(checked)try{String raw=GoalMetricPreference068.remember(host.preference.load(),host.project,original.formats,mode,System.currentTimeMillis());if(raw!=null){host.preference.save(raw);tail+="\nZapamiętałem ten wybór pomiaru dla tego projektu. Przy podobnym celu zaproponuję go, ale poczekam na Twój wybór. Możesz napisać „Zapomnij wybór pomiaru”.";}}catch(Exception ignored){}
+   }
   }
   JSONObject e=new JSONObject(scope.toString()).put("phase068","done".equals(state.optString("phase"))?"done":"paused").put("verified_count068",good).put("step_count068",total);
   return new TextWorkshop065.Result(out.append("\n").append(GAP).append(tail).toString(),e);

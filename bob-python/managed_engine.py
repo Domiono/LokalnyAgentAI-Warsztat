@@ -205,7 +205,8 @@ class ManagedEngine:
                 checkpoint()
                 self.start(path,temporary_coding=True,cancelled=cancelled)
                 checkpoint()
-            yield self.client
+            with model_stop059.coding_inference_scope068(self,self.client):
+                yield self.client
         finally:
             # Even a failed coder start restores the preferred profile marker.
             if changed:

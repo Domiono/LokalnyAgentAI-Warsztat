@@ -21,6 +21,13 @@ Możesz odczytać zapamiętane, zatwierdzone rozwiązania. Nie zmieniaj własneg
 def digest(text): return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 def request_json(url, payload=None, headers=None, timeout=90):
+    from model_stop059 import coding_request068
+    # No extra process: reuse the existing captured temporary model watcher,
+    # only around this exact local inference request, never filesystem writes.
+    with coding_request068(url):
+        return _request_json(url,payload,headers,timeout)
+
+def _request_json(url, payload=None, headers=None, timeout=90):
     payload = request_for_model(url, payload)
     from structured_context066 import guard,verify
     structured=guard(url,headers,payload)

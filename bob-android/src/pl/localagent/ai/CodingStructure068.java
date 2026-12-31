@@ -32,7 +32,11 @@ final class CodingStructure068{
   StringBuilder out=new StringBuilder("Plan lokalny: powiązałem wskazówki z opisu z "+reach.size()+" plikami Python i sprawdziłem jawne importy.");
   for(Edge e:links.subList(0,Math.min(8,links.size())))out.append("\n").append(ProjectAudit052.label(e.from)).append(":").append(e.line).append(" → ").append(ProjectAudit052.label(e.to));
   for(Edge e:relevant.subList(0,Math.min(8,relevant.size())))out.append("\n").append(ProjectAudit052.label(e.from)).append(":").append(e.line).append(" — brak ").append(ProjectAudit052.label(e.to)).append(".py lub __init__.py widocznego pakietu.");
-  if(relevant.isEmpty())return new Result(out+"\nNie wykryłem brakującego modułu w tych jawnych powiązaniach. To nie wyklucza błędu wykonania. Nie uruchamiałem projektu.",null);
+  if(relevant.isEmpty()){
+   Result symbol=CodingSymbol068.scan(goal,paths,sources,project,links,allow,uncertain||!missing.isEmpty(),out.toString());
+   if(symbol!=null)return symbol;
+   return new Result(out+"\nNie wykryłem brakującego modułu w tych jawnych powiązaniach. To nie wyklucza błędu wykonania. Nie uruchamiałem projektu.",null);
+  }
   if(!allow||uncertain||missing.size()!=1||relevant.size()!=1||links.stream().noneMatch(e->e.to.equals(relevant.get(0).from)&&!e.from.equals(e.to)))return new Result(out+"\nNie ma jednej bezpiecznej zmiany w potwierdzonym zakresie. Nie uruchamiałem projektu i nie zmieniłem plików.",null);
   PackageImportRepair066.Result r=PackageImportRepair066.scan(paths,sources,project);
   if(r==null||r.next==null||!r.path.equals(relevant.get(0).from))return new Result(out+"\n"+PackageImportRepair066.HOLD,null);

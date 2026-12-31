@@ -61,6 +61,15 @@ def generation(manager):
         if cold:emit({"model_active":False})
         yield client
         return
+    with _watch_bound(manager,process,emit,disconnected,{"model_active":True},MESSAGE):
+        yield client
+
+
+@contextmanager
+def _watch_bound(manager,process,emit,disconnected,active_event,cancel_message,abort_before=False):
+    """Existing watcher reused for a single authorized local inference.
+    Only the captured process may be terminated; no store/proposal mutation.
+    """
     done, stopped = Event(), Event()
 
     def watch():
@@ -76,11 +85,14 @@ def generation(manager):
                         pass  # A concurrent exit is confirmed by the owning thread.
                 return
 
-    emit({"model_active": True})
+    emit(active_event)
     observer = Thread(target=watch, name="bob-generation-stop", daemon=True)
     observer.start()
     try:
-        yield client
+        if abort_before and disconnected():
+            stopped.set()
+            raise Cancelled(cancel_message)
+        yield
     finally:
         done.set()
         observer.join()
@@ -92,7 +104,7 @@ def generation(manager):
             if manager.proc is process:
                 try:
                     manager.stop()
-                    message = MESSAGE
+                    message = cancel_message
                 except (OSError, ValueError):
                     pass
             raise Cancelled(message) from None
@@ -122,3 +134,37 @@ def preparing_coder067():
         raise
     finally:
         emit({"model_active":False})
+
+
+CODER_INFERENCE_MESSAGE068 = ("Odpowiedź przerwana. Zatrzymałem lokalny model programowania i zwolniłem go z pamięci. "
+                              "Nie zatwierdzałem zapisów; wcześniejsze potwierdzone wyniki pozostają.")
+_code_scope068=ContextVar("bob_temporary_coder_inference",default=None)
+
+@contextmanager
+def coding_inference_scope068(manager,client):
+    """Temporary coding scope only; request boundaries, not proposal saves."""
+    stream=_stream.get()
+    endpoint=getattr(client,"url",None)
+    if stream is None or not isinstance(endpoint,str) or not endpoint.startswith("http://127.0.0.1:") or not endpoint.endswith("/v1/chat/completions") or manager.proc is None:
+        yield
+        return
+    handle=_code_scope068.set((manager,manager.proc,client,endpoint,stream))
+    try:yield
+    finally:_code_scope068.reset(handle)
+
+@contextmanager
+def coding_request068(url):
+    """Cancellation exists only during this exact captured localhost POST.
+    It wraps the structured context guard and the blocking completion read.
+    No watcher is active during host validation, checkpoint or approval I/O.
+    """
+    scope=_code_scope068.get()
+    if scope is None or url!=scope[3]:
+        yield
+        return
+    manager,process,client,endpoint,(emit,disconnected)=scope
+    if manager.proc is not process or manager.client is not client or process.poll() is not None:
+        if disconnected():raise Cancelled(UNCERTAIN)
+        raise ValueError("Nie potwierdziłem własnego procesu kodowania.")
+    with _watch_bound(manager,process,emit,disconnected,{"model_active":True,"progress":"Lokalny model przygotowuje propozycję kodu…"},CODER_INFERENCE_MESSAGE068,abort_before=True):
+        yield
