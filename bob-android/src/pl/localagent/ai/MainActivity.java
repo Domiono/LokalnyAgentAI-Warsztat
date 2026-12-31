@@ -2203,6 +2203,14 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result.answer,result.image,result.anchor);status.setText("Szkic 3D");});
             });return;
         }
+        final List<String[]> assembly=SketchAssembly062.request(text);
+        if(assembly!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Składam cały szkic 3D…",()->{
+                SketchPreview059.Result result=SketchAssembly062.handle(chatMediaDir(),assembly);
+                ui(()->{chatAppendAnchor(result.answer,result.image,result.anchor);status.setText("Szkic 3D");});
+            });return;
+        }
         final String[] sketchPart=SketchParts060.request(text);
         if(sketchPart!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);

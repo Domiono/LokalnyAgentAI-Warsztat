@@ -596,6 +596,10 @@ class ChatAgent:
         clone=sketch_clone061.request(text)
         if clone is not None:
             return sketch_clone061.handle(self,clone)
+        import sketch_assembly062
+        assembly=sketch_assembly062.request(text)
+        if assembly is not None:
+            return sketch_assembly062.handle(self,assembly)
         import sketch_parts060
         component = sketch_parts060.request(text)
         if component is not None:
