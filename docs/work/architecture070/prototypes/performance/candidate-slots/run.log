@@ -1,0 +1,3 @@
+sparse {"n": 32, "intended_action": 14, "raw_goal_exact": 18, "raw_full_exact": 6, "accepted": 0, "accepted_exact": 0, "accepted_wrong": 0, "false_scope": 0, "legitimate_held": 14}
+dense {"n": 32, "intended_action": 14, "raw_goal_exact": 17, "raw_full_exact": 5, "accepted": 0, "accepted_exact": 0, "accepted_wrong": 0, "false_scope": 0, "legitimate_held": 14}
+PEAK 635346944

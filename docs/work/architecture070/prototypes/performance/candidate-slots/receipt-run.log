@@ -1,0 +1,10 @@
+{
+  "explicit_verified": 4,
+  "actual_adapter_calls": 6,
+  "held_zero_calls": 4,
+  "source_unchanged": true,
+  "outside_unchanged": true,
+  "automatic_actions": 0,
+  "elapsed_s": 0.019827098999940063,
+  "status": "HOLD"
+}

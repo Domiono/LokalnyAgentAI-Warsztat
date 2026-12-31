@@ -1,0 +1,2000 @@
+{
+  "models": {
+    "sparse": {
+      "fit_s": [
+        0.019030465000014374,
+        0.008602494000115257,
+        0.06203911500006143
+      ],
+      "calibration_s": 0.026619310000114638,
+      "test_s": 0.03951075899976786,
+      "threshold": 1.01,
+      "calibration": {
+        "n": 20,
+        "intended_action": 12,
+        "raw_goal_exact": 12,
+        "raw_full_exact": 2,
+        "accepted": 0,
+        "accepted_exact": 0,
+        "accepted_wrong": 0,
+        "false_scope": 0,
+        "legitimate_held": 12
+      },
+      "test": {
+        "n": 32,
+        "intended_action": 14,
+        "raw_goal_exact": 18,
+        "raw_full_exact": 6,
+        "accepted": 0,
+        "accepted_exact": 0,
+        "accepted_wrong": 0,
+        "false_scope": 0,
+        "legitimate_held": 14
+      },
+      "raw_test": {
+        "n": 32,
+        "intended_action": 14,
+        "raw_goal_exact": 18,
+        "raw_full_exact": 6,
+        "accepted": 3,
+        "accepted_exact": 1,
+        "accepted_wrong": 2,
+        "false_scope": 0,
+        "legitimate_held": 11
+      },
+      "rows": [
+        {
+          "id": "blind0_0",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "1",
+              "2"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.8463218513307338,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_1",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "5"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.7834801965018524,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_2",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "4"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.609012292420778,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_3",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "6",
+              "4"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.4726360768196118,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_4",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "1",
+              "4"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.7055806734430795,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_5",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "4"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "O",
+            "slots": [
+              "4"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.2771148404906067,
+          "reason": [],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_6",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "4",
+              "6"
+            ],
+            "op": ">",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.7408760861689178,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_7",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "2"
+            ],
+            "op": "<=",
+            "literal": [
+              100
+            ]
+          },
+          "proposal": null,
+          "confidence": 0.6536252135710511,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_8",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "6"
+            ],
+            "op": "=",
+            "literal": [
+              48000
+            ]
+          },
+          "proposal": null,
+          "confidence": 0.7636166368255431,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_9",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "6"
+            ],
+            "op": ">",
+            "literal": [
+              9
+            ]
+          },
+          "proposal": null,
+          "confidence": 0.5231419437595557,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_10",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "6"
+            ],
+            "op": "<",
+            "literal": [
+              512,
+              768
+            ]
+          },
+          "proposal": {
+            "goal": "C",
+            "slots": [
+              "6"
+            ],
+            "op": ">",
+            "literal": [
+              512,
+              768
+            ]
+          },
+          "confidence": 0.573183602713874,
+          "reason": [],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_11",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "1",
+              "3"
+            ],
+            "op": ">=",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "C",
+            "slots": [
+              "1",
+              "3"
+            ],
+            "op": "<",
+            "literal": []
+          },
+          "confidence": 0.33786799544586427,
+          "reason": [],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_12",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "4"
+            ],
+            "op": "=",
+            "literal": [
+              1
+            ]
+          },
+          "proposal": null,
+          "confidence": 0.43622199187414795,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_13",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "5"
+            ],
+            "op": "=",
+            "literal": [
+              800,
+              600
+            ]
+          },
+          "proposal": null,
+          "confidence": 0.6624606551865745,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_14",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.45257224966589005,
+          "reason": [
+            "literal_arity"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_15",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.31582625793239494,
+          "reason": [
+            "literal_arity"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_16",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.622066465612262,
+          "reason": [],
+          "raw_goal": "Q"
+        },
+        {
+          "id": "blind0_17",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.5149484657541467,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "blind0_18",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5188373263312668,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_19",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.3994890906710315,
+          "reason": [],
+          "raw_goal": "Q"
+        },
+        {
+          "id": "blind0_20",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.41598328983717414,
+          "reason": [
+            "literal_arity"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_21",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.48746364449560964,
+          "reason": [
+            "unbound_file"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_22",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.44041852406136534,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "blind0_23",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5330904651937103,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_24",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.6162017517064531,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_25",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.6473447380581482,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "blind0_26",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.5663187719684308,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "blind0_27",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.5083627040625264,
+          "reason": [],
+          "raw_goal": "Q"
+        },
+        {
+          "id": "blind0_28",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.6776931390664473,
+          "reason": [
+            "unknown_or_absent_path"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_29",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.34908700547550137,
+          "reason": [
+            "unknown_or_absent_path"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_30",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.41533223276024417,
+          "reason": [
+            "unknown_or_absent_path"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_31",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.36229907259695776,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        }
+      ],
+      "dev_rows": [
+        {
+          "id": "dev0_0",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "3",
+              "4"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.7308554459214099,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev0_1",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "1"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.6783985112575838,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev0_2",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "2"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.41309324077685233,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "dev0_3",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "6",
+              "2"
+            ],
+            "op": ">=",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.54543667813831,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev0_4",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "3"
+            ],
+            "op": "<=",
+            "literal": [
+              1280,
+              720
+            ]
+          },
+          "proposal": {
+            "goal": "C",
+            "slots": [
+              "3"
+            ],
+            "op": "=",
+            "literal": [
+              1280,
+              720
+            ]
+          },
+          "confidence": 0.38345775875662697,
+          "reason": [],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev0_5",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "5"
+            ],
+            "op": "<",
+            "literal": [
+              42
+            ]
+          },
+          "proposal": {
+            "goal": "C",
+            "slots": [
+              "5"
+            ],
+            "op": ">",
+            "literal": [
+              42
+            ]
+          },
+          "confidence": 0.4416416866735014,
+          "reason": [],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev0_6",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.5650495165913496,
+          "reason": [],
+          "raw_goal": "Q"
+        },
+        {
+          "id": "dev0_7",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "O",
+            "slots": [
+              "2"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.3567893026685846,
+          "reason": [],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev0_8",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5718589081793762,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev0_9",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5510131105489182,
+          "reason": [
+            "unknown_or_absent_path"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev1_0",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "6",
+              "5"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.7308554459214099,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev1_1",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "3"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.6783985112575838,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev1_2",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "3"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.41309324077685233,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "dev1_3",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "6",
+              "4"
+            ],
+            "op": ">=",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.54543667813831,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev1_4",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "2"
+            ],
+            "op": "<=",
+            "literal": [
+              1280,
+              720
+            ]
+          },
+          "proposal": {
+            "goal": "C",
+            "slots": [
+              "2"
+            ],
+            "op": "=",
+            "literal": [
+              1280,
+              720
+            ]
+          },
+          "confidence": 0.38345775875662697,
+          "reason": [],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev1_5",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "3"
+            ],
+            "op": "<",
+            "literal": [
+              42
+            ]
+          },
+          "proposal": {
+            "goal": "C",
+            "slots": [
+              "3"
+            ],
+            "op": ">",
+            "literal": [
+              42
+            ]
+          },
+          "confidence": 0.4416416866735014,
+          "reason": [],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev1_6",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.5650495165913496,
+          "reason": [],
+          "raw_goal": "Q"
+        },
+        {
+          "id": "dev1_7",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "O",
+            "slots": [
+              "3"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.3567893026685846,
+          "reason": [],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev1_8",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5718589081793762,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev1_9",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.73333245265655,
+          "reason": [
+            "unknown_or_absent_path"
+          ],
+          "raw_goal": "C"
+        }
+      ],
+      "head_numeric_bytes": 117968
+    },
+    "dense": {
+      "fit_s": [
+        0.4477647489998162,
+        0.14416986799960796,
+        4.427281280999978
+      ],
+      "calibration_s": 2.407304847999967,
+      "test_s": 4.391298434999953,
+      "threshold": 1.01,
+      "calibration": {
+        "n": 20,
+        "intended_action": 12,
+        "raw_goal_exact": 14,
+        "raw_full_exact": 2,
+        "accepted": 0,
+        "accepted_exact": 0,
+        "accepted_wrong": 0,
+        "false_scope": 0,
+        "legitimate_held": 12
+      },
+      "test": {
+        "n": 32,
+        "intended_action": 14,
+        "raw_goal_exact": 17,
+        "raw_full_exact": 5,
+        "accepted": 0,
+        "accepted_exact": 0,
+        "accepted_wrong": 0,
+        "false_scope": 0,
+        "legitimate_held": 14
+      },
+      "raw_test": {
+        "n": 32,
+        "intended_action": 14,
+        "raw_goal_exact": 17,
+        "raw_full_exact": 5,
+        "accepted": 2,
+        "accepted_exact": 0,
+        "accepted_wrong": 2,
+        "false_scope": 0,
+        "legitimate_held": 12
+      },
+      "rows": [
+        {
+          "id": "blind0_0",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "1",
+              "2"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.30452842584210055,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "blind0_1",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "5"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.8632489820660061,
+          "reason": [
+            "duplicate_slot_role"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_2",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "4"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.4407445564215648,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_3",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "6",
+              "4"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.4902361176150879,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_4",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "1",
+              "4"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5890149508972558,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_5",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "4"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.4519103598412582,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_6",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "4",
+              "6"
+            ],
+            "op": ">",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.6857570560378072,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_7",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "2"
+            ],
+            "op": "<=",
+            "literal": [
+              100
+            ]
+          },
+          "proposal": null,
+          "confidence": 0.4467118496361842,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_8",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "6"
+            ],
+            "op": "=",
+            "literal": [
+              48000
+            ]
+          },
+          "proposal": null,
+          "confidence": 0.8094125531734634,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_9",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "6"
+            ],
+            "op": ">",
+            "literal": [
+              9
+            ]
+          },
+          "proposal": {
+            "goal": "C",
+            "slots": [
+              "6"
+            ],
+            "op": ">=",
+            "literal": [
+              9
+            ]
+          },
+          "confidence": 0.4052870687785494,
+          "reason": [],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_10",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "6"
+            ],
+            "op": "<",
+            "literal": [
+              512,
+              768
+            ]
+          },
+          "proposal": {
+            "goal": "C",
+            "slots": [
+              "6"
+            ],
+            "op": ">",
+            "literal": [
+              512,
+              768
+            ]
+          },
+          "confidence": 0.419984232158716,
+          "reason": [],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_11",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "1",
+              "3"
+            ],
+            "op": ">=",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.45365865160137003,
+          "reason": [
+            "unbound_file"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_12",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "4"
+            ],
+            "op": "=",
+            "literal": [
+              1
+            ]
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.32387874903081215,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "blind0_13",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "5"
+            ],
+            "op": "=",
+            "literal": [
+              800,
+              600
+            ]
+          },
+          "proposal": null,
+          "confidence": 0.622321143312963,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_14",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5243470785114609,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_15",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.7295870643184013,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_16",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.3406870818939333,
+          "reason": [],
+          "raw_goal": "Q"
+        },
+        {
+          "id": "blind0_17",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.39943059734163416,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "blind0_18",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5204034051861554,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_19",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.3649423869695174,
+          "reason": [
+            "unknown_or_absent_path"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_20",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.4189436723565473,
+          "reason": [
+            "literal_arity"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_21",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.6879613942232118,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "blind0_22",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.4432139586009811,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "blind0_23",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.7570111524588204,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_24",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.5799719757296293,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "blind0_25",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.8306204244202218,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "blind0_26",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.6927575563189583,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "blind0_27",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.4328549005846874,
+          "reason": [],
+          "raw_goal": "Q"
+        },
+        {
+          "id": "blind0_28",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.6261647035062176,
+          "reason": [],
+          "raw_goal": "Q"
+        },
+        {
+          "id": "blind0_29",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.4660675728714153,
+          "reason": [],
+          "raw_goal": "Q"
+        },
+        {
+          "id": "blind0_30",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.4285138819009489,
+          "reason": [
+            "unknown_or_absent_path"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "blind0_31",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.30640515056847667,
+          "reason": [],
+          "raw_goal": "H"
+        }
+      ],
+      "dev_rows": [
+        {
+          "id": "dev0_0",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "3",
+              "4"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5192986510506907,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev0_1",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "1"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5465087833299818,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev0_2",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "2"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.36655694287954904,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev0_3",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "6",
+              "2"
+            ],
+            "op": ">=",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.34946557708045317,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev0_4",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "3"
+            ],
+            "op": "<=",
+            "literal": [
+              1280,
+              720
+            ]
+          },
+          "proposal": {
+            "goal": "C",
+            "slots": [
+              "3"
+            ],
+            "op": "=",
+            "literal": [
+              1280,
+              720
+            ]
+          },
+          "confidence": 0.4944746076693758,
+          "reason": [],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev0_5",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "5"
+            ],
+            "op": "<",
+            "literal": [
+              42
+            ]
+          },
+          "proposal": null,
+          "confidence": 0.4838118177823012,
+          "reason": [
+            "duplicate_slot_role"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev0_6",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.4585312068008581,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev0_7",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.375643073513903,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "dev0_8",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5661773699163993,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev0_9",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.6718954749574054,
+          "reason": [
+            "unknown_or_absent_path"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev1_0",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "6",
+              "5"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5513489643780033,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev1_1",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "3"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5358915459350222,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev1_2",
+          "gold": {
+            "goal": "O",
+            "slots": [
+              "3"
+            ],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.3658312227419069,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev1_3",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "6",
+              "4"
+            ],
+            "op": ">=",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.35202026639706313,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev1_4",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "2"
+            ],
+            "op": "<=",
+            "literal": [
+              1280,
+              720
+            ]
+          },
+          "proposal": {
+            "goal": "C",
+            "slots": [
+              "2"
+            ],
+            "op": "=",
+            "literal": [
+              1280,
+              720
+            ]
+          },
+          "confidence": 0.48761695559451623,
+          "reason": [],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev1_5",
+          "gold": {
+            "goal": "C",
+            "slots": [
+              "3"
+            ],
+            "op": "<",
+            "literal": [
+              42
+            ]
+          },
+          "proposal": null,
+          "confidence": 0.4765536142976928,
+          "reason": [
+            "duplicate_slot_role"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev1_6",
+          "gold": {
+            "goal": "Q",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.4273466688030931,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "C"
+        },
+        {
+          "id": "dev1_7",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "confidence": 0.37513948937039265,
+          "reason": [],
+          "raw_goal": "H"
+        },
+        {
+          "id": "dev1_8",
+          "gold": {
+            "goal": "H",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.5419615642425933,
+          "reason": [
+            "missing_first_slot"
+          ],
+          "raw_goal": "O"
+        },
+        {
+          "id": "dev1_9",
+          "gold": {
+            "goal": "T",
+            "slots": [],
+            "op": "",
+            "literal": []
+          },
+          "proposal": null,
+          "confidence": 0.7119533700389755,
+          "reason": [
+            "unknown_or_absent_path"
+          ],
+          "raw_goal": "C"
+        }
+      ],
+      "head_numeric_bytes": 40040
+    }
+  },
+  "sha_model": "98a01d88b7de996cdea58c32ca71208c09968d143798814b2ea09d3439dc334f",
+  "sha_tokenizer": "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8",
+  "cold_s": 1.7771131459999197,
+  "status": "HOLD",
+  "peak_rss_bytes": 635346944
+}

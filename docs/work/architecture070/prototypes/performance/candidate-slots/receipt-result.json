@@ -1,0 +1,92 @@
+{
+  "explicit_verified": 4,
+  "actual_adapter_calls": 6,
+  "held_zero_calls": 4,
+  "source_unchanged": true,
+  "outside_unchanged": true,
+  "automatic_actions": 0,
+  "records": [
+    {
+      "name": "explicit_ordered_dimensions",
+      "calls": 2,
+      "outcome": {
+        "status": "verified",
+        "outcome": "observe",
+        "values": {
+          "p": [
+            12,
+            8
+          ],
+          "q": [
+            24,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit_compare",
+      "calls": 2,
+      "outcome": {
+        "status": "verified",
+        "outcome": "compare",
+        "criteria": [
+          {
+            "lhs": "p",
+            "relation": "<",
+            "actual": [
+              12,
+              8
+            ],
+            "target": [
+              24,
+              16
+            ],
+            "met": true
+          }
+        ],
+        "all_met": true
+      }
+    },
+    {
+      "name": "explicit_rate",
+      "calls": 1,
+      "outcome": {
+        "status": "verified",
+        "outcome": "compare",
+        "criteria": [
+          {
+            "lhs": "w",
+            "relation": "=",
+            "actual": [
+              16000
+            ],
+            "target": [
+              16000
+            ],
+            "met": true
+          }
+        ],
+        "all_met": true
+      }
+    },
+    {
+      "name": "explicit_multi_metric",
+      "calls": 1,
+      "outcome": {
+        "status": "verified",
+        "outcome": "observe",
+        "values": {
+          "a": [
+            3
+          ],
+          "b": [
+            3
+          ]
+        }
+      }
+    }
+  ],
+  "elapsed_s": 0.019827098999940063,
+  "status": "HOLD"
+}
