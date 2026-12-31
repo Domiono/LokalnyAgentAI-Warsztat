@@ -716,12 +716,18 @@ def resume_existing(chat,text,progress):
         if not record or shape.fingerprint(record)!=fields.get("reuse_record068") or shape.goal_for(record,targets)!=g:return chat.result(RETRY)
     return execute(chat,a["source068"],steps,fields,progress,resume=True)
 
-def orphaned_checkpoint_status(chat,text,scope):
-    """Only a latest unanswered exact goal may recover durable progress.
-    Never override status of an unrelated later conversation or run a tool.
-    """
+def explicit_recovery_action(text):
+    t=' '.join(fold(text).split()).rstrip(" .!?")
+    if t in ("wznow plan","wznow lokalny plan","ponow nieudane kroki","powtorz niepotwierdzone kroki"):return "resume"
+    if t in ("odrzuc lokalny plan","odrzuc przerwany plan"):return "discard"
     from task_status067 import request as is_status
-    if not is_status(text) or not scope:return None
+    return "status" if is_status(text) else None
+
+def orphaned_checkpoint_row(chat,scope):
+    """Only a latest unanswered exact goal may bind a saved checkpoint.
+    No tool invocation or status publication in this predicate.
+    """
+    if not scope:return None
     try:
         if not restore(chat,scope):return None
     except (ValueError,TypeError,KeyError,OSError):return None
@@ -737,6 +743,12 @@ def orphaned_checkpoint_status(chat,text,scope):
     try:row=lifecycle.load(ChatStore(chat))
     except (ValueError,TypeError,KeyError,OSError):return None
     if not row or any(row[k]!=v for k,v in (("goal_sha",scope.get("source068")),("project",chat.project_key()),("plan_sha",scope.get("plan_sha068")))):return None
+    return row
+
+def orphaned_checkpoint_status(chat,text,scope):
+    if explicit_recovery_action(text)!="status":return None
+    row=orphaned_checkpoint_row(chat,scope)
+    if not row:return None
     good=row["next"];total=len(row["ids"]);phase="done" if row["phase"]=="done" else "paused"
     answer=f"Odczytałem zapis postępu po przerwaniu poprzedniej sesji: {good}/{total} kroków ma potwierdzony wynik. Nie wykonuję pracy w tle. Napisz „Wznów plan”, aby {'odzyskać zapisany raport' if phase=='done' else 'kontynuować tylko pozostałe kroki'}."
     chat.add("user",text)
@@ -852,8 +864,9 @@ def request(chat,text,a,progress=None):
         try:shape.save(chat,shape.forget(shape.load(chat),chat.project_key(),shape.now()))
         except (ValueError,OSError,TypeError):return chat.result("Nie potwierdziłem usunięcia sposobu sprawdzania.")
         return chat.result("Zapomniałem zapamiętane sposoby sprawdzania w tym projekcie. Nie zmieniłem żadnego pliku.")
-    explicit_resume=t in ("wznow plan","wznow lokalny plan","ponow nieudane kroki","powtorz niepotwierdzone kroki")
-    explicit_discard=t in ("odrzuc lokalny plan","odrzuc przerwany plan")
+    action=explicit_recovery_action(text)
+    explicit_resume=action=="resume"
+    explicit_discard=action=="discard"
     known=stored_scope(chat)
     if explicit_resume and known:return resume_existing(chat,text,progress)
     if explicit_discard and known:

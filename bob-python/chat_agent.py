@@ -650,6 +650,8 @@ class ChatAgent:
         import conversation_failure070
         interrupted=conversation_failure070.boundary(self)
         if interrupted=="orphan":
+            recovered=conversation_failure070.recover_verified_orphan(self,text,progress)
+            if recovered is not None:return recovered
             # A process exit or unrelated failure left the earlier user turn
             # without a saved result. Do not invent its cause or replay it.
             self.result(conversation_failure070.ORPHAN,anchor={"kind":"interrupted_generation"})

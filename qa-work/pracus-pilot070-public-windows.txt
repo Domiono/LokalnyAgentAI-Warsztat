@@ -1,1 +1,1 @@
-Stage17 exact independent public capture scope/restart and ownership gates, root approved standard free synthetic runner.
+Stage18 QA-only exact direct-child public browser selector; no production or assertions weakened.

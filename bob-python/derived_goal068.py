@@ -150,10 +150,15 @@ def run(chat,text,g,progress,expected_source_sha=None,before_prepare=None,fallba
   if begun and spec:return chat.result(UNCERTAIN,anchor=anchor(spec))
   partial=f"Wcześniejszy potwierdzony odczyt {g.source}: {inspected[0]} × {inspected[1]}, SHA-256: {inspected[2]}. " if inspected else ""
   return chat.result(partial+"Nie przygotowałem kopii PNG. Sprawdź dostępność i format źródła (nieprzezroczysty PNG 8-bit, do 1 megapiksela) oraz nazwę nowej kopii. Jeśli istnieje niepotwierdzony zapis, sprawdź go przed nowym zadaniem. Nie nadpisałem pliku.",anchor=anchor(spec) if spec and prepared else fallback_anchor)
-def handle(chat,text,a,progress=None):
- t=' '.join(fold(text).split()).rstrip(' .!?');verify=t in ('sprawdz zapis kopii','zweryfikuj zapis kopii','wznow zapis kopii');discard=t=='odrzuc zapis kopii'
+def recovery_action(text):
+ t=' '.join(fold(text).split()).rstrip(' .!?')
+ if t in ('sprawdz zapis kopii','zweryfikuj zapis kopii','wznow zapis kopii'):return 'verify'
+ if t=='odrzuc zapis kopii':return 'discard'
  from task_status067 import request as is_status
- if is_status(text):
+ return 'status' if is_status(text) else None
+def handle(chat,text,a,progress=None):
+ action=recovery_action(text);verify=action=='verify';discard=action=='discard'
+ if action=='status':
   try:
    row=receipt.load(receipt.ChatStore(chat));spec=active(chat,a,row)
    if spec:

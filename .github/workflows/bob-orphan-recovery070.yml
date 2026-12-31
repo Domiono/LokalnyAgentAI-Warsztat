@@ -1,0 +1,38 @@
+name: Bob 0.70 exact orphan durable recovery regression
+on:
+  push:
+    branches: [bob/pracus-0.70]
+    paths: ['qa-work/pracus-orphan-recovery070.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  orphan-recovery-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Actual verified orphan recovery, process exits, no replay, scope guards
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work"
+          python -m unittest -v test_derived_follow068 test_derived_goal068 test_goal_recovery068 test_goal_revision068 test_diagnostic_transport070 test_orphan_recovery_precedence070 test_wav_trim_follow068 test_public070_http 2>&1 | Tee-Object result/recovery.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path result/recovery.log -Pattern '^Ran 49 tests in ')) { throw 'missing 49 tests' }
+          if (-not (Select-String -Path result/recovery.log -Pattern '^OK$')) { throw 'missing unqualified pass' }
+          python qa-work/test_conversation_failure070.py 2>&1 | Tee-Object result/conversation.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path result/conversation.log -Pattern '^Ran 10 tests in ')) { throw 'missing ten conversation tests' }
+          if (-not (Select-String -Path result/conversation.log -Pattern '^OK$')) { throw 'missing unqualified conversation pass' }
+          'PASS actual Windows exact verified orphan journal recovery without replay or stale context' | Tee-Object result/status.txt
+      - name: Exact bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result conversation-windows

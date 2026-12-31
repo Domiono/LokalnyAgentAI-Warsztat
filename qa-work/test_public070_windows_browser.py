@@ -48,7 +48,7 @@ def api(url,name,data,key=True):
   with urllib.request.urlopen(rq,timeout=10) as r:return r.status,json.loads(r.read())
  except urllib.error.HTTPError as e:return e.code,json.loads(e.read())
 def open_page(browser,url):
- page=browser.new_page();err=[];page.on('pageerror',lambda e:err.append(str(e)));page.on('dialog',lambda d:d.accept());page.goto(url);page.locator('#pilot070-public summary').click();return page,err
+ page=browser.new_page();err=[];page.on('pageerror',lambda e:err.append(str(e)));page.on('dialog',lambda d:d.accept());page.goto(url);page.locator('#pilot070-public > summary').click();return page,err
 def main():
  assert sys.platform=="win32" and os.getenv("BOB_DISPOSABLE_HISTORY")=="1"
  from playwright.sync_api import sync_playwright
@@ -60,7 +60,7 @@ def main():
    status,row=api(url,'pilot070_public_status',{});assert status==200 and row['enabled'] is False
    page,err=open_page(browser,url);page.locator('#public070-enable').click();page.locator('#public070-controls').wait_for()
    for n,v in [('url-a','https://a.example.org/doc'),('url-b','https://b.example.org/doc'),('topic','masy Lira bez akumulatora'),('phrase','Obudowa Lira jest aluminiowa.')]:page.locator('#public070-'+n).fill(v)
-   page.locator('#public070-controls details summary').click()
+   page.locator('#public070-controls > details > summary').click()
    for n,v in [('before','Masa Lira bez akumulatora wynosi'),('unit','kg'),('after','w obudowie.')]:page.locator('#public070-'+n).fill(v)
    page.locator('#public070-review').click();page.locator('#public070-select').wait_for();assert not trace.exists()
    assert 'https://a.example.org/doc' in page.locator('#public070-preview').inner_text() and 'https://b.example.org/doc' in page.locator('#public070-preview').inner_text()

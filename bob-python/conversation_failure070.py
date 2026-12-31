@@ -95,3 +95,37 @@ def boundary(chat):
     if row[0]=="user":return "orphan"
     anchor=chat.last_anchor()
     return "interrupted" if isinstance(anchor,dict) and anchor.get("kind")=="interrupted_generation" else None
+
+
+def recover_verified_orphan(chat,text,progress=None):
+    """Give existing exact durable recovery precedence over a chat-only orphan.
+
+    This is not a route classifier or replay: each owner independently proves
+    the still-latest unanswered request and current project against its own
+    journal. Ambiguous owners or any private/unbound input stay held. Only
+    explicit local recovery/status routines are eligible, never model/public tools.
+    """
+    from personal_memory import sensitive
+    from project_read import scrub
+    if boundary(chat)!="orphan" or sensitive(text) or scrub(text)!=text:return None
+    import artifact_receipt068 as receipt, derived_goal068 as derived, wav_trim_follow068 as wav, goal_flow068 as goals
+    choices=[]
+    for module,store_key in ((wav,receipt.WAV_KEY),(derived,None)):
+        if module.recovery_action(text) is None:continue
+        try:
+            store=receipt.ChatStore(chat,store_key) if store_key is not None else receipt.ChatStore(chat)
+            row=receipt.load(store)
+            if module.active(chat,None,row) is not None:choices.append((module,None))
+        except (ValueError,OSError,TypeError,KeyError,AttributeError,RecursionError):pass
+    action=goals.explicit_recovery_action(text)
+    if action is not None:
+        scope=goals.stored_scope(chat)
+        if goals.orphaned_checkpoint_row(chat,scope) is not None:choices.append((goals,scope))
+    if len(choices)!=1:return None
+    owner,scope=choices[0]
+    if owner is wav:return wav.recover(chat,text,None)
+    if owner is derived:return derived.handle(chat,text,None,progress)
+    if action=="status":return goals.orphaned_checkpoint_status(chat,text,scope)
+    if action=="resume":return goals.resume_existing(chat,text,progress)
+    # The existing explicit discard command only discards the local journal.
+    return goals.request(chat,text,None,progress) if action=="discard" else None

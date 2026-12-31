@@ -167,18 +167,22 @@ def active(chat,a,row):
     last=chat.db.execute("SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 1").fetchone()
     if last and last[0]=="user" and not last[2] and digest(last[1])==s["goal_sha"]:return s
     return None
-def recover(chat,text,a):
+def recovery_action(text):
     t=' '.join(fold(text).split()).rstrip(" .!?")
-    verify=t in ("sprawdz zapis kopii wav","zweryfikuj zapis kopii wav","wznow zapis kopii wav")
-    discard=t=="odrzuc zapis kopii wav"
+    if t in ("sprawdz zapis kopii wav","zweryfikuj zapis kopii wav","wznow zapis kopii wav"):return "verify"
+    if t=="odrzuc zapis kopii wav":return "discard"
+    if t in ("sprawdz zapis kopii","zweryfikuj zapis kopii","wznow zapis kopii"):return "generic_verify"
+    if t=="odrzuc zapis kopii":return "generic_discard"
     from task_status067 import request as status
-    generic=t in ("sprawdz zapis kopii","zweryfikuj zapis kopii","wznow zapis kopii","odrzuc zapis kopii")
-    if not (verify or discard or status(text) or generic):return None
+    return "status" if status(text) else None
+def recover(chat,text,a):
+    action=recovery_action(text);verify=action=="verify";discard=action=="discard";generic=action in ("generic_verify","generic_discard")
+    if action is None:return None
     store=receipt.ChatStore(chat,receipt.WAV_KEY);s=None
     try:
         row=receipt.load(store);s=active(chat,a,row)
-        if generic and s:verify=t!="odrzuc zapis kopii";discard=not verify
-        if status(text) and s:
+        if generic and s:verify=action=="generic_verify";discard=not verify
+        if action=="status" and s:
             chat.add("user",text);return chat.result(("Zapis kopii WAV został wcześniej potwierdzony." if row["phase"]=="verified" else "Zapis kopii WAV jest wstrzymany lub niepotwierdzony.")+" Nie wykonuję pracy w tle.",anchor=anchor(s))
         if not (verify or discard):return None
         if discard and row and row["spec"].get("format")=="wav" and row["spec"]["project"]==chat.project_key():s=row["spec"]
