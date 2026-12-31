@@ -1,0 +1,44 @@
+name: Bob 0.70 focused Windows verified method memory
+on:
+  push:
+    branches: [bob/pracus-0.70]
+    paths: ['qa-work/pracus-pilot070-methods-windows.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  methods-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Exact source and pinned browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows DPAPI method memory State and browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result/method-memory | Out-Null
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/qa-work"
+          Remove-Item Env:BOB_METHOD_QA_LINUX -ErrorAction SilentlyContinue
+          python qa-work/test_native_methods_http070.py 2>&1 | Tee-Object result/method-memory/http.log
+          $http=$LASTEXITCODE
+          python qa-work/test_native_methods_windows070.py 2>&1 | Tee-Object result/method-memory/browser.log
+          $browser=$LASTEXITCODE
+          "method-memory http=$http browser=$browser" | Tee-Object result/status.txt
+          if ($http -or $browser) {exit 1}
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows

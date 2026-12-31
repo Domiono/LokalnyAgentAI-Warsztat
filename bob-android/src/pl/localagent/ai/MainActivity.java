@@ -210,6 +210,7 @@ public class MainActivity extends Activity {
         button("Nadaj dostęp do GitHuba",v->{ghToken.requestFocus();ghToken.post(()->toolsScroll.smoothScrollTo(0,ghToken.getTop()));});
         autoSettingsButton=chatButton(prefs.getBoolean("auto_workshop",false)?"Tryb automatyczny: WŁĄCZONY":"Włącz automatyczne zdjęcia i modele",v->{if(prefs.getBoolean("auto_workshop",false)){prefs.edit().putBoolean("auto_workshop",false).apply();updateAutoButton();}else autoConsent();});panel.addView(autoSettingsButton);
         button("Plan lokalny (test)",v->showNativePilot070());
+        button("Pamięć metod (test)",v->showNativeMethods070());
         button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();chatPreviews.clear();sphereCache068.clear();resetResearchPreview();renderChat();}).show();});
         renderChat();refreshChatActions();
         label("Model, projekt i narzędzia zaawansowane",20);
@@ -563,6 +564,86 @@ public class MainActivity extends Activity {
             }catch(Exception e){ui(()->chatAppendAnchor(LocalBundle069.BAD,null,prior));}
         });
     }
+    // Optional verified method memory; separate device-private store and explicit controls.
+    private final java.util.concurrent.atomic.AtomicLong methodEpoch070=new java.util.concurrent.atomic.AtomicLong();
+    private NativeMethod070 openMethods070(boolean create)throws Exception{
+        final Uri folder=tree;AndroidReadState070 read=null;NativeReadPilot070 host=null;
+        try{if(folder!=null&&prefs.getBoolean(NativeReadPilot070.ENABLED,false)){read=nativePilotState070(false);host=nativePilotHost070(folder);}}catch(Exception ignored){}
+        return new NativeMethod070(this,create,read,host,()->chatHistory,()->Long.toString(methodEpoch070.get()),()->{
+            if(closed||appHidden||folder==null||!Objects.equals(folder,tree)||!projectGrantValid())throw new IOException("Projekt niedostępny.");
+            return hash(folder.toString());
+        });
+    }
+    private boolean methodsExist070(){return new File(getNoBackupFilesDir(),"bob-experience070.sqlite").isFile();}
+    private void showNativeMethods070(){
+        if(busy)return;showChat();final String[] state={"disabled"};
+        job("Sprawdzam pamięć metod…",()->{
+            if(methodsExist070())try(NativeMethod070 m=openMethods070(true)){state[0]=m.status();}
+            else if(PilotKeys070.exists(PilotKeys070.BANK))state[0]="unavailable";
+        },()->{
+            if(closed||appHidden)return;
+            if("disabled".equals(state[0])){
+                new AlertDialog.Builder(this).setTitle("Włączyć pamięć sprawdzonych metod?")
+                    .setMessage("Tylko jawnie zapamiętane, potwierdzone lokalne metody. Bez zapisu wyników, nazw plików i automatycznego uruchamiania.")
+                    .setNegativeButton("Nie",null).setPositiveButton("Włącz pamięć",(d,w)->job("Włączam pamięć metod…",()->{
+                        try(NativeMethod070 m=openMethods070(true)){if(!m.enable(true))throw new IOException("Najpierw włącz lokalny plan i wybierz projekt.");}
+                    },this::showNativeMethods070)).show();return;
+            }
+            if("unavailable".equals(state[0])){
+                new AlertDialog.Builder(this).setTitle("Pamięć metod niedostępna")
+                    .setMessage("Nie potwierdzono klucza lub magazynu. Nie zastępuję ani nie kasuję wpisów automatycznie.")
+                    .setNegativeButton("Zamknij",null).setPositiveButton("Usuń pamięć metod",(d,w)->eraseNativeMethods070()).show();return;
+            }
+            new AlertDialog.Builder(this).setTitle("Pamięć sprawdzonych metod")
+                .setItems(new String[]{"Zapamiętaj ostatnią sprawdzoną metodę","Pokaż metody projektu","Usuń wszystkie metody z urządzenia"},(d,w)->{
+                    if(w==0)offerNativeMethod070();else if(w==1)listNativeMethods070();else eraseNativeMethods070();
+                }).setNegativeButton("Zamknij",null).show();
+        });
+    }
+    private void offerNativeMethod070(){
+        final NativeMethod070[] m={null};final Map<String,Object>[] offer=new Map[]{null};
+        job("Sprawdzam ostatni wynik…",()->{m[0]=openMethods070(true);offer[0]=m[0].offer();if(offer[0]==null)m[0].close();},()->{
+            if(offer[0]==null){showChatStatus("Brak aktualnego potwierdzonego wyniku do zapamiętania.");return;}
+            if(closed||appHidden){m[0].close();return;}
+            AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Zapamiętać tę sprawdzoną metodę?")
+                .setMessage("Odczyty: "+offer[0].get("reads")+", sprawdzenia: "+offer[0].get("checks")+". W tym projekcie przez 30 dni. Bez zapisu wyników, nazw plików lub automatycznego wykonania.")
+                .setNegativeButton("Nie",(d,w)->m[0].close()).setPositiveButton("Zapamiętaj",(d,w)->job("Ponownie potwierdzam źródła…",()->{
+                    try(NativeMethod070 owned=m[0]){String id=owned.learn(true);ui(()->showChatStatus(id==null?"Nie zapamiętano: wynik lub zakres nie jest aktualny.":"Zapamiętano sprawdzoną metodę."));}
+                })).create();dialog.setOnCancelListener(d->m[0].close());dialog.show();
+        });
+    }
+    private void listNativeMethods070(){
+        final NativeMethod070[] m={null};final Map<String,Object>[] result=new Map[]{null};
+        job("Odczytuję pamięć metod…",()->{m[0]=openMethods070(true);result[0]=m[0].list();},()->{
+            if(closed||appHidden){m[0].close();return;}
+            if(!"ready".equals(result[0].get("state"))){m[0].close();showChatStatus("Pamięć metod niedostępna. Nie usunięto żadnych wpisów.");return;}
+            try{
+                List<Object> rows=Portable070.arr(result[0].get("rows"));if(rows.isEmpty()){m[0].close();new AlertDialog.Builder(this).setTitle("Metody projektu").setMessage("Brak zapisanych metod w tym projekcie.").setPositiveButton("Zamknij",null).show();return;}
+                String[] ids=new String[rows.size()],labels=new String[rows.size()];String[] states=new String[rows.size()];
+                for(int i=0;i<rows.size();i++){Map<String,Object> row=Portable070.obj(rows.get(i));ids[i]=Portable070.s(row,"id");states[i]=Portable070.s(row,"status");
+                    String label="active".equals(states[i])?"Aktywna":"revoked".equals(states[i])?"Wyłączona":"expired".equals(states[i])?"Wygasła":"Zegar";
+                    labels[i]="Metoda "+ids[i].substring(0,12)+" · "+label;
+                }
+                AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Metody projektu").setItems(labels,(d,w)->{
+                    String[] actions="revoked".equals(states[w])?new String[]{"Usuń metodę"}:new String[]{"Wyłącz metodę","Usuń metodę"};
+                    AlertDialog next=new AlertDialog.Builder(this).setTitle(labels[w]).setItems(actions,(x,y)->{
+                        String op=actions[y].equals("Usuń metodę")?"delete":"revoke";
+                        AlertDialog confirm=new AlertDialog.Builder(this).setTitle(actions[y]+"?").setMessage("Tylko ta metoda. Pliki i rozmowy bez zmian.")
+                            .setNegativeButton("Anuluj",(z,t)->m[0].close()).setPositiveButton("Potwierdź",(z,t)->job("Zmieniam pamięć metod…",()->{
+                                try(NativeMethod070 owned=m[0]){boolean ok=owned.manage(ids[w],op,true);ui(()->showChatStatus(ok?"Zmieniono pamięć metod.":"Nie zmieniono pamięci metod."));}
+                            })).create();confirm.setOnCancelListener(z->m[0].close());confirm.show();
+                    }).setNegativeButton("Anuluj",(x,y)->m[0].close()).create();next.setOnCancelListener(x->m[0].close());next.show();
+                }).setNegativeButton("Zamknij",(d,w)->m[0].close()).create();dialog.setOnCancelListener(d->m[0].close());dialog.show();
+            }catch(Exception e){m[0].close();showChatStatus("Pamięć metod niedostępna.");}
+        });
+    }
+    private void eraseNativeMethods070(){
+        new AlertDialog.Builder(this).setTitle("Usunąć wszystkie metody z tego urządzenia?")
+            .setMessage("Usunę wyłącznie prywatny magazyn zapamiętanych metod, również z innych projektów. Nie zmieniam plików, klucza planu lokalnego ani rozmów.")
+            .setNegativeButton("Anuluj",null).setPositiveButton("Usuń metody",(d,w)->job("Usuwam pamięć metod…",()->{
+                boolean ok;try(NativeMethod070 m=openMethods070(true)){ok=m.erase(true);}methodEpoch070.incrementAndGet();ui(()->showChatStatus(ok?"Usunięto pamięć metod urządzenia.":"Nie potwierdzono usunięcia pamięci."));
+            })).show();
+    }
     // Optional read-only pilot: never attached to the natural/default router.
     private volatile java.util.concurrent.atomic.AtomicBoolean pilotStop070;
     private String pilotNext070;
@@ -610,12 +691,14 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Doprecyzuj lokalny cel").setView(form)
             .setNegativeButton("Anuluj",null).setPositiveButton("Pokaż plan",(d,w)->{
                 final String goal=read.getText().toString().trim(),rules=criteria.getText().toString().trim(),before=chatHistory.toString();final Uri folder=tree;
-                final NativeReadPilot070.Prepared[] prepared=new NativeReadPilot070.Prepared[1];
-                job("Sprawdzam zakres planu…",()->{prepared[0]=nativePilotHost070(folder).prepare(goal,rules);},()->{
+                final NativeReadPilot070.Prepared[] prepared=new NativeReadPilot070.Prepared[1];final boolean[] method={false};
+                job("Sprawdzam zakres planu…",()->{prepared[0]=nativePilotHost070(folder).prepare(goal,rules);
+                    if(methodsExist070())try(NativeMethod070 m=openMethods070(true)){method[0]=m.preview(prepared[0]);}catch(Exception ignored){}
+                },()->{
                     if(!Objects.equals(folder,tree)||!before.equals(chatHistory.toString())||prepared[0]==null||!prefs.getBoolean(NativeReadPilot070.ENABLED,false))return;
                     final java.util.concurrent.atomic.AtomicBoolean used=new java.util.concurrent.atomic.AtomicBoolean();
                     new AlertDialog.Builder(this).setTitle("Odczytać te pliki?")
-                        .setMessage(prepared[0].summary).setNegativeButton("Anuluj",null).setPositiveButton("Uruchom lokalnie",(dialog,which)->{
+                        .setMessage(prepared[0].summary+(method[0]?"\nZapamiętana sprawdzona metoda. Nowe pliki sprawdzę od początku.":"")).setNegativeButton("Anuluj",null).setPositiveButton("Uruchom lokalnie",(dialog,which)->{
                             if(!used.compareAndSet(false,true)||busy||!before.equals(chatHistory.toString())||!Objects.equals(folder,tree))return;
                             try{
                                 AndroidReadState070 state=nativePilotState070(false);
@@ -950,7 +1033,7 @@ public class MainActivity extends Activity {
         chatTimer.postDelayed(chatTick,returning?0:30000);
     }
     @Override protected void onStop(){
-        super.onStop();appHidden=true;hiddenSince=idleNow065();
+        super.onStop();appHidden=true;methodEpoch070.incrementAndGet();hiddenSince=idleNow065();
         chatTimer.removeCallbacks(chatTick);
         suspendChatPreviews065();suspendMaterialToolsPreview068();scheduleIdleRelease065();
     }
@@ -1630,7 +1713,7 @@ public class MainActivity extends Activity {
         }
     }
     private void chooseProjectFolder(){
-        if(busy)return;
+        if(busy)return;methodEpoch070.incrementAndGet();
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,PICK_TREE);
     }
     private Uri rootDoc(){if(tree==null)throw new IllegalStateException("Wybierz folder projektu.");return DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));}

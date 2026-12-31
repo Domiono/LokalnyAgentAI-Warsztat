@@ -78,13 +78,12 @@ def verify_current_sources(b,row):
     if type(b) is not Bound or b.chat.project_key()!=b.plan['contract']['project']:return False
     for s,r in zip(b.plan['contract']['steps'],row['steps']):
         if s['tool']=='inspect_receipt':continue
-        rel=s['args']['path'];path=safe_path(b.chat.s.w.root,rel)
-        before=path.stat()
-        if before.st_size>4*1024*1024:return False
-        with path.open('rb') as f:raw=f.read(4*1024*1024+1)
-        after=safe_path(b.chat.s.w.root,rel).stat()
-        ident=lambda x:(x.st_dev,x.st_ino,x.st_mtime_ns,x.st_ctime_ns,x.st_size)
-        if len(raw)>4*1024*1024 or len(raw)!=before.st_size or ident(before)!=ident(after):return False
+        rel=s['args']['path']
+        # Revalidate with the same tested handle-bound local snapshot as
+        # the actual read controller. No ordinary open() fallback.
+        if os.name=='nt':from snapshot_windows070 import permitted
+        else:from snapshot070 import permitted
+        raw,_=permitted(b.chat.s.w.root,rel)
         if s['tool']=='png':report=png_info052.report(raw[:33],len(raw))
         elif s['tool']=='wav':report=wav_check055.report_stream(io.BytesIO(raw))
         elif s['tool']=='csvstructure':report=csv_check053.report(raw.decode('utf-8','strict'))
