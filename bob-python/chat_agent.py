@@ -455,6 +455,11 @@ class ChatAgent:
             archive=project_model_save064.latest(self)
             self.add("user",text)
             return project_model_save064.handle(self,model_save,archive)
+        import relational_model065
+        relative_layout=relational_model065.request(text)
+        if relative_layout is not None:
+            self.add("user",text)
+            return relational_model065.handle(self,relative_layout)
         import natural_model064
         model_description=natural_model064.request(text)
         if model_description is not None:

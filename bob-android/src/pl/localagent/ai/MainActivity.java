@@ -1966,6 +1966,17 @@ public class MainActivity extends Activity {
                 catch(Exception e){chatReply(created?"Nie potwierdziłem zapisu; sprawdź nowy plik w folderze projektu przed ponowieniem.":ProjectModelSave064.BAD);}
             });return;
         }
+        final List<String[]> relativeLayout=RelationalModel065.request(text);
+        if(relativeLayout!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(relativeLayout.isEmpty()){chatReply(RelationalModel065.HELP);return;}
+            job("Projektuję model z relacji części…",()->{
+                try{AbsoluteModel064.Result r=RelationalModel065.build(getCacheDir(),relativeLayout);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(RelationalModel065.BAD);}
+            });return;
+        }
         final NaturalModel064.Cmd naturalModel=NaturalModel064.request(text);final JSONObject naturalBefore=lastChatAnchor();
         if(naturalModel!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
