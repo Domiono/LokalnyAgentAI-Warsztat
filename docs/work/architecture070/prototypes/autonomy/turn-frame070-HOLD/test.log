@@ -1,0 +1,15 @@
+test_actual_new_read (__main__.Tests.test_actual_new_read) ... ok
+test_actual_process_exit_consumed (__main__.Tests.test_actual_process_exit_consumed) ... ok
+test_actual_program_source_receipt (__main__.Tests.test_actual_program_source_receipt) ... ok
+test_atomic_new_restart (__main__.Tests.test_atomic_new_restart) ... ok
+test_blind (__main__.Tests.test_blind) ... ok
+test_featureoff_expiry_and_concurrent_offer (__main__.Tests.test_featureoff_expiry_and_concurrent_offer) ... ok
+test_historical_source_drift_and_cancel_revocation (__main__.Tests.test_historical_source_drift_and_cancel_revocation) ... ok
+test_new_turn_and_receipt_forgery (__main__.Tests.test_new_turn_and_receipt_forgery) ... ok
+test_regression_16 (__main__.Tests.test_regression_16) ... ok
+test_restart_auth_current_and_stale (__main__.Tests.test_restart_auth_current_and_stale) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 2.484s
+
+OK

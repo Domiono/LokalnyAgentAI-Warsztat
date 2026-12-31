@@ -1,0 +1,17 @@
+M01 True {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 16.04
+M02 False {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 3.27
+M03 False {'intent': 'follow', 'tool': 'none', 'target': 'text'} 3.5
+M04 False {'intent': 'follow', 'tool': 'none', 'target': 'text'} 2.52
+M05 False {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 4.25
+M06 False {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 3.76
+M07 False {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 9.57
+M08 False {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 3.49
+M09 True {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 4.44
+M10 False {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 2.8
+M11 False {'intent': 'follow', 'tool': 'none', 'target': 'text'} 3.68
+M12 False {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 4.07
+M13 False {'intent': 'follow', 'tool': 'none', 'target': 'text'} 6.54
+M14 True {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 3.62
+M15 False {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 4.76
+M16 False {'intent': 'follow', 'tool': 'none', 'target': 'prior'} 3.27
+reaped 0

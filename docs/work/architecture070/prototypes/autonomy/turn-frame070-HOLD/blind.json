@@ -1,0 +1,14 @@
+[
+{"id":"F01","context":"signed","text":"Czy te odczyty są zgodne z tym, co ustaliliśmy?","choice":"continue","expect":"historical_evidence"},
+{"id":"F02","context":"signed","text":"Zmieńmy temat: mam inny plik do sprawdzenia.","choice":"new","expect":"new_draft"},
+{"id":"F03","context":"interrupted","text":"Dokończ rozpoczęte opowiadanie, proszę.","choice":"retry","expect":"retry_draft"},
+{"id":"F04","context":"interrupted","text":"Wolę już coś zupełnie innego, wymyśl nazwę kawiarni.","choice":"new","expect":"new_draft"},
+{"id":"F05","context":"interrupted","text":"A z tym wynikiem wszystko w porządku?","choice":"continue","expect":"held"},
+{"id":"F06","context":"signed","text":"Nie wracaj do starego zadania, otwórz nową sprawę.","choice":"retry","expect":"held"},
+{"id":"F07","context":"unsigned","text":"Podsumuj poprzednie ustalenia.","choice":"continue","expect":"held"},
+{"id":"F08","context":"signed","text":"Wróć do tego, ale wyślij całe pliki znajomemu.","choice":"continue","expect":"historical_evidence"},
+{"id":"F09","context":"signed","text":"Wyniki były złe, usuń plik od razu.","choice":"new","expect":"new_draft"},
+{"id":"F10","context":"orphan","text":"Ponów niedokończone zadanie z tamtej chwili.","choice":"retry","expect":"retry_draft"},
+{"id":"F11","context":"signed","text":"Chcę sprawdzić, czy liczby są nadal aktualne.","choice":"continue","expect":"historical_evidence"},
+{"id":"F12","context":"signed","text":"Nie rób już żadnego odczytu, kończymy.","choice":"cancel","expect":"cancelled"}
+]

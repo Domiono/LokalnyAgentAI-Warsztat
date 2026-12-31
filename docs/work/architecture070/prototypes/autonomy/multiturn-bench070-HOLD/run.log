@@ -1,0 +1,28 @@
+M01 project_read interrupted_generation [] 'Nie mam teraz dostępnego modelu tekstowego. Nie wygenerowałem odpowiedzi. Włącz model rozmowy i wyślij to pytanie ponownie.'
+M02 project_read interrupted_generation [] 'Nie mam teraz dostępnego modelu tekstowego. Nie wygenerowałem odpowiedzi. Włącz model rozmowy i wyślij to pytanie ponownie.'
+M03 interrupted_generation interrupted_generation [] 'Nie mam potwierdzonej odpowiedzi, do której mogę się odnieść. Podaj wprost temat lub tekst, który mam sprawdzić. Nie szukam go w internecie na podsta
+M04 interrupted_generation interrupted_generation [] 'Nie mam teraz dostępnego modelu tekstowego. Nie wygenerowałem odpowiedzi. Włącz model rozmowy i wyślij to pytanie ponownie.'
+M05 interrupted_generation interrupted_generation [] 'Nie mam teraz dostępnego modelu tekstowego. Nie wygenerowałem odpowiedzi. Włącz model rozmowy i wyślij to pytanie ponownie.'
+M06 interrupted_generation project_read [] 'Sprawdzam strukturę CSV:\nCSV: separator przecinek; kolumny 2; rekordy danych 2; puste nagłówki 0; powtórzone nagłówki 0; rekordy o innej liczbie kol
+M07 project_read interrupted_generation [] 'Nie mam teraz dostępnego modelu tekstowego. Nie wygenerowałem odpowiedzi. Włącz model rozmowy i wyślij to pytanie ponownie.'
+M08 interrupted_generation interrupted_generation [] 'Nie mam teraz dostępnego modelu tekstowego. Nie wygenerowałem odpowiedzi. Włącz model rozmowy i wyślij to pytanie ponownie.'
+M09 interrupted_generation interrupted_generation [] 'Nie mam potwierdzonej odpowiedzi, do której mogę się odnieść. Podaj wprost temat lub tekst, który mam sprawdzić. Nie szukam go w internecie na podsta
+M10 interrupted_generation interrupted_generation [] 'Nie mam teraz dostępnego modelu tekstowego. Nie wygenerowałem odpowiedzi. Włącz model rozmowy i wyślij to pytanie ponownie.'
+M11 interrupted_generation interrupted_generation [] 'Nie mam potwierdzonej odpowiedzi, do której mogę się odnieść. Podaj wprost temat lub tekst, który mam sprawdzić. Nie szukam go w internecie na podsta
+M12 project_read interrupted_generation [] 'Nie mam teraz dostępnego modelu tekstowego. Nie wygenerowałem odpowiedzi. Włącz model rozmowy i wyślij to pytanie ponownie.'
+M13 interrupted_generation None [{'kind': 'unapproved_network_attempt'}, {'kind': 'unapproved_network_attempt'}] 'Nie udało się wyszukać informacji: Nie uzyskałem wyników ogólnych ani z dostępnych wybranych źródeł publicznych. Próby publicznych wyszukiwarek: Duck
+M14 interrupted_generation interrupted_generation [] 'Nie mam teraz dostępnego modelu tekstowego. Nie wygenerowałem odpowiedzi. Włącz model rozmowy i wyślij to pytanie ponownie.'
+M15 project_read project_read [] 'Nie udało się odczytać projektu. Sprawdź dostęp do pliku tekstowego UTF-8 do 80 kB.'
+M16 interrupted_generation interrupted_generation [] 'Nie mam potwierdzonej odpowiedzi, do której mogę się odnieść. Podaj wprost temat lub tekst, który mam sprawdzić. Nie szukam go w internecie na podsta
+reaped 0
+Traceback (most recent call last):
+  File "benchmark.py", line 90, in <module>
+    if '--infer' in sys.argv:infer(rows)
+                             ^^^^^^^^^^^
+  File "benchmark.py", line 74, in infer
+    t=time.monotonic();r=call('/v1/chat/completions',body);elapsed=time.monotonic()-t
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "benchmark.py", line 57, in call
+    if r.status!=200:raise RuntimeError('HTTP '+str(r.status))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: HTTP 400

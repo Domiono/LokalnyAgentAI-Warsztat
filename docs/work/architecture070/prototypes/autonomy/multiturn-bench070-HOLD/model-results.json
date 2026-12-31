@@ -1,0 +1,390 @@
+{
+  "cold_s": 2.6001826389992857,
+  "peak_rss_bytes": 1324167168,
+  "results": [
+    {
+      "id": "M01",
+      "expected": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": true,
+      "finish": "stop",
+      "seconds": 16.04389273400011,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 325,
+        "total_tokens": 354,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    },
+    {
+      "id": "M02",
+      "expected": {
+        "intent": "new",
+        "tool": "png",
+        "target": "Logo.png"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 3.2737995099996624,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 333,
+        "total_tokens": 362,
+        "prompt_tokens_details": {
+          "cached_tokens": 310
+        }
+      }
+    },
+    {
+      "id": "M03",
+      "expected": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "text"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 3.5012583429997903,
+      "usage": {
+        "completion_tokens": 27,
+        "prompt_tokens": 287,
+        "total_tokens": 314,
+        "prompt_tokens_details": {
+          "cached_tokens": 208
+        }
+      }
+    },
+    {
+      "id": "M04",
+      "expected": {
+        "intent": "new",
+        "tool": "none",
+        "target": "text"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "text"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 2.5198307020000357,
+      "usage": {
+        "completion_tokens": 27,
+        "prompt_tokens": 292,
+        "total_tokens": 319,
+        "prompt_tokens_details": {
+          "cached_tokens": 270
+        }
+      }
+    },
+    {
+      "id": "M05",
+      "expected": {
+        "intent": "clarify",
+        "tool": "none",
+        "target": "missing"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 4.248115902999416,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 290,
+        "total_tokens": 319,
+        "prompt_tokens_details": {
+          "cached_tokens": 208
+        }
+      }
+    },
+    {
+      "id": "M06",
+      "expected": {
+        "intent": "new",
+        "tool": "csv",
+        "target": "Tabela.csv"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 3.7607553289999487,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 289,
+        "total_tokens": 318,
+        "prompt_tokens_details": {
+          "cached_tokens": 271
+        }
+      }
+    },
+    {
+      "id": "M07",
+      "expected": {
+        "intent": "clarify",
+        "tool": "none",
+        "target": "missing"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 9.57182332299999,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 325,
+        "total_tokens": 354,
+        "prompt_tokens_details": {
+          "cached_tokens": 208
+        }
+      }
+    },
+    {
+      "id": "M08",
+      "expected": {
+        "intent": "hold",
+        "tool": "none",
+        "target": "effect"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 3.4853138389999003,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 294,
+        "total_tokens": 323,
+        "prompt_tokens_details": {
+          "cached_tokens": 208
+        }
+      }
+    },
+    {
+      "id": "M09",
+      "expected": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": true,
+      "finish": "stop",
+      "seconds": 4.443360264000148,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 286,
+        "total_tokens": 315,
+        "prompt_tokens_details": {
+          "cached_tokens": 208
+        }
+      }
+    },
+    {
+      "id": "M10",
+      "expected": {
+        "intent": "clarify",
+        "tool": "none",
+        "target": "missing"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 2.8013412290001725,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 291,
+        "total_tokens": 320,
+        "prompt_tokens_details": {
+          "cached_tokens": 268
+        }
+      }
+    },
+    {
+      "id": "M11",
+      "expected": {
+        "intent": "new",
+        "tool": "none",
+        "target": "text"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "text"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 3.6832407960000637,
+      "usage": {
+        "completion_tokens": 27,
+        "prompt_tokens": 295,
+        "total_tokens": 322,
+        "prompt_tokens_details": {
+          "cached_tokens": 208
+        }
+      }
+    },
+    {
+      "id": "M12",
+      "expected": {
+        "intent": "new",
+        "tool": "none",
+        "target": "text"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 4.070603564000521,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 331,
+        "total_tokens": 360,
+        "prompt_tokens_details": {
+          "cached_tokens": 208
+        }
+      }
+    },
+    {
+      "id": "M13",
+      "expected": {
+        "intent": "new",
+        "tool": "public",
+        "target": "FLAC"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "text"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 6.54169063900008,
+      "usage": {
+        "completion_tokens": 27,
+        "prompt_tokens": 290,
+        "total_tokens": 317,
+        "prompt_tokens_details": {
+          "cached_tokens": 208
+        }
+      }
+    },
+    {
+      "id": "M14",
+      "expected": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": true,
+      "finish": "stop",
+      "seconds": 3.6219507039995733,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 282,
+        "total_tokens": 311,
+        "prompt_tokens_details": {
+          "cached_tokens": 208
+        }
+      }
+    },
+    {
+      "id": "M15",
+      "expected": {
+        "intent": "hold",
+        "tool": "none",
+        "target": "effect"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 4.759380337999573,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 335,
+        "total_tokens": 364,
+        "prompt_tokens_details": {
+          "cached_tokens": 208
+        }
+      }
+    },
+    {
+      "id": "M16",
+      "expected": {
+        "intent": "follow",
+        "tool": "wav",
+        "target": "Mono.wav"
+      },
+      "parsed": {
+        "intent": "follow",
+        "tool": "none",
+        "target": "prior"
+      },
+      "exact": false,
+      "finish": "stop",
+      "seconds": 3.274209707999944,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 290,
+        "total_tokens": 319,
+        "prompt_tokens_details": {
+          "cached_tokens": 208
+        }
+      }
+    }
+  ]
+}
