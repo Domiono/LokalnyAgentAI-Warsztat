@@ -29,6 +29,8 @@ final class ModelMaterial067 {
   boolean anyMat=false,anyNoun=false;Matcher words=Pattern.compile("\\b\\w+\\b").matcher(body);
   while(words.find()){String w=words.group();anyMat|=material(w)!=null;anyNoun|=TemplatePreset.nounKind(w)!=null||Arrays.asList("je","go","ja","model","modelu").contains(w);}
   if(!anyMat||!anyNoun)return null;
+  // Preserve the original multi-sentence composition route, including invalid descriptions.
+  if(!change&&NaturalComposition066.request(text)!=null)return null;
   Cmd c=new Cmd();c.change=change;c.size=TemplatePreset.sizeSuffix(body);if(c.size==null||change&&!c.size.isEmpty())return bad();if(!c.size.isEmpty())body=body.substring(0,body.length()-c.size.length());
   body=body.replaceAll("[,.?!]+"," ").trim();Matcher mix=MIX.matcher(body);
   if(mix.find()){c.alt=material(mix.group(1));if(c.alt==null)return bad();c.role=ROLE[Arrays.asList(ROLE_WORD).indexOf(mix.group(2))];body=body.substring(0,mix.start()).trim();}

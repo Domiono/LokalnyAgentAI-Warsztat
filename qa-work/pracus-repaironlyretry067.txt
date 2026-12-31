@@ -1,0 +1,1 @@
+Retry ordinary transfer UI after first asynchronous preference write.

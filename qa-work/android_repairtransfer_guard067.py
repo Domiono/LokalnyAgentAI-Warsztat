@@ -29,7 +29,10 @@ def reveal(text):
 def history():
  assert adb("get-serialno").startswith(b"emulator-")
  raw=adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml")
- return json.loads(ET.fromstring(raw).find("string[@name='chat_history']").text)
+ entry=ET.fromstring(raw).find("string[@name='chat_history']")
+ # Before the first async prefs write, no chat_history entry exists yet.
+ # Return empty only for that state; await_reply must still prove exact new response.
+ return [] if entry is None else json.loads(entry.text or "[]")
 from android_input065 import send_exact as send_text
 def await_reply(expected,submitted=None,before=None):
  # A fast read-only task can finish while the input IME is hiding and before

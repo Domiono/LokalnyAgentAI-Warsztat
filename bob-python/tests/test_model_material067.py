@@ -33,6 +33,12 @@ class Material(unittest.TestCase):
    self.assertEqual(e.specification(after)["width"],1.05);self.assertEqual(after["materials"],r["materials"])
    changed,_=e.revise(after,e.request("Zmien kolor szkicu 3D na czerwony"))
    self.assertEqual(changed["parts"],after["parts"]);self.assertEqual(changed["materials"][0]["color"],[.55,.055,.04]);self.assertEqual(changed["materials"][1:],after["materials"][1:])
+ def test_do_not_intercept_compositions(self):
+  from natural_composition_fixture066 import Q,Q2,BAD,AMBIG
+  for text in (Q,Q2,BAD,AMBIG):
+   self.assertIsNone(m.request(text))
+  self.assertIsNotNone(m.request("zrób całe drewniane krzesło"))
+  self.assertIsNotNone(m.request("Zmień je na całe z drewna, bez zmiany wymiarów."))
  def test_all_presets_and_pronoun(self):
   for noun in ("lawki","stolka","stolu","skrzyni","donicy","slupka","latarni","ogrodzenia","szafki","krzesla"):
    c=m.request("Zrob cale drewniane "+noun);source=m.tp.parse("zrob model 3d "+noun);r,n=m.convert(source,c)

@@ -32,6 +32,11 @@ def request(text):
  words=re.findall(r"\b\w+\b",body)
  if not any(material(w) for w in words):return None
  if not any(any(re.fullmatch(p,w) for p in tp.NOUN) or w in ("je","go","ja","model","modelu") for w in words):return None
+ # A multi-sentence model specification belongs to composition, even if invalid.
+ # Never consume its materials as one preset-wide edit.
+ if not change:
+  from natural_composition066 import request as composition_request
+  if composition_request(text) is not None:return None
  size=tp._SIZE.search(body);suffix=""
  if size:
   if change or not tp._dimensions(size):return ()
