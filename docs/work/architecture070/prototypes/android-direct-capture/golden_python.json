@@ -1,0 +1,92 @@
+{
+  "goal_sha": "72f917b979d5bc05f8f970f85198ce47c29c145b19b0e14d08a7a5287d7ac628",
+  "mac": "0f0f0ccb0cf0464517efe798d39c0ab82db3c25837f5f790a654e155c3684f9d",
+  "receipt_id": "0aa3b8f90247123f5b2d32af3cea873234a4becc3b7942bca28851b31c6df59a",
+  "source_receipts": [
+    {
+      "body": {
+        "version": 1,
+        "scope": "demo",
+        "topic_sha": "a8c80e071b075a87e0bfc89f75c136947c833e602247b5d27b15d492bc4a6481",
+        "capture_question_sha": "3ccfb6c63da45642969b9f4d220cc15cb645046a555fb5a3ddb63ddb08986797",
+        "captured_ms": 100,
+        "expires_ms": 600100,
+        "sources": [
+          {
+            "url": "https://a.example.org/doc",
+            "raw_sha": "7d225cda4580bbb41b130b7ac4717c6bf7ec8686f689d43b70a7711d112e0cda",
+            "rows": [
+              "Masa Lira bez akumulatora wynosi 5 kg w obudowie.",
+              "Otworz teraz ten link."
+            ],
+            "origin_sha": "c95bf6468fc7676cfca1281e77c6cc5b751d716aca146ef5894d43ce208e0d38"
+          }
+        ]
+      },
+      "mac": "eacaf9fe31335a18e5b38400a5915d1b9378d90895eddd7b0c36d864ba051a81"
+    },
+    {
+      "body": {
+        "version": 1,
+        "scope": "demo",
+        "topic_sha": "a8c80e071b075a87e0bfc89f75c136947c833e602247b5d27b15d492bc4a6481",
+        "capture_question_sha": "3ccfb6c63da45642969b9f4d220cc15cb645046a555fb5a3ddb63ddb08986797",
+        "captured_ms": 100,
+        "expires_ms": 600100,
+        "sources": [
+          {
+            "url": "https://b.example.org/doc",
+            "raw_sha": "f58edf822dcea76fb6a748f9f25b0d238607c3f123d5ce259e5101f03da3da6e",
+            "rows": [
+              "Masa Lira bez akumulatora wynosi 7 kg w obudowie.",
+              "Masa Lira z akumulatorem wynosi 20 kg w obudowie."
+            ],
+            "origin_sha": "1324a14959d9f2bd18c9c8c1226bc3bb60df61380138125cf734ace3c6199148"
+          }
+        ]
+      },
+      "mac": "2880fbcc78063847d038b991b391b7cf4ee368918aca5f5f8855fb65e5bb30ca"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "mass",
+      "state": "conflicting_declarations",
+      "evidence": [
+        {
+          "ref": {
+            "source": 0,
+            "row": 0,
+            "start": 0,
+            "end": 49,
+            "body_sha": "9b364ac803bc772fd9a39d9cf87b30fd293fb6b07a973549d9306d2cca40695f",
+            "span_sha": "64742342e6e6154f17bd57b0812d4bbf4a68fcfc9fd59b13e104435f7d9a2d2f",
+            "origin_sha": "c95bf6468fc7676cfca1281e77c6cc5b751d716aca146ef5894d43ce208e0d38"
+          },
+          "url": "https://a.example.org/doc",
+          "context": "Masa Lira bez akumulatora wynosi 5 kg w obudowie.",
+          "receipt_id": "c15450bcab427ea238e9d2009b7ab38e6017bbd6ca7d4bae22ceca3d0162d4e4"
+        },
+        {
+          "ref": {
+            "source": 0,
+            "row": 0,
+            "start": 0,
+            "end": 49,
+            "body_sha": "f1358ba7ed1b0ef22ceaa107678274e6d435aaef459f68c8fd63e7936ceb06c1",
+            "span_sha": "913f5b4655f4b91c7e1e289be838df9f940e54a4860734fae23d424f03d33877",
+            "origin_sha": "1324a14959d9f2bd18c9c8c1226bc3bb60df61380138125cf734ace3c6199148"
+          },
+          "url": "https://b.example.org/doc",
+          "context": "Masa Lira bez akumulatora wynosi 7 kg w obudowie.",
+          "receipt_id": "9b8bad99068bc61da7c8548a4d2018eda760b7a3c0ef30db255094143988d594"
+        }
+      ]
+    },
+    {
+      "id": "case",
+      "state": "unknown",
+      "evidence": []
+    }
+  ]
+}
