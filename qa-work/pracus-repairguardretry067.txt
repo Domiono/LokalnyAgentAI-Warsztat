@@ -1,1 +1,1 @@
-Retry actual late evidence guard: wait for first asynchronous chat preference without weakening exact reply checks.
+Retry actual late evidence guard after full expected-value row evaluator fix.

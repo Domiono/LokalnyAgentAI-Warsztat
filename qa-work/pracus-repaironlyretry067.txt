@@ -1,1 +1,1 @@
-Retry ordinary transfer UI after first asynchronous preference write.
+Retry actual ordinary transfer after full expected-value row evaluator fix.

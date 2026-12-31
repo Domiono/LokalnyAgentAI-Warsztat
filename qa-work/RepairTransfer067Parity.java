@@ -10,6 +10,9 @@ public final class RepairTransfer067Parity{
   if(RepairTransfer067.same(pa,RepairTransfer067.simple("cost.gd",g)))throw new AssertionError("language boundary");
   String[] q=RepairTransfer067.request("Przenieś sprawdzoną naprawę wzoru z cost.py do total.py");
   if(q==null||!q[0].equals("cost.py")||!q[1].equals("total.py"))throw new AssertionError("command");
+  java.util.Set<String> old=new java.util.HashSet<>();old.add(RepairTransfer067.inputKey(new double[]{3,7,28}));
+  if(!RepairTransfer067.independentFailure(pb.f,old,new double[][]{{3,7,28},{5,2,17},{1,3,10}}))throw new AssertionError("independent failed destination case");
+  if(RepairTransfer067.independentFailure(pb.f,old,new double[][]{{3,7,28},{5,2,14}}))throw new AssertionError("existing or passing case not independent");
   System.out.println("PASS Java exact parameter-renamed shape and one-operator substitution parity");
  }
 }

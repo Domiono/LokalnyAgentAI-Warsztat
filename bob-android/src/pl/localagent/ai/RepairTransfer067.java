@@ -39,6 +39,11 @@ final class RepairTransfer067{
   double[][] values=new double[rows.length()][];for(int i=0;i<rows.length();i++)values[i]=ExampleMemory059.numbers(rows.getJSONArray(i));return values;
  }
  static String inputKey(double[] r){StringBuilder b=new StringBuilder();for(int i=0;i<r.length-1;i++)b.append(r[i]==0?"0":Double.toString(r[i])).append(';');return b.toString();}
+ // FunctionProbe059.call takes the full example including expected result.
+ static boolean independentFailure(FunctionProbe059.Function target,Set<String> oldInputs,double[][] newTests)throws IOException{
+  for(double[] row:newTests)if(!oldInputs.contains(inputKey(row))&&Math.abs(target.call(row)-row[row.length-1])>1e-8)return true;
+  return false;
+ }
  static class Result{final String answer,proposal;Result(String a,String p){answer=a;proposal=p;}}
  static Result plan(String raw,String testRaw,String project,String src,String dst,String source,String destination)throws Exception{
   need(FunctionProbe059.safe(src)&&FunctionProbe059.safe(dst)&&!src.equals(dst)&&src.substring(src.lastIndexOf('.')).equalsIgnoreCase(dst.substring(dst.lastIndexOf('.'))));
@@ -56,8 +61,7 @@ final class RepairTransfer067{
   String candidate=change(target,index,newOp);
   double[][] oldTests=tests(testRaw,project,src),newTests=tests(testRaw,project,dst);need(ExampleRepair059.diverse(newTests));
   Set<String> oldInputs=new HashSet<>();for(double[] r:oldTests)oldInputs.add(inputKey(r));
-  boolean independent=false;for(double[] r:newTests)if(!oldInputs.contains(inputKey(r))&&Math.abs(target.f.call(Arrays.copyOf(r,r.length-1))-r[r.length-1])>1e-8){independent=true;break;}
-  need(independent);need(candidate.equals(ExampleRepair059.plan(testRaw,project,dst,destination).proposal));int passed=FunctionProbe059.check(dst,destination,newTests).ok,total=newTests.length;
+  need(independentFailure(target.f,oldInputs,newTests));need(candidate.equals(ExampleRepair059.plan(testRaw,project,dst,destination).proposal));int passed=FunctionProbe059.check(dst,destination,newTests).ok,total=newTests.length;
   return new Result("Przeniosłem sprawdzoną zmianę operatora "+oldOp+" → "+newOp+" z "+src+" do podobnego wzoru w "+dst+". Źródło: "+count+"/"+count+" zaliczonych prób. Drugi plik: przed "+passed+"/"+total+", po "+total+"/"+total+"; co najmniej jedna nowa niezależna próba odróżnia wariant. Przejrzyj propozycję i zatwierdź zapis. Nie uruchomiłem kodu.",candidate);
  }
 }
