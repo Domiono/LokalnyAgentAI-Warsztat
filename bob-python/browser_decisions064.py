@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as td:
    def send(text,result,name):
     page.locator('#chat-input').fill(text);page.locator('#chat-send').click();last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(result);expect(page.locator('#chat-send')).to_be_enabled();page.screenshot(path=str(ROOT/name));return last
    for i,(query,expected) in enumerate(Q):
-    if i==2:(d/"Logic.py").write_bytes(CHANGED);page.reload()
+    if i==2:(d/"Logic.py").write_bytes(CHANGED);page.goto("about:blank");page.goto(url)
     last=send(query,expected,"decisions064-"+str(i)+".png")
    assert (d/"Logic.py").read_bytes()==CHANGED and (d/"Other.py").read_bytes()==FILES["Other.py"]
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()

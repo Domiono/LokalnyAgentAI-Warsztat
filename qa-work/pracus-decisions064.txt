@@ -1,1 +1,2 @@
 0.64 file-bound project decisions with freshness check
+Retest browser using original private session URL after navigation.
