@@ -2092,6 +2092,9 @@ public class MainActivity extends Activity {
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             java.lang.Process p=engine;chatAppend("assistant",RamLive061.report((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE),p!=null&&p.isAlive()));return;
         }
+        final Integer priceMonths064=ResearchPriceTotal064.request(text);
+        if(priceMonths064!=null){JSONObject evidence=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            chatAppendAnchor(ResearchPriceTotal064.answer(evidence,priceMonths064),null,evidence!=null&&"research".equals(evidence.optString("kind"))?evidence:null);return;}
         final ResearchDeviceFit064.Req fitReq064=ResearchDeviceFit064.request(text);
         if(fitReq064!=null){JSONObject evidence=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
             chatAppendAnchor(ResearchDeviceFit064.answer(evidence,fitReq064,fitReq064.mode.equals("live")?availableRam():0),null,evidence!=null&&"research".equals(evidence.optString("kind"))?evidence:null);return;}

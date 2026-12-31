@@ -541,6 +541,11 @@ class ChatAgent:
         if ram_live061.requested(text):
             self.add("user",text)
             return self.result(ram_live061.handle(self.s.agent.model))
+        import research_price_total064
+        price_months=research_price_total064.request(text)
+        if price_months is not None:
+            self.add("user",text)
+            return self.result(research_price_total064.answer(a,price_months),anchor=a if isinstance(a,dict) and a.get("kind")=="research" else None)
         import research_device_fit064
         fit_req=research_device_fit064.request(text)
         if fit_req is not None:
