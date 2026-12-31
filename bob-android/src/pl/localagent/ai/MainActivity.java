@@ -2704,6 +2704,19 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(GlbLathe063.BAD);}
             });return;
         }
+        final String[] assemblyGlb=GlbAssembly063.request(text);
+        if(assemblyGlb!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatReply("Wybierz folder źródeł projektu.");return;}final Uri folder=tree;
+            job("Łączę dwa modele GLB…",()->{
+                try{Uri a=resolveAny(assemblyGlb[0]),b=resolveAny(assemblyGlb[1]);if(a==null||b==null||a.equals(b)||!projectAssetExists(assemblyGlb[0])||!projectAssetExists(assemblyGlb[1]))throw new IOException(GlbAssembly063.BAD);
+                    byte[] aa,bb;try(InputStream in=getContentResolver().openInputStream(a)){if(in==null)throw new IOException(GlbAssembly063.BAD);aa=ArtifactPhoto.readBounded(in,GlbFit062.CAP);}
+                    try(InputStream in=getContentResolver().openInputStream(b)){if(in==null)throw new IOException(GlbAssembly063.BAD);bb=ArtifactPhoto.readBounded(in,GlbFit062.CAP-aa.length);}
+                    double[] shift={Integer.parseInt(assemblyGlb[2])/100.,Integer.parseInt(assemblyGlb[3])/100.,Integer.parseInt(assemblyGlb[4])/100.};
+                    GlbFit062.Result r=GlbAssembly063.build(getCacheDir(),aa,bb,shift);if(!folder.equals(tree))throw new IOException(GlbAssembly063.BAD);
+                    String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(GlbAssembly063.BAD);}
+            });return;
+        }
         final String[] fitGlb=GlbFit062.request(text);
         if(fitGlb!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

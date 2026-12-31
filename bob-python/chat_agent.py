@@ -866,6 +866,10 @@ class ChatAgent:
         lathe=glb_lathe063.request(text)
         if lathe is not None:
             return glb_lathe063.handle(self,lathe)
+        import glb_assembly063
+        assembly_glb=glb_assembly063.request(text)
+        if assembly_glb is not None:
+            return glb_assembly063.handle(self,assembly_glb)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
