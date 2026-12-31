@@ -791,6 +791,14 @@ def explain_previous(chat,a):
 def request(chat,text,a,progress=None):
     if not isinstance(text,str):return None
     t=" ".join(fold(text).split()).rstrip(" .!?")
+    import goal_acceptance069 as acceptance
+    if acceptance.looks(text):
+        criteria=acceptance.parse(text) if valid_text(text) else None
+        chat.add("user",text if valid_text(text) else "[Pominięto prywatne kryteria]")
+        if not criteria or not isinstance(a,dict) or a.get("phase068") not in ("done","paused"):
+            return chat.result(acceptance.HOLD,anchor=a)
+        evidence=saved_evidence(chat,a)
+        return chat.result(acceptance.render(criteria,*evidence) if evidence else acceptance.HOLD,anchor=a if evidence else None)
     if recheck.request(text) and (isinstance(a,dict) and a.get("goal_flow068") or "plan" in t):
         chat.add("user",text);return recheck.fresh(chat,a,progress)
     if t=="zapomnij wybor pomiaru":

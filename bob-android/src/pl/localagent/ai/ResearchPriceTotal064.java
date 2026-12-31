@@ -31,7 +31,7 @@ final class ResearchPriceTotal064{
    JSONArray urls=a.getJSONArray("sources"),rows=a.getJSONArray("read_sources");if(urls.length()<1||urls.length()>2||urls.length()!=rows.length())return HOLD;
    Map<String,Set<Integer>> values=new LinkedHashMap<>();boolean uncertain=false;
    for(int i=0;i<urls.length();i++){String u=urls.getString(i);JSONObject row=rows.getJSONObject(i);if(!u.equals(row.optString("url")))return HOLD;PublicWeb.validate(new URI(u));
-    List<String> quoted=ResearchAudit059.quoted(row);if(quoted.isEmpty())return HOLD;
+    List<String> quoted=ResearchAudit059.quoted(row);if(quoted.isEmpty())return HOLD;if(row.has("price_context069")&&!Boolean.FALSE.equals(row.opt("price_context069")))return AMBIG;
     for(String q:quoted){if(!ResearchPair062.words(q).containsAll(ResearchPair062.words(topic)))return HOLD;String[] v=extract(q);if(v==null){uncertain=true;continue;}values.computeIfAbsent(v[0]+" "+v[1],k->new TreeSet<>()).add(i+1);}
    }
    if(values.isEmpty())return uncertain?AMBIG:HOLD;if(uncertain||values.size()!=1)return AMBIG;

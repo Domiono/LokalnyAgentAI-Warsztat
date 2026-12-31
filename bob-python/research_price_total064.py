@@ -34,6 +34,7 @@ def answer(a,months):
    public_web.validate(u)
    quoted=audit.quoted(row)
    if not quoted:return HOLD
+   if "price_context069" in row and row["price_context069"] is not False:return AMBIG
    for q in quoted:
     if not pair.words(topic)<=pair.words(q):return HOLD
     v=extract(q)

@@ -183,6 +183,10 @@ final class GoalFlow068{
  }
  static Action request(JSONArray h,JSONObject a,String text,String project,ScopeStore store,ScopeStore workflow)throws Exception{
   String t=norm(text).replaceFirst("[ .!?]+$","");
+  if(GoalAcceptance069.looks(text)){
+   if(GoalAcceptance069.parse(text)==null||a==null||!Arrays.asList("done","paused").contains(a.optString("phase068")))return new Action(GoalAcceptance069.HOLD,a);
+   Action task=new Action((Goal)null,text,Collections.emptyList(),new JSONObject(),false);task.operation="goal_acceptance";task.keep=a;return task;
+  }
   if(GoalRecheck069.request(text)&&(a!=null&&a.optBoolean("goal_flow068")||t.contains("plan"))){Action task=new Action((Goal)null,"",Collections.emptyList(),new JSONObject(),false);task.operation="recheck_goal";task.keep=a;return task;}
   String export=PortableRole069.exportName(text);if(export!=null){if(!validText(text))return new Action(HOLD,null);Action task=new Action((Goal)null,"",Collections.emptyList(),new JSONObject().put("name069",export),false);task.operation="export_portable_role";return task;}
   String[] namedAction=GoalWorkflowShape068.nameAction(text);
@@ -325,6 +329,7 @@ final class GoalFlow068{
 
   if("propose_revision".equals(a.operation))return GoalRevision068.propose(history,a,host);
   if("confirm_revision".equals(a.operation))return GoalRevision068.confirm(history,a,host);
+  if("goal_acceptance".equals(a.operation)){Evidence e=savedEvidence(history,a,host);List<GoalAcceptance069.Criterion> criteria=GoalAcceptance069.parse(a.source);return new TextWorkshop065.Result(e==null||criteria==null?GoalAcceptance069.HOLD:GoalAcceptance069.render(criteria,e.steps,e.reports),e==null?null:a.keep);}
   if("explain_previous".equals(a.operation))return explainPrevious(history,a,host);
   if("follow_repair".equals(a.operation))return followRepair(history,a,host);
   if("goal_report".equals(a.operation))return GoalReport068.handle(a.keep,host.project,savedEvidence(history,a,host));

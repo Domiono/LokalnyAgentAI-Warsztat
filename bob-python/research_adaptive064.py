@@ -50,18 +50,34 @@ def run(spec,progress=None,preview=None):
    if not isinstance(row,dict) or row.get("url")!=url:continue
    host=(urlsplit(url).hostname or "").lower().removeprefix("www.")
    if host in hosts:continue
-   quote=pair.quote(row,topic,aliases)
-   if not quote:continue
+   if kind=="price":
+    import research_price_context069
+    quotes,uncertain=research_price_context069.select(row,topic,aliases)
+   else:
+    quote=pair.quote(row,topic,aliases);quotes=[quote] if quote else [];uncertain=False
+   if not quotes:continue
    hosts.add(host);links.append(url)
    saved={k:row[k] for k in ("kind","url","read_at_epoch_ms") if k in row}
-   saved.update(excerpts=[quote],citation_indexes=[0]);rows.append(saved)
-   out.append(f"[S{len(links)}] {url}\n• „{quote}”")
+   saved.update(excerpts=quotes,citation_indexes=list(range(len(quotes))))
+   if kind=="price":
+    saved["body_indexes"]=list(range(len(quotes)))
+    saved["price_context069"]=uncertain
+   rows.append(saved)
+   out.append(f"[S{len(links)}] {url}\n"+"\n".join("• „"+v+"”" for v in quotes))
+   if uncertain:out.append("W odczycie są dodatkowe lub niepełne warunki ceny. Nie przeliczam jej bez rozstrzygnięcia warunków.")
    if len(hosts)>=2:break
  if not links:
   out.append("Nie potwierdziłem fragmentu odpowiadającego tematowi i kryterium. Nie zgaduję.")
  elif len(hosts)==1:
   out.append("Mam tylko jeden pasujący odczyt; nie potwierdziłem go na innej domenie.")
  else:out.append("Mam dwa pasujące odczyty z różnych domen; nie oznacza to niezależności ani kompletnej weryfikacji.")
+ if kind=="price":
+  import research_price_total064 as total
+  quotes=[v for row in rows for v in row["excerpts"]]
+  if any(total.AMOUNT.search(fold(v)) for v in quotes):
+   values={total.extract(v) for v in quotes}
+   if None in values or len(values)!=1 or any(row["price_context069"] for row in rows):
+    out.append("Nie potwierdziłem jednej porównywalnej stawki miesięcznej. Zachowuję pełne warunki i różne ceny.")
  out.append(f"Liczba prób wyszukiwania: {attempts}. To zachowane fragmenty, nie pełna ocena aktualności.")
  anchor=research_more054.anchor(queries[0],links,rows,seen,attempts)
  anchor["research_topic061"]=topic

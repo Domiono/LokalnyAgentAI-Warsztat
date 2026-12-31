@@ -1,0 +1,25 @@
+import os,base64,tempfile,unittest
+from pathlib import Path
+from unittest.mock import patch
+from agent import Workspace,Memory
+import gui,hollow_loft069 as m
+from hollow_loft_fixture069 import *
+class NoModel:
+ def complete(self,*arg):raise ValueError("model not enabled")
+class HollowLoft(unittest.TestCase):
+ def test_state(self):
+  with tempfile.TemporaryDirectory() as td,patch.dict(os.environ,{"HOME":td,"USERPROFILE":td}):
+   mem=Memory(":memory:");s=gui.State(Workspace(td),mem,NoModel())
+   try:
+    for case,q,success in CASES:
+     r=s.action("chat_send",{"text":q})
+     if success:
+      self.assertIn("Utworzyłem pustą bryłę",r["answer"]);blob=base64.b64decode(r["model_archive"]);verify(blob,case)
+      if os.getenv("LOFT_EVAL"):
+       d=Path(os.environ["LOFT_EVAL"]);d.mkdir(exist_ok=True);(d/(case+".zip")).write_bytes(blob)
+     else:self.assertEqual(r["answer"],m.BAD);self.assertNotIn("model_archive",r)
+   finally:mem.db.close()
+ def test_registration(self):
+  j=(Path(__file__).resolve().parents[2]/"bob-android/src/pl/localagent/ai/MainActivity.java").read_text()
+  self.assertEqual(j.count("HollowLoft069.request(text)"),1);self.assertEqual(j.count("HollowLoft069.build(getCacheDir(),hollowLoft)"),1);self.assertLess(j.index("HollowLoft069.request(text)"),j.index("HelixRibbon069.request(text)"))
+if __name__=="__main__":unittest.main()
