@@ -6,7 +6,7 @@ assert os.getenv("BOB_DISPOSABLE_HISTORY")=="1"
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
-from semantic_file_scope_fixture068 import FILES,STEPS,MUTATIONS
+from semantic_file_scope_fixture068 import FILES,STEPS,MUTATIONS,PRIVATE_NAMES
 import unicodedata
 adb("shell","mkdir","-p","/sdcard/Documents/BobQA")
 for name,body in FILES.items():
@@ -61,6 +61,7 @@ for i,(q,expected) in enumerate(STEPS):
  if i in (0,1,4,8):assert "rzeczywistych metadanych" in row["content"],row
  if i in (0,4,8):assert "Dzwiek.wav" in row["content"] and "próbki 4" in row["content"],row
  if i in (2,5):assert "1. A.mp3" in row["content"] and "2. Dzwiek.wav" in row["content"] and "dostepowe" not in row["content"],row
+ if i in (0,2,4,5,8):assert not any(private in row["content"] for private in PRIVATE_NAMES),row
 assert {name:adb("exec-out","cat","/sdcard/Documents/BobQA/"+name) for name in FILES}==FILES
 listing=adb("shell","ls","/sdcard/Documents/BobQA")
 assert b"A.mp3" not in listing and b"Inny.wav" not in listing

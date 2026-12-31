@@ -34,7 +34,7 @@ def load(raw):
     d=json.loads(raw,object_pairs_hook=pairs)
     if type(d) is not dict or len(d)>60:raise ValueError(BAD)
     for k,row in d.items():
-        if (type(row) is not list or len(row)!=6 or not all(sha(x) for x in row[:3])
+        if (type(row) is not list or len(row) not in (6,7) or len(row)==7 and not sha(row[6]) or not all(sha(x) for x in row[:3])
             or k!=rowkey(*row[:3]) or row[3] not in ("accept","reject")
             or type(row[4]) is not int or not 0<row[4]<4102444800000
             or (not sha(row[5]) if row[3]=="accept" else row[5] is not None)):raise ValueError(BAD)
@@ -82,7 +82,7 @@ def handle(chat,mode,prior,clock=now_ms):
         raw=stored(chat);d=load(raw);project=chat.project_key();now=clock()
         if mode=="list":
             rows=[r for r in d.values() if r[0]==project and active(r,now)]
-            return f"Wybory odczytów tego projektu (ważne 30 dni): trafne {sum(r[3]=='accept' for r in rows)}, odrzucone {sum(r[3]=='reject' for r in rows)}. Dotyczą tylko tego samego zestawu słów i tej samej definicji odczytu; nie są pewnością ani treningiem wag."
+            return f"Wybory odczytów tego projektu (ważne 30 dni): trafne {sum(r[3]=='accept' for r in rows)}, odrzucone {sum(r[3]=='reject' for r in rows)}. Dokładny wybór dotyczy tego samego zestawu słów i definicji; zgodne niezależne potwierdzenia mogą jedynie sugerować podobny wybór. Nie jest to trening wag."
         if mode=="clear":
             d={k:r for k,r in d.items() if r[0]!=project};answer="Usunąłem wybory zapamiętanych odczytów tego projektu. Same skróty bez zmian."
         else:
@@ -104,9 +104,12 @@ def handle(chat,mode,prior,clock=now_ms):
             d={i:r for i,r in d.items() if active(r,now)}
             if k not in d and len(d)>=60:return "Pamięć wyborów odczytów jest pełna. Usuń wybory tego projektu albo poczekaj na wygaśnięcie."
             d[k]=[project,anchor["context"],anchor["definition"],mode,now,evidence]
+            cluster=anchor.get("adaptive_cluster068")
+            if sha(cluster):d[k].append(cluster)
             answer=("Zapamiętałem trafny wybór na 30 dni. Potwierdziłem dokładny odczyt i kompletne zgodne dane; zapisałem tylko odciski." if mode=="accept"
                     else "Zapamiętałem odrzucenie tej propozycji na 30 dni. To Twoja preferencja, nie dowód błędu narzędzia.")
-            answer+=" Dotyczy tylko tego samego zestawu słów i tej samej definicji. Nie uruchamiam zapisanych odczytów."
+            answer+=" Dokładny wybór dotyczy tego samego zestawu słów i tej samej definicji. Nie uruchamiam zapisanych odczytów."
+            if sha(cluster):answer+=" Przy dwóch zgodnych, niezależnych potwierdzeniach mogę podpowiedzieć podobny wybór; sprzeczna informacja to blokuje."
         if project!=chat.project_key() or raw!=stored(chat):return STALE
         persist(chat,raw,d);return answer
     except (OSError,ValueError,TypeError,KeyError,UnicodeError,sqlite3.Error,RecursionError):return BAD

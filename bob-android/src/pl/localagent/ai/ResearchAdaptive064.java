@@ -8,7 +8,7 @@ final class ResearchAdaptive064{
  static final String[][] CRITERIA={{"price","cena","cena koszt","pricing cost","cena","ceny","koszt","cost","price","pricing","free","bezpłatny","darmowy"},{"license","licencja","licencja warunki","license terms","licencja","licencji","license","licence"},{"requirements","wymagania sprzętowe","wymagania sprzętowe","system requirements","system requirements","minimum requirements","wymagania sprzętowe","wymagania systemowe","minimum ram","minimalna pamięć ram"}};
  static final String[] PREFIX={"(?:ile kosztuje|jaka jest cena) (.+)","(?:jaka jest licencja|jaką licencję ma|jaka licencje ma) (.+)","(?:jakie wymagania(?: sprzętowe| sprzetowe| systemowe)? ma|jakie są wymagania(?: sprzętowe| sprzetowe| systemowe)?|jakie sa wymagania(?: sprzętowe| sprzetowe| systemowe)?) (.+)"};
  static String[] request(String text){
-  if(text==null||text.length()>180)return null;String t=text.trim().replaceAll("[ .!?]+$","").replaceAll("\\s+"," ");
+  if(text==null||text.length()>180||CurrentResearch066.request(text)!=null)return null;String t=text.trim().replaceAll("[ .!?]+$","").replaceAll("\\s+"," ");
   if(t.matches(".*[,;].*")||Pattern.compile("(?iu)\\b(?:oraz|i ile|i jaka|i jakie|a ile)\\b").matcher(t).find())return null;
   for(int i=0;i<PREFIX.length;i++){Matcher m=Pattern.compile("(?iu)"+PREFIX[i]).matcher(t);
    if(m.matches()){String topic=ResearchPair062.safe(m.group(1).trim());

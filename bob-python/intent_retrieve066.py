@@ -7,6 +7,7 @@ from project_read import scrub
 import intent_corrections066 as lessons
 import read_feedback067 as feedback
 import intent_health067 as health
+import read_adaptation068 as adaptation
 from capture_time053 import now_ms
 
 BAD="Nie znalazłem bezpiecznego podobnego odczytu. Podaj krótkie pytanie o lokalny odczyt; nie zgaduję ani nie uruchamiam narzędzi."
@@ -67,17 +68,20 @@ def search(raw,project,query,exists,feedback_raw="{}",clock=now_ms,health_raw="{
     if not rows:return health.HELD,None
     stamp=clock()
     prefs={r[0]:feedback.preference(feedback_raw,project,ctx,feedback.definition(known[r[0]]),stamp) for r in rows}
+    groups=adaptation.groups(rows,known)
+    promoted=adaptation.promotions(rows,known,project,ctx,feedback_raw,stamp)
     omitted=sum(p=="reject" for p in prefs.values())
     rows=[r for r in rows if prefs[r[0]]!="reject"]
+    rows=sorted(rows,key=lambda r:(-r[3][0],-r[3][1],r[0] not in promoted))
     rows=sorted(rows,key=lambda r:prefs[r[0]]!="accept")[:3]
     if not rows:return "W tym samym kontekście wcześniej odrzuciłeś wszystkie pasujące propozycje. Napisz „Usuń wybory zapamiętanych odczytów”, aby ponownie je rozważyć.",None
     answer=["Podobne zapamiętane odczyty tego projektu. To propozycje na podstawie wspólnych słów, nie pewność intencji."]
     for i,(k,label,kind,_) in enumerate(rows,1):
-        answer.append(f"{i}. {label} ({kind})"+(" — Twój wcześniej potwierdzony wybór" if prefs[k]=="accept" else ""))
+        answer.append(f"{i}. {label} ({kind})"+(" — Twój wcześniej potwierdzony wybór" if prefs[k]=="accept" else " — sugeruję na podstawie podobnych, wcześniej potwierdzonych wyborów" if k in promoted else ""))
     if health_omitted:answer.append(f"Pominąłem {health_omitted} odczytów niepotwierdzonych w ostatnim audycie tej definicji.")
     if omitted:answer.append(f"Pominąłem {omitted} propozycji wcześniej przez Ciebie odrzuconych dla tego samego zestawu słów.")
     answer.append("Napisz „Wybierz zapamiętany odczyt 1” (lub numer innej propozycji). Dopiero wtedy pokażę polecenie; nie wykonuję odczytu.")
-    return "\n".join(answer),{"kind":"local_chat_history","scope":"intent_candidates066","project":project,"version":digest(raw),"keys":[r[0] for r in rows],"context":ctx,"feedback_version":digest(feedback_raw),"health_version":digest(health_raw)}
+    return "\n".join(answer),{"kind":"local_chat_history","scope":"intent_candidates066","project":project,"version":digest(raw),"keys":[r[0] for r in rows],"context":ctx,"adaptive_members068":{r[0]:groups[r[0]] for r in rows if r[0] in groups},"feedback_version":digest(feedback_raw),"health_version":digest(health_raw)}
 
 def select(raw,project,number,anchor,exists,health_raw="{}"):
     if (not isinstance(anchor,dict) or anchor.get("kind")!="local_chat_history" or anchor.get("scope")!="intent_candidates066"
@@ -108,6 +112,10 @@ def handle(chat,command,anchor):
             if answer not in (STALE,health.HELD) and isinstance(anchor,dict) and feedback.sha(anchor.get("context")):
                 k=anchor["keys"][q-1];row=lessons.load(raw)[project][k]
                 detail={"kind":"local_chat_history","scope":"intent_selected067","project":project,"version":digest(raw),"context":anchor["context"],"key":k,"definition":feedback.definition(row)}
+                members=anchor.get("adaptive_members068")
+                if isinstance(members,dict):
+                    cluster=adaptation.validate_members(members.get(k),lessons.load(raw)[project],k,exists,hr,project)
+                    if cluster:detail["adaptive_cluster068"]=cluster
                 answer+="\nJeśli to zły wybór, napisz „Odrzuć tę zapamiętaną propozycję”. Po wykonaniu odczytu możesz napisać „Ten zapamiętany odczyt był trafny”."
         if project!=chat.project_key() or raw!=lessons.stored(chat) or fr!=feedback.stored(chat) or hr!=health.stored(chat):return STALE,None
         return answer,detail

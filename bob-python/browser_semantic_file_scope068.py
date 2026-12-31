@@ -2,7 +2,7 @@
 import os,sys,subprocess,tempfile,shutil,json,sqlite3
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
-from semantic_file_scope_fixture068 import FILES,STEPS,MUTATIONS
+from semantic_file_scope_fixture068 import FILES,STEPS,MUTATIONS,PRIVATE_NAMES
 ROOT=Path(__file__).parent.resolve()
 with tempfile.TemporaryDirectory() as td:
  d=Path(td);env={**os.environ,"HOME":td,"USERPROFILE":td}
@@ -31,6 +31,8 @@ with tempfile.TemporaryDirectory() as td:
     if i in (0,1,4,8):expect(last).to_contain_text("rzeczywistych metadanych")
     if i in (0,4,8):expect(last).to_contain_text("Dzwiek.wav");expect(last).to_contain_text("próbki 4")
     if i in (2,5):expect(last).to_contain_text("1. A.mp3");expect(last).to_contain_text("2. Dzwiek.wav");expect(last).not_to_contain_text("dostepowe")
+    if i in (0,2,4,5,8):
+     for private in PRIVATE_NAMES:expect(last).not_to_contain_text(private)
     page.screenshot(path=str(ROOT/("semanticfilescope068-"+str(i)+".png")))
    assert {n:(d/n).read_bytes() for n in FILES}==FILES
    assert not (d/"Inny.wav").exists() and not (d/"A.mp3").exists()

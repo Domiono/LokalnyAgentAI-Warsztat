@@ -20,6 +20,8 @@ PRIVATE=re.compile(r'(?:hasl[oa]|kod(?:y)?[_ .-]*dostep|dane[_ .-]*dostepowe|dan
 # actions are not silently reduced to an unrelated local inspection.
 MIXED=re.compile(r"\b(?:zmniejsz\w*|powieksz\w*|popraw(?:cie)?|napraw\w*|przerob\w*|dodaj\w*|wstaw\w*|usun\w*|zmien\w*|wytnij\w*|przytnij\w*|wyeksportuj\w*|konwertuj\w*|w internecie|online|w sieci|na github\w*|wyszukaj\w*|pobierz\w*|stworz\w*|zrob\w*|udostepnij\w*)\b|\b(?:i|a potem|nastepnie|pozniej|oraz)\s+(?!(?:czy|jakie|ile|sprawdz\w*|ocen\w*|zweryfik\w*)\b)[a-z]+")
 def mixed(text):return bool(MIXED.search(text))
+# Metadata labeled private/personal/confidential is not implicit authority.
+PERSONAL_LABEL=re.compile(r"(?:^|[/_. -])(?:prywatn[a-z]*|osobist[a-z]*|poufn[a-z]*|private|confidential|dane[_ .-]*osobow[a-z]*|personal[_ .-]*(?:data|notes|records?))(?=$|[/_. -])")
 def infer(text):
  if not isinstance(text,str) or not text.strip() or len(text)>1600:return None
  t=' '.join(fold(text).split())
@@ -33,7 +35,7 @@ def infer(text):
  return key if INSPECT.search(t) or re.search(FAMILIES[key][3],t) else None
 def supported(family):return FAMILIES[family][0]
 def eligible_name(path):
- return isinstance(path,str) and 1<=len(path)<=200 and len(path.split('/'))<=8 and not sensitive(path) and scrub(path)==path and not PRIVATE.search(fold(path)) and all(clean_part(p) and re.fullmatch(r'[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż_ .-]+',p) and p==p.strip() and not p.endswith('.') for p in path.split('/'))
+ return isinstance(path,str) and 1<=len(path)<=200 and len(path.split('/'))<=8 and not sensitive(path) and scrub(path)==path and not PRIVATE.search(fold(path)) and not PERSONAL_LABEL.search(fold(path)) and all(clean_part(p) and re.fullmatch(r'[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż_ .-]+',p) and p==p.strip() and not p.endswith('.') for p in path.split('/'))
 def valid_choices(family,paths):
  return family in FAMILIES and isinstance(paths,(tuple,list)) and 1<=len(paths)<=10 and all(eligible_name(p) and Path(p).suffix.lower() in FAMILIES[family][1] for p in paths) and list(paths)==sorted(set(paths),key=lambda p:(p.casefold(),p))
 def inventory(chat,family,cancelled):

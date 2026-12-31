@@ -51,9 +51,22 @@ def verify(archive,name,source=None):
  assert all(abs(n-period)<1e-6 for n in report["verified_m_per_uv"]) and report["source_sha256"]==hashlib.sha256(source["scena.glb"]).hexdigest()
  assert report["map_sha256"]==[hashlib.sha256(source[f]).hexdigest() for f in ("kolor.png","normal.png","orm.png")]
  a=[];b=[];inspect(lambda i,n:source["scena.glb"][i:i+n],len(source["scena.glb"]),triangles=a);inspect(lambda i,n:out[i:i+n],len(out),triangles=b);assert a==b
- w,h,ch,pix,*_=decode(preview);assert (w,h,ch)==(256,256,3)
+ w,h,ch,pix,_,counts=decode(preview)
+ # Native Android Bitmap PNG is RGBA while desktop raster is RGB. Compare
+ # the actual RGB channels, require all alpha opaque, never ignore transparency.
+ assert (w,h)==(256,256) and ch in (3,4) and counts==(0,0,w*h),(w,h,ch,counts)
+ rgb=bytes(v for i in range(0,len(pix),ch) for v in pix[i:i+3])
+ # Independently re-render the actual exported GLB, not source or recipe.
+ # One quantization step permits Java Math.round vs Python round, but not a
+ # different material, tile placement, lost pixels or visible transparency.
+ from glb_preview060 import raster
+ tris=[];surfaces=[];inspect(lambda i,n:out[i:i+n],len(out),triangles=tris,surfaces=surfaces)
+ rw,rh,rc,reference,_,_=decode(raster(tris,"iso",surfaces))
+ assert (rw,rh,rc)==(w,h,3) and len(reference)==len(rgb)
+ errors=[abs(a-b) for a,b in zip(rgb,reference)]
+ assert max(errors)<=1,(max(errors),sum(x!=0 for x in errors))
  # Actual exported UV preview contains both colors and original gray sibling.
- colors=[tuple(pix[i:i+3]) for i in range(0,len(pix),3)]
+ colors=[tuple(rgb[i:i+3]) for i in range(0,len(rgb),3)]
  assert sum(1 for r,g,b in colors if r>2*b and r>1.5*g)>100 and sum(1 for r,g,b in colors if b>2*r and g>r)>100
  return report
 def verify_render(raw,bundle):

@@ -37,7 +37,9 @@ class SemanticFileScope(unittest.TestCase):
    self.add('c.wav',FILES['Dzwiek.wav'])
    self.assertNotIn('ma odczyt',self.send('2'))
  def test_private_unsupported_and_limit(self):
-  self.add('kody_dostepowe.wav',b'forbidden');self.add('a.mp3',b'unsupported')
+  for name in ('kody_dostepowe.wav','Prywatne.wav','Private.wav','osobiste_nagranie.wav','dane_osobowe.wav','poufne/Dzwiek.wav','personal_data/zapis.wav'):
+   self.assertFalse(sem.eligible_name(name));self.add(name,b'forbidden')
+  self.add('a.mp3',b'unsupported')
   with patch.object(legacy,'step_report',side_effect=AssertionError('premature read')):
    self.assertIn('żaden format',self.send('Sprawdź dźwięk w tym projekcie'))
    for i in range(11):self.add(f'{i}.wav',b'unsupported count')

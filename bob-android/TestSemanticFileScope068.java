@@ -8,6 +8,7 @@ public final class TestSemanticFileScope068{
   for(String x:mixed){GoalFlow068.Goal g=GoalFlow068.interpret(x);if(g==null||!g.mode.equals("hold"))throw new AssertionError(x);}
   String[] reject={"Czy warto używać dźwięku w tym projekcie?","Co zrobić żeby zdjęcie w tym projekcie wyglądało naturalnie?","Sprawdź obraz i dźwięk w tym projekcie","Sprawdź nagranie","Sprawdź dwa nagrania z tego projektu"};
   for(String x:reject)if(SemanticFileScope068.infer(x)!=null)throw new AssertionError(x);
+  for(String p:Arrays.asList("Prywatne.wav","Private.wav","osobiste_nagranie.wav","dane_osobowe.wav","poufne/Dzwiek.wav","personal_data/zapis.wav"))if(SemanticFileScope068.eligible(p))throw new AssertionError(p);
   if(SemanticFileScope068.eligible("kody_dostepowe.wav")||!SemanticFileScope068.validChoices("audio",Arrays.asList("A.mp3","Dzwiek.wav")))throw new AssertionError("paths");
   System.out.println("PASS JVM host-owned file-family inference and mixed action safety");
  }

@@ -16,6 +16,9 @@ PREFIXES=(
 )
 def request(text):
  if not isinstance(text,str) or len(text)>180:return None
+ # Explicit recency belongs to the existing current proof pipeline.
+ import current_research066
+ if current_research066.request(text) is not None:return None
  t=" ".join(text.strip().rstrip(" .!?").split())
  if any(ch in t for ch in ",;") or re.search(r"(?iu)\b(?:oraz|i ile|i jaka|i jakie|a ile)\b",t):return None
  for kind,pattern in PREFIXES:

@@ -1,1 +1,1 @@
-Confirm actual named-part material/physical tile and Blender output.
+Retry actual preview verifying opaque RGBA/RGB and actual source raster.

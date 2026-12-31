@@ -19,7 +19,7 @@ final class ReadFeedback067{
  static void need(boolean b)throws Exception{if(!b)throw new java.io.IOException(BAD);}
  static JSONObject load(String raw)throws Exception{
   need(raw!=null&&raw.length()<=LIMIT);JsonFormat052.validate(raw);JSONObject d=new JSONObject(raw);need(d.length()<=60);
-  for(Iterator<String> it=d.keys();it.hasNext();){String k=it.next();JSONArray r=d.getJSONArray(k);need(r.length()==6&&sha(r.get(0))&&sha(r.get(1))&&sha(r.get(2))&&k.equals(rowkey(r.getString(0),r.getString(1),r.getString(2)))&&Arrays.asList("accept","reject").contains(r.get(3))&&(r.get(4) instanceof Integer||r.get(4) instanceof Long)&&r.getLong(4)>0&&r.getLong(4)<4102444800000L);
+  for(Iterator<String> it=d.keys();it.hasNext();){String k=it.next();JSONArray r=d.getJSONArray(k);need((r.length()==6||r.length()==7&&sha(r.get(6)))&&sha(r.get(0))&&sha(r.get(1))&&sha(r.get(2))&&k.equals(rowkey(r.getString(0),r.getString(1),r.getString(2)))&&Arrays.asList("accept","reject").contains(r.get(3))&&(r.get(4) instanceof Integer||r.get(4) instanceof Long)&&r.getLong(4)>0&&r.getLong(4)<4102444800000L);
    need(r.getString(3).equals("accept")?sha(r.get(5)):r.isNull(5));
   }return d;
  }
@@ -46,7 +46,7 @@ final class ReadFeedback067{
   JSONObject d=load(raw);String answer;
   if(mode.equals("list")){
    int yes=0,no=0;for(Iterator<String> it=d.keys();it.hasNext();){JSONArray r=d.getJSONArray(it.next());if(r.getString(0).equals(project)&&active(r,now)){if(r.getString(3).equals("accept"))yes++;else no++;}}
-   return new Result("Wybory odczytów tego projektu (ważne 30 dni): trafne "+yes+", odrzucone "+no+". Dotyczą tylko tego samego zestawu słów i tej samej definicji odczytu; nie są pewnością ani treningiem wag.");
+   return new Result("Wybory odczytów tego projektu (ważne 30 dni): trafne "+yes+", odrzucone "+no+". Dokładny wybór dotyczy tego samego zestawu słów i definicji; zgodne niezależne potwierdzenia mogą jedynie sugerować podobny wybór. Nie jest to trening wag.");
   }
   JSONObject next=new JSONObject();
   if(mode.equals("clear")){
@@ -65,8 +65,8 @@ final class ReadFeedback067{
    for(Iterator<String> it=d.keys();it.hasNext();){String k=it.next();JSONArray r=d.getJSONArray(k);if(active(r,now))next.put(k,r);}
    String ctx=prior.anchor.getString("context"),df=prior.anchor.getString("definition"),key=rowkey(project,ctx,df);
    if(!next.has(key)&&next.length()>=60)return new Result("Pamięć wyborów odczytów jest pełna. Usuń wybory tego projektu albo poczekaj na wygaśnięcie.");
-   next.put(key,new JSONArray().put(project).put(ctx).put(df).put(mode).put(now).put(evidence==null?JSONObject.NULL:evidence));
-   answer=(mode.equals("accept")?"Zapamiętałem trafny wybór na 30 dni. Potwierdziłem dokładny odczyt i kompletne zgodne dane; zapisałem tylko odciski.":"Zapamiętałem odrzucenie tej propozycji na 30 dni. To Twoja preferencja, nie dowód błędu narzędzia.")+" Dotyczy tylko tego samego zestawu słów i tej samej definicji. Nie uruchamiam zapisanych odczytów.";
+   JSONArray saved=new JSONArray().put(project).put(ctx).put(df).put(mode).put(now).put(evidence==null?JSONObject.NULL:evidence);Object cluster=prior.anchor.opt("adaptive_cluster068");if(sha(cluster))saved.put(cluster);next.put(key,saved);
+   answer=(mode.equals("accept")?"Zapamiętałem trafny wybór na 30 dni. Potwierdziłem dokładny odczyt i kompletne zgodne dane; zapisałem tylko odciski.":"Zapamiętałem odrzucenie tej propozycji na 30 dni. To Twoja preferencja, nie dowód błędu narzędzia.")+" Dokładny wybór dotyczy tego samego zestawu słów i tej samej definicji. Nie uruchamiam zapisanych odczytów.";if(sha(cluster))answer+=" Przy dwóch zgodnych, niezależnych potwierdzeniach mogę podpowiedzieć podobny wybór; sprzeczna informacja to blokuje.";
   }
   String updated=next.toString();load(updated);return new Result(answer,updated);
  }

@@ -18,9 +18,17 @@ VETO=re.compile(r"\b(?:moj\w*|twoj\w*|nasz\w*|prywatn\w*|konto\w*|adres zamieszk
 # even if the existing current-research router did not recognize the phrasing.
 FRESH=re.compile(r"\b(?:dzis\w*|dzisiaj|jutro|wczoraj|teraz|obecn\w*|aktualn\w*|najnowsz\w*|ostatni\w*|biezac\w*|ponown\w*|sprawdz\w*|odswiez\w*)\b")
 
+# Ambiguous real-world person address lookups are not authorized public
+# research. Generic education about addresses is not an address lookup.
+def address_lookup(question,q):
+ t=fold(question);v=fold(q)
+ return bool(re.search(r"\b(?:adres(?:u|y|em|ie)?|miejsce zamieszkania)\b",v)
+    and not re.match(r"^(?:co to(?: jest)?|czym jest|jak dziala)\b",t)
+    and not re.search(r"\badres (?:strony|url|ip serwera dns$|ip publicznego serwera$|siedziby (?:firmy|fundacji|urzedu|instytucji)|biura (?:firmy|fundacji|urzedu|instytucji))\b",v))
 def authorized(question,q,route):
- if type(question) is not str or type(q) is not str or not 1<=len(question)<=350 or route not in ("natural","explicit","current") or sensitive(question) or scrub(question)!=question or VETO.search(fold(question)) or VETO.search(fold(q)) or any(ord(c)<32 for c in question+q):return False
+ if type(question) is not str or type(q) is not str or not 1<=len(question)<=350 or route not in ("natural","explicit","current") or sensitive(question) or scrub(question)!=question or VETO.search(fold(question)) or VETO.search(fold(q)) or address_lookup(question,q) or any(ord(c)<32 for c in question+q):return False
  try:
+  if route=="natural" and current_research066.request(question) is not None:return False
   expected=research.query(question) if route=="natural" else current_research066.request(question) if route=="current" else research.explicit_read_query(question)
   return bool(expected) and expected==q and web_search.check_query(q)==q
  except (ValueError,TypeError):return False

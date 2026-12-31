@@ -54,7 +54,7 @@ for name,q,want in CASES:
   assert row.get("anchor",{}).get("kind")=="local_chat_history",row
   archive=row["archive"];assert re.fullmatch(r"[a-f0-9]{64}\.zip",archive)
   data=adb("exec-out","run-as","pl.localagent.ai.bob","cat","files/chat-previews/"+archive)
-  verify(data,name,FILES);(OUT/("worldpbr068-"+name+".zip")).write_bytes(data)
+  (OUT/("worldpbr068-"+name+".zip")).write_bytes(data);verify(data,name,FILES)
   for _ in range(10):
    root=ET.fromstring(dump());hits=[x for x in root.iter("node") if x.get("text")=="Zapisz model 3D (ZIP)"]
    if hits:break

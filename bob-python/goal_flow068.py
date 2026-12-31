@@ -118,6 +118,8 @@ def interpret(text):
     # targets. Single exact file operations use existing 0.67 tool routes.
     comparison=bool(HASH_CUE.search(t) and COMPARISON_REF.search(t));family=sem.infer(text) if not ps else None
     if (READ_CUE.search(t) or comparison) and INSPECT_CUE.search(t) and any(PRIVATE_PATH.search(fold(p)) for p in ps):return Goal("hold",(),(),"scope")
+    import intent_corrections066
+    if intent_corrections066.request(text) is not None:return None
     if ADVICE.search(t) or not (family or (READ_CUE.search(t) or comparison) and INSPECT_CUE.search(t) and (len(ps)>=2 or comparison and len(ps)==1 or not ps and LOCAL_CUE.search(t) and (PLURAL_CUE.search(t) or AUTO_SCOPE.search(t)))):return None
     if NONREAD.search(t) or re.match(r'^\s*["„«`]',text):return Goal("hold",(),(),"scope")
     if not ps and AUTO_SCOPE.search(t) and AUTO_NONREAD.search(t):return None
@@ -669,6 +671,27 @@ def learn_shape(chat,a):
         return chat.result("Zapamiętałem sprawdzony sposób dla tej kolejności typów plików: "+", ".join(x[1:].upper() for x in shape.types(targets))+". Nie zapisuję nazw ani wyników. Gdy podasz nowe pliki i napiszesz „Sprawdź tak samo”, zaproponuję tę kontrolę; możesz napisać „Zapomnij sposób sprawdzania”.")
     except (ValueError,OSError,TypeError,KeyError):return chat.result("Nie zapamiętałem sposobu: nie potwierdziłem kompletnego poprzedniego planu i jego wyników.")
 
+def explain_previous(chat,a):
+    import goal_conclusion068 as conclusion
+    try:
+        sc=stored_scope(chat)
+        if not sc or not isinstance(a,dict) or a.get("phase068") not in ("paused","done") or any(a.get(k)!=v for k,v in sc.items()) or a.get("project")!=chat.project_key():raise ValueError("scope")
+        recovered=restore(chat,sc)
+        if not recovered:raise ValueError("scope")
+        g,targets=recovered;spec=candidates(g,targets);overrides=override_map(chat,sc,targets)
+        if spec is None or overrides is None:raise ValueError("scope")
+        steps=[Step(k,p,overrides.get(p,p),g.expected if k=="hash" else None) for k,p in spec]
+        plan=typed_plan(chat,sc["source068"],steps);row=lifecycle.load(ChatStore(chat))
+        if not row or any(row[k]!=v for k,v in (("plan_sha",plan["plan_sha"]),("goal_sha",sc["source068"]),("project",chat.project_key()))) or sc["plan_sha068"]!=plan["plan_sha"] or row["ids"]!=[d["id"] for d in plan["steps"]]:raise ValueError("checkpoint")
+        if row["next"]!=a.get("verified_count068") or len(steps)!=a.get("step_count068") or (row["phase"]=="done")!=(a["phase068"]=="done"):raise ValueError("checkpoint phase")
+        reports=[]
+        for item,d in zip(row["reports"],plan["steps"]):
+            result=item["result"];report=result["message"]
+            if not contract.valid_result(d,result) or verified_report(report,d["tool"],d["args"]["path"])[0]!="returned" or not verified_expected(d,report) or result["evidence"]!={"report_sha":contract.digest(report),"step_sha":contract.digest(d),"scope":"bounded_tool_report"} or sensitive(report) or scrub(report)!=report:raise ValueError("evidence")
+            reports.append(report)
+        return chat.result(conclusion.render(steps,reports),anchor=a)
+    except (ValueError,TypeError,KeyError,OSError,AttributeError,RecursionError):return chat.result(conclusion.HOLD)
+
 def request(chat,text,a,progress=None):
     if not isinstance(text,str):return None
     t=" ".join(fold(text).split()).rstrip(" .!?")
@@ -703,6 +726,9 @@ def request(chat,text,a,progress=None):
         return chat.result("Anulowałem poprawkę zakresu. Poprzedni plan bez zmian.",anchor=back)
     if phase=="revision_confirm" and t in revision.ACCEPT:return revision.confirm(chat,a,text,progress)
     if phase=="paused" and revision.looks(text):return revision.propose(chat,a,text)
+    import goal_conclusion068 as conclusion
+    if phase in ("done","paused") and conclusion.request(text):
+        chat.add("user",text);return explain_previous(chat,a)
     if phase=="reuse_confirm" and t in shape.DECLINE:
         chat.add("user",text);return chat.result("Anulowałem proponowaną kontrolę. Niczego nie odczytałem.")
     if phase=="reuse_confirm" and t in shape.ACCEPT:

@@ -9,9 +9,16 @@ final class GoalPublicResearch068 {
  static final Pattern VETO=Pattern.compile("\\b(?:moj\\w*|twoj\\w*|nasz\\w*|prywatn\\w*|konto\\w*|adres zamieszkania|gdzie mieszka|numer(?:ze|u)? telefonu|dane osobowe|nr konta|pesel|hasl\\w*|token\\w*|nie (?:korzystaj|szukaj|sprawdzaj|wyszukuj|przeszukuj) (?:z )?(?:internetu|internecie|sieci)|bez internetu)\\b");
  static final Pattern FRESH=Pattern.compile("\\b(?:dzis\\w*|dzisiaj|jutro|wczoraj|teraz|obecn\\w*|aktualn\\w*|najnowsz\\w*|ostatni\\w*|biezac\\w*|ponown\\w*|sprawdz\\w*|odswiez\\w*)\\b");
  static String scope()throws Exception{return GoalContract068.digest(new JSONObject().put("scope","public-web-read-only").put("version",1));}
+ static boolean addressLookup(String question,String q){
+  String t=ResearchPolicy.fold(question),v=ResearchPolicy.fold(q);
+  return Pattern.compile("\\b(?:adres(?:u|y|em|ie)?|miejsce zamieszkania)\\b").matcher(v).find()
+   &&!Pattern.compile("^(?:co to(?: jest)?|czym jest|jak dziala)\\b").matcher(t).find()
+   &&!Pattern.compile("\\badres (?:strony|url|ip serwera dns$|ip publicznego serwera$|siedziby (?:firmy|fundacji|urzedu|instytucji)|biura (?:firmy|fundacji|urzedu|instytucji))\\b").matcher(v).find();
+ }
  static boolean authorized(String question,String q,String route){try{
-  if(question==null||q==null||question.length()<1||question.length()>350||!Arrays.asList("natural","explicit","current").contains(route)||PersonalMemory.sensitive(question)||!ProjectReadPolicy.scrub(question).equals(question)||VETO.matcher(ResearchPolicy.fold(question)).find()||VETO.matcher(ResearchPolicy.fold(q)).find())return false;
+  if(question==null||q==null||question.length()<1||question.length()>350||!Arrays.asList("natural","explicit","current").contains(route)||PersonalMemory.sensitive(question)||!ProjectReadPolicy.scrub(question).equals(question)||VETO.matcher(ResearchPolicy.fold(question)).find()||VETO.matcher(ResearchPolicy.fold(q)).find()||addressLookup(question,q))return false;
   for(char c:(question+q).toCharArray())if(c<32)return false;
+  if("natural".equals(route)&&CurrentResearch066.request(question)!=null)return false;
   String expected="natural".equals(route)?ResearchPolicy.query(question):"current".equals(route)?CurrentResearch066.request(question):ResearchPolicy.explicitReadQuery(question);
   return expected!=null&&!expected.isEmpty()&&expected.equals(q)&&PublicSearchPolicy.check(q).equals(q);
  }catch(Exception e){return false;}}

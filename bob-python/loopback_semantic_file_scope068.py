@@ -1,7 +1,7 @@
 """Actual local GUI HTTP streaming entrypoint; not a browser UI substitute."""
 import os,sys,subprocess,tempfile,json,sqlite3,urllib.request,urllib.parse
 from pathlib import Path
-from semantic_file_scope_fixture068 import FILES,STEPS,MUTATIONS
+from semantic_file_scope_fixture068 import FILES,STEPS,MUTATIONS,PRIVATE_NAMES
 with tempfile.TemporaryDirectory() as td:
  d=Path(td)
  for n,b in FILES.items():
@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory() as td:
    if i in (0,1,4,8):assert "rzeczywistych metadanych" in ans,ans
    if i in (0,4,8):assert "Dzwiek.wav" in ans and "próbki 4" in ans,ans
    if i in (2,5):assert "1. A.mp3" in ans and "2. Dzwiek.wav" in ans and "dostepowe" not in ans,ans
+   if i in (0,2,4,5,8):assert not any(private in ans for private in PRIVATE_NAMES),ans
    if i in (2,3,5,6,7):assert not any("progress" in x for x in events),events
   assert {n:(d/n).read_bytes() for n in FILES}==FILES
   assert not (d/"Inny.wav").exists() and not (d/"A.mp3").exists()
