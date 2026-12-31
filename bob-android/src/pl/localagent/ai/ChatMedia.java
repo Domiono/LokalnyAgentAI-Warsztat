@@ -26,6 +26,11 @@ final class ChatMedia {
     static boolean validArchiveName(String n){return n!=null&&n.matches("[0-9a-f]{64}\\.zip");}
     static String saveArchive(File directory,byte[] archive)throws Exception{
         ArtifactModel.preview(archive);
+        return saveLocalArchive(directory,archive);
+    }
+    // Only for locally generated and measured GLB copies, never downloaded archives.
+    static String saveLocalArchive(File directory,byte[] archive)throws Exception{
+        if(archive==null||archive.length<1||archive.length>ArtifactPhoto.MAX_ZIP)throw new IOException("Nieprawidłowy rozmiar archiwum.");
         if(!directory.isDirectory()&&!directory.mkdirs())throw new IOException("Nie utworzono folderu podglądów.");
         String name=ArtifactPhoto.sha(archive)+".zip";File f=new File(directory,name);File tmp=File.createTempFile("model-",".tmp",directory);
         try{try(FileOutputStream out=new FileOutputStream(tmp)){out.write(archive);out.getFD().sync();}Files.move(tmp.toPath(),f.toPath(),StandardCopyOption.REPLACE_EXISTING);}finally{tmp.delete();}

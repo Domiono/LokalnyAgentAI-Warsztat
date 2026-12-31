@@ -1712,10 +1712,12 @@ public class MainActivity extends Activity {
         if(!PatchDraftPolicy.canRestore(a.optString("project"),hash(tree.toString()),a.optString("old"),hash(original),proposal!=null||groupProposal!=null))return false;
         proposal=new Proposal(a.getString("path"),d.getString("content"),a.getString("old"),original);return true;
     }
-    private void chatAppendAnchor(String answer,String image,JSONObject anchor){
+    private void chatAppendAnchor(String answer,String image,JSONObject anchor){chatAppendAnchor(answer,image,anchor,null);}
+    private void chatAppendAnchor(String answer,String image,JSONObject anchor,String archive){
         try{
             JSONArray next=ChatProtocol.append(chatHistory,"assistant",answer);
             JSONObject row=ChatMedia.attach(next.getJSONObject(next.length()-1),image,null);
+            if(ChatMedia.validArchiveName(archive))row.put("archive",archive);
             if(anchor!=null){row.put("anchor",anchor);if("material".equals(anchor.optString("kind"))&&anchor.optString("job").matches("[0-9a-f-]{36}"))row.put("material_id",anchor.optString("job"));}
             android.content.SharedPreferences.Editor edit=prefs.edit().putString("chat_history",next.toString());
             Proposal p=proposal;if(anchor!=null&&"patch".equals(anchor.optString("kind"))&&tree!=null&&p!=null&&p.path.equals(anchor.optString("path"))&&anchor.optString("old").equals(p.old)&&anchor.optString("project").equals(hash(tree.toString()))&&PatchDraftPolicy.valid(anchor.optString("project"),p.path,p.old,anchor.optString("new"),p.text))
@@ -2610,6 +2612,18 @@ public class MainActivity extends Activity {
                 String answer;try{Uri u=resolveAny(glbIndices);if(u==null||!projectAssetExists(glbIndices))throw new IOException("Brak GLB.");android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException("Brak odczytu.");try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){answer=GlbIndices059.inspect(in.getChannel());}}
                 catch(Exception e){answer="Nie potwierdziłem indeksów siatek. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN.";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        final String[] fitGlb=GlbFit062.request(text);
+        if(fitGlb!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Dopasowuję rozmiar kopii modelu…",()->{
+                try{Uri uri=resolveAny(fitGlb[0]);if(uri==null||!projectAssetExists(fitGlb[0]))throw new IOException(GlbFit062.BAD);
+                    android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(uri,"r");if(fd==null)throw new IOException(GlbFit062.BAD);
+                    GlbFit062.Result r;try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){r=GlbFit062.fit(getCacheDir(),in.getChannel(),Integer.parseInt(fitGlb[1]),"yes".equals(fitGlb[2]));}
+                    String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Kopia gotowa.");});
+                }catch(Exception e){chatReply(GlbFit062.BAD);}
             });return;
         }
         final String[] visualCompare=GlbVisualCompare062.request(text);
