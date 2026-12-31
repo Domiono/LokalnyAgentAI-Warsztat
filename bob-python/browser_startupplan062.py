@@ -28,8 +28,9 @@ with tempfile.TemporaryDirectory() as td:
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0
   import sqlite3,json
-  with sqlite3.connect(d/'memory.sqlite') as db:
-   raw=db.execute("SELECT value FROM chat_options WHERE name='project_tasks062'").fetchone()[0]
+  db=sqlite3.connect(d/'memory.sqlite')
+  try:raw=db.execute("SELECT value FROM chat_options WHERE name='project_tasks062'").fetchone()[0]
+  finally:db.close()
   records=json.loads(raw);assert len(records)==1 and len(next(iter(records.values()))['rows'])==2
   (ROOT/'startupplan062-state.json').write_text(raw,encoding="utf-8")
   print("PASS Windows UI: actual saved two startup tasks, no duplicate, unrelated excluded, source unchanged")

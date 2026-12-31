@@ -1,2 +1,3 @@
 0.62 static GLB fit and grounding actual cross-platform QA
 Fix test-only archive regex; production unchanged.
+Fix test-only UI scrolling / database handle closure; production unchanged.

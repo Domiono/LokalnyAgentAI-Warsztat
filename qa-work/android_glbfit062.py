@@ -75,7 +75,17 @@ assert row.get("anchor",{}).get("kind")=="project_read",row
 archive=row["archive"];assert re.fullmatch(r"[a-f0-9]{64}\.zip",archive),row
 data=adb("exec-out","run-as","pl.localagent.ai.bob","cat","files/chat-previews/"+archive)
 verify(data);(OUT/"glbfit062-actual.zip").write_bytes(data)
-reveal("Zapisz model 3D (ZIP)");capture("glbfit062-export")
+# The export control is below a tall preview. Scroll down, not up.
+for _ in range(10):
+ root=ET.fromstring(dump())
+ found=next((x for x in root.iter("node") if x.get("text")=="Zapisz model 3D (ZIP)"),None)
+ if found is not None:break
+ scroll=next(x for x in root.iter("node") if x.get("class")=="android.widget.ScrollView")
+ a,b,c,d=map(int,re.findall(r"\d+",scroll.get("bounds","")));x=(a+c)//2
+ adb("shell","input","swipe",str(x),str(d-40),str(x),str(b+40),"450");time.sleep(1)
+else:
+ capture("export_unrevealed");raise RuntimeError("Missing export button below preview")
+capture("glbfit062-export")
 row=send("Dopasuj model GLB skinned.glb do wysokosci 180 cm","Nie przygotowałem kopii GLB","glbfit062-held",False)
 assert not row.get("image") and not row.get("archive")
 for name,body in FILES.items():assert adb("exec-out","cat","/sdcard/Documents/BobQA/"+name)==body
