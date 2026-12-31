@@ -1843,6 +1843,33 @@ public class MainActivity extends Activity {
         }
         return false;
     }
+    private byte[] readGeneratedHtml064(Uri folder,JSONObject a)throws Exception{
+        if(folder==null||!folder.equals(tree)||a==null||!"local_app064".equals(a.optString("kind")))throw new IOException(LocalAppRevision064.HOLD);
+        String name=a.getString("name");if(!allowedName(name)||!name.matches("(?i)"+LocalAppRevision064.NAME))throw new IOException(LocalAppRevision064.HOLD);
+        Uri u=resolveAny(name);if(u==null||!projectAssetExists(name))throw new IOException(LocalAppRevision064.HOLD);
+        byte[] raw;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(LocalAppRevision064.HOLD);raw=ArtifactPhoto.readBounded(in,200000);}
+        return LocalAppPreview064.verified(a,hash(folder.toString()),raw);
+    }
+    private void reviseLocalApp064(JSONObject a,String[] cmd){
+        final Uri folder=tree;if(folder==null||a==null){chatReply(LocalAppRevision064.HOLD);return;}
+        job("Przygotowuję nową kopię programu…",()->{
+            boolean created=false;
+            try{byte[] original=readGeneratedHtml064(folder,a);LocalAppRevision064.Result r=LocalAppRevision064.build(a,cmd,original);
+                if(!allowedName(r.name)||!folder.equals(tree)||!Arrays.equals(original,readGeneratedHtml064(folder,a)))throw new IOException(LocalAppRevision064.HOLD);
+                Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();
+                try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)throw new IOException("Brak listy.");while(c.moveToNext()){if(ids.size()>=3000)throw new IOException("Zbyt wiele dokumentów.");ids.add(c.getString(0));if(r.name.equalsIgnoreCase(c.getString(1)))throw new java.nio.file.FileAlreadyExistsException(r.name);}}
+                Uri dest=DocumentsContract.createDocument(getContentResolver(),parent,"text/html",r.name);
+                if(dest==null||ids.contains(DocumentsContract.getDocumentId(dest)))throw new IOException("Brak nowego pliku.");created=true;
+                try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!r.name.equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona.");}
+                if(!folder.equals(tree)||!VerifiedSave049.writeVerified(r.raw,()->getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,200000);}}))throw new IOException("Zapis niepotwierdzony.");
+                if(!Arrays.equals(original,readGeneratedHtml064(folder,a)))throw new IOException(LocalAppRevision064.HOLD);
+                JSONObject anchor=LocalAppPreview064.anchor(hash(folder.toString()),cmd[0],r.name,r.body,r.raw);
+                String answer="Utworzyłem poprawioną kopię programu "+r.name+". Pola: "+String.join(", ",r.labels)+". Oryginał "+a.getString("name")+" pozostał identyczny. Zapis sprawdzony bajtowo.";
+                ui(()->{chatAppendAnchor(answer,null,anchor);status.setText("Program gotowy.");});
+            }catch(java.nio.file.FileAlreadyExistsException e){ui(()->chatAppendAnchor("Nie nadpisałem istniejącego pliku. Podaj nową nazwę HTML.",null,a));}
+            catch(Exception e){chatReply(created?"Kopia mogła zostać utworzona; nie potwierdziłem stanu oryginału. Sprawdź oba pliki.":LocalAppRevision064.HOLD);}
+        });
+    }
     private void openLocalApp064(JSONObject a,boolean reply){
         final Uri folder=tree;if(folder==null||a==null||!"local_app064".equals(a.optString("kind"))){chatReply(LocalAppPreview064.HOLD);return;}
         job("Sprawdzam dokładne bajty zapisanego programu…",()->{
@@ -1856,6 +1883,8 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
+        final String[] revision064=LocalAppRevision064.request(text);
+        if(revision064!=null){JSONObject a=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);reviseLocalApp064(a,revision064);return;}
         if(LocalAppPreview064.request(text)){final JSONObject previous=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);openLocalApp064(previous,true);return;}
         if(GodotFrameWork064.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null){chatReply(GodotFrameWork064.HOLD);return;}

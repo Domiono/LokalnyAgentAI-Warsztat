@@ -425,6 +425,11 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import local_app_revision064
+        revision=local_app_revision064.request(text)
+        if revision is not None:
+            self.add("user",text)
+            return local_app_revision064.handle(self,a,revision)
         import local_app_preview064
         if local_app_preview064.request(text):
             self.add("user",text)
