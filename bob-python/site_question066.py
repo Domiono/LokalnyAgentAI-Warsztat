@@ -19,7 +19,7 @@ def request(text):
   if not 1<=len(page_evidence.local_keys(q))<=page_evidence.MAX_QUERY_TERMS:return ()
   return domain,q
  except ValueError:return ()
-def run(spec,progress=None,preview=None):
+def run(spec,progress=None,preview=None,max_sub=4):
  if not spec:return HOLD,None
  domain,q=spec;research_stop059.begin();research_stop059.check()
  if progress:progress("Otwieram stronę główną: "+domain)
@@ -36,7 +36,7 @@ def run(spec,progress=None,preview=None):
   saved={k:a[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","source_identity065") if k in a}
   saved.update(excerpts=hits,citation_indexes=list(range(len(hits))));rows.append(saved)
  if preview:preview({"url":a["url"],"title":page.get("title","") or "Strona główna","text":"Odczyt strony głównej. "+(hits[0] if hits else "Brak tekstu zawierającego wszystkie hasła.")})
- detail,extra=site_explore065.run(a,q,progress,preview,limit=4)
+ detail,extra=site_explore065.run(a,q,progress,preview,limit=max_sub)
  research_stop059.check()
  if extra:rows.extend(extra["read_sources"][:3-len(rows)])
  out=["Odczytałem stronę główną i sprawdziłem dostępne podstrony wyłącznie "+domain+".",detail.split("\n",1)[0]]

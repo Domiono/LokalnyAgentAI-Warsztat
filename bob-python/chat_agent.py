@@ -2074,6 +2074,11 @@ class ChatAgent:
             answer,links,sources=docs_lookup059.run(docs_request,progress=progress,preview=preview)
             import research_more054
             return self.result(answer,anchor=research_more054.anchor(docs_request.query,links,sources))
+        import research_addsource067
+        addsource067=research_addsource067.request(text)
+        if addsource067 is not None:
+            answer,kept=research_addsource067.run(a,addsource067,progress,preview)
+            return self.result(answer,anchor=kept)
         import direct_compare055
         direct=direct_compare055.requested(text)
         if direct is not None:
@@ -2090,6 +2095,11 @@ class ChatAgent:
         import web_tables055
         if web_tables055.requested(text):
             return self.result(web_tables055.result(a),anchor=a if isinstance(a,dict) and a.get("kind")=="web" else None)
+        import site_compare067
+        site_compare=site_compare067.request(text)
+        if site_compare is not None:
+            answer,kept=site_compare067.run(site_compare,progress,preview)
+            return self.result(answer,anchor=kept)
         import site_question066
         site_question=None if natural_chat.writing(text) or natural_chat.writing_followup(text,a) else site_question066.request(text)
         if site_question is not None:
@@ -2286,6 +2296,11 @@ class ChatAgent:
             except (ValueError,TypeError,KeyError):answer="Nie ma prawidłowego zapisanego odczytu strony."
             retained=a if isinstance(a,dict) and a.get("kind")=="web" else None
             return self.result(answer,anchor=retained)
+        import feed_research067
+        feed_topic067=feed_research067.request(text)
+        if feed_topic067 is not None:
+            answer,kept=feed_research067.run(a,feed_topic067,progress,preview)
+            return self.result(answer,anchor=kept)
         import public_feed058
         feed=public_feed058.request(text)
         if feed is not None:

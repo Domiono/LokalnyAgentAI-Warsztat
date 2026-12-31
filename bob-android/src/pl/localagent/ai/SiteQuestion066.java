@@ -17,7 +17,8 @@ final class SiteQuestion066{
    Set<String> keys=PageEvidence.localKeys(q);if(keys.isEmpty()||keys.size()>PageEvidence.MAX_QUERY_TERMS)return new String[0];return new String[]{domain,q};
   }catch(Exception e){return new String[0];}
  }
- static ResearchPair062.Result run(String[] spec,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{
+ static ResearchPair062.Result run(String[] spec,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{return run(spec,progress,preview,4);}
+ static ResearchPair062.Result run(String[] spec,PublicResearch.Progress progress,PublicResearch.Preview preview,int maxSub)throws Exception{
   if(spec.length==0)return new ResearchPair062.Result(HOLD,null);
   String domain=spec[0],q=spec[1];ResearchStop059.check();progress.report("Otwieram stronę główną: "+domain);
   PublicWeb.Page page;JSONObject a;
@@ -37,7 +38,7 @@ final class SiteQuestion066{
    rows.put(row);links.put(page.url);
   }
   preview.show(page.url,page.title.isEmpty()?"Strona główna":page.title,"Odczyt strony głównej. "+(hits.isEmpty()?"Brak tekstu zawierającego wszystkie hasła.":hits.get(0)));
-  ResearchPair062.Result extra=SiteExplore065.run(a,q,progress,preview,4);ResearchStop059.check();
+  ResearchPair062.Result extra=SiteExplore065.run(a,q,progress,preview,maxSub);ResearchStop059.check();
   if(extra.evidence!=null){JSONArray values=extra.evidence.optJSONArray("read_sources");if(values!=null)for(int i=0;i<values.length()&&rows.length()<3;i++){JSONObject row=values.getJSONObject(i);rows.put(row);links.put(row.getString("url"));}}
   StringBuilder out=new StringBuilder("Odczytałem stronę główną i sprawdziłem dostępne podstrony wyłącznie "+domain+".\n"+extra.text.split("\n",2)[0]);
   if(rows.length()==0)return new ResearchPair062.Result(out.append("\nNie potwierdziłem pasującego tekstu. To nie oznacza braku informacji w całej witrynie.").toString(),null);

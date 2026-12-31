@@ -5910,6 +5910,14 @@ public class MainActivity extends Activity {
                 return ()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie dokumentacji zakończone.");};
             });return;
         }
+        final String[] addSource067=writingIntent?null:ResearchAddSource067.request(text);
+        if(addSource067!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(addSource067.length!=2){chatAppendAnchor(ResearchAddSource067.HOLD,null,anchor);return;}
+            researchJob("Porównuję nowy publiczny adres z zapisanymi źródłami…",()->{
+                ResearchPair062.Result result=ResearchAddSource067.run(anchor,addSource067,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+            });return;
+        }
         final String[] directCompare=DirectCompare055.requested(text);
         if(directCompare!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(directCompare[0].isEmpty()){chatAppend("assistant","Podaj dwa różne publiczne adresy HTTPS i temat porównania.");return;}
@@ -5928,6 +5936,14 @@ public class MainActivity extends Activity {
         if(WebTables055.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             try{chatAppendAnchor(WebTables055.result(anchor),null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem zapisanych tabel.");}return;
+        }
+        final String[] siteCompare067=writingIntent?null:SiteCompare067.request(text);
+        if(siteCompare067!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(siteCompare067.length!=3){chatAppend("assistant",SiteCompare067.HOLD);return;}
+            researchJob("Porównuję wskazane publiczne witryny…",()->{
+                ResearchPair062.Result result=SiteCompare067.run(siteCompare067,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+            });return;
         }
         final String[] siteQuestion066=writingIntent?null:SiteQuestion066.request(text);
         if(siteQuestion066!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
@@ -6144,6 +6160,13 @@ public class MainActivity extends Activity {
                 answer=PageEvidence.result(url,excerpts,pageQuery);
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
+        }
+        final String feedTopic067=writingIntent?null:FeedResearch067.request(text);
+        if(feedTopic067!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            researchJob("Odczytuję rzeczywiste artykuły kanału…",()->{
+                ResearchPair062.Result result=FeedResearch067.run(anchor,feedTopic067,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+            });return;
         }
         final String feed=PublicFeed058.request(text);
         if(feed!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
