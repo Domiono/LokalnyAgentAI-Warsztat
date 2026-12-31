@@ -1,0 +1,102 @@
+name: Bob 070 tokenizer dependency lock review only
+on:
+  push:
+    branches: [bob/tokenizer-lock070-probe]
+    paths: ['qa-work/tokenizer-lock070-probe.txt']
+permissions:
+  contents: read
+jobs:
+  lock-only:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot source and official Rust toolchain only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 86988e6da5affb3a5fc22d9ddd9f81adb560e4b2
+          test "$(git rev-parse HEAD^^{tree})" = 3b7773e1bb7517c48dc9360098f288655eaca7c2
+          test "$(cat qa-work/tokenizer-lock070-probe.txt)" = RUN_ONCE_TOKENIZER070_LOCK_ONLY
+          actual="$(git diff --name-only HEAD^ HEAD | sort)"
+          expected="$(printf '%s\n' .github/workflows/tokenizer-lock070-probe.yml qa-work/tokenizer-lock070-probe.txt | sort)"
+          test "$actual" = "$expected"
+          s=docs/work/architecture070/prototypes/tokenizer-native070-research
+          p=docs/work/architecture070/prototypes/tokenizer-native070-proposal
+          printf '%s  %s\n' 9f7583d6f134aa712396c6a2d7738bc825680f64eaf06f171c22c60ab99148e1 "$s/manifest.json" 60f08fb02f3f29bae3f1da150cff8a4f21620c8a0e2956be5889f1a7e0dcf64d "$p/manifest.json" | sha256sum -c -
+          python3 - "$s" "$p" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          for arg in sys.argv[1:]:
+              p=Path(arg)
+              m=json.loads((p/'manifest.json').read_text())
+              fs={str(x.relative_to(p)) for x in p.rglob('*') if x.is_file()}
+              assert fs==set(m['files'])|{'manifest.json'}
+              for n,e in m['files'].items():
+                  assert all(x not in ('','.','..') for x in n.split('/')) and '\\' not in n
+                  f=p/n
+                  assert f.is_file() and not f.is_symlink()
+                  b=f.read_bytes()
+                  assert len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
+          print('PASS exact tokenizer-only source and proposal; no build')
+          PY
+          test ! -e "$RUNNER_TEMP/tokenizer070-lock"
+          df -Pk "$RUNNER_TEMP" | awk 'NR==2{exit !($4 >= 3*1024*1024)}'
+          command -v rustup >/dev/null
+          # Never request a moving toolchain; official pinned Rust distribution only.
+          export RUSTUP_DIST_SERVER=https://static.rust-lang.org
+          export RUSTUP_UPDATE_ROOT=https://static.rust-lang.org/rustup
+          if ! rustup toolchain list | grep -Eq '^1[.]90[.]0-'; then
+              timeout 180 rustup toolchain install 1.90.0 --profile minimal --no-self-update
+          fi
+          export RUSTUP_TOOLCHAIN=1.90.0
+          rustc --version | grep -E '^rustc 1[.]90[.]0 '
+          cargo --version | grep -E '^cargo 1[.]90[.]0 '
+      - name: Resolve lock once, audit official dependencies, stop before build
+        shell: bash
+        run: |
+          set -euo pipefail
+          export BOB_TOKENIZER_LOCK_REVIEW_APPROVED=YES
+          export BOB_TOKENIZER_SOURCE="$PWD/docs/work/architecture070/prototypes/tokenizer-native070-research"
+          export BOB_TOKENIZER_SCRATCH="$RUNNER_TEMP/tokenizer070-lock"
+          export CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback
+          bash docs/work/architecture070/prototypes/tokenizer-native070-proposal/lock-review.sh.inert
+          # Emit only reviewable public lock and sanitized dependency graph; never raw metadata paths.
+          python3 - "$BOB_TOKENIZER_SCRATCH" <<'PY'
+          import base64,hashlib,json,sys,tomllib
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          lock=(p/'project/Cargo.lock').read_bytes()
+          m=json.loads((p/'metadata.json').read_text())
+          doc=tomllib.loads(lock.decode('utf-8'))
+          locked={(x['name'],x['version']):x for x in doc['package']}
+          assert len(locked)==len(doc['package']) and len(lock)<=250*1024
+          packages={x['id']:x for x in m['packages']}
+          nodes={x['id']:x for x in m['resolve']['nodes']}
+          def identity(i):
+              x=packages[i]; return x['name']+'@'+x['version']
+          active=[]
+          for i,n in sorted(nodes.items(),key=lambda z:identity(z[0])):
+              x=packages[i]; k=locked[(x['name'],x['version'])]
+              active.append({'package':identity(i),'source':x['source'],'license':x['license'],'rust_version':x['rust_version'],'checksum':k.get('checksum'),'features':sorted(n['features']),'dependencies':sorted(identity(d) for d in n['dependencies'])})
+          assert any(x['package']=='tokenizers@0.21.4' and x['checksum']=='a620b996116a59e184c2fa2dfd8251ea34a36d0a514758c6f966386bd2e03476' and x['features']==['onig'] for x in active)
+          graph=json.dumps({'status':'LOCK_READY_FOR_REVIEW_NOT_BUILT','lock_sha256':hashlib.sha256(lock).hexdigest(),'active_packages':active},sort_keys=True,separators=(',',':'),ensure_ascii=False).encode('utf-8')
+          assert len(graph)<=250*1024
+          forbidden=(b'/home/',b'/workspace/',b'file://',b'github_pat_',b'BEGIN PRIVATE KEY')
+          assert not any(t in lock or t in graph for t in forbidden)
+          for name,raw in [('Cargo.lock',lock),('active-graph.json',graph)]:
+              v=base64.b64encode(raw).decode('ascii')
+              chunks=[v[i:i+4000] for i in range(0,len(v),4000)]
+              print('BOB070_LOCK_MANIFEST '+json.dumps({'name':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'chunks':len(chunks)},sort_keys=True))
+              for idx,chunk in enumerate(chunks): print('BOB070_LOCK_BLOCK '+name+' '+str(idx+1)+'/'+str(len(chunks))+' '+chunk)
+          print('LOCK_READY_FOR_REVIEW: actual dependency resolution complete; no build, NDK, tokenizer, model or emulator')
+          PY
+      - name: Remove scratch and dependency cache; no artifacts
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/tokenizer070-lock"
