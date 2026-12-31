@@ -24,6 +24,7 @@ def anchor(r):
     if isinstance(r.get("table_capture"),dict):a["table_capture"]=r["table_capture"]
     if isinstance(r.get("source_dates065"),dict):a["source_dates065"]=r["source_dates065"]
     if isinstance(r.get("source_identity065"),dict):a["source_identity065"]=r["source_identity065"]
+    if isinstance(r.get("external_refs068"),list):a["external_refs068"]=r["external_refs068"][:8]
     return a
 
 MAX_QUERY_TERMS = 8

@@ -274,7 +274,11 @@ def run(chat,goal,allow_proposal=False,expected=None):
 def verify(chat,row):
  mark=row.get("coding_workflow068")
  if mark is None:return
- try:r=scan(chat,mark["goal"],True)
+ try:
+  if mark.get("kind")=="payload_key068":
+   import payload_key_goal068
+   r=payload_key_goal068.scan(chat,mark["goal"])
+  else:r=scan(chat,mark["goal"],True)
  except Exception as e:raise ValueError(STALE) from e
- if r[2]!=mark or r[1]!=row.get("text") or row["path"]!=mark["path"]:raise ValueError(STALE)
+ if r is None or r[2]!=mark or r[1]!=row.get("text") or row["path"]!=mark["path"]:raise ValueError(STALE)
  if negative.blocked(chat,mark["project"],row["path"],read_bytes(chat.s.w,row["path"]).decode("utf8"),row["text"]):raise ValueError(negative.BLOCK)

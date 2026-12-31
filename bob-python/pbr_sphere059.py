@@ -1,10 +1,11 @@
 """Small offline material preview from the four saved maps, not a new generation."""
 import math
 import re
+import hashlib
 
 from material_jobs import png_bytes
 from natural_chat import fold
-from pbr_verify054 import EMPTY, INVALID, READ_ERRORS, read_latest
+from pbr_verify054 import EMPTY, INVALID, READ_ERRORS, latest_blobs068, _archive
 
 SIZE = 320
 LINEAR = tuple(v/12.92 if v <= .04045 else ((v+.055)/1.055)**2.4 for v in (i/255 for i in range(256)))
@@ -98,17 +99,41 @@ def render(n, metal, maps, side):
 
 
 def preview(chat, side):
+    reused=False
     try:
-        record = read_latest(chat.db, retain=True)
-        if record is None:
+        blobs=latest_blobs068(chat.db)
+        if blobs is None:
+            chat._sphere_cache068=None
             return chat.result(EMPTY)
-        n, metal, seams, maps = record
-        if seams != 4:
-            return chat.result(INVALID)
-        image = render(n, metal, maps, side)
+        mid,source_preview,archive=blobs
+        # Exact byte identity, not mtime or a path-only cache. Current source
+        # is reselected through the original context-reset/history rules.
+        key=(chat.project_key(),mid,hashlib.sha256(source_preview).digest(),hashlib.sha256(archive).digest())
+        cache=getattr(chat,"_sphere_cache068",None)
+        if not cache or cache[0]!=key:
+            cache=(key,{})
+            chat._sphere_cache068=cache
+        hit=cache[1].get(side)
+        if hit:
+            n,source_id,expected=hit
+            row=chat.db.execute("SELECT png FROM chat_media WHERE message_id=? AND length(png) BETWEEN 1 AND 1048576",(source_id,)).fetchone()
+            if row and isinstance(row[0],bytes) and hashlib.sha256(row[0]).digest()==expected:
+                reused=True
+            else:
+                cache[1].pop(side,None)
+        if not reused:
+            n,metal,seams,maps=_archive(archive,source_preview,True)
+            if seams!=4:return chat.result(INVALID)
+            image=render(n,metal,maps,side)
     except READ_ERRORS:
+        chat._sphere_cache068=None
         return chat.result(INVALID)
-    answer = (f"Podgląd materiału na kuli. Światło z {side}. "
-              f"Użyłem zapisanych czterech map {n} × {n} bez ponownego generowania.")
-    chat.add("assistant", answer, image)
-    return {"answer": answer, "history": chat.history(), "proposals": chat.s.proposals()}
+    answer=(f"Podgląd materiału na kuli. Światło z {side}. "
+            f"Użyłem zapisanych czterech map {n} × {n} bez ponownego generowania.")
+    if reused:
+        answer+=" Odtworzyłem podgląd po sprawdzeniu identycznych bajtów."
+        chat.add("assistant",answer,media_ref=source_id)
+    else:
+        source_id=chat.add("assistant",answer,image)
+        if side in ("lewej","prawej"):cache[1][side]=(n,source_id,hashlib.sha256(image).digest())
+    return {"answer":answer,"history":chat.history(),"proposals":chat.s.proposals()}

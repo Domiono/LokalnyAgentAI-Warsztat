@@ -30,10 +30,18 @@ final class PbrSphere059 {
 
     static final class Preview {
         final String answer, image;
-        Preview(String answer, String image) {
-            this.answer = answer;
-            this.image = image;
-        }
+        final boolean reused;
+        Preview(String answer,String image){this(answer,image,false);}
+        Preview(String answer,String image,boolean reused){this.answer=answer;this.image=image;this.reused=reused;}
+    }
+    static final class Cache {
+        String key;
+        final java.util.Map<String,Hit> sides=new java.util.HashMap<>();
+        void clear(){key=null;sides.clear();}
+    }
+    static final class Hit{
+        final String image;final int n;
+        Hit(String image,int n){this.image=image;this.n=n;}
     }
 
     static String request(String text) {
@@ -122,24 +130,49 @@ final class PbrSphere059 {
         return MaterialEngine.png(SIZE, out, 3);
     }
 
-    static Preview preview(JSONArray history, File root, File previews, String side) {
+    static Preview preview(JSONArray history, File root, File previews, String side){
+        return preview(history,root,previews,side,new Cache());
+    }
+    static Preview preview(JSONArray history, File root, File previews, String side,Cache cache) {
+        try {
+            if(cache.key!=null&&cache.sides.containsKey(side)){
+                String current=PbrVerify054.fingerprintLatest068(history,root,previews);
+                if(current==null){cache.clear();return new Preview(PbrVerify054.EMPTY,null);}
+                if(!current.equals(cache.key))cache.clear();
+                else{
+                    Hit hit=cache.sides.get(side);
+                    if(hit!=null&&ChatMedia.validName(hit.image)){
+                        try{
+                            byte[] png=PbrVerify054.read(previews,hit.image,1024*1024);
+                            if(hit.image.equals(ArtifactPhoto.sha(png)+".png")){
+                                if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+                                return new Preview(answer(hit.n,side)+" Odtworzyłem podgląd po sprawdzeniu identycznych bajtów.",hit.image,true);
+                            }
+                        }catch(InterruptedIOException stopped){throw stopped;
+                        }catch(IOException unavailable){/* Recompute or hold; never show stale image. */}
+                        cache.sides.remove(side);
+                    }
+                }
+            }
+        }catch(InterruptedIOException stopped){cache.clear();return new Preview("Anulowano podgląd.",null);
+        }catch(Exception e){cache.clear();return new Preview(PbrVerify054.INVALID,null);}
         PbrVerify054.Material material;
         try {
             material = PbrVerify054.readLatest(history, root, previews, true);
-            if (material==null) return new Preview(PbrVerify054.EMPTY, null);
-            if (material.seams!=4) return new Preview(PbrVerify054.INVALID, null);
-        } catch (Exception e) {
-            return new Preview(PbrVerify054.INVALID, null);
-        }
+            if (material==null){cache.clear();return new Preview(PbrVerify054.EMPTY,null);}
+            if (material.seams!=4){cache.clear();return new Preview(PbrVerify054.INVALID,null);}
+        }catch(Exception e){cache.clear();return new Preview(PbrVerify054.INVALID,null);}
         try {
-            String image = ChatMedia.save(previews, render(material, side));
-            return new Preview("Podgląd materiału na kuli. Światło z "+side+
-                    ". Użyłem zapisanych czterech map "+material.n+" × "+material.n+
-                    " bez ponownego generowania.", image);
-        } catch (InterruptedIOException e) {
-            return new Preview("Anulowano podgląd.", null);
-        } catch (Exception e) {
-            return new Preview("Nie zapisałem podglądu materiału.", null);
-        }
+            String image = ChatMedia.save(previews,render(material,side));
+            String key=PbrVerify054.fingerprintKey068(root,material.id,material.fingerprints);
+            if(!key.equals(cache.key)){cache.clear();cache.key=key;}
+            if(side.equals("lewej")||side.equals("prawej"))cache.sides.put(side,new Hit(image,material.n));
+            return new Preview(answer(material.n,side),image);
+        }catch(InterruptedIOException e){return new Preview("Anulowano podgląd.",null);
+        }catch(Exception e){return new Preview("Nie zapisałem podglądu materiału.",null);}
+    }
+    private static String answer(int n,String side){
+        return "Podgląd materiału na kuli. Światło z "+side+
+               ". Użyłem zapisanych czterech map "+n+" × "+n+" bez ponownego generowania.";
     }
 }

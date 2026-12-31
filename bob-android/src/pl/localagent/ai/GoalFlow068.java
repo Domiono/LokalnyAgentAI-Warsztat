@@ -30,7 +30,7 @@ final class GoalFlow068{
  interface ScopeStore{String load()throws Exception;void save(String raw)throws Exception;void clear()throws Exception;}
  interface RepairDuplicate{String review(String path,int count)throws Exception;}
  static class Host{
-  String project;Resolver resolver;TypeInventory inventory,familyInventory;ReadonlyBatch065.Reader reader;Scope scope;GoalRunner068.Store checkpoint;ScopeStore scopeStore,preference,workflow;GoalRevision068.PairWriter revisionWriter;RepairDuplicate repairDuplicate;GoalRunner068.Cancel cancel;GoalRunner068.Progress progress;
+  String project;Resolver resolver;TypeInventory inventory,familyInventory;ReadonlyBatch065.Reader reader;Scope scope;GoalRunner068.Store checkpoint;ScopeStore scopeStore,preference,workflow;GoalRevision068.PairWriter revisionWriter;RepairDuplicate repairDuplicate;WavTrimFollow068.Host wavHost;GoalRunner068.Cancel cancel;GoalRunner068.Progress progress;
   Host(String p,Resolver r,ReadonlyBatch065.Reader rd,Scope sc,GoalRunner068.Store cp,ScopeStore ss,GoalRunner068.Cancel c,GoalRunner068.Progress pr){project=p;resolver=r;reader=rd;scope=sc;checkpoint=cp;scopeStore=ss;cancel=c;progress=pr;}
  }
  static class Action{Goal goal;String source;List<String> targets;JSONObject fields,keep;String direct,operation;boolean resume;Action(String a,JSONObject k){direct=a;keep=k;}Action(Goal g,String s,List<String> t,JSONObject f,boolean r){goal=g;source=s;targets=t;fields=f;resume=r;}}
@@ -185,6 +185,9 @@ final class GoalFlow068{
   if(TaskStatus067.request(text)&&orphanedStatus(h,saved)){Action restored=restore(h,saved,project,workflow);if(restored!=null){restored.operation="status_checkpoint";restored.keep=saved;return restored;}}
   if(a==null||!a.optBoolean("goal_flow068"))return start(text,project);
   String phase=a.optString("phase068");
+  WavTrimFollow068.Mode wavMode=WavTrimFollow068.reply(text,a);
+  if((phase.equals("done")||phase.equals("paused"))&&wavMode!=null){if(wavMode.kind.equals("hold"))return new Action(WavTrimFollow068.HOLD,a);Action out=new Action((Goal)null,text,Collections.emptyList(),new JSONObject(),false);out.keep=a;out.operation="follow_wav_trim";return out;}
+
   GoalRepairFollow068.Request follow=GoalRepairFollow068.request(text,a);
   if((phase.equals("done")||phase.equals("paused"))&&follow!=null){Action out=new Action((Goal)null,text,Collections.emptyList(),new JSONObject(),false);out.keep=a;out.operation="follow_repair";return out;}
 
@@ -278,6 +281,8 @@ final class GoalFlow068{
  static TextWorkshop065.Result explainPrevious(JSONArray history,Action a,Host host){Evidence e=savedEvidence(history,a,host);return e==null?new TextWorkshop065.Result(GoalConclusion068.HOLD,null):new TextWorkshop065.Result(GoalConclusion068.render(e.steps,e.reports),a.keep);}
  static TextWorkshop065.Result followRepair(JSONArray history,Action a,Host host)throws Exception{Evidence e=savedEvidence(history,a,host);GoalRepairFollow068.Request req=GoalRepairFollow068.request(a.source,a.keep);return e==null||req==null?new TextWorkshop065.Result(GoalRepairFollow068.HOLD,null):GoalRepairFollow068.handle(a.keep,req,e.steps,e.reports,host);}
  static TextWorkshop065.Result run(JSONArray history,Action a,Host host)throws Exception{
+  if("follow_wav_trim".equals(a.operation)){Evidence e=savedEvidence(history,a,host);WavTrimFollow068.Mode mode=WavTrimFollow068.reply(a.source,a.keep);return e==null||mode==null||host.wavHost==null?new TextWorkshop065.Result(WavTrimFollow068.HOLD,null):WavTrimFollow068.handleGoal(history,host.wavHost,a.source,a.keep,mode,e.steps,e.reports);}
+
   if("propose_revision".equals(a.operation))return GoalRevision068.propose(history,a,host);
   if("confirm_revision".equals(a.operation))return GoalRevision068.confirm(history,a,host);
   if("explain_previous".equals(a.operation))return explainPrevious(history,a,host);

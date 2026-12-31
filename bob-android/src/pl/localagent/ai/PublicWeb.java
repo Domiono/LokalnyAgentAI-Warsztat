@@ -199,6 +199,7 @@ final class PublicWeb {
         org.json.JSONObject sourceDates065=new org.json.JSONObject();
         org.json.JSONObject sourceIdentity065=new org.json.JSONObject();
         org.json.JSONObject plainDocument066=null;
+        org.json.JSONArray externalRefs068=new org.json.JSONArray();
 
         Page(String url, String text, String title, List<String[]> links, List<String> excerpts,
              List<String> body, VisibleEvidence.Extraction visible, VisibleEvidence.TableCapture tables) {
@@ -291,7 +292,9 @@ final class PublicWeb {
         }
         Page page=new Page(url,out.toString(),visible.title,links,PageEvidence.snapshot(excerpts),
                         body,visible,tableCapture);
-        page.sourceDates065=sourceDates065;page.sourceIdentity065=sourceIdentity065;return page;
+        page.sourceDates065=sourceDates065;page.sourceIdentity065=sourceIdentity065;
+        try{page.externalRefs068=PublicReferences068.capture(visible.references068,url);}catch(Exception ignored){}
+        return page;
     }
     static String extract(String url,String raw)throws IOException{return extractPage(url,raw).text;}
     static String read(String host)throws Exception{return readPage("https://"+host).text;}

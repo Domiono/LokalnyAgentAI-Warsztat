@@ -113,44 +113,69 @@ final class PbrVerify054 {
         return same;
     }
 
-    static Material readLatest(JSONArray history, File root, File previews, boolean retain) throws Exception {
-        for (int i=history.length()-1; i>=0; i--) {
-            JSONObject row = history.optJSONObject(i);
-            if (row==null) continue;
-            if (row.optBoolean("context_reset",false)) break;
-            if (!"assistant".equals(row.optString("role"))) continue;
-            JSONObject anchor = row.optJSONObject("anchor");
-            if (anchor==null || !"material".equals(anchor.optString("kind"))) continue;
-            String id = row.optString("material_id");
-            if (!id.matches("[0-9a-f-]{36}")) throw new IOException("Id");
-            File dir = new File(root.getCanonicalFile(), id);
-            if (!dir.isDirectory() || !dir.getCanonicalFile().equals(dir)) throw new IOException("Katalog");
-            byte[] rawReport = read(dir,"report.json",65536);
-            JSONObject report = new JSONObject(new String(rawReport,StandardCharsets.UTF_8));
-            JSONObject recipe = report.getJSONObject("recipe");
-            Object dim = recipe.get("resolution");
-            if (!(dim instanceof Integer)) throw new IOException("Rozdzielczość");
-            int n = (Integer)dim;
-            if (n!=256 && n!=512 && n!=1024) throw new IOException("Rozdzielczość");
-            JSONArray names = report.getJSONArray("maps");
-            if (names.length()!=4) throw new IOException("Mapy");
-            Material material = new Material(n, recipe);
-            material.id = id;
-            if (retain) material.fingerprints[4] = ArtifactPhoto.sha(rawReport);
-            for (int j=0; j<4; j++) {
-                if (!NAMES[j].equals(names.getString(j))) throw new IOException("Mapy");
-                byte[] raw = read(dir, NAMES[j], CAP);
-                if (j==0) {
-                    String image = row.optString("image");
-                    if (!ChatMedia.validName(image) || !image.equals(ArtifactPhoto.sha(raw)+".png") ||
-                            !Arrays.equals(raw,read(previews,image,CAP))) throw new IOException("Podgląd");
-                }
-                if (scan(raw,n,j<2?3:1,retain?material.maps:null,j)) material.seams++;
-                if (retain) material.fingerprints[j] = ArtifactPhoto.sha(raw);
-            }
-            return material;
+    static JSONObject latestMaterialRow068(JSONArray history){
+        for(int i=history.length()-1;i>=0;i--){
+            JSONObject row=history.optJSONObject(i);
+            if(row==null)continue;if(row.optBoolean("context_reset",false))break;
+            if(!"assistant".equals(row.optString("role")))continue;
+            JSONObject anchor=row.optJSONObject("anchor");
+            if(anchor!=null&&"material".equals(anchor.optString("kind")))return row;
         }
         return null;
+    }
+    static File materialDirectory068(JSONObject row,File root)throws Exception{
+        String id=row.optString("material_id");
+        if(!id.matches("[0-9a-f-]{36}"))throw new IOException("Id");
+        File dir=new File(root.getCanonicalFile(),id);
+        if(!dir.isDirectory()||!dir.getCanonicalFile().equals(dir))throw new IOException("Katalog");
+        return dir;
+    }
+    static void sameBasePreview068(JSONObject row,File previews,byte[] raw)throws Exception{
+        String image=row.optString("image");
+        if(!ChatMedia.validName(image)||!image.equals(ArtifactPhoto.sha(raw)+".png")||
+            !Arrays.equals(raw,read(previews,image,CAP)))throw new IOException("Podgląd");
+    }
+    static String fingerprintKey068(File root,String id,String[] fingerprints)throws Exception{
+        StringBuilder key=new StringBuilder(root.getCanonicalPath()).append('|').append(id);
+        for(String hash:fingerprints){if(hash==null||!hash.matches("[a-f0-9]{64}"))throw new IOException("Niepełny odcisk");key.append('|').append(hash);}
+        return key.toString();
+    }
+    /** Exact compressed bytes only. Validated by previous full read/scan on hit;
+     * no stat-only identity and no retained decompressed map buffers. */
+    static String fingerprintLatest068(JSONArray history,File root,File previews)throws Exception{
+        JSONObject row=latestMaterialRow068(history);if(row==null)return null;
+        File dir=materialDirectory068(row,root);String[] sums=new String[5];
+        sums[4]=ArtifactPhoto.sha(read(dir,"report.json",65536));
+        for(int i=0;i<4;i++){
+            if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException();
+            byte[] raw=read(dir,NAMES[i],CAP);if(i==0)sameBasePreview068(row,previews,raw);
+            sums[i]=ArtifactPhoto.sha(raw);
+        }
+        return fingerprintKey068(root,dir.getName(),sums);
+    }
+    static Material readLatest(JSONArray history, File root, File previews, boolean retain) throws Exception {
+        JSONObject row=latestMaterialRow068(history);if(row==null)return null;
+        File dir=materialDirectory068(row,root);String id=dir.getName();
+        byte[] rawReport = read(dir,"report.json",65536);
+        JSONObject report = new JSONObject(new String(rawReport,StandardCharsets.UTF_8));
+        JSONObject recipe = report.getJSONObject("recipe");
+        Object dim = recipe.get("resolution");
+        if (!(dim instanceof Integer)) throw new IOException("Rozdzielczość");
+        int n = (Integer)dim;
+        if (n!=256 && n!=512 && n!=1024) throw new IOException("Rozdzielczość");
+        JSONArray names = report.getJSONArray("maps");
+        if (names.length()!=4) throw new IOException("Mapy");
+        Material material = new Material(n, recipe);
+        material.id = id;
+        if (retain) material.fingerprints[4] = ArtifactPhoto.sha(rawReport);
+        for (int j=0; j<4; j++) {
+            if (!NAMES[j].equals(names.getString(j))) throw new IOException("Mapy");
+            byte[] raw = read(dir, NAMES[j], CAP);
+            if(j==0)sameBasePreview068(row,previews,raw);
+            if (scan(raw,n,j<2?3:1,retain?material.maps:null,j)) material.seams++;
+            if (retain) material.fingerprints[j] = ArtifactPhoto.sha(raw);
+        }
+        return material;
     }
 
     static String latest(JSONArray history, File root, File previews) {

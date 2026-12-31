@@ -1,0 +1,1 @@
+Confirm real same-source sphere reuse exact SHA, corruption and reset.

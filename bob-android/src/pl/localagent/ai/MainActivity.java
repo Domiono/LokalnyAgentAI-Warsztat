@@ -209,7 +209,7 @@ public class MainActivity extends Activity {
         workshopStatus=label("Warsztat GitHub: "+WorkshopSetup.KEY,14);
         button("Nadaj dostęp do GitHuba",v->{ghToken.requestFocus();ghToken.post(()->toolsScroll.smoothScrollTo(0,ghToken.getTop()));});
         autoSettingsButton=chatButton(prefs.getBoolean("auto_workshop",false)?"Tryb automatyczny: WŁĄCZONY":"Włącz automatyczne zdjęcia i modele",v->{if(prefs.getBoolean("auto_workshop",false)){prefs.edit().putBoolean("auto_workshop",false).apply();updateAutoButton();}else autoConsent();});panel.addView(autoSettingsButton);
-        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();chatPreviews.clear();resetResearchPreview();renderChat();}).show();});
+        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();chatPreviews.clear();sphereCache068.clear();resetResearchPreview();renderChat();}).show();});
         renderChat();refreshChatActions();
         label("Model, projekt i narzędzia zaawansowane",20);
 
@@ -463,23 +463,37 @@ public class MainActivity extends Activity {
             else if(formats.contains(GoalFlow068.ext(rel))&&(family?SemanticFileScope068.eligible(rel):GoalFlow068.autoLexical(rel)))f.paths.put(rel);
         }}
     }
-    private byte[] derivedRead068(Uri folder,String path)throws Exception{
-        if(!Objects.equals(folder,tree)||!GoalFlow068.lexical(path))throw new IOException("Brak zakresu");Uri src=resolveAny(path);if(src==null||!projectAssetExists(path))throw new IOException("Brak PNG");try(InputStream in=getContentResolver().openInputStream(src)){if(in==null)throw new IOException("Brak odczytu");return ArtifactPhoto.readBounded(in,DerivedGoal068.CAP);}
+    private byte[] derivedRead068(Uri folder,String path)throws Exception{return artifactRead068(folder,path,false);}
+    private byte[] artifactRead068(Uri folder,String path,boolean wav)throws Exception{
+        if(!Objects.equals(folder,tree)||!GoalFlow068.lexical(path)||wav&&!path.toLowerCase(Locale.ROOT).endsWith(".wav"))throw new IOException("Brak zakresu");Uri src=resolveAny(path);if(src==null||!projectAssetExists(path))throw new IOException(wav?"Brak WAV":"Brak PNG");try(InputStream in=getContentResolver().openInputStream(src)){if(in==null)throw new IOException("Brak odczytu");return ArtifactPhoto.readBounded(in,DerivedGoal068.CAP);}
     }
-    private Set<String> derivedAbsent068(Uri folder,String output)throws Exception{
-        if(!Objects.equals(folder,tree)||!DerivedGoal068.validPath(output,true))throw new IOException("Brak zakresu");Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();int count=0;
+    private Set<String> derivedAbsent068(Uri folder,String output)throws Exception{return artifactAbsent068(folder,output,false);}
+    private Set<String> artifactAbsent068(Uri folder,String output,boolean wav)throws Exception{
+        if(!Objects.equals(folder,tree)||!(wav?WavTrimFollow068.validOutput(output):DerivedGoal068.validPath(output,true)))throw new IOException("Brak zakresu");Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();int count=0;
         try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)throw new IOException("Brak listy");while(c.moveToNext()){if(++count>2000)throw new IOException("Limit metadanych");ids.add(c.getString(0));if(output.equalsIgnoreCase(c.getString(1)))throw new java.nio.file.FileAlreadyExistsException(output);}}return ids;
     }
     private boolean derivedDistinct068(Uri folder,String source,String output)throws Exception{if(!Objects.equals(folder,tree))return false;Uri a=resolveAny(source),b=resolveAny(output);return a!=null&&b!=null&&!DocumentsContract.getDocumentId(a).equals(DocumentsContract.getDocumentId(b));}
-    private void derivedPublish068(Uri folder,String source,String output,byte[] data)throws Exception{
-        Set<String> ids=derivedAbsent068(folder,output);Uri src=resolveAny(source);if(src==null||!projectAssetExists(source))throw new IOException("Brak źródła");Uri dest=DocumentsContract.createDocument(getContentResolver(),rootDoc(),"image/png",output);
+    private void derivedPublish068(Uri folder,String source,String output,byte[] data)throws Exception{artifactPublish068(folder,source,output,data,false);}
+    private void artifactPublish068(Uri folder,String source,String output,byte[] data,boolean wav)throws Exception{
+        Set<String> ids=artifactAbsent068(folder,output,wav);Uri src=resolveAny(source);if(src==null||!projectAssetExists(source))throw new IOException("Brak źródła");Uri dest=DocumentsContract.createDocument(getContentResolver(),rootDoc(),wav?"audio/wav":"image/png",output);
         if(dest==null||ids.contains(DocumentsContract.getDocumentId(dest))||DocumentsContract.getDocumentId(src).equals(DocumentsContract.getDocumentId(dest)))throw new IOException("Niepotwierdzony nowy dokument");
         try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!output.equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona");}
         if(!Objects.equals(folder,tree)||!derivedDistinct068(folder,source,output))throw new IOException("Brak potwierdzonego zakresu");
         // SAF does not guarantee atomic physical publication. Only write the
         // confirmed new document ID and verify bytes; never re-run on recovery.
         Uri selected=resolveAny(output);if(selected==null||!DocumentsContract.getDocumentId(selected).equals(DocumentsContract.getDocumentId(dest)))throw new IOException("Dokument zmienił się");
-        if(!VerifiedSave049.writeVerified(data,()->getContentResolver().openOutputStream(dest,"wt"),()->derivedRead068(folder,output)))throw new IOException("Zapis niepotwierdzony");
+        if(!VerifiedSave049.writeVerified(data,()->getContentResolver().openOutputStream(dest,"wt"),()->artifactRead068(folder,output,wav)))throw new IOException("Zapis niepotwierdzony");
+    }
+    private Set<String> wavOccupied068(Uri folder)throws Exception{
+        if(!Objects.equals(folder,tree))throw new IOException("Brak zakresu");Uri root=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(root));Set<String> names=new HashSet<>();int count=0;
+        try(Cursor c=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null)throw new IOException("Brak listy");while(c.moveToNext()){if(++count>2000)throw new IOException("Limit metadanych");String name=c.getString(0);if(name!=null)names.add(name.toLowerCase(Locale.ROOT));}}return names;
+    }
+    private WavTrimFollow068.Host wavTrimHost068(Uri folder,java.util.concurrent.atomic.AtomicBoolean stop)throws Exception{
+        String project=hash(folder.toString());return new WavTrimFollow068.Host(project,path->artifactRead068(folder,path,true),out->{artifactAbsent068(folder,out,true);},(src,out,data)->artifactPublish068(folder,src,out,data,true),(src,out)->derivedDistinct068(folder,src,out),()->Objects.equals(folder,tree),()->closed||appHidden||stop.get()||Thread.currentThread().isInterrupted(),msg->ui(()->{status.setText(msg);showChatStatus(msg);}),new ArtifactReceipt068.PrefStore(prefs,ArtifactReceipt068.WAV_KEY),()->wavOccupied068(folder));
+    }
+    private void runWavTrimControl068(String control,Uri folder,JSONObject prior,JSONArray history){
+        if(busy)return;if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}busy=true;status.setText("Sprawdzam zapis kopii WAV…");final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);activeGoalStop068=stop;
+        worker.submit(()->{TextWorkshop065.Result result;try{result=WavTrimFollow068.control(wavTrimHost068(folder,stop),control,prior,history);}catch(Exception e){result=new TextWorkshop065.Result(WavTrimFollow068.UNCERTAIN,null);}final TextWorkshop065.Result done=result;ui(()->{if(activeGoalStop068!=stop)return;activeGoalStop068=null;busy=false;chatAppendAnchor(done.text,null,done.anchor);status.setText("Lokalny etap zakończony.");showChatStatus("Gotowe.");refreshChatActions();});});
     }
     private DerivedGoal068.Host derivedHost068(Uri folder,java.util.concurrent.atomic.AtomicBoolean stop)throws Exception{String project=hash(folder.toString());DerivedGoal068.Host host=new DerivedGoal068.Host(project,path->derivedRead068(folder,path),out->{derivedAbsent068(folder,out);},(src,out,data)->derivedPublish068(folder,src,out,data),(src,out)->derivedDistinct068(folder,src,out),()->Objects.equals(folder,tree),()->closed||appHidden||stop.get()||Thread.currentThread().isInterrupted(),msg->ui(()->{status.setText(msg);showChatStatus(msg);}),new ArtifactReceipt068.PrefStore(prefs));host.proofs=new DerivedFollow068.PrefStore(prefs);return host;}
     private void runDerivedFollow068(DerivedFollow068.Action action,String text,Uri folder,JSONObject prior,JSONArray history){if(busy)return;if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
@@ -507,6 +521,7 @@ public class MainActivity extends Activity {
                     public void clear()throws IOException{if(!prefs.edit().remove(GoalMetricPreference068.KEY).commit())throw new IOException("Nie usunięto wyboru pomiaru");}
                 };
                 host.workflow=goalWorkflowStore068();
+                if(folder!=null)host.wavHost=wavTrimHost068(folder,stop);
                 host.repairDuplicate=(path,count)->{
                     if(!Objects.equals(folder,tree)||stop.get()||closed||appHidden)return GoalRepairFollow068.HOLD;
                     if(proposal!=null||groupProposal!=null)return GoalRepairFollow068.PENDING;
@@ -1654,6 +1669,7 @@ public class MainActivity extends Activity {
         ui(()->{pending.setText(text.toString());status.setText("Kopia dostępna. Nie dokonano zapisu.");});
     });}
     private final PreviewBudget059 chatPreviews = new PreviewBudget059();
+    private final PbrSphere059.Cache sphereCache068=new PbrSphere059.Cache();
 
     private void addChatPreview(LinearLayout bubble, File file, boolean initial) {
         final ImageView image = new ImageView(this);
@@ -2567,6 +2583,8 @@ public class MainActivity extends Activity {
         }catch(Exception e){showChatStatus(WritingRevision066.HOLD);}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        String wavControl068=null;try{wavControl068=WavTrimFollow068.controlRequest(text,lastChatAnchor(),chatHistory,new ArtifactReceipt068.PrefStore(prefs,ArtifactReceipt068.WAV_KEY),tree==null?null:hash(tree.toString()));}catch(Exception ignored){}
+        if(wavControl068!=null){JSONObject prior=lastChatAnchor();JSONArray before=chatHistory;try{before=new JSONArray(chatHistory.toString());}catch(Exception ignored){}hideKeyboard();chatInput.setText("");chatAppend("user",text);runWavTrimControl068(wavControl068,tree,prior,before);return;}
         DerivedFollow068.Action followDerived=DerivedFollow068.request(text,lastChatAnchor());if(followDerived!=null){JSONObject prior=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);try{runDerivedFollow068(followDerived,text,tree,prior,new JSONArray(chatHistory.toString()));}catch(Exception e){chatReply(DerivedFollow068.HOLD);}return;}
         DerivedGoal068.Goal derived=DerivedGoal068.request(text);if(derived==null&&lastChatAnchor()!=null&&lastChatAnchor().optBoolean("derived_goal068")&&TaskStatus067.request(text))derived=new DerivedGoal068.Goal("status");
         if(derived!=null){JSONObject prior=lastChatAnchor();JSONArray before=chatHistory;try{before=new JSONArray(chatHistory.toString());}catch(Exception ignored){}hideKeyboard();chatInput.setText("");chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatny cel]":text);if(derived.hold){chatReply(DerivedGoal068.HOLD);return;}runDerivedGoal068(derived,text,tree,prior,before);return;}
@@ -4301,7 +4319,7 @@ public class MainActivity extends Activity {
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Oświetlam materiał na kuli…",()->{
                 PbrSphere059.Preview result=PbrSphere059.preview(chatHistory,
-                        new File(getFilesDir(),"material-jobs"),chatMediaDir(),sphereSide);
+                        new File(getFilesDir(),"material-jobs"),chatMediaDir(),sphereSide,sphereCache068);
                 ui(()->{chatAppendAnchor(result.answer,result.image,null);status.setText("Podgląd PBR");});
             });
             return;
@@ -5020,6 +5038,18 @@ public class MainActivity extends Activity {
                     String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
                     JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(GlbWallOpen065.BAD);}
+            });return;
+        }
+        final DynamicCollision068.Cmd dynamicCollision=DynamicCollision068.request(text);
+        if(dynamicCollision!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(DynamicCollision068.BAD);return;}
+            job("Sprawdzam wypukłe części ruchomej kolizji…",()->{
+                try{Uri uri=resolveAny(dynamicCollision.path);if(uri==null||!projectAssetExists(dynamicCollision.path))throw new IOException(DynamicCollision068.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(DynamicCollision068.BAD);raw=ArtifactPhoto.readBounded(in,DynamicCollision068.CAP);}
+                    GlbFit062.Result r=DynamicCollision068.build(getCacheDir(),raw,dynamicCollision.mass);if(!folder.equals(tree))throw new IOException(DynamicCollision068.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Kolizja gotowa.");});
+                }catch(Exception e){chatReply(DynamicCollision068.BAD);}
             });return;
         }
         final String collisionGlb=GlbGodotCollision065.request(text);
@@ -6512,6 +6542,13 @@ public class MainActivity extends Activity {
             try{ResearchBundle054.Result bundle=ResearchBundle054.combine(anchor);chatAppendAnchor(bundle.text,null,bundle.evidence);}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem zapisanych odczytów.");}return;
         }
+        if(ResearchIndependent068.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(anchor==null||!"research".equals(anchor.optString("kind"))||anchor.has("research_direct")||anchor.has("research_site")||anchor.has("compare_sites067")){chatAppendAnchor(ResearchIndependent068.HOLD,null,anchor);return;}
+            researchJob("Sprawdzam publiczne odnośniki z zachowanych źródeł…",()->{
+                ResearchPair062.Result r=ResearchIndependent068.run(anchor,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(r.text,null,r.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+            });return;
+        }
         final String[] platform064=ResearchPlatform064.request(text,anchor);
         if(platform064!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(platform064.length!=2){chatAppendAnchor(ResearchPlatform064.HOLD,null,anchor);return;}
@@ -7785,6 +7822,7 @@ public class MainActivity extends Activity {
         job("Sprawdzam lokalne źródła i niezależne próby…",()->{
             if(!stop.get()&&!closed&&!appHidden&&tryConfigKey068(folder,goal,allow,stop)){handled.set(true);return;}
             if(!stop.get()&&!closed&&!appHidden&&tryCodingGroup068(folder,goal,allow,stop)){handled.set(true);return;}
+            if(!stop.get()&&!closed&&!appHidden&&tryPayloadKey068(folder,goal,allow,stop)){handled.set(true);return;}
             try{if(!hasCodingEvidence068(folder,goal)){if(stop.get()){handled.set(true);chatReply(CodingGoalHost068.PAUSED);}else if(tryCodingStructure068(folder,goal,allow,stop))handled.set(true);return;}}catch(Exception e){return;}
             if(closed||appHidden||stop.get()||Thread.currentThread().isInterrupted()){handled.set(true);chatReply(CodingGoalHost068.PAUSED);return;}
             try{
@@ -7824,10 +7862,53 @@ public class MainActivity extends Activity {
         for(Map.Entry<String,String> e:csvSnapshots.entrySet()){Uri u=resolveAny(e.getKey());if(u==null){if(e.getValue()!=null)throw new IOException(CodingWorkflow068.STALE);}else{if(e.getValue()==null||!projectAssetExists(e.getKey()))throw new IOException(CodingWorkflow068.STALE);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null||!e.getValue().equals(strictText(ArtifactPhoto.readBounded(in,80000))))throw new IOException(CodingWorkflow068.STALE);}}}
         return r;
     }
+    private List<String> payloadListing068(Uri folder)throws Exception{
+        if(folder==null||!folder.equals(tree))throw new IOException(CodingWorkflow068.STALE);
+        FileListing listing=fileListing("");if(listing.limited)return null;
+        List<String> inv=new ArrayList<>(),normal=new ArrayList<>(),files=new ArrayList<>();
+        for(int i=0;i<listing.paths.length();i++){String p=listing.paths.getString(i);inv.add(p);if(p.endsWith(".py")||p.endsWith(".gd")){files.add(p);if(!DiagnosisProtocol.testFile(p))normal.add(p);}}
+        if(normal.size()!=2||files.size()>12||files.stream().anyMatch(p->!p.endsWith(".py")||!FunctionProbe059.safe(p))||normal.stream().anyMatch(p->p.contains("/")))return null;
+        // Generic source inventory excludes CSV. Check literal companion metadata.
+        for(String p:normal)for(String n:CodingWorkflow068.companion(p,new TreeSet<>(files)))if(!inv.contains(n)){
+            try{if(resolveAny(n)!=null)inv.add(n);}catch(Exception e){inv.add(n);}
+        }
+        return inv;
+    }
+    private CodingWorkflow068.Result payloadKeyScan068(Uri folder,String goal)throws Exception{
+        List<String> inv=payloadListing068(folder);if(inv==null)return null;
+        Map<String,String> sources=new TreeMap<>();Map<String,byte[]> marks=new TreeMap<>();int size=0;
+        for(String p:inv)if(p.endsWith(".py")){byte[] b=rawFile(p);size+=b.length;if(size>2000000)return null;marks.put(p,b);sources.put(p,strictText(b));}
+        String project=hash(folder.toString()),regular=prefs.getString(ExampleMemory059.KEY,"{}"),composed=prefs.getString(HelperComposition066.KEY,"{}");
+        CodingWorkflow068.Result r=PayloadKeyGoal068.inspect(goal,inv,sources,project,regular,composed);if(r==null)return null;
+        if(!folder.equals(tree)||!inv.equals(payloadListing068(folder))||!regular.equals(prefs.getString(ExampleMemory059.KEY,"{}"))||!composed.equals(prefs.getString(HelperComposition066.KEY,"{}")))throw new IOException(CodingWorkflow068.STALE);
+        for(Map.Entry<String,byte[]> e:marks.entrySet())if(!Arrays.equals(e.getValue(),rawFile(e.getKey())))throw new IOException(CodingWorkflow068.STALE);
+        return r;
+    }
+    private boolean tryPayloadKey068(Uri folder,String goal,boolean allow,java.util.concurrent.atomic.AtomicBoolean stop){
+        if(!DiagnosisProtocol.symptom(goal))return false;
+        boolean observed=false;try{
+            JSONObject plan=CodingGoalHost068.plan(hash(goal),hash(folder.toString()),allow);
+            CodingWorkflow068.Result r=payloadKeyScan068(folder,goal);if(r==null)return false;
+            observed=true;if(stop.get()||closed||appHidden){chatReply(PayloadKeyGoal068.STOP);return true;}
+            CodingGoalHost068.inspectResult(plan,r);
+            final Proposal next;
+            if(allow&&r.next!=null){
+                if(negativeBlocked065(hash(folder.toString()),r.path,r.source,r.next,prefs.getString(ExampleMemory059.KEY,"{}")))throw new IOException(NegativeLesson065.BLOCK);
+                validateCodeProposal(r.path,r.source,r.next);
+                CodingWorkflow068.Result live=payloadKeyScan068(folder,goal);
+                if(live==null||!r.marker.equals(live.marker)||!r.path.equals(live.path)||!r.next.equals(live.next))throw new IOException(CodingWorkflow068.STALE);
+                CodingGoalHost068.reviewResult(plan,r);
+                next=new Proposal(r.path,r.next,hash(r.source),r.source);next.workflowGoal068=goal;next.workflowMarker068=r.marker;
+            }else next=null;
+            ui(()->{if(stop.get()||closed||appHidden){chatReply(PayloadKeyGoal068.STOP);return;}if(!ChatStartup.shouldReplay(goal,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",goal);if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant",CodingWorkflow068.STALE);return;}if(next!=null){proposal=next;pending.setText("Plik: "+next.path+"\nPRZED:\n"+next.oldText+"\nPO:\n"+next.text);}chatAppend("assistant",r.answer+(next==null?" Tylko sprawdziłem; nie zapisałem plików ani nie uruchamiałem projektu.":" Zatwierdź jedną zmianę. Nie uruchamiałem projektu."));refreshChatActions();});
+            return true;
+        }catch(Exception e){if(stop.get()){chatReply(PayloadKeyGoal068.STOP);return true;}String msg=e instanceof NegativeLesson065.Unavailable?NegativeLesson065.UNAVAILABLE:NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:CodingWorkflow068.STALE.equals(e.getMessage())?CodingWorkflow068.STALE:observed?PayloadKeyGoal068.HOLD:null;if(msg==null)return false;
+            ui(()->{if(!ChatStartup.shouldReplay(goal,chatInput.getText().toString().trim()))return;chatInput.setText("");chatAppend("user",goal);chatAppend("assistant",msg);});return true;}
+    }
     private void verifyCodingWorkflow068(Proposal p)throws Exception{
         if(p.workflowMarker068==null)return;
-        CodingWorkflow068.Result r=codingScan068(tree,p.workflowGoal068,true);
-        if(!p.workflowMarker068.equals(r.marker)||!p.path.equals(r.path)||!p.text.equals(r.next)||proposal!=p)throw new IOException(CodingWorkflow068.STALE);
+        CodingWorkflow068.Result r=p.workflowMarker068.startsWith("payload068:")?payloadKeyScan068(tree,p.workflowGoal068):codingScan068(tree,p.workflowGoal068,true);
+        if(r==null||!p.workflowMarker068.equals(r.marker)||!p.path.equals(r.path)||!p.text.equals(r.next)||proposal!=p)throw new IOException(CodingWorkflow068.STALE);
         if(negativeBlocked065(hash(tree.toString()),p.path,r.source,p.text,prefs.getString(ExampleMemory059.KEY,"{}")))throw new IOException(NegativeLesson065.BLOCK);
     }
     /** Reviewed step only. No write, no model/tool execution. A prior host plan

@@ -733,6 +733,16 @@ def request(chat,text,a,progress=None):
     if recovered_status is not None:return recovered_status
     if not isinstance(a,dict) or a.get("goal_flow068") is not True:return start_if_goal(chat,text,progress)
     phase=a.get("phase068")
+    import wav_trim_follow068 as wav_follow
+    wav_mode=wav_follow.reply(text,a)
+    if phase in ("done","paused") and wav_mode:
+        if wav_mode[0]=="hold":
+            chat.add("user",text);return chat.result(wav_follow.HOLD,anchor=a)
+        chat.add("user",text)
+        evidence=saved_evidence(chat,a)
+        if not evidence:return chat.result(wav_follow.HOLD)
+        return wav_follow.handle_goal(chat,text,a,wav_mode,*evidence,progress)
+
     import goal_repair_follow068 as repair_follow
     follow=repair_follow.request(text,a)
     if phase in ("done","paused") and follow:

@@ -327,16 +327,53 @@ function rememberPreview(id,media){
   total-=size(previewCache.get(first));previewCache.delete(first);
  }
 }
+let previewDecodeQueue068=Promise.resolve();
+async function loadChatPreview068(id,current){
+ const response=await fetch("/api/chat_media",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify({id,preview_only:true,binary_large068:true}),credentials:"omit",cache:"no-store"});
+ if(response.status===403)throw sessionLost059();
+ if(!response.ok){const failure=await response.json();throw Error(failure.error||"Podgląd niedostępny.")}
+ if(response.headers.get("Content-Type")!=="image/png")return response.json();
+ const length=Number(response.headers.get("Content-Length")),width=Number(response.headers.get("X-Bob-Preview-Width")),height=Number(response.headers.get("X-Bob-Preview-Height"));
+ if(!Number.isInteger(length)||length<33||length>6*1024*1024||!Number.isInteger(width)||!Number.isInteger(height)||Math.min(width,height)<1||Math.max(width,height)>2048||Math.max(width,height)<=768)throw Error("Nieprawidłowy podgląd PNG.");
+ const original=await response.blob();
+ if(original.size!==length||original.type!=="image/png")throw Error("Niepełny podgląd PNG.");
+ if(!current())return null;
+ const scale=Math.min(1,768/Math.max(width,height)),w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+ const resize=async()=>{
+  if(!current()||typeof createImageBitmap!=="function")return null;
+  let bitmap=null,canvas=null;
+  try{
+   bitmap=await createImageBitmap(original,{resizeWidth:w,resizeHeight:h,resizeQuality:"medium"});
+   if(bitmap.width!==w||bitmap.height!==h)throw Error("Niepotwierdzony wymiar podglądu.");
+   if(!current())return null;
+   canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+   const ctx=canvas.getContext("2d");if(!ctx)throw Error("Brak pomniejszonego podglądu.");
+   ctx.drawImage(bitmap,0,0);
+   return await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+  }catch(e){return null}
+  finally{if(bitmap)bitmap.close();if(canvas){canvas.width=0;canvas.height=0}}
+ };
+ // Browser decoders may temporarily expand the original before scaling.
+ // Keep one large resize in flight; stale rows skip work after clear/eviction.
+ const pending=previewDecodeQueue068.then(resize,resize);
+ previewDecodeQueue068=pending.then(()=>{},()=>{});
+ const thumbnail=await pending;
+ // If this browser cannot resize, retain the exact downloadable file and
+ // make the limited preview explicit; never silently decode a full image.
+ return current()?{original,thumbnail,has_archive:response.headers.get("X-Bob-Has-Archive")==="1"}:null;
+}
 function attachChatPreview(node,row,initial){
  const id=row.media_id,session=previewSession;
  const open=document.createElement("button");
  open.className="secondary";open.type="button";open.textContent="Pokaż podgląd";
  const panel=document.createElement("div");
  node.append(open,panel);
- let generation=0;
- function release(){
+ let generation=0,localUrls=[];
+ function release(keepCache=false){
   generation++;panel.replaceChildren();open.hidden=false;
-  openPreviews.delete(id);previewCache.delete(id);
+  for(const url of localUrls)URL.revokeObjectURL(url);
+  localUrls=[];
+  openPreviews.delete(id);if(!keepCache)previewCache.delete(id);
  }
  const load=async()=>{
   if(!node.isConnected||session!==previewSession||open.hidden)return;
@@ -346,19 +383,25 @@ function attachChatPreview(node,row,initial){
   open.hidden=true;
   const current=()=>stamp===generation&&session===previewSession&&node.isConnected;
   try{
-   const media=previewCache.get(id)||await api("chat_media",{id,preview_only:true});
-   if(!current())return;
-   rememberPreview(id,media);
+   const media=previewCache.get(id)||await loadChatPreview068(id,current);
+   if(!media||!current())return;
+   if(!media.original)rememberPreview(id,media);
    const img=document.createElement("img");
    img.alt="Wygenerowany obraz";
    img.onload=()=>{if(current()&&initial&&node===el("chat-history").lastElementChild)
                      placeLatestReply()};
-   img.src="data:image/png;base64,"+media.data;
+   let downloadUrl;
+   if(media.original){
+    downloadUrl=URL.createObjectURL(media.original);localUrls.push(downloadUrl);
+    if(media.thumbnail){img.src=URL.createObjectURL(media.thumbnail);localUrls.push(img.src)}
+    else{const note=document.createElement("p");note.textContent="Pomniejszony podgląd niedostępny. Oryginał PNG można pobrać.";panel.append(note)}
+   }else{img.src="data:image/png;base64,"+media.data;downloadUrl=img.src}
    const a=document.createElement("a");
    a.textContent=row.comparison_png?"Zapisz porównanie PNG":row.diff_png?"Zapisz mapę różnic":row.resized_png?"Zapisz kopię PNG":"Zapisz obraz (PNG)";
    a.download=row.comparison_png?"Bob-porownanie.png":row.diff_png?"Bob-roznice.png":row.resized_png?"Bob-kopia.png":"LokalnyAgentAI-obraz.png";
-   a.href=img.src;
-   panel.append(img,a);
+   a.href=downloadUrl;
+   if(!media.original||media.thumbnail)panel.append(img);
+   panel.append(a);
    if(media.has_archive){
     const zip=document.createElement("a");zip.textContent="Zapisz pliki (ZIP)";zip.href="#";
     let downloading=false;
@@ -518,7 +561,8 @@ function placeLatestReply(){
  }else stream.scrollTop=stream.scrollHeight;
 }
 function chatRender(rows){
- openPreviews.clear();
+ // Revoke object URLs even when a row is replaced by a fresh history render.
+ while(openPreviews.size)openPreviews.values().next().value(true);
  const initialIds=new Set((rows||[]).filter(r=>r.media_id).slice(-MAX_PREVIEWS).map(r=>r.media_id));
  for(const id of previewCache.keys())if(!initialIds.has(id))previewCache.delete(id);
  el("chat-starters").open=false;el("chat-starter-options").replaceChildren();el("chat-recall").replaceChildren();
@@ -1032,12 +1076,13 @@ def browser_media_result066(result,epoch=None):
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
     def safe_host(self):return self.headers.get("Host")==f"127.0.0.1:{self.server.server_port}"
-    def output(self,status,body,mime="application/json; charset=utf-8",nonce=None):
+    def output(self,status,body,mime="application/json; charset=utf-8",nonce=None,headers=()):
         data=body if isinstance(body,bytes) else json.dumps(body,ensure_ascii=False).encode("utf-8")
         self.send_response(status);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(data)))
         self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Referrer-Policy","no-referrer");self.send_header("X-Frame-Options","DENY")
-        self.send_header("Content-Security-Policy",f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; connect-src 'self'; frame-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'" if nonce else "default-src 'none'")
+        self.send_header("Content-Security-Policy",f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; connect-src 'self'; frame-src 'self'; img-src data: blob:; base-uri 'none'; frame-ancestors 'none'" if nonce else "default-src 'none'")
+        for key,value in headers:self.send_header(key,value)
         self.end_headers();self.wfile.write(data)
     def do_GET(self):
         if self.safe_host() and re.fullmatch(r"/preview/[A-Za-z0-9_-]{32,64}",self.path):
@@ -1072,6 +1117,13 @@ class Handler(BaseHTTPRequestHandler):
                 s.chat.browser_epoch068+=1
                 return self.stream_chat(s,body)
             if name=="chat_send":s.chat.browser_epoch068+=1
+            if name=="chat_media" and body.get("preview_only") is True and body.get("binary_large068") is True:
+                raw,has_archive,width,height=s.chat.preview_binary068(body.get("id"))
+                if max(width,height)>768:
+                    try:return self.output(200,raw,"image/png",headers=(("X-Bob-Preview-Width",str(width)),("X-Bob-Preview-Height",str(height)),("X-Bob-Has-Archive","1" if has_archive else "0")))
+                    except (BrokenPipeError,ConnectionResetError):return
+                import base64
+                return self.output(200,{"data":base64.b64encode(raw).decode(),"has_archive":has_archive})
             if name=="chat_archive":
                 archive=s.chat.download_archive066(body.get("id"))
                 try:return self.output(200,archive,"application/zip")

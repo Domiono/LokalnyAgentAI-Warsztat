@@ -48,6 +48,9 @@ def request(chat,goal,tool,progress=None):
  import coding_group_goal068
  coordinated=coding_group_goal068.request(chat,goal,tool,progress)
  if coordinated is not None:return coordinated
+ import payload_key_goal068
+ payload=payload_key_goal068.request(chat,goal,tool,progress)
+ if payload is not None:return payload
  if not has_evidence(chat,goal):return None
  import research_stop059
  window=getattr(research_stop059,"local_goal_window068",lambda:contextlib.nullcontext(lambda:False))
