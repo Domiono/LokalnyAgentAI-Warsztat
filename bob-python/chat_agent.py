@@ -424,6 +424,11 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import form_app064
+        form=form_app064.request(text)
+        if form is not None:
+            self.add("user",text)
+            return form_app064.handle(self,form)
         import calculator_app064
         calc=calculator_app064.request(text)
         if calc is not None:
