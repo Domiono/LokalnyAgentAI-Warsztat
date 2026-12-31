@@ -1,0 +1,113 @@
+name: Bob 070 combined local semantic evidence RESEARCH gate
+on:
+  push:
+    branches: [bob/semantic-combined070-probe]
+    paths: ['qa-work/semantic-combined070-probe.txt']
+permissions:
+  contents: read
+jobs:
+  combined-research:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot research source and official pinned dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 0dbe6d6958e512b384cf3cd04f5f328d0d18110a
+          test "$(git rev-parse HEAD^^{tree})" = d321650667a1521bed1538b0afaf70e592b295c6
+          test "$(cat qa-work/semantic-combined070-probe.txt)" = RUN_ONCE_SEMANTIC070_COMBINED_RESEARCH
+          actual="$(git diff --name-only HEAD^ HEAD | sort)"
+          expected="$(printf '%s\n' .github/workflows/semantic-combined070-probe.yml qa-work/semantic-combined070-probe.txt | sort)"
+          test "$actual" = "$expected"
+          root=docs/work/architecture070/prototypes
+          printf '%s  %s\n' ae58af500ac7dc4feaac1e430c7c5f2d7ec1bb305d0f9fe95d2929fd21a9cc0b "$root/semantic-combined070/manifest.json" 2e10787da75956b99f3cf73bab29b8f6cf7dd81e46d6f0be36117bad4bbb74bc "$root/sentencepiece070-native-gate/manifest.json" 883edbd2e1a93530cf1295cc7e2089d351c88a928bb5ee95e29b9c2887a6a35c "$root/sentencepiece070-native-proof/manifest.json" a7fe0c2629adbb9c76afc76af8d1bbedda7bf2c1be5911b5c405a99fabe7638c "$root/semantic-android-runtime070/manifest.json" 36769b71e6917242255e6f89c675de3709407bf59b293ba1a153d4afad59c5f6 "$root/semantic-android-runtime070-native-proof/manifest.json" | sha256sum -c -
+          python3 - "$root" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          for n in ('semantic-combined070','sentencepiece070-native-gate','sentencepiece070-native-proof','semantic-android-runtime070','semantic-android-runtime070-native-proof'):
+              p=Path(sys.argv[1])/n
+              m=json.loads((p/'manifest.json').read_text())
+              assert set(x.name for x in p.iterdir())==set(m['files'])|{'manifest.json'}
+              for f,e in m['files'].items():
+                  assert '/' not in f and '\\' not in f and not f.startswith('.')
+                  x=p/f
+                  assert x.is_file() and not x.is_symlink()
+                  b=x.read_bytes()
+                  assert len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
+          print('PASS exact research sources, prior native proofs, independent corpus')
+          PY
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          awk '/MemAvailable:/{found=1;if($2<5*1024*1024)exit 1}END{if(!found)exit 1}' /proc/meminfo
+          df -Pk "$RUNNER_TEMP" | awk 'NR==2{found=1;if($4<10*1024*1024)exit 1}END{if(!found)exit 1}'
+          scratch="$RUNNER_TEMP/combined070"
+          test ! -e "$scratch"
+          mkdir -m700 "$scratch"
+          curl --fail --location --silent --show-error --max-time 120 'https://files.pythonhosted.org/packages/15/15/2e7a025fc62d764b151ae6d0f2a92f8081755ebe8d4a64099accc6f77ba6/sentencepiece-0.2.1.tar.gz' -o "$scratch/source.tar.gz"
+          curl --fail --location --silent --show-error --max-time 120 'https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentencepiece.bpe.model' -o "$scratch/tokenizer.model"
+          curl --fail --location --silent --show-error --max-time 180 'https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/onnx/model_quint8_avx2.onnx' -o "$scratch/model.onnx"
+          curl --fail --location --silent --show-error --max-time 120 'https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/onnxruntime-android-1.22.0.aar' -o "$scratch/runtime.aar"
+          printf '%s  %s\n' 8138cec27c2f2282f4a34d9a016e3374cd40e5c6e9cb335063db66a0a3b71fad "$scratch/source.tar.gz" cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865 "$scratch/tokenizer.model" 98a01d88b7de996cdea58c32ca71208c09968d143798814b2ea09d3439dc334f "$scratch/model.onnx" 04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2 "$scratch/runtime.aar" | sha256sum -c -
+          echo 'PASS exact official pinned source/tokenizer/same model/AAR, no new weights'
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/ndk/28.2.13676358" || sdkmanager --sdk_root="$ANDROID_HOME" 'ndk;28.2.13676358'
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake" || sdkmanager --sdk_root="$ANDROID_HOME" 'cmake;3.22.1'
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/35.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
+          grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358$' "$ANDROID_HOME/ndk/28.2.13676358/source.properties"
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --version | grep -E '^cmake version 3[.]22[.]1'
+          test -n "${JAVA_HOME_21_X64:-}"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+      - name: Actual disposable API35 JNI tokenizer plus ORT retrieval research
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/combined070"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmake/3.22.1/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$scratch/android-user" ANDROID_AVD_HOME="$scratch/android-avd"
+          mkdir -m700 "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force -n combined070 -p "$ANDROID_AVD_HOME/combined070.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd combined070 -port 5556 -memory 4096 -cores 2 -partition-size 2048 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$scratch/emulator.log" 2>&1 &
+          ep=$!
+          cleanup(){
+            adb -s emulator-5556 emu kill >/dev/null 2>&1 || true
+            kill "$ep" 2>/dev/null || true
+            for _ in {1..20}; do kill -0 "$ep" 2>/dev/null || break; sleep 1; done
+            kill -KILL "$ep" 2>/dev/null || true
+            wait "$ep" 2>/dev/null || true
+            adb kill-server >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          timeout 150 adb -s emulator-5556 wait-for-device
+          for _ in {1..90}; do
+            [ "$(adb -s emulator-5556 shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 4
+          done
+          test "$(adb -s emulator-5556 shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb -s emulator-5556 shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          test "$(adb -s emulator-5556 shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          test "$(adb -s emulator-5556 shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          adb -s emulator-5556 shell cat /proc/meminfo | grep -E '^Mem(Total|Available):'
+          export BOB_COMBINED070_APPROVED=YES BOB070_SERIAL=emulator-5556
+          export BOB_SPM_SOURCE_TAR="$scratch/source.tar.gz" BOB_SPM_TOKENIZER_FILE="$scratch/tokenizer.model"
+          export BOB070_MODEL_FILE="$scratch/model.onnx" BOB070_AAR_FILE="$scratch/runtime.aar"
+          export BOB_COMBINED_SCRATCH="$scratch/build" BOB_NDK_ROOT="$ANDROID_HOME/ndk/28.2.13676358"
+          export BOB_STANDALONE_PROBE_DIR="$PWD/docs/work/architecture070/prototypes/sentencepiece070-native-gate"
+          # Synthetic RESEARCH only: failure remains HOLD; no tuning, retry or production.
+          bash docs/work/architecture070/prototypes/semantic-combined070/native-combined-probe.sh.inert
+          echo 'PASS actual combined x86 research gate; no answer synthesis, training, tool authority or S25'
+      - name: Remove all disposable downloads/builds/guest and no artifact upload
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/combined070"
