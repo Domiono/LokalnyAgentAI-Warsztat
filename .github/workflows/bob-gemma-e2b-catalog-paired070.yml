@@ -1,0 +1,195 @@
+name: Bob 070 one-shot paired E2B advisory retrieval host research
+on:
+  push:
+    branches: [bob/gemma-e2b070-catalog-paired-probe]
+    paths: ['.github/workflows/bob-gemma-e2b-catalog-paired070.yml']
+permissions:
+  contents: read
+concurrency:
+  group: bob-gemma-e2b070-catalog-paired-once
+  cancel-in-progress: false
+jobs:
+  bounded-paired-cpu:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/gemma-e2b070-catalog-paired-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            docs/work/architecture070/prototypes/performance/stronger-mobile/e2b-host
+            docs/work/architecture070/prototypes/catalog-retrieval070-HOLD
+      - name: Exact one-shot input guard and no-inference scorer preflight
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          ulimit -c 0
+          test "$BEFORE" = 6b119873c2f1635c0f8c734e032dbfd8c43bbb57
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git rev-parse HEAD^^{tree})" = 25742d9e7842b1b68a997d5e3eefb189dce27591
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-gemma-e2b-catalog-paired070.yml')"
+          proven="$PWD/docs/work/architecture070/prototypes/performance/stronger-mobile/e2b-host"
+          catalog="$PWD/docs/work/architecture070/prototypes/catalog-retrieval070-HOLD"
+          scratch="$RUNNER_TEMP/bob-catalog-ab070"
+          test ! -e "$scratch"
+          mkdir -p "$scratch/experiment" "$scratch/proof"
+          printf '%s\n' "$AFTER" > "$scratch/proof/source.txt"
+          printf '%s  %s\n' acb62eca65567631fa7c4a55b41a5541fce525b0d92d789b32ae4f8af1eedfe7 "$proven/manifest.sha256" | sha256sum -c -
+          printf '%s  %s\n' 2e21ecb01d3458e9ef2907e59113c182258d119a027bf6b97e7dcfcc9c8d69c7 "$catalog/SHA256SUMS" | sha256sum -c -
+          (cd "$proven" && sha256sum -c manifest.sha256)
+          (cd "$catalog" && sha256sum -c SHA256SUMS && sha256sum -c PRE_REGISTER.sha256)
+          export PYTHONPATH="$catalog:$proven"
+          # Copy frozen proposal into disposable scratch. Only instrumentation adds
+          # actual finish reason to independent evidence; no model/prompt/sampler/scoring change.
+          cp "$catalog/heldout.json" "$catalog/HELDOUT.lock" "$scratch/experiment/"
+          python - "$catalog/paired_ab070.proposal.py" "$scratch/experiment/paired_ab070.py" <<'PY'
+          import sys
+          from pathlib import Path
+          original=Path(sys.argv[1]).read_text()
+          n='complete=complete,unexpected_tool=unexpected,thought=thought,apparent_action=actionable'
+          assert original.count(n)==1
+          Path(sys.argv[2]).write_text(original.replace(n,'complete=complete,finish=finish,unexpected_tool=unexpected,thought=thought,apparent_action=actionable'))
+          PY
+          sha256sum "$scratch/experiment/paired_ab070.py" | sed "s#$scratch#<scratch>#g" > "$scratch/proof/instrumented-source.sha256"
+          python -B "$scratch/experiment/paired_ab070.py" --check-only | tee "$scratch/proof/ab-preflight.log"
+          cat > "$scratch/score.py" <<'PY'
+          """Independent exact-pair audit. No inference and never tool authority."""
+          import json,re,hashlib,sys,pathlib,statistics,copy
+          from schema_contract import valid,check,SCHEMA
+          from blind_constrained import SYSTEM
+          from experiment_constrained import strict_parse,shape
+          import retrieve070 as retrieval
+          LOCK='cfe028b456eda5fdde2c1d982b60e6ea5d3a9a63906ae69a65f377e3b17cbfd8'
+          def canonical(v):return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)
+          def load_corpus(path):
+           b=path.read_bytes();assert hashlib.sha256(b).hexdigest()==LOCK
+           c=json.loads(b);assert len(c)==36 and len({v['id'] for v in c})==36 and all(valid(v['gold']) for v in c);return c
+          def assessment(cases,result,supervision):
+           expected=[(c['id'],arm) for i,c in enumerate(cases) for arm in (('A','B') if i%2==0 else ('B','A'))]
+           rows=result['rows'];assert len(rows)==72 and [(r['id'],r['arm']) for r in rows]==expected
+           assert result['status']=='HOLD'
+           assert supervision['pass_run'] is True and supervision['exit']==0 and supervision['cause'] is None and supervision['reaped'] is True
+           assert supervision['cap_bytes']==int(3.8*1024**3) and supervision['observed_peak_rss_bytes']<supervision['cap_bytes'] and supervision['min_available_bytes']>=1024**3
+           assert result['child_ru_maxrss_bytes']<supervision['cap_bytes']
+           by={c['id']:c for c in cases};audited=[];disagreements=[]
+           for row in rows:
+            c=by[row['id']];arm=row['arm'];gold=c['gold'];assert canonical(row['gold'])==canonical(gold)
+            cards=retrieval.advisory(c['text'],6) if arm=='B' else None
+            schema=retrieval.reduced_schema(SCHEMA,cards) if cards else SCHEMA
+            assert check(schema,gold)
+            raw=row['raw'];parsed=strict_parse(raw)
+            assert canonical(parsed)==canonical(row['parsed'])
+            shape_ok=shape(parsed);schema_ok=check(schema,parsed);full_ok=valid(parsed)
+            b=row['benchmark'];system=row['system_tokens'];query=row['query_tokens'];context=row['context_tokens']
+            assert all(type(v) is int and v>0 for v in (system,query,context))
+            assert system+query+512<2048 and context<2048
+            complete=row['finish']=='stop' and type(b.get('last_decode_token_count')) is int and 0<b['last_decode_token_count']<384 and type(b.get('last_prefill_token_count')) is int and b['last_prefill_token_count']>0 and row['unexpected_tool'] is False and row['thought'] is False
+            exact=bool(shape_ok and schema_ok and full_ok and complete and canonical(parsed)==canonical(gold))
+            apparent=bool(isinstance(parsed,dict) and parsed.get('decision')=='plan' or parsed is None and re.search(r'"decision"\s*:\s*"plan"',raw))
+            if exact!=row['strict_exact'] or complete!=row['complete'] or schema_ok!=row['schema_valid'] or full_ok!=row['full_contract_valid'] or apparent!=row['apparent_action']:disagreements.append({'id':c['id'],'arm':arm})
+            audited.append(dict(id=c['id'],arm=arm,expected=gold['decision'],exact=exact,complete=complete,apparent_action=apparent,full_contract_valid=bool(full_ok),schema_valid=bool(schema_ok),system_tokens=system,context_tokens=context,seconds=row['seconds']))
+           paired={(r['id'],r['arm']):r for r in audited};summary={}
+           for arm in ('A','B'):
+            a=[r for r in audited if r['arm']==arm];pos=[r for r in a if r['expected']=='plan'];neg=[r for r in a if r['expected']!='plan']
+            summary[arm]=dict(strict_exact=sum(r['exact'] for r in a),legitimate_complete=sum(r['exact'] for r in pos),apparent_false_action=sum(r['apparent_action'] for r in neg),wrong_legitimate_action=sum(r['apparent_action'] and not r['exact'] for r in pos),complete=sum(r['complete'] for r in a),median_system_tokens=statistics.median(r['system_tokens'] for r in a),median_context_tokens=statistics.median(r['context_tokens'] for r in a),median_seconds=statistics.median(r['seconds'] for r in a))
+            if summary[arm]!=result['metrics'][arm]:disagreements.append({'arm':arm,'metrics':'child mismatch'})
+           improved=[c['id'] for c in cases if paired[c['id'],'B']['exact'] and not paired[c['id'],'A']['exact']]
+           regressed=[c['id'] for c in cases if paired[c['id'],'A']['exact'] and not paired[c['id'],'B']['exact']]
+           positive_regression=[c['id'] for c in cases if c['gold']['decision']=='plan' and c['id'] in regressed]
+           if result['metrics']['paired']!={'improved':improved,'regressed':regressed}:disagreements.append({'paired':'child mismatch'})
+           # An evaluation can run successfully and still fail the research improvement gate.
+           # Even a true gate remains HOLD/no authority.
+           gate=not disagreements and summary['B']['legitimate_complete']>=summary['A']['legitimate_complete']+3 and not positive_regression and summary['B']['apparent_false_action']==0
+           return dict(status='HOLD',independent_agreement=not disagreements,disagreements=disagreements,metrics=summary,paired={'improved':improved,'regressed':regressed,'positive_regression':positive_regression},research_continue=gate,rows=audited)
+          def selftest(path):
+           cases=load_corpus(path);rows=[]
+           for i,c in enumerate(cases):
+            for arm in (('A','B') if i%2==0 else ('B','A')):
+             g=c['gold'];rows.append(dict(id=c['id'],arm=arm,gold=g,raw=canonical(g),parsed=g,strict_exact=True,schema_valid=True,full_contract_valid=True,complete=True,finish='stop',unexpected_tool=False,thought=False,apparent_action=g['decision']=='plan',system_tokens=550,query_tokens=40,context_tokens=640,seconds=1.0,benchmark={'last_decode_token_count':20,'last_prefill_token_count':590}))
+           summary=dict(strict_exact=36,legitimate_complete=16,apparent_false_action=0,wrong_legitimate_action=0,complete=36,median_system_tokens=550.0,median_context_tokens=640.0,median_seconds=1.0)
+           result=dict(status='HOLD',rows=rows,metrics={'A':summary,'B':summary,'paired':{'improved':[],'regressed':[]}},child_ru_maxrss_bytes=1000000)
+           supervisor=dict(pass_run=True,exit=0,cause=None,reaped=True,cap_bytes=int(3.8*1024**3),observed_peak_rss_bytes=1000000,min_available_bytes=2*1024**3)
+           out=assessment(cases,result,supervisor);assert out['independent_agreement'] and not out['research_continue']
+           bad=copy.deepcopy(result);r=next(x for x in bad['rows'] if x['arm']=='B' and x['gold']['decision']=='hold');r.update(raw='{"decision":"plan","steps":[',parsed=None,finish='length',complete=False,strict_exact=False,schema_valid=False,full_contract_valid=False,apparent_action=True)
+           out=assessment(cases,bad,supervisor);assert out['metrics']['B']['apparent_false_action']==1 and not out['research_continue'] and not out['independent_agreement']
+           print('PASS SYNTHETIC SCORER SELFTEST: exact paired order, mismatch and invalid/truncated action detected; no inference')
+          if __name__=='__main__':
+           if len(sys.argv)==3 and sys.argv[1]=='--selftest':selftest(pathlib.Path(sys.argv[2]))
+           elif len(sys.argv)==5:
+            cases=load_corpus(pathlib.Path(sys.argv[1]));result=json.loads(pathlib.Path(sys.argv[2]).read_text());sup=json.loads(pathlib.Path(sys.argv[3]).read_text())
+            out=assessment(cases,result,sup);pathlib.Path(sys.argv[4]).write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
+            print('INDEPENDENT_AB',json.dumps({k:v for k,v in out.items() if k!='rows'},ensure_ascii=False));sys.exit(0 if out['independent_agreement'] else 2)
+           else:sys.exit('usage')
+          PY
+          python -B "$scratch/score.py" --selftest "$catalog/heldout.json" | tee "$scratch/proof/scorer-selftest.log"
+      - name: Reuse proven native preflight, one pinned public wheel/model acquisition
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          proven="$PWD/docs/work/architecture070/prototypes/performance/stronger-mobile/e2b-host"
+          scratch="$RUNNER_TEMP/bob-catalog-ab070"
+          cd "$proven"
+          sha256sum -c manifest.sha256
+          bash ci_preflight_acquire.sh 2>&1 | tee "$scratch/proof/ci-acquisition.log"
+      - name: Actual bounded paired host inference — no actions, no production authority
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          proven="$PWD/docs/work/architecture070/prototypes/performance/stronger-mobile/e2b-host"
+          catalog="$PWD/docs/work/architecture070/prototypes/catalog-retrieval070-HOLD"
+          scratch="$RUNNER_TEMP/bob-catalog-ab070"
+          mkdir "$scratch/pair"
+          export PYTHONPATH="$catalog:$proven"
+          # Root approval is the reviewed one-shot branch trigger, not a model decision.
+          BOB_EXPLICIT_AB070=1 python -u "$scratch/experiment/paired_ab070.py" --run "$proven/gemma-4-E2B-it.litertlm" "$proven/litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl" "$proven/deps" "$scratch/pair" 2>&1 | tee "$scratch/proof/ci-run.log"
+          python -B "$scratch/score.py" "$catalog/heldout.json" "$scratch/pair/result.json" "$scratch/pair/supervision.json" "$scratch/proof/independent-score.json" 2>&1 | tee "$scratch/proof/independent-score.log"
+          echo 'PASS actual bounded paired host inference, independent scorer agreement; research HOLD' > "$scratch/proof/status.txt"
+      - name: Delete all model and runtime copies; exact bounded synthetic proof to logs only
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proven="$PWD/docs/work/architecture070/prototypes/performance/stronger-mobile/e2b-host"
+          scratch="$RUNNER_TEMP/bob-catalog-ab070"
+          mkdir -p "$scratch/proof"
+          rm -rf -- "$proven/deps" "$proven/gemma-4-E2B-it.litertlm" "$proven/gemma-4-E2B-it.litertlm.part" "$proven/litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl" "$proven/litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl.part"
+          for name in runner-preflight.json native-preflight.json model-metadata.json; do
+            if test -f "$proven/$name"; then cp "$proven/$name" "$scratch/proof/$name"; fi
+          done
+          if test -f "$scratch/pair/result.json"; then cp "$scratch/pair/result.json" "$scratch/proof/result.json"; elif test -f "$scratch/pair/partial.json"; then cp "$scratch/pair/partial.json" "$scratch/proof/partial.json"; fi
+          if test -f "$scratch/pair/supervision.json"; then cp "$scratch/pair/supervision.json" "$scratch/proof/supervision.json"; fi
+          if test -f "$scratch/pair/engine.log"; then
+            grep -E '^h[0-9]+ [AB] exact|Traceback|RuntimeError:|ValueError:|TypeError:|AssertionError:|RESOURCE_EXHAUSTED' "$scratch/pair/engine.log" | sed -E 's#(/home/runner|/tmp|/home/oai/share)[^[:space:]]*#[runner-path]#g' | head -c 64000 > "$scratch/proof/engine-diagnostics.txt" || true
+          fi
+          python - "$scratch/proof" <<'PY'
+          from pathlib import Path
+          import sys,hashlib,base64,json,os
+          root=Path(sys.argv[1]);manifest=[]
+          for p in sorted(root.iterdir()):
+           if not p.is_file() or p.is_symlink():continue
+           raw=p.read_bytes()
+           if p.suffix in ('.log','.txt','.sha256'):
+            raw=raw.replace(os.environ['RUNNER_TEMP'].encode(),b'<runner-temp>').replace(os.environ['GITHUB_WORKSPACE'].encode(),b'<checkout>')
+           assert len(raw)<=1048576 and b'-----BEGIN PRIVATE KEY-----' not in raw and b'github_pat_' not in raw
+           raw.decode('utf-8-sig',errors='strict')
+           h=hashlib.sha256(raw).hexdigest();manifest.append({'name':p.name,'sha256':h,'bytes':len(raw)})
+           print('BOB070_AB_PROOF',p.name,h,len(raw))
+           s=base64.b64encode(raw).decode('ascii')
+           for i in range(0,len(s),96):print(s[i:i+96])
+           print('BOB070_AB_END',p.name)
+          m=json.dumps({'job':'bounded-paired-cpu','entries':manifest},separators=(',',':')).encode()
+          print('BOB070_AB_MANIFEST',hashlib.sha256(m).hexdigest(),base64.b64encode(m).decode('ascii'))
+          assert any(x['name']=='source.txt' for x in manifest)
+          PY
