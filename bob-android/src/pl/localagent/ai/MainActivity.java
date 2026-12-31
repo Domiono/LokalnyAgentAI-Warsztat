@@ -2228,6 +2228,22 @@ public class MainActivity extends Activity {
         }catch(Exception e){chatReply(CreativeChoice066.HOLD);}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        final String modelMetric066=ModelContextMetrics066.request(text);
+        if(modelMetric066!=null){
+            final JSONObject prior=lastChatAnchor();final String localArchive=ModelContextMetrics066.previous(chatHistory,prior);
+            if(localArchive!=null||prior!=null&&ModelContextMetrics066.KINDS.contains(prior.optString("kind"))||ModelContextMetrics066.explicit(text)){
+                hideKeyboard();chatInput.setText("");chatAppend("user",text);
+                if(localArchive==null){try{LocalBlender059.bytes(prior);chatAppendAnchor(ModelContextMetrics066.RECIPE,null,prior);}catch(Exception e){chatAppend("assistant",ModelContextMetrics066.MISSING);}return;}
+                job("Mierzę poprzedni model GLB…",()->{
+                    try{byte[] archive;File f=new File(chatMediaDir(),localArchive);try(InputStream in=new FileInputStream(f)){archive=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_ZIP);}
+                        if(!localArchive.equals(ArtifactPhoto.sha(archive)+".zip"))throw new IOException("Nie potwierdzono sumy.");
+                        ProjectModelSave064.Result result=ProjectModelSave064.extract(getCacheDir(),archive);
+                        String answer=ModelContextMetrics066.report(modelMetric066,result);JSONObject a=new JSONObject().put("kind","model_metrics066").put("archive",localArchive);
+                        ui(()->chatAppendAnchor(answer,null,a));
+                    }catch(Exception e){chatReply(ModelContextMetrics066.MISSING);}
+                });return;
+            }
+        }
         final String reviewPropose066=ReviewPropose066.request(text);
         if(reviewPropose066!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Nieprawidłowy zakres diagnozy z propozycją]":text);
@@ -2846,7 +2862,7 @@ public class MainActivity extends Activity {
             final Uri folder=tree;
             String correctionProject=null;try{if(folder!=null)correctionProject=hash(folder.toString());}catch(Exception ignored){}
             final IntentCorrections066.Command intentCorrection=IntentCorrections066.resolveLast(requestedCorrection,chatHistory,lastChatAnchor(),correctionProject);
-            hideKeyboard();chatInput.setText("");chatAppend("user",Arrays.asList("save","replace","bad","last").contains(intentCorrection.mode)?"Poprawka intencji projektu":text);
+            hideKeyboard();chatInput.setText("");chatAppend("user",Arrays.asList("save","replace","bad","last","transfer").contains(intentCorrection.mode)?"Poprawka intencji projektu":text);
             if(folder==null){chatReply(IntentCorrections066.MISSING);return;}
             job("Sprawdzam lokalną poprawkę intencji…",()->{
                 try{
@@ -3152,6 +3168,18 @@ public class MainActivity extends Activity {
                 }catch(MaterialChat059.Invalid e){chatReply(e.getMessage());}
             });
             return;
+        }
+        final String[] sceneRender=SceneRender066.request(text);
+        if(sceneRender!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(SceneRender066.BAD);return;}
+            job("Sprawdzam model i zadanie renderu sceny…",()->{
+                try{Uri uri=resolveAny(sceneRender[1]);if(uri==null||!projectAssetExists(sceneRender[1]))throw new IOException(SceneRender066.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(SceneRender066.BAD);raw=ArtifactPhoto.readBounded(in,sceneRender[0].equals("prepare")?SceneRender066.CAP:ArtifactPhoto.MAX_ZIP);}
+                    SceneRender066.Result r=SceneRender066.build(getCacheDir(),raw,sceneRender);if(!folder.equals(tree))throw new IOException(SceneRender066.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","local_chat_history");
+                    ui(()->{chatAppendAnchor(SceneRender066.PREPARED,image,evidence,archive);status.setText("Zadanie renderu gotowe.");});
+                }catch(Exception e){chatReply(sceneRender[0].equals("prepare")?SceneRender066.BAD:SceneRender066.INVALID);}
+            });return;
         }
         final String photoPath=PhotoChat059.importPath(text);
         if(photoPath!=null){

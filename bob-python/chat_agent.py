@@ -153,6 +153,9 @@ class ChatAgent:
                             row["pbr_controls"] = "both" if sketch else "sphere"
                         if a.get("kind") == "sketch_pbr" and row.get("media_id"):
                             row["pbr_controls"] = "restore"
+                        if a.get("kind")=="local_scene_render066":
+                            import scene_render066
+                            row["local_scene_render066"]=scene_render066.current(a)
                         if a.get("kind") in ("local_blender", "local_blender_pbr"):
                             import local_blender059
                             row["local_blender"] = local_blender059.current(self, a)
@@ -437,6 +440,12 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import model_context_metrics066 as model_metrics
+        metric_cmd=model_metrics.request(text)
+        if metric_cmd:
+            source=model_metrics.previous(self,a)
+            if source or (isinstance(a,dict) and a.get("kind") in model_metrics.KINDS) or model_metrics.explicit(text):
+                return model_metrics.handle(self,text,metric_cmd,a,source)
         import review_propose066
         review_path=review_propose066.request(text)
         if review_path is not None:return review_propose066.handle(self,text,review_path)
@@ -490,6 +499,11 @@ class ChatAgent:
         import result_scope065
         if result_scope065.request(text):
             return result_scope065.handle(self,text,a)
+        import scene_render066
+        scene_job=scene_render066.request(text)
+        if scene_job is not None:
+            self.add("user",text)
+            return scene_render066.handle(self,scene_job)
         import artifact_intent065
         natural_artifact=artifact_intent065.choice(text,a,self.project_key()) or artifact_intent065.request(read_text)
         if natural_artifact is not None:
@@ -664,7 +678,7 @@ class ChatAgent:
         intent_correction=intent_corrections066.request(text)
         if intent_correction is not None:
             intent_correction,expected_read=intent_corrections066.resolve_last(self,intent_correction,a)
-            self.add("user","Poprawka intencji projektu" if intent_correction[0] in ("save","replace","bad","last") else text)
+            self.add("user","Poprawka intencji projektu" if intent_correction[0] in ("save","replace","bad","last","transfer") else text)
             return self.result(intent_corrections066.handle(self,intent_correction,expected_read),anchor={"kind":"local_chat_history"})
         import negative_lesson065
         negative=negative_lesson065.request(text)

@@ -8,6 +8,7 @@ import org.json.*;
 final class IntentCorrections066 {
  static final String KEY="intent_corrections066",
  BAD="Nie zapisałem poprawki intencji. Podaj krótką niejednoznaczną frazę odczytu i jedno istniejące lokalne polecenie CSV, JSON, SHA-256 lub GLB. Niczego nie uruchamiam przez model ani sieć.",
+ TRANSFER_BAD="Nie przeniosłem sprawdzonego odczytu. Wskaż dokładny zapamiętany skrót i inny plik tego samego typu w tym projekcie. Oba odczyty muszą być kompletne; nie przenoszę oczekiwanych sum SHA-256.",
  LAST_BAD="Nie zapamiętałem ostatniego odczytu. Bezpośrednio wcześniej musi być kompletny odczyt CSV, JSON, SHA-256 lub GLB w tym samym projekcie; jego bieżący wynik musi się zgadzać.",
  MISSING="Nie mam tej poprawki intencji w wybranym projekcie.",
  STALE="Poprawka intencji nie jest już potwierdzona: plik jest niedostępny albo zmieniło się rozpoznanie polecenia. Nie uruchamiam odczytu. Zastąp lub usuń poprawkę.";
@@ -33,6 +34,9 @@ final class IntentCorrections066 {
  static final class Command {final String mode,phrase,target,expected;Command(String m,String p,String t){this(m,p,t,null);}Command(String m,String p,String t,String e){mode=m;phrase=p;target=t;expected=e;}}
  static Command request(String text){
   if(text==null||text.length()>450)return null;String t=text.trim();
+  Matcher transfer=Pattern.compile("(?iu)zaproponuj odczyt\\s+(.+?)\\s+dla pliku\\s+(.+)").matcher(t);
+  if(transfer.matches())return new Command("transfer",clean(transfer.group(1)),transfer.group(2).trim());
+  if(NaturalChat.fold(t).startsWith("zaproponuj odczyt"))return new Command("bad",null,null);
   Matcher last=Pattern.compile("(?iu)zapami[ęe]taj ten odczyt jako\\s*:\\s*(.+)").matcher(t);
   if(last.matches())return new Command("last",clean(last.group(1)),null);
   if(NaturalChat.fold(t).startsWith("zapamietaj ten odczyt jako"))return new Command("bad",null,null);
@@ -66,6 +70,36 @@ final class IntentCorrections066 {
  }
  interface Exists{boolean check(String path)throws Exception;}
  static final class Result {final String answer,updated;Result(String a,String u){answer=a;updated=u;}Result(String a){this(a,null);}}
+ static String suffix(String name){int slash=name.lastIndexOf('/'),dot=name.lastIndexOf('.');return dot>slash+1?name.substring(dot).toLowerCase(Locale.ROOT):"";}
+ static final class Transfer {final String command;final Target source,dest;Transfer(String c,Target s,Target d){command=c;source=s;dest=d;}}
+ static Transfer transferCommand(JSONArray old,String path)throws Exception{
+  need(path!=null&&path.matches("[A-Za-z0-9_./-]{1,160}")&&ProjectRoutines065.safePath(path)&&path.split("/",-1).length<=8&&!PersonalMemory.sensitive(path)&&ProjectReadPolicy.scrub(path).equals(path));
+  Target source=target(old.getString(1));need(source.fingerprint.equals(old.getString(2))&&!source.path.equals(path));
+  ReadonlyBatch065.Step step=source.plan.steps.get(0);String c;
+  switch(step.kind){
+   case "hash":need(step.args.length==2&&step.args[1]==null&&suffix(source.path).equals(suffix(path)));c="Oblicz SHA-256 pliku "+path;break;
+   case "csv":c="Podsumuj kolumnę "+step.args[1]+" w pliku "+path;break;
+   case "json":c="Sprawdź duplikaty kluczy w pliku "+path;break;
+   case "glb":c="Sprawdź wymiary siatek GLB w pliku "+path;break;
+   default:throw new IOException(TRANSFER_BAD);
+  }
+  Target dest=target(c);ReadonlyBatch065.Step next=dest.plan.steps.get(0);
+  need(dest.path.equals(path)&&next.kind.equals(step.kind)&&Arrays.equals(Arrays.copyOfRange(step.args,1,step.args.length),Arrays.copyOfRange(next.args,1,next.args.length)));
+  return new Transfer(c,source,dest);
+ }
+ static Result transfer(JSONArray old,String path,ReadonlyBatch065.Reader reader,Exists exists)throws Exception{
+  if(old==null)return new Result(MISSING);
+  try{
+   Transfer t=transferCommand(old,path);
+   if(!exists.check(t.source.path)||!exists.check(t.dest.path))return new Result(TRANSFER_BAD);
+   for(Target target:Arrays.asList(t.source,t.dest)){
+    List<RoutineBaseline065.Observation> observed=RoutineBaseline065.observe(target.plan,reader);
+    if(observed.size()!=1||observed.get(0).sha==null)return new Result(TRANSFER_BAD);
+   }
+   if(!exists.check(t.source.path)||!exists.check(t.dest.path)||!transferCommand(old,path).command.equals(t.command))return new Result(STALE);
+   return new Result("Przeniosłem sprawdzony sposób odczytu na "+path+". Potwierdziłem kompletne lokalne odczyty obu plików; nie kopiuję wartości ani nie zmieniam pamięci. Zalecane polecenie:\n"+t.command+"\nWyślij je, jeśli chcesz zobaczyć bieżący wynik. Nie wykonuję go automatycznie po tej sugestii.");
+  }catch(Exception e){return new Result(TRANSFER_BAD);}
+ }
  static Command resolveLast(Command c,JSONArray history,JSONObject anchor,String project){
   if(!c.mode.equals("last"))return c;
   if(anchor==null||!anchor.optString("kind").equals("project_read")||project==null||!project.equals(anchor.optString("project"))||history.length()<2)return c;
@@ -87,6 +121,7 @@ final class IntentCorrections066 {
    return new Result(out.append("\nAby usunąć, napisz „Usuń poprawkę intencji: [fraza]”. Nie uruchamiam zapisanych poleceń.").toString());
   }
   need(!c.mode.equals("bad")&&shape(c.phrase));String k=key(c.phrase);JSONArray old=rows.optJSONArray(k);String answer;
+  if(c.mode.equals("transfer")){if(!phraseOk(c.phrase))return new Result(TRANSFER_BAD);return transfer(old,c.target,reader,exists);}
   if(c.mode.equals("drop")){
    if(old==null)return new Result(MISSING);rows.remove(k);if(rows.length()==0)d.remove(project);answer="Usunąłem poprawkę intencji. Pliki bez zmian.";
   }else{

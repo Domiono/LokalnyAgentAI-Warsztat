@@ -400,6 +400,20 @@ function chatPbrControls(node,mode){
  if(mode==="both")add("Pokaż na szkicu 3D","Pokaż ostatni materiał PBR na szkicu 3D");
  if(mode==="restore")add("Wróć do szkicu","Pokaż ostatni szkic 3D");
 }
+function chatSceneRender066(node,item){
+ if(!/^[a-f0-9]{24}$/.test(item.job_id)||!item.recipe)return;
+ const label=document.createElement("label"),engine=document.createElement("input"),button=document.createElement("button"),note=document.createElement("div");
+ label.textContent="Zaufany Blender do renderu sceny";engine.type="text";engine.autocomplete="off";engine.value=el("creative-engine").value;engine.placeholder=el("creative-engine").placeholder;label.append(engine);
+ button.type="button";button.textContent="Wyrenderuj obraz sceny lokalnie";note.className="notice";note.setAttribute("role","status");node.append(label,button,note);
+ button.onclick=async()=>{if(busy||!node.isConnected)return;const path=engine.value.trim();
+  if(!path){engine.focus();note.textContent="Podaj ścieżkę do zainstalowanego Blendera.";return;}
+  if(!confirm("Wyrenderować potwierdzony model lokalnie za pomocą Blender? Nic nie zostanie wysłane do internetu."))return;
+  busy=true;button.disabled=true;el("chat-send").disabled=true;note.textContent="Blender renderuje obraz 512 × 512…";
+  try{const result=await api("chat_scene_render066",{job_id:item.job_id,engine:path,confirmation:true});await chatResult(result);status("Render sceny gotowy.");}
+  catch(e){note.textContent=e.message;status("Render sceny niepotwierdzony.");}
+  finally{busy=false;button.disabled=false;el("chat-send").disabled=false;}
+ };
+}
 function chatBlender(node,item){
  if(!/^[a-f0-9]{24}$/.test(item.job_id)||!item.recipe)return;
  const json=JSON.stringify(item.recipe,null,2);
@@ -498,6 +512,7 @@ function chatRender(rows){
     }catch(e){panel.textContent=e.message;}finally{b.disabled=false}
    };node.append(b,close,panel);if(row.local_app_auto064)queueMicrotask(()=>b.click());
   }
+  if(row.local_scene_render066)chatSceneRender066(node,row.local_scene_render066);
   if(row.local_blender)chatBlender(node,row.local_blender);
   if(row.pbr_controls)chatPbrControls(node,row.pbr_controls);
   if(typeof row.table_csv==="string"&&row.table_csv.length<=6000){const a=document.createElement("a");a.textContent="Zapisz tabelę (CSV)";a.download="Bob-tabela.csv";a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(row.table_csv);node.append(a);}
@@ -896,6 +911,9 @@ class State:
         if name=="chat_sketch_glb":
             import sketch_glb060
             return sketch_glb060.export(self,data)
+        if name=="chat_scene_render066":
+            import scene_render066
+            return scene_render066.render(self,data)
         if name=="chat_blender_render":
             import local_blender059
             return local_blender059.render(self, data)

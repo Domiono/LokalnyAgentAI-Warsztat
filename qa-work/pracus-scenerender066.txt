@@ -1,0 +1,1 @@
+Actual portable scene render bundle from textured GLB in Android/Windows; Windows explicit trusted Blender 4.3.2 real image output. No model weights or public upload.
