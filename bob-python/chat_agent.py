@@ -424,6 +424,11 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import startup_triage064
+        triage=startup_triage064.request(text,a)
+        if triage:
+            self.add("user",text)
+            return startup_triage064.handle(self,triage,a)
         import godot_performance059
         perf=godot_performance059.request(text,a)
         if perf is not None:

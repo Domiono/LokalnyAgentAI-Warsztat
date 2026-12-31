@@ -1842,6 +1842,18 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
+        final JSONObject triageBefore=lastChatAnchor();final String triage=StartupTriage064.request(text,triageBefore);
+        if(triage!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(StartupTriage064.HOLD);return;}
+            job("Rozpoznaję lokalny punkt startowy i pierwszy problem…",()->{
+                try{String key=hash(folder.toString());if(triage.equals("follow")&&!key.equals(triageBefore.optString("project")))throw new IOException(StartupTriage064.HOLD);
+                    String answer=StartupTriage064.run(triage,path->{Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException(StartupTriage064.HOLD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(StartupTriage064.HOLD);String body=strictText(ArtifactPhoto.readBounded(in,80000));if(body.contains("-----BEGIN ")&&body.contains("PRIVATE KEY-----"))throw new IOException(StartupTriage064.HOLD);return body;}},this::projectAssetExists);
+                    if(!folder.equals(tree))throw new IOException(StartupTriage064.HOLD);
+                    JSONObject evidence=answer.startsWith(StartupTriage064.HOLD)?new JSONObject().put("kind","local_chat_history"):new JSONObject().put("kind","project_read").put("scope","startup_triage064").put("project",key);
+                    ui(()->{chatAppendAnchor(answer,null,evidence);status.setText("Odczyt zakończony.");});
+                }catch(Exception e){chatReply(StartupTriage064.HOLD);}
+            });return;
+        }
         GodotPerformance059.Request perf=GodotPerformance059.request(text,lastChatAnchor());
         if(perf!=null){
             final JSONObject before=lastChatAnchor();
