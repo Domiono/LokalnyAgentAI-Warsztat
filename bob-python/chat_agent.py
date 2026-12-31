@@ -973,6 +973,9 @@ class ChatAgent:
             try:answer=godot_input054.run(self.s.w)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem mapowania; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import startup_plan062
+        if startup_plan062.request(text):
+            return self.result(startup_plan062.handle(self),anchor={"kind":"local_chat_history"})
         import godot_startup062
         if godot_startup062.request(text):
             try:answer=godot_startup062.run(self.s.w)

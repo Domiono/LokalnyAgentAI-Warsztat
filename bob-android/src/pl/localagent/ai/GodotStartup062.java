@@ -8,7 +8,9 @@ final class GodotStartup062{
  interface Read{String read(String p)throws Exception;}
  interface Exists{boolean exists(String p)throws Exception;}
  static class Edge{String ref;List<String> chain;boolean uid;Edge(String r,List<String> c,boolean u){ref=r;chain=c;uid=u;}}
- static String run(Read read,Exists exists)throws Exception{
+ static final class Details{final List<String> paths=new ArrayList<>();final List<Boolean> uid=new ArrayList<>();boolean partial;}
+ static String run(Read read,Exists exists)throws Exception{return run(read,exists,null);}
+ static String run(Read read,Exists exists,Details details)throws Exception{
   String body=read.read("project.godot"),section="";List<String> main=new ArrayList<>();Map<String,String> auto=new LinkedHashMap<>();boolean partial=false;
   Pattern val=Pattern.compile("\"(\\*?(?:res|uid)://[^\"\\\\]+)\"\\s*(?:;.*)?");
   for(String raw:body.split("\\r\\n|\\r|\\n")){
@@ -28,7 +30,7 @@ final class GodotStartup062{
    Edge e=q.remove();if(!SceneSummary053.printable(e.ref)){uncertain++;continue;}if(!seen.add(e.ref))continue;
    String p=e.ref.substring(6),lower=p.toLowerCase(Locale.ROOT);List<String> chain=new ArrayList<>(e.chain);chain.add(p);
    try{
-    if(!exists.exists(p)){missing.add(String.join(" → ",chain)+(e.uid?" (ma UID; możliwe przeniesienie)":""));continue;}
+    if(!exists.exists(p)){if(details!=null){details.paths.add(p);details.uid.add(e.uid);}missing.add(String.join(" → ",chain)+(e.uid?" (ma UID; możliwe przeniesienie)":""));continue;}
     if(!lower.matches(".*\\.(tscn|tres|gd)$")){if(!lower.matches(".*\\.(png|jpg|jpeg|webp|wav|ogg|mp3|svg|ttf|otf)$"))uncertain++;continue;}
     body=read.read(p);total+=body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;if(total>4*1024*1024){partial=true;break;}
     scanned++;List<Edge> next=new ArrayList<>();
@@ -42,7 +44,7 @@ final class GodotStartup062{
     if(chain.size()>=12||q.size()+next.size()>1000){partial=true;continue;}q.addAll(next);
    }catch(Exception ex){uncertain++;}
   }
-  partial|=!q.isEmpty()||uncertain>0;
+  partial|=!q.isEmpty()||uncertain>0;if(details!=null)details.partial=partial;
   StringBuilder out=new StringBuilder("Start Godot: punkty wejścia "+entries+", sprawdzone ścieżki "+seen.size()+", odczytane sceny/zasoby/skrypty "+scanned+".\nBrakujące jawne ścieżki: "+missing.size()+"; niepotwierdzone: "+uncertain+".");
   for(String s:missing.subList(0,Math.min(10,missing.size())))out.append("\n• ").append(s);
   if(!missing.isEmpty())out.append("\nNajpierw sprawdź wskazane łańcuchy od sceny startowej lub autoload.");

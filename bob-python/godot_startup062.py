@@ -36,7 +36,7 @@ def script_edges(body):
   if m:edges.append((m.group(1) or m.group(2),False))
   elif re.search(r'\b(?:preload|load)\s*\(|^\s*extends\s+[\'"]',line):partial=True
  return edges,partial
-def run(w):
+def run(w,details=None):
  def read(p):
   with safe_path(w.root,p,{".godot",".tscn",".tres",".gd"}).open("rb") as f:raw=f.read(80001)
   if len(raw)>80000:raise ValueError(BAD)
@@ -44,7 +44,7 @@ def run(w):
   if "-----BEGIN " in s and "PRIVATE KEY-----" in s:raise ValueError(BAD)
   return s,len(raw)
  body,_=read("project.godot");entry,partial=roots(body)
- q=deque((ref,[],False) for ref in entry);seen=set();missing=[];uncertain=0;total=0;scanned=0
+ q=deque((ref,[],False) for ref in entry);seen=set();missing=[];missing_paths=[];uncertain=0;total=0;scanned=0
  while q and len(seen)<150:
   ref,chain,uid=q.popleft()
   if not printable(ref):uncertain+=1;continue
@@ -52,7 +52,7 @@ def run(w):
   seen.add(ref);path=ref[6:];chain=chain+[path]
   st=resource_status(w.root,ref)["status"]
   if st=="missing":
-   missing.append(" → ".join(chain[:12])+(" (ma UID; możliwe przeniesienie)" if uid else ""));continue
+   missing_paths.append((path,uid));missing.append(" → ".join(chain[:12])+(" (ma UID; możliwe przeniesienie)" if uid else ""));continue
   if st!="exists":uncertain+=1;continue
   if not path.lower().endswith((".tscn",".tres",".gd")):
    if not path.lower().endswith((".png",".jpg",".jpeg",".webp",".wav",".ogg",".mp3",".svg",".ttf",".otf")):uncertain+=1
@@ -69,6 +69,7 @@ def run(w):
    q.extend((r,chain,u) for r,u in edges)
   except (OSError,ValueError,UnicodeError):uncertain+=1
  partial|=bool(q) or bool(uncertain)
+ if details is not None:details.update(missing=missing_paths,partial=partial)
  out=[f"Start Godot: punkty wejścia {len(entry)}, sprawdzone ścieżki {len(seen)}, odczytane sceny/zasoby/skrypty {scanned}.\nBrakujące jawne ścieżki: {len(missing)}; niepotwierdzone: {uncertain}."]
  out.extend("• "+s for s in missing[:10])
  if missing:out.append("Najpierw sprawdź wskazane łańcuchy od sceny startowej lub autoload.")

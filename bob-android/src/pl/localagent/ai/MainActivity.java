@@ -2903,6 +2903,20 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if(StartupPlan062.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            final String sourceTree=tree.toString();
+            job("Sprawdzam start Godot i układam lokalną listę zadań…",()->{
+                String answer;
+                try{final String scope=hash(sourceTree);GodotStartup062.Details details=new GodotStartup062.Details();
+                    GodotStartup062.run(path->{Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException(GodotStartup062.BAD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(GodotStartup062.BAD);String body=strictText(ArtifactPhoto.readBounded(in,80000));if(body.contains("-----BEGIN ")&&body.contains("PRIVATE KEY-----"))throw new IOException(GodotStartup062.BAD);return body;}}, this::projectAssetExists,details);
+                    if(tree==null||!scope.equals(hash(tree.toString())))throw new IOException(StartupPlan062.HOLD);
+                    String raw=prefs.getString(ProjectTasks062.KEY,"{}");ProjectTasks062.Result r=StartupPlan062.prepare(raw,scope,details);
+                    answer=r.answer;if(r.raw!=null&&(!raw.equals(prefs.getString(ProjectTasks062.KEY,"{}"))||!prefs.edit().putString(ProjectTasks062.KEY,r.raw).commit()))answer=StartupPlan062.HOLD;
+                }catch(Exception e){answer=StartupPlan062.HOLD;}
+                String result=answer;ui(()->{try{chatAppendAnchor(result,null,new JSONObject().put("kind","local_chat_history"));status.setText("Plan gotowy.");}catch(Exception e){chatReply(StartupPlan062.HOLD);}});
+            });return;
+        }
         if(GodotStartup062.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam zależności startowe Godot…",()->{
