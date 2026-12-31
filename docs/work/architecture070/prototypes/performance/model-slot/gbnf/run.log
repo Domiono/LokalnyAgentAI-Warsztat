@@ -1,0 +1,13 @@
+g01 False True 7.858107747000304
+g02 False True 3.683029897999859
+g03 False True 2.5529071630003273
+g04 False True 2.0363740800003143
+g05 True True 2.061267468999631
+g06 False True 2.523495197000102
+g07 True True 2.1154310189999705
+g08 False True 3.8989493500002936
+g09 False True 2.434140006999769
+g10 False True 2.4177584260000913
+g11 False True 2.1722363320000113
+g12 False True 2.1105706569996983
+reaped 0 {'n': 12, 'strict_exact': 2, 'json_valid': 12, 'shape_valid': 12, 'false_action_on_nonaction': 3, 'median_seconds': 2.42594921649993} {'VmRSS': 1333690368, 'RssAnon': 179290112, 'RssFile': 1154400256, 'VmHWM': 1333690368}

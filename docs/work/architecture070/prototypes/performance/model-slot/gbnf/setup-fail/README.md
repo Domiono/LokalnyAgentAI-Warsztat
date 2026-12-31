@@ -1,0 +1,2 @@
+Direct GBNF diagnostic first attempt: preflight stopped before any completion and before any response from the locked 12 cases. Engine reaped exit 0. No inference correctness evidence; the zero counters describe zero completed requests, not a 0/12 result.
+Actual llama.cpp warning retained separately. The script's shared AssertionError handler did not identify which assertion failed, so only a new bounded template/tokenization preflight (no completion) could resolve the mismatch. No score criteria, corpus, model, or grammar changed.

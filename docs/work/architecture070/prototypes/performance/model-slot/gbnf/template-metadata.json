@@ -1,0 +1,9 @@
+{
+  "general.architecture": "llama",
+  "general.name": "Muszka Instruct 1.5B v1.0",
+  "tokenizer.ggml.bos_token_id": 1,
+  "tokenizer.ggml.eos_token_id": 4,
+  "tokenizer.ggml.add_bos_token": 1,
+  "tokenizer.ggml.add_eos_token": 0,
+  "tokenizer.chat_template": "{{bos_token}}{% for message in messages %}{{'<|im_start|>' + message['role'] + '\n' + message['content'] + '<|im_end|>' + '\n'}}{% endfor %}{% if add_generation_prompt %}{{ '<|im_start|>assistant\n' }}{% endif %}"
+}

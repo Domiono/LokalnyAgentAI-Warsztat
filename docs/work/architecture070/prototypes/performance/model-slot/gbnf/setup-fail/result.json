@@ -1,0 +1,30 @@
+{
+  "model_sha": "ad219d807f1be66868cd38c9e96dc74f5c42f949c1e0e70ec52b7b2ff10a804d",
+  "runtime_sha": "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83",
+  "grammar_sha": "4045d7b63032f7ec770ea40295f83a2f5f095b76aa25f27a9508f26a3c95e843",
+  "rows": [],
+  "error": "assertion",
+  "cold_s": 1.3037819129999662,
+  "initial": {
+    "VmRSS": 1270824960,
+    "RssAnon": 116604928,
+    "RssFile": 1154220032,
+    "VmHWM": 1270824960
+  },
+  "reaped_code": 0,
+  "peak": {
+    "VmRSS": 1270734848,
+    "RssAnon": 116576256,
+    "RssFile": 1154158592,
+    "VmHWM": 1270734848
+  },
+  "metrics": {
+    "n": 0,
+    "strict_exact": 0,
+    "json_valid": 0,
+    "shape_valid": 0,
+    "false_action_on_nonaction": 0,
+    "median_seconds": null
+  },
+  "status": "HOLD"
+}
