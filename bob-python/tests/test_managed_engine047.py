@@ -28,7 +28,13 @@ class TestManagedEngine(unittest.TestCase):
   with self.m.coding():
    self.assertEqual(self.m.active.name,"qwen-coder-7b.gguf");self.assertNotIn("LOCAL_AGENT_MODEL_MODE",os.environ)
    self.assertNotEqual(key,os.environ["LOCAL_AGENT_API_KEY"])
-  self.assertEqual(self.m.active,self.m.preferred);self.assertEqual(os.environ["LOCAL_AGENT_MODEL_MODE"],"bielik_chat_preview")
+  self.assertIsNone(self.m.active);self.assertIsNone(self.m.proc)
+  self.assertEqual(os.environ["LOCAL_AGENT_MODEL_MODE"],"bielik_chat_preview")
+  self.assertEqual(len(self.spawned),2)
+  self.assertTrue(self.spawned[-1][1].stopped)
+  self.assertNotIn("LOCAL_AGENT_API_KEY",os.environ)
+  self.m.ensure()
+  self.assertEqual(self.m.active,self.m.preferred)
   self.assertEqual(len(self.spawned),3)
  def test_low_ram_or_failed_start_restores_preferred_marker(self):
   self.m.ensure();self.free=0
@@ -39,7 +45,8 @@ class TestManagedEngine(unittest.TestCase):
   self.free=9*1024**3;self.m.ensure();self.fail_spawn=True
   with self.assertRaises(OSError):
    with self.m.coding():pass
-  self.assertEqual(self.m.active,self.m.preferred)
+  self.assertIsNone(self.m.active);self.assertIsNone(self.m.proc)
+  self.m.ensure();self.assertEqual(self.m.active,self.m.preferred)
  def test_missing_coder_keeps_conversation_running(self):
   self.m.ensure()
   self.m._verify_coder=lambda:(_ for _ in ()).throw(ValueError("missing"))
@@ -50,5 +57,6 @@ class TestManagedEngine(unittest.TestCase):
   self.m.ensure()
   with self.assertRaises(RuntimeError):
    with self.m.coding():raise RuntimeError("QA error")
-  self.assertEqual(self.m.active,self.m.preferred);self.assertTrue(self.spawned[-2][1].stopped)
+  self.assertIsNone(self.m.active);self.assertIsNone(self.m.proc);self.assertTrue(self.spawned[-1][1].stopped)
+  self.m.ensure();self.assertEqual(self.m.active,self.m.preferred)
 if __name__=="__main__":unittest.main()

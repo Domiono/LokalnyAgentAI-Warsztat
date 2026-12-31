@@ -248,6 +248,10 @@ def verify(chat,row):
         old=read_bytes(chat.s.w,path).decode("utf-8")
         probe.require(project==row["example_project"] and digest(old)==row["exact_old"])
         raw=stored(chat)
+        if row.get("repair_lesson065"):
+            import repair_lesson065 as lesson
+            _,_,candidate=lesson.resolve(lesson.stored(chat),raw,project,path,"replay",old)
+            probe.require(candidate==row["text"])
         _,new=plan(raw,project,path,old)
         probe.require(new is not None and new==row["text"] and stored(chat)==raw)
     except (OSError,ValueError,KeyError,TypeError,ArithmeticError,RecursionError,sqlite3.Error):

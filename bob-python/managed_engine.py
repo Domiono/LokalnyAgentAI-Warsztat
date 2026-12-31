@@ -116,6 +116,8 @@ class ManagedEngine:
             try:self.stop()
             except (ValueError,OSError) as exc:self.warning=str(exc)
             self._mark(self.preferred)
+            # Restore the selected profile, not a second resident model.
+            # Reviewing a proposed patch and offline tools need no LLM. A normal
+            # chat call will load the preferred model via ensure() if needed.
             if self.proc is None:
-                try:self.start(self.preferred)
-                except (ValueError,OSError) as exc:self.warning="Model rozmowy przywrócę przy następnym pytaniu: "+str(exc)
+                self.warning="Profil rozmowy przywrócony. Model uruchomię przy następnym pytaniu, które go wymaga."

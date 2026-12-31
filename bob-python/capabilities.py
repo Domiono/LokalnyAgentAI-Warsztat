@@ -17,7 +17,10 @@ def answer(topic,engine,preview,repo,auto=False,platform="windows",managed=False
     online="Wybrano warsztat GitHub. Nie sprawdzałem teraz połączenia." if repo else "GitHub nie jest połączony. Nadaj dostęp w ustawieniach warsztatu."
     engine_line={"ready":"Model tekstowy działa lokalnie.","offline":"Model tekstowy nie jest uruchomiony.","configured":"Model tekstowy jest skonfigurowany; nie sprawdzałem teraz jego gotowości."}.get(engine,"Model tekstowy nie jest uruchomiony.")
     start=" Uruchom aplikację ponownie z modelem tekstowym." if platform=="windows" else " Kliknij Włącz rozmowę."
-    if topic=="engine":return engine_line+(" Wybrany model to profil wyłącznie do prób rozmowy." if preview else start if engine=="offline" else "")
+    if topic=="engine":
+        if preview and managed and engine=="offline":
+            return engine_line+" Wybrany model rozmowy uruchomię automatycznie przy pytaniu wymagającym AI, jeśli wystarczy RAM-u."
+        return engine_line+(" Wybrany model to profil wyłącznie do prób rozmowy." if preview else start if engine=="offline" else "")
     if topic=="github":return online+(" Automatyczne zadania warsztatu są włączone w wybranym zakresie." if repo and auto else "")
     if topic=="material":return "Tak. Mogę lokalnie tworzyć tekstury PBR, np. cegłę, beton i drewno, z czterema mapami. Nie potrzebuję do tego modelu tekstowego ani GitHuba."
     if topic=="photo":return "Mogę przygotować zadanie generatora zdjęć w warsztacie GitHub i pokazać zweryfikowany wynik w czacie. "+online

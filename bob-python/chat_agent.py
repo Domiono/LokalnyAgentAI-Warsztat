@@ -425,6 +425,10 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import conversation_switch065
+        resume_context=conversation_switch065.request(text)
+        if resume_context is not None:
+            return conversation_switch065.handle(self,text,resume_context)
         import local_app_revision064
         revision=local_app_revision064.request(text)
         if revision is not None:
@@ -540,6 +544,12 @@ class ChatAgent:
             self.add("user",label.get(saved_examples[0],text))
             answer=example_memory059.handle(self,saved_examples)
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import repair_lesson065
+        lesson=repair_lesson065.request(text)
+        if lesson is not None:
+            self.add("user",text)
+            answer=repair_lesson065.handle(self,lesson)
+            return self.result(answer,anchor={"kind":"local_chat_history"})
         import learn_patch061
         if learn_patch061.requested(text):
             self.add("user",text)
@@ -855,6 +865,9 @@ class ChatAgent:
         if division:
             return self.result(division_trace059.run(self.s.w,division),
                                anchor={"kind":"project_read","project":self.project_key()})
+        import pending_contract065
+        if pending_contract065.request(text):
+            return self.result(pending_contract065.run(self))
         import csv_patch_compare063
         csv_compare=csv_patch_compare063.request(text)
         if csv_compare is not None:
@@ -1702,6 +1715,11 @@ class ChatAgent:
         platform=research_platform064.request(text,a)
         if platform is not None:
             answer,evidence=research_platform064.run(platform,progress=progress,preview=preview)
+            return self.result(answer,anchor=evidence if evidence is not None else a)
+        import research_investigation065
+        investigation065=research_investigation065.request(text)
+        if investigation065 is not None:
+            answer,evidence=research_investigation065.run(investigation065,progress=progress,preview=preview)
             return self.result(answer,anchor=evidence if evidence is not None else a)
         import research_adaptive064
         adaptive=research_adaptive064.request(text)

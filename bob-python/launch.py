@@ -21,8 +21,10 @@ def main():
         from agent import Workspace,Memory
         manager=ManagedEngine(engine,model,a.threads)
         try:
-            print("Ładowanie wybranego modelu rozmowy...",flush=True)
-            manager.ensure()
+            print("Bob gotowy do zadań lokalnych. Model rozmowy uruchomi się na żądanie.",flush=True)
+            # Do not block opening the UI on a multi-gigabyte model. Project
+            # tools, calculators, imports and browser work without text inference;
+            # ensure() still applies the full RAM/startup checks when needed.
             state=State(Workspace(project),Memory(str(Path.home()/".local-agent-memory.sqlite")),manager,a.github)
             return serve(state)
         finally:manager.stop()

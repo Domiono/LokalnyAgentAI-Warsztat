@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
     private final Runnable chatTick=new Runnable(){public void run(){if(closed)return;if(!busy&&ghSession!=null&&chatFlow.hasRun())chatPoll(false);chatTimer.postDelayed(this,30000);}};
     private final Map<String,String> seen=new HashMap<>();
     private static final Set<String> EXT=new HashSet<>(Arrays.asList("py","js","ts","java","kt","cpp","h","c","cs","gd","json","md","txt","toml","html","css","yaml","yml"));
-    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,assetFrom061,assetTo061,assetProject061,assetSourceSha061; boolean assetAutolocate061,assetAutoaudit061,triageRepair064; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
+    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,assetFrom061,assetTo061,assetProject061,assetSourceSha061; boolean assetAutolocate061,assetAutoaudit061,triageRepair064,repairLesson065; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
     private interface Job {void run() throws Exception;}
 
     @Override public void onCreate(Bundle b){
@@ -1505,6 +1505,12 @@ public class MainActivity extends Activity {
         String original=strictText(rawFile(p.path));
         if(!hash(original).equals(p.old))throw new IOException(ExampleRepair059.OUTDATED);
         String raw=prefs.getString(ExampleMemory059.KEY,"{}");
+        if(p.repairLesson065){
+            String lessons=prefs.getString(RepairLesson065.KEY,"{}");
+            RepairLesson065.Result known=RepairLesson065.resolve(lessons,raw,p.exampleProject,p.path,"replay",original);
+            if(!p.text.equals(known.proposal)||!lessons.equals(prefs.getString(RepairLesson065.KEY,"{}")))
+                throw new IOException(ExampleRepair059.OUTDATED);
+        }
         ExampleRepair059.Result replay=ExampleRepair059.plan(raw,p.exampleProject,p.path,original);
         if(!p.text.equals(replay.proposal)||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}")))
             throw new IOException(ExampleRepair059.OUTDATED);
@@ -1883,6 +1889,24 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
+        final ConversationSwitch065.Cmd resumeContext065=ConversationSwitch065.request(text);
+        if(resumeContext065!=null){
+            final Uri folder=tree;ConversationSwitch065.Found selected;
+            try{selected=ConversationSwitch065.select(chatHistory,folder==null?null:hash(folder.toString()),resumeContext065);}
+            catch(Exception e){selected=new ConversationSwitch065.Found(ConversationSwitch065.MISSING,null,null);}
+            final ConversationSwitch065.Found found=selected;hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(found.anchor==null){chatReply(found.answer);return;}
+            if(found.writing!=null){chatAppendAnchor(found.writing,null,found.anchor);return;}
+            if(folder==null){chatReply(ConversationSwitch065.STALE);return;}
+            job("Sprawdzam program przed przywróceniem kontekstu…",()->{
+                try{String name=found.anchor.getString("name");if(!folder.equals(tree)||!allowedName(name)||!name.matches("(?i)"+ConversationSwitch065.NAME))throw new IOException(ConversationSwitch065.STALE);
+                    Uri u=resolveAny(name);if(u==null||!projectAssetExists(name))throw new IOException(ConversationSwitch065.STALE);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(ConversationSwitch065.STALE);raw=ArtifactPhoto.readBounded(in,200000);}
+                    LocalAppPreview064.verified(found.anchor,hash(folder.toString()),raw);
+                    ui(()->{if(!folder.equals(tree)){chatReply(ConversationSwitch065.STALE);return;}chatAppendAnchor("Wróciłem do programu "+name+". Potwierdziłem jego bajty; nic nie zmieniłem. Teraz możesz poprosić o podgląd lub kolejną zmianę.",null,found.anchor);status.setText("Kontekst przywrócony.");});
+                }catch(Exception e){chatReply(ConversationSwitch065.STALE);}
+            });return;
+        }
         final String[] revision064=LocalAppRevision064.request(text);
         if(revision064!=null){JSONObject a=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);reviseLocalApp064(a,revision064);return;}
         if(LocalAppPreview064.request(text)){final JSONObject previous=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);openLocalApp064(previous,true);return;}
@@ -2222,6 +2246,53 @@ public class MainActivity extends Activity {
         if(Undo050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareUndo();return;}
         String syntaxPath=StaticCheck051.requested(text);
         if(syntaxPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);checkLocalSyntax(syntaxPath);return;}
+        final String[] repairLesson=RepairLesson065.request(text);
+        if(repairLesson!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatReply("Wybierz folder źródeł projektu.");return;}
+            if((repairLesson[0].equals("learn")||repairLesson[0].equals("replay"))&&(proposal!=null||groupProposal!=null)){chatReply(ExampleRepair059.BUSY);return;}
+            final Uri folder=tree;
+            job("Sprawdzam doświadczenie naprawy wzoru…",()->{
+                try{
+                    String mode=repairLesson[0],path=repairLesson[1],project=hash(folder.toString());
+                    if(mode.equals("bad")){chatReply(RepairLesson065.BAD);return;}
+                    String raw=prefs.getString(RepairLesson065.KEY,"{}"),tests=prefs.getString(ExampleMemory059.KEY,"{}"),source;
+                    RepairLesson065.Result result;
+                    if(mode.equals("learn")){
+                        Undo050.Record before=Undo050.candidate(undoStore(),undoTarget(),undoProject());
+                        path=before.path;source=strictText(Undo050.verifiedCurrent(undoTarget(),before));
+                        result=RepairLesson065.learned(raw,tests,project,path,strictText(before.original),source);
+                        if(!before.id.equals(Undo050.candidate(undoStore(),undoTarget(),undoProject()).id))throw new IOException(RepairLesson065.STALE);
+                    }else{
+                        source=mode.equals("drop")?null:strictText(rawFile(path));
+                        result=RepairLesson065.resolve(raw,tests,project,path,mode,source);
+                    }
+                    if(!folder.equals(tree)||!raw.equals(prefs.getString(RepairLesson065.KEY,"{}"))
+                            ||!tests.equals(prefs.getString(ExampleMemory059.KEY,"{}"))
+                            ||source!=null&&!source.equals(strictText(rawFile(path)))){chatReply(RepairLesson065.STALE);return;}
+                    if(result.updated!=null&&!prefs.edit().putString(RepairLesson065.KEY,result.updated).commit()){
+                        prefs.edit().putString(RepairLesson065.KEY,raw).commit();chatReply("Nie potwierdziłem zapisu doświadczenia.");return;
+                    }
+                    Proposal prepared=null;
+                    if(result.proposal!=null){
+                        validateCodeProposal(path,source,result.proposal);
+                        prepared=new Proposal(path,result.proposal,hash(source),source);prepared.exampleProject=project;prepared.repairLesson065=true;
+                    }
+                    final Proposal change=prepared;
+                    final String label=result.answer,selectedPath=path,original=source;
+                    ui(()->{
+                        if(!folder.equals(tree)){chatAppend("assistant",RepairLesson065.STALE);return;}
+                        if(change!=null){
+                            if(proposal!=null||groupProposal!=null){chatAppend("assistant",ExampleRepair059.BUSY);return;}
+                            proposal=change;seen.clear();
+                            pending.setText("Plik: "+selectedPath+"\nPRZED:\n"+original+"\nPO:\n"+change.text);
+                        }
+                        try{chatAppendAnchor(label,null,new JSONObject().put("kind","local_chat_history"));status.setText(change!=null?"Poprawka czeka na zapis.":"Pamięć sprawdzona.");}
+                        catch(Exception e){chatReply(RepairLesson065.BAD);}
+                    });
+                }catch(Exception e){chatReply(RepairLesson065.BAD);}
+            });return;
+        }
         if(LearnPatch061.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null||proposal!=null||groupProposal!=null){chatAppend("assistant",LearnPatch061.BAD);return;}
             final Uri folder=tree;
@@ -2759,6 +2830,27 @@ public class MainActivity extends Activity {
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             reviewDivisionReport(division);
             return;
+        }
+        if(PendingContract065.request(text)){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            final Proposal draft=proposal;final Uri folder=tree;
+            if(folder==null||groupProposal!=null||draft==null||draft.old==null||draft.undoId!=null||!PendingContract065.module(draft.path)){chatReply(PendingContract065.BAD);return;}
+            job("Sprawdzam wpływ poprawki na jawne zależności…",()->{
+                try{
+                    byte[] original=rawFile(draft.path);String source=strictText(original),replacement=draft.text,old=draft.old;
+                    if(!hash(source).equals(old)){chatReply(PendingContract065.STALE);return;}
+                    FileListing listing=fileListing("");List<String> files=new ArrayList<>();
+                    for(int i=0;i<listing.paths.length();i++){String path=listing.paths.getString(i);if(PendingContract065.module(path)&&!path.equals(draft.path))files.add(path);}
+                    Collections.sort(files);boolean partial=listing.limited||files.size()>40;long total=0;
+                    Map<String,byte[]> snapshot=new TreeMap<>();Map<String,String> callers=new TreeMap<>();
+                    for(String path:files.subList(0,Math.min(40,files.size()))){byte[] body=rawFile(path);if(total+body.length>2000000){partial=true;break;}total+=body.length;snapshot.put(path,body);callers.put(path,strictText(body));}
+                    String answer=PendingContract065.inspect(draft.path.substring(0,draft.path.length()-3),source,replacement,callers,partial);
+                    FileListing live=fileListing("");
+                    if(!folder.equals(tree)||proposal!=draft||groupProposal!=null||!replacement.equals(draft.text)||!old.equals(draft.old)||!Arrays.equals(original,rawFile(draft.path))||live.limited!=listing.limited||!live.paths.toString().equals(listing.paths.toString())){chatReply(PendingContract065.STALE);return;}
+                    for(Map.Entry<String,byte[]> row:snapshot.entrySet())if(!Arrays.equals(row.getValue(),rawFile(row.getKey()))){chatReply(PendingContract065.STALE);return;}
+                    chatReply(answer);
+                }catch(Exception e){chatReply(PendingContract065.BAD);}
+            });return;
         }
         final String csvCompare=CsvPatchCompare063.request(text);
         if(csvCompare!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
@@ -4325,6 +4417,14 @@ public class MainActivity extends Activity {
             researchJob("Sprawdzam deklaracje obsługi systemu…",()->{
                 ResearchPair062.Result result=ResearchPlatform064.run(platform064,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
                 return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+            });return;
+        }
+        final String[] investigation065=ResearchInvestigation065.request(text);
+        if(investigation065!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(investigation065.length<3){chatAppendAnchor(ResearchInvestigation065.HOLD,null,anchor);return;}
+            researchJob("Badam publiczne zagadnienia…",()->{
+                ResearchPair062.Result result=ResearchInvestigation065.run(investigation065,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         final String[] adaptive064=ResearchAdaptive064.request(text);

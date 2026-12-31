@@ -1,0 +1,10 @@
+OLD=b"def fee(x,y):\n    return x + y + 7\n"
+FIXED=OLD.replace(b"x + y",b"x * y")
+ALTERED=OLD.replace(b" + 7",b" + 8")
+SAVE="Zapamietaj testy w cost.py dla 2 i 3 wynik 13 oraz 4 i 5 wynik 27 oraz 0 i 4 wynik 7"
+REPAIR="Dopasuj wzor w cost.py do zapisanych testow"
+LEARN="Zapamietaj sprawdzona naprawe wzoru"
+CHECK="Sprawdz sprawdzona naprawe wzoru w cost.py"
+REPLAY="Odtworz sprawdzona naprawe wzoru w cost.py"
+DROP="Usun sprawdzona naprawe wzoru w cost.py"
+CHANGE_TEST="Zapisz testy w cost.py dla 1 i 1 wynik 8"
