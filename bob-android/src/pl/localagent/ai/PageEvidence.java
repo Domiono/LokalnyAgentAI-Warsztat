@@ -27,7 +27,7 @@ final class PageEvidence {
         + "(?:\\s*(kib|mib|gib|kb|mb|gb|tb|mhz|ghz|hz|fps|ms|s|kg|km|zl|pln|%)(?![a-z0-9/]))?"
         + "(?![a-z0-9])|[a-z0-9]+");
 
-    private static Set<String> localWords(String text, boolean query) {
+    static Set<String> localWords(String text, boolean query) {
         Set<String> words = new LinkedHashSet<>();
         Matcher matcher = LOCAL_WORDS.matcher(fold(text));
         while (matcher.find()) {

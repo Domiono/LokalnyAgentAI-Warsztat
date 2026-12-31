@@ -27,7 +27,7 @@ final class ResearchRecovery065{
   StringBuilder out=new StringBuilder("Ogólne wyniki nie dały pasującego tekstu. Sprawdziłem dodatkowo tylko publiczny zakres: "+label+".");
   for(int j=0;j<Math.min(fallback.links.length(),fallback.readSources.length());j++){
    JSONObject row=fallback.readSources.optJSONObject(j);if(row==null||!fallback.links.optString(j).equals(row.optString("url")))continue;
-   List<String> matches=new ArrayList<>();for(PageEvidence.Scored hit:PageEvidence.matches(ResearchAudit059.passages(row),keys,true))if(hit.found.equals(keys)&&matches.size()<2)matches.add(hit.text);
+   List<String> matches=new ArrayList<>();for(PageEvidence.Scored hit:PageEvidence.matches(ResearchAudit059.passages(row),keys,true))if(hit.found.equals(keys)&&new ResearchNumbers066(q).permits(hit.text)&&matches.size()<2)matches.add(hit.text);
    if(matches.isEmpty())continue;JSONArray ids=new JSONArray();for(int k=0;k<matches.size();k++)ids.put(k);
    JSONObject saved=new JSONObject().put("kind","web").put("url",row.optString("url")).put("excerpts",new JSONArray(matches)).put("citation_indexes",ids);
    if(row.has("read_at_epoch_ms"))saved.put("read_at_epoch_ms",row.get("read_at_epoch_ms"));if(row.optJSONObject("source_dates065")!=null)saved.put("source_dates065",row.getJSONObject("source_dates065"));if(row.optJSONObject("source_identity065")!=null)saved.put("source_identity065",row.getJSONObject("source_identity065"));

@@ -197,6 +197,10 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     # Only ordinary single-facet requests are affected; specific docs and
     # definition/comparison heuristics retain their established behavior.
     keys=_terms(q)
+    import research_numbers066
+    numbers=research_numbers066.constraints(q) if prefer_full and not official else (set(),set())
+    strict_numbers=any(numbers)
+    numeric_skipped=0
     def retain(a,excerpts,precise):
         nonlocal definition
         sources.append(a);quotes.append(excerpts[0])
@@ -239,6 +243,8 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         body=page.get("evidence") or page.get("paragraphs",[])
         # Give substantive body paragraphs priority; do not treat a page title as proof.
         body=[x for x in body if x!=page.get("title") and x not in page.get("headings",[]) and len(x.split())>=4 and len(x)>=30]
+        original_body=body
+        if strict_numbers:body=[x for x in body if research_numbers066.permits(x,numbers)]
         multi=_facets(q,body)
         excerpts=_rank(body,q) if multi is None else multi
         precise=definition_evidence.select(question,page.get('title',''),body) if multi is None else None
@@ -247,13 +253,16 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             if proof:
                 a["comparison_evidence"]=proof
                 excerpts=proof[:1]
+        if precise and strict_numbers and not research_numbers066.permits(precise,numbers):precise=None
         if precise:excerpts=[precise]
         # Attempt count and retained source numbers are distinct. An unrelated
         # page must not be mistaken for an excerpt used in the answer.
         title=public_web.clean(page.get("title",""),180) or "Odczytana strona"
         prefix=f"Próba {attempts}/{candidates} · "
         if not excerpts:
-            reason="Brak pasującego tekstu" if body else "Brak tekstu do porównania"
+            numeric_missing=strict_numbers and bool(original_body) and not body
+            numeric_skipped+=int(numeric_missing)
+            reason="Nie znaleziono dokładnego zapisu wskazanej liczby, wersji lub daty" if numeric_missing else "Brak pasującego tekstu" if body else "Brak tekstu do porównania"
             preview({"url":a["url"],"title":title,"text":prefix+"pominięto. "+reason+"."})
             irrelevant+=1
             progress(reason+": "+_host(a["url"]))
@@ -285,6 +294,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     for _,a,excerpts,precise in sorted(partial,key=lambda x:-x[0])[:max(0,3-full_count)]:retain(a,excerpts,precise)
     coverage=research_coverage054.summary(candidates,attempts,len(sources),limited,failed,irrelevant,duplicate)
     if failures:coverage+="\n".join(failures)+"\n"
+    if strict_numbers:coverage+=f"Wymagam dokładnego zapisu liczb, wersji lub dat z pytania; odrzucono {numeric_skipped} stron bez takiego fragmentu. Nie utożsamiam innych wersji ani jednostek.\n"
     if not sources:
         return "Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(("\n"+coverage.strip()) if coverage else "")+research_resume054.HINT,[],[]
     links=[a["url"] for a in sources]

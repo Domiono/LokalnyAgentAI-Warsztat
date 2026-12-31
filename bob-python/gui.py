@@ -752,7 +752,8 @@ class State:
                 with self.m.db:self.chat.drafts.forget(key)
                 return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu."+check)
             anchor=self.chat.last_anchor()
-            import example_repair059,symptom_repair066
+            import example_repair059,symptom_repair066,package_import_repair066
+            package_import_repair066.verify(self.chat,self.w.pending[key])
             symptom_repair066.verify(self.chat,self.w.pending[key])
             project_example_repair065.verify(self.chat,[self.w.pending[key]])
             example_repair059.verify(self.chat,self.w.pending[key])
@@ -809,7 +810,7 @@ class State:
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))
                 row=self.w.pending[data["id"]]
-                if row.get("project_examples065") or row.get("symptom_repair066"):raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
+                if row.get("project_examples065") or row.get("symptom_repair066") or row.get("package_import066"):raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
                 import example_repair059
                 example_repair059.verify(self.chat,row)
                 if row.get("undo"):raise ValueError("Cofnięcie dotyczy tylko lokalnego pliku.")

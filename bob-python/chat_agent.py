@@ -37,8 +37,8 @@ def intent(text):
     if request_kind(text) in ("clock_wrap","angle_wrap","zero_divisor","linear_blend"):return "diagnosis"
     # Explicit action prefix: a question about a tool is not an execution request.
     cmd=re.match(r"^(?:(?:teraz|a|to|prosze)[, ]+)*(?:czy (?:mozesz|moglbys|moglabys)\s+|mozesz\s+|chce (?:abys |zeby )?)?(?:zrob|stworz|wygeneruj|przygotuj|napisz|popraw|napraw|zmien|sprawdz|przeanalizuj|dodaj|utworz|zbuduj|generuj)\b",t)
-    import symptom_repair066
-    if symptom_repair066.request(text) or symptom(text) and not named_file(text):return "diagnosis"
+    import symptom_repair066,package_import_repair066
+    if package_import_repair066.request(text) or symptom_repair066.request(text) or symptom(text) and not named_file(text):return "diagnosis"
     if not cmd:return "chat"
     if re.search(r"\b(?:kod|skrypt|program|funkcj\w*|plik\w*|aplikacj\w*|\.py\b|\.gd\b)",t) or re.match(r"^(napraw|popraw|zmien|napisz)\b",t):return "programming"
     if re.search(r"\b(?:tekstur\w*|material\w*|pbr)\b",t):return "material"
@@ -645,6 +645,16 @@ class ChatAgent:
         if tool_selfcheck065.request(text):
             self.add("user",text)
             return self.result(tool_selfcheck065.run(),anchor={"kind":"local_chat_history"})
+        import intent_audit066
+        audit_request=intent_audit066.request(text)
+        if audit_request is not None:
+            self.add("user","Oceń typ zadania")
+            return self.result(intent_audit066.report(audit_request),anchor={"kind":"local_chat_history"})
+        import intent_benchmark066
+        intent_benchmark=intent_benchmark066.request(text)
+        if intent_benchmark is not None:
+            self.add("user",text)
+            return self.result(intent_benchmark066.run(self,intent_benchmark),anchor={"kind":"local_chat_history"})
         import model_evaluation065
         evaluation=model_evaluation065.request(text)
         if evaluation is not None:
@@ -790,6 +800,10 @@ class ChatAgent:
         part_surface=sketch_surface060.request(text)
         if part_surface is not None:
             return sketch_surface060.handle(self,part_surface)
+        import sketch_stack_height066
+        stack_height=sketch_stack_height066.request(text)
+        if stack_height is not None:
+            return sketch_stack_height066.handle(self,stack_height)
         import sketch_resize060
         part_resize=sketch_resize060.request(text)
         if part_resize is not None:
@@ -2262,6 +2276,10 @@ class ChatAgent:
                         diff="".join(difflib.unified_diff(old.splitlines(True),p["text"].splitlines(True),fromfile="przed",tofile="po"))
                         if len(diff)<=1200:answer+="\n"+diff
                     return self.result(answer,diagnosis=detail,diagnosis_details=answer,anchor=self.diagnosis_anchor(detail))
+        import package_import_repair066
+        if tool in ("diagnosis","programming") and package_import_repair066.request(text):
+            repaired=package_import_repair066.handle(self)
+            if repaired is not None:return self.result(repaired)
         import symptom_repair066
         if tool in ("diagnosis","programming") and symptom_repair066.request(text):
             repaired=symptom_repair066.handle(self,text)

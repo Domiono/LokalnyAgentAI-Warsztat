@@ -51,6 +51,8 @@ class ManagedEngine:
         if h.hexdigest()!=profile.sha:raise ValueError("Model kodowania nie przeszedł kontroli SHA-256.")
         return path
     def stop(self):
+        from structured_context066 import deactivate
+        deactivate(self)
         self.client=None;self.active=None
         p=self.proc
         if p is None:
@@ -89,6 +91,8 @@ class ManagedEngine:
             self.client=self.client_factory(port)
             if type(self.client) is LocalModel:
                 self.client.managed_context=int(command[command.index("-c")+1])
+                from structured_context066 import activate
+                activate(self,port,key,self.client.managed_context)
                 self.client.managed_writer_grammar=(path.name==PROFILES["bielik15"].filename and
                                                     path.stat().st_size==PROFILES["bielik15"].size)
             self.active=path

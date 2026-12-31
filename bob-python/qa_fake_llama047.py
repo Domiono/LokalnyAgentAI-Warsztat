@@ -17,8 +17,12 @@ class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
     self.reply(200,{"status":"ok"}) if self.allowed() and self.path=="/health" else self.reply(403,{})
  def do_POST(self):
-    if not self.allowed() or self.path!="/v1/chat/completions":self.reply(403,{});return
+    if not self.allowed() or self.path not in ("/v1/chat/completions","/apply-template","/tokenize"):self.reply(403,{});return
     p=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+    if self.path=="/apply-template":
+      self.reply(200,{"prompt":"QA synthetic "+json.dumps(p.get("messages",[]),ensure_ascii=False)});return
+    if self.path=="/tokenize":
+      self.reply(200,{"tokens":[1]*max(1,(len(p.get("content","").encode("utf-8"))+2)//3)});return
     schema=p.get("response_format",{}).get("schema",{}).get("properties",{})
     if schema and model!="qwen-coder-7b.gguf":self.reply(400,{"error":"wrong profile"});return
     if not schema and model=="qwen-coder-7b.gguf":self.reply(400,{"error":"wrong profile"});return
@@ -31,6 +35,6 @@ class Handler(BaseHTTPRequestHandler):
       else:self.reply(400,{"error":"unexpected schema"});return
       value=json.dumps(out,ensure_ascii=False)
     else:value="QA-ROZMOWA: Bielik dziala."
-    event("request");self.reply(200,{"choices":[{"message":{"content":value}}]})
+    event("request");self.reply(200,{"choices":[{"finish_reason":"stop","message":{"content":value}}]})
 event("start")
 HTTPServer(("127.0.0.1",port),Handler).serve_forever()

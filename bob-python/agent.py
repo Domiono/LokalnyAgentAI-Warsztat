@@ -22,6 +22,8 @@ def digest(text): return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 def request_json(url, payload=None, headers=None, timeout=90):
     payload = request_for_model(url, payload)
+    from structured_context066 import guard,verify
+    structured=guard(url,headers,payload)
     h = {"Accept":"application/json", **(headers or {})}
     data = None
     if payload is not None:
@@ -31,7 +33,8 @@ def request_json(url, payload=None, headers=None, timeout=90):
     with urllib.request.urlopen(req, timeout=timeout) as response:
         raw = response.read(MAX_RESPONSE + 1)
     if len(raw) > MAX_RESPONSE: raise ValueError("Odpowiedź przekracza limit.")
-    return json.loads(raw)
+    result=json.loads(raw)
+    return verify(result) if structured else result
 
 class Workspace:
     def __init__(self, root):

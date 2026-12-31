@@ -2,7 +2,7 @@
 whose actual page reads contained no useful evidence. No retries of blocked general providers.
 """
 import http.client
-import public_web,research,research_audit059,research_refine061,web_search,page_evidence,research_stop059
+import public_web,research,research_audit059,research_refine061,web_search,page_evidence,research_stop059,research_numbers066
 PREFIX="Wyniki wyszukiwania: Publiczne wyniki DuckDuckGo (HTML, bez logowania)."
 def run(question,q,progress=None,preview=None):
  visited=[]
@@ -32,12 +32,12 @@ def run(question,q,progress=None,preview=None):
    except (ValueError,TypeError,KeyError):continue
   return {**found,"links":selected}
  def preview_recovery(e):observe({**e,"text":e.get("text","").replace("źródło [S","odczyt [R")})
- _,fallback,rows=research.run(question,q,search=search,progress=progress,preview=preview_recovery,exclude=visited)
+ _,fallback,rows=research.run(question,q,search=search,progress=progress,preview=preview_recovery,exclude=visited,prefer_full=True)
  research_stop059.check()
  kept=[];out=["Ogólne wyniki nie dały pasującego tekstu. Sprawdziłem dodatkowo tylko publiczny zakres: "+label+"."]
  for url,row in zip(fallback,rows):
   if not isinstance(row,dict) or row.get("url")!=url:continue
-  matches=[v for matched,_,v in page_evidence.matches(research_audit059.passages(row),keys) if matched==keys][:2]
+  matches=[v for matched,_,v in page_evidence.matches(research_audit059.passages(row),keys) if matched==keys and research_numbers066.permits(v,research_numbers066.constraints(q))][:2]
   if not matches:continue
   saved={k:row[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","source_identity065") if k in row}
   saved.update(excerpts=matches,citation_indexes=list(range(len(matches))));kept.append(saved)

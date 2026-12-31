@@ -56,7 +56,7 @@ final class PublicResearch {
   return readResults(query,query,saved,progress,preview,Collections.emptySet());
  }
  static Result readRecovery065(String question,String query,JSONObject result,Progress progress,Preview preview,Set<String> exclude)throws Exception{
-  return readResults(question,query,result,progress,preview,exclude);
+  return readResults(question,query,result,progress,preview,exclude,PublicWeb::readPage,true);
  }
  private static Result readResults(String question,String query,JSONObject result,Progress progress,Preview preview,Set<String> exclude)throws Exception{
   return readResults(question,query,result,progress,preview,exclude,PublicWeb::readPage);
@@ -79,6 +79,7 @@ final class PublicResearch {
   long deadline=System.nanoTime()+55_000_000_000L;
   Map<String,List<String>> formatRows=new HashMap<>();
   boolean official="official_docs".equals(result.optString("scope"));
+  ResearchNumbers066 numbers=new ResearchNumbers066(query);boolean strictNumbers=preferFull&&!official&&numbers.active();int numericSkipped=0;
   Set<String> wanted=new HashSet<>(),satisfied=new HashSet<>();
   String site=result.optString("site_host","");
   for(String previous:exclude){
@@ -138,9 +139,12 @@ final class PublicResearch {
     progress.report("Przekierowanie do odczytanej strony w "+host(page.url));
     continue;
    }
-   List<String> multi=ResearchPolicy.facets(page.body,query);
-   List<String> evidence=multi==null?ResearchPolicy.rank(page.body,query):multi;
-   String precise=multi==null?DefinitionEvidence.select(question,page.title,page.body):"";
+   List<String> body=page.body;
+   if(strictNumbers){body=new ArrayList<>(page.body);body.removeIf(v->!numbers.permits(v));}
+   List<String> multi=ResearchPolicy.facets(body,query);
+   List<String> evidence=multi==null?ResearchPolicy.rank(body,query):multi;
+   String precise=multi==null?DefinitionEvidence.select(question,page.title,body):"";
+   if(strictNumbers&&!precise.isEmpty()&&!numbers.permits(precise))precise="";
    List<String> proof=Collections.emptyList();
    if(official&&formatQuery(query)){
     LinkedHashSet<String> passages=new LinkedHashSet<>(page.formatEvidence);
@@ -155,7 +159,8 @@ final class PublicResearch {
    String title=page.title.isEmpty()?"Odczytana strona":page.title;
    String prefix="Próba "+attempts+"/"+candidates+" · ";
    if(evidence.isEmpty()){
-    String reason=page.body.isEmpty()?"Brak tekstu do porównania":"Brak pasującego tekstu";
+    boolean numericMissing=strictNumbers&&!page.body.isEmpty()&&body.isEmpty();if(numericMissing)numericSkipped++;
+    String reason=numericMissing?"Nie znaleziono dokładnego zapisu wskazanej liczby, wersji lub daty":body.isEmpty()?"Brak tekstu do porównania":"Brak pasującego tekstu";
     preview.show(page.url,title,prefix+"pominięto. "+reason+".");
     irrelevant++;
     progress.report(reason+": "+host(page.url));
@@ -172,7 +177,7 @@ final class PublicResearch {
    all.addAll(proof);
    JSONArray cited=new JSONArray();
    for(int i=0;i<Math.min(3,all.size());i++)cited.put(i);
-   Set<String> paragraphs=new HashSet<>(page.body);
+   Set<String> paragraphs=new HashSet<>(body);
    paragraphs.addAll(all);
    List<String> first=page.excerpts.subList(0,Math.min(32,page.excerpts.size()));
    all.addAll(first);
@@ -198,6 +203,7 @@ final class PublicResearch {
   for(Partial066 item:partial){if(links.length()>=3)break;sources.put(item.source);links.put(item.source.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");lines.add("[S"+links.length()+"] "+String.join(" • ",decorated));}
   String coverage=ResearchCoverage054.summary(candidates,attempts,links.length(),limited,failed,irrelevant,duplicate);
   if(!failures.isEmpty())coverage+=String.join("\n",failures)+"\n";
+  if(strictNumbers)coverage+="Wymagam dokładnego zapisu liczb, wersji lub dat z pytania; odrzucono "+numericSkipped+" stron bez takiego fragmentu. Nie utożsamiam innych wersji ani jednostek.\n";
   if(links.length()==0)return new Result("Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(coverage.isEmpty()?"":"\n"+coverage.trim())+ResearchResume054.HINT,links,sources);
   if(!partial.isEmpty()){coverage+="Pierwszeństwo pełnych dopasowań: "+fullCount+"; częściowe fragmenty w odpowiedzi: "+(links.length()-fullCount)+". Dopasowanie haseł nie dowodzi prawdziwości.\n";if(links.length()>fullCount)coverage+="Częściowe źródła [S"+(fullCount+1)+"]–[S"+links.length()+"] nie rozstrzygają całego pytania.\n";}
   Set<String> hosts=new HashSet<>();for(int i=0;i<links.length();i++)hosts.add(host(links.getString(i)));String scope=hosts.size()==1?"Jedna witryna — bez niezależnego porównania.":"Odczytane różne domeny: "+hosts.size()+". Niezależność wydawców niepotwierdzona.";String comparison=official?formatComparison(query,links,formatRows):"";StringBuilder text=new StringBuilder("Sprawdziłem publiczne strony ("+links.length()+" ze znalezionych wyników).\nZakres: "+provider+".\n"+scope+"\n"+coverage+ResearchChecks059.summary(partial.isEmpty()?quotes:quotes.subList(0,fullCount))+comparison);if(comparison.isEmpty()&&definitionIndex>0){text.append("Krótka definicja z odczytanej strony [S").append(definitionIndex).append("]: „").append(definition).append("”\n");}else if(comparison.isEmpty()){text.append("Znalezione fragmenty, nie pełne potwierdzenie:\n");for(String line:lines)text.append(line).append("\n");}else text.append("\nŹródła i odczytane fragmenty są dostępne poniżej.\n");text.append("Źródła odczytane przez Boba:");for(int i=0;i<links.length();i++)text.append("\n[S").append(i+1).append("] ").append(links.getString(i));
