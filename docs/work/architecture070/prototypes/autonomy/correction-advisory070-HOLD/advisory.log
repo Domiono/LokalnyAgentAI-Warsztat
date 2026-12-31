@@ -1,0 +1,1 @@
+{'train': 48, 'holdout': 24, 'raw_correct': 18, 'false_cancel': 4, 'cancel_correct': 10, 'cancel_total': 10, 'fit_s': 0.05241374400020504, 'inference_s': 0.04569711400017695, 'authority': 'none'}

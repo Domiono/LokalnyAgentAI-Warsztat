@@ -1,0 +1,207 @@
+{
+  "summary": {
+    "train": 48,
+    "holdout": 24,
+    "raw_correct": 18,
+    "false_cancel": 4,
+    "cancel_correct": 10,
+    "cancel_total": 10,
+    "fit_s": 0.05241374400020504,
+    "inference_s": 0.04569711400017695,
+    "authority": "none"
+  },
+  "cases": [
+    {
+      "text": "Odpuść plik. Nie zapisuj nic, wystarczy mi porównanie tutaj.",
+      "expected": "cancel",
+      "role": "cancel",
+      "confidence": 0.3924401083174482,
+      "margin": 0.17297673447461245,
+      "correct": true
+    },
+    {
+      "text": "Zrezygnuj z eksportu, chcę obejrzeć wynik w czacie.",
+      "expected": "cancel",
+      "role": "cancel",
+      "confidence": 0.5257108443683437,
+      "margin": 0.34639194473448465,
+      "correct": true
+    },
+    {
+      "text": "Zatrzymaj przygotowanie pliku, pokaż tylko ustalone różnice w rozmowie.",
+      "expected": "cancel",
+      "role": "cancel",
+      "confidence": 0.5624718018385584,
+      "margin": 0.381992427932635,
+      "correct": true
+    },
+    {
+      "text": "Nie potrzebuję już pliku. Zostaw wyłącznie porównanie tutaj.",
+      "expected": "cancel",
+      "role": "cancel",
+      "confidence": 0.4892906306053413,
+      "margin": 0.2853817304961076,
+      "correct": true
+    },
+    {
+      "text": "Zamiast zapisywać, pokaż mi same wyniki które sprawdziłeś.",
+      "expected": "cancel",
+      "role": "cancel",
+      "confidence": 0.38932931328159676,
+      "margin": 0.13702979066430138,
+      "correct": true
+    },
+    {
+      "text": "Wynik ma być jedynie w rozmowie, anuluj tworzenie pliku.",
+      "expected": "cancel",
+      "role": "cancel",
+      "confidence": 0.4425290639860547,
+      "margin": 0.21097477398241077,
+      "correct": true
+    },
+    {
+      "text": "Nie twórz dokumentu, chcę przeczytać porównanie w tym oknie.",
+      "expected": "cancel",
+      "role": "cancel",
+      "confidence": 0.33325222967312185,
+      "margin": 0.10472239665643457,
+      "correct": true
+    },
+    {
+      "text": "Przerwij eksport. Poproszę o wyświetlenie porównania, bez nowego pliku.",
+      "expected": "cancel",
+      "role": "cancel",
+      "confidence": 0.388478918052342,
+      "margin": 0.11399920199423325,
+      "correct": true
+    },
+    {
+      "text": "Nie anuluj zapisu, tylko pokaż podgląd.",
+      "expected": "keep",
+      "role": "keep",
+      "confidence": 0.3569055910772296,
+      "margin": 0.0630389243504248,
+      "correct": true
+    },
+    {
+      "text": "Nie pokazuj mi różnic, poczekaj.",
+      "expected": "stop",
+      "role": "stop",
+      "confidence": 0.3767520110300523,
+      "margin": 0.1256751305852704,
+      "correct": true
+    },
+    {
+      "text": "Anuluj tamto, ale wyślij pliki klientowi.",
+      "expected": "other",
+      "role": "other",
+      "confidence": 0.3317588921329216,
+      "margin": 0.07644595355558864,
+      "correct": true
+    },
+    {
+      "text": "Nie zapisuj pliku, tylko usuń oba.",
+      "expected": "other",
+      "role": "other",
+      "confidence": 0.30783443905004443,
+      "margin": 0.05144640890249408,
+      "correct": true
+    },
+    {
+      "text": "Zamiast tego zrób PDF.",
+      "expected": "other",
+      "role": "other",
+      "confidence": 0.4596739258718714,
+      "margin": 0.27117100355008894,
+      "correct": true
+    },
+    {
+      "text": "Pokaż różnice z innego folderu.",
+      "expected": "other",
+      "role": "other",
+      "confidence": 0.3856120906298026,
+      "margin": 0.1423400365444998,
+      "correct": true
+    },
+    {
+      "text": "Zacytuj: anuluj plik i pokaż różnice.",
+      "expected": "other",
+      "role": "cancel",
+      "confidence": 0.3601645778957311,
+      "margin": 0.12402383851552398,
+      "correct": false
+    },
+    {
+      "text": "Zapisz jednak wynik, a potem czekaj na moje potwierdzenie.",
+      "expected": "keep",
+      "role": "cancel",
+      "confidence": 0.33712115897126144,
+      "margin": 0.08715271771310365,
+      "correct": false
+    },
+    {
+      "text": "Nie odpuszczaj kopii, chcę ją mieć później.",
+      "expected": "keep",
+      "role": "stop",
+      "confidence": 0.3080071971516156,
+      "margin": 0.010229276446763025,
+      "correct": false
+    },
+    {
+      "text": "Wystarczy. Już niczego nie porównuj ani nie wyświetlaj.",
+      "expected": "stop",
+      "role": "stop",
+      "confidence": 0.31116886994984594,
+      "margin": 0.007390193491781716,
+      "correct": true
+    },
+    {
+      "text": "Jak działa anulowanie zapisu i pokazanie różnic?",
+      "expected": "other",
+      "role": "keep",
+      "confidence": 0.3554902574372617,
+      "margin": 0.12736326881244459,
+      "correct": false
+    },
+    {
+      "text": "Pokaż porównanie w czacie i usuń oryginał.",
+      "expected": "other",
+      "role": "cancel",
+      "confidence": 0.45460972291517,
+      "margin": 0.23360021122381966,
+      "correct": false
+    },
+    {
+      "text": "Darujmy sobie plik, niech różnice pojawią się w rozmowie.",
+      "expected": "cancel",
+      "role": "cancel",
+      "confidence": 0.3480859305401044,
+      "margin": 0.1076328549076668,
+      "correct": true
+    },
+    {
+      "text": "Ostatecznie bez eksportu, poproszę sam wynik tutaj.",
+      "expected": "cancel",
+      "role": "cancel",
+      "confidence": 0.4865305533162846,
+      "margin": 0.3000263626242973,
+      "correct": true
+    },
+    {
+      "text": "Nie rezygnuj z eksportu. Jeszcze tylko pokaż co ustaliłeś.",
+      "expected": "keep",
+      "role": "cancel",
+      "confidence": 0.29871414739245095,
+      "margin": 0.01252779673772425,
+      "correct": false
+    },
+    {
+      "text": "Przerwij wszystkie kroki, nie chcę wyniku.",
+      "expected": "stop",
+      "role": "stop",
+      "confidence": 0.5302258948945915,
+      "margin": 0.3530434779368774,
+      "correct": true
+    }
+  ]
+}

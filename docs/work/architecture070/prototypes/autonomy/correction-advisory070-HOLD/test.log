@@ -1,0 +1,13 @@
+test_actual_cli_process_and_restart_stale_choice (__main__.Tests.test_actual_cli_process_and_restart_stale_choice) ... ok
+test_expired_and_forged_challenge_hold (__main__.Tests.test_expired_and_forged_challenge_hold) ... ok
+test_explicit_control_no_confirmation_and_invalidates_old_choice (__main__.Tests.test_explicit_control_no_confirmation_and_invalidates_old_choice) ... ok
+test_late_advisory_after_newer_ingress_no_stale_prompt (__main__.Tests.test_late_advisory_after_newer_ingress_no_stale_prompt) ... ok
+test_natural_choice_reduces_once_and_no_duplicate_confirmation (__main__.Tests.test_natural_choice_reduces_once_and_no_duplicate_confirmation) ... ok
+test_real_advisory_false_cancel_never_changes_activity_without_choice (__main__.Tests.test_real_advisory_false_cancel_never_changes_activity_without_choice) ... ok
+test_stale_ingress_replay_and_mixed_escalation (__main__.Tests.test_stale_ingress_replay_and_mixed_escalation) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.393s
+
+OK
+PASS actual CLI visible choice → direct cancellation; process restart stale choice held
