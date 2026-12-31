@@ -3504,6 +3504,15 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(HollowLoft069.BAD);}
             });return;
         }
+        final RoundedBox069.Cmd roundedBox=RoundedBox069.request(text);
+        if(roundedBox!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Tworzę otwartą bryłę i sprawdzam wnętrze…",()->{
+                try{GlbFit062.Result r=RoundedBox069.build(getCacheDir(),roundedBox);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(RoundedBox069.BAD);}
+            });return;
+        }
         final HelixRibbon069.Cmd helixRibbon=HelixRibbon069.request(text);
         if(helixRibbon!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Tworzę pochylnię i sprawdzam zwoje…",()->{
@@ -4264,6 +4273,24 @@ public class MainActivity extends Activity {
         }
         ExampleMemory059.Request composedTests066=HelperComposition066.request(text);
         if(composedTests066!=null){runCompositionExamples066(text,composedTests066);return;}
+        final String[] inheritedRequirements069=RequirementsTransfer069.request(text);
+        if(inheritedRequirements069!=null){
+            final Uri folder=tree;hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(proposal!=null||groupProposal!=null){chatReply(ExampleRepair059.BUSY);return;}
+            if(folder==null||!FunctionProbe059.safe(inheritedRequirements069[0])||!FunctionProbe059.safe(inheritedRequirements069[1])){chatReply(RequirementsTransfer069.BAD);return;}
+            job("Sprawdzam wymagania z potwierdzonej naprawy…",()->{
+                try{
+                    String raw=prefs.getString(ExampleMemory059.KEY,"{}"),proof=prefs.getString(RepairLesson065.KEY,"{}"),project=hash(folder.toString()),src=inheritedRequirements069[0],dst=inheritedRequirements069[1];
+                    String source=strictText(rawFile(src)),target=strictText(rawFile(dst));
+                    ExampleMemory059.Result result=RequirementsTransfer069.plan(proof,raw,project,src,dst,source,target);
+                    if(!folder.equals(tree)||proposal!=null||groupProposal!=null||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}"))||!proof.equals(prefs.getString(RepairLesson065.KEY,"{}"))||!source.equals(strictText(rawFile(src)))||!target.equals(strictText(rawFile(dst)))){chatReply(RequirementsTransfer069.STALE);return;}
+                    if(result.updated!=null&&!prefs.edit().putString(ExampleMemory059.KEY,result.updated).commit()){
+                        prefs.edit().putString(ExampleMemory059.KEY,raw).commit();chatReply(RequirementsTransfer069.STALE);return;
+                    }
+                    chatReply(result.answer);
+                }catch(Exception e){chatReply(RequirementsTransfer069.BAD);}
+            });return;
+        }
         final String[] copiedTests067=CopyTests067.request(text);
         if(copiedTests067!=null){
             final Uri folder=tree;hideKeyboard();chatInput.setText("");chatAppend("user",text);

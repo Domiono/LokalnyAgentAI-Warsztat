@@ -43,7 +43,7 @@ def _scanlines(raw,stride,height):
     yield pending
     used=0
  if used:raise ValueError("inflate")
-def decode(raw):
+def _decode(raw,consumer,keep_pixels):
  if not 33<=len(raw)<=8*1024*1024:raise ValueError("limit")
  w,h,bit,color=header(raw[:33]);channels={0:1,2:3,4:2,6:4}.get(color)
  if not channels or bit!=8 or raw[28]!=0 or w*h>1024*1024:raise ValueError("unsupported")
@@ -67,7 +67,9 @@ def decode(raw):
   pos=stop+4
  if not ended or pos!=len(raw) or not idat:raise ValueError("incomplete")
  stride=w*channels
- prev=bytearray(stride);pixels=bytearray(w*h*channels);zero=partial=opaque=0;minx=w;miny=h;maxx=maxy=-1
+ prev=bytearray(stride);pixels=bytearray(w*h*channels) if keep_pixels else None
+ has_alpha=channels in (2,4);zero=partial=0;opaque=0 if has_alpha else w*h
+ minx,miny,maxx,maxy=(w,h,-1,-1) if has_alpha else (0,0,w-1,h-1)
  for y,row in enumerate(_scanlines(raw,stride,h)):
   f=row[0];line=row[1:]
   if f>4:raise ValueError("filter")
@@ -75,17 +77,26 @@ def decode(raw):
    for i in range(stride):
     a=line[i-channels] if i>=channels else 0;b=prev[i];c=prev[i-channels] if i>=channels else 0
     line[i]=(line[i]+(a if f==1 else b if f==2 else (a+b)//2 if f==3 else _paeth(a,b,c)))&255
-  prev=line;pixels[y*stride:(y+1)*stride]=line
-  for x in range(w):
-   alpha=line[x*channels+channels-1] if channels in (2,4) else 255
-   if alpha==0:zero+=1
-   else:
-    if alpha==255:opaque+=1
-    else:partial+=1
-    minx=min(x,minx);maxx=max(x,maxx);miny=min(y,miny);maxy=max(y,maxy)
- return w,h,channels,bytes(pixels),(minx,miny,maxx,maxy),(zero,partial,opaque)
+  prev=line
+  if pixels is not None:pixels[y*stride:(y+1)*stride]=line
+  if has_alpha:
+   for x in range(w):
+    alpha=line[x*channels+channels-1]
+    if alpha==0:zero+=1
+    else:
+     if alpha==255:opaque+=1
+     else:partial+=1
+     minx=min(x,minx);maxx=max(x,maxx);miny=min(y,miny);maxy=max(y,maxy)
+  # Internal analysis visitor only; read-only row during this callback.
+  # The caller publishes nothing until all rows/stream end are verified.
+  if consumer is not None:consumer(y,w,h,channels,line)
+ return w,h,channels,bytes(pixels) if pixels is not None else None,(minx,miny,maxx,maxy),(zero,partial,opaque)
+def decode(raw):
+ return _decode(raw,None,True)
+def scan(raw,consumer=None):
+ return _decode(raw,consumer,False)
 def report(raw):
- w,h,channels,pixels,box,counts=decode(raw)
+ w,h,channels,pixels,box,counts=scan(raw)
  minx,miny,maxx,maxy=box;zero,partial,opaque=counts
  bbox=f"x {minx}–{maxx}, y {miny}–{maxy}" if maxx>=0 else "brak widocznych pikseli"
  return f"PNG {w} × {h}: całkowicie przezroczyste {zero}, częściowo przezroczyste {partial}, nieprzezroczyste {opaque} (z {w*h}).\nObszar alfa > 0: {bbox}. Współrzędne od zera, lewy górny róg.\nDokładna analiza kanału alfa obsługiwanego PNG; bez przerabiania obrazu."

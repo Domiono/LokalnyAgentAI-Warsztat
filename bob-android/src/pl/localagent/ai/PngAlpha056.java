@@ -41,7 +41,10 @@ final class PngAlpha056{
   }
   @Override public void close(){inflater.end();}
  }
- static Decoded decode(byte[] raw)throws Exception{
+ interface Row{void accept(int y,int w,int h,int ch,byte[] line)throws Exception;}
+ static Decoded decode(byte[] raw)throws Exception{return decode(raw,null,true);}
+ static Decoded scan(byte[] raw,Row consumer)throws Exception{return decode(raw,consumer,false);}
+ private static Decoded decode(byte[] raw,Row consumer,boolean keepPixels)throws Exception{
   if(raw.length<33||raw.length>8*1024*1024)throw new IOException("limit");long[] d=PngInfo052.dimensions(Arrays.copyOf(raw,33));int w=(int)d[0],h=(int)d[1],color=(int)d[3],ch=color==0?1:color==2?3:color==4?2:color==6?4:0;
   if(ch==0||d[2]!=8||raw[28]!=0||(long)w*h>1024*1024)throw new IOException("unsupported");
   int pos=8;boolean idat=false,closed=false,ended=false;
@@ -57,17 +60,19 @@ final class PngAlpha056{
   }
   if(!ended||pos!=raw.length||!idat)throw new IOException("incomplete");
   int stride=w*ch;
-  byte[] prev=new byte[stride],pixels=new byte[w*h*ch];int zero=0,partial=0,opaque=0,minx=w,miny=h,maxx=-1,maxy=-1;
+  byte[] prev=new byte[stride],pixels=keepPixels?new byte[w*h*ch]:null;boolean hasAlpha=ch==2||ch==4;int zero=0,partial=0,opaque=hasAlpha?0:w*h,minx=hasAlpha?w:0,miny=hasAlpha?h:0,maxx=hasAlpha?-1:w-1,maxy=hasAlpha?-1:h-1;
   try(InflateRows rows=new InflateRows(raw)){
   byte[] scanline=new byte[stride+1],line=new byte[stride];
   for(int y=0;y<h;y++){
    rows.row(scanline);int f=scanline[0]&255;if(f>4)throw new IOException("filter");System.arraycopy(scanline,1,line,0,stride);
    if(f!=0)for(int i=0;i<stride;i++){int a=i>=ch?line[i-ch]&255:0,b=prev[i]&255,c=i>=ch?prev[i-ch]&255:0;line[i]=(byte)((line[i]&255)+(f==1?a:f==2?b:f==3?(a+b)/2:paeth(a,b,c)));}
-   System.arraycopy(line,0,pixels,y*stride,stride);
-   for(int x=0;x<w;x++){
-    int alpha=ch==2||ch==4?line[x*ch+ch-1]&255:255;
+   if(pixels!=null)System.arraycopy(line,0,pixels,y*stride,stride);
+   if(hasAlpha)for(int x=0;x<w;x++){
+    int alpha=line[x*ch+ch-1]&255;
     if(alpha==0)zero++;else{if(alpha==255)opaque++;else partial++;minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);}
    }
+   // Ephemeral read-only scan row; no result published before finish().
+   if(consumer!=null)consumer.accept(y,w,h,ch,line);
    byte[] swap=prev;prev=line;line=swap;
   }
   rows.finish();
@@ -75,7 +80,7 @@ final class PngAlpha056{
   return new Decoded(w,h,ch,pixels,minx,miny,maxx,maxy,zero,partial,opaque);
  }
  static String report(byte[] raw)throws Exception{
-  Decoded d=decode(raw);int w=d.w,h=d.h,minx=d.minx,miny=d.miny,maxx=d.maxx,maxy=d.maxy,zero=d.zero,partial=d.partial,opaque=d.opaque;
+  Decoded d=scan(raw,null);int w=d.w,h=d.h,minx=d.minx,miny=d.miny,maxx=d.maxx,maxy=d.maxy,zero=d.zero,partial=d.partial,opaque=d.opaque;
   String box=maxx>=0?"x "+minx+"–"+maxx+", y "+miny+"–"+maxy:"brak widocznych pikseli";
   return "PNG "+w+" × "+h+": całkowicie przezroczyste "+zero+", częściowo przezroczyste "+partial+", nieprzezroczyste "+opaque+" (z "+w*h+").\nObszar alfa > 0: "+box+". Współrzędne od zera, lewy górny róg.\nDokładna analiza kanału alfa obsługiwanego PNG; bez przerabiania obrazu.";
  }

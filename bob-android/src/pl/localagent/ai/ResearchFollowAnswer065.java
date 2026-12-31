@@ -44,6 +44,7 @@ final class ResearchFollowAnswer065{
   boolean summary=ResearchPolicy.fold(q).replaceAll("[ .!?]+$","").equals("podsumuj najwazniejsze potwierdzone informacje");
   if(keys.size()>PageEvidence.MAX_QUERY_TERMS)return PageEvidence.SHORTEN;
   if(!summary&&keys.isEmpty())return "Podaj konkretne pytanie dotyczące zachowanych źródeł.";
+  String tableAnswer=summary?"":ResearchTableRows069.report(a,q).text;
   List<Candidate> candidates=new ArrayList<>();Set<String> seen=new HashSet<>();
   for(int i=0;i<rows.length();i++){
    String key=PublicResearch.resourceKey(links.optString(i));if(key==null||!seen.add(key))continue;
@@ -53,7 +54,7 @@ final class ResearchFollowAnswer065{
     for(PageEvidence.Scored hit:rank){if(distinct.add(new HashSet<>(hit.found)))candidates.add(new Candidate(i+1,hit.score,hit.found,hit.text));if(hit.found.equals(keys))break;}
    }
   }
-  if(candidates.isEmpty())return "Nie znalazłem pasującego tekstu w zapisanych fragmentach tych źródeł. Nie pobierałem stron ponownie.";
+  if(candidates.isEmpty())return tableAnswer.isEmpty()?"Nie znalazłem pasującego tekstu w zapisanych fragmentach tych źródeł. Nie pobierałem stron ponownie.":tableAnswer+"\nNie pobierałem stron ponownie.";
   List<Candidate> full=new ArrayList<>(),chosen=new ArrayList<>();Set<String> coverage=new HashSet<>();
   for(Candidate c:candidates)if(summary||c.coverage.equals(keys))full.add(c);
   if(!full.isEmpty()){full.sort(Comparator.comparingInt((Candidate c)->-c.score).thenComparingInt(c->c.index));chosen.addAll(full.subList(0,Math.min(4,full.size())));}
@@ -63,6 +64,7 @@ final class ResearchFollowAnswer065{
   else if(!full.isEmpty())out.append("\nPoniższe fragmenty zawierają wszystkie hasła z pytania.");
   else out.append("\nŻaden fragment nie zawiera wszystkich haseł; razem dopasowano "+coverage.size()+"/"+keys.size()+". To nie jest pełna odpowiedź.");
   for(Candidate c:chosen)out.append("\n[S"+c.index+"] "+links.optString(c.index-1)+"\n• „"+c.quote+"”");
+  if(!tableAnswer.isEmpty())out.append("\n").append(tableAnswer);
   return out.append("\nTo zachowane cytaty, nie automatyczna ocena prawdziwości ani kompletności.").toString();
  }
 }

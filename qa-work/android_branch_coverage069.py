@@ -18,15 +18,35 @@ for attempt in range(4):
 tap(wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None)))
 tap(wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None)));node('Projekt: BobQA')
 def prefs():return ET.fromstring(adb('exec-out','run-as','pl.localagent.ai.bob','cat','shared_prefs/private_agent.xml'))
+def history():
+ root=prefs();entry=root.find("string[@name='chat_history']")
+ return [] if entry is None else json.loads(entry.text or "[]")
+def await_reply(text,submitted,before):
+ deadline=time.monotonic()+60
+ while time.monotonic()<deadline:
+  rows=history()
+  if len(rows)>=2 and rows!=before and rows[-2].get("role")=="user" and rows[-2].get("content")==submitted and rows[-1].get("role")=="assistant" and text in rows[-1].get("content",""):
+   return
+  time.sleep(.5)
+ (OUT/"branchcoverage069-unexpected-history.json").write_text(json.dumps(history()[-4:],ensure_ascii=False,indent=2))
+ capture("branchcoverage069-unexpected-history");raise RuntimeError("Missing exact new saved assistant turn")
 def reveal(text):
- for _ in range(12):
-  root=ET.fromstring(dump());found=next((x for x in reversed(list(root.iter('node'))) if text in x.get('text','')),None)
-  if found is not None:return found
-  scroll=next(x for x in root.iter('node') if x.get('class')=='android.widget.ScrollView');a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
- capture('active-test-unrevealed');raise RuntimeError('Missing actual chat text')
+ # The failed actual XML has the user's third turn at the bottom of the
+ # visible scroll viewport; swiping downward repeatedly moved to oldest.
+ # Check saved reply separately, then swipe toward newest first.
+ for newest,attempts in ((True,8),(False,4)):
+  for _ in range(attempts):
+   root=ET.fromstring(dump());found=next((x for x in reversed(list(root.iter("node"))) if text in x.get("text","")),None)
+   if found is not None:return found
+   scroll=next(x for x in root.iter("node") if x.get("class")=="android.widget.ScrollView")
+   a,b,c,d=map(int,re.findall(r'\d+',scroll.get("bounds","")));x=(a+c)//2
+   top=b+max(35,(d-b)//8);bottom=d-max(35,(d-b)//8)
+   adb("shell","input","swipe",str(x),str(bottom if newest else top),str(x),str(top if newest else bottom),"450");time.sleep(1)
+ (OUT/"branchcoverage069-unrevealed-history.json").write_text(json.dumps(history()[-4:],ensure_ascii=False,indent=2))
+ capture("branchcoverage069-unrevealed");raise RuntimeError("Missing actual chat text")
 proof={}
 for i,(q,e) in enumerate(STEPS):
- send_text(q);reveal(e);last_turn(e,submitted=q);capture(f'branchcoverage069-{i}');p=prefs()
+ old=history();send_text(q);await_reply(e,q,old);reveal(e);last_turn(e,submitted=q);capture(f'branchcoverage069-{i}');p=prefs()
  answer=json.loads(p.find("string[@name='chat_history']").text)[-1]['content'];verify(i,answer,p.findtext("string[@name='saved_math_cases059']"),proof)
  assert {n:adb('exec-out','cat','/sdcard/Documents/BobQA/'+n) for n in FILES}==FILES
  print('PASS Android actual branch coverage',i,e,flush=True)

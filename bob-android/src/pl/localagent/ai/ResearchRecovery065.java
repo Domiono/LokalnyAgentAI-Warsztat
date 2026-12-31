@@ -9,6 +9,7 @@ final class ResearchRecovery065{
   Set<String> visited=new LinkedHashSet<>();
   PublicResearch.Preview observe=(url,title,body)->{if(PublicResearch.resourceKey(url)!=null)visited.add(url);preview.show(url,title,body);};
   PublicResearch.Result first=PublicResearch.runMore(question,q,progress,observe,Collections.emptySet(),true);
+  for(int z=0;z<first.readSources.length();z++){JSONObject row=first.readSources.optJSONObject(z);if(row!=null&&Boolean.TRUE.equals(row.opt(ResearchTableRows069.KEY)))return first;}
   boolean providerOk=(first.text.startsWith(PREFIX)||first.text.contains("Zakres: "+PREFIX.substring("Wyniki wyszukiwania: ".length())))&&(!first.text.contains("Nieudane: limit")||first.text.contains("Nieudane: limit 0, błąd odczytu 0,"));
   boolean contextual=false;for(int z=0;z<first.readSources.length();z++){JSONObject row=first.readSources.optJSONObject(z);if(row!=null&&row.has("section_context066"))contextual=true;}
   if(providerOk&&!contextual&&(first.links.length()==0||first.text.contains("Pierwszeństwo pełnych dopasowań: 0;"))){

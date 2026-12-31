@@ -55,7 +55,10 @@ final class ResearchSynthesis068 {
    case "agreement":label="Dwie różne witryny podają tę samą wartość w tym samym dosłownym opisie. To zgodna deklaracja, niezależność wydawców niepotwierdzona.";break;
    default:label="Odczytane deklaracje zawierają różne wartości w tym samym dosłownym opisie. Nie rozstrzygam, która jest prawdziwa.";
   }
-  StringBuilder out=new StringBuilder("Ocena dostępnych dowodów: "+label);
+  ResearchTableRows069.Result tabular=ResearchTableRows069.report(anchor,q);
+  if(tabular.proof.length()>0)data.put(ResearchTableRows069.KEY,tabular.proof);
+  StringBuilder out=new StringBuilder("Ocena dostępnych dowodów: "+(tabular.proof.length()>0&&matches.isEmpty()?"Zachowałem dopasowane wiersze tabeli, a nie pełny cytat z akapitu.":label));
+  if(!tabular.text.isEmpty())out.append("\n").append(tabular.text);
   if(!matches.isEmpty()){List<String> s=new ArrayList<>();for(int i:matches.keySet())s.add("[S"+i+"]");out.append("\nPełne dopasowania: "+String.join(", ",s)+".");}
   if(!coverage.report.isEmpty())out.append("\n").append(coverage.report);
   if(!repeated.isEmpty())out.append("\nPowtórzony tekst: "+labelPair(repeated)+".");

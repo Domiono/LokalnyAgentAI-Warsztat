@@ -60,7 +60,11 @@ def assess(anchor,q,*,current=False,cached=False):
          "diverse":"Różne pasujące fragmenty z różnych domen; nie rozpoznałem porównywalnego stwierdzenia, więc nie rozstrzygam zgodności.",
          "agreement":"Dwie różne witryny podają tę samą wartość w tym samym dosłownym opisie. To zgodna deklaracja, niezależność wydawców niepotwierdzona.",
          "conflicting":"Odczytane deklaracje zawierają różne wartości w tym samym dosłownym opisie. Nie rozstrzygam, która jest prawdziwa."}
- out=["Ocena dostępnych dowodów: "+labels[state]]
+ import research_table_rows069
+ tabular,table_proof=research_table_rows069.report(anchor,q)
+ if table_proof:data["table_rows069"]=table_proof
+ out=["Ocena dostępnych dowodów: "+("Zachowałem dopasowane wiersze tabeli, a nie pełny cytat z akapitu." if table_proof and not matches else labels[state])]
+ if tabular:out.append(tabular)
  if matches:out.append("Pełne dopasowania: "+", ".join(f"[S{i}]" for i in matches)+".")
  if coverage_report:out.append(coverage_report)
  if repeated:out.append("Powtórzony tekst: "+", ".join(f"[S{i}] i [S{j}]" for i,j in repeated)+".")

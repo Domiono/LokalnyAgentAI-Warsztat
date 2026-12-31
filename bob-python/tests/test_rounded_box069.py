@@ -1,0 +1,25 @@
+import os,base64,tempfile,unittest
+from pathlib import Path
+from unittest.mock import patch
+from agent import Workspace,Memory
+import gui,rounded_box069 as m
+from rounded_box_fixture069 import *
+class NoModel:
+ def complete(self,*arg):raise ValueError("model not enabled")
+class RoundedBox(unittest.TestCase):
+ def test_state(self):
+  with tempfile.TemporaryDirectory() as td,patch.dict(os.environ,{"HOME":td,"USERPROFILE":td}):
+   mem=Memory(":memory:");s=gui.State(Workspace(td),mem,NoModel())
+   try:
+    for case,q,success in CASES:
+     r=s.action("chat_send",{"text":q})
+     if success:
+      self.assertIn("Utworzyłem otwarty pojemnik",r["answer"]);blob=base64.b64decode(r["model_archive"]);verify(blob,case)
+      if os.getenv("BOX_EVAL"):
+       d=Path(os.environ["BOX_EVAL"]);d.mkdir(exist_ok=True);(d/(case+".zip")).write_bytes(blob)
+     else:self.assertEqual(r["answer"],m.BAD);self.assertNotIn("model_archive",r)
+   finally:mem.db.close()
+ def test_registration(self):
+  j=(Path(__file__).resolve().parents[2]/"bob-android/src/pl/localagent/ai/MainActivity.java").read_text()
+  self.assertEqual(j.count("RoundedBox069.request(text)"),1);self.assertEqual(j.count("RoundedBox069.build(getCacheDir(),roundedBox)"),1);self.assertLess(j.index("RoundedBox069.request(text)"),j.index("HelixRibbon069.request(text)"))
+if __name__=="__main__":unittest.main()

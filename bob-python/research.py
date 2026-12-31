@@ -205,6 +205,11 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     numeric_skipped=0
     def retain(a,excerpts,precise):
         nonlocal definition
+        if a.get("table_rows069"):
+            import research_table_rows069
+            sources.append(a);quotes.append("")
+            lines.append(f"[S{len(sources)}] "+"\n".join(research_table_rows069.line(m) for m in research_table_rows069.matches(a.get("table_capture"),q)))
+            return
         sources.append(a);quotes.append(excerpts[0])
         if precise and definition is None:definition=(len(sources),precise)
         context=section_evidence066.saved_label(a)
@@ -266,6 +271,18 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         # page must not be mistaken for an excerpt used in the answer.
         title=public_web.clean(page.get("title",""),180) or "Odczytana strona"
         prefix=f"Próba {attempts}/{candidates} · "
+        # A complete actual rectangular table may answer the natural
+        # question even when short cells cannot form a prose citation.
+        if prefer_full and not official and multi is None and not precise and (not excerpts or sum(_match(excerpts[0],keys)[1:])<len(keys)):
+            import research_table_rows069
+            tabular=research_table_rows069.matches(page.get("table_capture"),q)
+            if tabular:
+                cell=tabular[0]["cells"][-1]
+                a.update(excerpts=[cell],citation_indexes=[],table_rows069=True)
+                preview({"url":a["url"],"title":title,"text":prefix+"kandydat tabelaryczny (bez numeru źródła)\n"+research_table_rows069.line(tabular[0])})
+                partial.append((2*len(keys)+1,a,[cell],None))
+                research_stop059.check()
+                continue
         if not excerpts:
             numeric_missing=strict_numbers and bool(original_body) and not body
             numeric_skipped+=int(numeric_missing)

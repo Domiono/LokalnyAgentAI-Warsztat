@@ -27,6 +27,8 @@ def answer(a,q):
  summary=fold(q).rstrip(" .!?")=="podsumuj najwazniejsze potwierdzone informacje"
  if len(keys)>page_evidence.MAX_QUERY_TERMS:return page_evidence.SHORTEN
  if not summary and not keys:return "Podaj konkretne pytanie dotyczące zachowanych źródeł."
+ import research_table_rows069
+ table_answer,_=research_table_rows069.report(a,q) if not summary else ("",[])
  candidates=[];seen=set()
  for i,row in enumerate(rows,1):
   key=public_web.validate(links[i-1])
@@ -45,7 +47,7 @@ def answer(a,q):
   for coverage,score,quote in (complete[:1] if complete else ranked):
    distinct.setdefault(frozenset(coverage),(i,coverage,score,quote))
   candidates.extend(distinct.values())
- if not candidates:return "Nie znalazłem pasującego tekstu w zapisanych fragmentach tych źródeł. Nie pobierałem stron ponownie."
+ if not candidates:return table_answer+"\nNie pobierałem stron ponownie." if table_answer else "Nie znalazłem pasującego tekstu w zapisanych fragmentach tych źródeł. Nie pobierałem stron ponownie."
  # Prefer complete per-source matches. When absent, maximize joint lexical coverage.
  full=[c for c in candidates if c[1]==keys] if not summary else candidates
  if full:
@@ -66,5 +68,6 @@ def answer(a,q):
  elif full:out.append("Poniższe fragmenty zawierają wszystkie hasła z pytania.")
  else:out.append(f"Żaden fragment nie zawiera wszystkich haseł; razem dopasowano {len(coverage)}/{len(keys)}. To nie jest pełna odpowiedź.")
  for i,_,_,quote in chosen:out.append(f"[S{i}] {links[i-1]}\n• „{quote}”")
+ if table_answer:out.append(table_answer)
  out.append("To zachowane cytaty, nie automatyczna ocena prawdziwości ani kompletności.")
  return "\n".join(out)

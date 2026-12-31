@@ -174,6 +174,16 @@ final class PublicResearch {
    if(preferFull&&!official&&multi==null&&precise.isEmpty()&&(evidence.isEmpty()||ResearchPolicy.matchedTerms066(query,evidence.get(0))<ResearchPolicy.termCount066(query))){context066=SectionEvidence066.choose(page.sectionContexts066,query,body);if(context066!=null)evidence=new ArrayList<>(Collections.singletonList(context066[1]));}
    String title=page.title.isEmpty()?"Odczytana strona":page.title;
    String prefix="Próba "+attempts+"/"+candidates+" · ";
+   if(preferFull&&!official&&multi==null&&precise.isEmpty()&&(evidence.isEmpty()||ResearchPolicy.matchedTerms066(query,evidence.get(0))<ResearchPolicy.termCount066(query))&&page.tableCapture!=null){
+    JSONObject capture=WebTables055.json(page.tableCapture);List<JSONObject> tabular=ResearchTableRows069.matches(capture,query);
+    if(!tabular.isEmpty()){
+     JSONArray cells=tabular.get(0).getJSONArray("cells");String value=cells.getString(cells.length()-1);
+     JSONObject source=new JSONObject().put("kind","web").put("url",page.url).put("excerpts",new JSONArray().put(value)).put("citation_indexes",new JSONArray()).put("read_at_epoch_ms",CaptureTime053.now()).put("table_capture",capture).put(ResearchTableRows069.KEY,true);
+     if(page.sourceDates065.length()>0)source.put("source_dates065",page.sourceDates065);if(page.sourceIdentity065.length()>0)source.put("source_identity065",page.sourceIdentity065);
+     preview.show(page.url,title,prefix+"kandydat tabelaryczny (bez numeru źródła)\n"+ResearchTableRows069.line(tabular.get(0)));
+     partial.add(new Partial066(2*ResearchPolicy.termCount066(query)+1,source,Collections.singletonList(value)));ResearchStop059.check();continue;
+    }
+   }
    if(evidence.isEmpty()){
     boolean numericMissing=strictNumbers&&!page.body.isEmpty()&&body.isEmpty();if(numericMissing)numericSkipped++;
     String reason=numericMissing?"Nie znaleziono dokładnego zapisu wskazanej liczby, wersji lub daty":body.isEmpty()?"Brak tekstu do porównania":"Brak pasującego tekstu";
@@ -235,7 +245,7 @@ final class PublicResearch {
   for(int z=0;z<retainedMirrors067;z++){Partial066 item=mirrors067.get(z);sources.put(item.source);links.put(item.source.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");lines.add("[S"+links.length()+"] "+String.join(" • ",decorated));}
   int fullCount=links.length();
   partial.sort((a,b)->Integer.compare(b.score,a.score));
-  for(Partial066 item:partial){if(links.length()>=3)break;sources.put(item.source);links.put(item.source.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");String label=SectionEvidence066.label(item.source);lines.add("[S"+links.length()+"] "+(label.isEmpty()?"":label+"\nCytat z treści: ")+String.join(" • ",decorated));}
+  for(Partial066 item:partial){if(links.length()>=3)break;sources.put(item.source);links.put(item.source.getString("url"));if(item.source.optBoolean(ResearchTableRows069.KEY)){quotes.add("");List<String> rendered=new ArrayList<>();for(JSONObject m:ResearchTableRows069.matches(item.source.optJSONObject("table_capture"),query))rendered.add(ResearchTableRows069.line(m));lines.add("[S"+links.length()+"] "+String.join("\n",rendered));continue;}quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");String label=SectionEvidence066.label(item.source);lines.add("[S"+links.length()+"] "+(label.isEmpty()?"":label+"\nCytat z treści: ")+String.join(" • ",decorated));}
   String coverage=ResearchCoverage054.summary(candidates,attempts,links.length(),limited,failed,irrelevant,duplicate);
   if(!failures.isEmpty())coverage+=String.join("\n",failures)+"\n";
   if(freshness)coverage+="Porównano daty deklarowane przez strony w dostępnych odczytach. Pierwszeństwo nowszych poprawnych deklaracji wśród pełnych dopasowań; data nie potwierdza aktualności zdarzeń.\n";

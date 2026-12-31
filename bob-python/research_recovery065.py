@@ -13,6 +13,8 @@ def run(question,q,progress=None,preview=None):
   except (ValueError,TypeError,KeyError):pass
   if preview:preview(event)
  answer,links,sources=research.run(question,q,progress=progress,preview=observe,prefer_full=True)
+ # A structured row is already actual evidence, not a failed prose read.
+ if any(r.get("table_rows069") is True for r in sources):return answer,links,sources
  # One bounded second attempt using exact established technical equivalents
  # when ordinary DDG returned no full body evidence. Never retry a blocked
  # provider; do not spend a third search after this route.

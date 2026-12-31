@@ -9,16 +9,28 @@ final class PbrProjectAudit062{
  interface Read{byte[] read(String p)throws Exception;}
  static long mip(int w,int h){long n=0;while(true){n+=4L*w*h;if(w==1&&h==1)return n;w=Math.max(1,w/2);h=Math.max(1,h/2);}}
  static int diff(byte[] p,int a,int b,int c){int v=0;for(int k=0;k<c;k++)v=Math.max(v,Math.abs((p[a+k]&255)-(p[b+k]&255)));return v;}
+ static final class Metrics implements PngAlpha056.Row{
+  final String name;byte[] first;long x,y;int lo=255,hi=0,bad,negative;
+  Metrics(String name){this.name=name;}
+  @Override public void accept(int index,int w,int h,int c,byte[] line){
+   x+=diff(line,0,(w-1)*c,c);
+   if(index==0)first=Arrays.copyOf(line,line.length);
+   if(index==h-1)for(int i=0;i<w;i++){int v=0;for(int k=0;k<c;k++)v=Math.max(v,Math.abs((first[i*c+k]&255)-(line[i*c+k]&255)));y+=v;}
+   if((name.equals("roughness")||name.equals("height"))&&c==1)for(byte b:line){lo=Math.min(lo,b&255);hi=Math.max(hi,b&255);}
+   if(name.equals("normal")&&(c==3||c==4))for(int i=0;i<line.length;i+=c){
+    int a=2*(line[i]&255)-255,b=2*(line[i+1]&255)-255,z=2*(line[i+2]&255)-255,n=a*a+b*b+z*z;
+    if(n*25<16*65025||n*25>36*65025)bad++;if(z<0)negative++;
+   }
+  }
+ }
  static String run(String folder,Read read)throws Exception{
   if(folder.isEmpty())throw new IOException(BAD);
   StringBuilder out=new StringBuilder("Kontrola czterech lokalnych map PBR.");Set<String> dims=new HashSet<>();long total=0;
-  for(String name:NAMES){PngAlpha056.Decoded d=PngAlpha056.decode(read.read(folder+"/"+name+".png"));int w=d.w,h=d.h,c=d.ch;byte[] p=d.pixels;dims.add(w+"x"+h);total+=mip(w,h);long x=0,y=0;
-   for(int i=0;i<h;i++)x+=diff(p,i*w*c,(i*w+w-1)*c,c);
-   for(int i=0;i<w;i++)y+=diff(p,i*c,((h-1)*w+i)*c,c);
-   out.append("\n").append(name).append(": ").append(w).append(" × ").append(h).append(", kanały ").append(c).append("; różnica krawędzi X ").append(x).append("/").append(h).append(", Y ").append(y).append("/").append(w).append(" (suma/ liczba par).");
+  for(String name:NAMES){Metrics m=new Metrics(name);PngAlpha056.Decoded d=PngAlpha056.scan(read.read(folder+"/"+name+".png"),m);int w=d.w,h=d.h,c=d.ch;dims.add(w+"x"+h);total+=mip(w,h);
+   out.append("\n").append(name).append(": ").append(w).append(" × ").append(h).append(", kanały ").append(c).append("; różnica krawędzi X ").append(m.x).append("/").append(h).append(", Y ").append(m.y).append("/").append(w).append(" (suma/ liczba par).");
    if(d.zero+d.partial>0)out.append("\n  Alfa < 255: ").append(d.zero+d.partial).append(" pikseli.");
-   if(name.equals("roughness")||name.equals("height")){if(c==1){int lo=255,hi=0;for(byte b:p){lo=Math.min(lo,b&255);hi=Math.max(hi,b&255);}out.append("\n  Zakres danych: ").append(lo).append("–").append(hi).append(" z 255.").append(lo==hi?" Jednolita mapa.":"");}else out.append("\n  Nie jest jednokanałową mapą danych; sprawdź import i kanał.");}
-   if(name.equals("normal")){if(c!=3&&c!=4)out.append("\n  Nie jest mapą RGB/RGBA; nie oceniam wektorów.");else{int bad=0,negative=0;for(int i=0;i<p.length;i+=c){int a=2*(p[i]&255)-255,b=2*(p[i+1]&255)-255,z=2*(p[i+2]&255)-255,n=a*a+b*b+z*z;if(n*25<16*65025||n*25>36*65025)bad++;if(z<0)negative++;}out.append("\n  Długość wektora poza 0.8–1.2: ").append(bad).append("/").append(w*h).append("; ujemny Z: ").append(negative).append("/").append(w*h).append(".");}}
+   if(name.equals("roughness")||name.equals("height")){if(c==1){out.append("\n  Zakres danych: ").append(m.lo).append("–").append(m.hi).append(" z 255.").append(m.lo==m.hi?" Jednolita mapa.":"");}else out.append("\n  Nie jest jednokanałową mapą danych; sprawdź import i kanał.");}
+   if(name.equals("normal")){if(c!=3&&c!=4)out.append("\n  Nie jest mapą RGB/RGBA; nie oceniam wektorów.");else{out.append("\n  Długość wektora poza 0.8–1.2: ").append(m.bad).append("/").append(w*h).append("; ujemny Z: ").append(m.negative).append("/").append(w*h).append(".");}}
   }
   out.append(dims.size()!=1?"\nMapy mają różne wymiary; sprawdź zamierzony poziom szczegółowości i dopasowanie UV.":"\nWszystkie mapy mają te same wymiary.");
   return out.append("\nŁączny szacunek RGBA8 z pełnymi mipmapami: ").append(total).append(" B przed kompresją GPU.\nRóżnica krawędzi to pomiar, nie automatyczny dowód widocznego szwu. Jednolita mapa może być zamierzona; nie rozpoznaję konwencji Y ani przestrzeni barw. Bez zmian i bez testu GPU.").toString();

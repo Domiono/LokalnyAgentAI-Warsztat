@@ -731,6 +731,10 @@ class ChatAgent:
         hollow_loft=hollow_loft069.request(text)
         if hollow_loft is not None:
             return hollow_loft069.handle(self,text,hollow_loft)
+        import rounded_box069
+        rounded_box=rounded_box069.request(text)
+        if rounded_box is not None:
+            return rounded_box069.handle(self,text,rounded_box)
         import helix_ribbon069
         helix_ribbon=helix_ribbon069.request(text)
         if helix_ribbon is not None:
@@ -1020,6 +1024,11 @@ class ChatAgent:
         if csv_learn is not None:
             self.add("user",text)
             return self.result(csv_learning063.handle(self,csv_learn),anchor={"kind":"project_read","project":self.project_key()})
+        import requirements_transfer069
+        inherited_requirements=requirements_transfer069.request(text)
+        if inherited_requirements is not None:
+            self.add("user",text)
+            return self.result(requirements_transfer069.handle(self,inherited_requirements),anchor={"kind":"project_read","project":self.project_key()})
         import copy_tests067
         inherited_tests=copy_tests067.request(text)
         if inherited_tests is not None:
