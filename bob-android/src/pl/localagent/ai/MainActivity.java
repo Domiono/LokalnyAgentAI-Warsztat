@@ -2859,6 +2859,15 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if(GodotStartup062.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam zależności startowe Godot…",()->{
+                String answer;
+                try{answer=GodotStartup062.run(path->{Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException(GodotStartup062.BAD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(GodotStartup062.BAD);String body=strictText(ArtifactPhoto.readBounded(in,80000));if(body.contains("-----BEGIN ")&&body.contains("PRIVATE KEY-----"))throw new IOException(GodotStartup062.BAD);return body;}}, this::projectAssetExists);}
+                catch(Exception e){answer=GodotStartup062.BAD;}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         if(GodotAndroidExport061.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam jawne ustawienia eksportu Android…",()->{
