@@ -11,7 +11,7 @@ final class PageEvidence {
         String t=fold(text).replaceFirst("(?<![ .!?])[ .!?]+$","");
         if(Arrays.asList("pokaz wiecej tresci","pokaz cala odczytana tresc","pokaz fragmenty strony","pokaz wiecej ze strony").contains(t))return "";
         Matcher m=Pattern.compile("(?:(?:mozesz|prosze) )?(?:(?:znajdz|wyszukaj|poszukaj|sprawdz) na tej stronie|co (?:na tej stronie|ta strona) (?:napisano|mowi|podaje) o)\\s+(.+)").matcher(t);
-        return m.matches()?m.group(1).trim():null;
+        return m.matches()?originalQuery(m.group(1).trim(),text):null;
     }
     static List<String> snapshot(List<String> values){
         LinkedHashSet<String> unique=new LinkedHashSet<>();
@@ -80,10 +80,45 @@ final class PageEvidence {
         return scored;
     }
 
-    static String result(String url,List<String> items,String query){
+    static final String LITERAL_OK="Dokładne wyrażenie w rzeczywiście zapisanej treści",LITERAL_HOLD="Nie znalazłem dokładnego wyrażenia w potwierdzonej zapisanej treści",LITERAL_BAD="Nieprawidłowe cudzysłowy. Podaj pełne wyrażenie w cudzysłowie.";
+    static String originalQuery(String query,String raw){if(!ResearchLiteralPhrase069.requested(raw))return query;String q=ResearchLiteralPhrase069.restore(query,raw);return q==null?"\"":q;}
+    static org.json.JSONArray bodyIndexes(PublicWeb.Page page){
+        Set<String> body=new HashSet<>();for(int i=0;i<Math.min(128,page.documentRows.size());i++)body.add(clean(page.documentRows.get(i)));
+        org.json.JSONArray out=new org.json.JSONArray();for(int i=0;i<page.excerpts.size();i++)if(body.contains(page.excerpts.get(i)))out.put(i);return out;
+    }
+    static List<String> actualRows(org.json.JSONObject row){
+        if(row==null)return Collections.emptyList();
+        if(row.has("citation_indexes"))return ResearchAudit059.passages(row);
+        org.json.JSONArray parts=row.optJSONArray("excerpts"),ids=row.optJSONArray("page_body_indexes069");List<String> out=new ArrayList<>();
+        if(parts==null||parts.length()>128||ids==null)return out;
+        int previous=-1;for(int i=0;i<ids.length();i++){
+            Object raw=ids.opt(i);if(!(raw instanceof Integer))return Collections.emptyList();int j=(Integer)raw;
+            if(j<=previous||j>=parts.length())return Collections.emptyList();previous=j;
+            Object v=parts.opt(j);if(v instanceof String&&v.equals(clean((String)v)))out.add((String)v);
+        }return out;
+    }
+    static List<String> literalRows(List<String> rows,String query){
+        ResearchNumbers066 constraints=new ResearchNumbers066(query);Set<String> keys=localKeys(query);List<String> filtered=new ArrayList<>(),out=new ArrayList<>();
+        if(constraints.phrases==null||keys.size()>MAX_QUERY_TERMS)return out;
+        for(String row:rows)if(constraints.permits(row))filtered.add(row);
+        if(keys.isEmpty())return filtered;
+        for(Scored scored:matches(filtered,keys,true))if(scored.found.equals(keys))out.add(scored.text);
+        return out;
+    }
+    static String result(String url,List<String> items,String query){return result(url,items,query,Collections.emptyList());}
+    static String result(String url,List<String> items,String query,List<String> actualRows){
         if(url==null||items==null)return "Najpierw odczytaj publiczną stronę. Potem napisz np. „znajdź na tej stronie cennik”.";
         List<String> rows=snapshot(items);if(rows.isEmpty())return "Nie ma zapisanych fragmentów tej strony. Odczytaj ją ponownie.";
         String note = "";
+        if(ResearchLiteralPhrase069.requested(query)){
+            if(query.length()>120||localKeys(query).size()>MAX_QUERY_TERMS)return SHORTEN;
+            if(ResearchLiteralPhrase069.constraints(query)==null)return LITERAL_BAD;
+            List<String> found=literalRows(actualRows,query);
+            if(found.isEmpty())return LITERAL_HOLD+". Nie sprawdzałem całej witryny ani nie pobierałem ponownie.\nŹródło: "+url;
+            StringBuilder b=new StringBuilder(LITERAL_OK+" (bez internetu):");
+            for(int i=0;i<Math.min(4,found.size());i++)b.append("\n• „").append(found.get(i)).append("”");
+            return b.append("\nŹródło: ").append(url).toString();
+        }
         if (!query.isEmpty()) {
             if (query.length() > 120) return "Podaj krótsze hasło do znalezienia na tej stronie.";
             Set<String> keys = localKeys(query);
@@ -107,7 +142,7 @@ final class PageEvidence {
     static String historyCommand(String text){
         String t=fold(text);
         Matcher m=Pattern.compile("(?:(?:mozesz|prosze) )?(?:(?:przeszukaj|wyszukaj|znajdz|poszukaj|sprawdz|szukaj) (?:w )?(?:zapisan(?:e|ych)|odczytan(?:e|ych)|przeczytan(?:e|ych)) stron(?:ach|y)?|(?:przeszukaj|szukaj|wyszukaj) lokalna historie stron)[: ]*(.*)").matcher(t);
-        return m.matches()?m.group(1).replaceFirst("(?<![ .!?])[ .!?]+$","").trim():null;
+        return m.matches()?originalQuery(m.group(1).replaceFirst("(?<![ .!?])[ .!?]+$","").trim(),text):null;
     }
     static final class HistoryResult{
         final String text;final List<String> sources;
@@ -153,6 +188,20 @@ final class PageEvidence {
         String header="Lokalne wyszukiwanie przeczytanych stron (bez internetu):";
         List<String> links=new ArrayList<>();
         if(query.length()>120)return new HistoryResult(header+" Podaj krótsze hasło (do 120 znaków).",links);
+        if(ResearchLiteralPhrase069.requested(query)){
+            if(ResearchLiteralPhrase069.constraints(query)==null)return new HistoryResult(LITERAL_BAD,links);
+            if(localKeys(query).size()>MAX_QUERY_TERMS)return new HistoryResult(SHORTEN,links);
+            StringBuilder b=new StringBuilder(LITERAL_OK+" (bez internetu):");Set<String> seen=new HashSet<>();
+            for(int i=0;i<Math.min(40,anchors.size());i++){
+                GroundedEvidence.Source row=anchors.get(i);if(row==null||row.url==null||row.actualRows==null)continue;
+                try{PublicWeb.validate(new java.net.URI(row.url));}catch(Exception e){continue;}
+                if(!seen.add(row.url))continue;List<String> found=literalRows(row.actualRows,query);if(found.isEmpty())continue;
+                links.add(row.url);b.append("\n[S").append(links.size()).append("] ").append(row.url);
+                for(int j=0;j<Math.min(2,found.size());j++)b.append("\n• „").append(found.get(j)).append("”");
+                if(links.size()>=4)break;
+            }
+            return new HistoryResult(links.isEmpty()?LITERAL_HOLD+". Nie sprawdzałem całych witryn ani nie pobierałem ponownie.":b.toString(),links);
+        }
         Set<String> keys = localKeys(query);
         if (keys.size() > MAX_QUERY_TERMS) return new HistoryResult(header + " " + SHORTEN, links);
         if(keys.isEmpty())return new HistoryResult(header+" Podaj konkretne hasło, np. „cennik”.",links);

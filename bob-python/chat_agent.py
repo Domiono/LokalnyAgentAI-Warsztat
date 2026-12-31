@@ -616,6 +616,11 @@ class ChatAgent:
         import derived_goal068
         derived_result=derived_goal068.handle(self,text,a,progress)
         if derived_result is not None:return derived_result
+        import composite_key069
+        composite_key=composite_key069.request(text)
+        if composite_key is not None:
+            self.add("user","Wymaganie klucza CSV" if composite_key[0]=="bad" else text)
+            return self.result(composite_key069.handle(self,composite_key),anchor={"kind":"project_read","project":self.project_key()})
         import json_requirements069
         json_requirement=json_requirements069.request(text)
         if json_requirement is not None:
@@ -1726,6 +1731,10 @@ class ChatAgent:
         surface_tune=glb_surface_tune066.request(text)
         if surface_tune is not None:
             return glb_surface_tune066.handle(self,surface_tune)
+        import glb_extract069
+        extract=glb_extract069.request(text)
+        if extract is not None:
+            return glb_extract069.handle(self,extract)
         import glb_relative_place066
         relative_place=glb_relative_place066.request(text)
         if relative_place is not None:
@@ -2446,7 +2455,7 @@ class ChatAgent:
             if target is None:return self.result(message,anchor=a if isinstance(a,dict) and a.get("kind") in ("web","search") else None)
             try:
                 web=public_web.read_url(target)
-                return self.result(public_web.format_result(web),anchor=page_evidence.anchor(web))
+                return self.result(public_web.format_result(web),anchor=page_evidence.anchor(web,direct=True))
             except (ValueError,OSError,TimeoutError,http.client.HTTPException):
                 return self.result("Nie udało się odczytać wybranego linku. Zachowałem poprzednią listę.",anchor=a)
         import docs_lookup059
@@ -2870,7 +2879,7 @@ class ChatAgent:
                 host,_=public_web.validate(target)
                 if a.get("kind")=="web" and host.removeprefix("www.")!=a.get("host","").removeprefix("www."):raise ValueError("Inna domena.")
                 web=public_web.read_url(target)
-                return self.result(public_web.format_result(web),anchor=page_evidence.anchor(web))
+                return self.result(public_web.format_result(web),anchor=page_evidence.anchor(web,direct=True))
             except (ValueError,OSError,TimeoutError,http.client.HTTPException) as e:
                 return self.result("Nie udało się otworzyć linku: "+str(e)[:250]+".",anchor=a)
         if website=="read":
@@ -2898,7 +2907,7 @@ class ChatAgent:
                 target=public_web.explicit_url(text)
                 if target is None and public_web.domain(text) is None and isinstance(a,dict) and a.get("kind")=="web":target=a.get("url")
                 web=public_web.read_url(target) if target else public_web.read_site(host)
-                return self.result(public_web.format_result(web),anchor=page_evidence.anchor(web))
+                return self.result(public_web.format_result(web),anchor=page_evidence.anchor(web,direct=True))
             except (ValueError,OSError,TimeoutError,http.client.HTTPException) as e:
                 return self.result("Nie udało się odczytać "+host+": "+str(e)[:250]+". Nie będę zgadywać treści.",anchor={"kind":"web","host":host})
         learned_scope=intent_scope069.suggest(self,text)

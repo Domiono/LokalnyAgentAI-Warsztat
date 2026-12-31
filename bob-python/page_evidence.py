@@ -12,15 +12,18 @@ def command(text):
     if t in ("pokaz wiecej tresci","pokaz cala odczytana tresc","pokaz fragmenty strony","pokaz wiecej ze strony"):
         return ""
     m=re.fullmatch(r"(?:(?:mozesz|prosze) )?(?:(?:znajdz|wyszukaj|poszukaj|sprawdz) na tej stronie|co (?:na tej stronie|ta strona) (?:napisano|mowi|podaje) o)\s+(.+)",t)
-    return m.group(1).strip() if m else None
+    return _original_query(m.group(1).strip(),text) if m else None
 
 def snapshot(r):
     parts=[r.get("title",""),r.get("description","")]+(r.get("evidence") or r.get("headings",[])+r.get("paragraphs",[]))
     return list(dict.fromkeys(clean(x,350) for x in parts if isinstance(x,str) and clean(x,350)))[:128]
 
-def anchor(r):
+def anchor(r,*,direct=False):
     host,_=validate(r["url"])
     a={"kind":"web","host":host,"url":r["url"],"links":r.get("links",[])[:8],"excerpts":snapshot(r),"read_at_epoch_ms":now_ms()}
+    if direct and isinstance(r.get("actual_body069"),list):
+        body={clean(v,350) for v in r["actual_body069"] if isinstance(v,str)}
+        a["page_body_indexes069"]=[i for i,v in enumerate(a["excerpts"]) if v in body]
     if isinstance(r.get("table_capture"),dict):a["table_capture"]=r["table_capture"]
     if isinstance(r.get("source_dates065"),dict):a["source_dates065"]=r["source_dates065"]
     if isinstance(r.get("source_identity065"),dict):a["source_identity065"]=r["source_identity065"]
@@ -71,6 +74,30 @@ def _visible(rated, total):
     return best, covered
 
 
+LITERAL_OK="Dokładne wyrażenie w rzeczywiście zapisanej treści"
+LITERAL_HOLD="Nie znalazłem dokładnego wyrażenia w potwierdzonej zapisanej treści"
+LITERAL_BAD="Nieprawidłowe cudzysłowy. Podaj pełne wyrażenie w cudzysłowie."
+def _original_query(query,text):
+    import research_literal_phrase069 as literal
+    if not literal.requested(text):return query
+    return literal.restore(query,text) or '"'
+def _actual_rows(row):
+    # A direct capture carries exact body offsets, not arbitrary headings or metadata.
+    if "citation_indexes" in row:
+        import research_audit059 as audit
+        return audit.passages(row)
+    indexes=row.get("page_body_indexes069");parts=row.get("excerpts")
+    if not isinstance(parts,list) or len(parts)>128 or not isinstance(indexes,list) or not all(type(i) is int and 0<=i<len(parts) for i in indexes) or sorted(set(indexes))!=indexes:return []
+    return [parts[i] for i in indexes if isinstance(parts[i],str) and parts[i]==clean(parts[i],350)]
+def _literal_rows(row,query):
+    import research_literal_phrase069 as literal,research_numbers066
+    constraints=research_numbers066.constraints(query);keys=local_keys(query)
+    if constraints[2] is None:return None
+    if len(keys)>MAX_QUERY_TERMS:return None
+    rows=[v for v in _actual_rows(row) if research_numbers066.permits(v,constraints)]
+    if not keys:return rows
+    return [v for covered,_,v in matches(rows,keys) if covered==keys]
+
 def result(saved,query):
     if not isinstance(saved,dict) or saved.get("kind")!="web" or not saved.get("url") or not isinstance(saved.get("excerpts"),list):
         return "Najpierw odczytaj publiczną stronę. Potem napisz np. „znajdź na tej stronie cennik”."
@@ -78,6 +105,14 @@ def result(saved,query):
     rows=list(dict.fromkeys(clean(x,350) for x in saved["excerpts"][:128] if isinstance(x,str) and clean(x,350)))
     if not rows:return "Nie ma zapisanych fragmentów tej strony. Odczytaj ją ponownie."
     note = ""
+    import research_literal_phrase069 as literal
+    if literal.requested(query):
+        if len(query)>120:return SHORTEN
+        if literal.constraints(query) is None:return LITERAL_BAD
+        if len(local_keys(query))>MAX_QUERY_TERMS:return SHORTEN
+        exact=_literal_rows(saved,query)
+        if not exact:return LITERAL_HOLD+". Nie sprawdzałem całej witryny ani nie pobierałem ponownie.\nŹródło: "+url
+        return LITERAL_OK+" (bez internetu):\n"+"\n".join("• „"+v+"”" for v in exact[:4])+"\nŹródło: "+url
     if query:
         if len(query)>120:return "Podaj krótsze hasło do znalezienia na tej stronie."
         keys = local_keys(query)
@@ -98,11 +133,28 @@ def result(saved,query):
 def history_command(text):
     t=fold(text.strip())
     m=re.fullmatch(r"(?:(?:mozesz|prosze) )?(?:(?:przeszukaj|wyszukaj|znajdz|poszukaj|sprawdz|szukaj) (?:w )?(?:zapisan(?:e|ych)|odczytan(?:e|ych)|przeczytan(?:e|ych)) stron(?:ach|y)?|(?:przeszukaj|szukaj|wyszukaj) lokalna historie stron)[: ]*(.*)",t)
-    return m.group(1).strip(" .!?") if m else None
+    return _original_query(m.group(1).strip(" .!?"),text) if m else None
 
 def history_search(anchors,query):
     header="Lokalne wyszukiwanie przeczytanych stron (bez internetu):"
     if len(query)>120:return header+" Podaj krótsze hasło (do 120 znaków).",[]
+    import research_literal_phrase069 as literal
+    if literal.requested(query):
+        if literal.constraints(query) is None:return LITERAL_BAD,[]
+        if len(local_keys(query))>MAX_QUERY_TERMS:return SHORTEN,[]
+        links=[];out=[LITERAL_OK+" (bez internetu):"];seen=set()
+        for row in anchors[:40]:
+            if not isinstance(row,dict) or row.get("kind")!="web":continue
+            u=row.get("url")
+            try:validate(u)
+            except (TypeError,ValueError):continue
+            if u in seen:continue
+            seen.add(u)
+            found=_literal_rows(row,query)
+            if not found:continue
+            links.append(u);out.append(f"[S{len(links)}] "+u+"\n"+"\n".join("• „"+v+"”" for v in found[:2]))
+            if len(links)>=4:break
+        return ("\n".join(out) if links else LITERAL_HOLD+". Nie sprawdzałem całych witryn ani nie pobierałem ponownie."),links
     keys = local_keys(query)
     if len(keys) > MAX_QUERY_TERMS:
         return header + " " + SHORTEN, []

@@ -2023,6 +2023,10 @@ public class MainActivity extends Activity {
             while((n=in.read(b))!=-1){if(out.size()+n>MAX_FILE)throw new IOException("Plik zbyt duży.");out.write(b,0,n);}return out.toByteArray();
         }
     }
+    private String readCompositeKey069(String path)throws Exception{
+        Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException(CompositeKey069.BAD);
+        try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(CompositeKey069.BAD);return strictText(ArtifactPhoto.readBounded(in,80000));}
+    }
     private String strictText(byte[] raw)throws Exception{return StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(raw)).toString();}
     private JSONObject searchProject(String query,String directory)throws Exception{return searchProject(query,directory,false);}
     private JSONObject searchProject(String query,String directory,boolean withLocations)throws Exception{
@@ -2976,7 +2980,7 @@ public class MainActivity extends Activity {
             try{
                 PublicWeb.Page page=PublicWeb.readPage(address);answer=page.text;JSONArray links=new JSONArray();
                 for(String[] link:page.links)links.put(new JSONObject().put("url",link[0]).put("label",link[1]));
-                webAnchor.put("url",page.url).put("host",new java.net.URI(page.url).getHost()).put("links",links).put("excerpts",new JSONArray(page.excerpts)).put("read_at_epoch_ms",CaptureTime053.now());if(page.tableCapture!=null)webAnchor.put("table_capture",WebTables055.json(page.tableCapture));if(page.sourceDates065.length()>0)webAnchor.put("source_dates065",page.sourceDates065);if(page.sourceIdentity065.length()>0)webAnchor.put("source_identity065",page.sourceIdentity065);
+                webAnchor.put("url",page.url).put("host",new java.net.URI(page.url).getHost()).put("links",links).put("excerpts",new JSONArray(page.excerpts)).put("read_at_epoch_ms",CaptureTime053.now());webAnchor.put("page_body_indexes069",PageEvidence.bodyIndexes(page));if(page.tableCapture!=null)webAnchor.put("table_capture",WebTables055.json(page.tableCapture));if(page.sourceDates065.length()>0)webAnchor.put("source_dates065",page.sourceDates065);if(page.sourceIdentity065.length()>0)webAnchor.put("source_identity065",page.sourceIdentity065);
             }catch(Exception e){answer="Nie udało się odczytać "+site+": "+e.getMessage()+". Nie będę zgadywać treści.";if(previous!=null)webAnchor=previous;}
             final String result=answer;final JSONObject evidence=webAnchor;
             ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
@@ -3000,7 +3004,7 @@ public class MainActivity extends Activity {
             JSONObject a=row.optJSONObject("anchor");if(a==null)continue;
             List<JSONObject> sourceRows=new ArrayList<>();if("web".equals(a.optString("kind")))sourceRows.add(a);
             else if("research".equals(a.optString("kind"))){JSONArray sources=a.optJSONArray("read_sources");if(sources!=null)for(int j=0;j<Math.min(3,sources.length());j++){JSONObject rs=sources.optJSONObject(j);if(rs!=null&&"web".equals(rs.optString("kind")))sourceRows.add(rs);}}
-            for(JSONObject src:sourceRows){JSONArray data=src.optJSONArray("excerpts");if(data==null)continue;List<String> rows=new ArrayList<>();for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));list.add(new GroundedEvidence.Source(src.optString("url"),rows));}
+            for(JSONObject src:sourceRows){JSONArray data=src.optJSONArray("excerpts");if(data==null)continue;List<String> rows=new ArrayList<>();for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));list.add(new GroundedEvidence.Source(src.optString("url"),rows,PageEvidence.actualRows(src)));}
         }return list;
     }
     private void respondGrounded(String input,String query,JSONObject anchor){
@@ -3433,6 +3437,25 @@ public class MainActivity extends Activity {
         DerivedFollow068.Action followDerived=DerivedFollow068.request(text,lastChatAnchor());if(followDerived!=null){JSONObject prior=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);try{runDerivedFollow068(followDerived,text,tree,prior,new JSONArray(chatHistory.toString()));}catch(Exception e){chatReply(DerivedFollow068.HOLD);}return;}
         DerivedGoal068.Goal derived=DerivedGoal068.request(text);if(derived==null&&lastChatAnchor()!=null&&lastChatAnchor().optBoolean("derived_goal068")&&TaskStatus067.request(text))derived=new DerivedGoal068.Goal("status");
         if(derived!=null){JSONObject prior=lastChatAnchor();JSONArray before=chatHistory;try{before=new JSONArray(chatHistory.toString());}catch(Exception ignored){}hideKeyboard();chatInput.setText("");chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatny cel]":text);if(derived.hold){chatReply(DerivedGoal068.HOLD);return;}runDerivedGoal068(derived,text,tree,prior,before);return;}
+        final CompositeKey069.Command composite069=CompositeKey069.request(text);
+        if(composite069!=null){
+            final Uri folder=tree;hideKeyboard();chatInput.setText("");chatAppend("user","bad".equals(composite069.mode)?"Wymaganie klucza CSV":text);
+            final String target="compare".equals(composite069.mode)?composite069.a:composite069.path;
+            if(folder==null||!CompositeKey069.safePath(composite069.path)||!CompositeKey069.safePath(target)||"compare".equals(composite069.mode)&&target.equals(composite069.path)){chatReply(CompositeKey069.BAD);return;}
+            job("Sprawdzam wymaganie klucza CSV…",()->{
+                try{
+                    String raw=prefs.getString(CompositeKey069.KEY,"{}"),project=hash(folder.toString());
+                    String source="drop".equals(composite069.mode)?null:readCompositeKey069(target);
+                    CompositeKey069.Result result=CompositeKey069.apply(raw,project,composite069,source);
+                    if(!folder.equals(tree)||!raw.equals(prefs.getString(CompositeKey069.KEY,"{}"))||source!=null&&!source.equals(readCompositeKey069(target))){chatReply(CompositeKey069.STALE);return;}
+                    if(result.updated!=null&&!prefs.edit().putString(CompositeKey069.KEY,result.updated).commit()){
+                        prefs.edit().putString(CompositeKey069.KEY,raw).commit();chatReply(CompositeKey069.STALE);return;
+                    }
+                    JSONObject evidence=new JSONObject().put("kind","project_read").put("project",project);
+                    ui(()->{chatAppendAnchor(result.answer,null,evidence);status.setText("Odczyt zakończony.");});
+                }catch(Exception e){chatReply(CompositeKey069.BAD);}
+            });return;
+        }
         final JsonRequirements069.Command requirement069=JsonRequirements069.request(text);
         if(requirement069!=null){
             final Uri folder=tree;hideKeyboard();chatInput.setText("");chatAppend("user","bad".equals(requirement069.mode)?"Wymaganie JSON":text);
@@ -6317,6 +6340,18 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(GlbSurfaceTune066.BAD);}
             });return;
         }
+        final String[] extract=GlbExtract069.request(text);
+        if(extract!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(GlbExtract069.BAD);return;}
+            job("Wydzielam obiekt i sprawdzam zasoby…",()->{
+                try{Uri uri=resolveAny(extract[0]);if(uri==null||!projectAssetExists(extract[0]))throw new IOException(GlbExtract069.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(GlbExtract069.BAD);raw=ArtifactPhoto.readBounded(in,GlbExtract069.CAP);}
+                    GlbFit062.Result r=GlbExtract069.build(getCacheDir(),raw,extract[1]);if(!folder.equals(tree))throw new IOException(GlbExtract069.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(GlbExtract069.BAD);}
+            });return;
+        }
         final String[] relativePlace=GlbRelativePlace066.request(text);
         if(relativePlace!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null){chatReply(GlbRelativePlace066.BAD);return;}
@@ -7302,7 +7337,7 @@ public class MainActivity extends Activity {
             job("Sprawdzam nagłówki WebP…",()->{
                 String answer;
                 try{Uri u=resolveAny(webp);if(u==null||!projectAssetExists(webp))throw new IOException("Brak WebP.");
-                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=WebpInfo059.report(ArtifactPhoto.readBounded(in,WebpInfo059.LIMIT));}}
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=WebpInfo059.report(in);}}
                 catch(Exception e){answer="Nie potwierdziłem nagłówków WebP w wybranym pliku.";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
@@ -8001,7 +8036,7 @@ public class MainActivity extends Activity {
                 String url=stored==null?null:anchor.getString("url");
                 List<String> excerpts=null;
                 if(url!=null){PublicWeb.validate(new java.net.URI(url));excerpts=new ArrayList<>();for(int i=0;i<Math.min(128,stored.length());i++){Object value=stored.opt(i);if(value instanceof String)excerpts.add((String)value);}}
-                answer=PageEvidence.result(url,excerpts,pageQuery);
+                answer=PageEvidence.result(url,excerpts,pageQuery,PageEvidence.actualRows(anchor));
             }catch(Exception e){answer="Nie ma prawidłowego zapisanego odczytu strony.";}
             chatAppendAnchor(answer,null,anchor!=null&&"web".equals(anchor.optString("kind"))?anchor:null);return;
         }

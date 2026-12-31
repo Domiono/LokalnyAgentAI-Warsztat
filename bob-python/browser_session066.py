@@ -28,7 +28,7 @@ class Browser066:
   url=self.address(address);origin=public_web.validate(url)[0].removeprefix('www.')
   page=public_web.read_url(url);final=page['url'];host=public_web.validate(final)[0].removeprefix('www.')
   if host!=origin:raise ValueError('Niepotwierdzone przekierowanie do innej domeny.')
-  anchor=page_evidence.anchor(page);links=[]
+  anchor=page_evidence.anchor(page,direct=True);links=[]
   for x in anchor['links'][:8]:
    try:
     if public_web.validate(x['url'])[0].removeprefix('www.')==host:links.append({'url':x['url'],'label':public_web.clean(x['label'],160)})

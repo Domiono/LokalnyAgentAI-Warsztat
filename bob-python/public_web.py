@@ -265,6 +265,7 @@ def extract(raw,url,content_type="text/html"):
             seen.add(u);links.append({"url":u,"label":label})
         except (ValueError,TypeError):continue
     result={"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":paragraphs,"links":links,"evidence":list(dict.fromkeys(parser.headings+body))[:300],"table_capture":table_capture}
+    result["actual_body069"]=body[:128]
     if plain:
         import source_document066
         result["plain_document066"]=source_document066.capture(source)
