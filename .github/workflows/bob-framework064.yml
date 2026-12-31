@@ -1,4 +1,4 @@
-name: Bob 0.64 actual natural startup symptom triage QA
+name: Bob 0.64 actual frame callback work inspection QA
 on:
   push:
     branches: [bob/pracus-0.64]
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
-      - name: natural startup symptom triage unit and actual browser tests
+      - name: frame callback work inspection unit and actual browser tests
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force result | Out-Null
@@ -80,7 +80,7 @@ jobs:
           keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
           rm -f /tmp/ephemeral-qa.p12
-      - name: Boot emulator and verify natural startup symptom triage
+      - name: Boot emulator and verify frame callback work inspection
         shell: bash
         run: |
           set -euo pipefail

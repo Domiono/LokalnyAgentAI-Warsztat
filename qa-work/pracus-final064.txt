@@ -1,0 +1,1 @@
+Bob 0.64 final integrated exact source gate: 20 independently tested features, both upgrade paths and Blender compatibility

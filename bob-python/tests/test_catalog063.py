@@ -1,7 +1,7 @@
 import unittest,tool_catalog058 as c
 class Catalog(unittest.TestCase):
  def test_latest(self):
-  self.assertEqual(c.request("Pokaż nowe polecenia"),"batch63:menu")
+  self.assertEqual(c.request("Pokaż nowe polecenia 0.63"),"batch63:menu")
   rows=[]
   for item in c.rows("batch63:menu"):
    cat=c.request(item["message"]);self.assertTrue(cat.startswith("batch63:"))
