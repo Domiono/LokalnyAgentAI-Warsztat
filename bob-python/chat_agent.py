@@ -437,6 +437,9 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import review_propose066
+        review_path=review_propose066.request(text)
+        if review_path is not None:return review_propose066.handle(self,text,review_path)
         import natural_read_plan066
         read_plan=natural_read_plan066.request(text)
         if read_plan is not None:
@@ -640,6 +643,11 @@ class ChatAgent:
             self.add("user",text)
             return self.result(csv_learning063.handle(self,csv_learn),anchor={"kind":"project_read","project":self.project_key()})
         import example_memory059
+        import helper_composition066
+        composed=helper_composition066.request(text)
+        if composed is not None:
+            self.add("user",text)
+            return self.result(helper_composition066.command(self,composed),anchor={"kind":"project_read","project":self.project_key()})
         saved_examples=example_memory059.request(text)
         if saved_examples:
             label={"help":"Polecenie testów funkcji","change_help":"Zmiana wyniku testu"}
@@ -655,8 +663,9 @@ class ChatAgent:
         import intent_corrections066
         intent_correction=intent_corrections066.request(text)
         if intent_correction is not None:
-            self.add("user","Poprawka intencji projektu" if intent_correction[0] in ("save","replace","bad") else text)
-            return self.result(intent_corrections066.handle(self,intent_correction),anchor={"kind":"local_chat_history"})
+            intent_correction,expected_read=intent_corrections066.resolve_last(self,intent_correction,a)
+            self.add("user","Poprawka intencji projektu" if intent_correction[0] in ("save","replace","bad","last") else text)
+            return self.result(intent_corrections066.handle(self,intent_correction,expected_read),anchor={"kind":"local_chat_history"})
         import negative_lesson065
         negative=negative_lesson065.request(text)
         if negative is not None:
@@ -2341,6 +2350,10 @@ class ChatAgent:
         if tool in ("diagnosis","programming") and package_import_repair066.request(text):
             repaired=package_import_repair066.handle(self)
             if repaired is not None:return self.result(repaired)
+        import helper_composition066
+        if tool in ("diagnosis","programming"):
+            composed_repair=helper_composition066.handle(self,text)
+            if composed_repair is not None:return self.result(composed_repair)
         import symptom_repair066
         if tool in ("diagnosis","programming") and symptom_repair066.request(text):
             repaired=symptom_repair066.handle(self,text)

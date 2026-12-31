@@ -14,6 +14,7 @@ import intent_audit066,project_vocabulary065,project_routines065
 
 KEY="intent_corrections066";LIMIT=100000
 BAD="Nie zapisałem poprawki intencji. Podaj krótką niejednoznaczną frazę odczytu i jedno istniejące lokalne polecenie CSV, JSON, SHA-256 lub GLB. Niczego nie uruchamiam przez model ani sieć."
+LAST_BAD="Nie zapamiętałem ostatniego odczytu. Bezpośrednio wcześniej musi być kompletny odczyt CSV, JSON, SHA-256 lub GLB w tym samym projekcie; jego bieżący wynik musi się zgadzać."
 MISSING="Nie mam tej poprawki intencji w wybranym projekcie."
 STALE="Poprawka intencji nie jest już potwierdzona: plik jest niedostępny albo zmieniło się rozpoznanie polecenia. Nie uruchamiam odczytu. Zastąp lub usuń poprawkę."
 PHRASE=re.compile(r"[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9 -]{3,99}")
@@ -48,6 +49,9 @@ def target(text):
 def request(text):
     if not isinstance(text,str) or len(text)>450:return None
     t=text.strip()
+    m=re.fullmatch(r"(?iu)zapamiętaj ten odczyt jako\s*:\s*(.+)|zapamietaj ten odczyt jako\s*:\s*(.+)",t)
+    if m:return "last",clean_phrase(m[1] or m[2]),None
+    if fold(t).startswith("zapamietaj ten odczyt jako"):return "bad",None,None
     m=re.fullmatch(r"(?iu)(?:naucz si[ęe]|zapisz|zastąp|zastap) poprawk[ęei] intencji\s*:\s*(.*?)\s*=>\s*(.+)",t)
     if m:return ("replace" if fold(t).startswith("zastap") else "save",clean_phrase(m[1]),m[2].strip())
     # Malformed explicit teaching must be held, not dispatched as a task.
@@ -80,11 +84,26 @@ def persist(chat,raw,d):
         if chat.db.execute("UPDATE chat_options SET value=? WHERE name=? AND value=?",(updated,KEY,raw)).rowcount!=1:raise ValueError(BAD)
 def existing_path(w,path):
     return safe_path(w.root,path).is_file()
-def handle(chat,cmd):
+def resolve_last(chat,cmd,anchor):
+    """Only immediate raw user/assistant pair with host-owned project anchor."""
+    if cmd[0]!="last":return cmd,None
+    if not isinstance(anchor,dict) or anchor.get("kind")!="project_read" or anchor.get("project")!=chat.project_key():
+        return ("last",cmd[1],None),None
+    rows=chat.db.execute("SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 2").fetchall()
+    if len(rows)!=2 or [r[0] for r in rows]!=["assistant","user"] or any(r[2] for r in rows):return cmd,None
+    result,command=rows[0][1],rows[1][1]
+    try:
+        plan,_,_=target(command)
+        if not baseline.valid_result(plan[0][0],result):return cmd,None
+        return ("last",cmd[1],command),result
+    except (ValueError,TypeError,UnicodeError):return cmd,None
+
+def handle(chat,cmd,expected=None):
     try:
         mode,phrase,command=cmd;raw=stored(chat);d=load(raw);project=chat.project_key()
         if not SHA.fullmatch(project):raise ValueError(BAD)
         rows=d.get(project,{})
+        if mode=="last" and (expected is None or command is None):return LAST_BAD
         if mode=="list":
             if not rows:return "Nie mam zapisanych poprawek intencji w tym projekcie."
             out=["Poprawki intencji tego projektu (tylko zalecenia odczytu):"]
@@ -98,17 +117,18 @@ def handle(chat,cmd):
             if not rows:d.pop(project,None)
             answer="Usunąłem poprawkę intencji. Pliki bez zmian."
         else:
-            if mode not in ("save","replace") or not phrase_ok(phrase):return BAD
-            if old is not None and mode=="save":return "Taka poprawka już istnieje. Użyj „Zastąp poprawkę intencji: [fraza] => [polecenie]”."
+            if mode not in ("save","replace","last") or not phrase_ok(phrase):return BAD
+            if old is not None and mode in ("save","last"):return "Taka poprawka już istnieje. Użyj „Zastąp poprawkę intencji: [fraza] => [polecenie]”."
             if old is None and mode=="replace":return MISSING
             if old is None and (len(rows)>=12 or project not in d and len(d)>=8):return "Pamięć poprawek intencji jest pełna. Usuń niepotrzebną poprawkę."
             plan,fingerprint,path=target(command)
             if not existing_path(chat.s.w,path):return BAD
             observations=baseline.observe(chat.s.w,plan)
-            if len(observations)!=1 or observations[0][2] is None:return BAD
+            if len(observations)!=1 or observations[0][2] is None:return LAST_BAD if mode=="last" else BAD
+            if mode=="last" and observations[0][3]!=expected:return LAST_BAD
             if not existing_path(chat.s.w,path) or target(command)[1]!=fingerprint:return STALE
             rows[k]=[phrase,command,fingerprint];d[project]=rows
-            answer="Zapamiętałem poprawkę intencji dla tego projektu. Sprawdziłem jedno lokalne polecenie odczytu na istniejącym pliku, nie zapisuję wyniku. Gdy ponownie wpiszesz tę samą frazę, zaproponuję polecenie, nie uruchomię go automatycznie."
+            answer=("Zapamiętałem skrót ostatniego odczytu. Potwierdziłem ten sam wynik w bieżącym projekcie. " if mode=="last" else "")+"Zapamiętałem poprawkę intencji dla tego projektu. Sprawdziłem jedno lokalne polecenie odczytu na istniejącym pliku, nie zapisuję wyniku. Gdy ponownie wpiszesz tę samą frazę, zaproponuję polecenie, nie uruchomię go automatycznie."
         if project!=chat.project_key() or raw!=stored(chat):return STALE
         persist(chat,raw,d);return answer
     except (OSError,ValueError,TypeError,KeyError,UnicodeError,sqlite3.Error,RecursionError):return BAD

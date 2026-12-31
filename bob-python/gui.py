@@ -41,6 +41,7 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 .composer textarea{border-radius:24px;background:#303034;resize:vertical;min-height:46px;color:white;box-sizing:border-box;padding:14px 16px}
 .composer .row{align-items:flex-end;flex-wrap:nowrap}.composer .row textarea{flex:1;min-width:0;width:auto}.composer .row button{flex-shrink:0}.composer button{margin:0 0 4px 0}.composer #chat-send{border-radius:22px;background:#f1f1f1;color:#171719}
 .chat-page #chat-action{border-radius:14px;padding:0 0 0 12px}.chat-page #chat-action:empty{display:none}
+#browser066-panel{height:100%;overflow:auto;margin:0;background:#171719;border:0;border-radius:0}#browser066-text{max-height:none;white-space:pre-wrap}#browser066-current{overflow-wrap:anywhere}#browser066-links button{display:block;width:100%;text-align:left;overflow-wrap:anywhere}#browser066-visual{color:#9be2ca}
 .tools-page{height:100%;box-sizing:border-box;padding:14px 18px;overflow:auto;background:#202025}.tools-page .card{max-width:760px;margin:10px auto}
 #chat-progress{font-size:12px;color:#a6a7ab;padding:2px 6px}#work-preview{border:1px solid #44484e;border-radius:12px;padding:10px;margin:6px 0;color:#e5edf8}#work-preview summary{cursor:pointer;overflow-wrap:anywhere}#work-preview[open] #work-preview-live{display:none}#work-preview-live{color:#c3d8e6}#work-preview-title{font-weight:bold;margin:4px 0}#work-preview-address{overflow-wrap:anywhere;font-size:12px;color:#a6a7ab}#work-preview-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;max-height:160px;overflow:auto}
 .local-app-preview{width:100%;height:520px;border:1px solid #687880;background:#17212a}.bubble:has(.local-app-preview){width:92%}#chat-image{max-width:100%}#tools-toggle{background:#333337;color:#fff;border-radius:12px}
@@ -67,14 +68,14 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
  .bubble{padding:9px 13px}
 }
 </style></head><body>
-<header><div><h1>Bob AI</h1><small>Programowanie • pamięć • GitHub</small></div><div class="row"><button id="tools-toggle">Narzędzia</button></div></header>
+<header><div><h1>Bob AI</h1><small>Programowanie • pamięć • GitHub</small></div><div class="row"><button id="browser066-toggle" class="secondary">WWW</button><button id="tools-toggle">Narzędzia</button></div></header>
 <section id="session-help" hidden role="alert" tabindex="-1">
 <h2>Otwórz ponownie rozmowę z Bobem</h2>
 <p>Ta karta nie ma dostępu do lokalnej sesji. W oknie, z którego uruchomiłeś Boba, otwórz ponownie pełny adres wyświetlony przy starcie.</p>
 <p>Jeśli tamto okno jest zamknięte, uruchom Boba ponownie. Wybierz ten sam projekt i tę samą bazę pamięci, aby wrócić do zapisanej rozmowy.</p>
 <p class="muted">Pełny adres daje dostęp do sesji. Zachowaj go dla siebie.</p>
 </section>
-<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><a id="work-preview-open" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Zobacz odczytaną stronę (nowa karta)</a><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div><div id="chat-recall"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><button id="model-stop" class="secondary" type="button" title="Zatrzymaj tę odpowiedź i zwolnij model z pamięci" hidden>Przerwij odpowiedź</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
+<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><a id="work-preview-open" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Zobacz odczytaną stronę (nowa karta)</a><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div><div id="chat-recall"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><button id="model-stop" class="secondary" type="button" title="Zatrzymaj tę odpowiedź i zwolnij model z pamięci" hidden>Przerwij odpowiedź</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section id="browser066-panel" class="card" hidden><h2>Internet Boba</h2><p class="muted">Publiczne strony i wyszukiwanie · odczyt tekstu, bez logowania i skryptów.</p><label for="browser066-address">Adres lub hasło do wyszukania</label><input id="browser066-address" autocomplete="off"/><div class="row"><button id="browser066-open">Otwórz adres</button><button id="browser066-search">Szukaj w sieci</button><button id="browser066-wiki" class="secondary">Wikipedia</button><button id="browser066-github" class="secondary">GitHub</button></div><div class="row"><button id="browser066-back" class="secondary" disabled>Wstecz</button><button id="browser066-forward" class="secondary" disabled>Dalej</button><button id="browser066-share" disabled>Do rozmowy</button><a id="browser066-visual" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Pełna strona (nowa karta)</a></div><p id="browser066-status" role="status">Wpisz publiczny adres HTTPS lub hasło.</p><div id="browser066-current" class="muted"></div><pre id="browser066-text"></pre><div id="browser066-links"></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
 <label for="task">Co chcesz zrobić?</label><textarea id="task" placeholder="Np. znajdź błąd w calculator.py i zaproponuj poprawkę"></textarea>
 <div class="row"><button id="send">Wyślij zadanie</button><button class="secondary" id="route-task">Dobierz narzędzie AI</button><pre id="route-result">Nie wybrano narzędzia.</pre><button id="route-use" class="secondary" disabled>Otwórz proponowane narzędzie</button><button class="secondary" id="list">Pokaż pliki</button>
 <label for="search-query">Szukaj w kodzie projektu</label><input id="search-query" placeholder="np. nazwa funkcji"/><label for="search-directory">Podkatalog (opcjonalnie)</label><input id="search-directory" placeholder="np. scripts/"/><button class="secondary" id="search-project">Szukaj fragmentu</button>
@@ -161,10 +162,27 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 <script nonce="NONCE">
 const token=location.hash.slice(1);history.replaceState(null,"",location.pathname);
 const main=document.querySelector("main");const toolsPage=document.createElement("div");toolsPage.className="tools-page";toolsPage.hidden=true;
-for(const node of Array.from(main.children).slice(1))toolsPage.append(node);
+for(const node of Array.from(main.children).slice(1))if(node.id!=="browser066-panel")toolsPage.append(node);
 const clear=document.createElement("button");clear.id="chat-clear";clear.textContent="Wyczyść rozmowę";toolsPage.prepend(clear);main.append(toolsPage);
-let toolsOpen=false;function showTools(open){toolsOpen=open;toolsPage.hidden=!open;document.getElementById("chat-page").hidden=open;document.getElementById("tools-toggle").textContent=open?"Czat":"Narzędzia"}
+let toolsOpen=false,browser066Open=false;function showTools(open){toolsOpen=open;browser066Open=false;document.getElementById("browser066-panel").hidden=true;document.getElementById("browser066-toggle").textContent="WWW";toolsPage.hidden=!open;document.getElementById("chat-page").hidden=open;document.getElementById("tools-toggle").textContent=open?"Czat":"Narzędzia"}
 document.getElementById("tools-toggle").onclick=()=>showTools(!toolsOpen);
+let browser066Entry=null;
+function browser066Draw(r){
+ browser066Entry=r.entry;el("browser066-status").textContent=r.message;
+ el("browser066-back").disabled=!r.back;el("browser066-forward").disabled=!r.forward;el("browser066-share").disabled=!r.entry;
+ el("browser066-current").textContent=r.entry?r.entry.address:"";el("browser066-text").textContent=r.entry?r.entry.text:"";
+ const link=el("browser066-visual");link.hidden=true;link.removeAttribute("href");
+ if(r.entry&&typeof r.entry.visual==="string"){try{const u=new URL(r.entry.visual);if(u.protocol==="https:"&&!u.username&&!u.password&&!u.search&&!u.hash&&(u.port===""||u.port==="443")){link.href=r.entry.visual;link.hidden=false}}catch(e){}}
+ const links=el("browser066-links");links.replaceChildren();if(r.entry){el("browser066-address").value=r.entry.address;
+ for(const [i,row] of r.entry.links.entries()){const b=document.createElement("button");b.className="secondary";b.textContent=row.label+" · "+row.url;b.onclick=()=>browser066Act("link",{index:i+1,id:r.entry.id});links.append(b)}}
+}
+async function browser066Act(op,data={}){if(busy)return;busy=true;const entry=browser066Entry;el("browser066-status").textContent="Pracuję…";try{const r=await api("browser066",{op,id:entry?entry.id:null,...data});browser066Draw(r);if(r.chat){showTools(false);resetPreview();await chatResult(r.chat);status("Przeniesiono zapisany odczyt.")}}catch(e){el("browser066-status").textContent=e.message}finally{busy=false}}
+function browser066Show(){if(busy)return;if(browser066Open){showTools(false);return}toolsOpen=false;browser066Open=true;toolsPage.hidden=true;el("chat-page").hidden=true;el("browser066-panel").hidden=false;el("browser066-toggle").textContent="Czat";el("tools-toggle").textContent="Narzędzia";browser066Act("view")}
+document.getElementById("browser066-toggle").onclick=browser066Show;
+document.getElementById("browser066-open").onclick=()=>browser066Act("open",{address:el("browser066-address").value});
+for(const [id,scope] of [["search","web"],["wiki","wiki"],["github","github"]])document.getElementById("browser066-"+id).onclick=()=>browser066Act("search",{scope,query:el("browser066-address").value});
+for(const op of ["back","forward","share"])document.getElementById("browser066-"+op).onclick=()=>browser066Act(op);
+
 document.getElementById("workshop-auth").onclick=e=>{e.preventDefault();showTools(true);document.getElementById("github-setup").scrollIntoView()};
 const previewCache=new Map();let autoWorkshop=false;
 function autoLabel(v){autoWorkshop=v;document.getElementById("chat-auto-toggle").textContent=v?"Automatyczne zadania: włączone":"Włącz automatyczne zadania"}
@@ -177,6 +195,7 @@ function sessionLost059(){
  ghConnected=false;
  main.hidden=true;
  el("tools-toggle").hidden=true;
+ el("browser066-toggle").hidden=true;
  el("session-help").hidden=false;
  el("session-help").focus();
  return Error("Otwórz pełny adres z okna uruchomionego Boba.");
@@ -702,6 +721,8 @@ class State:
         from edit_history051 import EditHistory
         self.edit_history=EditHistory(memory.db)
         self.chat=ChatAgent(self)
+        from browser_session066 import Browser066
+        self.browser066=Browser066()
         self.token=secrets.token_urlsafe(32)
         self.nonce=secrets.token_urlsafe(16)
         self.local_app_ticket=None
@@ -727,6 +748,7 @@ class State:
             a=self.chat.last_anchor();raw=local_app_preview064.verified(self.chat,a)
             ticket=secrets.token_urlsafe(32);self.local_app_ticket=(ticket,time.monotonic()+30,raw)
             return {"ticket":ticket}
+        if name=="browser066":return self.browser066.action(self.chat,data)
         if name=="chat_history":return {"history":self.chat.history(),"auto_workshop":self.chat.auto_enabled()}
         if name=="chat_media":return self.chat.media(data.get("id"))
         if name=="chat_auto":return {"auto_workshop":self.chat.set_auto(data.get("enabled") is True)}
@@ -752,7 +774,8 @@ class State:
                 with self.m.db:self.chat.drafts.forget(key)
                 return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu."+check)
             anchor=self.chat.last_anchor()
-            import example_repair059,symptom_repair066,package_import_repair066
+            import example_repair059,symptom_repair066,package_import_repair066,helper_composition066
+            helper_composition066.verify(self.chat,self.w.pending[key])
             package_import_repair066.verify(self.chat,self.w.pending[key])
             symptom_repair066.verify(self.chat,self.w.pending[key])
             project_example_repair065.verify(self.chat,[self.w.pending[key]])
@@ -810,7 +833,7 @@ class State:
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))
                 row=self.w.pending[data["id"]]
-                if row.get("project_examples065") or row.get("symptom_repair066") or row.get("package_import066"):raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
+                if row.get("project_examples065") or row.get("symptom_repair066") or row.get("package_import066") or row.get("composition066"):raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
                 import example_repair059
                 example_repair059.verify(self.chat,row)
                 if row.get("undo"):raise ValueError("Cofnięcie dotyczy tylko lokalnego pliku.")

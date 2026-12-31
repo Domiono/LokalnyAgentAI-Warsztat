@@ -8,6 +8,7 @@ import org.json.*;
 final class IntentCorrections066 {
  static final String KEY="intent_corrections066",
  BAD="Nie zapisałem poprawki intencji. Podaj krótką niejednoznaczną frazę odczytu i jedno istniejące lokalne polecenie CSV, JSON, SHA-256 lub GLB. Niczego nie uruchamiam przez model ani sieć.",
+ LAST_BAD="Nie zapamiętałem ostatniego odczytu. Bezpośrednio wcześniej musi być kompletny odczyt CSV, JSON, SHA-256 lub GLB w tym samym projekcie; jego bieżący wynik musi się zgadzać.",
  MISSING="Nie mam tej poprawki intencji w wybranym projekcie.",
  STALE="Poprawka intencji nie jest już potwierdzona: plik jest niedostępny albo zmieniło się rozpoznanie polecenia. Nie uruchamiam odczytu. Zastąp lub usuń poprawkę.";
  static final int LIMIT=100000;
@@ -29,9 +30,12 @@ final class IntentCorrections066 {
    ||PersonalMemory.command(text)!=null)return false;
   return ReadonlyBatch065.plan(Collections.singletonList(text)).steps==null;
  }
- static final class Command {final String mode,phrase,target;Command(String m,String p,String t){mode=m;phrase=p;target=t;}}
+ static final class Command {final String mode,phrase,target,expected;Command(String m,String p,String t){this(m,p,t,null);}Command(String m,String p,String t,String e){mode=m;phrase=p;target=t;expected=e;}}
  static Command request(String text){
   if(text==null||text.length()>450)return null;String t=text.trim();
+  Matcher last=Pattern.compile("(?iu)zapami[ęe]taj ten odczyt jako\\s*:\\s*(.+)").matcher(t);
+  if(last.matches())return new Command("last",clean(last.group(1)),null);
+  if(NaturalChat.fold(t).startsWith("zapamietaj ten odczyt jako"))return new Command("bad",null,null);
   Matcher m=Pattern.compile("(?iu)(?:naucz si[ęe]|zapisz|zastąp|zastap) poprawk[ęei] intencji\\s*:\\s*(.*?)\\s*=>\\s*(.+)").matcher(t);
   if(m.matches())return new Command(NaturalChat.fold(t).startsWith("zastap")?"replace":"save",clean(m.group(1)),m.group(2).trim());
   if(Pattern.compile("(?iu)^(?:naucz si[ęe]|zapisz|zastąp|zastap) poprawk[ęei] intencji\\b").matcher(t).find())return new Command("bad",null,null);
@@ -62,8 +66,19 @@ final class IntentCorrections066 {
  }
  interface Exists{boolean check(String path)throws Exception;}
  static final class Result {final String answer,updated;Result(String a,String u){answer=a;updated=u;}Result(String a){this(a,null);}}
+ static Command resolveLast(Command c,JSONArray history,JSONObject anchor,String project){
+  if(!c.mode.equals("last"))return c;
+  if(anchor==null||!anchor.optString("kind").equals("project_read")||project==null||!project.equals(anchor.optString("project"))||history.length()<2)return c;
+  JSONObject before=history.optJSONObject(history.length()-2),after=history.optJSONObject(history.length()-1);
+  if(before==null||after==null||!before.optString("role").equals("user")||!after.optString("role").equals("assistant")||before.optBoolean("context_reset")||after.optBoolean("context_reset"))return c;
+  try{String command=before.optString("content"),result=after.optString("content");
+   Target t=target(command);if(!RoutineBaseline065.validResult(t.plan.steps.get(0).kind,result))return c;
+   return new Command("last",c.phrase,command,result);
+  }catch(Exception e){return c;}
+ }
  static Result apply(String raw,String project,Command c,ReadonlyBatch065.Reader reader,Exists exists)throws Exception{
   need(ExampleMemory059.SHA.matcher(project).matches());JSONObject d=load(raw),rows=d.optJSONObject(project);if(rows==null)rows=new JSONObject();
+  if(c.mode.equals("last")&&(c.expected==null||c.target==null))return new Result(LAST_BAD);
   if(c.mode.equals("list")){
    if(rows.length()==0)return new Result("Nie mam zapisanych poprawek intencji w tym projekcie.");
    List<String> keys=new ArrayList<>();rows.keys().forEachRemaining(keys::add);Collections.sort(keys);
@@ -75,15 +90,16 @@ final class IntentCorrections066 {
   if(c.mode.equals("drop")){
    if(old==null)return new Result(MISSING);rows.remove(k);if(rows.length()==0)d.remove(project);answer="Usunąłem poprawkę intencji. Pliki bez zmian.";
   }else{
-   need(Arrays.asList("save","replace").contains(c.mode)&&phraseOk(c.phrase));
-   if(old!=null&&c.mode.equals("save"))return new Result("Taka poprawka już istnieje. Użyj „Zastąp poprawkę intencji: [fraza] => [polecenie]”.");
+   need(Arrays.asList("save","replace","last").contains(c.mode)&&phraseOk(c.phrase));
+   if(old!=null&&Arrays.asList("save","last").contains(c.mode))return new Result("Taka poprawka już istnieje. Użyj „Zastąp poprawkę intencji: [fraza] => [polecenie]”.");
    if(old==null&&c.mode.equals("replace"))return new Result(MISSING);
    if(old==null&&(rows.length()>=12||!d.has(project)&&d.length()>=8))return new Result("Pamięć poprawek intencji jest pełna. Usuń niepotrzebną poprawkę.");
    Target t=target(c.target);need(exists.check(t.path));
-   List<RoutineBaseline065.Observation> observed=RoutineBaseline065.observe(t.plan,reader);need(observed.size()==1&&observed.get(0).sha!=null);
+   List<RoutineBaseline065.Observation> observed=RoutineBaseline065.observe(t.plan,reader);if(observed.size()!=1||observed.get(0).sha==null){if(c.mode.equals("last"))return new Result(LAST_BAD);throw new IOException(BAD);}
+   if(c.mode.equals("last")&&!c.expected.equals(observed.get(0).result))return new Result(LAST_BAD);
    if(!exists.check(t.path)||!target(c.target).fingerprint.equals(t.fingerprint))return new Result(STALE);
    rows.put(k,new JSONArray().put(c.phrase).put(c.target).put(t.fingerprint));d.put(project,rows);
-   answer="Zapamiętałem poprawkę intencji dla tego projektu. Sprawdziłem jedno lokalne polecenie odczytu na istniejącym pliku, nie zapisuję wyniku. Gdy ponownie wpiszesz tę samą frazę, zaproponuję polecenie, nie uruchomię go automatycznie.";
+   answer=(c.mode.equals("last")?"Zapamiętałem skrót ostatniego odczytu. Potwierdziłem ten sam wynik w bieżącym projekcie. ":"")+"Zapamiętałem poprawkę intencji dla tego projektu. Sprawdziłem jedno lokalne polecenie odczytu na istniejącym pliku, nie zapisuję wyniku. Gdy ponownie wpiszesz tę samą frazę, zaproponuję polecenie, nie uruchomię go automatycznie.";
   }
   String updated=d.toString();load(updated);return new Result(answer,updated);
  }

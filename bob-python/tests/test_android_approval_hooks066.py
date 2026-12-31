@@ -13,7 +13,7 @@ class AndroidApprovalWiring(unittest.TestCase):
   self.assertIn("approvalRegression065(p,null)",single)
   write=single.index("Undo050.Record undoRecord=null")
   final_write=single.index("VerifiedSave049.writeVerified")
-  for name in ("verifySymptomRepair066","verifyPackageImport066"):
+  for name in ("verifySymptomRepair066","verifyPackageImport066","verifyComposition066"):
    matches=[m for m in re.finditer(r"try\{"+name+r"\(p\);\}",single)]
    self.assertEqual(len(matches),2,f"Expected early and final actual call to {name}")
    self.assertLess(matches[0].start(),write)
@@ -29,4 +29,5 @@ class AndroidApprovalWiring(unittest.TestCase):
   source=JAVA.read_text(encoding="utf-8")
   self.assertIn("next.symptomMarker066=r.marker",source)
   self.assertIn("next.packageImport066=r.marker",source)
-  self.assertRegex(source,r"if\(p\.projectExamples065!=null\|\|p\.symptomMarker066!=null\|\|p\.packageImport066!=null\)")
+  self.assertIn("next.compositionMarker066=r.marker",source)
+  self.assertRegex(source,r"if\(p\.projectExamples065!=null\|\|p\.symptomMarker066!=null\|\|p\.packageImport066!=null\|\|p\.compositionMarker066!=null\)")
