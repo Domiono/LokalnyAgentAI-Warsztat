@@ -1451,6 +1451,11 @@ class ChatAgent:
             answer,kept=research_bundle054.combine(a)
             return self.result(answer,anchor=kept)
         import research_more054
+        import research_pair062
+        pair062=research_pair062.request(text)
+        if pair062 is not None:
+            answer,evidence=research_pair062.run(pair062,progress=progress,preview=preview)
+            return self.result(answer,anchor=evidence if evidence is not None else a)
         import research_refine061
         aspect=research_refine061.request(text)
         if aspect is not None and isinstance(a,dict) and a.get("kind") in ("research","search"):
