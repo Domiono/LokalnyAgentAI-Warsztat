@@ -1570,6 +1570,9 @@ class ChatAgent:
         if pair062 is not None:
             answer,evidence=research_pair062.run(pair062,progress=progress,preview=preview)
             return self.result(answer,anchor=evidence if evidence is not None else a)
+        import research_pair_ram063
+        if research_pair_ram063.request(text,a):
+            return self.result(research_pair_ram063.answer(a),anchor=a)
         import research_pair_follow062
         pairfacet=research_pair_follow062.request(text,a)
         if pairfacet is not None:

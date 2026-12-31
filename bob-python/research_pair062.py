@@ -35,7 +35,7 @@ def run(spec,progress=None,preview=None):
  if any(not research_refine061.safe(x+" "+query_facet) for x in (a,b)):return HOLD,None
  out=[f"Porównanie publicznych tematów: {a} i {b}. Kryterium: {f}.", "Szukam osobno dla obu tematów, nie wybieram zwycięzcy bez dowodów."]
  links=[];rows=[];counts=[];shared=False
- for topic in (a,b):
+ for side,topic in enumerate((a,b)):
   research_stop059.check()
   if progress:progress("Porównuję publiczny temat: "+topic)
   q=topic+" "+query_facet
@@ -55,7 +55,7 @@ def run(spec,progress=None,preview=None):
    if not val:continue
    shared|=url in links;links.append(url)
    saved={k:row[k] for k in ("kind","url","read_at_epoch_ms") if k in row}
-   saved.update(excerpts=[val],citation_indexes=[0]);rows.append(saved);count+=1
+   saved.update(excerpts=[val],citation_indexes=[0],research_pair_side063=side);rows.append(saved);count+=1
    out.append(f"[S{len(links)}] {url}\n• „{val}”")
   counts.append(count)
   if not count:out.append("Nie znalazłem odczytanego fragmentu zawierającego temat i wspólne kryterium. Nie zgaduję.")

@@ -3980,6 +3980,7 @@ public class MainActivity extends Activity {
                 return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Porównanie źródeł zakończone.");};
             });return;
         }
+        if(ResearchPairRam063.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchPairRam063.answer(anchor),null,anchor);return;}
         final String pairFacet062=ResearchPairFollow062.request(text,anchor);
         if(pairFacet062!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             final String[] pairPlan=ResearchPairFollow062.plan(anchor,pairFacet062);
