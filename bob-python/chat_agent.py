@@ -886,6 +886,10 @@ class ChatAgent:
             try:answer=glb_animtime058.run(self.s.w,glb_times)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem czasów animacji. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import obj_to_glb063
+        obj_convert=obj_to_glb063.request(text)
+        if obj_convert is not None:
+            return obj_to_glb063.handle(self,obj_convert)
         import obj_audit059
         obj= obj_audit059.request(text)
         if obj is not None:

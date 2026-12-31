@@ -2741,6 +2741,18 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String objConvert=ObjToGlb063.request(text);
+        if(objConvert!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatReply(ObjToGlb063.BAD);return;}final Uri folder=tree;
+            job("Konwertuję geometrię OBJ do GLB…",()->{
+                try{Uri u=resolveAny(objConvert);if(u==null||!projectAssetExists(objConvert))throw new IOException(ObjToGlb063.BAD);GlbFit062.Result r;
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(ObjToGlb063.BAD);r=ObjToGlb063.build(getCacheDir(),strictText(ArtifactPhoto.readBounded(in,ObjAudit059.CAP)));}
+                    if(!folder.equals(tree))throw new IOException(ObjToGlb063.BAD);
+                    String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Kopia gotowa.");});
+                }catch(Exception e){chatReply(ObjToGlb063.BAD);}
+            });return;
+        }
         final String objPath=ObjAudit059.request(text);
         if(objPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
