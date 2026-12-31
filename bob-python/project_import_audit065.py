@@ -57,16 +57,29 @@ def inspect(paths,sources):
 def report(counts,issues,n):
     c=counts
     return f"Audyt importów lokalnych Python: {n} plików. Powiązane {c['found']}, braki w widocznym pakiecie: {c['missing']}, niepotwierdzone zewnętrzne lub inne: {c['unknown']}, niejednoznaczne: {c['ambiguous']}, pominięte deklaracje: {c['limited']}."+"\n"+"\n".join(issues)+"\nTylko proste importy najwyższego poziomu z widocznych pakietów lub układu src. Nie sprawdzałem instalacji bibliotek, symboli ani wykonania. Nie zmieniłem projektu."
+LOW="Przerwałem audyt importów: system zgłasza bardzo mało wolnego RAM-u. Nie potwierdzam częściowego wyniku. Zamknij inne aplikacje i spróbuj ponownie."
+class Pressure(Exception):pass
+def guard_memory068():
+    from model_profiles import available_windows_ram
+    available=available_windows_ram()
+    if available is not None and 0<=available<=384*1024*1024:raise Pressure()
 def run(chat):
     try:
-        w=chat.s.w;key=chat.project_key();listing=w.list_inventory();paths=set(listing["files"]);py=sorted(p for p in paths if p.endswith(".py"))
+        guard_memory068();w=chat.s.w;key=chat.project_key();listing=w.list_inventory();paths=set(listing["files"]);py=sorted(p for p in paths if p.endswith(".py"))
         if listing["truncated"] or len(py)>60:return BAD
         marks={};sources={};total=0
         for p in py:
-            raw=read_bytes(w,p);total+=len(raw)
+            guard_memory068();raw=read_bytes(w,p);total+=len(raw)
             if total>2_000_000:return BAD
             sources[p]=raw.decode("utf-8-sig");marks[p]=hashlib.sha256(raw).digest()
-        c,issues=inspect(paths,sources)
-        if key!=chat.project_key() or listing!=w.list_inventory() or any(hashlib.sha256(read_bytes(w,p)).digest()!=marks[p] for p in py):return STALE
-        return report(c,issues,len(py))
+        guard_memory068();c,issues=inspect(paths,sources);sources.clear()
+        guard_memory068()
+        if key!=chat.project_key() or listing!=w.list_inventory():return STALE
+        for p in py:
+            guard_memory068()
+            if hashlib.sha256(read_bytes(w,p)).digest()!=marks[p]:return STALE
+        guard_memory068()
+        if key!=chat.project_key() or listing!=w.list_inventory():return STALE
+        guard_memory068();return report(c,issues,len(py))
+    except Pressure:return LOW
     except (OSError,ValueError,TypeError,UnicodeError,KeyError):return BAD

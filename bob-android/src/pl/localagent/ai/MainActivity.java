@@ -495,6 +495,20 @@ public class MainActivity extends Activity {
                     public void clear()throws IOException{if(!prefs.edit().remove(GoalMetricPreference068.KEY).commit())throw new IOException("Nie usunięto wyboru pomiaru");}
                 };
                 host.workflow=goalWorkflowStore068();
+                host.revisionWriter=(oldScope,oldRow,newScope,newRow)->{
+                    if(folder==null||!Objects.equals(folder,tree))return false;
+                    synchronized(prefs){
+                        String scopeRaw=prefs.getString(GoalFlow068.SCOPE_KEY,null),rowRaw=prefs.getString(GoalRunner068.KEY,null);
+                        if(scopeRaw==null||rowRaw==null||!GoalContract068.canonical(oldScope).equals(GoalContract068.canonical(new JSONObject(scopeRaw)))||!GoalContract068.canonical(oldRow).equals(GoalContract068.canonical(new JSONObject(rowRaw))))return false;
+                        String scopeNext=GoalContract068.canonical(newScope),rowNext=GoalContract068.canonical(newRow);
+                        if(scopeNext.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>16000||rowNext.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>GoalRunner068.MAX_STATE)return false;
+                        if(prefs.edit().putString(GoalFlow068.SCOPE_KEY,scopeNext).putString(GoalRunner068.KEY,rowNext).commit())return true;
+                        // SharedPreferences can update memory even on a failed disk commit.
+                        // Restore both prior values or throw (never claim unchanged if uncertain).
+                        if(!prefs.edit().putString(GoalFlow068.SCOPE_KEY,scopeRaw).putString(GoalRunner068.KEY,rowRaw).commit())throw new IOException("Nie potwierdzono trwałego przywrócenia planu");
+                        return false;
+                    }
+                };
                 result=GoalFlow068.run(history,action,host);
             }catch(Exception e){result=new TextWorkshop065.Result("Nie potwierdziłem lokalnego planu. Jeśli jest przerwany zapis, napisz „Wznów plan”. Niczego nie uruchamiam ponownie sam.",null);}
             final TextWorkshop065.Result done=result;
@@ -1316,7 +1330,7 @@ public class MainActivity extends Activity {
     }
     private JSONObject inspectAsset(String path)throws Exception{String p=path.toLowerCase(Locale.ROOT);ProgramAdapters a=programAdapters();if(p.endsWith(".tscn")||p.endsWith(".tres"))return a.scene(path);if(p.endsWith(".glb"))return a.glb(path);if(p.endsWith(".blend"))return a.blend(path);if(p.endsWith(".py")||p.endsWith(".json"))return a.syntax(path);throw new IOException("Nieobsługiwany format.");}
     private String readFile(String path)throws Exception{Uri u=resolve(path);if(u==null)throw new FileNotFoundException(path);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");String s=readBounded(in,MAX_FILE);seen.put(path,hash(s));return s;}}
-    private static final class FileListing {final JSONArray paths=new JSONArray();int dirs,entries;boolean limited;}
+    private static final class FileListing {final JSONArray paths=new JSONArray();int dirs,entries;boolean limited;ImportAuditScan068.Index audit;}
     private FileListing fileListing(String directory)throws Exception{
         FileListing f=new FileListing();Uri root=rootDoc();String prefix="";
         if(!directory.isEmpty()){
@@ -1333,6 +1347,7 @@ public class MainActivity extends Activity {
     private FileListing healthFileListing067(String name)throws Exception{FileListing f=new FileListing();walk(rootDoc(),"",0,f,name);return f;}
     private void walk(Uri parent,String prefix,int depth,FileListing f)throws Exception{walk(parent,prefix,depth,f,null);}
     private void walk(Uri parent,String prefix,int depth,FileListing f,String exactHealthName)throws Exception{
+        if(f.audit!=null)importAuditMemory068();
         if(depth>4||f.paths.length()>=100||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
         Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
         String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
@@ -1341,9 +1356,29 @@ public class MainActivity extends Activity {
             while(c.moveToNext()){
                 if(f.paths.length()>=100||f.entries++>=2000){f.limited=true;return;}
                 String name=c.getString(1);if(!allowedName(name))continue;
-                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))walk(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),prefix+name+"/",depth+1,f,exactHealthName);
+                boolean isDir=DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2));
+                if(f.audit!=null&&(isDir||allowedFile(name)))f.audit.add(prefix+name,c.getString(0),!isDir);
+                if(isDir)walk(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),prefix+name+"/",depth+1,f,exactHealthName);
                 else if(exactHealthName==null?allowedFile(name):name.equalsIgnoreCase(exactHealthName))f.paths.put(prefix+name);
             }
+        }
+    }
+    private void importAuditMemory068()throws ImportAuditScan068.Pressure{
+        if(availableRam()<=StartupPressure066.FLOOR&&previewMemoryLow065())throw new ImportAuditScan068.Pressure();
+    }
+    private ImportAuditScan068.Index importAuditListing068(Uri folder)throws Exception{
+        if(!folder.equals(tree)||!projectGrantValid())throw new IOException(ProjectImportAudit065.STALE);
+        FileListing f=new FileListing();f.audit=new ImportAuditScan068.Index();
+        walk(rootDoc(),"",0,f);f.audit.limited=f.limited;
+        if(!folder.equals(tree)||!projectGrantValid())throw new IOException(ProjectImportAudit065.STALE);
+        return f.audit;
+    }
+    private byte[] importAuditRead068(Uri folder,String id)throws Exception{
+        if(!folder.equals(tree))throw new IOException(ProjectImportAudit065.STALE);
+        Uri document=DocumentsContract.buildDocumentUriUsingTree(folder,id);
+        try(InputStream in=getContentResolver().openInputStream(document)){
+            if(in==null)throw new IOException("Brak odczytu.");
+            return ArtifactPhoto.readBounded(in,80000);
         }
     }
     private void scanTextureBudget(Uri parent,String prefix,int depth,TextureBudget054.Scan scan)throws Exception{
@@ -5342,19 +5377,9 @@ public class MainActivity extends Activity {
             if(folder==null){chatReply(ProjectImportAudit065.BAD);return;}
             job("Sprawdzam lokalne importy projektu…",()->{
                 try{
-                    FileListing listing=fileListing("");if(listing.limited){chatReply(ProjectImportAudit065.BAD);return;}
-                    Set<String> paths=new TreeSet<>();Map<String,String> sources=new TreeMap<>(),marks=new TreeMap<>();long total=0;
-                    for(int i=0;i<listing.paths.length();i++)paths.add(listing.paths.getString(i));
-                    for(String p:paths)if(p.endsWith(".py")){
-                        byte[] raw=rawFile(p);total+=raw.length;
-                        if(sources.size()>=60||raw.length>80000||total>2000000){chatReply(ProjectImportAudit065.BAD);return;}
-                        String body=strictText(raw);sources.put(p,body.startsWith("\ufeff")?body.substring(1):body);marks.put(p,ExampleMemory059.digest(body));
-                    }
-                    String answer=ProjectImportAudit065.inspect(paths,sources);
-                    FileListing live=fileListing("");
-                    if(!folder.equals(tree)||listing.limited!=live.limited||!listing.paths.toString().equals(live.paths.toString())){chatReply(ProjectImportAudit065.STALE);return;}
-                    for(String p:marks.keySet())if(!marks.get(p).equals(ExampleMemory059.digest(strictText(rawFile(p))))){chatReply(ProjectImportAudit065.STALE);return;}
+                    String answer=ImportAuditScan068.run(()->importAuditListing068(folder),id->importAuditRead068(folder,id),()->{importAuditMemory068();if(!folder.equals(tree))throw new IOException(ProjectImportAudit065.STALE);});
                     chatReply(answer);
+                }catch(ImportAuditScan068.Pressure pressure){chatReply(ImportAuditScan068.LOW);
                 }catch(Exception e){chatReply(ProjectImportAudit065.BAD);}
             });return;
         }
