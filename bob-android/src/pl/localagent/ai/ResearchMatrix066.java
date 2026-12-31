@@ -25,21 +25,34 @@ final class ResearchMatrix066{
  }
  static final class Match {final String key,url,quote;final JSONObject row;Match(String k,JSONObject r,String q){key=k;row=r;url=r.optString("url");quote=q;}}
  static Match choose(Map<String,JSONObject> cache,Map<String,JSONObject> rows,String topic,String[] aliases){
-  for(Map.Entry<String,JSONObject> item:cache.entrySet()){String quote=cellQuote(item.getValue(),topic,aliases);if(quote==null)continue;JSONObject saved=rows.get(item.getKey());if(saved!=null){JSONArray vals=saved.optJSONArray("excerpts");boolean contains=false;for(int z=0;z<vals.length();z++)contains|=quote.equals(vals.optString(z));if(!contains&&vals.length()>=3)continue;}return new Match(item.getKey(),item.getValue(),quote);}return null;
+  for(Map.Entry<String,JSONObject> item:cache.entrySet()){String quote=cellQuote(item.getValue(),topic,aliases);if(quote==null)continue;JSONObject saved=rows.get(item.getKey());if(saved!=null){JSONArray vals=saved.optJSONArray("citation_indexes");if(!ResearchAudit059.quoted(saved).contains(quote)&&vals.length()>=3)continue;}return new Match(item.getKey(),item.getValue(),quote);}return null;
  }
- static ResearchPair062.Result run(String[] spec,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{
+ static String[] follow(String text,JSONObject a){try{
+  if(a==null||!"research".equals(a.optString("kind"))||a.optJSONArray("natural_matrix066")==null)return null;
+  String f=ResearchPairFollow062.request(text,new JSONObject().put("kind","research").put("research_pair062",true));if(f==null)return null;
+  LinkedHashSet<String> topics=new LinkedHashSet<>();JSONArray cells=a.getJSONArray("natural_matrix066");
+  for(int i=0;i<cells.length();i++){JSONObject cell=cells.optJSONObject(i);if(cell!=null&&cell.opt("topic") instanceof String)topics.add(cell.getString("topic"));}
+  f=safe(f);if(topics.size()!=2||f==null)return new String[0];for(String t:topics)if(safe(t)==null||PageEvidence.localKeys(t+" "+f).size()>PageEvidence.MAX_QUERY_TERMS)return new String[0];
+  return new String[]{topics.toArray(new String[0])[0],topics.toArray(new String[0])[1],f};
+ }catch(JSONException e){return new String[0];}}
+ static ResearchPair062.Result run(String[] spec,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{return run(spec,progress,preview,null);}
+ static ResearchPair062.Result run(String[] spec,PublicResearch.Progress progress,PublicResearch.Preview preview,JSONObject prior)throws Exception{
   if(spec.length<2||spec.length>4)return new ResearchPair062.Result(HOLD,null);
   String[] topics=Arrays.copyOfRange(spec,0,2),facets=spec.length==2?new String[]{""}:Arrays.copyOfRange(spec,2,spec.length);
   StringBuilder out=new StringBuilder("Porównuję publiczne tematy: "+topics[0]+" i "+topics[1]+". Nie wybieram zwycięzcy bez dowodów.");
   Map<String,JSONObject> cache=new LinkedHashMap<>(),rows=new LinkedHashMap<>();Set<String> seen=new LinkedHashSet<>();List<String> order=new ArrayList<>();JSONArray cells=new JSONArray();int covered=0,searches=0;
+  if(prior!=null){JSONArray old=prior.optJSONArray("read_sources");List<SourceLinks053.Link> verified=SourceLinks053.verified(prior);
+   if(old!=null&&old.length()==verified.size())for(SourceLinks053.Link link:verified){JSONObject row=old.optJSONObject(link.number-1);String k=PublicResearch.resourceKey(link.url);if(k!=null&&row!=null&&!ResearchAudit059.passages(row).isEmpty())cache.put(k,row);}
+   out.append("\nNajpierw sprawdzam zachowane odczyty; wyszukuję tylko brakujące pola. Numery S dotyczą tego zestawienia.");
+  }
   for(String f:facets){String criterion=f.isEmpty()?"ogólny opis":f;String[] aliases=f.isEmpty()?new String[]{"",""}:ResearchPair062.facet(f);out.append("\n\nKryterium: "+criterion);
    for(String topic:topics){ResearchStop059.check();String q=topic+(aliases[0].isEmpty()?"":" "+aliases[0]);Match hit=choose(cache,rows,topic,aliases);
     if(hit==null){searches++;progress.report("Porównuję: "+topic+" — "+criterion);PublicResearch.Result read=PublicResearch.runMore(q,q,progress,(u,t,b)->preview.show(u,topic+" — "+criterion+" — "+t,b.replace("źródło [S","odczyt [R")),seen,true);ResearchStop059.check();
-     for(int i=0;i<Math.min(read.links.length(),read.readSources.length());i++){String u=read.links.optString(i),key=PublicResearch.resourceKey(u);JSONObject row=read.readSources.optJSONObject(i);if(key==null||cache.containsKey(key)||row==null||!u.equals(row.optString("url")))continue;cache.put(key,row);seen.add(u);}hit=choose(cache,rows,topic,aliases);
+     for(int i=0;i<Math.min(read.links.length(),read.readSources.length());i++){String u=read.links.optString(i),key=PublicResearch.resourceKey(u);JSONObject row=read.readSources.optJSONObject(i);if(key==null||rows.containsKey(key)||seen.contains(u)||row==null||!u.equals(row.optString("url")))continue;cache.put(key,row);seen.add(u);}hit=choose(cache,rows,topic,aliases);
     }
     if(hit==null){out.append("\n"+topic+": brak pasującego odczytu. Nie zgaduję.");cells.put(new JSONObject().put("topic",topic).put("criterion",criterion).put("source",0));continue;}
-    JSONObject saved=rows.get(hit.key);if(saved==null){saved=new JSONObject().put("kind","web").put("url",hit.url).put("excerpts",new JSONArray()).put("citation_indexes",new JSONArray());for(String k:new String[]{"read_at_epoch_ms","source_dates065","source_identity065"})if(hit.row.has(k))saved.put(k,hit.row.get(k));rows.put(hit.key,saved);order.add(hit.key);}
-    JSONArray vals=saved.getJSONArray("excerpts");boolean contains=false;for(int z=0;z<vals.length();z++)contains|=hit.quote.equals(vals.optString(z));if(!contains){saved.getJSONArray("citation_indexes").put(vals.length());vals.put(hit.quote);}int index=order.indexOf(hit.key)+1;covered++;cells.put(new JSONObject().put("topic",topic).put("criterion",criterion).put("source",index));out.append("\n"+topic+" [S"+index+"] "+hit.url+"\n• „"+hit.quote+"”");
+    JSONObject saved=rows.get(hit.key);if(saved==null){List<String> body=new ArrayList<>(ResearchAudit059.passages(hit.row));if(body.size()>32)body=new ArrayList<>(body.subList(0,32));if(!body.contains(hit.quote)){body.add(0,hit.quote);if(body.size()>32)body.remove(32);}JSONArray indexes=new JSONArray();for(int z=0;z<body.size();z++)indexes.put(z);saved=new JSONObject().put("kind","web").put("url",hit.url).put("excerpts",new JSONArray(body)).put("body_indexes",indexes).put("citation_indexes",new JSONArray());for(String k:new String[]{"read_at_epoch_ms","source_dates065","source_identity065"})if(hit.row.has(k))saved.put(k,hit.row.get(k));rows.put(hit.key,saved);order.add(hit.key);}
+    JSONArray vals=saved.getJSONArray("excerpts"),cited=saved.getJSONArray("citation_indexes");int pos=-1;for(int z=0;z<vals.length();z++)if(hit.quote.equals(vals.optString(z)))pos=z;boolean contains=false;for(int z=0;z<cited.length();z++)contains|=pos==cited.optInt(z);if(pos>=0&&!contains)cited.put(pos);int index=order.indexOf(hit.key)+1;covered++;cells.put(new JSONObject().put("topic",topic).put("criterion",criterion).put("source",index));out.append("\n"+topic+" [S"+index+"] "+hit.url+"\n• „"+hit.quote+"”");
    }
   }
   out.append("\nPola z pasującym odczytem: "+covered+"/"+(topics.length*facets.length)+". Liczba wyszukiwań: "+searches+".");if(covered>rows.size())out.append("\nWspólne numery S oznaczają ten sam odczyt, nie niezależne potwierdzenie.");out.append("\nTo zestawienie literalnych fragmentów; różnice i przewagę można ocenić tylko przy porównywalnym kontekście. Brak odczytu nie oznacza braku cechy.");

@@ -24,8 +24,8 @@ final class ModelContextMetrics066{
  static String previous(JSONArray history,JSONObject a){
   JSONObject row=history.optJSONObject(history.length()-1);if(row==null||!"assistant".equals(row.optString("role")))return null;
   String archive=row.optString("archive");
-  if(a!=null&&"model_metrics066".equals(a.optString("kind"))){
-   archive=a.optString("archive");if(!ChatMedia.validArchiveName(archive))return null;
+  if(a!=null&&("model_metrics066".equals(a.optString("kind"))||KINDS.contains(a.optString("kind"))&&a.has("status_archive067"))){
+   archive="model_metrics066".equals(a.optString("kind"))?a.optString("archive"):a.optString("status_archive067");if(!ChatMedia.validArchiveName(archive))return null;
    boolean found=false;for(int i=history.length()-2;i>=Math.max(0,history.length()-40);i--){JSONObject p=history.optJSONObject(i);if(p==null)continue;if(p.optBoolean("context_reset",false))break;if("assistant".equals(p.optString("role"))&&archive.equals(p.optString("archive"))){found=true;break;}}
    if(!found)return null;
   }

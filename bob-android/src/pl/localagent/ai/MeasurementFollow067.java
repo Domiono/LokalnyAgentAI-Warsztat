@@ -48,10 +48,8 @@ final class MeasurementFollow067{
  static List<String> kinds(JSONObject a){
   JSONArray arr=a.optJSONArray("measurement_kinds067");if(arr==null)return null;ArrayList<String> out=new ArrayList<>();for(int i=0;i<arr.length();i++){String k=arr.optString(i);if(!KINDS.containsKey(k)||out.contains(k))return null;out.add(k);}return out;
  }
- static JSONObject previous(JSONArray h,JSONObject a,String project)throws Exception{
-  if(a==null||project==null||!project.equals(a.optString("project"))||!"project_read".equals(a.optString("kind"))||a.optBoolean("file_health_choice067"))return null;
-  JSONObject last=h.optJSONObject(h.length()-1),before=h.optJSONObject(h.length()-2);
-  if(last==null||before==null||last.optBoolean("context_reset")||before.optBoolean("context_reset")||!"assistant".equals(last.optString("role"))||!"user".equals(before.optString("role")))return null;
+ static JSONObject validatedMarker(JSONArray h,JSONObject a,String project)throws Exception{
+  if(a==null||project==null||!project.equals(a.optString("project"))||!"project_read".equals(a.optString("kind")))return null;
   String source=a.optString("measurement_source067");
   if(!source.isEmpty()){
    ArtifactIntent065.Cmd o=parseSource(sourceText(h,source));List<String> ks=kinds(a);String choice=a.optString("measurement_choice067");
@@ -63,6 +61,13 @@ final class MeasurementFollow067{
    }else if(!ks.equals(o.kinds)||!choice.isEmpty())return null;
    return marker(source,ks,choice);
   }
+  return null;
+ }
+ static JSONObject previous(JSONArray h,JSONObject a,String project)throws Exception{
+  if(a==null||project==null||!project.equals(a.optString("project"))||!"project_read".equals(a.optString("kind"))||a.optBoolean("file_health_choice067"))return null;
+  JSONObject last=h.optJSONObject(h.length()-1),before=h.optJSONObject(h.length()-2);
+  if(last==null||before==null||last.optBoolean("context_reset")||before.optBoolean("context_reset")||!"assistant".equals(last.optString("role"))||!"user".equals(before.optString("role")))return null;
+  if(a.has("measurement_source067"))return validatedMarker(h,a,project);
   String raw=before.optString("content");if(ReadonlyFollow065.parse(raw)!=null||a.has("readonly_follow065"))return null;
   ArtifactIntent065.Cmd o=parseSource(raw);return o!=null&&!o.ambiguous?marker(TextWorkshop065.digest(raw),o.kinds,""):null;
  }

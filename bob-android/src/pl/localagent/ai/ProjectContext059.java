@@ -135,7 +135,7 @@ final class ProjectContext059 {
         return true;
     }
 
-    private static boolean valid(JSONObject a) {
+    static boolean valid(JSONObject a) {
         if (a == null || !SCOPE.equals(a.opt("scope"))) return false;
         for (String key : new String[]{"first", "last", "width", "total"})
             if (!(a.opt(key) instanceof Integer)) return false;

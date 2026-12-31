@@ -512,6 +512,8 @@ class ChatAgent:
         asset_choice066=creative_choice066.requested(text,a)
         if asset_choice066 is not None:
             return creative_choice066.handle(self,text,asset_choice066,a)
+        import task_status067
+        if task_status067.request(text):return task_status067.handle(self,text,a)
         import pending_control066
         pending_control=pending_control066.request(text)
         if pending_control is not None:
@@ -597,6 +599,9 @@ class ChatAgent:
         batch=readonly_batch065.request(text)
         if batch is not None:
             return readonly_batch065.handle(self,text,batch)
+        import read_resume067
+        resume_read=read_resume067.request(text)
+        if resume_read is not None:return read_resume067.handle(self,text,resume_read,a)
         import conversation_switch065
         resume_context=conversation_switch065.request(text)
         if resume_context is not None:
@@ -646,6 +651,15 @@ class ChatAgent:
         if model_description is not None:
             self.add("user",text)
             return natural_model064.handle(self,model_description,a)
+        import part_edit067
+        part_edit=part_edit067.request(text)
+        if part_edit is not None:
+            return part_edit067.handle(self,text,part_edit,a)
+        import solid_boolean067
+        boolean_shape=solid_boolean067.request(text)
+        if boolean_shape is not None:
+            self.add("user",text)
+            return solid_boolean067.handle(self,boolean_shape)
         import natural_composition066
         prose_parts=natural_composition066.request(text)
         if prose_parts is not None:
@@ -2153,6 +2167,10 @@ class ChatAgent:
             answer,evidence=research_investigation065.run(investigation065,progress=progress,preview=preview)
             return self.result(answer,anchor=evidence if evidence is not None else a)
         import research_matrix066
+        followmatrix067=research_matrix066.follow(text,a)
+        if followmatrix067 is not None:
+            answer,evidence=research_matrix066.run(followmatrix067,progress=progress,preview=preview,prior=a)
+            return self.result(answer,anchor=evidence if evidence is not None else a)
         naturalmatrix066=research_matrix066.request(text)
         if naturalmatrix066 is not None:
             answer,evidence=research_matrix066.run(naturalmatrix066,progress=progress,preview=preview)
@@ -2268,6 +2286,11 @@ class ChatAgent:
         compare_request=research_compare053.request(text)
         if compare_request is not None:
             return self.result(research_compare053.result(a,compare_request),anchor=a if isinstance(a,dict) and a.get("kind")=="research" else None)
+        import research_drift067
+        drift067=research_drift067.request(text)
+        if drift067 is not None:
+            answer,kept=research_drift067.run(a,drift067,progress,preview)
+            return self.result(answer,anchor=kept)
         import research_refresh054
         refresh_index=research_refresh054.request(text)
         if refresh_index is not None:

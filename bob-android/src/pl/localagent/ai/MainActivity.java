@@ -2467,10 +2467,22 @@ public class MainActivity extends Activity {
             TextWorkshop065.Result revision;try{revision=TextWorkshop065.apply(chatHistory,lastChatAnchor(),draftCommand065);}catch(Exception e){revision=new TextWorkshop065.Result(TextWorkshop065.BAD,null);}
             hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(revision.text,null,revision.anchor);return;
         }
-        if(ResultScope065.request(text)){
+        final boolean taskStatus067=TaskStatus067.request(text);
+        if(ResultScope065.request(text)||taskStatus067){
             final JSONObject beforeScope=lastChatAnchor(),rowScope=chatHistory.optJSONObject(chatHistory.length()-1);final Uri scopeFolder=tree;
-            final String priorArchive=rowScope!=null&&"assistant".equals(rowScope.optString("role"))?rowScope.optString("archive"):"";
+            PendingControl066.Snapshot snapshot067=null;ResultScope065.Result initial067=null;
+            if(taskStatus067)try{
+                snapshot067=pendingSnapshot066();
+                if(snapshot067.running&&ghSession!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatPoll(true);return;}
+                initial067=TaskStatus067.preliminary(chatHistory,beforeScope,scopeFolder==null?null:hash(scopeFolder.toString()));
+            }catch(Exception ignored){}
+            final PendingControl066.Snapshot statusSnapshot067=snapshot067;
+            final String priorArchive=taskStatus067?ModelContextMetrics066.previous(chatHistory,beforeScope):rowScope!=null&&"assistant".equals(rowScope.optString("role"))?rowScope.optString("archive"):"";
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(taskStatus067&&(initial067!=null||statusSnapshot067==null)){
+                try{ResultScope065.Result answer=TaskStatus067.finish(initial067,statusSnapshot067);chatAppendAnchor(answer.answer,null,answer.keep);}
+                catch(Exception e){chatReply("Nie potwierdziłem stanu zadań. Nie uruchamiam żadnego nowego działania.");}return;
+            }
             job("Sprawdzam zakres potwierdzenia…",()->{
                 ResultScope065.Result r;String kind=beforeScope==null?"":beforeScope.optString("kind"),project=scopeFolder==null?null:hash(scopeFolder.toString());
                 if(kind.equals("local_app064")){
@@ -2489,10 +2501,14 @@ public class MainActivity extends Activity {
                     JSONObject keep=null;try{LocalBlender059.bytes(beforeScope);keep=beforeScope;}catch(Exception ignored){}
                     ProjectModelSave064.Result m=null;
                     try{if(ChatMedia.validArchiveName(priorArchive)){File f=new File(chatMediaDir(),priorArchive);byte[] archive;try(InputStream in=new FileInputStream(f)){archive=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_ZIP);}if(!priorArchive.equals(ArtifactPhoto.sha(archive)+".zip"))throw new IOException("Nie potwierdzono sumy.");m=ProjectModelSave064.extract(getCacheDir(),archive);}}catch(Exception ignored){}
-                    if(m!=null)r=new ResultScope065.Result("Potwierdzone teraz: archiwum poprzedniego wyniku zawiera lokalny GLB ("+m.raw.length+" B, "+m.metrics.triangles+" trójkątów) z poprawnie odczytaną strukturą przez narzędzie. Nie potwierdzam fotorealizmu, wyglądu ani działania modelu w grze.",keep);
+                    if(m!=null){
+                        if(taskStatus067)keep=beforeScope!=null&&ModelContextMetrics066.KINDS.contains(kind)?new JSONObject(beforeScope.toString()).put("status_archive067",priorArchive):new JSONObject().put("kind","model_metrics066").put("archive",priorArchive);
+                        r=new ResultScope065.Result("Potwierdzone teraz: archiwum poprzedniego wyniku zawiera lokalny GLB ("+m.raw.length+" B, "+m.metrics.triangles+" trójkątów) z poprawnie odczytaną strukturą przez narzędzie. Nie potwierdzam fotorealizmu, wyglądu ani działania modelu w grze.",keep);
+                    }
                     else if(keep!=null)r=new ResultScope065.Result("Potwierdzone teraz: zachowana recepta modelu przechodzi kontrolę formatu. Sama recepta nie dowodzi utworzenia modelu GLB ani renderu.",keep);
                     else r=new ResultScope065.Result(Arrays.asList("local_blender","local_blender_pbr","local_model").contains(kind)?"Nie potwierdziłem archiwum GLB ani recepty modelu.":ResultScope065.UNKNOWN,null);
                 }else r=ResultScope065.other(beforeScope,project);
+                if(taskStatus067)r=TaskStatus067.finish(r,statusSnapshot067);
                 final ResultScope065.Result result=r;ui(()->{if(scopeFolder!=null&&!scopeFolder.equals(tree)){chatReply("Folder projektu zmienił się podczas odczytu.");return;}chatAppendAnchor(result.answer,null,result.keep);status.setText("Zakres sprawdzony.");});
             });return;
         }
@@ -2602,6 +2618,12 @@ public class MainActivity extends Activity {
                 final JSONObject evidence=r.project?(folder==null?new JSONObject().put("kind","local_chat_history"):new JSONObject().put("kind","project_read").put("project",hash(folder.toString()))):r.context==null?null:new JSONObject().put("kind","everyday059").put("context",r.context);
                 ui(()->{if(r.project&&folder!=null&&!folder.equals(tree)){chatReply(ReadonlyBatch065.FAIL);return;}chatAppendAnchor(r.answer,null,evidence);status.setText("Plan zakończony.");});
             });return;
+        }
+        final ReadResume067.Cmd readResume067=ReadResume067.request(text);
+        if(readResume067!=null){
+            TextWorkshop065.Result result;
+            try{result=ReadResume067.apply(chatHistory,tree==null?null:hash(tree.toString()),readResume067,lastChatAnchor());}catch(Exception e){result=new TextWorkshop065.Result(ReadResume067.MISSING,null);}
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(result.text,null,result.anchor);return;
         }
         final ConversationSwitch065.Cmd resumeContext065=ConversationSwitch065.request(text);
         if(resumeContext065!=null){
@@ -2734,6 +2756,24 @@ public class MainActivity extends Activity {
                     String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
                     ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){String msg=e.getMessage();chatReply(msg!=null&&(msg.startsWith("Nie zwężę")||msg.startsWith("Blat ma już"))?msg:naturalModel.mode.equals("edit")?NaturalModel064.HOLD:NaturalModel064.BAD);}
+            });return;
+        }
+        final PartEdit067.Cmd namedPart=PartEdit067.request(text);
+        if(namedPart!=null){final JSONObject partBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam zmianę części i kontakty geometrii…",()->{
+                try{AbsoluteModel064.Result r=PartEdit067.build(getCacheDir(),namedPart,partBefore);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(PartEdit067.BAD);}
+            });return;
+        }
+        final List<SolidBoolean067.Op> booleanShape=SolidBoolean067.request(text);
+        if(booleanShape!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Tworzę pełną bryłę z wycięciami…",()->{
+                try{GlbFit062.Result r=SolidBoolean067.build(getCacheDir(),booleanShape);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(SolidBoolean067.BAD);}
             });return;
         }
         final List<NaturalComposition066.Row> proseParts=NaturalComposition066.request(text);
@@ -6009,6 +6049,14 @@ public class MainActivity extends Activity {
                 return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
+        final String[] followmatrix067=ResearchMatrix066.follow(text,anchor);
+        if(followmatrix067!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(followmatrix067.length<2){chatAppendAnchor(ResearchMatrix066.HOLD,null,anchor);return;}
+            researchJob("Porównuję nowy aspekt zachowanych tematów…",()->{
+                ResearchPair062.Result result=ResearchMatrix066.run(followmatrix067,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)),anchor);
+                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Porównanie źródeł zakończone.");};
+            });return;
+        }
         final String[] naturalmatrix066=ResearchMatrix066.request(text);
         if(naturalmatrix066!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(naturalmatrix066.length<2){chatAppendAnchor(ResearchMatrix066.HOLD,null,anchor);return;}
@@ -6124,6 +6172,13 @@ public class MainActivity extends Activity {
         }
         String compareRequest=ResearchCompare053.request(text);
         if(compareRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchCompare053.result(anchor,compareRequest),null,anchor!=null&&"research".equals(anchor.optString("kind"))?anchor:null);return;}
+        final Integer drift067=ResearchDrift067.request(text);
+        if(drift067!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            researchJob("Porównuję cytaty z ponownym odczytem…",()->{
+                ResearchRefresh054.Result result=ResearchDrift067.run(anchor,drift067,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Odczyt zakończony.");};
+            });return;
+        }
         final Integer refreshIndex=ResearchRefresh054.request(text);
         if(refreshIndex!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             researchJob("Odczytuję ponownie wskazane źródło…",()->{

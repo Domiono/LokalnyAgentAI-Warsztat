@@ -53,10 +53,9 @@ def evidence(chat,text,cmd):
         return {"measurement_source067":source,"measurement_kinds067":list(kinds),"measurement_choice067":text}
     return {}
 
-def previous(chat,a):
-    if not isinstance(a,dict) or a.get("kind")!="project_read" or a.get("project")!=chat.project_key() or a.get("file_health_choice067") is True:return None
+def validated_marker(chat,a):
+    if not isinstance(a,dict) or a.get("project")!=chat.project_key() or a.get("kind")!="project_read":return None
     rows=chat.db.execute("SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 40").fetchall()
-    if len(rows)<2 or rows[0][0]!="assistant" or rows[1][0]!="user" or rows[0][2] or rows[1][2]:return None
     source=a.get("measurement_source067")
     if source:
         origin=parse_source(source_text(chat,source));kinds=a.get("measurement_kinds067")
@@ -67,6 +66,13 @@ def previous(chat,a):
             if not c or tuple(kinds)!=c[1] or not any(role=="user" and not reset and raw==choice for role,raw,reset in rows):return None
         elif tuple(kinds)!=origin[1] or choice:return None
         return {"measurement_source067":source,"measurement_kinds067":kinds,"measurement_choice067":choice}
+    return None
+
+def previous(chat,a):
+    if not isinstance(a,dict) or a.get("kind")!="project_read" or a.get("project")!=chat.project_key() or a.get("file_health_choice067") is True:return None
+    rows=chat.db.execute("SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 40").fetchall()
+    if len(rows)<2 or rows[0][0]!="assistant" or rows[1][0]!="user" or rows[0][2] or rows[1][2]:return None
+    if a.get("measurement_source067"):return validated_marker(chat,a)
     raw=rows[1][1]
     if legacy_parse(raw) or a.get("readonly_follow065"):return None
     p=parse_source(raw)

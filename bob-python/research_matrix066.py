@@ -3,7 +3,7 @@ Read only as many searches as necessary, reuse indexed body from earlier cells.
 No model verdict, snippet evidence, or unsourced ranking.
 """
 import re
-import page_evidence,public_web,research,research_audit059,research_numbers066,research_pair062 as pair,research_stop059,web_terms059
+import source_links053,page_evidence,public_web,research,research_audit059,research_numbers066,research_pair062 as pair,research_stop059,web_terms059
 from natural_chat import fold
 HOLD="Podaj dwa publiczne tematy oraz najwyżej dwa kryteria, np. „Czym różnią się Silnik Alfa i Silnik Beta pod względem renderowania i animacji?”. Nie wysyłam prywatnego kontekstu."
 PREFIXES=(r"czym różnią się",r"czym roznia sie",r"jakie są różnice między",r"jakie sa roznice miedzy",r"czym różni się",r"czym rozni sie",r"jak wypada",r"co jest lepsze",r"który jest lepszy",r"ktory jest lepszy",r"porównaj",r"porownaj",r"zestaw")
@@ -58,16 +58,33 @@ def cell_quote(row,topic,aliases):
    exact,similar=web_terms059.match(keys,words,local=True)
    if keys and exact|similar==keys and research_numbers066.permits(value,research_numbers066.constraints(q)):return value
  return None
-def run(spec,progress=None,preview=None):
+def follow(text,anchor):
+ if not isinstance(anchor,dict) or anchor.get("kind")!="research" or not isinstance(anchor.get("natural_matrix066"),list):return None
+ import research_pair_follow062 as follow062
+ f=follow062.request(text,{"kind":"research","research_pair062":True})
+ if f is None:return None
+ topics=list(dict.fromkeys(c.get("topic") for c in anchor["natural_matrix066"] if isinstance(c,dict) and isinstance(c.get("topic"),str)))
+ f=safe(f)
+ if len(topics)!=2 or not f or any(not safe(t) or len(page_evidence.local_keys(t+" "+f))>page_evidence.MAX_QUERY_TERMS for t in topics):return ()
+ return (*topics,f)
+
+def run(spec,progress=None,preview=None,prior=None):
  if not spec:return HOLD,None
  topics=list(spec[:2]);facets=list(spec[2:]) or [""]
  out=[f"Porównuję publiczne tematy: {topics[0]} i {topics[1]}. Nie wybieram zwycięzcy bez dowodów."]
  cache={};rows={};order=[];seen=[];covered=searches=0;cells=[]
+ if prior is not None:
+  old=research_audit059._sources(prior)
+  if old:
+   for _,row,parts in old:
+    if parts:cache[public_web.validate(row["url"])]=(row["url"],row)
+   # Old captures are reused if sufficient, but missing body may be fetched again.
+  out.append("Najpierw sprawdzam zachowane odczyty; wyszukuję tylko brakujące pola. Numery S dotyczą tego zestawienia.")
  def choose(topic,aliases):
   for key,(url,row) in cache.items():
    quote=cell_quote(row,topic,aliases)
    if not quote:continue
-   if key in rows and quote not in rows[key]["excerpts"] and len(rows[key]["excerpts"])>=3:continue
+   if key in rows and quote not in research_audit059.quoted(rows[key]) and len(rows[key]["citation_indexes"])>=3:continue
    return key,url,row,quote
   return None
  for f in facets:
@@ -88,16 +105,19 @@ def run(spec,progress=None,preview=None):
     for url,row in zip(links,read):
      try:key=public_web.validate(url)
      except (ValueError,TypeError):continue
-     if key in cache or not isinstance(row,dict) or row.get("url")!=url:continue
+     if key in rows or url in seen or not isinstance(row,dict) or row.get("url")!=url:continue
      cache[key]=(url,row);seen.append(url)
     match=choose(topic,aliases)
    if match is None:
     out.append(topic+": brak pasującego odczytu. Nie zgaduję.");cells.append({"topic":topic,"criterion":criterion,"source":0});continue
    key,url,row,quote=match
    if key not in rows:
-    saved={k:row[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","source_identity065") if k in row};saved.update(excerpts=[],citation_indexes=[]);rows[key]=saved;order.append(key)
+    saved={k:row[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","source_identity065") if k in row};parts=research_audit059.passages(row)[:32]
+    if quote not in parts:parts=([quote]+parts)[:32]
+    saved.update(excerpts=parts,citation_indexes=[],body_indexes=list(range(len(parts))));rows[key]=saved;order.append(key)
    saved=rows[key]
-   if quote not in saved["excerpts"]:saved["citation_indexes"].append(len(saved["excerpts"]));saved["excerpts"].append(quote)
+   pos=saved["excerpts"].index(quote)
+   if pos not in saved["citation_indexes"]:saved["citation_indexes"].append(pos)
    index=order.index(key)+1;covered+=1;cells.append({"topic":topic,"criterion":criterion,"source":index})
    out.append(f"{topic} [S{index}] {url}\n• „{quote}”")
  out.append(f"Pola z pasującym odczytem: {covered}/{len(topics)*len(facets)}. Liczba wyszukiwań: {searches}.")

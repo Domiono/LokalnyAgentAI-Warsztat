@@ -24,6 +24,7 @@ def previous(chat,a):
  if not row or row[1]!="assistant":return None
  mid=row[0]
  if isinstance(a,dict) and a.get("kind")=="model_metrics066":mid=a.get("source")
+ elif isinstance(a,dict) and a.get("kind") in KINDS and "status_model_source067" in a:mid=a.get("status_model_source067")
  if type(mid) is not int:return None
  floor=chat.db.execute("SELECT COALESCE(MAX(id),0) FROM chat_messages WHERE context_reset=1").fetchone()[0]
  if mid<=floor or chat.db.execute("SELECT COUNT(*) FROM chat_messages WHERE id>=?",(mid,)).fetchone()[0]>40:return None
@@ -31,6 +32,7 @@ def previous(chat,a):
  if not found:return None
  raw=found[0];sha=hashlib.sha256(raw).hexdigest()
  if isinstance(a,dict) and a.get("kind")=="model_metrics066" and a.get("sha")!=sha:return None
+ if isinstance(a,dict) and a.get("kind") in KINDS and "status_model_source067" in a and a.get("status_model_sha067")!=sha:return None
  return raw,{"kind":"model_metrics066","source":mid,"sha":sha}
 def explicit(text):
  return bool(re.search(r"\b(?:modelu?|glb|siatka|siatki)\b",fold(text)))

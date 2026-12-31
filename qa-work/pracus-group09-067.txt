@@ -1,0 +1,1 @@
+Reviewed 0.67 exact dual-platform QA cases: taskstatus067, readresume067, matrixfollow067, drift067, partedit067, solidboolean067

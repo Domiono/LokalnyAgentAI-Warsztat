@@ -146,4 +146,16 @@ final class ResearchChecks059 {
         }
         return repeated + changed;
     }
+    static String drift067(List<String> old, List<String> fresh) {
+        if(old.isEmpty()||fresh.isEmpty())return null;
+        int present=0,changed=0,uncertain=0;StringBuilder out=new StringBuilder();List<String> body=new ArrayList<>(new java.util.LinkedHashSet<>(fresh));if(body.size()>300)body=body.subList(0,300);
+        for(String v:old){
+            if(body.contains(v)){present++;out.append("\n• Nadal dosłownie obecny: „").append(v).append("”");continue;}
+            Measure a=measure(v,0),b=null;String next=null;int n=0,previous=0;
+            if(a!=null){for(String t:body){if(quote(t)==null)continue;Measure m=measure(t,0);if(m!=null&&a.sameContext(m)){n++;b=m;next=t;}}for(String t:old){Measure m=measure(t,0);if(m!=null&&a.sameContext(m))previous++;}}
+            if(a!=null&&n==1&&previous==1&&a.number.compareTo(b.number)!=0){changed++;out.append("\n• Ten sam opis poza wartością: ").append(a.label).append(" → ").append(b.label).append(".\n  Przed: „").append(v).append("”\n  Teraz: „").append(next).append("”");}
+            else{uncertain++;out.append("\n• Nie odnalazłem dosłownie w nowym odczycie: „").append(v).append("”");}
+        }
+        return "Zachowane cytaty: nadal obecne "+present+", rozpoznana zmiana wartości "+changed+", nierozstrzygnięte "+uncertain+"."+out;
+    }
 }
