@@ -1,0 +1,28 @@
+{
+  "status": "PASS_BOUNDED_HOST_ORACLE",
+  "stats": {
+    "existing": {
+      "total": 10,
+      "exact": 10
+    },
+    "fresh": {
+      "total": 28,
+      "exact": 28
+    },
+    "independent": {
+      "total": 20,
+      "exact": 20
+    }
+  },
+  "failures": [],
+  "independent_sha": "114a21b9a04e6b33babf2c4bc5ca9d5d326aac64c6bafb651efe8dd37477ceb4",
+  "tsv_sha": "483c04444203cdd8c541278c2fe7106d883d0291c41b382983fe81e0d10f1fc9",
+  "tsv_bytes": 15537,
+  "load_s": 3.330419466999956,
+  "compare_ms": 11.148507999678259,
+  "peak_rss_bytes": 364568576,
+  "model_inference": false,
+  "native_cpp": false,
+  "android": false,
+  "authority": false
+}

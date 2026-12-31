@@ -1,0 +1,1 @@
+PASS portable C++ wrapper syntax against exact official header only; no native link or execution

@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Review only, no automatic download, build, CI, or user device. Explicit root-approved fresh emulator only.
+set -euo pipefail
+[[ "${BOB_SPM_NATIVE_PROBE_APPROVED:-}" == YES ]] || { echo HOLD; exit 1; }
+: "${BOB_SPM_SOURCE_TAR:?}" "${BOB_SPM_TOKENIZER_FILE:?}" "${BOB_SPM_SCRATCH:?}" "${BOB_NDK_ROOT:?}" "${BOB070_SERIAL:?}" "${ANDROID_HOME:?}"
+d="$(cd "$(dirname "$0")" && pwd)"
+command -v cmake >/dev/null
+command -v c++ >/dev/null
+cmake --version | head -1
+c++ --version | head -1
+grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358$' "$BOB_NDK_ROOT/source.properties"
+test ! -e "$BOB_SPM_SCRATCH"
+mkdir -m700 "$BOB_SPM_SCRATCH"
+check(){ printf '%s  %s\n' "$1" "$2" | sha256sum -c -; }
+check 8138cec27c2f2282f4a34d9a016e3374cd40e5c6e9cb335063db66a0a3b71fad "$BOB_SPM_SOURCE_TAR"
+check cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865 "$BOB_SPM_TOKENIZER_FILE"
+check 483c04444203cdd8c541278c2fe7106d883d0291c41b382983fe81e0d10f1fc9 "$d/expected.tsv"
+python3 - "$BOB_SPM_SOURCE_TAR" "$BOB_SPM_SCRATCH" <<'PY'
+import tarfile,sys
+from pathlib import Path
+src,dst=map(Path,sys.argv[1:])
+with tarfile.open(src,'r:gz') as f:
+    members=f.getmembers()
+    assert len(members)<10000 and sum(m.size for m in members)<100*1024*1024
+    for m in members:
+        assert all(x not in ('','.','..') for x in m.name.split('/')) and m.name.startswith('sentencepiece-0.2.1') and (m.isfile() or m.isdir())
+    f.extractall(dst,members=members,filter='data')
+PY
+src="$BOB_SPM_SCRATCH/sentencepiece-0.2.1/sentencepiece"
+check cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 "$src/LICENSE"
+check d3e2f59e1d71176dfdb555ece6a41f7a5aa0f52ff21211010ace314f57695f6b "$src/third_party/absl/LICENSE"
+check 155f59997298ee336602c49f9c1110f268ac394ca2197eb02647a3555935ad52 "$src/third_party/darts_clone/LICENSE"
+check 7c28553d1d3312d65fe309f76a22ebaf33a3d76c8c1e3b98a88ee4654ecb53db "$src/third_party/esaxx/LICENSE"
+check 6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d "$src/third_party/protobuf-lite/LICENSE"
+# Explicitly select bundled implementation; CMakeLists builds only tokenizer target,
+# optional external providers and FetchContent disabled; no network inference/training.
+common=(-S "$d" "-DSPM_SOURCE=$src" -DCMAKE_BUILD_TYPE=Release -DSPM_PROTOBUF_PROVIDER=internal -DSPM_ABSL_PROVIDER=internal -DSPM_ENABLE_TCMALLOC=OFF -DSPM_ENABLE_SHARED=OFF -DSPM_BUILD_TEST=OFF -DSPM_ENABLE_NFKC_COMPILE=OFF -DFETCHCONTENT_FULLY_DISCONNECTED=ON -DCMAKE_FIND_USE_PACKAGE_REGISTRY=FALSE)
+timeout 60 cmake "${common[@]}" -B "$BOB_SPM_SCRATCH/host"
+timeout 300 cmake --build "$BOB_SPM_SCRATCH/host" --target bob-spm-tokenizer-qa070 --parallel 2
+(ulimit -v 2097152; timeout 60 "$BOB_SPM_SCRATCH/host/bob-spm-tokenizer-qa070" "$BOB_SPM_TOKENIZER_FILE" "$d/expected.tsv") | tee "$BOB_SPM_SCRATCH/host-result.json"
+readelf="$BOB_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+test -x "$readelf"
+for abi in x86_64 arm64-v8a; do
+ b="$BOB_SPM_SCRATCH/$abi"
+ timeout 60 cmake "${common[@]}" -B "$b" "-DCMAKE_TOOLCHAIN_FILE=$BOB_NDK_ROOT/build/cmake/android.toolchain.cmake" "-DANDROID_ABI=$abi" -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_static
+ timeout 300 cmake --build "$b" --target bob-spm-tokenizer-qa070 --parallel 2
+ bin="$b/bob-spm-tokenizer-qa070"
+ test "$(stat -c%s "$bin")" -le 31457280
+ "$readelf" -h -lW -d "$bin" > "$BOB_SPM_SCRATCH/$abi.elf.txt"
+ python3 - "$BOB_SPM_SCRATCH/$abi.elf.txt" "$abi" <<'PY'
+import sys,re
+s=open(sys.argv[1]).read()
+assert re.search(r'Class:\s+ELF64',s)
+assert ('AArch64' in s if sys.argv[2]=='arm64-v8a' else ('X86-64' in s or 'x86-64' in s))
+loads=[x.split() for x in s.splitlines() if x.strip().startswith('LOAD ')]
+assert loads
+for l in loads:
+    offset,vaddr,align=int(l[1],16),int(l[2],16),int(l[-1],16)
+    assert align>=16384 and (offset-vaddr)%16384==0
+needed=re.findall(r'NEEDED.*\[(.*?)\]',s)
+assert set(needed)<={'libc.so','libdl.so','libm.so','liblog.so'}
+print('PASS ELF64 machine/16KiB LOAD/Android system dependency checks')
+PY
+done
+# Only a fresh disposable emulator, not the user's phone/app.
+adb=("$ANDROID_HOME/platform-tools/adb" -s "$BOB070_SERIAL")
+[[ "$BOB070_SERIAL" == emulator-* ]]
+[[ "$("${adb[@]}" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+[[ "$("${adb[@]}" shell getprop ro.build.version.sdk | tr -d '\r')" == 35 ]]
+[[ "$("${adb[@]}" shell getprop ro.product.cpu.abi | tr -d '\r')" == x86_64 ]]
+"${adb[@]}" shell cat /proc/meminfo | tr -d '\r' | awk '/MemAvailable:/{found=1;if($2<900*1024)exit 1}END{if(!found)exit 1}'
+"${adb[@]}" shell df -k /data | tr -d '\r' | awk 'NR==2{found=1;if($4<512*1024)exit 1}END{if(!found)exit 1}'
+guest=/data/local/tmp/bob-spm070-qa
+"${adb[@]}" shell "test ! -e $guest && mkdir $guest"
+cleanup(){ "${adb[@]}" shell "if test -f $guest/pid; then p=\$(cat $guest/pid); case \$p in ''|*[!0-9]*) ;; *) if cat /proc/\$p/cmdline 2>/dev/null | grep -q '^$guest/probe'; then kill -9 \$p 2>/dev/null || true; fi;; esac; fi; rm -rf $guest" || true; }
+trap cleanup EXIT
+"${adb[@]}" push "$BOB_SPM_SCRATCH/x86_64/bob-spm-tokenizer-qa070" "$guest/probe"
+"${adb[@]}" push "$BOB_SPM_TOKENIZER_FILE" "$guest/tokenizer.model"
+"${adb[@]}" push "$d/expected.tsv" "$guest/expected.tsv"
+probe_sha="$(sha256sum "$BOB_SPM_SCRATCH/x86_64/bob-spm-tokenizer-qa070" | cut -d' ' -f1)"
+for pair in "$probe_sha $guest/probe" "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865 $guest/tokenizer.model" "483c04444203cdd8c541278c2fe7106d883d0291c41b382983fe81e0d10f1fc9 $guest/expected.tsv"; do
+ set -- $pair
+ got="$("${adb[@]}" shell sha256sum "$2" | tr -d '\r' | cut -d' ' -f1)"
+ test "$got" = "$1"
+done
+"${adb[@]}" shell chmod 700 "$guest/probe"
+"${adb[@]}" shell getconf PAGESIZE
+timeout 90 "${adb[@]}" shell "$guest/probe $guest/tokenizer.model $guest/expected.tsv & p=\$!; echo \$p > $guest/pid; wait \$p" | tee "$BOB_SPM_SCRATCH/android-x86-result.json"
+python3 - "$BOB_SPM_SCRATCH/host-result.json" "$BOB_SPM_SCRATCH/android-x86-result.json" <<'PY'
+import json,sys
+h,a=[json.load(open(p)) for p in sys.argv[1:]]
+for x in (h,a):
+ assert x['status']=='PASS_TOKENIZER_ONLY' and x['ids_masks_types_exact'] is True and x['rows']==58 and x['max_tokens']==128
+ assert [x['existing'],x['fresh'],x['independent']]==[10,28,20]
+ assert 0<x['rss_peak_bytes']<=900*1024*1024 and x['model_inference'] is False and x['jni'] is False and x['authority'] is False
+assert a['os']=='android' and a['arch']=='x86_64' and h['os']=='linux'
+print('PASS actual host and Android x86 standalone tokenizer parity; ARM64 ELF only, no JNI or physical S25')
+PY

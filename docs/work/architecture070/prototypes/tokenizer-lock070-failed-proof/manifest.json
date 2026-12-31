@@ -1,0 +1,13 @@
+{
+  "status": "HOLD_FORBIDDEN_DEPENDENCY_GUARD",
+  "files": {
+    "proof.json": {
+      "bytes": 1186,
+      "sha256": "f212c30aae53f738f9a455bc06608cba2935ebadadd3b3f1166ad530ac4881c7"
+    },
+    "README.md": {
+      "bytes": 704,
+      "sha256": "3e51a2ced8867f8492ca24dfcd8819aeedf239559a83f07af25b0f68e68e1885"
+    }
+  }
+}

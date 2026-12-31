@@ -1,0 +1,14 @@
+{
+ "official_source_url":"https://files.pythonhosted.org/packages/15/15/2e7a025fc62d764b151ae6d0f2a92f8081755ebe8d4a64099accc6f77ba6/sentencepiece-0.2.1.tar.gz",
+ "source_sha256":"8138cec27c2f2282f4a34d9a016e3374cd40e5c6e9cb335063db66a0a3b71fad",
+ "source_bytes":3228515,
+ "source_version":"0.2.1",
+ "actual_bundled_license_texts":[
+ {"path":"LICENSE","license":"Apache-2.0","sha256":"cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"},
+ {"path":"third_party/absl/LICENSE","license":"Apache-2.0","sha256":"d3e2f59e1d71176dfdb555ece6a41f7a5aa0f52ff21211010ace314f57695f6b"},
+ {"path":"third_party/darts_clone/LICENSE","license":"BSD-3-Clause","sha256":"155f59997298ee336602c49f9c1110f268ac394ca2197eb02647a3555935ad52"},
+ {"path":"third_party/esaxx/LICENSE","license":"MIT","sha256":"7c28553d1d3312d65fe309f76a22ebaf33a3d76c8c1e3b98a88ee4654ecb53db"},
+ {"path":"third_party/protobuf-lite/LICENSE","license":"BSD-3-Clause","sha256":"6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d"}
+ ],
+ "cmake_actual_inspected":{"SPM_PROTOBUF_PROVIDER":"internal","SPM_ABSL_PROVIDER":"internal","SPM_ENABLE_TCMALLOC":"OFF","SPM_ENABLE_SHARED":"OFF","SPM_BUILD_TEST":"OFF","SPM_ENABLE_NFKC_COMPILE":"OFF","optional_fetchcontent_absl_module_branch":"must_not_enable","native_build":"not_run"}
+}

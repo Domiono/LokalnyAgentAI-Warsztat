@@ -1,0 +1,29 @@
+{
+  "status": "PASS_BOUNDED_HOST_ORACLE_NATIVE_HOLD",
+  "files": {
+    "README.md": {
+      "bytes": 2816,
+      "sha256": "e8542d06d7931fcb0e569473d131beeb91563567b3ee527261afa467047f4064"
+    },
+    "official-source-license.json": {
+      "bytes": 1309,
+      "sha256": "b5254d7d0ff7655fd2ed97579fb1919c4b24cc74e534efaaabdaf32d6fe5df7f"
+    },
+    "fresh-locked.json": {
+      "bytes": 795,
+      "sha256": "4eb2d33356cd743f775ad23fa0d9d1652dcdcd09d9057668de274085544c7477"
+    },
+    "oracle070.py": {
+      "bytes": 4570,
+      "sha256": "1cfa89ccb5e04aab57e119e4087710a791afba0e34d616180f28f73c9ee289e4"
+    },
+    "result.json": {
+      "bytes": 43191,
+      "sha256": "ce0c1580be809b89c06a7cc62210b2e9004b63cf6d8af3158902faf231ba793a"
+    },
+    "run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "status": "PASS_BOUNDED_HOST_ORACLE_NATIVE_GATE_HOLD",
+  "files": {
+    "README.md": {
+      "bytes": 2214,
+      "sha256": "082f2b9408d216a67f62edba629782e9389741164bf91adaf0e3de8bb42367b9"
+    },
+    "Probe070.cpp": {
+      "bytes": 6738,
+      "sha256": "052917039a2e4976baed14f7bd3366163fd26771b0db4c2b037349f2fa1ebf80"
+    },
+    "CMakeLists.txt": {
+      "bytes": 1049,
+      "sha256": "0f4f3e414c90a527304274102cff30abdf787526d426b087dad56d7aab35cc44"
+    },
+    "native-probe.sh.inert": {
+      "bytes": 6603,
+      "sha256": "0abcd0d91fa814a8ae2fb732a9e306134f1dd0c049ae3ea1bb29fea4d0927a50"
+    },
+    "independent-locked.json": {
+      "bytes": 593,
+      "sha256": "114a21b9a04e6b33babf2c4bc5ca9d5d326aac64c6bafb651efe8dd37477ceb4"
+    },
+    "generate_fixed_tsv070.py": {
+      "bytes": 2551,
+      "sha256": "b126999f5441ca37638c36757b83e5bb9cbb5fa0f8beca8a0b8add867a2a6623"
+    },
+    "expected.tsv": {
+      "bytes": 15537,
+      "sha256": "483c04444203cdd8c541278c2fe7106d883d0291c41b382983fe81e0d10f1fc9"
+    },
+    "host-result.json": {
+      "bytes": 647,
+      "sha256": "e3353395b11389f5cf810cd6d0033a8723fe4020b4e211906c7fa2d1b932b9e2"
+    },
+    "host-run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cpp-syntax.log": {
+      "bytes": 97,
+      "sha256": "4ab57e158c0447d331be93040a0353438afb277a0a968d8631a524f6ea07cd62"
+    }
+  }
+}

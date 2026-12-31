@@ -1,0 +1,3 @@
+# Actual one-shot Rust tokenizer lock review — HOLD
+
+Public standard runner exact run53046150215/job164257182551/headac3a559da8dd688d1728cb655806e0c823c1e980, attempt1, source/toolchain step success, Rust/Cargo1.90.0. Resolved/fetched97 packages. The predeclared forbidden dependency-name guard failed at its exact assertion line18 and observed tokio1.55.1 in the download list. Actual active/target-specific graph not emitted, so its scope is unknown. Cleanup succeeded, artifacts empty. No lock bytes, SHA or graph available; no compile/NDK/model/runtime, no retry and no guard relaxation. Raw job log exact SHA/length preserved in the sanitized proof, not published. Native Rust build remains HOLD.

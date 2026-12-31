@@ -1,0 +1,9 @@
+[
+ ["Łódź, Śląsk, żółć i źdźbło", "L\u0142o\u0301dz\u0301; A\u0328 e\u0328", "Ёжик, українська їжа", "中文、日文かな、한글"],
+ ["عَرَبِيّ 中文", "עברית שָׁלוֹם", "हिन्दी और தமிழ்", "Γειά σου κόσμε"],
+ ["café café\u0301 ﬁ ﬃ Ｆｏｏ", "foo\u00a0bar\u202fqux\u2003baz", "one\r\ntwo\tthree\u000bnext", "A\u200dB\u200cC\u2060D"],
+ ["🏳️‍🌈👨‍👩‍👧‍👦🫠🪿", "👍🏽👍🏻 1️⃣", "a\u034fb\u200bc", "\u0000A\u0001B\u007fC"],
+ ["<mask>hello<mask> world", "A  <mask> B", "<s><pad></s><unk><mask>", "a<s>b</s>c<pad>d"],
+ ["\u2003<mask>\n", "<MASK> <masking> &lt;s&gt;", "un\u00adbreakable", "\u2028\u2029\u202f"],
+ ["ń", "👩🏻‍🔧", "   A   ", "a  a  a"]
+]
