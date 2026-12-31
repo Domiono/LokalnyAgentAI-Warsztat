@@ -1,0 +1,68 @@
+name: Bob 070 one-shot LiteRT C API model app benchmark
+on:
+  push:
+    branches: [bob/litert-capi-model070-probe]
+    paths: ['.github/workflows/bob-litert-capi-model070.yml']
+permissions:
+  contents: read
+concurrency:
+  group: bob-litert-capi-model070-once
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/litert-capi-model070-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            docs/work/architecture070/prototypes/performance/android-litert-probe/capi-model
+      - name: Exact one-shot input guard
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$BEFORE" = "5daf4b613d1a813f48844368623237ac595853a5"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-litert-capi-model070.yml')"
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe/capi-model
+          sha256sum -c manifest.sha256
+          test -c /dev/kvm
+          python -m unittest -v test_evaluate.py test_supervise.py
+      - name: Official SDK NDK and exact C API, build disposable probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          command -v sdkmanager
+          command -v javac
+          command -v keytool
+          sdkmanager --sdk_root="$ANDROID_HOME" 'ndk;28.2.13676358' 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe/capi-model
+          timeout 300 bash build-probe.sh 2>&1 | tee build-proof.log
+      - name: Actual guest-memory preflight then exact model and isolated app benchmark
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe/capi-model
+          timeout 3800 bash run-emulator.sh
+      - name: Compact text proofs only, no binary or model artifacts
+        if: always()
+        shell: bash
+        run: |
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe/capi-model
+          rm -f build/gemma-4-E4B-it.litertlm build/gemma-4-E4B-it.litertlm.partial
+          for p in build-proof.log build/vendor-proof.json build/{arm64-v8a,x86_64}-{link-proof,sha256}.txt build/permissions.log build/apk-sha.txt build/model-{metadata.json,proof.txt} build/logs/{api,preflight,guest-model-proof,instrumentation,crash,supervise}.txt build/logs/supervise.log build/logs/{results.jsonl,supervision.json,evaluation.json}; do
+            if [ -f "$p" ]; then
+              sed "s#${RUNNER_TEMP}#<runner-temp>#g;s#${GITHUB_WORKSPACE}#<checkout>#g" "$p" > proof.txt
+              test "$(wc -c < proof.txt)" -le 1048576 || continue
+              printf 'PROOF %s ' "$p"; sha256sum proof.txt | cut -d' ' -f1
+              base64 -w0 proof.txt; printf '\n'
+            fi
+          done
