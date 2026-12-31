@@ -51,7 +51,8 @@ def save(root,name,data):
 def handle(chat,cmd):
  try:
   body,name=cmd;raw,fields=build(body);save(chat.s.w.root,name,raw)
-  return chat.result("Utworzyłem lokalny formularz HTML "+name+". Pola: "+", ".join(f["label"] for f in fields)+". Otwórz plik w przeglądarce, dodawaj wpisy i pobierz CSV przed zamknięciem strony. Bez internetu; dane nie są automatycznie zapisywane. Zapis pliku sprawdzony bajtowo.")
+  from local_app_preview064 import anchor
+  return chat.result("Utworzyłem lokalny formularz HTML "+name+". Pola: "+", ".join(f["label"] for f in fields)+". Otwórz plik w przeglądarce, dodawaj wpisy i pobierz CSV przed zamknięciem strony. Bez internetu; dane nie są automatycznie zapisywane. Zapis pliku sprawdzony bajtowo.",anchor=anchor(chat,"form",name,body,raw))
  except FileExistsError:return chat.result("Nie nadpisałem istniejącego pliku. Wskaż nową nazwę HTML.")
  except RuntimeError as e:return chat.result(str(e))
  except (ValueError,OSError,TypeError):return chat.result(BAD)

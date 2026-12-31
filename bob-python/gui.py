@@ -1,5 +1,5 @@
 """Private localhost browser interface. No cloud API or third-party web scripts."""
-import argparse, difflib, hmac, json, os, secrets, sqlite3, threading, webbrowser
+import argparse, difflib, hmac, json, os, secrets, sqlite3, threading, webbrowser, time, re
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from agent import Agent, Memory, Workspace, LocalModel, digest
@@ -21,7 +21,7 @@ textarea,input,select{font:inherit;color:#e5edf8;background:#101827;border:1px s
 button{border:0;border-radius:8px;background:#58d4bf;color:#103028;font:600 14px system-ui;padding:10px 14px;cursor:pointer;margin:6px 6px 6px 0}
 button.secondary{color:#e5edf8;background:#2c3f59}button:disabled{opacity:.45;cursor:default}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;background:#101827;padding:14px;border-radius:10px;font:14px ui-monospace,monospace;max-height:380px;overflow:auto}
-#chat-image{max-width:100%}#ghrememberkey{width:auto} [hidden]{display:none!important}.chatlog{max-height:430px;overflow:auto;display:flex;flex-direction:column;gap:8px}.bubble{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border-radius:14px;max-width:92%;background:#293a50}.bubble.user{align-self:flex-end;background:#20594e}.bubble.assistant{align-self:flex-start}#answer{white-space:pre-wrap;line-height:1.55;min-height:36px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}label{display:block;color:#a7b8cc;margin:6px 0}
+.local-app-preview{width:100%;height:520px;border:1px solid #687880;background:#17212a}.bubble:has(.local-app-preview){width:92%}#chat-image{max-width:100%}#ghrememberkey{width:auto} [hidden]{display:none!important}.chatlog{max-height:430px;overflow:auto;display:flex;flex-direction:column;gap:8px}.bubble{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border-radius:14px;max-width:92%;background:#293a50}.bubble.user{align-self:flex-end;background:#20594e}.bubble.assistant{align-self:flex-start}#answer{white-space:pre-wrap;line-height:1.55;min-height:36px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}label{display:block;color:#a7b8cc;margin:6px 0}
 .proposal{border-top:1px solid #334964;padding-top:12px;margin-top:12px}.notice{font-size:13px;color:#a7b8cc}#status{font-size:13px;color:#8ee4c5}
 
 body{height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#171719;color:#f1f1f2}
@@ -43,7 +43,7 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 .chat-page #chat-action{border-radius:14px;padding:0 0 0 12px}.chat-page #chat-action:empty{display:none}
 .tools-page{height:100%;box-sizing:border-box;padding:14px 18px;overflow:auto;background:#202025}.tools-page .card{max-width:760px;margin:10px auto}
 #chat-progress{font-size:12px;color:#a6a7ab;padding:2px 6px}#work-preview{border:1px solid #44484e;border-radius:12px;padding:10px;margin:6px 0;color:#e5edf8}#work-preview summary{cursor:pointer;overflow-wrap:anywhere}#work-preview[open] #work-preview-live{display:none}#work-preview-live{color:#c3d8e6}#work-preview-title{font-weight:bold;margin:4px 0}#work-preview-address{overflow-wrap:anywhere;font-size:12px;color:#a6a7ab}#work-preview-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;max-height:160px;overflow:auto}
-#chat-image{max-width:100%}#tools-toggle{background:#333337;color:#fff;border-radius:12px}
+.local-app-preview{width:100%;height:520px;border:1px solid #687880;background:#17212a}.bubble:has(.local-app-preview){width:92%}#chat-image{max-width:100%}#tools-toggle{background:#333337;color:#fff;border-radius:12px}
 #chat-size{padding:3px 6px 6px;color:#c1c6cd;text-align:right}
 #chat-size:not([hidden]){display:block}
 #chat-size.over-budget{color:#ffb6aa}
@@ -463,6 +463,19 @@ function chatRender(rows){
     catch(e){note.textContent=e.message;}finally{busy=false;b.disabled=false;el("chat-send").disabled=false;}};
    node.append(b,note);
   }
+  if(row.local_app064){
+   const b=document.createElement("button"),close=document.createElement("button"),panel=document.createElement("div");
+   b.textContent="Otwórz podgląd programu";close.textContent="Zamknij podgląd";close.hidden=true;
+   close.onclick=()=>{panel.replaceChildren();close.hidden=true;b.hidden=false};
+   b.onclick=async()=>{if(!node.isConnected||node!==box.lastElementChild)return;b.disabled=true;
+    try{const r=await api("local_app_preview064",{});if(!node.isConnected)return;
+     if(!/^[A-Za-z0-9_-]{32,64}$/.test(r.ticket))throw Error("Nieprawidłowy podgląd.");
+     const note=document.createElement("p");note.textContent="Tryb próbny, bez zapisu i eksportu CSV.";
+     const frame=document.createElement("iframe");frame.title="Odizolowany podgląd programu";frame.className="local-app-preview";frame.setAttribute("sandbox","allow-scripts");frame.src="/preview/"+r.ticket;
+     panel.replaceChildren(note,frame);b.hidden=true;close.hidden=false;
+    }catch(e){panel.textContent=e.message;}finally{b.disabled=false}
+   };node.append(b,close,panel);if(row.local_app_auto064)queueMicrotask(()=>b.click());
+  }
   if(row.local_blender)chatBlender(node,row.local_blender);
   if(row.pbr_controls)chatPbrControls(node,row.pbr_controls);
   if(typeof row.table_csv==="string"&&row.table_csv.length<=6000){const a=document.createElement("a");a.textContent="Zapisz tabelę (CSV)";a.download="Bob-tabela.csv";a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(row.table_csv);node.append(a);}
@@ -688,6 +701,7 @@ class State:
         self.chat=ChatAgent(self)
         self.token=secrets.token_urlsafe(32)
         self.nonce=secrets.token_urlsafe(16)
+        self.local_app_ticket=None
     def proposals(self):
         items=[]
         for key,row in self.w.pending.items():
@@ -705,6 +719,11 @@ class State:
             import chat_starters053, recall_draft059
             return {"starters":chat_starters053.starters(self.w.root.is_dir(),self.chat.last_anchor()),
                     "previous":recall_draft059.last(self.chat.db)}
+        if name=="local_app_preview064":
+            import local_app_preview064
+            a=self.chat.last_anchor();raw=local_app_preview064.verified(self.chat,a)
+            ticket=secrets.token_urlsafe(32);self.local_app_ticket=(ticket,time.monotonic()+30,raw)
+            return {"ticket":ticket}
         if name=="chat_history":return {"history":self.chat.history(),"auto_workshop":self.chat.auto_enabled()}
         if name=="chat_media":return self.chat.media(data.get("id"))
         if name=="chat_auto":return {"auto_workshop":self.chat.set_auto(data.get("enabled") is True)}
@@ -874,9 +893,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(data)))
         self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Referrer-Policy","no-referrer");self.send_header("X-Frame-Options","DENY")
-        self.send_header("Content-Security-Policy",f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'" if nonce else "default-src 'none'")
+        self.send_header("Content-Security-Policy",f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; connect-src 'self'; frame-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'" if nonce else "default-src 'none'")
         self.end_headers();self.wfile.write(data)
     def do_GET(self):
+        if self.safe_host() and re.fullmatch(r"/preview/[A-Za-z0-9_-]{32,64}",self.path):
+            s=self.server.state;entry=s.local_app_ticket
+            if entry and time.monotonic()<=entry[1] and hmac.compare_digest(self.path[9:],entry[0]):
+                s.local_app_ticket=None;raw=entry[2]
+                self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.send_header("Content-Length",str(len(raw)))
+                self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.send_header("Referrer-Policy","no-referrer")
+                self.send_header("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; sandbox allow-scripts; frame-ancestors 'self'")
+                self.end_headers();self.wfile.write(raw);return
         if not self.safe_host() or self.path!="/":return self.output(404,{"error":"Nie znaleziono."})
         s=self.server.state
         self.output(200,PAGE.replace("NONCE",s.nonce).encode(),"text/html; charset=utf-8",s.nonce)

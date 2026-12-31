@@ -1232,6 +1232,7 @@ public class MainActivity extends Activity {
                 final String message=entry[1];Button pick=chatButton(entry[0],v->{if(busy)return;boolean still=false;for(String[] x:ToolCatalog058.current(lastChatAnchor()))if(message.equals(x[1]))still=true;if(!still)return;if(!chatInput.getText().toString().trim().isEmpty()){showChatStatus("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}chatInput.setText(message);chatInput.setSelection(chatInput.length());chatInput.requestFocus();showChatStatus("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");});pick.setContentDescription(entry[0]);bubble.addView(pick);
             }
             if(!user&&i==chatHistory.length()-1&&i>resetFloor&&a!=null){
+                if("local_app064".equals(a.optString("kind")))bubble.addView(chatButton("Otwórz podgląd programu",v->{if(!busy)openLocalApp064(lastChatAnchor(),false);}));
                 if("silhouette_glb".equals(a.optString("kind"))&&tree!=null)bubble.addView(chatButton("Zapisz sylwetkę jako GLB",v->{
                     if(busy)return;
                     job("Sprawdzam źródło sylwetki przed zapisem…",()->{
@@ -1842,8 +1843,20 @@ public class MainActivity extends Activity {
         }
         return false;
     }
+    private void openLocalApp064(JSONObject a,boolean reply){
+        final Uri folder=tree;if(folder==null||a==null||!"local_app064".equals(a.optString("kind"))){chatReply(LocalAppPreview064.HOLD);return;}
+        job("Sprawdzam dokładne bajty zapisanego programu…",()->{
+            try{String name=a.getString("name");if(!allowedName(name)||!name.matches("(?i)[A-Za-z0-9_-][A-Za-z0-9_.-]{0,80}\\.html")||!folder.equals(tree))throw new IOException(LocalAppPreview064.HOLD);
+                Uri u=resolveAny(name);if(u==null||!projectAssetExists(name))throw new IOException(LocalAppPreview064.HOLD);
+                byte[] raw;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(LocalAppPreview064.HOLD);raw=ArtifactPhoto.readBounded(in,200000);}
+                byte[] checked=LocalAppPreview064.verified(a,hash(folder.toString()),raw);
+                ui(()->{if(!folder.equals(tree)){chatReply(LocalAppPreview064.HOLD);return;}if(reply)chatAppendAnchor("Otwieram odizolowany podgląd sprawdzonego programu. Dane testowe nie są zapisywane. Eksport CSV wykonaj w zwykłej przeglądarce.",null,a);LocalAppPreview064.display(this,checked);});
+            }catch(Exception e){chatReply(LocalAppPreview064.HOLD);}
+        });
+    }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
+        if(LocalAppPreview064.request(text)){final JSONObject previous=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);openLocalApp064(previous,true);return;}
         final String[] form=FormApp064.request(text);
         if(form!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null||!allowedName(form[1])){chatReply(FormApp064.BAD);return;}
@@ -1856,7 +1869,8 @@ public class MainActivity extends Activity {
                     if(dest==null||ids.contains(DocumentsContract.getDocumentId(dest)))throw new IOException("Brak nowego pliku.");created=true;
                     try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!form[1].equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona.");}
                     if(!folder.equals(tree)||!VerifiedSave049.writeVerified(r.raw,()->getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,200000);}}))throw new IOException("Zapis niepotwierdzony.");
-                    chatReply("Utworzyłem lokalny formularz HTML "+form[1]+". Pola: "+String.join(", ",r.names)+". Otwórz plik w przeglądarce, dodawaj wpisy i pobierz CSV przed zamknięciem strony. Bez internetu; dane nie są automatycznie zapisywane. Zapis sprawdzony bajtowo.");
+                    JSONObject app=LocalAppPreview064.anchor(hash(folder.toString()),"form",form[1],form[0],r.raw);
+                    ui(()->{chatAppendAnchor("Utworzyłem lokalny formularz HTML "+form[1]+". Pola: "+String.join(", ",r.names)+". Otwórz plik w przeglądarce, dodawaj wpisy i pobierz CSV przed zamknięciem strony. Bez internetu; dane nie są automatycznie zapisywane. Zapis sprawdzony bajtowo.",null,app);status.setText("Program gotowy.");});
                 }catch(java.nio.file.FileAlreadyExistsException e){chatReply("Nie nadpisałem istniejącego pliku. Wskaż nową nazwę HTML.");}
                 catch(Exception e){chatReply(created?"Nie potwierdziłem zapisu; sprawdź nowy plik przed ponowieniem.":FormApp064.BAD);}
             });return;
@@ -1873,7 +1887,8 @@ public class MainActivity extends Activity {
                     if(dest==null||ids.contains(DocumentsContract.getDocumentId(dest)))throw new IOException("Brak nowego pliku.");created=true;
                     try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!calculator[1].equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona.");}
                     if(!folder.equals(tree)||!VerifiedSave049.writeVerified(r.raw,()->getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,200000);}}))throw new IOException("Zapis niepotwierdzony.");
-                    chatReply("Utworzyłem działający lokalnie kalkulator HTML "+calculator[1]+". Pola: "+String.join(", ",r.names)+". Otwórz plik w przeglądarce, wpisz liczby i naciśnij Oblicz. Nie używa internetu; wyświetla do sześciu miejsc po przecinku. Zapis sprawdzony bajtowo.");
+                    JSONObject app=LocalAppPreview064.anchor(hash(folder.toString()),"calculator",calculator[1],calculator[0],r.raw);
+                    ui(()->{chatAppendAnchor("Utworzyłem działający lokalnie kalkulator HTML "+calculator[1]+". Pola: "+String.join(", ",r.names)+". Otwórz plik w przeglądarce, wpisz liczby i naciśnij Oblicz. Nie używa internetu; wyświetla do sześciu miejsc po przecinku. Zapis sprawdzony bajtowo.",null,app);status.setText("Program gotowy.");});
                 }catch(java.nio.file.FileAlreadyExistsException e){chatReply("Nie nadpisałem istniejącego pliku. Wskaż nową nazwę HTML.");}
                 catch(Exception e){chatReply(created?"Nie potwierdziłem zapisu; sprawdź nowy plik przed ponowieniem.":CalculatorApp064.BAD);}
             });return;

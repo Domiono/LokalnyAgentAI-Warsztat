@@ -75,7 +75,8 @@ def save(root,name,data):
 def handle(chat,cmd):
  try:
   formula,name=cmd;raw,names=build(formula);save(chat.s.w.root,name,raw)
-  return chat.result("Utworzyłem działający lokalnie kalkulator HTML "+name+". Pola: "+", ".join(names)+". Otwórz plik w przeglądarce, wpisz liczby i naciśnij Oblicz. Nie używa internetu; wyświetla do sześciu miejsc po przecinku. Zapis sprawdzony bajtowo.")
+  from local_app_preview064 import anchor
+  return chat.result("Utworzyłem działający lokalnie kalkulator HTML "+name+". Pola: "+", ".join(names)+". Otwórz plik w przeglądarce, wpisz liczby i naciśnij Oblicz. Nie używa internetu; wyświetla do sześciu miejsc po przecinku. Zapis sprawdzony bajtowo.",anchor=anchor(chat,"calculator",name,formula,raw))
  except FileExistsError:return chat.result("Nie nadpisałem istniejącego pliku. Wskaż nową nazwę HTML.")
  except RuntimeError as e:return chat.result(str(e))
  except (ValueError,OSError,TypeError):return chat.result(BAD)

@@ -133,6 +133,7 @@ class ChatAgent:
                     if links:
                         row["sources"]=[url for _,url in links];row["source_numbers"]=[number for number,_ in links]
                     if raw[0]==rows[-1][0] and raw[0]>reset_floor:
+                        if a.get("kind")=="local_app064" and a.get("project")==self.project_key():row["local_app064"]=True;row["local_app_auto064"]=a.get("preview") is True
                         if a.get("kind")=="silhouette_glb" and a.get("project")==self.project_key():row["silhouette_glb"]=True
                         if a.get("kind") == "material" and row.get("media_id"):
                             sketch = any(mid>reset_floor and item.get("kind")=="local_blender"
@@ -424,6 +425,10 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import local_app_preview064
+        if local_app_preview064.request(text):
+            self.add("user",text)
+            return local_app_preview064.handle(self,a)
         import form_app064
         form=form_app064.request(text)
         if form is not None:
