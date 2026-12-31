@@ -1,0 +1,104 @@
+name: Bob 070 standalone SentencePiece native tokenizer parity
+on:
+  push:
+    branches: [bob/sentencepiece-native070-probe]
+    paths: ['qa-work/sentencepiece-native070-probe.txt']
+permissions:
+  contents: read
+jobs:
+  tokenizer-only:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot scope and official tokenizer/source dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 3383569569cf6c30d119714b39a7775edb5cbb9f
+          test "$(git rev-parse HEAD^^{tree})" = f5b627c1c342dec6b8b34ec7b3c1f87fb37fba21
+          test "$(cat qa-work/sentencepiece-native070-probe.txt)" = RUN_ONCE_SENTENCEPIECE070_TOKENIZER_ONLY
+          actual="$(git diff --name-only HEAD^ HEAD | sort)"
+          expected="$(printf '%s\n' .github/workflows/sentencepiece-native070-probe.yml qa-work/sentencepiece-native070-probe.txt | sort)"
+          test "$actual" = "$expected"
+          root=docs/work/architecture070/prototypes
+          printf '%s  %s\n' c8bfba15f913947b2f066e1ba9729ccd56718aa75f31608495bc194c8a7e4e53 "$root/tokenizer-lock070-failed-proof/manifest.json" 10929463b8478792031b0f9e9748a87c7fad4a50d0ee28e9f40c69e96a0dbfce "$root/sentencepiece070-alternative/manifest.json" 2e10787da75956b99f3cf73bab29b8f6cf7dd81e46d6f0be36117bad4bbb74bc "$root/sentencepiece070-native-gate/manifest.json" | sha256sum -c -
+          python3 - "$root" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          for n in ('tokenizer-lock070-failed-proof','sentencepiece070-alternative','sentencepiece070-native-gate'):
+              p=Path(sys.argv[1])/n
+              m=json.loads((p/'manifest.json').read_text())
+              assert set(x.name for x in p.iterdir())==set(m['files'])|{'manifest.json'}
+              for f,e in m['files'].items():
+                  assert '/' not in f and '\\' not in f and not f.startswith('.')
+                  x=p/f
+                  assert x.is_file() and not x.is_symlink()
+                  b=x.read_bytes()
+                  assert len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
+          print('PASS exact source, frozen failed Rust guard, actual 58-case oracle')
+          PY
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          awk '/MemAvailable:/{found=1;if($2<5*1024*1024)exit 1}END{if(!found)exit 1}' /proc/meminfo
+          df -Pk "$RUNNER_TEMP" | awk 'NR==2{found=1;if($4<10*1024*1024)exit 1}END{if(!found)exit 1}'
+          scratch="$RUNNER_TEMP/sentencepiece070"
+          test ! -e "$scratch"
+          mkdir -m700 "$scratch"
+          curl --fail --location --silent --show-error --max-time 120 'https://files.pythonhosted.org/packages/15/15/2e7a025fc62d764b151ae6d0f2a92f8081755ebe8d4a64099accc6f77ba6/sentencepiece-0.2.1.tar.gz' -o "$scratch/source.tar.gz"
+          curl --fail --location --silent --show-error --max-time 120 'https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentencepiece.bpe.model' -o "$scratch/tokenizer.model"
+          printf '%s  %s\n' 8138cec27c2f2282f4a34d9a016e3374cd40e5c6e9cb335063db66a0a3b71fad "$scratch/source.tar.gz" cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865 "$scratch/tokenizer.model" | sha256sum -c -
+          echo 'PASS exact official C++ source and same tokenizer asset, no model weights'
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/ndk/28.2.13676358" || sdkmanager --sdk_root="$ANDROID_HOME" 'ndk;28.2.13676358'
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake" || sdkmanager --sdk_root="$ANDROID_HOME" 'cmake;3.22.1'
+          grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358$' "$ANDROID_HOME/ndk/28.2.13676358/source.properties"
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --version | grep -E '^cmake version 3[.]22[.]1'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+      - name: Actual host and disposable API35 x86_64 shell tokenizer parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/sentencepiece070"
+          export PATH="$ANDROID_HOME/cmake/3.22.1/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$scratch/android-user" ANDROID_AVD_HOME="$scratch/android-avd"
+          mkdir -m700 "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force -n sentencepiece070 -p "$ANDROID_AVD_HOME/sentencepiece070.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd sentencepiece070 -port 5556 -memory 4096 -cores 2 -partition-size 2048 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$scratch/emulator.log" 2>&1 &
+          ep=$!
+          cleanup(){
+            adb -s emulator-5556 emu kill >/dev/null 2>&1 || true
+            kill "$ep" 2>/dev/null || true
+            for _ in {1..20}; do kill -0 "$ep" 2>/dev/null || break; sleep 1; done
+            kill -KILL "$ep" 2>/dev/null || true
+            wait "$ep" 2>/dev/null || true
+            adb kill-server >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          timeout 150 adb -s emulator-5556 wait-for-device
+          for _ in {1..90}; do
+            [ "$(adb -s emulator-5556 shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 4
+          done
+          test "$(adb -s emulator-5556 shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb -s emulator-5556 shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          test "$(adb -s emulator-5556 shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          test "$(adb -s emulator-5556 shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          adb -s emulator-5556 shell cat /proc/meminfo | grep -E '^Mem(Total|Available):'
+          export BOB_SPM_NATIVE_PROBE_APPROVED=YES BOB070_SERIAL=emulator-5556
+          export BOB_SPM_SOURCE_TAR="$scratch/source.tar.gz" BOB_SPM_TOKENIZER_FILE="$scratch/tokenizer.model"
+          export BOB_SPM_SCRATCH="$scratch/build" BOB_NDK_ROOT="$ANDROID_HOME/ndk/28.2.13676358"
+          bash docs/work/architecture070/prototypes/sentencepiece070-native-gate/native-probe.sh.inert
+          echo 'PASS actual bounded host and Android x86 tokenizer parity only; no JNI, ARM64 execution, physical S25 or model'
+      - name: Remove all disposable source/build/input/guest files; no artifact upload
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/sentencepiece070"
