@@ -1086,6 +1086,10 @@ class ChatAgent:
         lexical=python_lexical063.request(text)
         if lexical is not None:
             return self.result(python_lexical063.run(self,lexical),anchor={"kind":"project_read","project":self.project_key()})
+        import python_call_audit064
+        call_audit064=python_call_audit064.request(text)
+        if call_audit064 is not None:
+            return self.result(python_call_audit064.run(self,call_audit064),anchor={"kind":"project_read","project":self.project_key()})
         import python_cycles063
         cycles=python_cycles063.request(text)
         if cycles is not None:

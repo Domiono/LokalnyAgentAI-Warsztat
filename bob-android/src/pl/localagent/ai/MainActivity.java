@@ -3180,6 +3180,14 @@ public class MainActivity extends Activity {
                 catch(Exception e){chatReply(PythonLexical063.BAD);}
             });return;
         }
+        final String callAudit064=PythonCallAudit064.request(text);
+        if(callAudit064!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatReply(PythonCallAudit064.BAD);return;}final Uri folder=tree;
+            job("Sprawdzam argumenty funkcji Python…",()->{
+                try{String answer=PythonCallAudit064.analyze(strictText(rawFile(callAudit064)));if(!folder.equals(tree))throw new IOException(PythonCallAudit064.BAD);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));ui(()->{chatAppendAnchor(answer,null,evidence);status.setText("Odczyt zakończony.");});}
+                catch(Exception e){chatReply(PythonCallAudit064.BAD);}
+            });return;
+        }
         final String pythonCycles=PythonCycles063.request(text);
         if(pythonCycles!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
