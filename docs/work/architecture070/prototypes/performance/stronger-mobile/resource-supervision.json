@@ -1,0 +1,19 @@
+{
+  "mode": "resource",
+  "exit": -6,
+  "cause": null,
+  "elapsed_s": 0.413129938000111,
+  "peak": {
+    "VmRSS": 34713600,
+    "VmHWM": 34713600,
+    "RssAnon": 16793600,
+    "RssFile": 17920000
+  },
+  "baseline_available_bytes": 9162387456,
+  "min_available_bytes": 9148764160,
+  "after_available_bytes": 9149100032,
+  "samples": 8,
+  "cap_bytes": 4080218931,
+  "reaped": true,
+  "pass": false
+}

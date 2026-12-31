@@ -1,0 +1,1 @@
+Acquisition EXIT0. Model 3486040064 bytes sha256 5fe10535721076d52470ace26f54952b1648fbbaf5e56f707e5432a74dc5bd1d verified. Wheel 31594965 bytes sha256 abd1741a9236016f6d43d0ee64a5bc9e40752181021a314eaac48e2879656709 verified; pip --no-index --no-deps isolated install confirmed.

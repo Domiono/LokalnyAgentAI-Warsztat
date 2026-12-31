@@ -1,0 +1,54 @@
+{
+  "litert-community/gemma-4-E4B-it-litert-lm": {
+    "commit": "b36a48015f01c40eb6f973fc4dd3b7e67d1f734e",
+    "gated": false,
+    "license": "apache-2.0",
+    "file": {
+      "rfilename": "gemma-4-E4B-it.litertlm",
+      "blobId": "1dd4bcf94a22724110529362aef292ab22ed0093",
+      "size": 3486040064,
+      "lfs": {
+        "sha256": "5fe10535721076d52470ace26f54952b1648fbbaf5e56f707e5432a74dc5bd1d",
+        "size": 3486040064,
+        "pointerSize": 135
+      }
+    }
+  },
+  "litert-community/gemma-4-E2B-it-litert-lm": {
+    "commit": "c6a1202a829ddd234650c1adaebfa7215c935c8b",
+    "gated": false,
+    "license": "apache-2.0",
+    "file": {
+      "rfilename": "gemma-4-E2B-it.litertlm",
+      "blobId": "df7bd00a7a6e4d363c4ea13f1fc7ed4ce87ca248",
+      "size": 2481831936,
+      "lfs": {
+        "sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+        "size": 2481831936,
+        "pointerSize": 135
+      }
+    }
+  },
+  "wheel": {
+    "digests": {
+      "blake2b_256": "b847c273b02d2f0bd97fc90707d18ed99918ade660f8d5d5a7a7142a25c6c223",
+      "md5": "44a1cf95a93981f4acea056932051f60",
+      "sha256": "abd1741a9236016f6d43d0ee64a5bc9e40752181021a314eaac48e2879656709"
+    },
+    "filename": "litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl",
+    "requires_python": ">=3.11",
+    "size": 31594965,
+    "url": "https://files.pythonhosted.org/packages/b8/47/c273b02d2f0bd97fc90707d18ed99918ade660f8d5d5a7a7142a25c6c223/litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl"
+  },
+  "requires_dist": [
+    "openvino==2026.5.0; (sys_platform == \"win32\" and platform_machine == \"AMD64\") and extra == \"intel\""
+  ],
+  "host": {
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "libc": [
+      "glibc",
+      "2.41"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "cpu_count": 9,
+  "sched_getaffinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "sysfs": {
+    "possible": {
+      "errno": 2,
+      "kind": "FileNotFoundError"
+    },
+    "present": {
+      "errno": 2,
+      "kind": "FileNotFoundError"
+    },
+    "online": {
+      "errno": 2,
+      "kind": "FileNotFoundError"
+    }
+  },
+  "model_loaded": false
+}
