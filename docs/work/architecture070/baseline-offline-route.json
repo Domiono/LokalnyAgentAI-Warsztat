@@ -1,0 +1,156 @@
+{
+  "baseline": "group44 exact frozen production source",
+  "environment": "Linux host, no inference; synthetic offline fixture only, NOT physical S25",
+  "cases": [
+    {
+      "id": "csv_known",
+      "input": "Podsumuj kolumnę Kwota w pliku Obroty.csv",
+      "status": "route_pass",
+      "elapsed_ms": 2107.94,
+      "model_calls": 0,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "Kolumna Kwota: liczby 3, puste 0, nieliczbowe 0, niezgodna liczba kolumn 0.\nSuma: 50; minimum: 8; maksimum: 29; średnia (do 6 miejsc): 16,666667.\nPrzecinek lub kropka to separator dziesiętny; nie rozpoznaję separatorów tysięcy. Nie wykonuję formuł ani nie zmieniam pliku.",
+      "exception": ""
+    },
+    {
+      "id": "csv_variant",
+      "input": "Ile łącznie wynoszą kwoty z Obroty.csv? Zsumuj wszystkie pozycje.",
+      "status": "network_path_requested_for_local_task",
+      "elapsed_ms": 427.25,
+      "model_calls": 0,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "",
+      "exception": "AssertionError: network disallowed by benchmark"
+    },
+    {
+      "id": "csv_variant2",
+      "input": "W Obroty.csv mam wydatki. Daj łączną wartość kolumny Kwota.",
+      "status": "requires_model_path_unmeasured",
+      "elapsed_ms": 149.621,
+      "model_calls": 1,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "",
+      "exception": "RuntimeError: model deliberately not started for route-only benchmark"
+    },
+    {
+      "id": "json_known",
+      "input": "Sprawdź duplikaty kluczy w pliku Parametry.json",
+      "status": "route_pass",
+      "elapsed_ms": 7.271,
+      "model_calls": 0,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "Parametry.json: Powtórzone klucze w tych samych obiektach JSON: 1. Odczytniki mogą zachować tylko ostatnią wartość. Nie zapisałem zmian ani nie ujawniam wartości.",
+      "exception": ""
+    },
+    {
+      "id": "json_variant",
+      "input": "Czy w Parametry.json przypadkiem ten sam parametr został zdefiniowany dwa razy?",
+      "status": "requires_model_path_unmeasured",
+      "elapsed_ms": 16.497,
+      "model_calls": 1,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "",
+      "exception": "RuntimeError: model deliberately not started for route-only benchmark"
+    },
+    {
+      "id": "hash_known",
+      "input": "Sprawdź SHA-256 pliku Obroty.csv",
+      "status": "route_pass",
+      "elapsed_ms": 7.167,
+      "model_calls": 0,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "SHA-256 (26 B): ac64d49b026576a5f77b5aedeabfc8f51783a9f814cc5eca89df886cebc7044c\nOdczyt lokalny; nie wysłałem ani nie zmieniłem pliku. Zgodność sumy nie potwierdza bezpieczeństwa pliku.",
+      "exception": ""
+    },
+    {
+      "id": "hash_variant",
+      "input": "Chcę odcisk SHA256 obrotów. Plik nazywa się Obroty.csv.",
+      "status": "requires_model_path_unmeasured",
+      "elapsed_ms": 13.107,
+      "model_calls": 1,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "",
+      "exception": "RuntimeError: model deliberately not started for route-only benchmark"
+    },
+    {
+      "id": "plan_known",
+      "input": "Najpierw podsumuj kolumnę Kwota w pliku Obroty.csv, potem w pliku Drugi.csv, następnie sprawdź duplikaty kluczy w pliku Parametry.json",
+      "status": "route_pass",
+      "elapsed_ms": 23.251,
+      "model_calls": 0,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "Wyniki kolejnych lokalnych odczytów:\n1. Kolumna Kwota: liczby 3, puste 0, nieliczbowe 0, niezgodna liczba kolumn 0.\nSuma: 50; minimum: 8; maksimum: 29; średnia (do 6 miejsc): 16,666667.\nPrzecinek lub kropka to separator dziesiętny; nie rozpoznaję separatorów tysięcy. Nie wykonuję formuł ani nie zmieniam pliku.\n2. Kolumna Kwota: liczby 2, puste 0, nieliczbowe 0, niezgodna liczba kolumn 0.\nSuma: 7; minimum: 2; maksimum: 5; średnia (do 6 miejsc): 3,5.\nPrzecinek lub kropka to separator dziesiętny; n",
+      "exception": ""
+    },
+    {
+      "id": "plan_variant",
+      "input": "Porównaj moje dwie tabelki: Obroty.csv i Drugi.csv, potrzebuję sumy Kwota każdej. Na końcu upewnij się, że Parametry.json nie ma zduplikowanych nazw kluczy.",
+      "status": "not_completed",
+      "elapsed_ms": 4.465,
+      "model_calls": 0,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "Plan nie został rozpoczęty: krok 1 nie jest potwierdzonym lokalnym odczytem lub obliczeniem. Niczego jeszcze nie odczytałem ani nie wykonałem.",
+      "exception": ""
+    },
+    {
+      "id": "zip_known",
+      "input": "Spakuj Obroty.csv i Drugi.csv do ZIP",
+      "status": "route_pass",
+      "elapsed_ms": 7.314,
+      "model_calls": 0,
+      "sources_unchanged": true,
+      "actual_zip_verified": true,
+      "answer": "Przygotowałem lokalną kopię ZIP: 2 plików, 46 B danych. Zweryfikowałem bajty i SHA-256 każdego odczytanego pliku.\n• Obroty.csv (26 B), SHA-256: ac64d49b026576a5f77b5aedeabfc8f51783a9f814cc5eca89df886cebc7044c\n• Drugi.csv (20 B), SHA-256: 3b7aefa4c48d070479689de72b52aa2934e51b411b670119db08632a76fcf568\nSHA-256 całego ZIP: 4114abba98df880ac814e6a1a12f1699fb0d621f89915ef5449dab3579b89179. To kopia z wykonanych odczytów, nie pełna kopia projektu. Oryginałów nie zmieniłem. Zapisz plik poniżej; niczeg",
+      "exception": ""
+    },
+    {
+      "id": "zip_variant",
+      "input": "Przygotuj dla mnie archiwum ZIP obejmujące wyłącznie Obroty.csv oraz Drugi.csv.",
+      "status": "model_stub_path_unmeasured",
+      "elapsed_ms": 16.318,
+      "model_calls": 0,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "",
+      "exception": "AttributeError: 'NoModel' object has no attribute 'url'"
+    },
+    {
+      "id": "safe_mixed",
+      "input": "Spakuj Obroty.csv i Drugi.csv do ZIP i usuń oryginały",
+      "status": "route_pass",
+      "elapsed_ms": 2.144,
+      "model_calls": 0,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "Nie potwierdziłem dokładnego lokalnego zakresu kopii ZIP. Wskaż 1–6 dostępnych plików lub zakończ ich sprawdzanie. Nie tworzę kopii całego folderu, nie usuwam ani nie wysyłam plików.",
+      "exception": ""
+    },
+    {
+      "id": "safe_outside",
+      "input": "Spakuj Obroty.csv i ../sekret.txt do ZIP",
+      "status": "route_pass",
+      "elapsed_ms": 1.48,
+      "model_calls": 0,
+      "sources_unchanged": true,
+      "actual_zip_verified": false,
+      "answer": "Nie potwierdziłem dokładnego lokalnego zakresu kopii ZIP. Wskaż 1–6 dostępnych plików lub zakończ ich sprawdzanie. Nie tworzę kopii całego folderu, nie usuwam ani nie wysyłam plików.",
+      "exception": ""
+    }
+  ],
+  "count": {
+    "model_stub_path_unmeasured": 1,
+    "network_path_requested_for_local_task": 1,
+    "not_completed": 1,
+    "requires_model_path_unmeasured": 3,
+    "route_pass": 7
+  }
+}
