@@ -1,0 +1,11 @@
+{
+  "status": "Observed exact targeted source only; missing criteria; not fact/answer",
+  "source_commit": "7c120d36e874e38cf3045195b2131bcb8c1eb334",
+  "probe_commit": "961a0b144da1fad2e73f09afbbd798e0fa0ec719",
+  "run": 53048920305,
+  "job": 164266238125,
+  "files": {
+    "actual-live-result.json": "7c52a67e8c09fe0a035d5ec306c40e4bd6ad906057632fbaf4954ca3a887d94b"
+  },
+  "original_preserved": "public-symbol-discovery/actual-live-result.json"
+}

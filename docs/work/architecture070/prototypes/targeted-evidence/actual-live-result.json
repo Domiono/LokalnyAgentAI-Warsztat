@@ -1,0 +1,105 @@
+{
+  "run": 53048920305,
+  "job": 164266238125,
+  "conclusion": "success",
+  "pinned_source": "7c120d36e874e38cf3045195b2131bcb8c1eb334",
+  "probe_source": "961a0b144da1fad2e73f09afbbd798e0fa0ec719",
+  "workflow_sha256": "207672be7befb0c36d2b4964b527f4e0cf8a848fb096985d65bf4d0da54677a2",
+  "verified_source_hashes": 15,
+  "proof": {
+    "body": "captured",
+    "body_bytes": 271233,
+    "body_sha256": "9afba70cdd034f375636f51240c505745c89c363dbd48d63d9af59d2456e9d49",
+    "completion": "missing_criteria",
+    "criteria": [
+      {
+        "id": "symbol",
+        "refs": [
+          {
+            "body_sha": "f359dc7a18a6658068c54a3245caed05e960aea0871f1eb9597b659baf2818cc",
+            "span_sha": "6fabfd8f171c5502b31acb21e892aaf34edfa012639802020f1d5930db4b2f03",
+            "url": "https://docs.python.org/3/library/pathlib.html"
+          },
+          {
+            "body_sha": "eee045d245f66760d05f59a5e1fed629fec8d6df97b8caaf4b3e018004d110ee",
+            "span_sha": "6fabfd8f171c5502b31acb21e892aaf34edfa012639802020f1d5930db4b2f03",
+            "url": "https://docs.python.org/3/library/pathlib.html"
+          },
+          {
+            "body_sha": "2da69bdd23b65d3f5dbac91202f652af0000246b57f29c3fe869c90c3049d5df",
+            "span_sha": "6fabfd8f171c5502b31acb21e892aaf34edfa012639802020f1d5930db4b2f03",
+            "url": "https://docs.python.org/3/library/pathlib.html"
+          },
+          {
+            "body_sha": "8830e94be453c92fed9a4f3126881a112b66d66d73d763b3803d15ecdf187954",
+            "span_sha": "6fabfd8f171c5502b31acb21e892aaf34edfa012639802020f1d5930db4b2f03",
+            "url": "https://docs.python.org/3/library/pathlib.html"
+          },
+          {
+            "body_sha": "38f1f2a4795865042f17f1fe901da4e9a5e99eca3991acc25d67c0be0112471c",
+            "span_sha": "6fabfd8f171c5502b31acb21e892aaf34edfa012639802020f1d5930db4b2f03",
+            "url": "https://docs.python.org/3/library/pathlib.html"
+          },
+          {
+            "body_sha": "148310d484312b34ac48e39378b9c5dfe378d0f64bee834fc2160674c255fef0",
+            "span_sha": "6fabfd8f171c5502b31acb21e892aaf34edfa012639802020f1d5930db4b2f03",
+            "url": "https://docs.python.org/3/library/pathlib.html"
+          }
+        ],
+        "state": "observed_context_only"
+      },
+      {
+        "id": "filesystem_context",
+        "refs": [],
+        "state": "unknown"
+      }
+    ],
+    "fragment": "pathlib.PurePath",
+    "inventory": "retrieved",
+    "inventory_bytes": 168809,
+    "inventory_sha256": "02d0a527f60e0645d977595bf729453044a23f977a695e42f16741bb386ec4de",
+    "legacy": {
+      "criteria": [
+        {
+          "id": "symbol",
+          "refs": [],
+          "state": "unknown"
+        },
+        {
+          "id": "filesystem_context",
+          "refs": [
+            {
+              "body_sha": "7e533f8bde36637101bf6ba0857a06c395cd2039941057ed6f46ec715c996dde",
+              "span_sha": "909b3e41fbcd57e87ee81f31e42312acd8288c3a0c81f10116af7e9fb3beef8c",
+              "url": "https://docs.python.org/3/library/pathlib.html"
+            },
+            {
+              "body_sha": "86a5130a9c58104b047893874fb95aaaa077057510dab5849be419aee6210220",
+              "span_sha": "909b3e41fbcd57e87ee81f31e42312acd8288c3a0c81f10116af7e9fb3beef8c",
+              "url": "https://docs.python.org/3/library/pathlib.html"
+            }
+          ],
+          "state": "observed_context_only"
+        }
+      ],
+      "receipt_sha": "17961e851b768379c578ab30ecd863461205060e40b51f252669ddde2694ebbe",
+      "rows": 24
+    },
+    "mode": "real_official_targeted_evidence",
+    "same_raw_verified": true,
+    "target": {
+      "fragment": "pathlib.PurePath",
+      "index_root": "https://docs.python.org/3/",
+      "inventory_sha": "02d0a527f60e0645d977595bf729453044a23f977a695e42f16741bb386ec4de",
+      "name": "pathlib.PurePath",
+      "symbol": "PurePath",
+      "url": "https://docs.python.org/3/library/pathlib.html"
+    },
+    "targeted": "captured_verified_observation",
+    "targeted_receipt_sha": "58b079790f067754c109c586fd8b3faeafaf2c2c021e7731a0328c2600edc51b",
+    "targeted_rows": 16,
+    "truth_verified": false,
+    "url": "https://docs.python.org/3/library/pathlib.html"
+  },
+  "interpretation": "Actual exact same public inventory and HTML raw hashes as original unknown result. On identical actual new body, legacy first24 symbol unknown; targeted exact verified fragment pathlib.PurePath has observed_context_only symbol with six signed exact refs. Filesystem criterion remains unknown inside target, even though legacy generic page captured that word outside exact target. No factual truth or complete answer: completion missing_criteria and truth_verified=false. No retry; preserve original actual result."
+}
