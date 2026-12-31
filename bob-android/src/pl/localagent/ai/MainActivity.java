@@ -3253,6 +3253,16 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie spakowałem map PBR. Wymagane trzy różne PNG w skali szarości 8-bit, bez przeplotu, o tych samych wymiarach, maks. 1 megapiksel każda.");}
             });return;
         }
+        final String normalize=NormalNormalize062.request(text);
+        if(normalize!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam i normalizuję długości wektorów RGB…",()->{
+                try{Uri u=resolveAny(normalize);if(u==null||!projectAssetExists(normalize))throw new IOException(NormalNormalize062.BAD);
+                    NormalNormalize062.Result r;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(NormalNormalize062.BAD);r=NormalNormalize062.convert(ArtifactPhoto.readBounded(in,8*1024*1024));}
+                    String name=ChatMedia.save(chatMediaDir(),r.data);JSONObject evidence=new JSONObject().put("kind","resized_png").put("source_uri",u.toString());ui(()->{chatAppendAnchor(r.answer(),name,evidence);status.setText("Kopia gotowa.");});
+                }catch(Exception e){chatReply(NormalNormalize062.BAD);}
+            });return;
+        }
         final String normal=NormalY057.request(text);
         if(normal!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
