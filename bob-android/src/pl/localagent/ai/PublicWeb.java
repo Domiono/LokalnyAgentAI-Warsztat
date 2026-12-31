@@ -253,6 +253,7 @@ final class PublicWeb {
 
     private static Page extracted(String url,org.jsoup.nodes.Document document,Runnable checkpoint)throws IOException{
         org.json.JSONObject sourceDates065=SourceDates065.capture(document);
+        SourceJsonld069.capture(sourceDates065,document,url,checkpoint);
         org.json.JSONObject sourceIdentity065=SourceIdentity065.capture(document,url);
         VisibleEvidence.TableCapture tableCapture=VisibleEvidence.tablesIn(document,checkpoint);
         VisibleEvidence.Extraction visible=VisibleEvidence.contentIn(document,checkpoint);

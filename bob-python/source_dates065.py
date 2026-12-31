@@ -33,7 +33,7 @@ def label(item):
  days=item["days"]
  if len(days)>4 or len(set(str(x) for x in days))!=len(days) or any(not isinstance(d,str) or day(d)!=d for d in days):return "nieprawidłowy zapis"
  if item["invalid"] or len(days)>1:return "niejednoznaczna deklaracja"+(" ("+", ".join(days)+")" if days else "")
- return days[0]+" (deklaracja strony)" if days else "brak deklaracji w zapisanym odczycie"
+ return days[0]+(" (deklaracja strony; JSON-LD)" if item.get("jsonld069") is True else " (deklaracja strony)") if days else "brak deklaracji w zapisanym odczycie"
 def answer(a,index):
  from public_web import validate
  from capture_time053 import label as capture_label

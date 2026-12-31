@@ -43,7 +43,7 @@ final class SourceDates065{
   if(values.length()>4)return "nieprawidłowy zapis";
   for(int i=0;i<values.length();i++){Object raw=values.opt(i);if(!(raw instanceof String)||!raw.equals(day((String)raw))||days.contains(raw))return "nieprawidłowy zapis";days.add((String)raw);}
   if(item.optBoolean("invalid")||days.size()>1)return "niejednoznaczna deklaracja"+(days.isEmpty()?"":" ("+String.join(", ",days)+")");
-  return days.isEmpty()?"brak deklaracji w zapisanym odczycie":days.get(0)+" (deklaracja strony)";
+  return days.isEmpty()?"brak deklaracji w zapisanym odczycie":days.get(0)+(Boolean.TRUE.equals(item.opt("jsonld069"))?" (deklaracja strony; JSON-LD)":" (deklaracja strony)");
  }
  static String answer(JSONObject a,int index){
   if(a==null)return "Najpierw odczytaj publiczną stronę lub źródła.";

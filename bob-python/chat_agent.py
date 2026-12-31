@@ -731,6 +731,10 @@ class ChatAgent:
         helix_ribbon=helix_ribbon069.request(text)
         if helix_ribbon is not None:
             return helix_ribbon069.handle(self,text,helix_ribbon)
+        import elbow_curve069
+        elbow_curve=elbow_curve069.request(text)
+        if elbow_curve is not None:
+            return elbow_curve069.handle(self,text,elbow_curve)
         import arch_curve069
         arch_curve=arch_curve069.request(text)
         if arch_curve is not None:
@@ -2861,8 +2865,8 @@ class ChatAgent:
                 if self.s.repo is None:return self.result("Do zdjęcia nie potrzebujesz folderu. Połącz GitHub, a potem ponów prośbę.")
                 return self.result("Do zdjęcia nie potrzebujesz folderu projektu. Wpisz ponownie: "+fixed+". Następnie zatwierdź zadanie przyciskiem.")
         import godot_node_repair067,animation_name_goal068
-        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069
-        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) else intent(text)
+        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069,esm_link_goal069
+        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) else intent(text)
         if tool=="photo_clarify":return self.result("Chcesz wygenerować nowy obraz czy pokazać zrzut rzeczywistego błędu?")
         if tool=="confirm_hint":
             if self.flow and self.flow.get("plan_id") and self.s.repo:
@@ -2904,6 +2908,9 @@ class ChatAgent:
             if node_repair is not None:return self.result(node_repair)
             animation_repair=animation_name_goal068.handle(self,text)
             if animation_repair is not None:return self.result(animation_repair)
+        if esm_link_goal069.request(text):
+            esm_repair=esm_link_goal069.handle(self,text)
+            if esm_repair is not None:return self.result(esm_repair)
         if java_import_group069.request(text):
             java_repair=java_import_group069.handle(self,text)
             if java_repair is not None:return self.result(java_repair)

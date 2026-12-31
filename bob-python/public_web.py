@@ -123,6 +123,7 @@ class Reader(HTMLParser):
         self.hidden=0;self.hidden_tag=None;self.mode=None
         self.buf=[];self.buf_size=0;self.title="";self.desc="";self.headings=[]
         self.href=None;self.linkbuf=[];self.link_size=0;self.raw_links=[]
+        self.jsonld069=[];self.jsonld_buf069=None;self.jsonld_count069=0
         self.head=False;self.dates={};self.identity={};self.reference068=False;self.references068=[];self.internal069=False;self.internal_refs069=[]
 
     def handle_starttag(self,tag,attrs):
@@ -138,6 +139,10 @@ class Reader(HTMLParser):
         if self.hidden:
             if tag==self.hidden_tag:self.hidden+=1
             return
+        if tag=="script" and self.head and len(self.body.stack)>=2 and self.body.stack[-2][0]=="head" and (attrs.get("type") or "").strip().lower()=="application/ld+json" and "src" not in attrs and not hidden_element("span",attrs):
+            import source_jsonld069
+            self.jsonld_count069+=1
+            if self.jsonld_count069<=source_jsonld069.MAX_SCRIPTS:self.jsonld_buf069=""
         if hidden_element(tag,attrs):
             if tag not in VOID:
                 self.hidden_tag=tag
@@ -171,6 +176,8 @@ class Reader(HTMLParser):
         self.body.handle_endtag(tag)
         self.section066.end(tag)
         if self.tables is not None:self.tables.handle_endtag(tag)
+        if tag=="script" and self.jsonld_buf069 is not None:
+            self.jsonld069.append(self.jsonld_buf069);self.jsonld_buf069=None
         if self.hidden:
             if tag==self.hidden_tag:self.hidden-=1
             return
@@ -189,6 +196,10 @@ class Reader(HTMLParser):
         self.body.handle_data(data)
         self.section066.data(data)
         if self.tables is not None:self.tables.handle_data(data)
+        if self.jsonld_buf069 is not None:
+            import source_jsonld069
+            if len(data)+len(self.jsonld_buf069)<=source_jsonld069.CAP:self.jsonld_buf069+=data
+            else:self.jsonld_buf069=None
         if self.hidden:return
         if self.mode and self.buf_size<1800:
             part=data[:1800-self.buf_size]
@@ -266,6 +277,11 @@ def extract(raw,url,content_type="text/html"):
         import internal_references069
         internal=internal_references069.capture(parser.internal_refs069,body,url)
         if internal:result[internal_references069.KEY]=internal
+    if not plain and parser.jsonld069:
+        import source_jsonld069
+        for declaration in parser.jsonld069:
+            research_stop059.check()
+            source_jsonld069.collect(parser.dates,declaration,url)
     if parser.dates:result["source_dates065"]=parser.dates
     if parser.identity:
         import source_identity065
