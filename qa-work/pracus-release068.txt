@@ -1,0 +1,1 @@
+Final 0.68 exact source, real dual-platform UI and direct migrations from 0.59 and 0.67. Release gate only; not production signing or delivery.

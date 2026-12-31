@@ -1,0 +1,32 @@
+name: Bob 0.68 exact public source snapshot
+on:
+  push:
+    branches: [bob/pracus-0.68]
+    paths: ['qa-work/pracus-release068.txt', '.github/workflows/bob-final-source-068.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python3 qa-work/final-source-export059.py snapshots
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: python-source-068
+          path: snapshots/python-source.zip
+          retention-days: 2
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: android-source-068
+          path: snapshots/android-source.zip
+          retention-days: 2
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: qa-source-068
+          path: snapshots/qa-source.zip
+          retention-days: 2

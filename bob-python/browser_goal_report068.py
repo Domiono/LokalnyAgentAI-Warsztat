@@ -25,7 +25,10 @@ with tempfile.TemporaryDirectory() as td:
    for i,(q,e) in enumerate(PRE):
     last=send(q,e)
     if i==1:expect(last.get_by_text("Zapisz raport lokalny (HTML)")).to_have_count(0)
-   page.reload();last=page.locator('#chat-history .bubble').last
+   # The authorized local token is intentionally removed from the URL by GUI JS.
+   # Load a fresh document using the exact session address, never bypass auth.
+   page.goto('about:blank');page.goto(url);last=page.locator('#chat-history .bubble').last
+   expect(last).to_contain_text(PRE[-1][1])
    def save(last,partial):
     link=last.get_by_text("Zapisz raport lokalny (HTML)");expect(link).to_be_visible()
     with page.expect_download() as downloaded:link.click()
