@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Review only, no build, no CI. Requires exact existing official Rust/Cargo.
+set -euo pipefail
+[[ "${BOB_TOKENIZER_LOCK_REVIEW_APPROVED:-}" == YES ]] || { echo HOLD; exit 1; }
+: "${BOB_TOKENIZER_SOURCE:?}" "${BOB_TOKENIZER_SCRATCH:?}"
+[[ -d "$BOB_TOKENIZER_SOURCE/src" && ! -e "$BOB_TOKENIZER_SCRATCH" ]]
+command -v rustup >/dev/null
+rustup toolchain list | grep -Eq '^1[.]90[.]0-'
+export RUSTUP_TOOLCHAIN=1.90.0
+rustc --version | grep -E '^rustc 1\.90\.0 '
+cargo --version | grep -E '^cargo 1\.90\.0 '
+mkdir -m700 "$BOB_TOKENIZER_SCRATCH"
+export CARGO_HOME="$BOB_TOKENIZER_SCRATCH/cargo-home"
+export CARGO_NET_RETRY=0 CARGO_HTTP_TIMEOUT=40 CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse
+mkdir "$BOB_TOKENIZER_SCRATCH/project"
+cp "$BOB_TOKENIZER_SOURCE/Cargo.toml" "$BOB_TOKENIZER_SCRATCH/project/"
+cp -r "$BOB_TOKENIZER_SOURCE/src" "$BOB_TOKENIZER_SCRATCH/project/"
+cd "$BOB_TOKENIZER_SCRATCH/project"
+test ! -e Cargo.lock
+# Resolve metadata once with public registry only; no compile or execution.
+timeout 180 cargo generate-lockfile
+test -s Cargo.lock
+# Fetch and verify exact registry checksums as recorded in Cargo.lock.
+timeout 180 cargo fetch --locked
+cargo metadata --offline --locked --format-version 1 > "$BOB_TOKENIZER_SCRATCH/metadata.json"
+cargo tree --offline --locked -e features > "$BOB_TOKENIZER_SCRATCH/features.txt"
+python3 - "$BOB_TOKENIZER_SCRATCH/metadata.json" Cargo.lock <<'PY'
+import json,sys,tomllib
+from pathlib import Path
+m=json.loads(Path(sys.argv[1]).read_text());lock=tomllib.loads(Path(sys.argv[2]).read_text())
+print('Locked packages',len(lock['package']))
+pk={x['id']:x for x in m['packages']}
+assert m['resolve'] is not None
+nodes={n['id']:n for n in m['resolve']['nodes']}
+active=[pk[n] for n in nodes]
+root=[x for x in active if x['name']=='bob-tokenizer-qa070']
+assert len(root)==1 and root[0]['source'] is None
+t=[x for x in active if x['name']=='tokenizers']
+assert len(t)==1 and t[0]['version']=='0.21.4'
+assert nodes[t[0]['id']]['features']==['onig'] or set(nodes[t[0]['id']]['features'])=={'onig'}
+for x in active:
+ if x['name']!='bob-tokenizer-qa070':
+  assert x['source']=='registry+https://github.com/rust-lang/crates.io-index'
+  assert x['license'], x['name']
+ assert x['name'] not in {'hf-hub','reqwest','ureq','hyper','tokio','curl'}
+for x in lock['package']:
+ if x['name']!='bob-tokenizer-qa070':
+  assert x['source']=='registry+https://github.com/rust-lang/crates.io-index'
+  assert len(x['checksum'])==64
+k=next(x for x in lock['package'] if x['name']=='tokenizers')
+assert k['version']=='0.21.4' and k['checksum']=='a620b996116a59e184c2fa2dfd8251ea34a36d0a514758c6f966386bd2e03476'
+print('PASS public locked source/checksums; pending independent license and feature review')
+PY
+sha256sum Cargo.lock
+echo 'LOCK_READY_FOR_REVIEW: stop here; no compilation or runtime test.'

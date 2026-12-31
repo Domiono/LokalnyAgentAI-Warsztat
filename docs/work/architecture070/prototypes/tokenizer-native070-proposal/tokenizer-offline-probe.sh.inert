@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Review-only second stage. No runtime or dependency installation without separate approval.
+set -euo pipefail
+[[ "${BOB_TOKENIZER_OFFLINE_PROBE_APPROVED:-}" == YES ]] || { echo HOLD; exit 1; }
+: "${BOB_TOKENIZER_SCRATCH:?}" "${BOB_TOKENIZER_LOCK_SHA:?}" "${BOB_NDK_ROOT:?}" "${BOB_TOKENIZER_JSON:?}" "${BOB_VECTOR_JSON:?}" "${BOB070_SERIAL:?}" "${ANDROID_HOME:?}"
+command -v rustup >/dev/null
+rustup toolchain list | grep -Eq '^1[.]90[.]0-'
+export RUSTUP_TOOLCHAIN=1.90.0 CARGO_HOME="$BOB_TOKENIZER_SCRATCH/cargo-home" CARGO_NET_OFFLINE=true
+rustc --version | grep -E '^rustc 1\.90\.0 '
+cargo --version | grep -E '^cargo 1\.90\.0 '
+# Exact installed NDK r28c; no installation by this script.
+grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358$' "$BOB_NDK_ROOT/source.properties"
+clang="$BOB_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+for c in x86_64-linux-android24-clang aarch64-linux-android24-clang llvm-readelf; do test -x "$clang/$c"; done
+rustup target list --installed | grep -Fx x86_64-linux-android
+rustup target list --installed | grep -Fx aarch64-linux-android
+cd "$BOB_TOKENIZER_SCRATCH/project"
+printf '%s  %s\n' "$BOB_TOKENIZER_LOCK_SHA" Cargo.lock 2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8 "$BOB_TOKENIZER_JSON" 38ca2353041c551f577f370fb02b410931204c69698823d98c38704ee65e2be2 "$BOB_VECTOR_JSON" | sha256sum -c -
+export CARGO_BUILD_JOBS=2 TOKENIZERS_PARALLELISM=false
+timeout 300 cargo build --offline --locked --release
+(ulimit -v 2097152; timeout 60 target/release/bob-tokenizer-qa070 "$BOB_TOKENIZER_JSON" "$BOB_VECTOR_JSON") | tee "$BOB_TOKENIZER_SCRATCH/host-tokenizer.json"
+export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$clang/x86_64-linux-android24-clang"
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$clang/aarch64-linux-android24-clang"
+export CC_x86_64_linux_android="$clang/x86_64-linux-android24-clang" CC_aarch64_linux_android="$clang/aarch64-linux-android24-clang"
+export CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS='-C link-arg=-Wl,-z,max-page-size=16384'
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS='-C link-arg=-Wl,-z,max-page-size=16384'
+for target in x86_64-linux-android aarch64-linux-android; do
+ timeout 300 cargo build --offline --locked --release --target "$target"
+ bin="target/$target/release/bob-tokenizer-qa070"
+ test "$(stat -c%s "$bin")" -le 31457280
+ "$clang/llvm-readelf" -h -lW -d "$bin" > "$BOB_TOKENIZER_SCRATCH/$target.elf.txt"
+ python3 - "$BOB_TOKENIZER_SCRATCH/$target.elf.txt" "$target" <<'PY'
+import sys,re
+s=open(sys.argv[1]).read()
+assert re.search(r'Class:\s+ELF64',s)
+assert ('AArch64' in s if sys.argv[2].startswith('aarch64') else ('X86-64' in s or 'x86-64' in s))
+loads=[x.split() for x in s.splitlines() if x.strip().startswith('LOAD ')]
+assert loads
+for l in loads:
+    offset,vaddr,align=int(l[1],16),int(l[2],16),int(l[-1],16)
+    assert align>=16384 and (offset-vaddr)%16384==0
+needed=re.findall(r'NEEDED.*\[(.*?)\]',s)
+assert set(needed)<={'libc.so','libdl.so','libm.so','liblog.so'}
+print('PASS ELF64 machine/16KiB LOAD/Android system dependency checks')
+PY
+done
+# Only a fresh isolated disposable emulator, never a physical device.
+adb=("$ANDROID_HOME/platform-tools/adb" -s "$BOB070_SERIAL")
+[[ "$BOB070_SERIAL" == emulator-* ]]
+[[ "$("${adb[@]}" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+[[ "$("${adb[@]}" shell getprop ro.build.version.sdk | tr -d '\r')" == 35 ]]
+[[ "$("${adb[@]}" shell getprop ro.product.cpu.abi | tr -d '\r')" == x86_64 ]]
+"${adb[@]}" shell cat /proc/meminfo | tr -d '\r' | awk '/MemAvailable:/{found=1;if($2<900*1024)exit 1}END{if(!found)exit 1}'
+"${adb[@]}" shell df -k /data | tr -d '\r' | awk 'NR==2{found=1;if($4<512*1024)exit 1}END{if(!found)exit 1}'
+guest=/data/local/tmp/bob-tokenizer070-qa
+"${adb[@]}" shell "test ! -e $guest && mkdir $guest"
+cleanup(){ "${adb[@]}" shell "if test -f $guest/pid; then p=\$(cat $guest/pid); case \$p in ''|*[!0-9]*) ;; *) if cat /proc/\$p/cmdline 2>/dev/null | grep -q '^$guest/probe'; then kill -9 \$p 2>/dev/null || true; fi;; esac; fi; rm -rf $guest" || true; }
+trap cleanup EXIT
+"${adb[@]}" push target/x86_64-linux-android/release/bob-tokenizer-qa070 "$guest/probe"
+"${adb[@]}" push "$BOB_TOKENIZER_JSON" "$guest/tokenizer.json"
+"${adb[@]}" push "$BOB_VECTOR_JSON" "$guest/vectors.json"
+"${adb[@]}" shell chmod 700 "$guest/probe"
+timeout 90 "${adb[@]}" shell "TOKENIZERS_PARALLELISM=false $guest/probe $guest/tokenizer.json $guest/vectors.json & p=\$!; echo \$p > $guest/pid; wait \$p" | tee "$BOB_TOKENIZER_SCRATCH/android-x86-tokenizer.json"
+python3 - "$BOB_TOKENIZER_SCRATCH/host-tokenizer.json" "$BOB_TOKENIZER_SCRATCH/android-x86-tokenizer.json" <<'PY'
+import json,sys
+h,a=[json.load(open(p)) for p in sys.argv[1:]]
+for x in (h,a):
+ assert x['status']=='PASS_TOKENIZER_ONLY' and x['ids_masks_types_exact'] is True and x['rows']==10 and x['max_tokens']==128 and x['version']=='0.21.4'
+ assert x['tokenizer_sha']=='2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8' and x['vectors_sha']=='38ca2353041c551f577f370fb02b410931204c69698823d98c38704ee65e2be2'
+ assert 0<x['peak_rss_bytes']<=900*1024*1024 and x['model_inference'] is False and x['jni'] is False and x['execution_authority'] is False
+assert a['os']=='android' and a['arch']=='x86_64'
+print('PASS actual host and Android x86 tokenizer parity only; no JNI, ARM64 execution or physical phone')
+PY
