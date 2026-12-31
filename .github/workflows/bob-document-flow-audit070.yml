@@ -2,80 +2,13 @@ name: Bob document dataflow independent audit 070
 on:
   push:
     branches: [bob/audit-document-flow070]
-    paths: ['qa-work/pracus-document-flow-audit070.txt']
+    paths: ['qa-work/pracus-document-flow-android-cancel070.txt']
 permissions:
   contents: read
 env:
   PYTHONUTF8: '1'
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
-  document-windows:
-    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
-    runs-on: windows-2022
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
-        with:
-          ref: 28158ab41c79069b97938b6628dbee20b57a7364
-          path: document-flow-base
-          persist-credentials: false
-      - name: Exact audit source and isolated pinned SDK
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force result | Out-Null
-          git rev-parse HEAD | Tee-Object result/source.txt
-          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
-          if (-not $env:JAVA_HOME_21_X64) { throw 'JDK21 required' }
-          $env:JAVA_HOME=$env:JAVA_HOME_21_X64
-          $env:PATH="$env:JAVA_HOME/bin;$env:PATH"
-          Add-Content $env:GITHUB_ENV "JAVA_HOME=$env:JAVA_HOME"
-          Add-Content $env:GITHUB_PATH "$env:JAVA_HOME/bin"
-          $original=(Get-Location).Path
-          $exact="$env:RUNNER_TEMP/document-flow-exact"
-          Add-Content $env:GITHUB_ENV "DOC_FLOW_EXACT_ROOT=$exact"
-          python "$original/qa-work/document-flow-audit070/materialize_git070.py" "$original" "$original/document-flow-base" "$exact" 2>&1 | Tee-Object "$original/result/materialize.log"
-          if($LASTEXITCODE){exit $LASTEXITCODE}
-          Copy-Item "$original/result/materialize.log" "$exact/result/materialize.log"
-          Set-Location $exact
-          $audit=(Resolve-Path qa-work/document-flow-audit070).Path
-          if ((Get-FileHash ".github/workflows/bob-document-flow-audit070.yml").Hash -ne (Get-FileHash "$audit/bob-document-flow-audit070.yml.proposal").Hash) { throw "workflow differs from reviewed proposal" }
-          $sdk="$env:RUNNER_TEMP/document-flow-audit-sdk"
-          python "$audit/prepare_audit070.py" 2>&1 | Tee-Object result/source-lock.log
-          if($LASTEXITCODE){exit $LASTEXITCODE}
-          python "$audit/prepare_sdk070.py" "$sdk" 2>&1 | Tee-Object result/sdk.log
-          if($LASTEXITCODE){exit $LASTEXITCODE}
-          Add-Content $env:GITHUB_ENV "ANDROID_HOME=$sdk"
-          Add-Content $env:GITHUB_ENV "ANDROID_SDK_ROOT=$sdk"
-          Add-Content $env:GITHUB_ENV "BOB_DOC_TEST_JSON_JAR=$sdk/json-20240303.jar"
-      - name: Actual locked JVM dataflow, native source parity and fresh Windows SDK signatures
-        shell: pwsh
-        run: |
-          Set-Location $env:DOC_FLOW_EXACT_ROOT
-          $audit=(Resolve-Path qa-work/document-flow-audit070).Path
-          $env:PYTHONPATH="$audit/build-overlay;$audit;$PWD/bob-python;$PWD/qa-work"
-          python "$audit/tests/proof_portable.py" 2>&1 | Tee-Object result/jvm.log
-          if($LASTEXITCODE){exit $LASTEXITCODE}
-          python "$audit/tests/verify_vectors070.py" 2>&1 | Tee-Object result/vectors.log
-          if($LASTEXITCODE){exit $LASTEXITCODE}
-          python "$audit/native_source_parity_gate070.py" 2>&1 | Tee-Object result/native-source.log
-          if($LASTEXITCODE){exit $LASTEXITCODE}
-          python "$audit/tests/build_proof.py" --fresh 2>&1 | Tee-Object result/windows-build.log
-          if($LASTEXITCODE){exit $LASTEXITCODE}
-          python "$audit/tests/forged_build_proof.py" 2>&1 | Tee-Object result/forged-proof.log
-          if($LASTEXITCODE){exit $LASTEXITCODE}
-          python "$audit/tests/native_handoff_build.py" 2>&1 | Tee-Object result/native-handoff.log
-          if($LASTEXITCODE){exit $LASTEXITCODE}
-          'PASS actual Windows JVM locked output, five fresh SDK-signed generated apps, native source parity and handoff, forged proof held; no installation' | Tee-Object result/status.txt
-      - name: Emit bounded synthetic text proof only
-        if: always()
-        shell: pwsh
-        run: |
-          $proof="result"
-          if ($env:DOC_FLOW_EXACT_ROOT -and (Test-Path "$env:DOC_FLOW_EXACT_ROOT/result/source.txt")) { $proof="$env:DOC_FLOW_EXACT_ROOT/result" }
-          python qa-work/document-flow-audit070/emit_document_proof070.py "$proof" flow-windows
   document-android:
     if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
     runs-on: ubuntu-24.04
@@ -84,6 +17,7 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           ref: 28158ab41c79069b97938b6628dbee20b57a7364
@@ -96,6 +30,8 @@ jobs:
           mkdir -p result
           git rev-parse HEAD | tee result/source.txt
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "HEAD^1")" = 29942cd5cc8e4d9dfa41bb50bd9a216a7d2b9b30
+          test "$(git rev-parse "HEAD^1^{tree}")" = 926103f61174df85bebeaefa3c4ead4b22082512
           original="$PWD"
           exact="$RUNNER_TEMP/document-flow-exact"
           echo "DOC_FLOW_EXACT_ROOT=$exact" >> "$GITHUB_ENV"

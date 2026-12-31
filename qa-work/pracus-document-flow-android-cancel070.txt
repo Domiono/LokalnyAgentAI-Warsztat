@@ -1,0 +1,2 @@
+One-shot Android-only public free isolated audit: exact bounded same-task DocumentsUI cancellation, no application code changes, preserve Windows proof.
+Parent 29942cd5cc8e4d9dfa41bb50bd9a216a7d2b9b30; manifest 4adc313de10eed7e39636a6e6adbf51c6de90ad871f4195a1d7c214255ed69b3.

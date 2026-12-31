@@ -120,6 +120,38 @@ def start(n):
  assert 'android.permission.INTERNET' not in actual and 'android.permission.WRITE_EXTERNAL_STORAGE' not in actual
  (OUT/f'app{n}-apk.sha256').write_text(proof['apk_sha'])
  return pkg
+def cancellation_state(rows,pkg):
+ # Require exact resumed ActivityRecord and current window, plus the picker's
+ # same-task resultTo target. A system/launcher overlay or foreign app is held.
+ component=pkg+'/pl.localagent.ai.DocumentFlowActivity'
+ records=set(re.findall(r'^\s*(?:topResumedActivity=|mResumedActivity:|ResumedActivity:)\s*ActivityRecord\{([0-9a-f]+) u\d+ (\S+) t(\d+)\}',rows,re.M))
+ if len(records)!=1:return 'hold'
+ token,active,task=next(iter(records))
+ if active==component:return 'app'
+ allowed={'com.google.android.documentsui/com.android.documentsui.picker.PickActivity','com.android.documentsui/com.android.documentsui.picker.PickActivity'}
+ if active not in allowed:return 'hold'
+ focus=set(re.findall(r'^\s*mCurrentFocus=Window\{[0-9a-f]+ u\d+ (\S+)\}',rows,re.M))
+ if focus!={active}:return 'hold'
+ # Exact active picker Hist block, not a stale resultTo in a different task.
+ hit=re.search(r'^\s*\* Hist\s+#\d+: ActivityRecord\{'+re.escape(token)+r' u\d+ '+re.escape(active)+r' t'+task+r'\}[^\r\n]*\n(.*?)(?=^\s*\* Hist\s+#\d+:|^\s*\* Task\{|\Z)',rows,re.M|re.S)
+ if hit is None:return 'hold'
+ body=hit.group(1)
+ if not re.search(r'\blaunchedFromPackage='+re.escape(pkg)+r'(?:\s|$)',body):return 'hold'
+ if not re.search(r'\bresultTo=ActivityRecord\{[0-9a-f]+ u\d+ '+re.escape(component)+r' t'+task+r'\}[^\r\n]*\bresultCode=100(?:\s|$)',body):return 'hold'
+ return 'picker'
+def cancel_picker(pkg):
+ deadline=time.monotonic()+25;backs=0
+ while time.monotonic()<deadline:
+  rows=adb('shell','dumpsys','activity','activities').decode('utf-8','replace')
+  state=cancellation_state(rows,pkg)
+  if state=='app':
+   assert backs>0
+   print('PASS exact DocsUI cancel returned to app after',backs,'Back action(s)',flush=True);return
+  if state=='picker' and backs<4:
+   adb('shell','input','keyevent','4');backs+=1
+   time.sleep(1.5)
+  else:time.sleep(.4)
+ raise AssertionError('Exact DocumentsUI cancel not confirmed; no foreign action')
 def main():
  adb('shell','mkdir','-p',DIR)
  for name,raw in FILES.items():
@@ -139,7 +171,7 @@ def main():
    # Real cancellation leaves previous verified result; invalid replacement
    # clears prior data and never exposes a stale export.
    button(pkg,'Wybrano: Dokument Word');wait_for(lambda r:one(r,lambda x:docs(x) and x.get('content-desc') in ('Show roots','Open navigation drawer')))
-   adb('shell','input','keyevent','4');foreground(pkg);read_result(pkg,app['outputs'][0]['label'],app['outputs'][0]['preview'])
+   cancel_picker(pkg);foreground(pkg);read_result(pkg,app['outputs'][0]['label'],app['outputs'][0]['preview'])
    pick('Dokument Word',V['negative']['input'],pkg,replace=True);button(pkg,'Przetwórz');app_text(pkg,V['negative']['expected'])
    r=ET.fromstring(dump());assert not any(x.get('package')==pkg and x.get('text','').startswith('Zapisz Treść dokumentu') for x in r.iter('node'))
   capture('document-app'+str(n));print('PASS actual app UI',n,pkg,flush=True)
