@@ -3385,6 +3385,18 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,sampleAnchor);status.setText("Sprawdzanie zakończone.");});
             });return;
         }
+        final String[] crashLogs=CrashCompare062.request(text);
+        if(crashLogs!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Porównuję markery awarii w logach…",()->{
+                String answer;
+                try{if(crashLogs.length!=2)throw new IOException(CrashCompare062.BAD);String[] bodies=new String[2];
+                    for(int i=0;i<2;i++){Uri u=resolveAny(crashLogs[i]);if(u==null||!projectAssetExists(crashLogs[i]))throw new IOException(CrashCompare062.BAD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(CrashCompare062.BAD);bodies[i]=strictText(ArtifactPhoto.readBounded(in,2*1024*1024));}}
+                    answer=CrashCompare062.report(bodies[0],bodies[1]);}
+                catch(Exception e){answer=CrashCompare062.BAD;}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String tracePath=TraceAudit052.requested(text);
         if(tracePath!=null){
             chatInput.setText("");chatAppend("user",text);

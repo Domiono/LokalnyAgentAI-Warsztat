@@ -1210,6 +1210,12 @@ class ChatAgent:
             try:answer=script_assets052.run(self.s.w,script)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się potwierdzić zasobów. Wybierz folder z project.godot i podaj istniejący skrypt."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import crash_compare062
+        logs=crash_compare062.request(text)
+        if logs is not None:
+            try:answer=crash_compare062.run(self.s.w,*logs) if logs else crash_compare062.BAD
+            except (OSError,ValueError,TypeError,UnicodeError):answer=crash_compare062.BAD
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import trace_audit052
         trace_log=trace_audit052.requested(text)
         if trace_log is not None:
