@@ -121,7 +121,7 @@ class Reader(HTMLParser):
         self.hidden=0;self.hidden_tag=None;self.mode=None
         self.buf=[];self.buf_size=0;self.title="";self.desc="";self.headings=[]
         self.href=None;self.linkbuf=[];self.link_size=0;self.raw_links=[]
-        self.head=False;self.dates={}
+        self.head=False;self.dates={};self.identity={}
 
     def handle_starttag(self,tag,attrs):
         # A long local parse must not outlive a closed browser stream.
@@ -145,6 +145,9 @@ class Reader(HTMLParser):
         if tag=="meta" and self.head:
             import source_dates065
             source_dates065.capture(self.dates,attrs)
+        if self.head and tag in ("meta","link"):
+            import source_identity065
+            source_identity065.collect(self.identity,tag,attrs)
         if tag in ("br", "hr"):
             if self.mode and self.buf_size < 1800:
                 self.buf.append(" ")
@@ -224,6 +227,9 @@ def extract(raw,url,content_type="text/html"):
         except (ValueError,TypeError):continue
     result={"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":paragraphs,"links":links,"evidence":list(dict.fromkeys(parser.headings+body))[:300],"table_capture":table_capture}
     if parser.dates:result["source_dates065"]=parser.dates
+    if parser.identity:
+        import source_identity065
+        result["source_identity065"]=source_identity065.normalized(parser.identity,url)
     return result
 class IncompleteDocument(ValueError):
     """The HTTP body cannot be treated as a complete source."""

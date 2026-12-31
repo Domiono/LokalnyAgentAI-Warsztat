@@ -30,7 +30,7 @@ final class ResearchRecovery065{
    List<String> matches=new ArrayList<>();for(PageEvidence.Scored hit:PageEvidence.matches(ResearchAudit059.passages(row),keys,true))if(hit.found.equals(keys)&&matches.size()<2)matches.add(hit.text);
    if(matches.isEmpty())continue;JSONArray ids=new JSONArray();for(int k=0;k<matches.size();k++)ids.put(k);
    JSONObject saved=new JSONObject().put("kind","web").put("url",row.optString("url")).put("excerpts",new JSONArray(matches)).put("citation_indexes",ids);
-   if(row.has("read_at_epoch_ms"))saved.put("read_at_epoch_ms",row.get("read_at_epoch_ms"));if(row.optJSONObject("source_dates065")!=null)saved.put("source_dates065",row.getJSONObject("source_dates065"));
+   if(row.has("read_at_epoch_ms"))saved.put("read_at_epoch_ms",row.get("read_at_epoch_ms"));if(row.optJSONObject("source_dates065")!=null)saved.put("source_dates065",row.getJSONObject("source_dates065"));if(row.optJSONObject("source_identity065")!=null)saved.put("source_identity065",row.getJSONObject("source_identity065"));
    links.put(row.optString("url"));rows.put(saved);out.append("\n[S"+rows.length()+"] "+row.optString("url"));for(String v:matches)out.append("\n• „"+v+"”");
   }
   out.append(rows.length()==0?"\nNadal nie potwierdziłem pasującego odczytu. Nie zgaduję odpowiedzi.":"\nTo ograniczony zakres źródeł, nie niezależne potwierdzenie kompletnej odpowiedzi.");

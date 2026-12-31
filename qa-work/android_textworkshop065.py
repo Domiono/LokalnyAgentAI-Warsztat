@@ -46,14 +46,15 @@ assert row["anchor"]["kind"]=="text_repair065"
 revised="Marek ma kota. Marek ma psa."
 row=send('W tekscie zamien wszedzie "Jan" na "Marek"',revised,"textworkshop065-revised",False)
 assert row["content"]==revised
+first_revision=row["anchor"]["draft_version065"]
 row=send('Dodaj na koncu tekstu "Koniec."',revised,"textworkshop065-append",False)
 assert row["content"]==revised+"\n\nKoniec."
 row=send("Usun z tekstu akapit 2",revised,"textworkshop065-paragraph",False)
-assert row["content"]==revised
+assert row["content"]==revised and row["anchor"]["draft_version065"]!=first_revision
 row=send("Cofnij zmiane tekstu","Koniec.","textworkshop065-undo",False)
 assert row["content"]==revised+"\n\nKoniec."
 row=send("Cofnij zmiane tekstu",revised,"textworkshop065-undo2",False)
-assert row["content"]==revised
+assert row["content"]==revised and row["anchor"]["draft_version065"]==first_revision
 row=send("Cofnij zmiane tekstu",original,"textworkshop065-undo3",False)
 assert row["content"]==original
 print("PASS Android UI: explicit drafting, exact replacement after ambiguity, append/paragraph and undo chain without model or file creation",flush=True)

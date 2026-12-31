@@ -58,7 +58,7 @@ def run(spec,progress=None,preview=None):
     chosen=[v for matched,_,v in page_evidence.matches(passages,keys) if matched==keys][:1]
     status=set()
    if not chosen:continue
-   saved={k:row[k] for k in ("kind","url","read_at_epoch_ms","source_dates065") if k in row}
+   saved={k:row[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","source_identity065") if k in row}
    saved.update(excerpts=chosen,citation_indexes=list(range(len(chosen))))
    rows.append(saved);hosts.add(host);polarities.update(status)
    label="sprzeczne deklaracje w jednym odczycie" if len(status)>1 else "dosłownie zgodne stwierdzenie" if "yes" in status else "dosłownie przeciwne stwierdzenie" if "no" in status else "pasujące słowa, bez rozstrzygnięcia"

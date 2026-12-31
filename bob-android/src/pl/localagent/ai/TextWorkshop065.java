@@ -29,23 +29,29 @@ final class TextWorkshop065{
  static String digest(String s)throws Exception{return ArtifactPhoto.sha(s.getBytes(StandardCharsets.UTF_8));}
  static class Draft{String text;JSONObject anchor;Draft(String t,JSONObject a){text=t;anchor=a;}}
  static class Result{String text;JSONObject anchor;Result(String t,JSONObject a){text=t;anchor=a;}}
- static Draft find(JSONArray history,String wanted)throws Exception{
-  if(wanted==null||!wanted.matches("[a-f0-9]{64}"))return null;
-  for(int i=history.length()-1;i>=Math.max(0,history.length()-40);i--){JSONObject row=history.optJSONObject(i);if(row==null)continue;if(row.optBoolean("context_reset",false))break;JSONObject a=row.optJSONObject("anchor");String t=row.optString("content",null);if("assistant".equals(row.optString("role"))&&a!=null&&"writing".equals(a.optString("kind"))&&valid(t)&&wanted.equals(digest(t)))return new Draft(t,a);}
-  return null;
+ static String version(JSONObject a){String v=a.optString("draft_version065","");return v.isEmpty()||v.matches("[a-f0-9]{32}")?v:null;}
+ static JSONObject repairAnchor(Draft d)throws Exception{return new JSONObject().put("kind","text_repair065").put("draft_digest065",digest(d.text)).put("draft_version065",version(d.anchor));}
+ static Draft find(JSONArray history,String wanted,String wantedVersion)throws Exception{
+  if(wanted==null||!wanted.matches("[a-f0-9]{64}")||wantedVersion!=null&&!wantedVersion.isEmpty()&&!wantedVersion.matches("[a-f0-9]{32}"))return null;
+  Draft found=null;
+  for(int i=history.length()-1;i>=Math.max(0,history.length()-40);i--){JSONObject row=history.optJSONObject(i);if(row==null)continue;if(row.optBoolean("context_reset",false))break;JSONObject a=row.optJSONObject("anchor");String t=row.optString("content",null);
+   if("assistant".equals(row.optString("role"))&&a!=null&&"writing".equals(a.optString("kind"))&&valid(t)&&wanted.equals(digest(t))&&version(a)!=null&&(wantedVersion==null||wantedVersion.equals(version(a)))){
+    if(found!=null&&!found.anchor.toString().equals(a.toString()))return null;found=new Draft(t,a);
+   }
+  }return found;
  }
  static Draft current(JSONArray history,JSONObject a)throws Exception{
   if(a==null)return null;JSONObject row=history.optJSONObject(history.length()-1);
   if(row==null||row.optBoolean("context_reset",false)||!"assistant".equals(row.optString("role")))return null;
   if("writing".equals(a.optString("kind"))){String t=row.optString("content",null);return valid(t)?new Draft(t,a):null;}
-  if("text_repair065".equals(a.optString("kind")))return find(history,a.optString("draft_digest065",null));
+  if("text_repair065".equals(a.optString("kind")))return find(history,a.optString("draft_digest065",null),a.optString("draft_version065",null));
   return null;
  }
- static Result failed(String message,Draft old)throws Exception{return new Result(message,old==null?null:new JSONObject().put("kind","text_repair065").put("draft_digest065",digest(old.text)));}
+ static Result failed(String message,Draft old)throws Exception{return new Result(message,old==null?null:repairAnchor(old));}
  static Result apply(JSONArray history,JSONObject a,Cmd c)throws Exception{
-  if(c.mode.equals("import"))return valid(c.key)?new Result(c.key,new JSONObject().put("kind","writing").put("draft_digest065",digest(c.key))):failed(PersonalMemory.sensitive(c.key)?PRIVATE:BAD,null);
+  if(c.mode.equals("import"))return valid(c.key)?new Result(c.key,new JSONObject().put("kind","writing").put("draft_digest065",digest(c.key)).put("draft_version065",UUID.randomUUID().toString().replace("-",""))):failed(PersonalMemory.sensitive(c.key)?PRIVATE:BAD,null);
   Draft old=current(history,a);if(old==null)return failed(HOLD,null);
-  if(c.mode.equals("undo")){Draft prev=find(history,old.anchor.optString("previous_digest065",null));return prev==null?failed(NO_UNDO,old):new Result(prev.text,prev.anchor);}
+  if(c.mode.equals("undo")){Draft prev=find(history,old.anchor.optString("previous_digest065",null),old.anchor.optString("previous_version065",null));return prev==null?failed(NO_UNDO,old):new Result(prev.text,prev.anchor);}
   String s=old.text,next;
   if(c.mode.equals("replace")){
    if(c.key.isEmpty()||c.key.equals(c.value))return failed(BAD,old);
@@ -59,6 +65,6 @@ final class TextWorkshop065{
    int start=k==starts.size()?ends.get(k-2):starts.get(k-1),end=k==starts.size()?ends.get(k-1):starts.get(k);next=s.substring(0,start)+s.substring(end);
   }else return failed(BAD,old);
   if(!valid(next)||next.equals(s))return failed(PersonalMemory.sensitive(next)?PRIVATE:BAD,old);
-  return new Result(next,new JSONObject().put("kind","writing").put("draft_digest065",digest(next)).put("previous_digest065",digest(s)));
+  return new Result(next,new JSONObject().put("kind","writing").put("draft_digest065",digest(next)).put("draft_version065",UUID.randomUUID().toString().replace("-","")).put("previous_digest065",digest(s)).put("previous_version065",version(old.anchor)));
  }
 }

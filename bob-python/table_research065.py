@@ -66,7 +66,7 @@ def run(spec,progress=None,preview=None):
   cell=select(page,topic,row_name,column)
   if preview:preview({"url":a["url"],"title":page.get("title") or "Odczytana strona","text":("Potwierdzona komórka: "+cell["value"]) if cell else "Brak jednoznacznej kompletnej tabeli."})
   if not cell:continue
-  hosts.add(host);saved={k:a[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","table_capture") if k in a}
+  hosts.add(host);saved={k:a[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","source_identity065","table_capture") if k in a}
   # A cell is actual text for source-link verification but not a prose citation.
   saved.update(excerpts=[cell["value"]],citation_indexes=[],table_cell065=cell);rows.append(saved)
   out.append(f"[S{len(rows)}] {a['url']}\nTabela {cell['table']}, wiersz {cell['row']}, kolumna {cell['column']}: „{cell['value']}”")

@@ -43,7 +43,7 @@ final class ResearchClaim065{
     if(chosen.isEmpty())continue;
     JSONArray indexes=new JSONArray();for(int k=0;k<chosen.size();k++)indexes.put(k);
     JSONObject saved=new JSONObject().put("kind","web").put("url",url).put("excerpts",new JSONArray(chosen)).put("citation_indexes",indexes);
-    if(row.has("read_at_epoch_ms"))saved.put("read_at_epoch_ms",row.get("read_at_epoch_ms"));if(row.optJSONObject("source_dates065")!=null)saved.put("source_dates065",row.getJSONObject("source_dates065"));
+    if(row.has("read_at_epoch_ms"))saved.put("read_at_epoch_ms",row.get("read_at_epoch_ms"));if(row.optJSONObject("source_dates065")!=null)saved.put("source_dates065",row.getJSONObject("source_dates065"));if(row.optJSONObject("source_identity065")!=null)saved.put("source_identity065",row.getJSONObject("source_identity065"));
     links.put(url);rows.put(saved);hosts.add(host);polarities.addAll(direct.keySet());
     String label=direct.size()>1?"sprzeczne deklaracje w jednym odczycie":direct.containsKey("yes")?"dosłownie zgodne stwierdzenie":direct.containsKey("no")?"dosłownie przeciwne stwierdzenie":"pasujące słowa, bez rozstrzygnięcia";
     out.append("\n[S"+rows.length()+"] "+url+" — "+label);for(String v:chosen)out.append("\n• „"+v+"”");if(hosts.size()>=2)break;

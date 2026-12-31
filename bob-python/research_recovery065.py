@@ -39,7 +39,7 @@ def run(question,q,progress=None,preview=None):
   if not isinstance(row,dict) or row.get("url")!=url:continue
   matches=[v for matched,_,v in page_evidence.matches(research_audit059.passages(row),keys) if matched==keys][:2]
   if not matches:continue
-  saved={k:row[k] for k in ("kind","url","read_at_epoch_ms","source_dates065") if k in row}
+  saved={k:row[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","source_identity065") if k in row}
   saved.update(excerpts=matches,citation_indexes=list(range(len(matches))));kept.append(saved)
   out.append(f"[S{len(kept)}] {url}\n"+"\n".join("• „"+v+"”" for v in matches))
  if not kept:out.append("Nadal nie potwierdziłem pasującego odczytu. Nie zgaduję odpowiedzi.")

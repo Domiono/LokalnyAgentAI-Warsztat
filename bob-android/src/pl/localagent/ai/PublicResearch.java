@@ -173,6 +173,7 @@ final class PublicResearch {
        .put("excerpts",new JSONArray(saved)).put("citation_indexes",cited)
        .put("read_at_epoch_ms",CaptureTime053.now());
    if(page.sourceDates065.length()>0)source.put("source_dates065",page.sourceDates065);
+   if(page.sourceIdentity065.length()>0)source.put("source_identity065",page.sourceIdentity065);
    JSONArray positions=new JSONArray();
    for(int i=0;i<saved.size();i++)if(paragraphs.contains(saved.get(i)))positions.put(i);
    if(positions.length()>cited.length())source.put("body_indexes",positions);

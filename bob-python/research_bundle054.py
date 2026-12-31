@@ -27,6 +27,7 @@ def saved_rows(rows,q):
     saved["body_indexes"]=list(range(len(excerpts)))
   if type(row.get("read_at_epoch_ms")) is int:saved["read_at_epoch_ms"]=row["read_at_epoch_ms"]
   if isinstance(row.get("source_dates065"),dict):saved["source_dates065"]=row["source_dates065"]
+  if isinstance(row.get("source_identity065"),dict):saved["source_identity065"]=row["source_identity065"]
   out.append(saved);seen.add(url)
  return out
 def combine(a):

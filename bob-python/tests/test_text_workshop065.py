@@ -24,6 +24,31 @@ class TextWorkshop(unittest.TestCase):
         self.assertEqual(self.send("Tekst do redakcji: "+start),start)
         self.assertEqual(self.send("Usuń z tekstu akapit 2"),"Akapit A.\n\nAkapit C.")
         self.assertEqual(self.send('Dodaj na końcu tekstu "Koniec."'),"Akapit A.\n\nAkapit C.\n\nKoniec.")
+    def test_ui_full_undo_chain_with_equal_content_distinct_versions(self):
+        start="Jan ma kota. Jan ma psa."
+        revised="Marek ma kota. Marek ma psa."
+        appended=revised+"\n\nKoniec."
+        self.assertEqual(self.send("Tekst do redakcji: "+start),start)
+        self.assertEqual(self.send('W tekscie zamien "Jan" na "Marek"'),a.MULTI)
+        self.assertEqual(self.send('W tekscie zamien wszedzie "Jan" na "Marek"'),revised)
+        first=self.state.chat.last_anchor()["draft_version065"]
+        self.assertEqual(self.send('Dodaj na koncu tekstu "Koniec."'),appended)
+        self.assertEqual(self.send("Usun z tekstu akapit 2"),revised)
+        self.assertNotEqual(first,self.state.chat.last_anchor()["draft_version065"])
+        # Exact Windows/Android UI chain from failure. The newly deleted
+        # paragraph produces the same digest, but must not be used as ancestor.
+        self.assertEqual(self.send("Cofnij zmiane tekstu"),appended)
+        self.assertEqual(self.send("Cofnij zmiane tekstu"),revised)
+        self.assertEqual(first,self.state.chat.last_anchor()["draft_version065"])
+        self.assertEqual(self.send("Cofnij zmiane tekstu"),start)
+        self.assertEqual(self.send("Cofnij zmiane tekstu"),a.NO_UNDO)
+    def test_legacy_digest_only_ambiguous_lineage_held(self):
+        body="ABC"
+        digest=a.digest(body)
+        old={"kind":"writing","draft_digest065":digest}
+        conflict={**old,"previous_digest065":a.digest("ABD")}
+        self.assertIsNone(a.lookup([(body,old),(body,conflict)],digest))
+        self.assertEqual(a.lookup([(body,old),(body,old)],digest),(body,old))
     def test_exact_and_no_context(self):
         self.assertEqual(self.send('W tekście zamień "A" na "B"'),a.HOLD)
         self.send("Tekst do redakcji: ABC abc.")

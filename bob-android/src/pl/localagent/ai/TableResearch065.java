@@ -56,7 +56,7 @@ final class TableResearch065{
    if(cell==null)continue;hosts.add(host);
    String value=cell.getString("value");values.add(value);
    JSONObject saved=new JSONObject().put("kind","web").put("url",page.url).put("read_at_epoch_ms",CaptureTime053.now()).put("table_capture",WebTables055.json(page.tableCapture)).put("excerpts",new JSONArray().put(value)).put("citation_indexes",new JSONArray()).put("table_cell065",cell);
-   if(page.sourceDates065.length()>0)saved.put("source_dates065",page.sourceDates065);
+   if(page.sourceDates065.length()>0)saved.put("source_dates065",page.sourceDates065);if(page.sourceIdentity065.length()>0)saved.put("source_identity065",page.sourceIdentity065);
    links.put(page.url);rows.put(saved);out.append("\n[S"+rows.length()+"] "+page.url+"\nTabela "+cell.getInt("table")+", wiersz "+cell.getInt("row")+", kolumna "+cell.getInt("column")+": „"+value+"”");
   }
   ResearchStop059.check();

@@ -1,5 +1,5 @@
 """Exact local drafting, revision and undo within retained chat. Never edits files."""
-import hashlib,json,re
+import hashlib,json,re,uuid
 from personal_memory import sensitive
 from project_read import scrub
 from natural_chat import fold
@@ -40,15 +40,29 @@ def retained(chat):
             a=json.loads(raw)
             if isinstance(a,dict) and a.get("kind")=="writing" and valid(content):yield content,a
         except (ValueError,TypeError,RecursionError):continue
+def version(a):
+    v=a.get("draft_version065","")
+    return v if isinstance(v,str) and (not v or re.fullmatch(r"[a-f0-9]{32}",v)) else None
+def lookup(history,wanted,wanted_version=None):
+    if not isinstance(wanted,str) or not re.fullmatch(r"[a-f0-9]{64}",wanted):return None
+    if wanted_version is not None and (not isinstance(wanted_version,str) or wanted_version and not re.fullmatch(r"[a-f0-9]{32}",wanted_version)):return None
+    result=None
+    for text,a in history:
+        if digest(text)!=wanted or version(a) is None or wanted_version is not None and version(a)!=wanted_version:continue
+        # Older digest-only histories can contain distinct edits with equal
+        # bytes; if no lineage ID is present, hold ambiguous versions.
+        if result is not None and result[1]!=a:return None
+        result=(text,a)
+    return result
+def repair_anchor(body,a):
+    return {"kind":"text_repair065","draft_digest065":digest(body),"draft_version065":version(a)}
 def source(chat,anchor):
     if not isinstance(anchor,dict):return None
     if anchor.get("kind")=="writing":
         row=chat.db.execute("SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 1").fetchone()
         if row and row[0]=="assistant" and not row[2] and valid(row[1]):return row[1],anchor
     if anchor.get("kind")=="text_repair065":
-        wanted=anchor.get("draft_digest065")
-        for text,a in retained(chat):
-            if digest(text)==wanted:return text,a
+        return lookup(retained(chat),anchor.get("draft_digest065"),anchor.get("draft_version065"))
     return None
 def revise(old,cmd):
     mode,key,value,scope=cmd
@@ -75,15 +89,15 @@ def handle(chat,text,cmd,anchor):
     chat.add("user",text)
     if mode=="import":
         if not valid(key):return chat.result(PRIVATE if isinstance(key,str) and sensitive(key) else BAD)
-        return chat.result(key,anchor={"kind":"writing","draft_digest065":digest(key)})
+        return chat.result(key,anchor={"kind":"writing","draft_digest065":digest(key),"draft_version065":uuid.uuid4().hex})
     if old is None:return chat.result(HOLD)
     body,a=old;sha=digest(body)
     if mode=="undo":
         wanted=a.get("previous_digest065")
-        found=next(((s,anchor) for s,anchor in history if digest(s)==wanted),None)
-        if found is None:return chat.result(NO_UNDO,anchor={"kind":"text_repair065","draft_digest065":sha})
+        found=lookup(history,wanted,a.get("previous_version065"))
+        if found is None:return chat.result(NO_UNDO,anchor=repair_anchor(body,a))
         restored,oldanchor=found
         return chat.result(restored,anchor=oldanchor)
     new,error=revise(body,cmd)
-    if error:return chat.result(error,anchor={"kind":"text_repair065","draft_digest065":sha})
-    return chat.result(new,anchor={"kind":"writing","draft_digest065":digest(new),"previous_digest065":sha})
+    if error:return chat.result(error,anchor=repair_anchor(body,a))
+    return chat.result(new,anchor={"kind":"writing","draft_digest065":digest(new),"draft_version065":uuid.uuid4().hex,"previous_digest065":sha,"previous_version065":version(a)})

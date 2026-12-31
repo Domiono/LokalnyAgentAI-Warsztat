@@ -71,5 +71,6 @@ def handle(chat,text,cmd,anchor):
     draft=source(chat,anchor)
     chat.add("user",text)
     if draft is None:return chat.result(HOLD)
-    body,_=draft;keep={"kind":"text_repair065","draft_digest065":digest(body)}
+    from text_workshop065 import repair_anchor
+    body,a=draft;keep=repair_anchor(body,a)
     return chat.result(extract(body,cmd) or BAD,anchor=keep)

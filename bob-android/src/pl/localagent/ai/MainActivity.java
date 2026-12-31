@@ -1915,7 +1915,7 @@ public class MainActivity extends Activity {
             try{
                 PublicWeb.Page page=PublicWeb.readPage(address);answer=page.text;JSONArray links=new JSONArray();
                 for(String[] link:page.links)links.put(new JSONObject().put("url",link[0]).put("label",link[1]));
-                webAnchor.put("url",page.url).put("host",new java.net.URI(page.url).getHost()).put("links",links).put("excerpts",new JSONArray(page.excerpts)).put("read_at_epoch_ms",CaptureTime053.now());if(page.tableCapture!=null)webAnchor.put("table_capture",WebTables055.json(page.tableCapture));if(page.sourceDates065.length()>0)webAnchor.put("source_dates065",page.sourceDates065);
+                webAnchor.put("url",page.url).put("host",new java.net.URI(page.url).getHost()).put("links",links).put("excerpts",new JSONArray(page.excerpts)).put("read_at_epoch_ms",CaptureTime053.now());if(page.tableCapture!=null)webAnchor.put("table_capture",WebTables055.json(page.tableCapture));if(page.sourceDates065.length()>0)webAnchor.put("source_dates065",page.sourceDates065);if(page.sourceIdentity065.length()>0)webAnchor.put("source_identity065",page.sourceIdentity065);
             }catch(Exception e){answer="Nie udało się odczytać "+site+": "+e.getMessage()+". Nie będę zgadywać treści.";if(previous!=null)webAnchor=previous;}
             final String result=answer;final JSONObject evidence=webAnchor;
             ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
@@ -2047,6 +2047,11 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
+        final TopicRecall065.Cmd topicReference065=TopicRecall065.request(text,lastChatAnchor());
+        if(topicReference065!=null){
+            TextWorkshop065.Result recalled;try{recalled=TopicRecall065.apply(chatHistory,lastChatAnchor(),topicReference065);}catch(Exception e){recalled=new TextWorkshop065.Result(TopicRecall065.HOLD,null);}
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(recalled.text,null,recalled.anchor);return;
+        }
         final TextExtract065.Cmd textExtraction065=TextExtract065.request(text);
         if(textExtraction065!=null){
             TextWorkshop065.Result extraction;try{extraction=TextExtract065.apply(chatHistory,lastChatAnchor(),textExtraction065);}catch(Exception e){extraction=new TextWorkshop065.Result(TextExtract065.BAD,null);}
@@ -2505,6 +2510,7 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if(SourceIdentity065.request(text)){JSONObject prior=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(SourceIdentity065.answer(prior),null,prior!=null&&"research".equals(prior.optString("kind"))?prior:null);return;}
         int dates065=SourceDates065.request(text);
         if(dates065>=0){JSONObject prior=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(SourceDates065.answer(prior,dates065),null,prior!=null&&(prior.optString("kind").equals("web")||prior.optString("kind").equals("research"))?prior:null);return;}
         ResearchAudit059.Request sourceAudit=ResearchAudit059.request(text);
@@ -2541,6 +2547,23 @@ public class MainActivity extends Activity {
         if(Undo050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareUndo();return;}
         String syntaxPath=StaticCheck051.requested(text);
         if(syntaxPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);checkLocalSyntax(syntaxPath);return;}
+        final ProjectVocabulary065.Command vocabulary=ProjectVocabulary065.request(text);
+        if(vocabulary!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(ProjectVocabulary065.MISSING);return;}
+            job("Sprawdzam lokalne znaczenie nazwy modułu…",()->{
+                try{
+                    String raw=prefs.getString(ProjectVocabulary065.KEY,"{}"),project=hash(folder.toString());
+                    ProjectVocabulary065.Result result=ProjectVocabulary065.apply(raw,project,vocabulary,path->{if(!folder.equals(tree))throw new IOException(ProjectVocabulary065.STALE);return rawFile(path);});
+                    if(!folder.equals(tree)||!raw.equals(prefs.getString(ProjectVocabulary065.KEY,"{}"))){chatReply(ProjectVocabulary065.STALE);return;}
+                    if(result.updated!=null&&!prefs.edit().putString(ProjectVocabulary065.KEY,result.updated).commit()){
+                        prefs.edit().putString(ProjectVocabulary065.KEY,raw).commit();chatReply(ProjectVocabulary065.BAD);return;
+                    }
+                    final JSONObject anchor=result.anchor!=null?result.anchor:new JSONObject().put("kind","project_read").put("project",project);
+                    ui(()->{if(!folder.equals(tree)){chatReply(ProjectVocabulary065.STALE);return;}chatAppendAnchor(result.answer,null,anchor);status.setText("Odczyt zakończony.");});
+                }catch(Exception e){chatReply(ProjectVocabulary065.BAD);}
+            });return;
+        }
         final String[] negativeLesson=NegativeLesson065.request(text);
         if(negativeLesson!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
@@ -3589,6 +3612,15 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(GlbLoft065.BAD);}
             });return;
         }
+        final GlbWallOpen065.Cmd wall=GlbWallOpen065.request(text);
+        if(wall!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Tworzę ścianę z otworami…",()->{
+                try{GlbFit062.Result r=GlbWallOpen065.build(getCacheDir(),wall);
+                    String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(GlbWallOpen065.BAD);}
+            });return;
+        }
         final String[] fitGlb=GlbFit062.request(text);
         if(fitGlb!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
@@ -4008,6 +4040,27 @@ public class MainActivity extends Activity {
             job("Sprawdzam nawiasy i napisy w Pythonie…",()->{
                 try{String answer=PythonLexical063.report(strictText(rawFile(lexical)));if(!folder.equals(tree))throw new IOException(PythonLexical063.BAD);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));ui(()->{chatAppendAnchor(answer,null,evidence);status.setText("Odczyt zakończony.");});}
                 catch(Exception e){chatReply(PythonLexical063.BAD);}
+            });return;
+        }
+        if(ProjectImportAudit065.request(text)){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(ProjectImportAudit065.BAD);return;}
+            job("Sprawdzam lokalne importy projektu…",()->{
+                try{
+                    FileListing listing=fileListing("");if(listing.limited){chatReply(ProjectImportAudit065.BAD);return;}
+                    Set<String> paths=new TreeSet<>();Map<String,String> sources=new TreeMap<>(),marks=new TreeMap<>();long total=0;
+                    for(int i=0;i<listing.paths.length();i++)paths.add(listing.paths.getString(i));
+                    for(String p:paths)if(p.endsWith(".py")){
+                        byte[] raw=rawFile(p);total+=raw.length;
+                        if(sources.size()>=60||raw.length>80000||total>2000000){chatReply(ProjectImportAudit065.BAD);return;}
+                        String body=strictText(raw);sources.put(p,body.startsWith("\ufeff")?body.substring(1):body);marks.put(p,ExampleMemory059.digest(body));
+                    }
+                    String answer=ProjectImportAudit065.inspect(paths,sources);
+                    FileListing live=fileListing("");
+                    if(!folder.equals(tree)||listing.limited!=live.limited||!listing.paths.toString().equals(live.paths.toString())){chatReply(ProjectImportAudit065.STALE);return;}
+                    for(String p:marks.keySet())if(!marks.get(p).equals(ExampleMemory059.digest(strictText(rawFile(p))))){chatReply(ProjectImportAudit065.STALE);return;}
+                    chatReply(answer);
+                }catch(Exception e){chatReply(ProjectImportAudit065.BAD);}
             });return;
         }
         final String callAudit064=PythonCallAudit064.request(text);

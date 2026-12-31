@@ -197,6 +197,7 @@ final class PublicWeb {
         final List<String> excerpts,body,formatEvidence,documentRows;
         final VisibleEvidence.TableCapture tableCapture;
         org.json.JSONObject sourceDates065=new org.json.JSONObject();
+        org.json.JSONObject sourceIdentity065=new org.json.JSONObject();
 
         Page(String url, String text, String title, List<String[]> links, List<String> excerpts,
              List<String> body, VisibleEvidence.Extraction visible, VisibleEvidence.TableCapture tables) {
@@ -232,6 +233,7 @@ final class PublicWeb {
 
     private static Page extracted(String url,org.jsoup.nodes.Document document,Runnable checkpoint)throws IOException{
         org.json.JSONObject sourceDates065=SourceDates065.capture(document);
+        org.json.JSONObject sourceIdentity065=SourceIdentity065.capture(document,url);
         VisibleEvidence.TableCapture tableCapture=VisibleEvidence.tablesIn(document,checkpoint);
         VisibleEvidence.Extraction visible=VisibleEvidence.contentIn(document,checkpoint);
         checkpoint.run();
@@ -281,7 +283,7 @@ final class PublicWeb {
         }
         Page page=new Page(url,out.toString(),visible.title,links,PageEvidence.snapshot(excerpts),
                         body,visible,tableCapture);
-        page.sourceDates065=sourceDates065;return page;
+        page.sourceDates065=sourceDates065;page.sourceIdentity065=sourceIdentity065;return page;
     }
     static String extract(String url,String raw)throws IOException{return extractPage(url,raw).text;}
     static String read(String host)throws Exception{return readPage("https://"+host).text;}

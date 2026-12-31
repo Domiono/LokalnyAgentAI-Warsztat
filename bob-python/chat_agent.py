@@ -429,6 +429,10 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import topic_recall065
+        topic_reference=topic_recall065.request(text,a)
+        if topic_reference is not None:
+            return topic_recall065.handle(self,text,topic_reference,a)
         import text_extract065
         extraction=text_extract065.request(text)
         if extraction is not None:
@@ -585,6 +589,12 @@ class ChatAgent:
             self.add("user",label.get(saved_examples[0],text))
             answer=example_memory059.handle(self,saved_examples)
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import project_vocabulary065
+        vocabulary=project_vocabulary065.request(text)
+        if vocabulary is not None:
+            self.add("user",text)
+            answer,detail=project_vocabulary065.handle(self,vocabulary)
+            return self.result(answer,anchor=detail or {"kind":"project_read","project":self.project_key()})
         import negative_lesson065
         negative=negative_lesson065.request(text)
         if negative is not None:
@@ -653,6 +663,10 @@ class ChatAgent:
         if budget is not None:
             self.add("user",text)
             return self.result(model_budget059.handle(self.s.agent.model,budget))
+        import source_identity065
+        if source_identity065.request(text):
+            self.add("user",text)
+            return self.result(source_identity065.answer(a),anchor=a if isinstance(a,dict) and a.get("kind")=="research" else None)
         import source_dates065
         dates065=source_dates065.request(text)
         if dates065 is not None:
@@ -1077,6 +1091,10 @@ class ChatAgent:
         loft=glb_loft065.request(text)
         if loft is not None:
             return glb_loft065.handle(self,loft)
+        import glb_wall_open065
+        wall=glb_wall_open065.request(text)
+        if wall is not None:
+            return glb_wall_open065.handle(self,wall)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
@@ -1276,6 +1294,9 @@ class ChatAgent:
         lexical=python_lexical063.request(text)
         if lexical is not None:
             return self.result(python_lexical063.run(self,lexical),anchor={"kind":"project_read","project":self.project_key()})
+        import project_import_audit065
+        if project_import_audit065.request(text):
+            return self.result(project_import_audit065.run(self),anchor={"kind":"project_read","project":self.project_key()})
         import python_call_audit064
         call_audit064=python_call_audit064.request(text)
         if call_audit064 is not None:

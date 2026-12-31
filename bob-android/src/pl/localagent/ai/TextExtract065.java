@@ -46,6 +46,6 @@ final class TextExtract065{
  }
  static TextWorkshop065.Result apply(JSONArray history,JSONObject anchor,Cmd c)throws Exception{
   TextWorkshop065.Draft d=TextWorkshop065.current(history,anchor);if(d==null)return new TextWorkshop065.Result(TextWorkshop065.HOLD,null);
-  String out=extract(d.text,c);return new TextWorkshop065.Result(out==null?BAD:out,new JSONObject().put("kind","text_repair065").put("draft_digest065",TextWorkshop065.digest(d.text)));
+  String out=extract(d.text,c);return new TextWorkshop065.Result(out==null?BAD:out,TextWorkshop065.repairAnchor(d));
  }
 }

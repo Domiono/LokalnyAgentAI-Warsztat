@@ -56,7 +56,7 @@ def run(a,q,progress=None,preview=None):
   body=[x for x in body if isinstance(x,str) and 30<=len(x)<=350 and x!=page.get("title") and x not in page.get("headings",[])]
   hits=[row for matched,_,row in page_evidence.matches(body,keys) if matched==keys][:2]
   if hits:
-   saved={k:anchor[k] for k in ("kind","url","read_at_epoch_ms","source_dates065") if k in anchor}
+   saved={k:anchor[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","source_identity065") if k in anchor}
    saved.update(excerpts=hits,citation_indexes=list(range(len(hits))));rows.append(saved)
   if preview:preview({"url":anchor["url"],"title":page.get("title","") or "Odczytana podstrona","text":("Potwierdzony tekst: "+hits[0]) if hits else "Brak tekstu zawierającego wszystkie hasła."})
   if depth<2:enqueue(page.get("links"),depth+1)

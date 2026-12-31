@@ -52,7 +52,7 @@ final class SiteExplore065{
    if(!hits.isEmpty()){
     JSONArray indexes=new JSONArray();for(int i=0;i<hits.size();i++)indexes.put(i);
     JSONObject row=new JSONObject().put("kind","web").put("url",page.url).put("read_at_epoch_ms",CaptureTime053.now()).put("excerpts",new JSONArray(hits)).put("citation_indexes",indexes);
-    if(page.sourceDates065.length()>0)row.put("source_dates065",page.sourceDates065);
+    if(page.sourceDates065.length()>0)row.put("source_dates065",page.sourceDates065);if(page.sourceIdentity065.length()>0)row.put("source_identity065",page.sourceIdentity065);
     links.put(page.url);rows.put(row);
    }
    preview.show(page.url,page.title.isEmpty()?"Odczytana podstrona":page.title,hits.isEmpty()?"Brak tekstu zawierającego wszystkie hasła.":"Potwierdzony tekst: "+hits.get(0));
