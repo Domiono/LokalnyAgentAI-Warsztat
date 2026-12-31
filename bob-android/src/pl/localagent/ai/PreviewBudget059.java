@@ -39,6 +39,7 @@ final class PreviewBudget059 {
         String key = file.getName();
         Bitmap image = images.get(key);
         if (image != null && !image.isRecycled()) return image;
+        if(!ChatMedia.matchesFile(file,ArtifactPhoto.MAX_PNG))return null;
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(file.getAbsolutePath(), options);

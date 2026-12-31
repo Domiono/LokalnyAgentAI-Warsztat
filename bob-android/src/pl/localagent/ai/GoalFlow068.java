@@ -194,6 +194,9 @@ final class GoalFlow068{
   if(phase.equals("revision_confirm")&&GoalRevision068.DECLINE.contains(t)){JSONObject back=new JSONObject(a.toString());back.remove(GoalRevision068.CANDIDATE);back.put("phase068","paused");return new Action("Anulowałem poprawkę zakresu. Poprzedni plan bez zmian.",back);}
   if(phase.equals("revision_confirm")&&GoalRevision068.ACCEPT.contains(t)||phase.equals("paused")&&GoalRevision068.looks(text)){Action task=new Action((Goal)null,TextWorkshop065.digest(text),Collections.emptyList(),new JSONObject(),false);task.operation=phase.equals("revision_confirm")?"confirm_revision":"propose_revision";task.keep=a;return task;}
   if((phase.equals("done")||phase.equals("paused"))&&GoalConclusion068.request(text)){Action out=new Action((Goal)null,"",Collections.emptyList(),new JSONObject(),false);out.keep=a;out.operation="explain_previous";return out;}
+  String reportRequest=GoalReport068.request(text);
+  if((phase.equals("done")||phase.equals("paused"))&&reportRequest!=null){if(reportRequest.equals("hold"))return new Action(GoalReport068.MIXED,a);Action out=new Action((Goal)null,"",Collections.emptyList(),new JSONObject(),false);out.keep=a;out.operation="goal_report";return out;}
+
   if(phase.equals("reuse_confirm")&&GoalWorkflowShape068.DECLINE.contains(t))return new Action("Anulowałem proponowaną kontrolę. Niczego nie odczytałem.",null);
   if(phase.equals("reuse_confirm")&&GoalWorkflowShape068.ACCEPT.contains(t)){
    Action r=restore(h,a,project,workflow);if(r==null||!r.goal.mode.equals("reuse"))return new Action("Nie potwierdziłem aktualnego zapamiętanego sposobu. Niczego nie odczytałem.",null);
@@ -287,6 +290,7 @@ final class GoalFlow068{
   if("confirm_revision".equals(a.operation))return GoalRevision068.confirm(history,a,host);
   if("explain_previous".equals(a.operation))return explainPrevious(history,a,host);
   if("follow_repair".equals(a.operation))return followRepair(history,a,host);
+  if("goal_report".equals(a.operation))return GoalReport068.handle(a.keep,host.project,savedEvidence(history,a,host));
   if("forget_preference".equals(a.operation)){if(!host.scope.valid()||host.preference==null)return new TextWorkshop065.Result("Nie potwierdziłem usunięcia wyboru pomiaru.",null);host.preference.save(GoalMetricPreference068.forget(host.preference.load(),host.project,System.currentTimeMillis()));return new TextWorkshop065.Result("Zapomniałem wybory pomiaru dla tego projektu. Nie zmieniłem żadnego pliku.",null);}
   if("learn_shape".equals(a.operation))return learnShape(history,a,host);
   if("forget_shape".equals(a.operation)){if(!host.scope.valid()||host.workflow==null)return new TextWorkshop065.Result("Nie potwierdziłem usunięcia sposobu sprawdzania.",null);host.workflow.save(GoalWorkflowShape068.forget(host.workflow.load(),host.project,System.currentTimeMillis()));return new TextWorkshop065.Result("Zapomniałem zapamiętane sposoby sprawdzania w tym projekcie. Nie zmieniłem żadnego pliku.",null);}

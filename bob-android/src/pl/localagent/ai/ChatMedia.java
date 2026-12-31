@@ -8,6 +8,26 @@ import org.json.*;
  * No external URL, image bytes, or file path is sent to the language model. */
 final class ChatMedia {
     static boolean validName(String n){return n!=null&&n.matches("[0-9a-f]{64}\\.png");}
+    /** Exact streamed identity of an existing content-addressed PNG or ZIP. */
+    static boolean matchesFile(File f,long cap){
+        try{
+            String name=f.getName();if(!validName(name)&&!validArchiveName(name))return false;
+            if(!f.isFile()||Files.isSymbolicLink(f.toPath()))return false;
+            long size=f.length();if(size<1||size>cap)return false;
+            java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");byte[] part=new byte[8192];long count=0;
+            try(InputStream in=new FileInputStream(f)){int n;while((n=in.read(part))!=-1){count+=n;if(count>size)return false;digest.update(part,0,n);}}
+            if(count!=size)return false;
+            byte[] sum=digest.digest();String digits="0123456789abcdef";
+            for(int i=0;i<sum.length;i++){int b=sum[i]&255;if(name.charAt(i*2)!=digits.charAt(b>>>4)||name.charAt(i*2+1)!=digits.charAt(b&15))return false;}
+            return true;
+        }catch(Exception invalid){return false;}
+    }
+    static byte[] readVerifiedPng068(File f)throws Exception{
+        if(!validName(f.getName())||!f.isFile()||Files.isSymbolicLink(f.toPath()))throw new IOException("Nie potwierdzono nazwy obrazu.");
+        byte[] raw;try(InputStream in=new FileInputStream(f)){raw=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_PNG);}
+        if(!f.getName().equals(ArtifactPhoto.sha(raw)+".png"))throw new IOException("Obraz źródłowy zmienił się; nie zapisuję kopii.");
+        return raw;
+    }
     static boolean validUrl(String u){return u!=null&&u.matches("https://github\\.com/[A-Za-z0-9._-]{1,100}/[A-Za-z0-9._-]{1,100}/actions/runs/[1-9][0-9]{0,20}");}
     static String save(File directory,byte[] png)throws Exception{
         if(png==null||png.length<24||png.length>ArtifactPhoto.MAX_PNG)throw new IOException("Nieprawidłowy rozmiar podglądu.");

@@ -7,7 +7,15 @@ from capture_time053 import label
 def requested(text):
  return bool(re.fullmatch(r"(?:zapisz|eksportuj|pobierz) (?:raport z researchu|raport z wyszukiwania|liste zrodel|zrodla do pliku)[.!?]*",fold(text)))
 
+def mode(text):
+ return "evidence" if "raport z" in fold(text) else "list"
+def marked(a,text):
+ if not isinstance(a,dict):return None
+ return {**a,"research_export":True,"research_export_mode068":mode(text)}
 def report(a):
+ if isinstance(a,dict) and a.get("research_export_mode068")=="evidence" and "verification_claim066" not in a:
+  import research_report068
+  return research_report068.report(a)
  if isinstance(a,dict) and "verification_claim066" in a:
   import research_conflicts066
   return research_conflicts066.saved_report(a)

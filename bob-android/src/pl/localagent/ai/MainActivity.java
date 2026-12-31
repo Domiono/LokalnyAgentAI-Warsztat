@@ -23,7 +23,7 @@ import java.util.concurrent.*;
 import java.util.regex.*;
 
 public class MainActivity extends Activity {
-    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, PICK_RESEARCH_EXPORT=109, PICK_TABLE_EXPORT=111, PICK_CONVERSATION_EXPORT=112, MAX_FILE=80000;
+    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, PICK_RESEARCH_EXPORT=109, PICK_TABLE_EXPORT=111, PICK_CONVERSATION_EXPORT=112, PICK_GOAL_REPORT=113, MAX_FILE=80000;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile boolean busy=false, closed=false;
     private volatile java.lang.Process engine;
@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     private File materialToolsSource068;private boolean materialToolsSuppressed068=true;
     private ImageView materialPreviewView; private TextView materialInfoView; private int sourceMaterialSize=512;private double sourceMaterialRough=.8,sourceMaterialStrength=1.5;
     private SharedPreferences prefs;
-    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private LinearLayout starterPanel; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext,previewVisual065;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private String pendingImageSourceUri,pendingImageSecondUri,pendingImageThirdUri;private boolean pendingImageBoard;private byte[] pendingRecoveryCopy;private byte[] pendingResearchExport;private byte[] pendingTableExport;private byte[] pendingConversationExport;private String recoverySourceUri; private volatile boolean engineReady=false;
+    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private LinearLayout starterPanel; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext,previewVisual065;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private String pendingImageSourceUri,pendingImageSecondUri,pendingImageThirdUri;private boolean pendingImageBoard;private byte[] pendingRecoveryCopy;private byte[] pendingResearchExport;private byte[] pendingTableExport;private byte[] pendingConversationExport,pendingGoalReportExport;private String pendingGoalReportProject;private JSONObject pendingGoalReportContext;private String recoverySourceUri; private volatile boolean engineReady=false;
     private BrowserPanel browserPage;
     private Button resumePatchButton;private JSONArray chatHistory=new JSONArray();private final ChatFlow chatFlow=new ChatFlow();
     private String chatLastUrl;private final android.os.Handler chatTimer=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -990,8 +990,23 @@ public class MainActivity extends Activity {
                 showChatStatus(message);ui(()->status.setText(message));
             });return;
         }
-        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT)pendingResearchExport=null;if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_CONVERSATION_EXPORT)pendingConversationExport=null;if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
+        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT)pendingResearchExport=null;if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_CONVERSATION_EXPORT)pendingConversationExport=null;if(request==PICK_GOAL_REPORT){pendingGoalReportExport=null;pendingGoalReportProject=null;pendingGoalReportContext=null;}if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
         Uri uri=data.getData();
+        if(request==PICK_GOAL_REPORT){
+            final byte[] bytes=pendingGoalReportExport;final String project=pendingGoalReportProject;final JSONObject context=pendingGoalReportContext;pendingGoalReportExport=null;pendingGoalReportProject=null;pendingGoalReportContext=null;
+            if(bytes==null||project==null){chatAppend("assistant","Raport lokalny nie jest dostępny. Zapisz go ponownie z rozmowy.");return;}
+            job("Zapisuję raport lokalny HTML…",()->{
+                try{
+                    if(tree==null||!project.equals(hash(tree.toString()))||!Arrays.asList("com.android.externalstorage.documents","com.android.providers.downloads.documents").contains(uri.getAuthority()))throw new IOException("Nie potwierdzono lokalnego miejsca zapisu.");
+                    // Only a new empty local HTML document. Never truncate an existing nonempty file.
+                    try(Cursor c=getContentResolver().query(uri,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_SIZE},null,null,null)){
+                        if(c==null||!c.moveToFirst()||c.isNull(1)||c.getLong(1)!=0||c.getString(0)==null||!c.getString(0).toLowerCase(Locale.ROOT).endsWith(".html"))throw new IOException("Nie potwierdzono nowego pustego pliku HTML.");
+                    }
+                    if(!VerifiedSave049.writeVerified(bytes,()->getContentResolver().openOutputStream(uri,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Brak odczytu raportu.");return ArtifactPhoto.readBounded(in,GoalReport068.LIMIT);}}))throw new IOException("Nie potwierdzono zapisu raportu.");
+                    ui(()->{if(context!=null)chatAppendAnchor("Raport lokalny HTML zapisany i potwierdzony bajtowo.",null,context);else chatAppend("assistant","Raport lokalny HTML zapisany i potwierdzony bajtowo.");status.setText("Raport zapisany.");});
+                }catch(Exception e){ui(()->chatAppend("assistant","Nie potwierdziłem zapisu lokalnego raportu HTML. Wybierz nowy pusty plik HTML na urządzeniu."));}
+            });return;
+        }
         if(request==PICK_CONVERSATION_EXPORT){byte[] bytes=pendingConversationExport;pendingConversationExport=null;if(bytes==null){chatAppend("assistant","Zapis rozmowy nie jest dostępny. Poproś o eksport ponownie.");return;}
             job("Zapisuję rozmowę TXT…",()->{
                 try{boolean ok=VerifiedSave049.writeVerified(bytes,()->getContentResolver().openOutputStream(uri,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,48000);}});
@@ -1033,11 +1048,11 @@ public class MainActivity extends Activity {
                 ()->getContentResolver().openInputStream(uri));
             ui(()->status.setText("Model zapisany."));showChatStatus("Model zapisany.");});return;}
         if(request==PICK_CHAT_IMAGE){File f=pendingImageExport;String source=pendingImageSourceUri,second=pendingImageSecondUri,third=pendingImageThirdUri;boolean board=pendingImageBoard;pendingImageBoard=false;pendingImageExport=null;pendingImageSourceUri=null;pendingImageSecondUri=null;pendingImageThirdUri=null;if(f==null||!f.isFile())return;job("Zapisuję zdjęcie…",()->{if(source!=null){for(String original:new String[]{source,second,third}){if(original==null)continue;Uri old=Uri.parse(original);if(uri.equals(old)||(Objects.equals(uri.getAuthority(),old.getAuthority())&&DocumentsContract.getDocumentId(uri).equals(DocumentsContract.getDocumentId(old)))){chatReply("Wybierz osobny plik kopii; oryginał nie został zmieniony.");return;}}
-            byte[] bytes;try(InputStream in=new FileInputStream(f)){bytes=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_PNG);}
+            byte[] bytes=ChatMedia.readVerifiedPng068(f);
             boolean verified=VerifiedSave049.writeVerified(bytes,()->getContentResolver().openOutputStream(uri,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_PNG);}});
             if(!verified)throw new IOException("Nie potwierdzono ponownego odczytu kopii.");
             chatReply(board?"Porównanie PNG zapisane i potwierdzone.":(second==null||third!=null)?"Kopia PNG zapisana i potwierdzona.":"Mapa różnic zapisana i potwierdzona.");return;
-        }try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Brak dostępu do pliku.");byte[] bytes=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_PNG);out.write(bytes);out.flush();}showChatStatus("Zdjęcie zapisane.");});return;}
+        }byte[] bytes=ChatMedia.readVerifiedPng068(f);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Brak dostępu do pliku.");out.write(bytes);out.flush();}showChatStatus("Zdjęcie zapisane.");});return;}
         if(request==PICK_MATERIAL_SOURCE){
             final int size=sourceMaterialSize;final double rough=sourceMaterialRough,strength=sourceMaterialStrength;
             new AlertDialog.Builder(this).setTitle("Przetworzyć wybrany PNG?").setMessage("Powstaną cztery mapy "+size+"×"+size+". Oryginał nie zmieni się; relief i roughness będą przybliżone.").setNegativeButton("Anuluj",null).setPositiveButton("Generuj",(d,w)->job("Przetwarzam teksturę…",()->{
@@ -1712,6 +1727,36 @@ public class MainActivity extends Activity {
         JSONObject obj=(JSONObject)row;String role=obj.optString("role","");
         return obj.length()==2&&("user".equals(role)||"assistant".equals(role))&&obj.opt("content") instanceof String;
     }
+    private static boolean staticMediaChatRow068(Object row){
+        if(plainChatRow065(row))return true;
+        if(!(row instanceof JSONObject))return false;
+        JSONObject obj=(JSONObject)row;
+        // Exact allowlist: no anchors, reset markers, URLs, material actions,
+        // source links or other callbacks depending on the latest turn.
+        return "assistant".equals(obj.optString("role",""))&&obj.opt("content") instanceof String&&
+            ChatMedia.validName(obj.optString("image"))&&
+            (obj.length()==3||obj.length()==4&&ChatMedia.validArchiveName(obj.optString("archive")));
+    }
+    private int staticMediaReuse068(JSONArray previous){
+        int drop=ChatMixedAppend068.plan(renderedHistory065,previous,previous.length(),chatHistory.length(),chatPanel.getChildCount(),
+            previous::opt,chatHistory::opt,MainActivity::plainChatRow065,MainActivity::staticMediaChatRow068);
+        if(drop<0)return drop;
+        final long cap=2L*1024*1024;long total=0;Set<String> names=new LinkedHashSet<>();
+        for(int i=Math.max(0,previous.length()-24)+drop;i<previous.length();i++){
+            JSONObject row=previous.optJSONObject(i);if(row==null||plainChatRow065(row))continue;
+            names.add(row.optString("image"));if(row.has("archive"))names.add(row.optString("archive"));
+        }
+        if(names.isEmpty())return -1; // existing plain path is authoritative
+        // Bounded exact SHA, only unique existing small files. A large
+        // attachment falls back to original rendering rather than large UI I/O.
+        for(String name:names){
+            File f=new File(chatMediaDir(),name);long size=f.length();
+            if(size<1||!f.isFile()){chatPreviews.clear();return -1;}
+            total+=size;if(total>cap)return -1;
+        }
+        for(String name:names)if(!ChatMedia.matchesFile(new File(chatMediaDir(),name),cap)){chatPreviews.clear();return -1;}
+        return drop;
+    }
     private LinearLayout appendTextBubble065(boolean user,String displayed){
         LinearLayout bubble=new LinearLayout(this);bubble.setOrientation(LinearLayout.VERTICAL);bubble.setPadding(dp(12),dp(9),dp(12),dp(9));bubble.setBackground(round(user?Color.rgb(53,54,59):Color.rgb(26,27,30),20));
         TextView b=new TextView(this);b.setText(displayed);b.setTextColor(Color.rgb(240,242,244));b.setTextSize(16);b.setTextIsSelectable(true);bubble.addView(b,new LinearLayout.LayoutParams(-1,-2));
@@ -1722,6 +1767,7 @@ public class MainActivity extends Activity {
         if(chatPanel==null||!chatPreviewVisible065()||previewMemoryLow065())return false;
         int drop=ChatAppendReuse065.plan(renderedHistory065,previous,previous.length(),chatHistory.length(),chatPanel.getChildCount(),
                 previous::opt,chatHistory::opt,MainActivity::plainChatRow065);
+        if(drop<0)drop=staticMediaReuse068(previous);
         if(drop<0)return false;
         if(starterPanel!=null){starterPanel.setVisibility(View.GONE);starterPanel.removeAllViews();}
         if(drop==1)chatPanel.removeViewAt(0);
@@ -1847,6 +1893,10 @@ public class MainActivity extends Activity {
                 final String data=ConversationExport055.valid(a);
                 if(data!=null)bubble.addView(chatButton("Zapisz rozmowę (TXT)",v->exportConversation(data)));
             }catch(Exception ignored){}
+            if(!user&&i>resetFloor&&a!=null&&a.has(GoalReport068.KEY)&&tree!=null)try{
+                final String data=GoalReport068.valid(a,hash(tree.toString()));
+                if(data!=null)bubble.addView(chatButton("Zapisz raport lokalny (HTML)",v->exportGoalReport(a)));
+            }catch(Exception ignored){}
             if(!user&&a!=null&&Boolean.TRUE.equals(a.opt("research_export")))try{
                 final String report=ResearchExport054.report(a);
                 if(report!=null&&report.getBytes(StandardCharsets.UTF_8).length<=48000)bubble.addView(chatButton("Zapisz raport źródeł (TXT)",v->exportResearchReport(report)));
@@ -1889,6 +1939,12 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+    }
+    private void exportGoalReport(JSONObject anchor){
+        if(busy||tree==null)return;
+        try{String project=hash(tree.toString()),html=GoalReport068.valid(anchor,project);if(html==null)return;byte[] bytes=html.getBytes(StandardCharsets.UTF_8);if(bytes.length>GoalReport068.LIMIT)return;
+            pendingGoalReportExport=bytes;pendingGoalReportProject=project;pendingGoalReportContext=null;JSONObject last=lastChatAnchor();if(last!=null&&last.toString().equals(anchor.toString())){pendingGoalReportContext=new JSONObject(last.toString());pendingGoalReportContext.remove(GoalReport068.KEY);}Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("text/html");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"Bob-raport-lokalny.html");startActivityForResult(intent,PICK_GOAL_REPORT);
+        }catch(Exception e){pendingGoalReportExport=null;pendingGoalReportProject=null;pendingGoalReportContext=null;showChatStatus("Nie otworzyłem lokalnego zapisu raportu.");}
     }
     private void exportConversation(String data){if(busy)return;byte[] bytes=data.getBytes(StandardCharsets.UTF_8);if(bytes.length>48000)return;pendingConversationExport=bytes;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("text/plain");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"Bob-rozmowa.txt");startActivityForResult(intent,PICK_CONVERSATION_EXPORT);}
     private void exportTable(String data){if(busy)return;byte[] bytes=data.getBytes(StandardCharsets.UTF_8);if(bytes.length>24000)return;pendingTableExport=bytes;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("text/csv");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"Bob-tabela.csv");startActivityForResult(intent,PICK_TABLE_EXPORT);}
@@ -6559,8 +6615,9 @@ public class MainActivity extends Activity {
             });return;
         }
         if(ResearchExport054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            try{if(ResearchExport054.report(anchor)==null){chatAppend("assistant","Najpierw wykonaj publiczny research z potwierdzonymi odczytami.");return;}
-                JSONObject kept=new JSONObject(anchor.toString()).put("research_export",true);chatAppendAnchor("Przygotowałem lokalny raport odczytanych źródeł. Zapisz TXT poniżej. Nie pobierałem stron ponownie.",null,kept);
+            try{JSONObject kept=ResearchExport054.marked(anchor,text);
+                if(ResearchExport054.report(kept)==null){chatAppend("assistant","Najpierw wykonaj publiczny research z potwierdzonymi odczytami.");return;}
+                chatAppendAnchor("Przygotowałem lokalny raport odczytanych źródeł. Zapisz TXT poniżej. Nie pobierałem stron ponownie.",null,kept);
             }catch(Exception e){chatAppend("assistant","Nie udało się przygotować raportu źródeł.");}return;
         }
         if(ResearchBundle054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);

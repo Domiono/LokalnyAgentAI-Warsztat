@@ -761,6 +761,13 @@ def request(chat,text,a,progress=None):
     import goal_conclusion068 as conclusion
     if phase in ("done","paused") and conclusion.request(text):
         chat.add("user",text);return explain_previous(chat,a)
+    import goal_report068
+    report_request=goal_report068.request(text)
+    if phase in ("done","paused") and report_request:
+        chat.add("user",text)
+        if report_request=="hold":return chat.result(goal_report068.MIXED,anchor=a)
+        return goal_report068.handle(chat,a,saved_evidence(chat,a))
+
     if phase=="reuse_confirm" and t in shape.DECLINE:
         chat.add("user",text);return chat.result("Anulowałem proponowaną kontrolę. Niczego nie odczytałem.")
     if phase=="reuse_confirm" and t in shape.ACCEPT:

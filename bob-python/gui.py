@@ -599,6 +599,7 @@ function chatRender(rows){
   if(typeof row.table_csv==="string"&&row.table_csv.length<=6000){const a=document.createElement("a");a.textContent="Zapisz tabelę (CSV)";a.download="Bob-tabela.csv";a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(row.table_csv);node.append(a);}
   if(typeof row.conversation_report==="string"&&row.conversation_report.length<=11000){const a=document.createElement("a");a.textContent="Zapisz rozmowę (TXT)";a.download="Bob-rozmowa.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.conversation_report);node.append(a);}
   if(typeof row.research_report==="string"&&row.research_report.length<=12000){const a=document.createElement("a");a.textContent="Zapisz raport źródeł (TXT)";a.download="Bob-zrodla.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.research_report);node.append(a);}
+  if(typeof row.goal_report_html==="string"&&row.goal_report_html.length<=48000){const a=document.createElement("a");a.textContent="Zapisz raport lokalny (HTML)";a.download="Bob-raport-lokalny.html";a.href="data:text/html;charset=utf-8,"+encodeURIComponent(row.goal_report_html);node.append(a);}
   if(row.media_id)attachChatPreview(node,row,initialIds.has(row.media_id));
   if(row.result_url){const a=document.createElement("a");a.textContent="Pliki wynikowe";a.href=row.result_url;a.target="_blank";a.rel="noopener noreferrer";node.append(a)}
   box.append(node)

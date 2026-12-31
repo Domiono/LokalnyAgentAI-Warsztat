@@ -140,6 +140,11 @@ class ChatAgent:
                         import conversation_export055
                         data=conversation_export055.valid(a)
                         if data:row["conversation_report"]=data
+
+                    if raw[0]>reset_floor and a.get("goal_report068"):
+                        import goal_report068
+                        document=goal_report068.valid(a,self.project_key())
+                        if document:row["goal_report_html"]=document
                     if a.get("kind")=="resized_png" and row.get("media_id"):row["resized_png"]=True
                     if a.get("kind")=="diff_png" and row.get("media_id"):row["diff_png"]=True
                     if a.get("kind")=="comparison_png" and row.get("media_id"):row["comparison_png"]=True
@@ -2247,9 +2252,10 @@ class ChatAgent:
             return self.result(answer,anchor=site_research055.anchor(site,q,links,sources))
         import research_export054
         if research_export054.requested(text):
-            manifest=research_export054.report(a)
+            kept=research_export054.marked(a,text)
+            manifest=research_export054.report(kept)
             if not manifest:return self.result("Najpierw wykonaj publiczny research z potwierdzonymi odczytami.")
-            return self.result("Przygotowałem lokalny raport odczytanych źródeł. Zapisz TXT poniżej. Nie pobierałem stron ponownie.",anchor={**a,"research_export":True})
+            return self.result("Przygotowałem lokalny raport odczytanych źródeł. Zapisz TXT poniżej. Nie pobierałem stron ponownie.",anchor=kept)
         import research_bundle054
         if research_bundle054.requested(text):
             answer,kept=research_bundle054.combine(a)
