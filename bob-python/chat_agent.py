@@ -1693,6 +1693,11 @@ class ChatAgent:
             answer,kept=research_bundle054.combine(a)
             return self.result(answer,anchor=kept)
         import research_more054
+        import research_platform064
+        platform=research_platform064.request(text,a)
+        if platform is not None:
+            answer,evidence=research_platform064.run(platform,progress=progress,preview=preview)
+            return self.result(answer,anchor=evidence if evidence is not None else a)
         import research_adaptive064
         adaptive=research_adaptive064.request(text)
         if adaptive is not None:

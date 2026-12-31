@@ -4308,6 +4308,14 @@ public class MainActivity extends Activity {
             try{ResearchBundle054.Result bundle=ResearchBundle054.combine(anchor);chatAppendAnchor(bundle.text,null,bundle.evidence);}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem zapisanych odczytów.");}return;
         }
+        final String[] platform064=ResearchPlatform064.request(text,anchor);
+        if(platform064!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(platform064.length!=2){chatAppendAnchor(ResearchPlatform064.HOLD,null,anchor);return;}
+            researchJob("Sprawdzam deklaracje obsługi systemu…",()->{
+                ResearchPair062.Result result=ResearchPlatform064.run(platform064,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+            });return;
+        }
         final String[] adaptive064=ResearchAdaptive064.request(text);
         if(adaptive064!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(adaptive064.length!=2){chatAppendAnchor(ResearchAdaptive064.HOLD,null,anchor);return;}
