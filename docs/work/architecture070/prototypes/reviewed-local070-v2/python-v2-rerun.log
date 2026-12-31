@@ -1,0 +1,13 @@
+test_changed_source_inconclusive_and_replay_held (__main__.T.test_changed_source_inconclusive_and_replay_held) ... ok
+test_clear_same_history_and_invisible_name_hold (__main__.T.test_clear_same_history_and_invisible_name_hold) ... ok
+test_comparison_typed_rhs (__main__.T.test_comparison_typed_rhs) ... ok
+test_invalid_json_and_symlink_held (__main__.T.test_invalid_json_and_symlink_held) ... ok
+test_json_duplicate_and_csv (__main__.T.test_json_duplicate_and_csv) ... ok
+test_observe_only (__main__.T.test_observe_only) ... ok
+test_two_metrics_one_unicode_source (__main__.T.test_two_metrics_one_unicode_source) ... ok
+test_unmatched_and_private_and_stale_no_reads (__main__.T.test_unmatched_and_private_and_stale_no_reads) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.081s
+
+OK

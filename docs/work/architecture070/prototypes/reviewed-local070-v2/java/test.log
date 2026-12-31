@@ -1,0 +1,8 @@
+PASS fresh two metric Unicode WAV exact Python typed plan/result; 2 real file reads
+PASS fresh JSON and CSV exact Python typed plan/result; 4 real file reads
+PASS fresh observation RHS exact Python typed plan/result; 4 real file reads
+PASS fresh observe only exact Python typed plan/result; 2 real file reads
+PASS malformed/disagreement/unsafe paths, wrong token/goal/project, expiry, generation/selection drift and no pre-review reads
+PASS actual external symlink and absent file held before source bytes
+PASS changed bytes/accepted host turn/invalid JSON inconclusive, consumed token cannot replay
+PASS cross-runtime authenticated preview canonical parity, exact original synthetic source bytes
