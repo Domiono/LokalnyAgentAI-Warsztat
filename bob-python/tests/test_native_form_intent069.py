@@ -38,6 +38,23 @@ class IntentTest(unittest.TestCase):
    r=self.send("ale możesz przygotować apk?");self.assertIn("mogę spróbować lokalnej kompilacji",r["answer"]);self.assertEqual(self.source(r,A),raw)
    for q,e in (("Przetestuj ten program","nie jest test uruchomienia"),("zainstaluj tę aplikację","Nie instaluję jej automatycznie"),("Przygotuj apk i wyślij","Niczego teraz nie zbudowałem")):
     r=self.send(q);self.assertIn(e,r["answer"]);self.assertEqual(self.source(r,A),raw)
+ def test_new_form_hold_after_verified_old_form_never_reattaches_old_archive(self):
+  raw=self.create();old_id=self.state.chat.history()[-1]["app_archive069"]["id"]
+  q="Zrób formularz na Androida: Nazwa, PESEL"
+  with patch.object(app,"source_archive",side_effect=AssertionError("no new source")),patch.object(app,"build_archive",side_effect=AssertionError("no build")):
+   result=self.send(q);self.assertEqual(result["answer"],intent.FIELDS_HOLD)
+   self.assertNotIn("app_archive069",result["history"][-1])
+   self.assertEqual(self.state.chat.last_anchor(),intent.plan("create"))
+   self.assertNotIn(q,str(result["history"]));self.assertIn("[Pominięto prywatny zakres aplikacji]",str(result["history"]))
+   self.assertIn("Jakie pola",self.send("Przygotuj APK")["answer"])
+  self.assertEqual(self.state.chat.download_app069(old_id,False),raw)
+ def test_new_form_question_after_verified_old_form_never_returns_old_schema(self):
+  raw=self.create();old_id=self.state.chat.history()[-1]["app_archive069"]["id"]
+  with patch.object(app,"source_archive",side_effect=AssertionError("not a create")),patch.object(app,"build_archive",side_effect=AssertionError("not a build")):
+   q="Czy możesz zrobić formularz wydatków na Androida: Kategoria, Koszt, Termin?"
+   result=self.send(q);self.assertIn("Nie uruchomiłem",result["answer"])
+   self.assertNotIn("app_archive069",result["history"][-1]);self.assertEqual(self.state.chat.last_anchor(),intent.plan("create",B))
+  self.assertEqual(self.state.chat.download_app069(old_id,False),raw)
  def test_wrong_schema_and_tampered_prior_no_build(self):
   with patch.object(app,"build_archive",side_effect=AssertionError("no build")):
    ask=self.send("Zrób formularz na Androida: Nazwa, PESEL");self.assertIn(intent.FIELDS_HOLD,ask["answer"]);self.assertNotIn("app_archive069",ask["history"][-1])

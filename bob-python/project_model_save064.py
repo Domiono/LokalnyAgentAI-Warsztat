@@ -23,12 +23,15 @@ def extract(archive):
  n=struct.unpack_from("<I",raw,12)[0];doc=json.loads(raw[20:20+n])
  if any(not isinstance(r,dict) or "uri" in r or "bufferView" not in r for r in doc.get("images",[])):raise ValueError(BAD)
  return raw,metrics
-def save(root,name,raw):
+def _new_target(root,name):
  p=safe_path(root,name,{".glb"},must_exist=False)
  if p.parent!=Path(root).resolve() or not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,80}\.glb",name,re.I):raise ValueError(BAD)
  for i,q in enumerate(p.parent.iterdir()):
   if i>=3000:raise ValueError(BAD)
   if q.name.casefold()==name.casefold():raise FileExistsError(name)
+ return p
+def save(root,name,raw):
+ p=_new_target(root,name)
  try:
   with p.open("xb") as f:f.write(raw);f.flush();os.fsync(f.fileno())
   if p.read_bytes()!=raw:raise OSError("verification")
@@ -39,8 +42,9 @@ def latest(chat):
  return row[0] if row else None
 def handle(chat,name,archive):
  try:
-  raw,m=extract(archive);save(chat.s.w.root,name,raw)
-  return chat.result(f"Zapisałem model w projekcie jako {name}. {len(raw)} B; {m['triangles']} trójkątów. Odczytane bajty są identyczne z wynikiem z rozmowy. Nie nadpisano istniejących plików.")
+  from project_model_save_stream069 import stage,save_staged
+  with stage(archive) as (staged,size,sha,m):save_staged(chat.s.w.root,name,staged,size,sha)
+  return chat.result(f"Zapisałem model w projekcie jako {name}. {size} B; {m['triangles']} trójkątów. Odczytane bajty są identyczne z wynikiem z rozmowy. Nie nadpisano istniejących plików.")
  except FileExistsError:return chat.result("Nie nadpisałem istniejącego pliku. Wskaż nową nazwę GLB.")
  except RuntimeError as e:return chat.result(str(e) if str(e).startswith("Nie potwierdziłem zapisu") else BAD)
  except (ValueError,OSError,TypeError,KeyError,IndexError,zipfile.BadZipFile,struct.error):return chat.result(BAD)

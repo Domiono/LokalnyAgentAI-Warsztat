@@ -48,6 +48,13 @@ with tempfile.TemporaryDirectory() as td:
    send("Przetestuj ten program","nie test działania" if ready else "nie jest test uruchomienia","test")
    send("zainstaluj tę aplikację","Nie instaluję jej automatycznie","install")
    last=send("Zrób formularz na Androida: Nazwa, PESEL","Nie potwierdziłem jednoznacznego","hold");expect(last.get_by_text("Zapisz źródła formularza (ZIP)")).to_have_count(0)
+   expect(last.get_by_text("Pobierz APK formularza")).to_have_count(0)
+   expect(last.get_by_text("Zapisz APK, źródła i raport (ZIP)")).to_have_count(0)
+   expect(hist.nth(hist.count()-2)).to_contain_text("[Pominięto prywatny zakres aplikacji]")
+   assert anchor()=={"kind":"native_form_plan069","mode":"create","fields":None}
+   last=send("Przygotuj APK","Jakie pola ma mieć","hold-build")
+   expect(last.get_by_text("Pobierz APK formularza")).to_have_count(0)
+   expect(last.get_by_text("Zapisz źródła formularza (ZIP)")).to_have_count(0)
    assert list(project.iterdir())==[sentinel] and sentinel.read_text()=="unchanged"
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   proc.communicate(timeout=20);assert proc.returncode==0

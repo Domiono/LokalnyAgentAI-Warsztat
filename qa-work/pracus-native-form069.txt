@@ -1,1 +1,1 @@
-Reviewed 0.69 native typed form offline source and APK functional tests
+Reviewed 0.69 group14 native gate and fresh-form isolation

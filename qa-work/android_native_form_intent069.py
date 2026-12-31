@@ -18,10 +18,12 @@ def reveal(text):
   if hits:return hits[-1]
   sv=next(n for n in r.iter("node") if n.get("class")=="android.widget.ScrollView")
   a,b,c,d=map(int,re.findall(r"\d+",sv.get("bounds","")));x=(a+c)//2
-  adb("shell","input","swipe",str(x),str(b+40),str(x),str(d-40),"450");time.sleep(1)
+  top,bottom=b+40,d-40
+  start,end=(bottom,top) if _<6 else (top,bottom)
+  adb("shell","input","swipe",str(x),str(start),str(x),str(end),"450");time.sleep(1)
  capture("nativeformintent069-unrevealed");raise RuntimeError("Missing chat result")
 def send(q,e,label,fields=None):
- typed=ascii_text(q);send_exact(typed);reveal(e);last_turn(e,submitted=typed);capture("nativeformintent069-"+label)
+ typed=ascii_text(q);send_exact(typed);last_turn(e,submitted=typed);reveal(e);capture("nativeformintent069-"+label)
  row=history()[-1]
  if fields is None:assert "archive" not in row,row;return None
  a=row["anchor"];assert a["kind"]=="native_form069" and a["build_state"]=="source_ready" and not row.get("image"),row
@@ -61,7 +63,21 @@ try:
  (OUT/"nativeformintent069-formB-saved.zip").write_bytes(out);capture("nativeformintent069-saved")
  send("Przetestuj ten program","nie jest test uruchomienia","test",B)
  send("zainstaluj tę aplikację","Nie instaluję jej automatycznie","install",B)
- send("Zrób formularz na Androida: Nazwa, PESEL","Nie potwierdziłem jednoznacznego","hold")
+ # This exact sensitive synthetic request is intentionally redacted in the journal.
+ q=ascii_text("Zrób formularz na Androida: Nazwa, PESEL")
+ before=adb("shell","run-as",pkg,"ls","files/chat-previews").splitlines()
+ send_exact(q)
+ e="Nie potwierdziłem jednoznacznego, bezpiecznego zestawu pól."
+ last_turn(e,submitted="[Pominięto prywatny zakres aplikacji]")
+ rows=history();assert all(q not in str(r) for r in rows),rows
+ row=rows[-1];assert "archive" not in row and not row.get("image") and row["anchor"]=={"kind":"native_form_plan069","mode":"create","fields":None},row
+ assert adb("shell","run-as",pkg,"ls","files/chat-previews").splitlines()==before
+ reveal(e);capture("nativeformintent069-hold")
+ send("Przygotuj APK","Jakie pola ma mieć","hold-build")
+ assert adb("shell","run-as",pkg,"ls","files/chat-previews").splitlines()==before
+ for raw in (first,second):
+  name=hashlib.sha256(raw).hexdigest()+".zip"
+  assert adb("exec-out","run-as",pkg,"cat","files/chat-previews/"+name)==raw
  assert adb("shell","pm","list","packages","pl.bob.form").strip()==b""
  print("PASS Android offline natural schema clarification and two exact form source packages; actual local ZIP picker save; no local APK claim or install.")
 finally:

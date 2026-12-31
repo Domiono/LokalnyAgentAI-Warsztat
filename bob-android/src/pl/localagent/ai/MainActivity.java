@@ -2812,7 +2812,8 @@ public class MainActivity extends Activity {
     }
     private void runNativeFormIntent069(String text,NativeFormIntent069.Action action,JSONObject prior,JSONObject previous){
         hideKeyboard();chatInput.setText("");chatAppend("user",AppIntent069.safeText(text));
-        final boolean active=NativeFormIntent069.active(prior);
+        // A fresh form goal never inherits the previous form archive or build authority.
+        final boolean active=NativeFormIntent069.active(prior)&&NativeFormIntent069.newGoal(text)==null;
         if("create".equals(action.kind)||"create_build".equals(action.kind)){
             job("Przygotowuję lokalny formularz danych…",()->{
                 try{
@@ -3466,17 +3467,19 @@ public class MainActivity extends Activity {
             if(folder==null||!ChatMedia.validArchiveName(archiveName)||!allowedName(projectModelName)){chatReply(ProjectModelSave064.BAD);return;}
             job("Sprawdzam model i zapisuję osobny GLB w projekcie…",()->{
                 boolean created=false;
-                try{File archiveFile=new File(chatMediaDir(),archiveName);if(!archiveFile.isFile()||archiveFile.length()>ArtifactPhoto.MAX_ZIP)throw new IOException(ProjectModelSave064.BAD);
-                    byte[] archive;try(InputStream in=new FileInputStream(archiveFile)){archive=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_ZIP);}
-                    if(!archiveName.equals(ArtifactPhoto.sha(archive)+".zip"))throw new IOException(ProjectModelSave064.BAD);
-                    ProjectModelSave064.Result r=ProjectModelSave064.extract(getCacheDir(),archive);if(!folder.equals(tree))throw new IOException(ProjectModelSave064.BAD);
+                try{File archiveFile=new File(chatMediaDir(),archiveName);long bytes,triangles;
+                    try(ProjectModelSaveStream069.Staged r=ProjectModelSaveStream069.extract(getCacheDir(),archiveFile)){
+                    if(!folder.equals(tree))throw new IOException(ProjectModelSave064.BAD);
                     Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();
                     try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)throw new IOException("Brak listy.");while(c.moveToNext()){if(ids.size()>=3000)throw new IOException("Zbyt wiele dokumentów.");ids.add(c.getString(0));if(projectModelName.equalsIgnoreCase(c.getString(1)))throw new java.nio.file.FileAlreadyExistsException(projectModelName);}}
                     Uri dest=DocumentsContract.createDocument(getContentResolver(),parent,"model/gltf-binary",projectModelName);
                     if(dest==null||ids.contains(DocumentsContract.getDocumentId(dest)))throw new IOException("Brak nowego pliku.");created=true;
                     try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!projectModelName.equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona.");}
-                    if(!folder.equals(tree)||!VerifiedSave049.writeVerified(r.raw,()->getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,ProjectModelSave064.LIMIT);}}))throw new IOException("Zapis niepotwierdzony.");
-                    chatReply("Zapisałem model w projekcie jako "+projectModelName+". "+r.raw.length+" B; "+r.metrics.triangles+" trójkątów. Odczytane bajty są identyczne z wynikiem z rozmowy. Nie nadpisano istniejących plików.");
+                    if(!folder.equals(tree))throw new IOException("Projekt zmieniony.");
+                    r.writeVerified(()->getContentResolver().openOutputStream(dest,"wt"),()->getContentResolver().openInputStream(dest));
+                    bytes=r.size;triangles=r.metrics.triangles;
+                    }
+                    chatReply("Zapisałem model w projekcie jako "+projectModelName+". "+bytes+" B; "+triangles+" trójkątów. Odczytane bajty są identyczne z wynikiem z rozmowy. Nie nadpisano istniejących plików.");
                 }catch(java.nio.file.FileAlreadyExistsException e){chatReply("Nie nadpisałem istniejącego pliku. Wskaż nową nazwę GLB.");}
                 catch(Exception e){chatReply(created?"Nie potwierdziłem zapisu; sprawdź nowy plik w folderze projektu przed ponowieniem.":ProjectModelSave064.BAD);}
             });return;

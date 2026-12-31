@@ -177,7 +177,10 @@ def route(chat,text,prior):
   import native_form_revision069
   revised=native_form_revision069.route(chat,text,prior)
   if revised is not None:return revised
- req=request(text,prior)
+ # A fresh form goal must not inherit the previous form archive or build authority.
+ fresh=new_goal(text)
+ if fresh is not None:prior=None
+ req=fresh if fresh is not None else request(text,prior)
  if req is None:return None
  action,mode,fields=req
  import native_form069 as adapter
