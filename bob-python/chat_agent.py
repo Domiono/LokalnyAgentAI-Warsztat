@@ -37,7 +37,8 @@ def intent(text):
     if request_kind(text) in ("clock_wrap","angle_wrap","zero_divisor","linear_blend"):return "diagnosis"
     # Explicit action prefix: a question about a tool is not an execution request.
     cmd=re.match(r"^(?:(?:teraz|a|to|prosze)[, ]+)*(?:czy (?:mozesz|moglbys|moglabys)\s+|mozesz\s+|chce (?:abys |zeby )?)?(?:zrob|stworz|wygeneruj|przygotuj|napisz|popraw|napraw|zmien|sprawdz|przeanalizuj|dodaj|utworz|zbuduj|generuj)\b",t)
-    if symptom(text) and not named_file(text):return "diagnosis"
+    import symptom_repair066
+    if symptom_repair066.request(text) or symptom(text) and not named_file(text):return "diagnosis"
     if not cmd:return "chat"
     if re.search(r"\b(?:kod|skrypt|program|funkcj\w*|plik\w*|aplikacj\w*|\.py\b|\.gd\b)",t) or re.match(r"^(napraw|popraw|zmien|napisz)\b",t):return "programming"
     if re.search(r"\b(?:tekstur\w*|material\w*|pbr)\b",t):return "material"
@@ -436,8 +437,11 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
-        import polite_read063
-        read_text=polite_read063.canonical(text)
+        import polite_read066
+        read_text,hold_read=polite_read066.normalize(text)
+        if hold_read:
+            self.add("user",text)
+            return self.result(polite_read066.HOLD)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
         import chat_table065
@@ -445,7 +449,7 @@ class ChatAgent:
         if table_command is not None:
             return chat_table065.handle(self,text,table_command,a)
         import chat_calculator065
-        calculation=chat_calculator065.request(text,a)
+        calculation=chat_calculator065.request(read_text,a)
         if calculation is not None:
             return chat_calculator065.handle(self,text,calculation,a)
         import topic_recall065
@@ -464,7 +468,7 @@ class ChatAgent:
         if result_scope065.request(text):
             return result_scope065.handle(self,text,a)
         import artifact_intent065
-        natural_artifact=artifact_intent065.choice(text,a,self.project_key()) or artifact_intent065.request(text)
+        natural_artifact=artifact_intent065.choice(text,a,self.project_key()) or artifact_intent065.request(read_text)
         if natural_artifact is not None:
             return artifact_intent065.run(self,text,natural_artifact)
         import readonly_follow065
@@ -509,6 +513,11 @@ class ChatAgent:
             archive=project_model_save064.latest(self)
             self.add("user",text)
             return project_model_save064.handle(self,model_save,archive)
+        import composition_model066
+        composition=composition_model066.request(text)
+        if composition is not None:
+            self.add("user",text)
+            return composition_model066.handle(self,composition)
         import relational_model065
         relative_layout=relational_model065.request(text)
         if relative_layout is not None:
@@ -706,12 +715,12 @@ class ChatAgent:
             self.add("user",text)
             return self.result(tool_catalog058.answer(category),anchor=tool_catalog058.anchor(category))
         import units058
-        converted=units058.run(text)
+        converted=units058.run(read_text)
         if converted is not None:
             self.add("user",text)
             return self.result(converted)
         import calendar058
-        calculated=calendar058.run(text)
+        calculated=calendar058.run(read_text)
         if calculated is not None:
             self.add("user",text)
             return self.result(calculated)
@@ -1002,7 +1011,7 @@ class ChatAgent:
             except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.")
             return self.result("Przygotowałem ograniczoną poprawkę "+bounded[1]+" bez modelu. "+desc+" Nie uruchamiałem projektu. Zatwierdź zapis.")
         import animation_info055
-        animation=animation_info055.request(text)
+        animation=animation_info055.request(read_text)
         if animation is not None:
             try:answer=animation_info055.run(self.s.w,animation)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji Animation w wybranym pliku Godot."
@@ -1014,19 +1023,19 @@ class ChatAgent:
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem zasobów wskazanej sceny Godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import gltf_external056
-        gltf=gltf_external056.request(text)
+        gltf=gltf_external056.request(read_text)
         if gltf is not None:
             try:answer=gltf_external056.run(self.s.w,gltf)
             except (OSError,ValueError,TypeError,UnicodeError,RecursionError):answer="Nie potwierdziłem deklaracji glTF 2.0. Wymagany poprawny JSON do 80 kB bez duplikatów."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_transforms058
-        glb_transform=glb_transforms058.request(text)
+        glb_transform=glb_transforms058.request(read_text)
         if glb_transform is not None:
             try:answer=glb_transforms058.run(self.s.w,glb_transform)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem transformacji węzłów. Wymagany poprawny GLB 2.0."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_texture_compare061,struct
-        glb_tex_compare=glb_texture_compare061.request(text)
+        glb_tex_compare=glb_texture_compare061.request(read_text)
         if glb_tex_compare is not None:
             try:answer=glb_texture_compare061.run(self.s.w,*glb_tex_compare)
             except (OSError,ValueError,TypeError,KeyError,IndexError,UnicodeError,OverflowError,struct.error):answer=glb_texture_compare061.BAD
@@ -1038,7 +1047,7 @@ class ChatAgent:
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem budżetu tekstur. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_weights059
-        glb_weight=glb_weights059.request(text)
+        glb_weight=glb_weights059.request(read_text)
         if glb_weight is not None:
             try:answer=glb_weights059.run(self.s.w,glb_weight)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem wag szkieletu. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
@@ -1050,13 +1059,13 @@ class ChatAgent:
             except (OSError,ValueError,TypeError,KeyError,IndexError,UnicodeError,OverflowError,struct.error):answer=glb_phone_audit062.BAD
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_uv061
-        glb_uv=glb_uv061.request(text)
+        glb_uv=glb_uv061.request(read_text)
         if glb_uv is not None:
             try:answer=glb_uv061.run(self.s.w,glb_uv)
             except (OSError,ValueError,TypeError,KeyError,IndexError,UnicodeError,OverflowError,struct.error):answer=glb_uv061.BAD
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_indices059
-        glb_indices=glb_indices059.request(text)
+        glb_indices=glb_indices059.request(read_text)
         if glb_indices is not None:
             try:answer=glb_indices059.run(self.s.w,glb_indices)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem indeksów siatek. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
@@ -1134,25 +1143,25 @@ class ChatAgent:
         if preview_glb is not None:
             return glb_preview060.handle(self,preview_glb)
         import glb_compare061,struct
-        compare_glb=glb_compare061.request(text)
+        compare_glb=glb_compare061.request(read_text)
         if compare_glb is not None:
             try:answer=glb_compare061.run(self.s.w,*compare_glb)
             except (OSError,ValueError,TypeError,KeyError,IndexError,OverflowError,UnicodeError,struct.error):answer=glb_compare061.BAD
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_scene060
-        scene=glb_scene060.request(text)
+        scene=glb_scene060.request(read_text)
         if scene is not None:
             try:answer=glb_scene060.run(self.s.w,scene)
             except (OSError,ValueError,TypeError,UnicodeError,IndexError,KeyError):answer="Nie potwierdziłem wymiarów sceny. Obsługuję poprawny statyczny GLB z osadzonymi pozycjami, bez skinningu, morphów i rozszerzeń geometrii."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_bounds059
-        glb_bounds=glb_bounds059.request(text)
+        glb_bounds=glb_bounds059.request(read_text)
         if glb_bounds is not None:
             try:answer=glb_bounds059.run(self.s.w,glb_bounds)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem wymiarów siatek. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_animtime058
-        glb_times=glb_animtime058.request(text)
+        glb_times=glb_animtime058.request(read_text)
         if glb_times is not None:
             try:answer=glb_animtime058.run(self.s.w,glb_times)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem czasów animacji. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
@@ -1162,108 +1171,108 @@ class ChatAgent:
         if obj_convert is not None:
             return obj_to_glb063.handle(self,obj_convert)
         import obj_audit059
-        obj= obj_audit059.request(text)
+        obj= obj_audit059.request(read_text)
         if obj is not None:
             try:answer=obj_audit059.run(self.s.w,obj)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem modelu OBJ. Wymagany prosty tekstowy OBJ do 2 MB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_summary053
-        glb=glb_summary053.request(text)
+        glb=glb_summary053.request(read_text)
         if glb is not None:
             try:answer=glb_summary053.run(self.s.w,glb)
             except (OSError,ValueError,TypeError,AttributeError,RecursionError):answer="Nie potwierdziłem metadanych GLB 2.0 w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_masks059
-        masks=godot_masks059.request(text)
+        masks=godot_masks059.request(read_text)
         if masks is not None:
             try:answer=godot_masks059.run(self.s.w,masks)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem masek kolizji. Wymagane dwa różne jednoznaczne węzły tego samego wymiaru z jawną warstwą i maską."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_collisions059
-        collision=godot_collisions059.request(text)
+        collision=godot_collisions059.request(read_text)
         if collision is not None:
             try:answer=godot_collisions059.run(self.s.w,collision)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji kształtów kolizji. Wymagana prosta scena Godot .tscn UTF-8 do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_tracks057
-        tracks=godot_tracks057.request(text)
+        tracks=godot_tracks057.request(read_text)
         if tracks is not None:
             try:answer=godot_tracks057.run(self.s.w,tracks)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem celów animacji. Wymagany samodzielny zasób Animation .tres i wskazana scena .tscn, UTF-8 do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_groups059
-        groups=godot_groups059.request(text)
+        groups=godot_groups059.request(read_text)
         if groups is not None:
             try:answer=godot_groups059.run(self.s.w,groups)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem grup; wymagane proste deklaracje sceny i skrypt UTF-8 do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_nodes057
-        nodes=godot_nodes057.request(text)
+        nodes=godot_nodes057.request(read_text)
         if nodes is not None:
             try:answer=godot_nodes057.run(self.s.w,nodes)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem ścieżek węzłów; wymagane proste deklaracje sceny i skrypt UTF-8 do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_preloads060
-        if godot_preloads060.requested(text):
+        if godot_preloads060.requested(read_text):
             try:answer=godot_preloads060.run(self.s.w)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem zależności skryptów; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_classes060
-        if godot_classes060.requested(text):
+        if godot_classes060.requested(read_text):
             try:answer=godot_classes060.run(self.s.w)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem klas globalnych; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_connections060
-        connections=godot_connections060.request(text)
+        connections=godot_connections060.request(read_text)
         if connections is not None:
             try:answer=godot_connections060.run(self.s.w,connections)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji połączeń sygnałów sceny."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_signals057
-        signal=godot_signals057.request(text)
+        signal=godot_signals057.request(read_text)
         if signal is not None:
             try:answer=godot_signals057.run(self.s.w,signal)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem sygnałów; wymagany prosty skrypt UTF-8 do 80 kB bez klas wewnętrznych ani tekstu wielowierszowego."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_orm057
-        orm=godot_orm057.request(text)
+        orm=godot_orm057.request(read_text)
         if orm is not None:
             try:answer=godot_orm057.run(self.s.w,orm)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji ORM: wymagany prosty materiał Godot 4 .tres i wskazany lokalny PNG; niestandardowe lub pośrednie formaty pozostają nieznane."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_exports057
-        exports=godot_exports057.request(text)
+        exports=godot_exports057.request(read_text)
         if exports is not None:
             try:answer=godot_exports057.run(self.s.w,exports)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem eksportów; wymagany prosty skrypt UTF-8 i jawne powiązanie ze skryptem korzenia sceny."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_scene_cycles058
-        if godot_scene_cycles058.requested(text):
+        if godot_scene_cycles058.requested(read_text):
             try:answer=godot_scene_cycles058.run(self.s.w)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem cykli scen; wybierz katalog projektu zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import import_cycles057
-        if import_cycles057.requested(text):
+        if import_cycles057.requested(read_text):
             try:answer=import_cycles057.run(self.s.w)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem cykli importów; wybierz folder źródeł Python."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_uid059
-        if godot_uid059.requested(text):
+        if godot_uid059.requested(read_text):
             try:answer=godot_uid059.run(self.s.w)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem plików UID; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_missing055
-        if godot_missing055.requested(text):
+        if godot_missing055.requested(read_text):
             try:answer=godot_missing055.run(self.s.w)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem zasobów; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_input_usage054
-        if godot_input_usage054.requested(text):
+        if godot_input_usage054.requested(read_text):
             try:answer=godot_input_usage054.run(self.s.w)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem porównania akcji; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_input054
-        if godot_input054.requested(text):
+        if godot_input054.requested(read_text):
             try:answer=godot_input054.run(self.s.w)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem mapowania; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
@@ -1290,12 +1299,12 @@ class ChatAgent:
             except (OSError,ValueError,TypeError,UnicodeError):answer=godot_android_export061.BAD
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_summary053
-        if godot_summary053.request(text):
+        if godot_summary053.request(read_text):
             try:answer=godot_summary053.run(self.s.w)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem projektu Godot; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import dependencies055
-        deps=dependencies055.request(text)
+        deps=dependencies055.request(read_text)
         if deps is not None:
             try:answer=dependencies055.run(self.s.w,deps)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji zależności w pliku "+deps+"."
@@ -1317,18 +1326,18 @@ class ChatAgent:
         if dep_research is not None:
             return python_dependency_research063.handle(self,dep_research)
         import python_lexical063
-        lexical=python_lexical063.request(text)
+        lexical=python_lexical063.request(read_text)
         if lexical is not None:
             return self.result(python_lexical063.run(self,lexical),anchor={"kind":"project_read","project":self.project_key()})
         import project_import_audit065
-        if project_import_audit065.request(text):
+        if project_import_audit065.request(read_text):
             return self.result(project_import_audit065.run(self),anchor={"kind":"project_read","project":self.project_key()})
         import python_call_audit064
-        call_audit064=python_call_audit064.request(text)
+        call_audit064=python_call_audit064.request(read_text)
         if call_audit064 is not None:
             return self.result(python_call_audit064.run(self,call_audit064),anchor={"kind":"project_read","project":self.project_key()})
         import python_cycles063
-        cycles=python_cycles063.request(text)
+        cycles=python_cycles063.request(read_text)
         if cycles is not None:
             try:answer=python_cycles063.run(self.s.w,cycles)
             except (OSError,ValueError,UnicodeError):answer=python_cycles063.BAD
@@ -1340,25 +1349,25 @@ class ChatAgent:
             except (OSError,ValueError,UnicodeError):answer=python_startup062.BAD
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import python_imports052
-        imports=python_imports052.request(text)
+        imports=python_imports052.request(read_text)
         if imports is not None:
             try:answer=python_imports052.run(self.s.w,imports)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku Python."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import markdown_links056
-        md_links=markdown_links056.request(text)
+        md_links=markdown_links056.request(read_text)
         if md_links is not None:
             try:answer=markdown_links056.run(self.s.w,md_links)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie udało się potwierdzić linków w pliku Markdown."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import html_assets052
-        html=html_assets052.request(text)
+        html=html_assets052.request(read_text)
         if html is not None:
             try:answer=html_assets052.run(self.s.w,html)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku HTML."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import csv_match057
-        match=csv_match057.request(text)
+        match=csv_match057.request(read_text)
         if match is not None:
             try:answer=csv_match057.run(self.s.w,*match)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem porównania kluczy: wymagane dwa różne CSV z jednoznacznym separatorem i wskazanym pojedynczym nagłówkiem."
@@ -1378,7 +1387,7 @@ class ChatAgent:
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem zapisu JSON. Wymagany poprawny CSV, jednoznaczny separator, niepowtórzone nagłówki i zgodne rekordy; maks. 80 kB wejścia i 512 KiB wyniku. Nie nadpisuję plików."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import csv_keys057
-        keys=csv_keys057.request(text)
+        keys=csv_keys057.request(read_text)
         if keys is not None:
             try:answer=csv_keys057.run(self.s.w,*keys)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem duplikatów CSV w wybranym pliku."
@@ -1388,19 +1397,19 @@ class ChatAgent:
         if csv_chart is not None:
             return csv_chart060.handle(self,csv_chart)
         import csv_group055
-        grouped=csv_group055.request(text)
+        grouped=csv_group055.request(read_text)
         if grouped is not None:
             try:answer=csv_group055.run(self.s.w,*grouped)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem danych CSV do grupowania."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import csv_stats054
-        csv_stats=csv_stats054.request(text)
+        csv_stats=csv_stats054.request(read_text)
         if csv_stats is not None:
             try:answer=csv_stats054.run(self.s.w,*csv_stats)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem danych CSV w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import csv_check053
-        csv=csv_check053.request(text)
+        csv=csv_check053.request(read_text)
         if csv is not None:
             try:answer=csv_check053.run(self.s.w,csv)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem struktury CSV w wybranym pliku."
@@ -1466,13 +1475,13 @@ class ChatAgent:
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem zapisu kopii WAV. Wymagany prosty PCM 16-bit, 1–2 kanały, 8–96 kHz, do 8 MiB, z zerowymi ramkami na brzegach. Nie nadpisuję oryginału; po błędzie zapisu sprawdź nazwę kopii."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import wav_check055
-        wav=wav_check055.request(text)
+        wav=wav_check055.request(read_text)
         if wav is not None:
             try:answer=wav_check055.run(self.s.w,wav)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem WAV. Wymagany RIFF PCM 16-bit, 1–2 kanały, 8–96 kHz, maks. 8 MB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import tile_edges057
-        edge=tile_edges057.request(text)
+        edge=tile_edges057.request(read_text)
         if edge is not None:
             try:answer=tile_edges057.run(self.s.w,edge)
             except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem krawędzi. Wymagany PNG 8-bit bez przeplotu, co najmniej 2 × 2, maks. 1 megapiksel i 8 MiB."
@@ -1531,7 +1540,7 @@ class ChatAgent:
             except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie przygotowałem kopii. Wymagany RGBA PNG 8-bit, bez przeplotu, z widocznymi pikselami i całkowicie przezroczystym marginesem.")
             return self.result(f"Przygotowałem przyciętą kopię PNG {w} × {h} → {tw} × {th}; początek x {x}, y {y}. Zachowałem dokładne kanały RGBA w obszarze; metadane PNG pominięte. Oryginał bez zmian. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
         import normal_audit059
-        normal_audit=normal_audit059.request(text)
+        normal_audit=normal_audit059.request(read_text)
         if normal_audit is not None:
             try:answer=normal_audit059.run(self.s.w,normal_audit)
             except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem wektorów normalnych. Wymagany obsługiwany RGB/RGBA PNG 8-bit."
@@ -1541,37 +1550,37 @@ class ChatAgent:
         if silhouette is not None:
             return silhouette_glb060.handle(self,silhouette)
         import png_alpha056
-        alpha=png_alpha056.request(text)
+        alpha=png_alpha056.request(read_text)
         if alpha is not None:
             try:answer=png_alpha056.run(self.s.w,alpha)
             except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem kanału alfa. Wymagany PNG 8-bit bez przeplotu, palety i tRNS, maks. 1 megapiksel i 8 MiB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import image_palette055
-        palette=image_palette055.request(text)
+        palette=image_palette055.request(read_text)
         if palette is not None:
             try:answer=image_palette055.run(self.s.w,palette)
             except (OSError,ValueError,TypeError,UnicodeError,zlib.error):answer="Nie potwierdziłem palety pliku "+palette+". Wymagany nieprzezroczysty PNG 8-bit 16–2048 px, maks. 8 MB, bez przeplotu."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import svg_info056
-        svg=svg_info056.request(text)
+        svg=svg_info056.request(read_text)
         if svg is not None:
             try:answer=svg_info056.run(self.s.w,svg)
             except (OSError,ValueError,TypeError,UnicodeError,svg_info056.ET.ParseError):answer="Nie potwierdziłem SVG: wymagany poprawny SVG UTF-8 bez DTD/ENTITY, maks. 512 KiB i 5000 elementów."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import webp_info059
-        webp=webp_info059.request(text)
+        webp=webp_info059.request(read_text)
         if webp is not None:
             try:answer=webp_info059.run(self.s.w,webp)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem nagłówków WebP w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import jpeg_info056
-        jpeg=jpeg_info056.request(text)
+        jpeg=jpeg_info056.request(read_text)
         if jpeg is not None:
             try:answer=jpeg_info056.run(self.s.w,jpeg)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem nagłówków JPEG w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import png_info052
-        png=png_info052.request(text)
+        png=png_info052.request(read_text)
         if png is not None:
             try:answer=png_info052.run(self.s.w,png)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem nagłówka PNG w wybranym pliku."
@@ -1624,7 +1633,7 @@ class ChatAgent:
             except (OSError,ValueError):answer="Nie udało się potwierdzić integralności wybranego modelu."
             return self.result(answer)
         import json_keys052
-        duplicate_key_path=json_keys052.requested(text)
+        duplicate_key_path=json_keys052.requested(read_text)
         if duplicate_key_path is not None:
             try:answer=json_keys052.run(self.s.w,duplicate_key_path)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się odczytać wskazanego pliku JSON."
@@ -1647,13 +1656,13 @@ class ChatAgent:
             except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić kandydatów wywołań."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import text_encoding056
-        encoding=text_encoding056.request(text)
+        encoding=text_encoding056.request(read_text)
         if encoding is not None:
             try:answer=text_encoding056.run(self.s.w,encoding)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem kodowania; wymagany dostępny plik tekstowy do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import file_locator056
-        locate=file_locator056.request(text)
+        locate=file_locator056.request(read_text)
         if locate is not None:
             try:answer,located=file_locator056.run(self.s.w,locate)
             except (OSError,ValueError,TypeError):answer,located="Nie udało się potwierdzić położenia pliku.",None
@@ -1678,71 +1687,71 @@ class ChatAgent:
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem kontroli danych dostępowych w wybranym pliku."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import zip_compare058
-        archive_pair=zip_compare058.request(text)
+        archive_pair=zip_compare058.request(read_text)
         if archive_pair is not None:
             try:answer=zip_compare058.run(self.s.w,*archive_pair)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem porównania archiwów. Sprawdź dwa lokalne ZIP/APK bez niebezpiecznych lub powtórzonych ścieżek, do 2 GiB i 20 000 wpisów."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import zip_metadata056
-        zipped=zip_metadata056.request(text)
+        zipped=zip_metadata056.request(read_text)
         if zipped is not None:
             try:answer=zip_metadata056.run(self.s.w,zipped)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem metadanych ZIP; wymagane pojedyncze archiwum bez ZIP64 do 2 GiB, maks. 1000 wpisów i 2 MiB katalogu."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import file_hash055
-        filehash=file_hash055.request(text)
+        filehash=file_hash055.request(read_text)
         if filehash is not None:
             try:answer=file_hash055.run(self.s.w,*filehash)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem sumy SHA-256; plik musi być dostępny lokalnie i mieć maks. 64 MiB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import duplicate_func055
-        dupfunc=duplicate_func055.request(text)
+        dupfunc=duplicate_func055.request(read_text)
         if dupfunc is not None:
             try:answer=duplicate_func055.run(self.s.w,dupfunc)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji funkcji w wybranym pliku GDScript."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import symbol_find054
-        symbol=symbol_find054.request(text)
+        symbol=symbol_find054.request(read_text)
         if symbol is not None:
             details=[]
             try:answer=symbol_find054.run(self.s.w,symbol,details)
             except (OSError,ValueError,UnicodeError):answer="Nie udało się sprawdzić deklaracji funkcji.";details=[]
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key(),"symbol_candidates":details})
         import textdiff053
-        diff_request=textdiff053.request(text)
+        diff_request=textdiff053.request(read_text)
         if diff_request:
             try:answer=textdiff053.run(self.s.w,diff_request)
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem porównania tekstowego wybranych plików."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import texture_budget054
-        if texture_budget054.requested(text):
+        if texture_budget054.requested(read_text):
             try:answer=texture_budget054.run(self.s.w)
             except (OSError,ValueError):answer="Nie udało się potwierdzić szacunku pamięci tekstur."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import asset_usage061
-        usage=asset_usage061.request(text)
+        usage=asset_usage061.request(read_text)
         if usage is not None:
             try:answer=asset_usage061.run(self.s.w,usage)
             except (OSError,ValueError,UnicodeError):answer=asset_usage061.BAD
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import asset_duplicates061
-        if asset_duplicates061.request(text):
+        if asset_duplicates061.request(read_text):
             try:answer=asset_duplicates061.run(self.s.w)
             except (OSError,ValueError):answer="Nie potwierdziłem duplikatów zasobów w wybranym projekcie."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import project_sizes054
-        if project_sizes054.request(text):
+        if project_sizes054.request(read_text):
             try:answer=project_sizes054.run(self.s.w)
             except (OSError,ValueError):answer="Nie udało się potwierdzić rozmiarów plików."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import project_audit052
-        audit=project_audit052.command(text)
+        audit=project_audit052.command(read_text)
         if audit:
             try:answer=project_audit052.run(self.s.w,audit)
             except (ValueError,OSError,UnicodeError) as exc:answer="Nie udało się wykonać odczytu projektu: "+str(exc)[:160]
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import static_check051
-        syntax_path=static_check051.requested(text)
+        syntax_path=static_check051.requested(read_text)
         if syntax_path is not None:
             try:answer=static_check051.result(self.s.w,syntax_path)
             except (ValueError,OSError,UnicodeError) as e:answer="Nie udało się odczytać pliku: "+str(e)[:250]
@@ -2253,6 +2262,10 @@ class ChatAgent:
                         diff="".join(difflib.unified_diff(old.splitlines(True),p["text"].splitlines(True),fromfile="przed",tofile="po"))
                         if len(diff)<=1200:answer+="\n"+diff
                     return self.result(answer,diagnosis=detail,diagnosis_details=answer,anchor=self.diagnosis_anchor(detail))
+        import symptom_repair066
+        if tool in ("diagnosis","programming") and symptom_repair066.request(text):
+            repaired=symptom_repair066.handle(self,text)
+            if repaired is not None:return self.result(repaired)
         if preview_mode() and tool in ("programming","diagnosis") and getattr(self.s.agent.model,"managed_coder",False):return self.temporary_code(tool,text,progress)
         import diagnosis_fallback065 as fallback
         if fallback.eligible(tool,text) and (preview_mode() or getattr(self.s.agent.model,"text_available",True) is False):return self.result(fallback.run(self,text))

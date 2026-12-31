@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
     private int port;
     private volatile File model;
     private volatile File conversationModelDuringCoding;
-    private String pendingCodingFolderText,offlineSkipText;
+    private String pendingCodingFolderText,offlineSkipText,symptomSkip066;
     private Uri tree;private TextView chatProject;private boolean previousProjectUnavailable;
     private TextView status, project, response, pending;
     private EditText task, lesson, ghOwner, ghRepo, ghToken, ghBranch, ghWorkflow, ghRun, assetPath;
@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
     private final Runnable chatTick=new Runnable(){public void run(){if(closed)return;if(!busy&&ghSession!=null&&chatFlow.hasRun())chatPoll(false);chatTimer.postDelayed(this,30000);}};
     private final Map<String,String> seen=new HashMap<>();
     private static final Set<String> EXT=new HashSet<>(Arrays.asList("py","js","ts","java","kt","cpp","h","c","cs","gd","json","md","txt","toml","html","css","yaml","yml"));
-    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,projectExamples065,assetFrom061,assetTo061,assetProject061,assetSourceSha061; boolean assetAutolocate061,assetAutoaudit061,triageRepair064,repairLesson065; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
+    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,projectExamples065,symptomTask066,symptomMarker066,assetFrom061,assetTo061,assetProject061,assetSourceSha061; boolean assetAutolocate061,assetAutoaudit061,triageRepair064,repairLesson065; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
     private interface Job {void run() throws Exception;}
 
     @Override public void onCreate(Bundle b){
@@ -2049,13 +2049,15 @@ public class MainActivity extends Activity {
         }throw new IOException(ReadonlyBatch065.FAIL);
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
-        final String readText=PoliteRead063.canonical(text);
+        final PoliteRead066.Normalized readRequest066=PoliteRead066.normalize(text);
+        if(readRequest066.hold){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatReply(PoliteRead066.HOLD);return;}
+        final String readText=readRequest066.text;
         final ChatTable065.Cmd table065=ChatTable065.request(text);
         if(table065!=null){
             TextWorkshop065.Result result;try{result=ChatTable065.apply(chatHistory,lastChatAnchor(),table065);}catch(Exception e){result=new TextWorkshop065.Result(ChatTable065.BAD,null);}
             hideKeyboard();chatInput.setText("");chatAppend("user",table065.m.equals("import")&&result.anchor==null?ChatTable065.INVALID:text);chatAppendAnchor(result.text,null,result.anchor);return;
         }
-        final ChatCalculator065.Cmd calc065=ChatCalculator065.request(text,lastChatAnchor());
+        final ChatCalculator065.Cmd calc065=ChatCalculator065.request(readText,lastChatAnchor());
         if(calc065!=null){
             TextWorkshop065.Result result;try{result=ChatCalculator065.run(calc065,lastChatAnchor());}catch(Exception e){result=new TextWorkshop065.Result(ChatCalculator065.BAD,null);}
             hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(result.text,null,result.anchor);return;
@@ -2106,7 +2108,7 @@ public class MainActivity extends Activity {
         }
         ArtifactIntent065.Cmd pickedArtifact065=null;final Uri artifactFolder065=tree;
         try{pickedArtifact065=ArtifactIntent065.choice(text,lastChatAnchor(),artifactFolder065==null?null:hash(artifactFolder065.toString()));}catch(Exception ignored){}
-        final ArtifactIntent065.Cmd artifactIntent065=pickedArtifact065==null?ArtifactIntent065.request(text):pickedArtifact065;
+        final ArtifactIntent065.Cmd artifactIntent065=pickedArtifact065==null?ArtifactIntent065.request(readText):pickedArtifact065;
         if(artifactIntent065!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(artifactIntent065.path.isEmpty()||artifactIntent065.kinds.isEmpty()){chatReply(ArtifactIntent065.HOLD);return;}
@@ -2250,6 +2252,17 @@ public class MainActivity extends Activity {
                     chatReply("Zapisałem model w projekcie jako "+projectModelName+". "+r.raw.length+" B; "+r.metrics.triangles+" trójkątów. Odczytane bajty są identyczne z wynikiem z rozmowy. Nie nadpisano istniejących plików.");
                 }catch(java.nio.file.FileAlreadyExistsException e){chatReply("Nie nadpisałem istniejącego pliku. Wskaż nową nazwę GLB.");}
                 catch(Exception e){chatReply(created?"Nie potwierdziłem zapisu; sprawdź nowy plik w folderze projektu przed ponowieniem.":ProjectModelSave064.BAD);}
+            });return;
+        }
+        final List<CompositionModel066.Row> composition=CompositionModel066.request(text);
+        if(composition!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(composition.isEmpty()){chatReply(CompositionModel066.HELP);return;}
+            job("Projektuję model z układu…",()->{
+                try{AbsoluteModel064.Result r=CompositionModel066.build(getCacheDir(),composition);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(CompositionModel066.BAD);}
             });return;
         }
         final List<String[]> relativeLayout=RelationalModel065.request(text);
@@ -2555,9 +2568,9 @@ public class MainActivity extends Activity {
         }
         String catalog=ToolCatalog058.request(text);
         if(catalog!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);try{chatAppendAnchor(ToolCatalog058.answer(catalog),null,ToolCatalog058.anchor(catalog));}catch(Exception e){chatAppend("assistant","Nie potwierdziłem przykładów.");}return;}
-        String converted=Units058.run(text);
+        String converted=Units058.run(readText);
         if(converted!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",converted);return;}
-        String calculated=Calendar058.run(text);
+        String calculated=Calendar058.run(readText);
         if(calculated!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",calculated);return;}
         LocalTasks058.Command task=LocalTasks058.request(text);
         if(task!=null){hideKeyboard();chatInput.setText("");
@@ -2578,7 +2591,7 @@ public class MainActivity extends Activity {
         String historyPhrase=LocalHistory052.request(text);
         if(historyPhrase!=null){String result=LocalHistory052.result(chatHistory,historyPhrase);hideKeyboard();chatInput.setText("");chatAppend("user",text);try{chatAppendAnchor(result,null,new JSONObject().put("kind","local_chat_history"));}catch(Exception e){chatAppend("assistant","Nie potwierdzono zapisu wyniku.");}return;}
         if(Undo050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareUndo();return;}
-        String syntaxPath=StaticCheck051.requested(text);
+        String syntaxPath=StaticCheck051.requested(readText);
         if(syntaxPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);checkLocalSyntax(syntaxPath);return;}
         final ProjectVocabulary065.Command vocabulary=ProjectVocabulary065.request(text);
         if(vocabulary!=null){
@@ -3398,7 +3411,7 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.");}
             });return;
         }
-        final String animation=AnimationInfo055.request(text);
+        final String animation=AnimationInfo055.request(readText);
         if(animation!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam deklaracje animacji Godot…",()->{
@@ -3419,7 +3432,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String gltf=GltfExternal056.request(text);
+        final String gltf=GltfExternal056.request(readText);
         if(gltf!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam lokalne pliki modelu glTF…",()->{
@@ -3430,7 +3443,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String glbTransform=GlbTransforms058.request(text);
+        final String glbTransform=GlbTransforms058.request(readText);
         if(glbTransform!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam transformacje węzłów GLB…",()->{
@@ -3439,7 +3452,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] glbTexCompare=GlbTextureCompare061.request(text);
+        final String[] glbTexCompare=GlbTextureCompare061.request(readText);
         if(glbTexCompare!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Porównuję budżet tekstur osadzonych w GLB…",()->{
@@ -3462,7 +3475,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String glbWeights=GlbWeights059.request(text);
+        final String glbWeights=GlbWeights059.request(readText);
         if(glbWeights!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam rzeczywiste wagi szkieletu GLB…",()->{
@@ -3480,7 +3493,7 @@ public class MainActivity extends Activity {
                 final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String glbUv=GlbUv061.request(text);
+        final String glbUv=GlbUv061.request(readText);
         if(glbUv!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam rzeczywiste mapowanie UV0 GLB…",()->{
@@ -3489,7 +3502,7 @@ public class MainActivity extends Activity {
                 final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String glbIndices=GlbIndices059.request(text);
+        final String glbIndices=GlbIndices059.request(readText);
         if(glbIndices!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam rzeczywiste indeksy siatek GLB…",()->{
@@ -3704,7 +3717,7 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(glbPreview[2].equals("colored")?GlbBaseColor060.BAD:GlbPreview060.BAD);}
             });return;
         }
-        final String[] compareGlb061=GlbCompare061.request(text);
+        final String[] compareGlb061=GlbCompare061.request(readText);
         if(compareGlb061!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Porównuję rzeczywiste statyczne sceny GLB…",()->{
@@ -3718,7 +3731,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String glbScene=GlbScene060.request(text);
+        final String glbScene=GlbScene060.request(readText);
         if(glbScene!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam rzeczywiste wymiary statycznej sceny GLB…",()->{
@@ -3727,7 +3740,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String glbBounds=GlbBounds059.request(text);
+        final String glbBounds=GlbBounds059.request(readText);
         if(glbBounds!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam rzeczywiste lokalne wymiary siatek GLB…",()->{
@@ -3736,7 +3749,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String glbTimes=GlbAnimTime058.request(text);
+        final String glbTimes=GlbAnimTime058.request(readText);
         if(glbTimes!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam rzeczywiste czasy klatek animacji GLB…",()->{
@@ -3757,7 +3770,7 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(ObjToGlb063.BAD);}
             });return;
         }
-        final String objPath=ObjAudit059.request(text);
+        final String objPath=ObjAudit059.request(readText);
         if(objPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam deklaracje modelu OBJ…",()->{
@@ -3766,7 +3779,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String glbPath=GlbSummary053.request(text);
+        final String glbPath=GlbSummary053.request(readText);
         if(glbPath!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
@@ -3776,7 +3789,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] masks=GodotMasks059.request(text);
+        final String[] masks=GodotMasks059.request(readText);
         if(masks!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam jawne maski kolizji…",()->{
@@ -3786,7 +3799,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String collision=GodotCollisions059.request(text);
+        final String collision=GodotCollisions059.request(readText);
         if(collision!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam jawne kształty kolizji…",()->{
@@ -3796,7 +3809,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] tracks=GodotTracks057.request(text);
+        final String[] tracks=GodotTracks057.request(readText);
         if(tracks!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam cele ścieżek animacji…",()->{
@@ -3806,7 +3819,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] groups=GodotGroups059.request(text);
+        final String[] groups=GodotGroups059.request(readText);
         if(groups!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam jawne grupy…",()->{
@@ -3816,7 +3829,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] nodes=GodotNodes057.request(text);
+        final String[] nodes=GodotNodes057.request(readText);
         if(nodes!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam jawne ścieżki węzłów…",()->{
@@ -3826,7 +3839,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(GodotPreloads060.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(GodotPreloads060.requested(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam zależności skryptów Godot…",()->{
                 String answer;
@@ -3839,7 +3852,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(GodotClasses060.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(GodotClasses060.requested(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam globalne nazwy klas Godot…",()->{
                 String answer;
@@ -3853,7 +3866,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String connections=GodotConnections060.request(text);
+        final String connections=GodotConnections060.request(readText);
         if(connections!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam połączenia sygnałów sceny…",()->{
@@ -3863,7 +3876,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String signal=GodotSignals057.request(text);
+        final String signal=GodotSignals057.request(readText);
         if(signal!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam sygnały…",()->{
@@ -3873,7 +3886,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] orm=GodotOrm057.request(text);
+        final String[] orm=GodotOrm057.request(readText);
         if(orm!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam deklaracje kanałów materiału ORM…",()->{
@@ -3883,7 +3896,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] exports=GodotExports057.request(text);
+        final String[] exports=GodotExports057.request(readText);
         if(exports!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam eksportowane parametry…",()->{
@@ -3893,7 +3906,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(GodotSceneCycles058.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(GodotSceneCycles058.requested(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam zależności scen Godot…",()->{
                 String answer;try{if(!projectAssetExists("project.godot"))throw new IOException("Brak konfiguracji.");FileListing f=new FileListing();walkSceneRefs(rootDoc(),"",0,f);List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));answer=GodotSceneCycles058.run(this::rawSceneRef,paths,f.limited);}
@@ -3901,7 +3914,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(ImportCycles057.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(ImportCycles057.requested(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam cykle importów Python…",()->{
                 String answer;
@@ -3910,7 +3923,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(GodotUid059.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(GodotUid059.requested(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam pliki identyfikatorów Godot…",()->{
                 String answer;
@@ -3921,7 +3934,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String usage061=AssetUsage061.request(text);
+        final String usage061=AssetUsage061.request(readText);
         if(usage061!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Szukam jawnych odwołań do zasobu…",()->{
@@ -3934,7 +3947,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(GodotMissing055.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(GodotMissing055.requested(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam brakujące zasoby scen…",()->{
                 String answer;
@@ -3946,7 +3959,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(GodotInputUsage054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(GodotInputUsage054.requested(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Porównuję akcje sterowania i skrypty…",()->{
                 String answer;
@@ -3957,7 +3970,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(GodotInput054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(GodotInput054.requested(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam akcje sterowania…",()->{
                 String answer;
@@ -4022,7 +4035,7 @@ public class MainActivity extends Activity {
                 final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(GodotSummary053.request(text)){
+        if(GodotSummary053.request(readText)){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder zawierający project.godot.");return;}
             job("Sprawdzam konfigurację Godot bez uruchamiania…",()->{
@@ -4031,7 +4044,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String deps=Dependencies055.request(text);
+        final String deps=Dependencies055.request(readText);
         if(deps!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam deklaracje zależności…",()->{
@@ -4079,7 +4092,7 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(PythonDependencyResearch063.BAD);}
             });return;
         }
-        final String lexical=PythonLexical063.request(text);
+        final String lexical=PythonLexical063.request(readText);
         if(lexical!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatReply(PythonLexical063.BAD);return;}final Uri folder=tree;
             job("Sprawdzam nawiasy i napisy w Pythonie…",()->{
@@ -4087,7 +4100,7 @@ public class MainActivity extends Activity {
                 catch(Exception e){chatReply(PythonLexical063.BAD);}
             });return;
         }
-        if(ProjectImportAudit065.request(text)){
+        if(ProjectImportAudit065.request(readText)){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null){chatReply(ProjectImportAudit065.BAD);return;}
             job("Sprawdzam lokalne importy projektu…",()->{
@@ -4108,7 +4121,7 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(ProjectImportAudit065.BAD);}
             });return;
         }
-        final String callAudit064=PythonCallAudit064.request(text);
+        final String callAudit064=PythonCallAudit064.request(readText);
         if(callAudit064!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatReply(PythonCallAudit064.BAD);return;}final Uri folder=tree;
             job("Sprawdzam argumenty funkcji Python…",()->{
@@ -4116,7 +4129,7 @@ public class MainActivity extends Activity {
                 catch(Exception e){chatReply(PythonCallAudit064.BAD);}
             });return;
         }
-        final String pythonCycles=PythonCycles063.request(text);
+        final String pythonCycles=PythonCycles063.request(readText);
         if(pythonCycles!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam cykliczne importy lokalne…",()->{
@@ -4134,7 +4147,7 @@ public class MainActivity extends Activity {
                 final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String imports=PythonImports052.request(text);
+        final String imports=PythonImports052.request(readText);
         if(imports!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam jawne importy Python…",()->{
@@ -4144,7 +4157,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Kontrola importów zakończona.");});
             });return;
         }
-        final String mdLinks=MarkdownLinks056.request(text);
+        final String mdLinks=MarkdownLinks056.request(readText);
         if(mdLinks!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam lokalne odnośniki Markdown…",()->{
@@ -4154,7 +4167,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String html=HtmlAssets052.request(text);
+        final String html=HtmlAssets052.request(readText);
         if(html!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam jawne zasoby HTML…",()->{
@@ -4164,7 +4177,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Kontrola HTML zakończona.");});
             });return;
         }
-        final String[] match=CsvMatch057.request(text);
+        final String[] match=CsvMatch057.request(readText);
         if(match!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Porównuję klucze dwóch CSV…",()->{
@@ -4218,7 +4231,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Operacja zakończona.");});
             });return;
         }
-        final String[] keys=CsvKeys057.request(text);
+        final String[] keys=CsvKeys057.request(readText);
         if(keys!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam powtórzenia kluczy CSV…",()->{
@@ -4241,7 +4254,7 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(CsvChart060.BAD);}
             });return;
         }
-        final String[] grouped=CsvGroup055.request(text);
+        final String[] grouped=CsvGroup055.request(readText);
         if(grouped!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sumuję wartości według grup CSV…",()->{
@@ -4252,7 +4265,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] csvStats=CsvStats054.request(text);
+        final String[] csvStats=CsvStats054.request(readText);
         if(csvStats!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Obliczam statystyki kolumny CSV…",()->{
@@ -4263,7 +4276,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String csv=CsvCheck053.request(text);
+        final String csv=CsvCheck053.request(readText);
         if(csv!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam strukturę CSV…",()->{
@@ -4331,7 +4344,7 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie przygotowałem kopii PNG. Wymagany mniejszy wymiar 16–1024 px, nieprzezroczysty PNG 8-bit i oba boki wyniku co najmniej 16 px.");}
             });return;
         }
-        final String normalAudit=NormalAudit059.request(text);
+        final String normalAudit=NormalAudit059.request(readText);
         if(normalAudit!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam długości wektorów normalnych…",()->{
@@ -4440,7 +4453,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Operacja zakończona.");});
             });return;
         }
-        final String wav=WavCheck055.request(text);
+        final String wav=WavCheck055.request(readText);
         if(wav!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam cyfrowe próbki WAV…",()->{
@@ -4451,7 +4464,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String edge=TileEdges057.request(text);
+        final String edge=TileEdges057.request(readText);
         if(edge!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Porównuję przeciwległe krawędzie PNG…",()->{
@@ -4562,7 +4575,7 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(SilhouetteGlb060.BAD);}
             });return;
         }
-        final String alpha=PngAlpha056.request(text);
+        final String alpha=PngAlpha056.request(readText);
         if(alpha!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam rzeczywisty kanał alfa tekstury…",()->{
@@ -4573,7 +4586,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String palette=ImagePalette055.request(text);
+        final String palette=ImagePalette055.request(readText);
         if(palette!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam kolory obrazu…",()->{
@@ -4584,7 +4597,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String svg=SvgInfo056.request(text);
+        final String svg=SvgInfo056.request(readText);
         if(svg!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam metadane SVG bez renderowania…",()->{
@@ -4595,7 +4608,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String webp=WebpInfo059.request(text);
+        final String webp=WebpInfo059.request(readText);
         if(webp!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam nagłówki WebP…",()->{
@@ -4606,7 +4619,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String jpeg=JpegInfo056.request(text);
+        final String jpeg=JpegInfo056.request(readText);
         if(jpeg!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam nagłówki zdjęcia JPEG…",()->{
@@ -4617,7 +4630,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String png=PngInfo052.request(text);
+        final String png=PngInfo052.request(readText);
         if(png!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam nagłówek PNG bez dekodowania…",()->{
@@ -4696,7 +4709,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,traceAnchor);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String keyPath=JsonKeys052.requested(text);
+        final String keyPath=JsonKeys052.requested(readText);
         if(keyPath!=null){
             chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
@@ -4741,7 +4754,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String encoding=TextEncoding056.request(text);
+        final String encoding=TextEncoding056.request(readText);
         if(encoding!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam kodowanie i zakończenia wierszy…",()->{
@@ -4751,7 +4764,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String locate=FileLocator056.request(text);
+        final String locate=FileLocator056.request(readText);
         if(locate!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Szukam po nazwie, bez odczytu treści…",()->{
@@ -4793,7 +4806,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] archivePair=ZipCompare058.request(text);
+        final String[] archivePair=ZipCompare058.request(readText);
         if(archivePair!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Porównuję metadane archiwów bez rozpakowania…",()->{
@@ -4802,7 +4815,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String zipped=ZipMetadata056.request(text);
+        final String zipped=ZipMetadata056.request(readText);
         if(zipped!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam katalog ZIP bez rozpakowywania…",()->{
@@ -4813,7 +4826,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] filehash=FileHash055.request(text);
+        final String[] filehash=FileHash055.request(readText);
         if(filehash!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Obliczam sumę SHA-256 lokalnie…",()->{
@@ -4824,7 +4837,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String dupfunc=DuplicateFunc055.request(text);
+        final String dupfunc=DuplicateFunc055.request(readText);
         if(dupfunc!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam powtórzone deklaracje…",()->{
@@ -4834,7 +4847,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String symbol=SymbolFind054.request(text);
+        final String symbol=SymbolFind054.request(readText);
         if(symbol!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Szukam deklaracji funkcji w projekcie…",()->{
@@ -4846,7 +4859,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] diffRequest=TextDiff053.request(text);
+        final String[] diffRequest=TextDiff053.request(readText);
         if(diffRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Porównuję treść dwóch plików…",()->{
@@ -4856,7 +4869,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(TextureBudget054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(TextureBudget054.requested(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam nagłówki tekstur PNG…",()->{
                 String answer;
@@ -4866,7 +4879,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(AssetDuplicates061.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(AssetDuplicates061.requested(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             final Uri folder=tree;
             job("Porównuję sumy SHA-256 zasobów lokalnie…",()->{
@@ -4878,7 +4891,7 @@ public class MainActivity extends Activity {
                 ui(()->{if(!folder.equals(tree)){chatAppend("assistant","Projekt zmienił się. Ponów sprawdzenie.");return;}chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(ProjectSizes054.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(ProjectSizes054.requested(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam rozmiary metadanych plików…",()->{
                 String answer;
@@ -4888,7 +4901,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] audit=ProjectAudit052.command(text);
+        final String[] audit=ProjectAudit052.command(readText);
         if(audit!=null){
             chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
@@ -5497,6 +5510,8 @@ public class MainActivity extends Activity {
             if(proposal!=null||groupProposal!=null){showChatStatus("Najpierw zapisz lub odrzuć poprzednią propozycję.");return;}
             offlineChat(text,offlineKind);return;
         }
+        boolean skipSymptom066=text.equals(symptomSkip066);symptomSkip066=null;
+        if(!skipSymptom066&&tree!=null&&("programming".equals(intent)||"diagnosis".equals(intent))&&SymptomRepair066.request(text)&&!"{}".equals(prefs.getString(ExampleMemory059.KEY,"{}"))){symptomRepair066(text);return;}
         if(temporaryCoding&&textRunning()){
             job("Sprawdzam pamięć po zwolnieniu rozmowy…",()->stopEngineAndWait(),()->{if(ChatStartup.shouldReplay(text,chatInput.getText().toString().trim())){if(skipOffline)offlineSkipText=text;chatSend();}});return;
         }
@@ -6039,6 +6054,50 @@ public class MainActivity extends Activity {
         FileListing f=fileListing("");if(f.limited)throw new IOException(AssetGroupRepair063.BAD);List<String> files=new ArrayList<>();for(int i=0;i<f.paths.length();i++)files.add(f.paths.getString(i));
         return AssetGroupRepair063.scan(old,files,path->strictText(rawFile(path)),this::projectAssetExists,this::uniqueAsset061);
     }
+    private SymptomRepair066.Result symptomScan066(Uri folder,String task)throws Exception{
+        if(folder==null||!folder.equals(tree))throw new IOException(SymptomRepair066.STALE);
+        String project=hash(folder.toString()),raw=prefs.getString(ExampleMemory059.KEY,"{}");
+        if(ExampleMemory059.checked(raw).length()==0)return null;
+        FileListing listing=fileListing("");if(listing.limited)return null;
+        Set<String> paths=new TreeSet<>();Map<String,String> sources=new TreeMap<>();Map<String,byte[]> marks=new TreeMap<>();long total=0;
+        for(int i=0;i<listing.paths.length();i++)paths.add(listing.paths.getString(i));
+        for(String p:paths)if(p.toLowerCase(Locale.ROOT).endsWith(".py")||p.toLowerCase(Locale.ROOT).endsWith(".gd")){
+            byte[] b=rawFile(p);total+=b.length;if(sources.size()>=60||b.length>80000||total>2000000)return null;
+            sources.put(p,strictText(b));marks.put(p,b);
+        }
+        SymptomRepair066.Result result=SymptomRepair066.scan(paths,sources,raw,project,task);
+        FileListing live=fileListing("");
+        if(!folder.equals(tree)||listing.limited!=live.limited||!listing.paths.toString().equals(live.paths.toString())||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}")))throw new IOException(SymptomRepair066.STALE);
+        for(String p:marks.keySet())if(!Arrays.equals(marks.get(p),rawFile(p)))throw new IOException(SymptomRepair066.STALE);
+        return result;
+    }
+    private void symptomRepair066(String text){
+        final Uri folder=tree;final boolean[] resume={false};
+        job("Szukam powiązanych niezaliczonych prób…",()->{
+            SymptomRepair066.Result r;
+            try{r=symptomScan066(folder,text);}catch(Exception e){if(SymptomRepair066.STALE.equals(e.getMessage())){ui(()->{if(!ChatStartup.shouldReplay(text,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",SymptomRepair066.STALE);});return;}r=null;}
+            if(r==null){resume[0]=true;return;}
+            if(r.next==null){final String message=r.answer;ui(()->{if(!ChatStartup.shouldReplay(text,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",message);});return;}
+            final Proposal next;
+            try{
+                String project=hash(folder.toString()),old=strictText(rawFile(r.path)),raw=prefs.getString(ExampleMemory059.KEY,"{}");
+                if(negativeBlocked065(project,r.path,old,r.next,raw))throw new IOException(NegativeLesson065.BLOCK);
+                validateCodeProposal(r.path,old,r.next);
+                SymptomRepair066.Result live=symptomScan066(folder,text);
+                if(live==null||!r.marker.equals(live.marker)||!r.next.equals(live.next)||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}")))throw new IOException(SymptomRepair066.STALE);
+                if(negativeBlocked065(project,r.path,old,r.next,raw))throw new IOException(NegativeLesson065.BLOCK);
+                next=new Proposal(r.path,r.next,hash(old),old);next.symptomTask066=text;next.symptomMarker066=r.marker;next.exampleProject=project;
+            }catch(Exception e){final String error=NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:NegativeLesson065.UNAVAILABLE.equals(e.getMessage())?NegativeLesson065.UNAVAILABLE:SymptomRepair066.STALE;ui(()->{if(!ChatStartup.shouldReplay(text,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",error);});return;}
+            final String answer=r.answer;
+            ui(()->{if(!ChatStartup.shouldReplay(text,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",text);if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant",SymptomRepair066.STALE);return;}proposal=next;pending.setText("Plik: "+next.path+"\nPRZED:\n"+next.oldText+"\nPO:\n"+next.text);chatAppend("assistant",answer);refreshChatActions();});
+        },()->{if(resume[0]&&ChatStartup.shouldReplay(text,chatInput.getText().toString().trim())){symptomSkip066=text;chatSend();}});
+    }
+    private void verifySymptomRepair066(Proposal p)throws Exception{
+        if(p.symptomMarker066==null)return;
+        SymptomRepair066.Result r=symptomScan066(tree,p.symptomTask066);
+        if(r==null||!p.symptomMarker066.equals(r.marker)||!p.path.equals(r.path)||!p.text.equals(r.next)||proposal!=p)throw new IOException(SymptomRepair066.STALE);
+        if(negativeBlocked065(hash(tree.toString()),p.path,strictText(rawFile(p.path)),p.text,prefs.getString(ExampleMemory059.KEY,"{}")))throw new IOException(NegativeLesson065.BLOCK);
+    }
     private void verifyProjectExamples065(Proposal single,List<GroupChanges.Change> batch)throws Exception{
         String marker=single!=null?single.projectExamples065:batch.get(0).projectExamples065;
         if(marker==null)return;
@@ -6141,7 +6200,7 @@ public class MainActivity extends Activity {
     private void ghPlanFile(){if(!ghReady())return;
         if(groupProposal!=null){List<GroupChanges.Change> batch=groupProposal;if(batch.get(0).projectExamples065!=null){ghStatus.setText("Ta grupa z lokalnych testów wymaga lokalnej weryfikacji.");return;}if(batch.get(0).assetFrom063!=null){ghStatus.setText("Ta grupa lokalnych ścieżek wymaga lokalnej weryfikacji.");return;}
             job("Porównuję grupę z repozytorium…",()->{for(GroupChanges.Change c:batch)GroupChanges.check(groupStore(),c);ghShow(ghSession.planGroup(batch));});return;}
-        if(proposal==null){ghStatus.setText("Najpierw przygotuj lokalną propozycję.");return;}Proposal p=proposal;if(p.projectExamples065!=null){ghStatus.setText("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.");return;}if(p.assetProject061!=null){ghStatus.setText("Ta poprawka lokalnej ścieżki wymaga lokalnego sprawdzenia; nie publikuję jej do repozytorium.");return;}if(p.undoId!=null){ghStatus.setText("Cofnięcie dotyczy tylko lokalnego pliku.");return;}if(p.old==null){ghStatus.setText("Ta wersja publikuje tylko zmiany istniejących plików.");return;}
+        if(proposal==null){ghStatus.setText("Najpierw przygotuj lokalną propozycję.");return;}Proposal p=proposal;if(p.projectExamples065!=null||p.symptomMarker066!=null){ghStatus.setText("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.");return;}if(p.assetProject061!=null){ghStatus.setText("Ta poprawka lokalnej ścieżki wymaga lokalnego sprawdzenia; nie publikuję jej do repozytorium.");return;}if(p.undoId!=null){ghStatus.setText("Cofnięcie dotyczy tylko lokalnego pliku.");return;}if(p.old==null){ghStatus.setText("Ta wersja publikuje tylko zmiany istniejących plików.");return;}
         job("Porównuję z repozytorium…",()->{verifyExamples(p);String current=readFile(p.path);if(!hash(current).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");ghShow(ghSession.planFile(p.path,p.text,p.oldText));});}
     private void ghInfo(){if(!ghReady())return;job("Odczyt identyfikatorów…",()->{JSONObject info=ghSession.info();ui(()->ghStatus.setText(info.toString()));});}
     private void ghWorkflows(){if(!ghReady())return;job("Odczyt workflow…",()->{JSONArray x=ghSession.workflows();ui(()->ghStatus.setText(x.toString()));});}

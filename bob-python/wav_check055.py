@@ -3,7 +3,7 @@ import math,re,struct
 from program_adapters import safe_path
 LIMIT=8*1024*1024
 def request(text):
- m=re.fullmatch(r"(?iu)(?:sprawdź|sprawdz|przeanalizuj)\s+(?:dźwięk|dzwiek|audio|wav)\s+w\s+pliku\s+([A-Za-z0-9_./-]{1,160}\.wav)[?!]?",text.strip())
+ m=re.fullmatch(r"(?iu)(?:sprawdź|sprawdz|przeanalizuj)\s+(?:(?:metadane|parametry(?: techniczne)?)\s+)?(?:dźwięk|dzwiek|audio|wav)\s+w\s+pliku\s+([A-Za-z0-9_./-]{1,160}\.wav)[?!]?",text.strip())
  return m.group(1) if m else None
 def report(raw):
  if not 44<=len(raw)<=LIMIT or raw[:4]!=b'RIFF' or raw[8:12]!=b'WAVE' or struct.unpack_from('<I',raw,4)[0]+8!=len(raw):raise ValueError("RIFF")

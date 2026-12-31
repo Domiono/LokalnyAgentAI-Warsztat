@@ -12,7 +12,7 @@ def run(question,q,progress=None,preview=None):
    if u not in visited:visited.append(u)
   except (ValueError,TypeError,KeyError):pass
   if preview:preview(event)
- answer,links,sources=research.run(question,q,progress=progress,preview=observe)
+ answer,links,sources=research.run(question,q,progress=progress,preview=observe,prefer_full=True)
  if links or not answer.startswith(PREFIX):return answer,links,sources
  keys=page_evidence.local_keys(q)
  if not 1<=len(keys)<=page_evidence.MAX_QUERY_TERMS or not research_refine061.safe(q):return answer,links,sources

@@ -8,7 +8,7 @@ final class ResearchRecovery065{
  static PublicResearch.Result run(String question,String q,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{
   Set<String> visited=new LinkedHashSet<>();
   PublicResearch.Preview observe=(url,title,body)->{if(PublicResearch.resourceKey(url)!=null)visited.add(url);preview.show(url,title,body);};
-  PublicResearch.Result first=PublicResearch.runQuestion(question,q,progress,observe);
+  PublicResearch.Result first=PublicResearch.runMore(question,q,progress,observe,Collections.emptySet(),true);
   if(first.links.length()>0||!first.text.startsWith(PREFIX))return first;
   Set<String> keys=PageEvidence.localKeys(q);if(keys.isEmpty()||keys.size()>PageEvidence.MAX_QUERY_TERMS||ResearchRefine061.safe(q)==null)return first;
   String scope=PublicSearchPolicy.fallbackScope(q),label=scope.equals("github")?"publicznych repozytoriach GitHub":"polskiej Wikipedii";

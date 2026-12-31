@@ -145,7 +145,7 @@ def _format_comparison(query,sources):
     return (f"Jeśli chcesz łatwo przenieść model razem z teksturami, wybrałbym GLB. Pakuje obsługiwane tekstury i siatkę w jeden plik [S{blender[0]}]. "
             f"Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury. Zachowaj powiązane pliki [S{blender[0]}]. "
             f"Dokumentacja Godota opisuje oddzielny eksport tekstur [S{godot[0]}]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n")
-def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=None):
+def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=None,prefer_full=False):
     import research_resume054
     progress=progress or (lambda text:None)
     preview=preview or (lambda event:None)
@@ -192,7 +192,16 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     failures=[]
     candidates=len(ordered);limited=failed=irrelevant=duplicate=0
     wanted_hosts={_host(url) for url,_ in ordered} if official else set()
-    quotes=[]
+    quotes=[];partial=[]
+    # Weak one-word matches must not monopolize all three retained slots.
+    # Only ordinary single-facet requests are affected; specific docs and
+    # definition/comparison heuristics retain their established behavior.
+    keys=_terms(q)
+    def retain(a,excerpts,precise):
+        nonlocal definition
+        sources.append(a);quotes.append(excerpts[0])
+        if precise and definition is None:definition=(len(sources),precise)
+        lines.append(f"[S{len(sources)}] "+" • ".join("„"+x+"”" for x in excerpts))
     # Search result summaries are not used as evidence.
     for url,key in ordered:
         if attempts>=5 or len(sources)>=3 or time.monotonic()>deadline:break
@@ -249,8 +258,10 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             irrelevant+=1
             progress(reason+": "+_host(a["url"]))
             continue
+        weak=prefer_full and not official and multi is None and not precise and len(keys)>1 and sum(_match(excerpts[0],keys)[1:])<len(keys)
+        caption="częściowy kandydat (bez numeru źródła)" if weak else f"źródło [S{len(sources)+1}]"
         preview({"url":a["url"],"title":title,
-                 "text":prefix+f"źródło [S{len(sources)+1}]\n"+_reason(q,excerpts[0],precise)
+                 "text":prefix+caption+"\n"+_reason(q,excerpts[0],precise)
                         +"\n"+public_web.clean(excerpts[0],350)})
         # Keep bounded literal evidence from this confirmed source.
         cited=list(dict.fromkeys(excerpts+a.get("comparison_evidence",[])))[:3]
@@ -264,11 +275,14 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             a["body_indexes"] = positions
         research_stop059.check()
         progress("Odczytano: "+_host(a["url"]))
-        sources.append(a)
-        quotes.append(excerpts[0])
-        if precise and definition is None:definition=(len(sources),precise)
-        lines.append(f"[S{len(sources)}] "+" • ".join("„"+x+"”" for x in excerpts))
+        if weak:
+            # Keep candidate evidence bounded and use only if all stronger
+            # candidates have been considered. Search order breaks ties.
+            partial.append((sum(_match(excerpts[0],keys)[1:]),a,excerpts,precise))
+        else:retain(a,excerpts,precise)
     research_stop059.check()
+    full_count=len(sources)
+    for _,a,excerpts,precise in sorted(partial,key=lambda x:-x[0])[:max(0,3-full_count)]:retain(a,excerpts,precise)
     coverage=research_coverage054.summary(candidates,attempts,len(sources),limited,failed,irrelevant,duplicate)
     if failures:coverage+="\n".join(failures)+"\n"
     if not sources:
@@ -279,7 +293,10 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     if len(hosts)==1:text+="Jedna witryna — bez niezależnego porównania.\n"
     else:text+="Odczytane różne domeny: "+str(len(hosts))+". Niezależność wydawców niepotwierdzona.\n"
     text+=coverage
-    text+=research_checks059.summary(quotes)
+    if partial:
+        text+=f"Pierwszeństwo pełnych dopasowań: {full_count}; częściowe fragmenty w odpowiedzi: {len(sources)-full_count}. Dopasowanie haseł nie dowodzi prawdziwości.\n"
+        if len(sources)>full_count:text+="Częściowe źródła [S%d]–[S%d] nie rozstrzygają całego pytania.\n"%(full_count+1,len(sources))
+    text+=research_checks059.summary(quotes[:full_count] if partial else quotes)
     comparison=_format_comparison(q,sources) if official else ""
     if comparison:text+=comparison
     for a in sources:

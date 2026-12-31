@@ -112,6 +112,8 @@ final class ResearchPolicy {
   result.substantial=row!=null&&row.length()>=45&&row.split("\\s+",7).length>=7;
   return result;
  }
+ static int matchedTerms066(String question,String row){Match m=match(row,terms(question));return m.exact+m.similar;}
+ static int termCount066(String question){return terms(question).size();}
  static String reason(String question,String row,boolean precise){
   if(precise)return "Tytuł i początek definicji pasują do pytania.";
   Set<String> keys=terms(question);

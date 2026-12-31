@@ -4,7 +4,7 @@ import java.util.regex.*;
 import java.nio.charset.StandardCharsets;
 final class WavCheck055 {
  static final int LIMIT=8*1024*1024;
- static String request(String text){Matcher m=Pattern.compile("(?iu)(?:sprawdź|sprawdz|przeanalizuj)\\s+(?:dźwięk|dzwiek|audio|wav)\\s+w\\s+pliku\\s+([A-Za-z0-9_./-]{1,160}\\.wav)[?!]?").matcher(text.trim());return m.matches()?m.group(1):null;}
+ static String request(String text){Matcher m=Pattern.compile("(?iu)(?:sprawdź|sprawdz|przeanalizuj)\\s+(?:(?:metadane|parametry(?: techniczne)?)\\s+)?(?:dźwięk|dzwiek|audio|wav)\\s+w\\s+pliku\\s+([A-Za-z0-9_./-]{1,160}\\.wav)[?!]?").matcher(text.trim());return m.matches()?m.group(1):null;}
  static boolean tag(byte[] b,int at,String s){return new String(b,at,4,StandardCharsets.US_ASCII).equals(s);}
  static int u16(byte[] b,int at){return (b[at]&255)|((b[at+1]&255)<<8);}
  static long u32(byte[] b,int at){return (long)u16(b,at)|((long)u16(b,at+2)<<16);}
