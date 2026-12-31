@@ -49,31 +49,64 @@ def page_tree():
   time.sleep(.3)
  raise AssertionError("No accessible nodes from generated app")
 def nodes():return observed(page_tree())
-def named(n,id,label):
- return n.get("class")=="android.widget.EditText" and (n.get("resource-id") in (id,pkg+":id/"+id) or label in (n.get("content-desc"),n.get("text"),n.get("hint")))
-def match(id,label):
- return next((n for n in nodes() if named(n,id,label)),None)
-def bounds(n):
+def rect(n,min_height=1):
  values=re.findall(r"\d+",n.get("bounds",""))
  if len(values)!=4:return None
  x1,y1,x2,y2=map(int,values)
- return (x1,y1,x2,y2) if x2>x1 and y2-y1>150 else None
+ return (x1,y1,x2,y2) if x2>x1 and y2-y1>=min_height else None
+def named(n,id,label):
+ return n.get("package")==pkg and n.get("class")=="android.widget.EditText" and (n.get("resource-id") in (id,pkg+":id/"+id) or label in (n.get("content-desc"),n.get("text"),n.get("hint")))
+def field_in(root,id,label):
+ # On actual API35 WebView the aria-labelled edits have blank accessibility
+ # id/description/text. Their observed native hierarchy is an exact TextView
+ # label immediately followed by one EditText inside the same field parent.
+ # Prefer explicit accessible identity, but require all observed evidence to
+ # point to one exact edit; never select a field by guessed ordinal.
+ web=[n for n in observed(root) if n.get("class")=="android.webkit.WebView"]
+ app={q for w in web for q in w.iter("node") if q.get("package")==pkg}
+ direct={n for n in app if named(n,id,label) and rect(n)}
+ labels={n for n in app if n.get("class")=="android.widget.TextView" and n.get("text")==label}
+ if len(labels)>1:raise AssertionError("Ambiguous exact field label: "+label)
+ adjacent=set()
+ for parent in app:
+  children=[n for n in parent if n.tag=="node"]
+  for i,node in enumerate(children[:-1]):
+   if node not in labels:continue
+   edit=children[i+1]
+   if edit not in app or edit.get("class")!="android.widget.EditText" or sum(q.get("class")=="android.widget.EditText" for q in children)!=1:continue
+   l=rect(node);e=rect(edit)
+   if not l or not e:continue
+   # Observed label must be above the edit with actual overlap, within the
+   # same small layout (gap <= label height). Off-screen/zero bounds do not count.
+   if not (l[3]<=e[1] and e[1]-l[3]<=l[3]-l[1] and max(l[0],e[0])<min(l[2],e[2])):continue
+   # A conflicting explicit id/description is not an unlabeled field.
+   if not named(edit,id,label) and any(edit.get(k,"") for k in ("resource-id","content-desc","hint")):continue
+   adjacent.add(edit)
+ candidates=direct|adjacent
+ if len(candidates)>1:raise AssertionError("Ambiguous edit for exact label: "+label)
+ return next(iter(candidates),None)
+def match(id,label):return field_in(page_tree(),id,label)
+def scroll_points(container):
+ r=rect(container,150)
+ if not r:raise AssertionError("Invalid scroll viewport")
+ x1,y1,x2,y2=r;x=(x1+x2)//2;h=y2-y1
+ # Use the inner 25%-75% of the *observed* content viewport. A prior
+ # y=1880/1920 swipe crossed the Android gesture bar and went Home.
+ return (x,y1+3*h//4,x,y1+h//4)
 def scroll():
  root=page_tree();app=observed(root)
- # Prefer the actual accessible WebView. Some WebView versions expose a
- # virtual scrollable node instead; use only a proven app-owned scrollable
- # ancestor of an actual page element, never a guessed screen coordinate.
- web=[n for n in app if n.get("class")=="android.webkit.WebView" and bounds(n)]
  known={"Plan wydatków wyjazdu","Oblicz","OBLICZ","Budżet","Jedzenie na osobę","Osoby","Zapas","Przejazd razem","Razem:","Pozostało:","Ocena:"}
  def contains_page(n):
   return any(q.get("package")==pkg and (q.get("class")=="android.widget.EditText" or q.get("text","") in known or q.get("content-desc","") in known) for q in n.iter("node") if q is not n)
- alt=[n for n in app if n.get("scrollable")=="true" and bounds(n) and contains_page(n)]
+ web=[n for n in app if n.get("class")=="android.webkit.WebView" and rect(n,150) and n.get("scrollable")=="true"]
+ alt=[n for n in app if n.get("scrollable")=="true" and rect(n,150) and contains_page(n)]
  candidates=web or alt
  if not candidates:
   raise AssertionError("No observed app scroll container; classes="+str(sorted({n.get("class","") for n in app})))
- container=max(candidates,key=lambda n:(bounds(n)[2]-bounds(n)[0])*(bounds(n)[3]-bounds(n)[1]))
- x1,y1,x2,y2=bounds(container);x=(x1+x2)//2
- adb("shell","input","swipe",str(x),str(y2-40),str(x),str(y1+40),"450");time.sleep(.4)
+ container=max(candidates,key=lambda n:(rect(n)[2]-rect(n)[0])*(rect(n)[3]-rect(n)[1]))
+ points=scroll_points(container)
+ print("Swipe inside observed scrollable viewport",container.get("bounds"),points,flush=True)
+ adb("shell","input","swipe",*(str(x) for x in points),"450");time.sleep(.4)
  foreground()
 def find(id,label):
  # Allow initial accessibility tree to populate before first scroll.
@@ -110,7 +143,7 @@ try:
  assert {n["id"] for n in fields}==set(supplied)
  for n in fields:fill(n["id"],n["label"],supplied[n["id"]])
  for _ in range(5):
-  button=next((n for n in nodes() if n.get("text","").casefold()=="oblicz"),None)
+  button=next((n for n in nodes() if n.get("class")=="android.widget.Button" and n.get("enabled")=="true" and n.get("text","").casefold()=="oblicz" and rect(n)),None)
   if button is not None:break
   scroll()
  assert button is not None;tap(button)

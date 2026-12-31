@@ -1,1 +1,1 @@
-Focused actual Android generated app diagnostic. Exact QA correction only; no release or Windows rerun.
+Focused actual Android generated app test after observed label-to-input and gesture-safe scroll correction. Exact results required.
