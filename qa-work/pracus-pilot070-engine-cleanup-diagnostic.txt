@@ -1,0 +1,1 @@
+Stage26 one-shot diagnostic gate: after stage25 native app_process Killed/137 before assertions. Real synthetic children with exact parent/peer identity, bounded readiness and diagnostics, same actual chat/PBR UI. Product bytes unchanged. No model or release APK.

@@ -14,4 +14,27 @@ jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 (cd "$tmp/dex" && zip "$tmp/test.apk" classes.dex)
 adb push "$tmp/test.apk" "$remote"
 adb shell chmod 444 "$remote"
+echo 'QA_NATIVE_BEFORE_MEMINFO'
+adb shell cat /proc/meminfo | sed -n '1,15p'
+echo 'QA_NATIVE_BEFORE_PIDS'
+(adb shell ps -A -o PID,PPID,RSS,NAME || adb shell ps -A) | sed -n '1,45p'
+set +e
 timeout 45 adb shell "CLASSPATH=$remote app_process /system/bin pl.localagent.ai.TestEngineCleanup070"
+rc=$?
+set -e
+echo "QA_NATIVE_EXIT=$rc"
+echo 'QA_NATIVE_AFTER_MEMINFO'
+adb shell cat /proc/meminfo | sed -n '1,15p' || true
+echo 'QA_NATIVE_AFTER_PIDS'
+(adb shell ps -A -o PID,PPID,RSS,NAME || adb shell ps -A) | sed -n '1,45p' || true
+if [ "$rc" != 0 ]; then
+  echo 'QA_NATIVE_CRASH_LOG'
+  adb logcat -d -b crash -t 80 || true
+  echo 'QA_NATIVE_LMKD_AND_ART_LOG'
+  adb logcat -d -b all -t 1200 | grep -Ei 'lmkd|lowmemorykiller|out of memory|am_kill|am_proc_died|app_process|Fatal signal|SIGKILL|tombstoned|TestEngineCleanup070' | tail -100 || true
+  echo 'QA_NATIVE_EVENTS'
+  adb logcat -d -b events -t 500 | grep -Ei 'am_kill|am_proc_died|am_low_memory|lmk' | tail -80 || true
+  echo 'QA_NATIVE_KERNEL_IF_PERMITTED'
+  adb shell dmesg 2>&1 | grep -Ei 'oom|kill|denied|permitted' | tail -40 || true
+fi
+exit "$rc"
