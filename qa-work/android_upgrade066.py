@@ -38,14 +38,18 @@ def send_text(q):
   except Exception:capture("input-retry-"+str(attempt))
  raise RuntimeError("Could not verify exact entered request")
 def reveal(text,older=False):
- for _ in range(10):
-  r=ET.fromstring(dump())
-  found=next((n for n in reversed(list(r.iter("node"))) if text in n.get("text","")),None)
-  if found is not None:return found
-  scroll=next(n for n in r.iter("node") if n.get("class")=="android.widget.ScrollView" and n.get("package")==pkg)
-  a,b,c,d=map(int,re.findall(r"\d+",scroll.get("bounds","")));x=(a+c)//2
-  margin=min(90,max(25,(d-b)//5));start,end=(b+margin,d-margin) if older else (d-margin,b+margin)
-  adb("shell","input","swipe",str(x),str(start),str(x),str(end),"450");time.sleep(1)
+ # A catalog response can exceed the viewport: text is above its many action
+ # buttons. Search the preferred direction first, then the opposite direction
+ # once, but never accept a missing visible response.
+ for direction in (older,not older):
+  for _ in range(10):
+   r=ET.fromstring(dump())
+   found=next((n for n in reversed(list(r.iter("node"))) if n.get("package")==pkg and text in n.get("text","")),None)
+   if found is not None:return found
+   scroll=next(n for n in r.iter("node") if n.get("class")=="android.widget.ScrollView" and n.get("package")==pkg)
+   a,b,c,d=map(int,re.findall(r"\d+",scroll.get("bounds","")));x=(a+c)//2
+   margin=min(90,max(25,(d-b)//5));start,end=(b+margin,d-margin) if direction else (d-margin,b+margin)
+   adb("shell","input","swipe",str(x),str(start),str(x),str(end),"450");time.sleep(1)
  capture("unrevealed");raise RuntimeError("Missing visible response: "+text)
 def send(q,expected,label):
  before=history()
@@ -53,10 +57,11 @@ def send(q,expected,label):
  # Latest real persisted answer must be new; never accept an earlier repeated phrase.
  for _ in range(120):
   rows=history()
-  if len(rows)>len(before) and rows[-1].get("role")=="assistant" and expected in rows[-1].get("content",""):break
+  if len(rows)>len(before) and len(rows)>=2 and rows[-2].get("role")=="user" and rows[-2].get("content")==q and rows[-1].get("role")=="assistant" and expected in rows[-1].get("content",""):break
   time.sleep(1)
  else:capture("missing-new-answer-"+label);raise RuntimeError("No matching new persisted answer: "+q)
- reveal(expected);capture(label)
+ # Explicit legacy catalogs render their long response above action buttons.
+ reveal(expected,older=q.casefold().startswith("pokaz polecenia 0."));capture(label)
 adb("shell","mkdir","-p","/sdcard/Documents/BobQA")
 for name,raw in FILES.items():
  f=OUT/name;f.write_bytes(raw);adb("push",str(f),"/sdcard/Documents/BobQA/"+name)
