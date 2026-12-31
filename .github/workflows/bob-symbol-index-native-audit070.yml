@@ -1,0 +1,95 @@
+name: Bob native Tree-sitter shell independent audit 070
+on:
+  push:
+    branches: [bob/audit-symbol-index070]
+    paths: ['qa-work/pracus-symbol-index-audit070.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  native-shell:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact inert source audit, pinned public parser archives, host C proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = bbbff41cacd94f76cb15d76d9d23419ed3dbed5a
+          test "$(git rev-parse "HEAD^1^{tree}")" = 1ba7f0ad5b97b86a803b28df6d8f42558bcbc797
+          audit="$PWD/qa-work/symbol-index-audit070"
+          gate="$PWD/qa-work/symbol-index-native-gate070"
+          cmp .github/workflows/bob-symbol-index-native-audit070.yml "$gate/bob-symbol-index-native-audit070.yml.proposal"
+          python3 - "$audit" "$gate" <<'PY'
+          import hashlib,json,pathlib,sys
+          root,gate=map(pathlib.Path,sys.argv[1:])
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          lock=(root/'AUDIT-FILES.json').read_bytes()
+          assert sha(lock)=='9bf09915c414d8063b82457252b39c5074b07e0fd592c069efc3a7036b3ebc17'
+          entries=json.loads(lock);assert len(entries)==32
+          for n,m in entries.items():
+           b=(root/n).read_bytes();assert len(b)==m['bytes'] and sha(b)==m['sha256'],n
+          exact=json.loads((gate/'GATE-FILES.json').read_text())
+          assert set(exact)=={'build_android_r27d.sh.proposal','verify_host_vectors070.py','bob-symbol-index-native-audit070.yml.proposal'}
+          for n,expected in exact.items():assert sha((gate/n).read_bytes())==expected,n
+          old=(root/'native-worker/build_android070.sh.proposal').read_bytes()
+          assert old.count(rb'28\.0\.12433566')==1
+          assert (gate/'build_android_r27d.sh.proposal').read_bytes()==old.replace(rb'28\.0\.12433566',rb'27\.3\.13750724')
+          print('PASS exact 32 audited text files and exact inert gate source; only NDK revision pin changed')
+          PY
+          scratch="$RUNNER_TEMP/symbol-worker070"
+          mkdir "$scratch"
+          cp -a "$audit/native-worker/." "$scratch/"
+          cp "$gate/verify_host_vectors070.py" "$gate/build_android_r27d.sh.proposal" "$scratch/"
+          echo "BOB_SYMBOL_SCRATCH=$scratch" >> "$GITHUB_ENV"
+          cd "$scratch"
+          python3 prepare_sources070.py
+          sh build_worker.sh
+          python3 verify_host_vectors070.py
+      - name: Actual NDK x86_64 and ARM64 shell ELF, independent 16KiB gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
+          # Exact preinstalled stable NDK only; do not download a huge fallback.
+          test -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+          cd "$BOB_SYMBOL_SCRATCH"
+          sh build_android_r27d.sh.proposal
+      - name: Actual x86_64 disposable Android shell vectors, no app installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          export PATH="$(dirname "$tool"):$PATH"
+          "$tool" --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          # Require the known actual API35 revision, otherwise HOLD rather than claim parity.
+          grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*9[[:space:]]*$' "$ANDROID_HOME/system-images/android-35/google_apis/x86_64/source.properties"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-symbol-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-symbol-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobsymbolqa -p "$ANDROID_AVD_HOME/bobsymbolqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobsymbolqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/symbol-emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -50 "$RUNNER_TEMP/symbol-emulator.log" || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          export ANDROID_SERIAL="$(adb get-serialno)"
+          export BOB_DISPOSABLE_EMULATOR=1
+          cd "$BOB_SYMBOL_SCRATCH"
+          python3 android_shell_gate070.py.proposal
+          echo 'PASS actual x86_64 Android shell vectors and ARM64 ELF inspection; no app install, no physical S25 or 16KiB runtime claim'
