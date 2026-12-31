@@ -2913,6 +2913,16 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String pyEntry=PythonStartup062.request(text);
+        if(pyEntry!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam zależności startowe Python…",()->{
+                String answer;
+                try{answer=PythonStartup062.run(pyEntry,path->strictText(rawFile(path)),this::projectAssetExists);}
+                catch(Exception e){answer=PythonStartup062.BAD;}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String imports=PythonImports052.request(text);
         if(imports!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

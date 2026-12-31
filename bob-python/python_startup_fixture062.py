@@ -1,0 +1,2 @@
+FILES={"main.py":b"import helper\nimport os\nimport requests\n","helper.py":b"import PIL\nimport yaml\nfrom .missing import item\n","unused.py":b"import unrelated\n","requirements.txt":b"requests==2.32.0\nPillow>=11\n"}
+EXPECTED=("sprawdzone lokalne pliki 2","standardowe importy: 1","zgodne nazwy z deklaracją: 2","bez potwierdzonej deklaracji: 1","względne bez lokalnego kandydata: 1","Deklarowane: PIL, requests","Do sprawdzenia: yaml","helper.py:3 — .missing")

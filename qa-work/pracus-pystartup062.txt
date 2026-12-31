@@ -1,0 +1,1 @@
+Python startup dependency closure and manifest audit
