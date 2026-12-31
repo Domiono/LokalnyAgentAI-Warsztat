@@ -1,1 +1,2 @@
 Bob 0.65 group02 broad local tool plan, source date evidence, staged regression review, low-RAM model switching.
+Retry exact test fixtures: Java quote escaping + Windows UI expectation + SQLite fixture connection close.

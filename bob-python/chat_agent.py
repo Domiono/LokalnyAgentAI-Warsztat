@@ -425,6 +425,10 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import readonly_follow065
+        follow_readonly=readonly_follow065.request(text)
+        if follow_readonly is not None:
+            return readonly_follow065.handle(self,text,follow_readonly,a)
         import readonly_batch065
         batch=readonly_batch065.request(text)
         if batch is not None:
@@ -494,6 +498,11 @@ class ChatAgent:
             self.add("user",text)
             answer,evidence=godot_performance059.run(self,perf,a)
             return self.result(answer,anchor=evidence)
+        import pasted_trace065
+        pasted=pasted_trace065.request(text)
+        if pasted is not None:
+            self.add("user",pasted_trace065.LABEL)
+            return self.result(pasted_trace065.run(self,pasted))
         import trace_reference059
         trace_ref=trace_reference059.request(text)
         if trace_ref is not None:
@@ -548,6 +557,11 @@ class ChatAgent:
             self.add("user",label.get(saved_examples[0],text))
             answer=example_memory059.handle(self,saved_examples)
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import model_evaluation065
+        evaluation=model_evaluation065.request(text)
+        if evaluation is not None:
+            self.add("user",text)
+            return self.result(model_evaluation065.run(self,evaluation),anchor={"kind":"local_chat_history"})
         import repair_lesson065
         lesson=repair_lesson065.request(text)
         if lesson is not None:
@@ -992,6 +1006,10 @@ class ChatAgent:
         assembly_glb=glb_assembly063.request(text)
         if assembly_glb is not None:
             return glb_assembly063.handle(self,assembly_glb)
+        import glb_pbr_bind065
+        bound_pbr=glb_pbr_bind065.request(text)
+        if bound_pbr is not None:
+            return glb_pbr_bind065.handle(self,bound_pbr)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
@@ -1706,6 +1724,11 @@ class ChatAgent:
         import web_tables055
         if web_tables055.requested(text):
             return self.result(web_tables055.result(a),anchor=a if isinstance(a,dict) and a.get("kind")=="web" else None)
+        import site_explore065
+        explore065=site_explore065.request(text)
+        if explore065 is not None:
+            answer,evidence=site_explore065.run(a,explore065,progress=progress,preview=preview)
+            return self.result(answer,anchor=evidence if evidence is not None else a)
         import site_research055
         site_request=site_research055.request(text)
         if site_request is not None:

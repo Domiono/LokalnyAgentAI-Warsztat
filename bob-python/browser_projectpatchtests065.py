@@ -8,7 +8,7 @@ with tempfile.TemporaryDirectory() as td:
  d=Path(td);env={**os.environ,"HOME":td,"USERPROFILE":td}
  from project_patch_tests_fixture065 import FILES,Q,PREP,EXPECTED,SAVE1,SAVE2
  from asset_group_repair_fixture063 import FILES as ASSETS,Q as GROUPQ,RESULT
- import sqlite3
+ import sqlite3,contextlib
  FILES={**FILES,**ASSETS}
  files=FILES
  for name,content in files.items():
@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as td:
    send(Q,"Nie mam jednej aktualnej poprawki","projectpatchtests065-empty.png")
    for q in (SAVE1,SAVE2):send(q,"Zapamiętałem testy dla","projectpatchtests065-memory-"+str(q==SAVE2)+".png")
    def saved():
-    with sqlite3.connect(d/'memory.sqlite') as db:return db.execute("SELECT value FROM chat_options WHERE name='saved_math_cases059'").fetchone()[0]
+    with contextlib.closing(sqlite3.connect(d/'memory.sqlite')) as db:return db.execute("SELECT value FROM chat_options WHERE name='saved_math_cases059'").fetchone()[0]
    memory=saved()
    send(PREP,"Przygotowałem ograniczoną poprawkę","projectpatchtests065-proposal.png")
    last=send(Q,EXPECTED,"projectpatchtests065-results.png")

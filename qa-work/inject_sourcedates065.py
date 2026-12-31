@@ -5,7 +5,7 @@ assert os.environ.get("BOB_TEST_ONLY")=="1" and sys.argv[1:]==["--test-only"]
 root=Path(__file__).resolve().parents[1]/"bob-android/src/pl/localagent/ai"
 p=root/"PublicSearch.java";s=p.read_text();needle="    static JSONObject search(String query)throws Exception{"
 assert s.count(needle)==1 and "QA SOURCEDATES ONLY" not in s
-stub='''
+stub=r'''
         // QA SOURCEDATES ONLY
         if(System.nanoTime()!=0){
             android.util.Log.i("BobSourceDatesQA","search "+query);
@@ -19,7 +19,7 @@ stub='''
 p.write_text(s.replace(needle,needle+stub))
 p=root/"PublicWeb.java";s=p.read_text();needle="    static Page readPage(String address)throws Exception{"
 assert s.count(needle)==1 and "QA SOURCEDATES ONLY" not in s
-stub='''
+stub=r'''
         // QA SOURCEDATES ONLY
         if(System.nanoTime()!=0){
             android.util.Log.i("BobSourceDatesQA","read "+address);
