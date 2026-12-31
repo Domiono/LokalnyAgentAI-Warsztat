@@ -2729,6 +2729,15 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(ProfileRevision063.BAD);}
             });return;
         }
+        final GlbTube064.Cmd tube=GlbTube064.request(text);
+        if(tube!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Tworzę pustą rurę po trasie…",()->{
+                try{GlbFit062.Result r=GlbTube064.build(getCacheDir(),tube);
+                    String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(GlbTube064.BAD);}
+            });return;
+        }
         final GlbPolygon063.Cmd polygon=GlbPolygon063.request(text);
         if(polygon!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Wytłaczam podany obrys…",()->{
