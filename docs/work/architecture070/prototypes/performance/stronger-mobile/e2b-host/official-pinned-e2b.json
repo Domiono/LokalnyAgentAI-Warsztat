@@ -1,0 +1,9 @@
+{
+  "repo": "litert-community/gemma-4-E2B-it-litert-lm",
+  "revision": "c6a1202a829ddd234650c1adaebfa7215c935c8b",
+  "gated": false,
+  "license": "apache-2.0",
+  "name": "gemma-4-E2B-it.litertlm",
+  "bytes": 2481831936,
+  "sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415"
+}
