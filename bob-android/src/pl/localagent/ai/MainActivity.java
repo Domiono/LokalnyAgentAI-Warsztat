@@ -2533,7 +2533,7 @@ public class MainActivity extends Activity {
         if(csvTests!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatReply(CsvFunctionTests063.BAD);return;}final Uri folder=tree;
             job("Sprawdzam przypadki testowe z CSV…",()->{
-                try{String answer=CsvFunctionTests063.report(csvTests[0],strictText(rawFile(csvTests[0])),strictText(rawFile(csvTests[1])));if(!folder.equals(tree))throw new IOException(CsvFunctionTests063.BAD);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));ui(()->{chatAppendAnchor(answer,null,evidence);status.setText("Testy zakończone.");});}
+                try{Uri csvUri=resolveAny(csvTests[1]);if(csvUri==null||!projectAssetExists(csvTests[1]))throw new IOException(CsvFunctionTests063.BAD);String csvBody;try(InputStream in=getContentResolver().openInputStream(csvUri)){if(in==null)throw new IOException(CsvFunctionTests063.BAD);csvBody=strictText(ArtifactPhoto.readBounded(in,80000));}String answer=CsvFunctionTests063.report(csvTests[0],strictText(rawFile(csvTests[0])),csvBody);if(!folder.equals(tree))throw new IOException(CsvFunctionTests063.BAD);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));ui(()->{chatAppendAnchor(answer,null,evidence);status.setText("Testy zakończone.");});}
                 catch(Exception e){chatReply(CsvFunctionTests063.BAD);}
             });return;
         }
