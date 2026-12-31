@@ -1,0 +1,13 @@
+{
+  "status": "HOLD; text review only",
+  "source_commit": "7c120d36e874e38cf3045195b2131bcb8c1eb334",
+  "files": {
+    "public_discovery070.py": "527cc0b68ba298b454a0d6e1ebb4f434db496c17a3191b39cb62e37b765a38e0",
+    "test_public_discovery070.py": "f2904e33ba838f2b4fc1819671a8b474594d6d92f2c603f0abce12f709ce7bc6",
+    "probe_live_official070.py": "bf37551676bafb4cf0d2e00ae2f3f2377c2dbe67030df4246c0726ee560a2bae",
+    "java/OfficialDocs.java": "2da6d0b67744a0f5c1b622a247576b8140bebd9880f65228a206ad833f74886f",
+    "java/OfficialSymbolDiscovery070.java": "762a2d72577caf2efb2a29f5c68923c5c66661ffb44f7818008f6cca6a5510d5",
+    "java/OfficialSymbolProbe070.java": "f35975645caf63f407101322dcada9839094478a902d39617b8233da846eb74b",
+    "one-shot-official-live.yml.review": "6ecf6019895708377c8285b186bb005cad7ff96d9415d658bf9cb523c6535c70"
+  }
+}
