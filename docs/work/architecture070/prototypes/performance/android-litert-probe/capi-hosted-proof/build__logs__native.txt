@@ -1,0 +1,2 @@
+C_API_NO_MODEL_VERSION_AND_NULL_GUARDS_PASS version=1.2.0 pid=1842 abi=x86_64 model_loaded=false
+C_API_NO_MODEL_VERSION_AND_NULL_GUARDS_PASS version=1.2.0 pid=1855 abi=x86_64 model_loaded=false
