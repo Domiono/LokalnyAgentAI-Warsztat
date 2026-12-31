@@ -51,6 +51,8 @@ def explicit_creative(text):
         if not option:
             break
         t = re.sub(r"^[\s,;]*(?:i\s+)?", "", t[option.end():])
+    from creative_request066 import candidate,ambiguity
+    t=candidate(t)
     match = CREATE.match(t)
     if not match:
         return None
@@ -64,6 +66,8 @@ def explicit_creative(text):
         return None
     _,kind,hit=min(hits,key=lambda h:h[0]);prefix=tail[:hit.start()]
     if len(prefix.split())>7 or PROGRAM.search(prefix):return None
+    guard=ambiguity(tail,hits)
+    if guard:return guard
     if kind=="image_real":
         if re.search(r"\b(?:blad|bledu|bledy|problem|awari\w*)\b",tail) and re.search(r"\b(?:program\w*|aplikacj\w*|ekran\w*|kod\w*|plik\w*)\b",tail):return "photo_clarify"
         if BLENDER.search(tail) and RENDER.fullmatch(hit[0]):

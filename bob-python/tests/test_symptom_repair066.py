@@ -50,3 +50,17 @@ class Tests(unittest.TestCase):
   self.mem.db.execute("UPDATE chat_options SET value='{}' WHERE name='saved_math_cases059'")
   with self.assertRaisesRegex(ValueError,"dowody"):self.state.action("apply",{"id":pid})
   self.assertEqual((self.root/"Camera.py").read_bytes(),FILES["Camera.py"])
+ def test_actual_rejected_evidence_not_repeated(self):
+  from negative_lesson_fixture065 import FAIL_CSV,REJECT
+  (self.root/"Tests.csv").write_bytes(FAIL_CSV)
+  self.state.action("chat_send",{"text":TASK})
+  rejected=self.state.action("chat_send",{"text":REJECT})["answer"]
+  self.assertIn("regresje 2",rejected);self.assertFalse(self.state.w.pending)
+  got=self.state.action("chat_send",{"text":TASK})["answer"]
+  self.assertIn("Nie powtarzam propozycji",got);self.assertFalse(self.state.w.pending)
+ def test_stage_validation_error_does_not_fall_through(self):
+  from unittest.mock import patch
+  with patch.object(self.state.w,"propose",side_effect=ValueError("validation")):
+   got=self.state.action("chat_send",{"text":TASK})["answer"]
+   self.assertIn("Nie przygotowałem zweryfikowanej poprawki",got)
+  self.assertFalse(self.state.w.pending)

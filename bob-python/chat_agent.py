@@ -442,7 +442,13 @@ class ChatAgent:
         if hold_read:
             self.add("user",text)
             return self.result(polite_read066.HOLD)
-        if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
+        creative_kind066=explicit_creative(text)
+        if creative_kind066 in ("creative_hold","creative_multi"):
+            import creative_request066
+            if photo_chat059.sensitive(text):return self.result(photo_chat059.PRIVATE)
+            self.add("user",text)
+            return self.result(creative_request066.HOLD if creative_kind066=="creative_hold" else creative_request066.MULTI)
+        if creative_kind066 in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
         import chat_table065
         table_command=chat_table065.request(text)
@@ -573,6 +579,12 @@ class ChatAgent:
             self.add("user",text)
             return self.result(project_example_repair065.run(self))
         import example_repair059
+        import symptom_repair066
+        natural_reply=symptom_repair066.reply_value(text,a)
+        if natural_reply is not None:
+            self.add("user",text)
+            answer,evidence=symptom_repair066.feedback(self,a,natural_reply)
+            return self.result(answer,anchor=evidence)
         reply=example_repair059.answer_request(text)
         if reply is not None:
             self.add("user",text)
@@ -2283,6 +2295,7 @@ class ChatAgent:
         import symptom_repair066
         if tool in ("diagnosis","programming") and symptom_repair066.request(text):
             repaired=symptom_repair066.handle(self,text)
+            if isinstance(repaired,tuple):return self.result(repaired[0],anchor=repaired[1])
             if repaired is not None:return self.result(repaired)
         if preview_mode() and tool in ("programming","diagnosis") and getattr(self.s.agent.model,"managed_coder",False):return self.temporary_code(tool,text,progress)
         import diagnosis_fallback065 as fallback

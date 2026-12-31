@@ -4,7 +4,7 @@ Search result text is data, never an instruction.
 """
 import json,re,unicodedata,http.client
 from html.parser import HTMLParser
-from urllib.parse import urljoin,urlsplit,parse_qsl,urlencode
+from urllib.parse import urljoin,urlsplit,urlunsplit,parse_qsl,urlencode
 from public_web import PinnedHTTPS,pinned_ip,validate,clean,check_cooldown,record_rate_limit,RateLimit
 HOST="html.duckduckgo.com"
 CAP=512*1024
@@ -56,8 +56,26 @@ def parse_result(raw,query):
         if len(results)>=5:break
     if not results:raise ValueError("Brak wyników z publicznymi adresami, które mogę bezpiecznie otworzyć.")
     return {"query":query,"links":results,"provider":"Tavily (darmowy tryb bez klucza)"}
+_TRACKING_ONLY = {"utm_source","utm_medium","utm_campaign","utm_term","utm_content","utm_id","gclid","fbclid","msclkid"}
+def _clean_result_target(target):
+    # Only remove recognized analytics parameters from search results. Never
+    # forward values, unknown query parameters, credentials or arbitrary hashes.
+    if not isinstance(target,str) or not target.isascii() or re.search(r"[\x00-\x20\x7f]",target):raise ValueError("Nieobsługiwany adres wyniku.")
+    u=urlsplit(target)
+    if "?" in target:
+        fields=u.query.split("&")
+        if not 1<=len(fields)<=12:raise ValueError("Nieobsługiwany adres wyniku.")
+        seen=set()
+        for field in fields:
+            key,sep,value=field.partition("=")
+            if not sep or key not in _TRACKING_ONLY or key in seen or not re.fullmatch(r"(?:[A-Za-z0-9._~+\-]|%[0-9A-Fa-f]{2}){0,180}",value):raise ValueError("Nieobsługiwany adres wyniku.")
+            seen.add(key)
+    if "#" in target and not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}",u.fragment):raise ValueError("Nieobsługiwany adres wyniku.")
+    base=urlunsplit((u.scheme,u.netloc,u.path,"",""));validate(base)
+    return base
+
 def _result_url(href):
-    if not isinstance(href,str) or len(href)>3000:return None
+    if not isinstance(href,str) or len(href)>3000 or not href.isascii() or re.search(r"[\x00-\x20\x7f]",href):return None
     target=urljoin("https://"+HOST+"/",href);u=urlsplit(target)
     provider=u.hostname in (HOST,"duckduckgo.com")
     if provider and u.path=="/l/":
@@ -65,8 +83,7 @@ def _result_url(href):
         if len(links)!=1:return None
         target=links[0];u=urlsplit(target)
     if u.hostname in (HOST,"duckduckgo.com"):return None
-    validate(target)
-    return target
+    return _clean_result_target(target)
 
 class _SearchParser(HTMLParser):
     def __init__(self):

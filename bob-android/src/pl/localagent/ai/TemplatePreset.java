@@ -29,7 +29,7 @@ final class TemplatePreset {
 
     private static String normalized(String text) {
         String value=CreativeIntent.LOCAL_ONLY.matcher(ChatProtocol.folded(text)).replaceAll(" ").trim();
-        return value.replaceAll("^[ ,;]+|[\\s,;]+[.!?]?$","").replaceFirst("^i\\s+","");
+        return CreativeRequest066.candidate(value.replaceAll("^[ ,;]+|[\\s,;]+[.!?]?$","").replaceFirst("^i\\s+",""));
     }
 
     static String sizeNote(String text) {

@@ -72,6 +72,7 @@ def scan(chat):
 def handle(chat):
     w=chat.s.w
     if w.pending or w.groups:return None
+    found=None
     try:
         found=scan(chat)
         if found is None:return None
@@ -88,7 +89,7 @@ def handle(chat):
         w.pending[k].update(exact_old=digest(old.decode("utf-8")),package_import066=marker)
         return answer
     except RuntimeError:return STALE
-    except (OSError,ValueError,TypeError,KeyError,UnicodeError,RecursionError):return None
+    except (OSError,ValueError,TypeError,KeyError,UnicodeError,RecursionError):return HOLD if found else None
 def verify(chat,row):
     marker=row.get("package_import066")
     if marker is None:return

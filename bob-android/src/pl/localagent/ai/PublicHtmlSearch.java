@@ -20,8 +20,19 @@ final class PublicHtmlSearch {
  }
  private static String text(String s,int cap){String t=htmlEntities(s.replaceAll("(?s)<[^>]{0,2000}>"," ")).replaceAll("[\\p{Cntrl}\\p{Cf}]"," ").replaceAll("\\s+"," ").trim();return t.substring(0,Math.min(cap,t.length()));}
  private static Map<String,String> attrs(String s){Map<String,String> result=new LinkedHashMap<>();Matcher m=ATTR.matcher(s);while(m.find())result.putIfAbsent(m.group(1).toLowerCase(Locale.ROOT),htmlEntities(m.group(3)));return result;}
+ private static final Set<String> TRACKING_ONLY=new HashSet<>(Arrays.asList("utm_source","utm_medium","utm_campaign","utm_term","utm_content","utm_id","gclid","fbclid","msclkid"));
+ static String cleanResultTarget066(String address)throws Exception{
+  if(address==null||address.matches("(?s).*[^\\x21-\\x7e].*"))throw new IOException("Nieobsługiwany adres wyniku.");
+  URI u=new URI(address);
+  if(address.contains("?")){
+   String query=u.getRawQuery();if(query==null)throw new IOException("Nieobsługiwany adres wyniku.");String[] fields=query.split("&",-1);if(fields.length<1||fields.length>12)throw new IOException("Nieobsługiwany adres wyniku.");Set<String> seen=new HashSet<>();
+   for(String field:fields){int cut=field.indexOf('=');if(cut<1)throw new IOException("Nieobsługiwany adres wyniku.");String key=field.substring(0,cut),value=field.substring(cut+1);if(!TRACKING_ONLY.contains(key)||!seen.add(key)||!value.matches("(?:[A-Za-z0-9._~+\\-]|%[0-9A-Fa-f]{2}){0,180}"))throw new IOException("Nieobsługiwany adres wyniku.");}
+  }
+  if(address.contains("#")&&(u.getRawFragment()==null||!u.getRawFragment().matches("[A-Za-z0-9_.-]{1,100}")))throw new IOException("Nieobsługiwany adres wyniku.");
+  String base=u.getScheme()+"://"+u.getRawAuthority()+(u.getRawPath()==null?"":u.getRawPath());PublicWeb.validate(new URI(base));return base;
+ }
  private static String resultUrl(String href)throws Exception{
-  if(href==null||href.length()>3000)return null;
+  if(href==null||href.length()>3000||href.matches("(?s).*[^\\x21-\\x7e].*"))return null;
   URI target=new URI(href.startsWith("//")?"https:"+href:href);
   if(!target.isAbsolute())target=new URI("https://"+HOST+"/").resolve(target);
   if(host(target.getHost())&&"/l/".equals(target.getPath())){
@@ -29,7 +40,7 @@ final class PublicHtmlSearch {
    for(String part:q.split("&")){int cut=part.indexOf('=');if(cut>0&&part.substring(0,cut).equals("uddg")){if(decoded!=null)return null;decoded=URLDecoder.decode(part.substring(cut+1),"UTF-8");}}
    if(decoded==null)return null;target=new URI(decoded);
   }
-  if(host(target.getHost()))return null;PublicWeb.validate(target);return target.toString();
+  if(host(target.getHost()))return null;return cleanResultTarget066(target.toString());
  }
  static List<String[]> parse(String raw)throws IOException{
   if(raw==null||raw.length()>1024*1024)throw new IOException("Nieprawidłowa lub za duża odpowiedź wyszukiwarki.");

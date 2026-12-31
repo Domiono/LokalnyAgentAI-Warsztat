@@ -5,7 +5,7 @@ from natural_chat import fold
 from diagnosis_evidence065 import tokens,masked
 from project_audit052 import read_bytes,safe_label
 from example_memory059 import checked,key,apply,digest
-from example_repair059 import stored,plan
+from example_repair059 import stored,plan,SCOPE,resolve as resolve_case,answer_request
 from function_probe059 import safe
 from project_example_repair065 import negative_guard,NegativeHold
 STALE="Projekt, dowody lub zapisane próby zmieniły się podczas diagnozy. Ponów polecenie."
@@ -42,9 +42,15 @@ def scan(chat,text):
     if project!=chat.project_key() or listing!=w.list_inventory() or raw!=stored(chat) or any(hashlib.sha256(read_bytes(w,p)).hexdigest()!=h for p,h in marks.items()):raise RuntimeError(STALE)
     if len(related)!=1:return AMBIG,None,None
     p,source,a=related[0]
-    try:answer,new=plan(raw,project,p,source)
+    detail={}
+    try:answer,new=plan(raw,project,p,source,detail)
     except (ValueError,TypeError,ArithmeticError,RecursionError):answer,new="Nie umiem bezpiecznie przygotować jednej poprawki.",None
-    if new is None:return "Powiązany plik: "+safe_label(p)+". "+answer+" Nie zmieniłem projektu.",None,None
+    if new is None:
+        if detail.get("_args"):
+            marker={"project":project,"task":text,"files":marks,"inventory":digest(str(listing)),"tests":digest(raw),"path":p,"new":None,"args":list(detail["_args"]),"source":digest(source)}
+            question=answer.split("Napisz „Zapisz wynik",1)[0].strip()+" Podaj samą oczekiwaną liczbę. Zapiszę tę dodatkową próbę i ponownie sprawdzę poprawkę; kod nie zostanie zapisany bez zatwierdzenia."
+            return "Powiązany plik: "+safe_label(p)+". "+question,None,marker
+        return "Powiązany plik: "+safe_label(p)+". "+answer+" Nie zmieniłem projektu.",None,None
     b={};apply(raw,project,"patch",p,None,new,metrics=b)
     if not b or b["count"]!=a["count"] or b["passed"]!=b["count"]:return "Nie potwierdziłem naprawy zapisanych prób.",None,None
     if "\r\n" in source and "\n" not in source.replace("\r\n",""):new=new.replace("\r\n","\n").replace("\n","\r\n")
@@ -53,11 +59,12 @@ def scan(chat,text):
 def handle(chat,text):
     w=chat.s.w
     if w.pending or w.groups:return None
+    found=None
     try:
         found=scan(chat,text)
         if found is None:return None
         answer,new,marker=found
-        if new is None:return answer
+        if new is None:return (answer,anchor(marker)) if marker and marker.get("args") else answer
         p=marker["path"];negative_guard(chat,{p:new},marker)
         old=read_bytes(w,p)
         if hashlib.sha256(old).hexdigest()!=marker["files"][p]:raise RuntimeError(STALE)
@@ -73,7 +80,7 @@ def handle(chat,text):
         return answer
     except NegativeHold as e:return str(e)
     except RuntimeError:return STALE
-    except (OSError,ValueError,TypeError,KeyError,UnicodeError,ArithmeticError,RecursionError):return None
+    except (OSError,ValueError,TypeError,KeyError,UnicodeError,ArithmeticError,RecursionError):return "Nie przygotowałem zweryfikowanej poprawki. Projekt pozostał bez zmian." if found else None
 def verify(chat,row):
     marker=row.get("symptom_repair066")
     if marker is None:return
@@ -81,3 +88,43 @@ def verify(chat,row):
     except Exception as e:raise ValueError(STALE) from e
     if found is None or found[2]!=marker or found[1]!=row.get("text") or marker["path"]!=row["path"]:raise ValueError(STALE)
     negative_guard(chat,{row["path"]:row["text"]},marker)
+
+
+def anchor(marker):
+    return {"kind":"project_read","scope":SCOPE,"path":marker["path"],"project":marker["project"],"source":marker["source"],"tests":marker["tests"],"symptom066":marker}
+
+def reply_value(text,prior):
+    if not isinstance(prior,dict) or not prior.get("symptom066"):return None
+    explicit=answer_request(text)
+    if explicit is not None:return explicit
+    t=fold(text).strip().rstrip(" .!?")
+    m=re.fullmatch(r"(?:powinno byc |wynik to |wynik |ma byc )?(-?[0-9]{1,6}(?:[.,][0-9]{1,6})?)",t)
+    return float(m[1].replace(",",".")) if m else None
+
+def feedback(chat,prior,expected):
+    marker=prior.get("symptom066")
+    w=chat.s.w
+    if w.pending or w.groups:return "Najpierw zakończ poprzednią propozycję.",None
+    try:
+        if not isinstance(marker,dict) or prior!=anchor(marker):return STALE,None
+        current=scan(chat,marker["task"])
+        if current is None or current[2]!=marker or current[1] is not None:return STALE,None
+        answer=resolve_case(chat,{k:v for k,v in prior.items() if k!="symptom066"},expected)
+        if not answer.startswith("Zapisałem dodatkową próbę"):return answer,None
+        fresh=scan(chat,marker["task"])
+        if w.pending:
+            if len(w.pending)!=1 or fresh is None or fresh[1] is None or fresh[2] is None:
+                w.pending.clear();return "Zapisałem dodatkową próbę. "+STALE,None
+            row=next(iter(w.pending.values()))
+            if row["path"]!=fresh[2]["path"] or row["text"]!=fresh[1]:
+                w.pending.clear();return "Zapisałem dodatkową próbę. "+STALE,None
+            row["symptom_repair066"]=fresh[2]
+            return answer,None
+        if fresh and fresh[2] and fresh[2].get("args"):
+            return "Zapisałem dodatkową próbę. "+fresh[0],anchor(fresh[2])
+        return answer,None
+    except (OSError,ValueError,TypeError,KeyError,UnicodeError,ArithmeticError,RuntimeError,RecursionError):
+        if isinstance(marker,dict):
+            for pid,row in list(w.pending.items()):
+                if row.get("path")==marker.get("path") and row.get("example_project")==marker.get("project"):w.pending.pop(pid,None)
+        return STALE,None

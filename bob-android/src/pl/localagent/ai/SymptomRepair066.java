@@ -24,7 +24,16 @@ final class SymptomRepair066{
   String p=relevant.get(0),source=sources.get(p);ExampleMemory059.Result a=results.get(p);
   ExampleRepair059.Result chosen;
   try{chosen=ExampleRepair059.plan(raw,project,p,source);}catch(Exception e){return new Result("Powiązany plik: "+ProjectAudit052.label(p)+". Nie umiem bezpiecznie przygotować jednej poprawki. Nie zmieniłem projektu.",null,null,null);}
-  if(chosen.proposal==null)return new Result("Powiązany plik: "+ProjectAudit052.label(p)+". "+chosen.answer+" Nie zmieniłem projektu.",null,null,null);
+  if(chosen.proposal==null){
+   if(chosen.extra!=null){
+    JSONObject marks=new JSONObject();for(Map.Entry<String,String> e:new TreeMap<>(sources).entrySet())marks.put(e.getKey(),ExampleMemory059.digest(e.getValue()));
+    JSONArray args=new JSONArray();for(double value:chosen.extra)args.put(value);
+    String marker=new JSONObject().put("project",project).put("task",task).put("files",marks).put("inventory",ExampleMemory059.digest(new JSONArray(new TreeSet<>(inventory)).toString())).put("tests",ExampleMemory059.digest(raw)).put("path",p).put("source",ExampleMemory059.digest(source)).put("args",args).toString();
+    String question=chosen.answer.split("Napisz „Zapisz wynik",2)[0].trim()+" Podaj samą oczekiwaną liczbę. Zapiszę tę dodatkową próbę i ponownie sprawdzę poprawkę; kod nie zostanie zapisany bez zatwierdzenia.";
+    return new Result("Powiązany plik: "+ProjectAudit052.label(p)+". "+question,p,null,marker);
+   }
+   return new Result("Powiązany plik: "+ProjectAudit052.label(p)+". "+chosen.answer+" Nie zmieniłem projektu.",null,null,null);
+  }
   String next=chosen.proposal;ExampleMemory059.Result b=ExampleMemory059.apply(raw,project,new ExampleMemory059.Request("patch",p,null),p,next);
   if(b.count!=a.count||b.passed!=b.count)return new Result("Nie potwierdziłem naprawy zapisanych prób.",null,null,null);
   if(source.contains("\r\n")&&!source.replace("\r\n","").contains("\n"))next=next.replace("\r\n","\n").replace("\n","\r\n");
@@ -32,4 +41,15 @@ final class SymptomRepair066{
   String marker=new JSONObject().put("project",project).put("task",task).put("files",marks).put("inventory",ExampleMemory059.digest(new JSONArray(new TreeSet<>(inventory)).toString())).put("tests",ExampleMemory059.digest(raw)).put("path",p).put("new",ExampleMemory059.digest(next)).toString();
   return new Result("Powiązany plik: "+ProjectAudit052.label(p)+". Zapisane niezależne próby: przed "+a.passed+"/"+a.count+", po propozycji "+b.passed+"/"+b.count+". Przygotowałem zmianę tylko w tym pliku. Zatwierdź zapis; nie uruchomiłem projektu ani nie zmieniłem plików.",p,next,marker);
  }
+ static JSONObject anchor(String marker)throws Exception{
+  JSONObject a=new JSONObject(marker);
+  return new JSONObject().put("kind","project_read").put("scope",ExampleRepair059.SCOPE).put("path",a.getString("path")).put("project",a.getString("project")).put("source",a.getString("source")).put("tests",a.getString("tests")).put("symptom066",marker);
+ }
+ static Double replyValue(String text,JSONObject prior){
+  if(prior==null||prior.optString("symptom066").isEmpty())return null;
+  Double explicit=ExampleRepair059.answerRequest(text);if(explicit!=null)return explicit;
+  Matcher m=Pattern.compile("(?:powinno byc |wynik to |wynik |ma byc )?(-?[0-9]{1,6}(?:[.,][0-9]{1,6})?)").matcher(NaturalChat.fold(text).trim().replaceAll("[ .!?]+$",""));
+  return m.matches()?Double.valueOf(m.group(1).replace(',','.')):null;
+ }
+
 }

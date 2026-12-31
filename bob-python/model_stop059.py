@@ -36,9 +36,23 @@ def generation(manager):
         yield manager
         return
     emit, disconnected = stream
-    client = manager.ensure()
+    cold = not manager.is_ready()
+    if cold:
+        # The same abort control can stop the model while it is still loading.
+        # Only the owning server thread stops/cleans a process during startup.
+        emit({"model_active": True, "model_loading": True})
+        try:
+            client=manager.ensure(cancelled=disconnected)
+        except (OSError,ValueError) as failure:
+            if isinstance(failure,InterruptedError) or disconnected():
+                raise Cancelled(MESSAGE if manager.proc is None else UNCERTAIN) from None
+            emit({"model_active":False})
+            raise
+    else:
+        client=manager.ensure()
     process = manager.proc
     if process is None or manager.active != manager.preferred:
+        if cold:emit({"model_active":False})
         yield client
         return
     done, stopped = Event(), Event()

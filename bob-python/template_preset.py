@@ -30,7 +30,8 @@ def needs_size_help(text):
 def _normalized(text):
     value = LOCAL_ONLY.sub(" ", fold(text)).strip()
     value = re.sub(r"[\s,;]+[.!?]?$", "", value).lstrip(" ,;")
-    return re.sub(r"^i\s+", "", value)
+    from creative_request066 import candidate
+    return candidate(re.sub(r"^i\s+", "", value))
 
 
 def size_note(text):

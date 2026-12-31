@@ -36,3 +36,8 @@ class Tests(unittest.TestCase):
  def test_package_path_mutation_held(self):
   p=self.root/"src/shop/__init__.py";p.write_text("__path__.append('somewhere')")
   self.assertIn(m.HOLD,self.send());self.assertFalse(self.state.w.pending)
+ def test_stage_validation_error_does_not_fall_through(self):
+  from unittest.mock import patch
+  with patch.object(self.state.w,"propose",side_effect=ValueError("validation")):
+   self.assertIn(m.HOLD,self.send())
+  self.assertFalse(self.state.w.pending)

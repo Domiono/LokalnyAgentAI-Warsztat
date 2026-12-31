@@ -67,8 +67,11 @@ class ManagedEngine:
         if p.poll() is None:raise ValueError("Poprzedni silnik nadal działa.")
         if self.proc is p:self.proc=None
         os.environ.pop("LOCAL_AGENT_API_KEY",None)
-    def start(self,path,*,check_ram=True):
+    def start(self,path,*,check_ram=True,cancelled=None):
+        def checkpoint():
+            if cancelled is not None and cancelled():raise InterruptedError("Przerwano ładowanie modelu.")
         if self.proc is not None:self.stop()
+        checkpoint()
         if check_ram:self._check_ram(path)
         with socket.socket() as sock:sock.bind(("127.0.0.1",0));port=sock.getsockname()[1]
         key=secrets.token_urlsafe(32)
@@ -79,15 +82,21 @@ class ManagedEngine:
         if path.name in (PROFILES["7"].filename,PROFILES["code4"].filename):command.extend(["-b","128","-ub","128","-ngl","0"])
         if compact:command.extend(["-b","128","-ub","128","-ngl","0","--chat-template-file",str(Path(__file__).with_name("bielik-chatml.jinja"))])
         try:
+            checkpoint()
             with (self.logdir/"local-agent-engine.log").open("w",encoding="utf-8") as log:
                 self.proc=self.spawn(command,stdout=log,stderr=subprocess.STDOUT)
             for _ in range(120):
+                checkpoint()
                 if self.proc.poll() is not None:
                     hint=engine_diagnostic059.hint(self.logdir/"local-agent-engine.log")
                     raise ValueError("Silnik zakończył działanie. "+hint)
                 if self.health(port,key):break
-                time.sleep(1)
+                # Preserve the old health poll cadence but react during its wait.
+                if cancelled is None:time.sleep(1)
+                else:
+                    for _ in range(10):checkpoint();time.sleep(.1)
             else:raise ValueError("Przekroczony czas ładowania modelu.")
+            checkpoint()
             self.client=self.client_factory(port)
             if type(self.client) is LocalModel:
                 self.client.managed_context=int(command[command.index("-c")+1])
@@ -99,8 +108,10 @@ class ManagedEngine:
         except BaseException:
             self.stop()
             raise
-    def ensure(self):
-        if self.client is None or self.proc is None or self.proc.poll() is not None:self.start(self.preferred)
+    def ensure(self,*,cancelled=None):
+        if self.client is None or self.proc is None or self.proc.poll() is not None:
+            if cancelled is None:self.start(self.preferred)
+            else:self.start(self.preferred,cancelled=cancelled)
         self.use_serial+=1
         return self.client
     def is_ready(self):

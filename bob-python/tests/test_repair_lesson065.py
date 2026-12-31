@@ -35,8 +35,18 @@ class RepairLesson(unittest.TestCase):
     def test_confirm_reuse_and_restart(self):
         self.learn()
         raw=lesson.stored(self.state.chat)
-        self.assertNotIn("cost.py",raw);self.assertNotIn("fee",raw)
-        self.assertEqual(len(json.loads(raw)),1)
+        # Only SHA-256 digests and case count may be persisted. A digest
+        # can coincidentally contain substrings like "fee"; test structure
+        # rather than treating random hexadecimal characters as source text.
+        records=json.loads(raw)
+        self.assertEqual(len(records),1)
+        key,record=next(iter(records.items()))
+        self.assertRegex(key,r"^[0-9a-f]{64}$")
+        self.assertIsInstance(record,list);self.assertEqual(len(record),4)
+        for digest in record[:3]:
+            self.assertRegex(digest,r"^[0-9a-f]{64}$")
+        self.assertEqual(record[3],3)
+        self.assertNotIn("cost.py",raw)
         self.assertIn("już zapamiętana",self.send(LEARN))
         self.state=State(self.w,self.db,object())
         self.assertIn("Ponownie zaliczone próby: 3/3",self.send(CHECK))

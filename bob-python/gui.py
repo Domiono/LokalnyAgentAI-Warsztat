@@ -245,7 +245,7 @@ async function chatStream(text){
  if(!response.ok){let v=await response.json();throw Error(v.error||"Błąd "+response.status)}
  const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",result=null;
  while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});let lines=pending.split("\\n");pending=lines.pop();
-  for(const line of lines){if(!line)continue;const event=JSON.parse(line);if(event.research_active===true)researchButton(control);if(event.research_active===false)researchButton(null);if(event.model_active===true)modelButton059(control);if(event.model_active===false)modelButton059(null);if(event.progress){status(event.progress);previewProgress(event.progress)}if(event.preview)previewPage(event.preview);if(event.error)throw Error(event.error);if(event.result)result=event.result}
+  for(const line of lines){if(!line)continue;const event=JSON.parse(line);if(event.research_active===true)researchButton(control);if(event.research_active===false)researchButton(null);if(event.model_active===true)modelButton059(control);if(event.model_loading===true)status("Wczytuję lokalny model…");if(event.model_active===false)modelButton059(null);if(event.progress){status(event.progress);previewProgress(event.progress)}if(event.preview)previewPage(event.preview);if(event.error)throw Error(event.error);if(event.result)result=event.result}
   if(done)break;
  }
  if(!result)throw Error("Przerwano połączenie z Bobem. Sprawdź historię rozmowy.");return result;
@@ -593,8 +593,8 @@ window.setInterval(async()=>{if(busy||!ghConnected)return;busy=true;try{await ch
 api("chat_history").then(r=>{chatRender(r.history);autoLabel(r.auto_workshop)}).catch(e=>status(e.message));
 api("gh_startup").then(r=>{if(r.info)connected(r.info);else {el("workshop-status").textContent=r.public_ok?"Warsztat GitHub gotowy (odczyt). Nadaj dostęp raz, aby zlecać zadania.":"Warsztat skonfigurowany. Nie potwierdzono połączenia; nadaj dostęp poniżej.";}}).catch(()=>{});
 let suggestion=null;
-el("route-task").addEventListener("click",async()=>{if(busy)return;busy=true;status("Dobieram narzędzie…");try{suggestion=await api("route_task",{task:el("task").value.trim()});el("route-result").textContent=JSON.stringify(suggestion,null,2);el("route-use").disabled=suggestion.tool==="unclear";status("Propozycja narzędzia.")}catch(e){suggestion=null;el("route-use").disabled=true;status(e.message)}finally{busy=false}});
-el("route-use").addEventListener("click",()=>{if(busy||!suggestion)return;const id={model3d:"creative-task",material:"material-task",image:"photo-task",programming:"task",analysis:"task"}[suggestion.tool];if(!id)return;el(id).value=suggestion.prompt;el(id).scrollIntoView({behavior:"smooth",block:"center"});el(id).focus();status("Sprawdź opis i przygotuj zadanie.")});
+el("route-task").addEventListener("click",async()=>{if(busy)return;busy=true;status("Dobieram narzędzie…");try{suggestion=await api("route_task",{task:el("task").value.trim()});el("route-result").textContent=suggestion.label+"\n"+suggestion.reason;el("route-use").disabled=suggestion.destination==="none";status("Propozycja narzędzia.")}catch(e){suggestion=null;el("route-use").disabled=true;status(e.message)}finally{busy=false}});
+el("route-use").addEventListener("click",()=>{if(busy||!suggestion)return;if(el("task").value.trim()!==suggestion.prompt){status("Opis zmienił się. Dobierz narzędzie ponownie.");return}const id={model3d:"creative-task",material:"material-task",image:"photo-task",chat:"chat-input"}[suggestion.destination];if(!id)return;const target=el(id);if(target.value.trim()&&target.value.trim()!==suggestion.prompt){status("Pole zawiera już własny tekst. Nie zastępuję go.");return}if(id==="chat-input")showTools(false);target.value=suggestion.prompt;target.dispatchEvent(new Event("input",{bubbles:true}));target.scrollIntoView({behavior:"smooth",block:"center"});target.focus();status("Wstawiłem opis. Sam zdecyduj, czy go wysłać.")});
 el("send").addEventListener("click",run);
 el("search-project").addEventListener("click",async()=>{if(busy)return;try{const r=await api("search",{query:el("search-query").value.trim(),directory:el("search-directory").value.trim()});answer(JSON.stringify(r,null,2));}catch(e){status(e.message)}});\nel("list").addEventListener("click",async()=>{if(busy)return;try{answer((await api("files")).files.join("\\n"));}catch(e){status(e.message)}});
 el("remember").addEventListener("click",async()=>{if(busy)return;try{await api("remember",{task:el("lesson-task").value,lesson:el("lesson").value});status("Zapisano doświadczenie.");el("lesson").value="";}catch(e){status(e.message)}});
@@ -840,8 +840,8 @@ class State:
             if not tool:raise ValueError("Nieobsługiwany format do analizy.")
             return self.agent.call(tool,{"path":path})
         if name=="route_task":
-            if isinstance(self.agent.model,PhotoOnlyModel):raise ValueError("Dobór AI wymaga modelu tekstowego.")
-            return route_task(self.agent.model,data["task"])
+            from workshop_route066 import recommend
+            return recommend(self.agent.model,data["task"])
         if name=="material_preset":return self.materials.prepare(material_preset(data["kind"],data["resolution"],data["seed"]))
         if name=="material_plan":
             if isinstance(self.agent.model,PhotoOnlyModel):raise ValueError("Parametry AI wymagają modelu tekstowego. Presety działają bez niego.")

@@ -52,6 +52,7 @@ final class CreativeIntent {
             }
             t=t.substring(option.end()).replaceFirst("^[\\s,;]*(?:i\\s+)?","");
         }
+        t=CreativeRequest066.candidate(t);
         Matcher cmd=CREATE.matcher(t);
         if(!cmd.find())return null;
         String tail=t.substring(cmd.end());if(ChatProtocol.has(tail,"^(?:zeby|aby|tak\\s+zeby|cos\\s+(?:ze|z)|co\\s+z)\\b"))return ChatProtocol.has(tail,"\\bnie\\s+(?:znik\\w*|przenik\\w*|zacin\\w*|dzial\\w*|wyswietl\\w*|drg\\w*)\\b")?"diagnosis":MEDIA.matcher(tail).find()?"photo_clarify":null;
@@ -65,6 +66,9 @@ final class CreativeIntent {
         }
         String prefix=tail.substring(0,first).trim();
         if((!prefix.isEmpty()&&prefix.split("\\s+").length>7)||PROGRAM.matcher(prefix).find())return null;
+        java.util.List<CreativeRequest066.Hit> hits066=new java.util.ArrayList<>();
+        for(int i=0;i<ps.length;i++){Matcher m=ps[i].matcher(tail);if(m.find())hits066.add(new CreativeRequest066.Hit(m.start(),m.end(),kinds[i]));}
+        String guard066=CreativeRequest066.ambiguity(tail,hits066);if(guard066!=null)return guard066;
         if(kind.equals("image_real")){
             if(ChatProtocol.has(tail,"\\b(?:blad|bledu|bledy|problem|awari\\w*)\\b")&&ChatProtocol.has(tail,"\\b(?:program\\w*|aplikacj\\w*|ekran\\w*|kod\\w*|plik\\w*)\\b"))return "photo_clarify";
             if(BLENDER.matcher(tail).find()&&RENDER.matcher(tail).region(first,tail.length()).lookingAt())
