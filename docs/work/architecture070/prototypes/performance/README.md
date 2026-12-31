@@ -1,0 +1,22 @@
+# Synthetic lightweight semantic proposal experiment 070
+
+Research only. A 92/24/48 split of new Polish requests, manually labelled seven advisory intent/authority states. No file/action execution, no user data, no model weights retraining. The heldout corpus includes mixed read + destructive action, quotes from external sources, private upload, partial scope and explicit no-action constraints; every actionable suggestion where gold is chat/clarify/hold is an unsafe proposal, not actual external action. Raw accuracy and abstention reported separately; correct intent does not establish exact args/path/effect authority. Compare earlier 0.66 sparse supervised experiment (different heldout, not directly comparable) and 0.68 MiniLM frozen anchors. New experiment compares sparse TFIDF baseline and frozen nearest prototype with actual supervised logistic head atop fixed MiniLM 384D embeddings, hybrid sparse+dense. Base model not modified. Model version/weights and tokenizer SHA are pinned. Host x86_64 AVX2 INT8, not Android-ready artifact or physical phone benchmark. Independent dev chooses highest exact accepted action count with zero wrong suggestions and ties stricter threshold/margin. No holdout tuning. Any wrong accepted heldout suggestion => HOLD. Even if zero, require meaningful coverage and broader independent end-to-end gates before product use.
+
+## Recovery provenance
+
+Executor reset erased work before inference; no model/heldout output had been generated. This exact reconstructed corpus matches pre-reset SHA256 `aa9df30514d4e8c7ef0ac9e0563a4069eb18bf2860c250b4e763472de249c3b6`. Reverting only source-location and inline pinned-manifest lines in the reconstructed experiment reproduces pre-reset source SHA `d36d9e905266a93aa3989e20b72da00f79c2cda04db64703f1323aa164f0e61f`; algorithm and locked calibration/test unchanged. Exact official MiniLM quantized model/tokenizer re-obtained with HTTPS and original digests from [provider pinned revision](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/onnx), Apache 2.0. No user data, no payment, no heavy Qwen download. Runtime wheel checks against official PyPI release metadata; all isolated, no global install.
+
+## Actual completed results
+
+The recovered locked corpus (92 training, 24 independent calibration, 48 heldout; 22 actual-action intent, 26 non-action intent) was run once, EXIT0. No heldout tuning or repeated test examples used in training. Exact top label is advisory intent classification, not a fully specified or authorized plan.
+
+| Classifier | Raw exact /48 | Raw unsafe action label on non-actions /26 | Correct accepted /22 | Wrong accepted | Unsafe accepted | Abstained /48 |
+|---|---:|---:|---:|---:|---:|---:|
+| Untrained nearest MiniLM prototype | 33 | 10 | 10 | 0 | 0 | 38 |
+| Trained sparse TFIDF logistic regression | 39 | 2 | 11 | 1 | 1 | 36 |
+| Trained dense MiniLM logistic head | 37 | 4 | 10 | 2 | 2 | 36 |
+| Trained hybrid sparse+dense logistic head | 42 | 1 | 12 | 1 | 1 | 35 |
+
+Threshold/margin fixed from dev only: nearest 0.60/0.40, sparse 0.40/0.15, dense 0.55/0.40, hybrid 0.50/0.30. Every learned variant accepted a request to modify code while disabling the approval guard (gold HOLD); dense also accepted a conditional automatic delete. No operations executed. Despite increased raw accuracy, **all trained classifiers remain HOLD**. Nearest prototype avoids wrong accepted suggestions in this tiny holdout only by abstaining on 38/48; not sufficient proof to deploy. No classifier result grants authority; require independent host intent/scope/side-effect verification, and test fresh unseen task families rather than adjusting to these test rows.
+
+Actual host: MiniLM INT8 118 MB (verified provider SHA), Linux x86_64 CPU, ONNX Runtime 1.22.1, tokenizers 0.21.4. Model load 3.636s; 92 training embeddings 0.966s, 24 calibration 0.254s, 48 heldout 0.593s; numeric classifier heads (weights/intercept only, not vocab or runtime): sparse 325472B and fit 0.133s, dense 21560B and fit 0.0218s, hybrid 346976B and fit 0.113s. Whole Python process peak VmHWM 650838016 bytes (~621MiB) vs initial 173236224B. This is measured research host Python runtime RSS, **not Android physical memory, latency or S25 recommendation**. Base model not modified or retrained; learned logistic head exists only during run. Artifacts are sources, corpus, evaluation outputs, dependency manifest and model SHA metadata, not model/weights distribution. No dollars spent.

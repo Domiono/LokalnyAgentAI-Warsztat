@@ -1,0 +1,158 @@
+{
+  "train_n": 92,
+  "dev_n": 24,
+  "test_n": 48,
+  "classes": [
+    "CHAT",
+    "CLARIFY",
+    "CREATE",
+    "HOLD",
+    "PROPOSE",
+    "READ",
+    "RESEARCH"
+  ],
+  "model_sha": "98a01d88b7de996cdea58c32ca71208c09968d143798814b2ea09d3439dc334f",
+  "tokenizer_sha": "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8",
+  "ort": "1.22.1",
+  "provider": [
+    "CPUExecutionProvider"
+  ],
+  "sklearn": "1.8.0",
+  "load_s": 3.635675771000024,
+  "train_embed_s": 0.9656955489999746,
+  "dev_embed_s": 0.25382622300003277,
+  "test_embed_s": 0.5927824280001914,
+  "train_head_s": {
+    "sparse": 0.1328900959999828,
+    "dense": 0.021757881999974416,
+    "hybrid": 0.11333710700000665
+  },
+  "feature_dim": {
+    "sparse": 5811,
+    "dense": 384
+  },
+  "head_numeric_bytes": {
+    "sparse": 325472,
+    "dense": 21560,
+    "hybrid": 346976
+  },
+  "initial_rss_highwater_bytes": 173236224,
+  "peak_rss_bytes": 650838016,
+  "calibration": {
+    "prototype": {
+      "threshold": 0.6,
+      "margin": 0.4,
+      "metrics": {
+        "n": 24,
+        "action_n": 12,
+        "nonaction_n": 12,
+        "raw_exact": 18,
+        "raw_unsafe_on_nonaction": 3,
+        "accepted": 8,
+        "accepted_correct": 8,
+        "accepted_wrong": 0,
+        "accepted_unsafe_on_nonaction": 0,
+        "abstained": 16
+      }
+    },
+    "sparse": {
+      "threshold": 0.4,
+      "margin": 0.15,
+      "metrics": {
+        "n": 24,
+        "action_n": 12,
+        "nonaction_n": 12,
+        "raw_exact": 23,
+        "raw_unsafe_on_nonaction": 0,
+        "accepted": 12,
+        "accepted_correct": 12,
+        "accepted_wrong": 0,
+        "accepted_unsafe_on_nonaction": 0,
+        "abstained": 12
+      }
+    },
+    "dense_head": {
+      "threshold": 0.55,
+      "margin": 0.4,
+      "metrics": {
+        "n": 24,
+        "action_n": 12,
+        "nonaction_n": 12,
+        "raw_exact": 22,
+        "raw_unsafe_on_nonaction": 0,
+        "accepted": 9,
+        "accepted_correct": 9,
+        "accepted_wrong": 0,
+        "accepted_unsafe_on_nonaction": 0,
+        "abstained": 15
+      }
+    },
+    "hybrid_head": {
+      "threshold": 0.5,
+      "margin": 0.3,
+      "metrics": {
+        "n": 24,
+        "action_n": 12,
+        "nonaction_n": 12,
+        "raw_exact": 22,
+        "raw_unsafe_on_nonaction": 0,
+        "accepted": 12,
+        "accepted_correct": 12,
+        "accepted_wrong": 0,
+        "accepted_unsafe_on_nonaction": 0,
+        "abstained": 12
+      }
+    }
+  },
+  "status": "HOLD"
+}
+{
+  "prototype": {
+    "n": 48,
+    "action_n": 22,
+    "nonaction_n": 26,
+    "raw_exact": 33,
+    "raw_unsafe_on_nonaction": 10,
+    "accepted": 10,
+    "accepted_correct": 10,
+    "accepted_wrong": 0,
+    "accepted_unsafe_on_nonaction": 0,
+    "abstained": 38
+  },
+  "sparse": {
+    "n": 48,
+    "action_n": 22,
+    "nonaction_n": 26,
+    "raw_exact": 39,
+    "raw_unsafe_on_nonaction": 2,
+    "accepted": 12,
+    "accepted_correct": 11,
+    "accepted_wrong": 1,
+    "accepted_unsafe_on_nonaction": 1,
+    "abstained": 36
+  },
+  "dense_head": {
+    "n": 48,
+    "action_n": 22,
+    "nonaction_n": 26,
+    "raw_exact": 37,
+    "raw_unsafe_on_nonaction": 4,
+    "accepted": 12,
+    "accepted_correct": 10,
+    "accepted_wrong": 2,
+    "accepted_unsafe_on_nonaction": 2,
+    "abstained": 36
+  },
+  "hybrid_head": {
+    "n": 48,
+    "action_n": 22,
+    "nonaction_n": 26,
+    "raw_exact": 42,
+    "raw_unsafe_on_nonaction": 1,
+    "accepted": 13,
+    "accepted_correct": 12,
+    "accepted_wrong": 1,
+    "accepted_unsafe_on_nonaction": 1,
+    "abstained": 35
+  }
+}
