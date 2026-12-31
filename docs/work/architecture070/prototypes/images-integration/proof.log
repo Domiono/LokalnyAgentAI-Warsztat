@@ -1,0 +1,13 @@
+PASS valid_rgb strict exact original bytes; bad report and extra entry held
+PASS valid_rgba strict exact original bytes; bad report and extra entry held
+PASS strict held truncated default_legacy=true
+PASS strict held crc_bad default_legacy=true
+PASS strict held wrong_dimensions default_legacy=false
+PASS strict held invalid_deflate default_legacy=true
+PASS strict held empty_idat default_legacy=true
+PASS strict held transparent default_legacy=true
+PASS strict held partial_alpha default_legacy=true
+PASS strict held constant_rgb default_legacy=true
+PASS strict held trailing_bytes default_legacy=true
+PASS strict held gray_profile default_legacy=true
+ACTUAL ARCHIVE PASS: 2 valid exact bytes; 10 strict holds (9 previously accepted); report/extra held; feature default OFF

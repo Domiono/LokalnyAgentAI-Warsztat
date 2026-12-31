@@ -1,0 +1,4 @@
+Actual full isolated Android source overlay: 624 Java source files -> 1327 compiled class files, exit 0.
+Actual Java 8 source/target against Android35 bootclasspath and D8 min-api26 narrow extraction classes: exit 0; dex SHA256 fd98dd3230e476f3bae65c43b0d9145c0facf0fd27a2146824fb3846d594d595.
+Final PhotoReopen054 overload incremental compile against full isolated classes: exit 0. Actual JVM history fixture exit 0.
+No APK, native ART/emulator or CI performed.

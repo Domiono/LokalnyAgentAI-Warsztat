@@ -1,0 +1,110 @@
+--- a/bob-android/src/pl/localagent/ai/ArtifactPhoto.java
++++ b/bob-android/src/pl/localagent/ai/ArtifactPhoto.java
+@@ -8,13 +8,16 @@
+ import org.json.*;
+ 
+ final class ArtifactPhoto {
++    // Experimental local structural gate, disabled until native UI/ART proof.
++    static final boolean STRICT_OUTPUT070=false;
+     static final int MAX_ZIP=8*1024*1024,MAX_PNG=6*1024*1024;
+     static byte[] readBounded(InputStream in,int max)throws IOException{
+         ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;
+         while((n=in.read(b))!=-1){if(out.size()+n>max)throw new IOException("Plik przekracza limit.");out.write(b,0,n);}return out.toByteArray();
+     }
+     static String sha(byte[] b)throws Exception{StringBuilder s=new StringBuilder();for(byte x:MessageDigest.getInstance("SHA-256").digest(b))s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
+-    static byte[] extract(byte[] zip)throws Exception{
++    static byte[] extract(byte[] zip)throws Exception{return extract(zip,STRICT_OUTPUT070);}
++    static byte[] extract(byte[] zip,boolean strictOutput)throws Exception{
+         if(zip==null||zip.length==0||zip.length>MAX_ZIP)throw new IOException("Nieprawidłowe archiwum obrazu.");
+         byte[] png=null,report=null;int count=0;
+         try(ZipInputStream z=new ZipInputStream(new ByteArrayInputStream(zip))){ZipEntry entry;
+@@ -26,6 +29,8 @@
+         if(count!=2||png==null||report==null||png.length<24)throw new IOException("Brak obrazu lub raportu.");
+         byte[] sig={(byte)137,80,78,71,13,10,26,10};for(int i=0;i<8;i++)if(png[i]!=sig[i])throw new IOException("Nieprawidłowy PNG.");
+         if(!new String(png,12,4,StandardCharsets.US_ASCII).equals("IHDR")||ByteBuffer.wrap(png,16,8).getInt()!=512||ByteBuffer.wrap(png,20,4).getInt()!=512)throw new IOException("Nieprawidłowe wymiary.");
+-        JSONObject json=new JSONObject(new String(report,StandardCharsets.UTF_8));if(!sha(png).equals(json.optString("sha256")))throw new IOException("Obraz nie zgadza się z raportem.");return png;
++        JSONObject json=new JSONObject(new String(report,StandardCharsets.UTF_8));if(!sha(png).equals(json.optString("sha256")))throw new IOException("Obraz nie zgadza się z raportem.");
++        if(strictOutput)ImageOutputGate070.requireCandidate(png);
++        return png;
+     }
+ }
+--- a/bob-android/src/pl/localagent/ai/PhotoReopen054.java
++++ b/bob-android/src/pl/localagent/ai/PhotoReopen054.java
+@@ -6,18 +6,22 @@
+ /** Reattach latest verified local generated photo by content-addressed file name. */
+ final class PhotoReopen054 {
+  static boolean requested(String text){return Pattern.matches("(?:pokaz|otworz|wyswietl) (?:mi )?(?:ostatni|ostatnie) (?:wygenerowany |wygenerowane |zapisany |zapisane )?(?:obraz|zdjecie)[.!?]*",NaturalChat.fold(text));}
+- static JSONObject latest(JSONArray history,File directory){
++ static JSONObject latest(JSONArray history,File directory){return latest(history,directory,ArtifactPhoto.STRICT_OUTPUT070);}
++ static JSONObject latest(JSONArray history,File directory,boolean strictOutput){
+   for(int i=history.length()-1;i>=0;i--){
+    JSONObject row=history.optJSONObject(i);if(row==null)continue;if(row.optBoolean("context_reset",false))break;
+    if(!"assistant".equals(row.optString("role"))||ChatMedia.validArchiveName(row.optString("archive"))||row.has("material_id"))continue;
+    String name=row.optString("image"),url=row.optString("result_url");
+    if(!ChatMedia.validName(name)||!ChatMedia.validUrl(url))continue;
+    File f=new File(directory,name);
+-   try(FileInputStream in=new FileInputStream(f)){
+-    byte[] p=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_PNG);
++   try{
++    byte[] p;
++    if(strictOutput)p=ChatMedia.readVerifiedPng068(f);
++    else try(FileInputStream in=new FileInputStream(f)){p=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_PNG);}
+     byte[] sig={(byte)137,80,78,71,13,10,26,10};
+     if(p.length<24)return null;for(int j=0;j<8;j++)if(p[j]!=sig[j])return null;
+     if(!new String(p,12,4,java.nio.charset.StandardCharsets.US_ASCII).equals("IHDR")||ByteBuffer.wrap(p,16,4).getInt()!=512||ByteBuffer.wrap(p,20,4).getInt()!=512||!(ArtifactPhoto.sha(p)+".png").equals(name))return null;
++    if(strictOutput)ImageOutputGate070.requireCandidate(p);
+     return row;
+    }catch(Exception e){return null;}
+   }return null;
+--- a/bob-android/src/pl/localagent/ai/MainActivity.java
++++ b/bob-android/src/pl/localagent/ai/MainActivity.java
+@@ -8674,7 +8674,7 @@
+             }catch(Exception e){r=chatFlow.retryResult(r);if(!"completed".equals(r.optString("state"))){showRemoteWait(r,explicit);return;}previewName=null;archiveName=null;}
+             final JSONObject completed=r;final String image=previewName,modelZip=archiveName;
+             ui(()->{try{JSONObject artifacts=completed.getJSONObject("artifacts");String url=artifacts.optString("run_url");String rid=completed.getString("run_id");if(!ChatMedia.validUrl(url))throw new IOException("Nieprawidłowy adres wyniku.");
+-                String answer=!"success".equals(completed.optString("conclusion"))?"Zadanie nie zakończyło się sukcesem. Sprawdź log wykonania.":modelZip!=null?"Gotowe. Oto podgląd i plik modelu 3D.":image!=null?"Gotowe. Oto Twój obraz.":"Generator zakończył pracę, ale podgląd nie jest dostępny. Wynik sprawdzisz przez link do GitHuba.";
++                String answer=!"success".equals(completed.optString("conclusion"))?"Zadanie nie zakończyło się sukcesem. Sprawdź log wykonania.":modelZip!=null?"Gotowe. Oto podgląd i plik modelu 3D.":image!=null?(ArtifactPhoto.STRICT_OUTPUT070?"Oto obraz AI. Sprawdziłem poprawność pliku; zgodności z opisem i fotorealizmu nie potwierdziłem.":"Gotowe. Oto Twój obraz."):"Generator zakończył pracę, ale podgląd nie jest dostępny. Wynik sprawdzisz przez link do GitHuba.";
+                 JSONArray next=ChatProtocol.append(chatHistory,"assistant",answer);JSONObject row=ChatMedia.attach(next.getJSONObject(next.length()-1),image,url);if(ChatMedia.validArchiveName(modelZip))row.put("archive",modelZip);
+                 if(!prefs.edit().putString("chat_history",next.toString()).remove("chat_run").remove("chat_repo").remove("chat_attempts").remove("gh_dispatch_pending/"+ghSession.info().getString("repo")).commit())throw new IOException("Nie potwierdzono lokalnego zapisu wyniku.");
+                 chatHistory=next;chatFlow.complete(rid);chatLastUrl=url;chatAction.setText("Wynik gotowy.");status.setText("Gotowe.");renderChat();refreshChatActions();
+--- /dev/null
++++ b/bob-android/src/pl/localagent/ai/ImageOutputGate070.java
+@@ -0,0 +1,38 @@
++package pl.localagent.ai;
++import java.io.*;
++import java.util.*;
++import java.security.*;
++/** Pure Java prototype reusing actual PNG stream scanner. Not an image generator. */
++final class ImageOutputGate070 {
++ static final int CAP=8*1024*1024,N=512*512;
++ static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte v:b)s.append(String.format(Locale.ROOT,"%02x",v&255));return s.toString();}
++ static final class Result {
++  String status,byteSha,rgbSha;int channels,count;final int[] lo={255,255,255},hi={0,0,0};double luma;
++  public String toString(){return status+" "+byteSha+" "+rgbSha+" "+channels+" "+count+" "+Arrays.toString(lo)+" "+Arrays.toString(hi)+" "+String.format(Locale.ROOT,"%.3f",luma)+" prompt_adherence=unverified photorealism=unverified authentic_photo=false";}
++ }
++ static Result inspect(byte[] raw)throws Exception {
++  if(raw==null||raw.length<33||raw.length>CAP)throw new IOException("FILE_SIZE");
++  Result r=new Result();MessageDigest sha=MessageDigest.getInstance("SHA-256");r.byteSha=hex(sha.digest(raw));sha.reset();
++  final long[] lum={0,0};final int[] first={-1};final boolean[] varied={false};byte[] rgb=new byte[512*3];
++  PngAlpha056.Decoded d=PngAlpha056.scan(raw,new PngAlpha056.Row(){public void accept(int y,int w,int h,int ch,byte[] line)throws Exception{
++    if(w!=512||h!=512)throw new IOException("DIMENSIONS");
++    if(ch!=3&&ch!=4)throw new IOException("COLOR_PROFILE");
++    if(ch==3)sha.update(line);else{for(int x=0;x<w;x++){int s=x*ch,t=x*3;rgb[t]=line[s];rgb[t+1]=line[s+1];rgb[t+2]=line[s+2];}sha.update(rgb);}
++    for(int x=0;x<w;x++){
++      int i=x*ch,red=line[i]&255,green=line[i+1]&255,blue=line[i+2]&255,p=(red<<16)|(green<<8)|blue;
++      if(first[0]<0)first[0]=p;else if(first[0]!=p)varied[0]=true;
++      r.lo[0]=Math.min(r.lo[0],red);r.lo[1]=Math.min(r.lo[1],green);r.lo[2]=Math.min(r.lo[2],blue);
++      r.hi[0]=Math.max(r.hi[0],red);r.hi[1]=Math.max(r.hi[1],green);r.hi[2]=Math.max(r.hi[2],blue);
++      int l=(77*red+150*green+29*blue+128)/256;lum[0]+=l;lum[1]+=(long)l*l;r.count++;
++    }
++  }});
++  if(d.w!=512||d.h!=512||r.count!=N)throw new IOException("DIMENSIONS");
++  if(d.zero!=0||d.partial!=0||d.opaque!=N)throw new IOException("NON_OPAQUE");
++  r.channels=d.ch;r.rgbSha=hex(sha.digest());double mean=(double)lum[0]/N;r.luma=Math.sqrt(Math.max(0,(double)lum[1]/N-mean*mean));
++  r.status=varied[0]?"candidate":"content_hold";return r;
++ }
++ /** Result is only structurally verified candidate; no aesthetic or semantic success. */
++ static void requireCandidate(byte[] raw)throws Exception{
++  if(!"candidate".equals(inspect(raw).status))throw new IOException("Obraz jednolity; nie potwierdziłem wyniku.");
++ }
++}

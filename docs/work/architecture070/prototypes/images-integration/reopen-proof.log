@@ -1,0 +1,6 @@
+PASS history valid_rgb strict=true source preserved
+PASS history valid_rgba strict=true source preserved
+PASS history truncated strict=false source preserved
+PASS history constant_rgb strict=false source preserved
+PASS history partial_alpha strict=false source preserved
+ACTUAL REOPEN PASS: 2 valid, 3 malformed/profile held, tamper/symlink/context reset held, default OFF
