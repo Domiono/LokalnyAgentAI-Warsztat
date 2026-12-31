@@ -1,37 +1,37 @@
-"""Execute the exact GUI scheduler in Node with deterministic virtual clock."""
+"""Regression for the retained Windows 0.65 automatic poll.
+
+Windows visibility enhancement WITHHELD: native hidden state could not be
+verified. This test proves only legacy coordination, not background pausing.
+The Android implementation is verified independently.
+"""
 import subprocess,shutil,unittest
 from pathlib import Path
-class PollVisibility066(unittest.TestCase):
+class RetainedWindowsPoll066(unittest.TestCase):
  @unittest.skipUnless(shutil.which("node"),"Node required for exact JavaScript test")
- def test_background_resume_and_inflight(self):
+ def test_legacy_busy_guard_and_recovery(self):
   s=(Path(__file__).resolve().parents[1]/"gui.py").read_text()
-  scheduler=s.split("let remotePollTimer066=null;",1)[1].split('api("chat_history").then',1)[0]
+  expected='window.setInterval(async()=>{if(busy||!ghConnected)return;busy=true;try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}},30000);'
+  self.assertEqual(s.count(expected),1,"Exact earlier 30s poll behavior retained")
+  self.assertNotIn("scheduleRemotePoll066",s)
   script=r'''
-const assert=require("node:assert/strict");let now=0,id=0,calls=0,saves=0,busy=false,ghConnected=true,resolve=null;
-const pending=new Map();const document={hidden:false,listener:null,addEventListener(name,fn){assert.equal(name,"visibilitychange");this.listener=fn}};
-function setTimeout(fn,delay){pending.set(++id,{fn,at:now+delay});return id}
-function clearTimeout(id){pending.delete(id)}
-async function api(action){assert.equal(action,"chat_poll");calls++;return await new Promise(r=>resolve=r)}
+const assert=require("node:assert/strict");let tick,calls=0,saves=0,busy=false,ghConnected=false,resolve,reject,errors=[];
+const window={setInterval(fn,ms){assert.equal(ms,30000);assert.equal(tick,undefined);tick=fn}};
+function api(action){assert.equal(action,"chat_poll");calls++;return new Promise((ok,fail)=>{resolve=ok;reject=fail})}
 async function chatResult(r){assert.equal(r,"same approved run");saves++}
-function status(s){throw new Error(s)}
-function visibility(hidden){document.hidden=hidden;document.listener()}
-function advance(ms){now+=ms;for(const [id,p] of [...pending])if(p.at<=now){pending.delete(id);p.fn()}}
-async function flush(){for(let i=0;i<8;i++)await Promise.resolve()}
+function status(s){errors.push(s)}
 '''
-  script+="let remotePollTimer066=null;"+scheduler
+  script+=expected
   script+=r'''
 (async()=>{
- assert.equal(pending.size,1);visibility(true);assert.equal(pending.size,0);
- advance(120000);assert.equal(calls,0);
- visibility(false);advance(0);assert.equal(calls,1);assert.equal(busy,true);
- visibility(true);resolve("same approved run");await flush();assert.equal(saves,1);assert.equal(pending.size,0);
- advance(90000);assert.equal(calls,1);
- visibility(false);advance(0);assert.equal(calls,2);
- visibility(true);visibility(false);advance(0);assert.equal(calls,2);assert.equal(pending.size,1);
- resolve("same approved run");await flush();assert.equal(saves,2);assert.equal(pending.size,1);
- advance(29999);assert.equal(calls,2);advance(1);assert.equal(calls,3);
- resolve("same approved run");await flush();assert.equal(saves,3);assert.equal(pending.size,1);
- console.log("PASS no hidden timers; in-flight result saved; exact one resumed read; no duplicate timer after visibility race");
+ await tick();assert.equal(calls,0);
+ ghConnected=true;busy=true;await tick();assert.equal(calls,0);busy=false;
+ let first=tick();assert.equal(calls,1);assert.equal(busy,true);
+ await tick();assert.equal(calls,1);
+ reject(new Error("network unavailable"));await first;
+ assert.equal(busy,false);assert.deepEqual(errors,["network unavailable"]);
+ let next=tick();assert.equal(calls,2);resolve("same approved run");await next;
+ assert.equal(saves,1);assert.equal(busy,false);
+ console.log("PASS retained legacy Windows poll cadence, busy/connection guard and network recovery; visibility enhancement WITHHELD");
 })().catch(e=>{console.error(e);process.exit(1)});
 '''
   result=subprocess.run([shutil.which("node"),"-"],input=script,text=True,capture_output=True,timeout=10)

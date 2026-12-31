@@ -1,0 +1,94 @@
+"""Actual disposable Android emulator migration, no intermediate install."""
+import os,time,re,shlex,json,sys,xml.etree.ElementTree as ET
+from pathlib import Path
+from android_controls import adb,capture,dump,wait_for,node,tap,OUT,verify_project
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
+from migration_fixture066 import *
+version=int(os.environ["BOB_BASELINE_VERSION"])
+assert version in BASELINES and os.getenv("BOB_DISPOSABLE_HISTORY")=="1"
+assert adb("get-serialno").startswith(b"emulator-")
+pkg="pl.localagent.ai.bob";activity=pkg+"/pl.localagent.ai.MainActivity"
+def prefs():
+ root=ET.fromstring(adb("exec-out","run-as",pkg,"cat","shared_prefs/private_agent.xml"))
+ return {n.get("name"):n.text if n.tag=="string" else n.get("value") for n in root if n.get("name")}
+def history():return json.loads(prefs().get("chat_history","[]"))
+def snapshot():
+ data=prefs();selected={k:data[k] for k in ("tree",)+keys(version)}
+ rows=json.loads(data["chat_history"])
+ assert selected["assistant_name"]=="Orion" and "zielone kubki" in selected["personal_memory"]
+ assert selected["tree"].endswith("Documents%2FBobQA") or "BobQA" in selected["tree"]
+ assert len(rows)>=2*len(seed(version))
+ return selected,rows
+def send_text(q):
+ def field(r):return next((n for n in r.iter("node") if n.get("class")=="android.widget.EditText"),None)
+ for attempt in range(4):
+  edit=wait_for(field);tap(edit);time.sleep(.8)
+  adb("shell","input","keycombination","113","29");adb("shell","input","keyevent","67");time.sleep(.5)
+  current=wait_for(field).get("text","")
+  if current not in ("","Napisz wiadomość"):
+   adb("shell","input","keyevent","123")
+   for _ in range(len(current)+4):adb("shell","input","keyevent","67")
+   time.sleep(.6)
+  try:
+   wait_for(lambda r: field(r) if field(r) is not None and field(r).get("text","") in ("","Napisz wiadomość") else None,timeout=8)
+   for ch in q:
+    adb("shell","input","text",shlex.quote("%s" if ch==" " else ch));time.sleep(.10)
+   wait_for(lambda r:field(r) if field(r) is not None and field(r).get("text")==q else None,timeout=10)
+   tap(node("↑"));return
+  except Exception:capture("input-retry-"+str(attempt))
+ raise RuntimeError("Could not verify exact entered request")
+def reveal(text,older=False):
+ for _ in range(10):
+  r=ET.fromstring(dump())
+  found=next((n for n in reversed(list(r.iter("node"))) if text in n.get("text","")),None)
+  if found is not None:return found
+  scroll=next(n for n in r.iter("node") if n.get("class")=="android.widget.ScrollView" and n.get("package")==pkg)
+  a,b,c,d=map(int,re.findall(r"\d+",scroll.get("bounds","")));x=(a+c)//2
+  margin=min(90,max(25,(d-b)//5));start,end=(b+margin,d-margin) if older else (d-margin,b+margin)
+  adb("shell","input","swipe",str(x),str(start),str(x),str(end),"450");time.sleep(1)
+ capture("unrevealed");raise RuntimeError("Missing visible response: "+text)
+def send(q,expected,label):
+ before=history()
+ send_text(q)
+ # Latest real persisted answer must be new; never accept an earlier repeated phrase.
+ for _ in range(120):
+  rows=history()
+  if len(rows)>len(before) and rows[-1].get("role")=="assistant" and expected in rows[-1].get("content",""):break
+  time.sleep(1)
+ else:capture("missing-new-answer-"+label);raise RuntimeError("No matching new persisted answer: "+q)
+ reveal(expected);capture(label)
+adb("shell","mkdir","-p","/sdcard/Documents/BobQA")
+for name,raw in FILES.items():
+ f=OUT/name;f.write_bytes(raw);adb("push",str(f),"/sdcard/Documents/BobQA/"+name)
+adb("shell","am","start","-W","-n",activity);time.sleep(6)
+for attempt in range(4):
+ root=ET.fromstring(dump())
+ if any("documentsui" in n.get("package","") for n in root.iter("node")):break
+ tap(node("Projekt:"));time.sleep(4)
+tap(wait_for(lambda r:next((n for n in r.iter("node") if "USE THIS FOLDER" in n.get("text","").upper() and n.get("enabled")=="true"),None)))
+tap(wait_for(lambda r:next((n for n in r.iter("node") if n.get("text","").upper()=="ALLOW"),None)))
+verify_project();capture("old-saf-grant")
+for i,(q,expected) in enumerate(seed(version)):send(q,expected,f"old-seed-{i}")
+def run_as(*a):return adb("shell","run-as",pkg,*a)
+run_as("sh","-c","'printf QA_MODEL_MARKER > files/model.partial'")
+marker=run_as("sha256sum","files/model.partial")
+before=adb("shell","dumpsys","package",pkg).decode()
+assert re.search(r"\bversionCode="+str(version)+r"\b",before)
+old=snapshot();assert run_as("sha256sum","files/model.partial")==marker;capture("upgrade-old")
+adb("shell","am","force-stop",pkg)
+assert b"Success" in adb("install","-r","/tmp/QA-66.apk",timeout=120)
+after=adb("shell","dumpsys","package",pkg).decode()
+assert re.search(r"\bversionCode=66\b",after)
+assert run_as("sha256sum","files/model.partial")==marker
+adb("shell","am","start","-W","-n",activity);time.sleep(6)
+verify_project();reveal("zielone kubki",older=True)
+assert snapshot()==old,"Original private preferences/history/SAF scope changed on startup"
+capture("upgrade-history")
+for i,(q,expected) in enumerate(verify(version)):send(q,expected,f"new-verify-{i}")
+after_keys,after_history=snapshot()
+assert after_history[:len(old[1])]==old[1]
+assert after_keys["tree"]==old[0]["tree"] and after_keys["assistant_name"]==old[0]["assistant_name"] and after_keys["personal_memory"]==old[0]["personal_memory"]
+for name,raw in FILES.items():assert adb("exec-out","cat","/sdcard/Documents/BobQA/"+name)==raw
+assert run_as("sha256sum","files/model.partial")==marker
+(OUT/"version-proof.txt").write_text(f"0.{version} versionCode={version} -> 0.66 versionCode=66 direct same ephemeral QA signature. Persisted exact old selected prefs, SAF grant and chat history; synthetic partial-model marker, not actual weights.",encoding="utf-8")
+print(f"PASS actual Android direct 0.{version}->0.66 upgrade; exact old selected prefs/history and SAF grant, synthetic partial model marker and project bytes preserved; new tools/catalog. No inference.",flush=True)

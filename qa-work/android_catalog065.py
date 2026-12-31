@@ -22,7 +22,7 @@ def field(value):
 def ask(q,expected,cat):
  send_exact(q);last_turn(expected,submitted=q)
  assert history()[-1]["anchor"]["category"]==cat
-ask("Pokaz nowe polecenia","Wybierz temat nowych poleceń Boba 0.65.","batch65:menu")
+ask("Pokaz polecenia 0.65","Wybierz temat nowych poleceń Boba 0.65.","batch65:menu")
 n=len(history());tap(reveal_button("Rozmowa i tekst"));field("Pokaż polecenia 0.65 rozmowa");assert len(history())==n
 capture("catalog065-menu")
 tap(node("↑"));last_turn("Przykłady 0.65: Rozmowa i tekst.",submitted="Pokaż polecenia 0.65 rozmowa")

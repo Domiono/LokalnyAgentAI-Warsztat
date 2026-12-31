@@ -3,6 +3,7 @@ import re
 from natural_chat import fold
 import catalog_search059
 import catalog065
+import catalog066
 CATS={'internet':'Internet','github':'GitHub','grafika':'Grafika i modele 3D','pliki':'Pliki i projekt','codzienne':'Codzienne sprawy'}
 EXAMPLES={
  'internet':[('Szukaj w Wikipedii','Wyszukaj w Wikipedii Godot'),('Odczytaj kanał wiadomości','Przeczytaj RSS https://www.w3.org/news/feed/'),('Zmień źródło poprzedniego wyszukiwania','A w Crossref?')],
@@ -25,6 +26,8 @@ def request(text):
  search=catalog_search059.request(text)
  if search is not None:return search
  t=fold(text).rstrip(' ?!.')
+ latest066=catalog066.request(t)
+ if latest066 is not None:return latest066
  latest065=catalog065.request(t)
  if latest065 is not None:return latest065
  if t in ('pokaz nowe polecenia 0.64','pokaz polecenia 0.64'):return 'batch64:menu'
@@ -47,8 +50,9 @@ def request(text):
  if not m:return None
  return {'internetu':'internet','internetem':'internet','githuba':'github','githubem':'github','grafiki':'grafika','grafika':'grafika','plikow':'pliki','plikami':'pliki','codzienne':'codzienne'}[m[1]]
 def rows(cat):
+ if catalog066.current(cat):return catalog066.rows(cat)
  if catalog065.current(cat):return catalog065.rows(cat)
- if isinstance(cat,str) and cat.startswith('search:'):return catalog_search059.rows(cat[7:],[(l,m,k) for table in (EXAMPLES,NEW_EXAMPLES,LATEST,BATCH62,BATCH63,BATCH64) for k,items in table.items() for l,m in items]+catalog065.search_rows())
+ if isinstance(cat,str) and cat.startswith('search:'):return catalog_search059.rows(cat[7:],catalog066.search_rows()+[(l,m,k) for table in (EXAMPLES,NEW_EXAMPLES,LATEST,BATCH62,BATCH63,BATCH64) for k,items in table.items() for l,m in items]+catalog065.search_rows())
  if cat=='batch64:menu':return [{'label':v,'message':'Pokaż polecenia 0.64 '+QUERIES[k]} for k,v in CATS.items() if k in BATCH64]
  if isinstance(cat,str) and cat.startswith('batch64:'):return [{'label':l,'message':m} for l,m in BATCH64.get(cat[8:],[]) ]
  if cat=='batch63:menu':return [{'label':v,'message':'Pokaż polecenia 0.63 '+QUERIES[k]} for k,v in CATS.items() if k in BATCH63]
@@ -62,6 +66,7 @@ def rows(cat):
  if cat=='menu':return [{'label':v,'message':'Pokaż polecenia '+QUERIES[k]} for k,v in CATS.items()]
  return [{'label':l,'message':m} for l,m in EXAMPLES.get(cat,[])]
 def answer(cat):
+ if catalog066.current(cat):return catalog066.answer(cat)
  if catalog065.current(cat):return catalog065.answer(cat)
  if isinstance(cat,str) and cat.startswith('search:'):
   result=rows(cat)
@@ -76,7 +81,7 @@ def answer(cat):
  if cat=='latest:menu':return 'Wybierz temat 20 nowych funkcji i poprawek Boba 0.61. Kliknięcie tylko wstawia polecenie.'
  if isinstance(cat,str) and cat.startswith('latest:') and cat[7:] in CATS:return 'Przykłady 0.61: '+CATS[cat[7:]]+'. Dostosuj nazwy i wyślij. Sam wybór niczego nie uruchamia.\n'+'\n'.join(r['message'] for r in rows(cat))
  if cat=='new:menu':return 'Wybierz temat nowych poleceń Boba 0.60. Kliknięcie tylko wstawia polecenie do pola wiadomości.'
- if cat=='menu':return 'Wybierz temat przykładów: internet, GitHub, grafika, pliki lub codzienne sprawy. Kliknięcie tylko wstawia polecenie do pola wiadomości. Wyślij je świadomie. Napisz „Pokaż nowe polecenia”, aby zobaczyć funkcje 0.65.'
+ if cat=='menu':return 'Wybierz temat przykładów: internet, GitHub, grafika, pliki lub codzienne sprawy. Kliknięcie tylko wstawia polecenie do pola wiadomości. Wyślij je świadomie. Napisz „Pokaż nowe polecenia”, aby zobaczyć funkcje 0.66.'
  if isinstance(cat,str) and cat.startswith('new:') and cat[4:] in CATS:return 'Nowe przykładowe polecenia 0.60: '+CATS[cat[4:]]+'. Dostosuj nazwy i wyślij. Sam wybór niczego nie uruchamia.\n'+'\n'.join(r['message'] for r in rows(cat))
  lines=['Przykładowe polecenia: '+CATS[cat]+'.','Kliknij przykład, dostosuj nazwy i wyślij. Sam wybór niczego nie uruchamia.']
  if cat in ('grafika','pliki'):lines.append('Przykłady z plikami wymagają wybranego folderu i istniejących plików wejściowych.')
@@ -85,5 +90,6 @@ def answer(cat):
  lines.extend(r['message'] for r in rows(cat));return '\n'.join(lines)
 def anchor(cat):return {'kind':'tool_catalog058','category':cat}
 def current(a):
+ if isinstance(a,dict) and a.get('kind')=='tool_catalog058' and catalog066.current(a.get('category')):return catalog066.rows(a['category'])
  if isinstance(a,dict) and a.get('kind')=='tool_catalog058' and catalog065.current(a.get('category')):return catalog065.rows(a['category'])
  return rows(a.get('category')) if isinstance(a,dict) and a.get('kind')=='tool_catalog058' and (a.get('category') in [*CATS,'menu','new:menu','latest:menu','batch62:menu','batch63:menu','batch64:menu',*('batch64:'+k for k in CATS),*('batch63:'+k for k in CATS),*('batch62:'+k for k in CATS),*('new:'+k for k in CATS),*('latest:'+k for k in CATS)] or isinstance(a.get('category'),str) and a['category'].startswith('search:') and len(a['category'])<=67) else []

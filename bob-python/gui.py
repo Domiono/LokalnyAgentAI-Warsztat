@@ -640,26 +640,7 @@ chatSend059.addEventListener("click",async()=>{
  }finally{busy=false;chatSend059.disabled=false}
 });
 el("chat-clear").addEventListener("click",async()=>{if(!busy&&confirm("Wyczyścić lokalną historię rozmowy?")){await api("chat_clear");resetPreview();++previewSession;previewCache.clear();chatRender([])}});
-// Only start automatic status reads while visible. Existing approved work
-// continues remotely while hidden; in-flight reads may save their result.
-let remotePollTimer066=null;
-function scheduleRemotePoll066(delay=30000){
- if(remotePollTimer066!==null){clearTimeout(remotePollTimer066);remotePollTimer066=null}
- if(document.hidden)return;
- remotePollTimer066=setTimeout(async()=>{
-  remotePollTimer066=null;
-  if(document.hidden)return;
-  if(!busy&&ghConnected){
-   busy=true;
-   try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}
-  }
-  // Visibility may have changed while awaiting the result. Do not replace
-  // a foreground-resume timer that visibilitychange already scheduled.
-  if(remotePollTimer066===null)scheduleRemotePoll066();
- },delay);
-}
-document.addEventListener("visibilitychange",()=>scheduleRemotePoll066(document.hidden?30000:0));
-scheduleRemotePoll066();
+window.setInterval(async()=>{if(busy||!ghConnected)return;busy=true;try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}},30000);
 api("chat_history").then(r=>{chatRender(r.history);autoLabel(r.auto_workshop)}).catch(e=>status(e.message));
 api("gh_startup").then(r=>{if(r.info)connected(r.info);else {el("workshop-status").textContent=r.public_ok?"Warsztat GitHub gotowy (odczyt). Nadaj dostęp raz, aby zlecać zadania.":"Warsztat skonfigurowany. Nie potwierdzono połączenia; nadaj dostęp poniżej.";}}).catch(()=>{});
 let suggestion=null;

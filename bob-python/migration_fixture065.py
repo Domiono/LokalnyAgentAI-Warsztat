@@ -19,7 +19,7 @@ VERIFY_COMMON=(
  ("Sprawdz swoje narzedzia","Autotest lokalnych narzędzi: 6/6"),
 )
 VERIFY_EXTRA=(("Pokaz zadania projektu","Popraw model drzewa"),("Co zmienilo sie w kodzie projektu?","dodane 0, usunięte 0, zmienione 0, bez zmian 2"))
-CATALOG=(("Pokaz nowe polecenia","Wybierz temat nowych poleceń Boba 0.65."),("Pokaz polecenia 0.65 rozmowa","Wróć do programu koszt.html"))
+CATALOG=(("Pokaz polecenia 0.65","Wybierz temat nowych poleceń Boba 0.65."),("Pokaz polecenia 0.65 rozmowa","Wróć do programu koszt.html"))
 def seed(version):return SEED_COMMON+(SEED_EXTRA if version==64 else ())
 def verify(version):return VERIFY_COMMON+(VERIFY_EXTRA if version==64 else ())+CATALOG
 def keys(version):return COMMON_KEYS+(EXTRA_KEYS if version==64 else ())

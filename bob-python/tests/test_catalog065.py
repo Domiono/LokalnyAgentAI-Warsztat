@@ -10,7 +10,7 @@ class Catalog(unittest.TestCase):
   with tempfile.TemporaryDirectory() as td:
    m=Memory(Path(td)/"m.sqlite");state=gui.State(Workspace(td),m,NoModel())
    def send(text):return state.action("chat_send",{"text":text})
-   out=send("Pokaż nowe polecenia")
+   out=send("Pokaż polecenia 0.65")
    self.assertIn("Wybierz temat nowych poleceń Boba 0.65.",out["answer"])
    self.assertIn("Ulepszenia automatyczne nie wymagają poleceń",out["answer"])
    menu=out["history"][-1]["tool_catalog058"];self.assertEqual(len(menu),8)

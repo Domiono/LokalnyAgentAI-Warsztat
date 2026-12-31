@@ -31,7 +31,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
 from current_research_fixture066 import Q2,EXPECTED,URLS,SEARCH,SEARCH2,BODY
 r=send("Co sie teraz dzieje w porcie Gdynia?",EXPECTED,"current066-first")
 assert r["anchor"]["sources"]==URLS[:2] and "2020-05-01 (deklaracja strony)" in r["content"] and "brak deklaracji" in r["content"] and "UNVERIFIED" not in r["content"],r
-r=send(Q2,EXPECTED,"current066-second")
+r=send("Czy program Orlik nadal dziala?",EXPECTED,"current066-second")
 assert r["anchor"]["sources"]==URLS[2:] and BODY[2] in r["content"],r
 log=adb("logcat","-d","-s","BobCurrent066QA:I").decode()
 assert log.count("search "+SEARCH)==1 and log.count("search "+SEARCH2)==1 and log.count("read ")==3,log

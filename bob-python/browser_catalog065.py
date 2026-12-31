@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as td:
    field=page.locator('#chat-input');send=page.locator('#chat-send');hist=page.locator('#chat-history .bubble')
    def ask(q,expected):
     before=hist.count();field.fill(q);send.click();expect(hist).to_have_count(before+2);expect(hist.last).to_contain_text(expected);expect(send).to_be_enabled()
-   ask('Pokaż nowe polecenia','Wybierz temat nowych poleceń Boba 0.65.')
+   ask('Pokaż polecenia 0.65','Wybierz temat nowych poleceń Boba 0.65.')
    expect(hist.last.get_by_role('button')).to_have_count(8)
    count=hist.count();hist.last.get_by_role('button',name='Rozmowa i tekst',exact=True).click();expect(field).to_have_value('Pokaż polecenia 0.65 rozmowa');expect(hist).to_have_count(count)
    page.screenshot(path=str(ROOT/'catalog065-menu.png'))
