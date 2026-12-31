@@ -1,0 +1,1 @@
+Preview trim lifecycle: preserve current reopen callbacks, verify actual attached images after background and low memory.

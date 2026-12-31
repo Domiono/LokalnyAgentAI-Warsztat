@@ -33,8 +33,15 @@ new='''        // QA preview suspend only 065
 assert s.count(needle)==1;s=s.replace(needle,new)
 needle='''    private boolean previewMemoryLow065(){'''
 new='''    private boolean qaPreview065(){return new File(getFilesDir(),"qa-previewsuspend").isFile();}
+    private int qaAttachedPreviews065(View view){
+        if(view instanceof android.widget.ImageView&&"Wygenerowany obraz".contentEquals(view.getContentDescription()==null?"":view.getContentDescription())&&view.getVisibility()==View.VISIBLE&&((android.widget.ImageView)view).getDrawable()!=null)return 1;
+        if(!(view instanceof android.view.ViewGroup))return 0;
+        android.view.ViewGroup group=(android.view.ViewGroup)view;int count=0;
+        for(int i=0;i<group.getChildCount();i++)count+=qaAttachedPreviews065(group.getChildAt(i));
+        return count;
+    }
     private void qaPreviewState065(String event){
-        if(qaPreview065())android.util.Log.i("BobPreviewQA",event+" cache="+chatPreviews.cachedBytes()+" open="+chatPreviews.openedCount()+" deferred="+chatPreviews.deferredCount());
+        if(qaPreview065())android.util.Log.i("BobPreviewQA",event+" cache="+chatPreviews.cachedBytes()+" open="+chatPreviews.openedCount()+" deferred="+chatPreviews.deferredCount()+" attached="+qaAttachedPreviews065(chatPanel));
     }
 '''+needle+'''
         if(qaPreview065())return new File(getFilesDir(),"qa-preview-low").isFile();
@@ -64,4 +71,7 @@ new='''        renderedHistory065=chatHistory;
     }
 '''
 assert s.count(needle)==1;s=s.replace(needle,new)
+needle='    @Override public void onTrimMemory(int level){\n        super.onTrimMemory(level);'
+assert s.count(needle)==1
+s=s.replace(needle,needle+'\n        if(qaPreview065())android.util.Log.i("BobPreviewQA","trim level="+level+" appHidden="+appHidden+" visible="+chatPreviewVisible065());')
 p.write_text(s,encoding="utf-8")

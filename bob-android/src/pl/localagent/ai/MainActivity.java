@@ -566,8 +566,10 @@ public class MainActivity extends Activity {
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
         if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW){
-            if(chatPreviewVisible065())chatPreviews.clear();
-            else suspendChatPreviews065();
+            // UI_HIDDEN can precede onStop: drop bitmaps, not the current
+            // rows' reopen callbacks. Real memory pressure also permits
+            // later recovery on foreground/tab resume or explicit open.
+            suspendChatPreviews065();
         }
         if(level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL||level>=android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE){
             criticalMemory=true;scheduleIdleRelease065();

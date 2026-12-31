@@ -7,7 +7,7 @@ def private(*args):return adb("shell","run-as",pkg,*args)
 def traces():return adb("logcat","-d","-s","BobPreviewQA:I").decode()
 def await_event(event,op,df,decoded,after=0,timeout=40):
     until=time.monotonic()+timeout
-    pat=re.compile(fr"{event} cache=(\d+) open={op} deferred={df}")
+    pat=re.compile(fr"{event} cache=(\d+) open={op} deferred={df} attached={op}(?:\s|$)")
     while time.monotonic()<until:
         raw=traces()
         for match in pat.finditer(raw[after:]):
