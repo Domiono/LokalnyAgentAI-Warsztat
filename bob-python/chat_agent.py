@@ -858,6 +858,10 @@ class ChatAgent:
         polygon=glb_polygon063.request(text)
         if polygon is not None:
             return glb_polygon063.handle(self,polygon)
+        import glb_vessel063
+        vessel=glb_vessel063.request(text)
+        if vessel is not None:
+            return glb_vessel063.handle(self,vessel)
         import glb_lathe063
         lathe=glb_lathe063.request(text)
         if lathe is not None:

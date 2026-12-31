@@ -2686,6 +2686,15 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(GlbPolygon063.BAD);}
             });return;
         }
+        final GlbVessel063.Request vessel=GlbVessel063.request(text);
+        if(vessel!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Tworzę otwarte naczynie z profilu…",()->{
+                try{GlbFit062.Result r=GlbVessel063.build(getCacheDir(),vessel);
+                    String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(GlbVessel063.BAD);}
+            });return;
+        }
         final double[][] lathe=GlbLathe063.request(text);
         if(lathe!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Tworzę bryłę obrotową z podanego profilu…",()->{

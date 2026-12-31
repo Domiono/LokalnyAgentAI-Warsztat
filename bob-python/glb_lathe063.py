@@ -18,8 +18,19 @@ def request(t):
   if not m:return ()
   out.append([float(x.replace(",","."))/100 for x in m.groups()])
  return out
-def build(profile):
+def build(profile,wall=None):
  if not 2<=len(profile)<=12 or profile[0][0]!=0 or any(not (0<=h<=4 and .01<=r<=2) for h,r in profile) or any(b[0]-a[0]<.001-1e-10 for a,b in zip(profile,profile[1:])):raise ValueError(BAD)
+ original=profile
+ H=profile[-1][0]
+ if wall is not None:
+  if not .005<=wall<=.20 or H-wall<.001 or any(r-wall<.01 for _,r in profile):raise ValueError(BAD)
+  for a,b in zip(profile,profile[1:]):
+   if a[0]<=wall<=b[0]:
+    inner=a[1]+(b[1]-a[1])*(wall-a[0])/(b[0]-a[0])-wall
+    break
+  inner_profile=[[wall,inner]]+[[h,r-wall] for h,r in profile if h>wall+1e-10]
+  if any(b[0]-a[0]<.001-1e-10 for a,b in zip(inner_profile,inner_profile[1:])):raise ValueError(BAD)
+  profile=list(profile)+list(reversed(inner_profile))
  sectors=32;rings=[]
  for h,r in profile:
   rings.append([(r*math.cos(2*math.pi*i/sectors),h,r*math.sin(2*math.pi*i/sectors)) for i in range(sectors)])
@@ -33,9 +44,8 @@ def build(profile):
    for i in range(3):low[i]=min(low[i],f[i]);high[i]=max(high[i],f[i])
    buf.extend(struct.pack("<8f",*f,*n,*t))
   triangles.append(pts)
- H=profile[-1][0]
  for k,(bottom,top) in enumerate(zip(rings,rings[1:])):
-  v0=profile[k][0]/H;v1=profile[k+1][0]/H
+  v0,v1=(profile[k][0]/H,profile[k+1][0]/H) if wall is None else (k/(len(profile)-1),(k+1)/(len(profile)-1))
   for i in range(sectors):
    j=(i+1)%sectors;u0=i/sectors;u1=(i+1)/sectors
    tri(bottom[i],top[i],top[j],[(u0,v0),(u0,v1),(u1,v1)])
@@ -44,7 +54,7 @@ def build(profile):
   j=(i+1)%sectors
   def uv(p,r):return (.5+p[0]/(2*r),.5+p[2]/(2*r))
   r=profile[0][1];tri((0,0,0),rings[0][i],rings[0][j],[(.5,.5),uv(rings[0][i],r),uv(rings[0][j],r)])
-  r=profile[-1][1];tri((0,H,0),rings[-1][j],rings[-1][i],[(.5,.5),uv(rings[-1][j],r),uv(rings[-1][i],r)])
+  r=profile[-1][1];tri((0,profile[-1][0],0),rings[-1][j],rings[-1][i],[(.5,.5),uv(rings[-1][j],r),uv(rings[-1][i],r)])
  count=len(triangles)*3
  acc=[{"bufferView":0,"byteOffset":off,"componentType":5126,"count":count,"type":kind} for off,kind in ((0,"VEC3"),(12,"VEC3"),(24,"VEC2"))]
  acc[0].update(min=low,max=high)
@@ -54,7 +64,8 @@ def build(profile):
  m={};inspect(lambda i,n:glb[i:i+n],len(glb),metrics=m)
  if m["triangles"]!=len(triangles) or abs(m["dims"][1]-H)>1e-6 or abs(m["lo"][1])>1e-8:raise ValueError(BAD)
  png=raster(triangles,"iso")
- report={"profile_m":profile,"sectors":sectors,"triangles":len(triangles),"dimensions_m":m["dims"],"min_y_m":m["lo"][1],"solid_capped":True}
+ report={"profile_m":original,"sectors":sectors,"triangles":len(triangles),"dimensions_m":m["dims"],"min_y_m":m["lo"][1],"solid_capped":wall is None}
+ if wall is not None:report.update(open_mouth=True,radial_wall_m=wall,bottom_m=wall,inner_profile_m=inner_profile)
  b=io.BytesIO()
  with zipfile.ZipFile(b,"w",zipfile.ZIP_DEFLATED) as z:
   z.writestr("model.glb",glb);z.writestr("preview.png",png);z.writestr("report.json",json.dumps(report,allow_nan=False))
