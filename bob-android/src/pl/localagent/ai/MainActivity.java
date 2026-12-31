@@ -4100,6 +4100,14 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String githubCandidates=GithubCandidates062.request(text);
+        if(githubCandidates!=null){hideKeyboard();chatInput.setText("");chatAppend("user",githubCandidates.isEmpty()?"Znajdź gotowe publiczne rozwiązanie":text);
+            if(githubCandidates.isEmpty()){chatReply(GithubCandidates062.HOLD);return;}
+            job("Szukam gotowych publicznych rozwiązań…",()->{
+                try{GithubIssueDetail060.Result r=GithubCandidates062.run(githubCandidates,message->ui(()->status.setText(message)));ui(()->{chatAppendAnchor(r.answer,null,r.anchor);status.setText("Sprawdzanie zakończone.");});}
+                catch(Exception e){chatReply("Nie potwierdziłem publicznych kandydatów. Nie zgaduję.");}
+            });return;
+        }
         final String[] overview061=GithubOverview061.request(text);
         if(overview061!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam publiczne repozytorium i README…",()->{
