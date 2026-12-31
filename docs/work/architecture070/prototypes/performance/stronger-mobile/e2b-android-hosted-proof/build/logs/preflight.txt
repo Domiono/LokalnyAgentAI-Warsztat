@@ -1,0 +1,3 @@
+guest_available_kb=5058416
+Filesystem       1K-blocks   Used Available Use% Mounted on
+/dev/block/dm-46  11933920 612784  11173680   6% /data/user/0

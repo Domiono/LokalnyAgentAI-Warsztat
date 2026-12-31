@@ -1,0 +1,2 @@
+968819005a62e466da69c118fb51c97836d2ec20d82477d44b994b8fadc36f9a  build/lib/arm64-v8a/libbob_capi_model.so
+d2b3a55166ccb14c81ce8042b713abf4f53d471fc6eb7e95fa71a919dda6a11b  build/lib/arm64-v8a/liblitert-lm.so

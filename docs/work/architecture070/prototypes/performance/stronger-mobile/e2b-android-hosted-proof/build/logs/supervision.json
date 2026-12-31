@@ -1,0 +1,54 @@
+{
+  "status": "COMPLETE",
+  "worker_identities": [
+    [
+      4209,
+      12847
+    ],
+    [
+      5561,
+      14767
+    ]
+  ],
+  "host_identity": [
+    4185,
+    12829
+  ],
+  "peak_aggregate_vmhwm_kb": 2008784,
+  "peak_worker_vmhwm_kb": 1892972,
+  "peak_host_vmhwm_kb": 115812,
+  "minimum_guest_memavailable_kb": 3748160,
+  "aggregate_cap_kb": 2936012,
+  "reserve_kb": 1048576,
+  "seconds": 1104.496,
+  "sample_count": 4519,
+  "max_sample_gap_s": 0.397,
+  "extremes": {
+    "peak": {
+      "available_kb": 3887932,
+      "pid": 5561,
+      "start_ticks": 14767,
+      "vmrss_kb": 1892972,
+      "vmhwm_kb": 1892972,
+      "host_pid": 4185,
+      "host_start_ticks": 12829,
+      "host_vmrss_kb": 115476,
+      "host_vmhwm_kb": 115812,
+      "aggregate_vmhwm_kb": 2008784,
+      "elapsed_s": 944.49
+    },
+    "minimum_available": {
+      "available_kb": 3748160,
+      "pid": 4209,
+      "start_ticks": 12847,
+      "vmrss_kb": 905420,
+      "vmhwm_kb": 905420,
+      "host_pid": 4185,
+      "host_start_ticks": 12829,
+      "host_vmrss_kb": 114276,
+      "host_vmhwm_kb": 115276,
+      "aggregate_vmhwm_kb": 1020696,
+      "elapsed_s": 12.227
+    }
+  }
+}

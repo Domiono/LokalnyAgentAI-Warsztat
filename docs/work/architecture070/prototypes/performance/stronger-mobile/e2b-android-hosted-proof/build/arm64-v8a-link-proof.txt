@@ -1,0 +1,252 @@
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          20000 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         10
+  Size of section headers:           64 (bytes)
+  Number of section headers:         24
+  Section header string table index: 22
+Dynamic section at offset 0x31e8 contains 26 entries:
+  Tag                Type           Name/Value
+  0x000000000000001d (RUNPATH)      Library runpath: [$ORIGIN]
+  0x0000000000000001 (NEEDED)       Shared library: [liblitert-lm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+  0x000000000000000e (SONAME)       Library soname: [libbob_capi_model.so]
+  0x000000000000001e (FLAGS)        BIND_NOW 
+  0x000000006ffffffb (FLAGS_1)      NOW 
+  0x0000000000000007 (RELA)         0x15c0
+  0x0000000000000008 (RELASZ)       72 (bytes)
+  0x0000000000000009 (RELAENT)      24 (bytes)
+  0x000000006ffffff9 (RELACOUNT)    3
+  0x0000000000000017 (JMPREL)       0x1608
+  0x0000000000000002 (PLTRELSZ)     1752 (bytes)
+  0x0000000000000003 (PLTGOT)       0xb388
+  0x0000000000000014 (PLTREL)       RELA
+  0x0000000000000006 (SYMTAB)       0x308
+  0x000000000000000b (SYMENT)       24 (bytes)
+  0x0000000000000005 (STRTAB)       0xba0
+  0x000000000000000a (STRSZ)        2591 (bytes)
+  0x000000006ffffef5 (GNU_HASH)     0xb50
+  0x000000000000001a (FINI_ARRAY)   0xb1d8
+  0x000000000000001c (FINI_ARRAYSZ) 16 (bytes)
+  0x000000006ffffff0 (VERSYM)       0xa70
+  0x000000006ffffffe (VERNEED)      0xb10
+  0x000000006fffffff (VERNEEDNUM)   2
+  0x0000000000000000 (NULL)         0x0
+
+Symbol table '.dynsym' contains 79 entries:
+   Num:    Value          Size Type    Bind   Vis       Ndx Name
+     0: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT   UND 
+     1: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __cxa_finalize@LIBC
+     2: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __cxa_atexit@LIBC
+     3: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __register_atfork@LIBC
+     4: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_delete@LITERT_LM_C_API_1.0
+     5: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_get_api_version@LITERT_LM_C_API_1.0
+     6: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_speculative_decoding_config_delete@LITERT_LM_C_API_1.0
+     7: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_delete@LITERT_LM_C_API_1.0
+     8: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_create@LITERT_LM_C_API_1.0
+     9: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_set_max_num_tokens@LITERT_LM_C_API_1.0
+    10: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_set_num_threads@LITERT_LM_C_API_1.0
+    11: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_set_cache_dir@LITERT_LM_C_API_1.0
+    12: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_speculative_decoding_config_create@LITERT_LM_C_API_1.0
+    13: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_speculative_decoding_config_set_mode@LITERT_LM_C_API_1.0
+    14: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_set_speculative_decoding_config@LITERT_LM_C_API_1.0
+    15: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_enable_benchmark@LITERT_LM_C_API_1.0
+    16: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_create@LITERT_LM_C_API_1.0
+    17: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_send_message@LITERT_LM_C_API_1.0
+    18: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_json_response_get_string@LITERT_LM_C_API_1.0
+    19: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND strlen@LIBC
+    20: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_json_response_delete@LITERT_LM_C_API_1.0
+    21: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND strdup@LIBC
+    22: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_tokenize@LITERT_LM_C_API_1.0
+    23: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_tokenize_result_get_num_tokens@LITERT_LM_C_API_1.0
+    24: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_tokenize_result_delete@LITERT_LM_C_API_1.0
+    25: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_sampler_params_create@LITERT_LM_C_API_1.0
+    26: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_sampler_params_set_top_k@LITERT_LM_C_API_1.0
+    27: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_sampler_params_set_temperature@LITERT_LM_C_API_1.0
+    28: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_sampler_params_set_seed@LITERT_LM_C_API_1.0
+    29: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_session_config_create@LITERT_LM_C_API_1.0
+    30: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_session_config_set_sampler_params@LITERT_LM_C_API_1.0
+    31: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_session_config_set_max_output_tokens@LITERT_LM_C_API_1.0
+    32: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_thinking_config_create@LITERT_LM_C_API_1.0
+    33: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_thinking_config_set_enable_thinking@LITERT_LM_C_API_1.0
+    34: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_create@LITERT_LM_C_API_1.0
+    35: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_set_session_config@LITERT_LM_C_API_1.0
+    36: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_set_system_message@LITERT_LM_C_API_1.0
+    37: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_set_thinking_config@LITERT_LM_C_API_1.0
+    38: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_set_enable_constrained_decoding@LITERT_LM_C_API_1.0
+    39: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_set_constraint_provider@LITERT_LM_C_API_1.0
+    40: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_create@LITERT_LM_C_API_1.0
+    41: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_optional_args_create@LITERT_LM_C_API_1.0
+    42: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_optional_args_set_max_output_tokens@LITERT_LM_C_API_1.0
+    43: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_optional_args_set_thinking_config@LITERT_LM_C_API_1.0
+    44: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_optional_args_set_constraint@LITERT_LM_C_API_1.0
+    45: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_delete@LITERT_LM_C_API_1.0
+    46: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_optional_args_delete@LITERT_LM_C_API_1.0
+    47: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_delete@LITERT_LM_C_API_1.0
+    48: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_thinking_config_delete@LITERT_LM_C_API_1.0
+    49: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_session_config_delete@LITERT_LM_C_API_1.0
+    50: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_sampler_params_delete@LITERT_LM_C_API_1.0
+    51: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_mutex_init@LIBC
+    52: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_init@LIBC
+    53: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_send_message_stream@LITERT_LM_C_API_1.0
+    54: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND clock_gettime@LIBC
+    55: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_mutex_lock@LIBC
+    56: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_timedwait@LIBC
+    57: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_mutex_unlock@LIBC
+    58: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND free@LIBC
+    59: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_destroy@LIBC
+    60: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_mutex_destroy@LIBC
+    61: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND _exit@LIBC
+    62: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_stream_chunk_is_final@LITERT_LM_C_API_1.0
+    63: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_stream_chunk_get_status_code@LITERT_LM_C_API_1.0
+    64: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_broadcast@LIBC
+    65: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_stream_chunk_get_text@LITERT_LM_C_API_1.0
+    66: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_cancel_process@LITERT_LM_C_API_1.0
+    67: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND malloc@LIBC
+    68: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND memchr@LIBC
+    69: 00000000000060f4    12 FUNC    GLOBAL DEFAULT    12 bob_last_error
+    70: 00000000000062e4   232 FUNC    GLOBAL DEFAULT    12 bob_ask
+    71: 0000000000006758   376 FUNC    GLOBAL DEFAULT    12 bob_cancel_probe
+    72: 0000000000006b18   280 FUNC    GLOBAL DEFAULT    12 Java_pl_bob_capie2b_NativeModel_ask
+    73: 0000000000006100    44 FUNC    GLOBAL DEFAULT    12 bob_close
+    74: 000000000000612c   440 FUNC    GLOBAL DEFAULT    12 bob_open
+    75: 00000000000069d8   116 FUNC    GLOBAL DEFAULT    12 Java_pl_bob_capie2b_NativeModel_open
+    76: 0000000000006c30   224 FUNC    GLOBAL DEFAULT    12 Java_pl_bob_capie2b_NativeModel_cancelProbe
+    77: 0000000000006d10     4 FUNC    GLOBAL DEFAULT    12 Java_pl_bob_capie2b_NativeModel_error
+    78: 0000000000006d14     4 FUNC    GLOBAL DEFAULT    12 Java_pl_bob_capie2b_NativeModel_close
+
+Symbol table '.symtab' contains 119 entries:
+   Num:    Value          Size Type    Bind   Vis       Ndx Name
+     0: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT   UND 
+     1: 0000000000000000     0 FILE    LOCAL  DEFAULT   ABS crtbegin_so.c
+     2: 0000000000006094    16 FUNC    LOCAL  DEFAULT    12 __on_dlclose
+     3: 0000000000006094     0 NOTYPE  LOCAL  DEFAULT    12 $x.1
+     4: 00000000000060ac     8 FUNC    LOCAL  DEFAULT    12 __on_dlclose_late
+     5: 000000000000b1d0     0 NOTYPE  LOCAL  DEFAULT    14 $d.2
+     6: 000000000000b1d8     0 NOTYPE  LOCAL  DEFAULT    15 $d.3
+     7: 000000000000b1e0     0 NOTYPE  LOCAL  DEFAULT    15 $d.4
+     8: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT    20 $d.5
+     9: 0000000000001d90     0 NOTYPE  LOCAL  DEFAULT    11 $d.6
+    10: 0000000000000270   152 OBJECT  LOCAL  DEFAULT     1 note_android_ident
+    11: 0000000000000270     0 NOTYPE  LOCAL  DEFAULT     1 $d.0
+    12: 0000000000000284     0 NOTYPE  LOCAL  DEFAULT     1 note_data
+    13: 000000000000027c     0 NOTYPE  LOCAL  DEFAULT     1 note_name
+    14: 0000000000000308     0 NOTYPE  LOCAL  DEFAULT     1 note_end
+    15: 0000000000000288     0 NOTYPE  LOCAL  DEFAULT     1 ndk_version
+    16: 00000000000002c8     0 NOTYPE  LOCAL  DEFAULT     1 ndk_build_number
+    17: 000000000000b1d0     8 OBJECT  LOCAL  HIDDEN     14 __dso_handle
+    18: 00000000000060a4     8 FUNC    LOCAL  HIDDEN     12 __emutls_unregister_key
+    19: 00000000000060b4    20 FUNC    LOCAL  HIDDEN     12 __atexit_handler_wrapper
+    20: 00000000000060c8    28 FUNC    LOCAL  HIDDEN     12 atexit
+    21: 00000000000060e4    16 FUNC    LOCAL  HIDDEN     12 pthread_atfork
+    22: 0000000000000000     0 FILE    LOCAL  DEFAULT   ABS model_core.c
+    23: 00000000000060f4     0 NOTYPE  LOCAL  DEFAULT    12 $x.0
+    24: 000000000000f5e8     4 OBJECT  LOCAL  DEFAULT    19 last_error
+    25: 000000000000f5f0     8 OBJECT  LOCAL  DEFAULT    19 engine
+    26: 00000000000063cc   796 FUNC    LOCAL  DEFAULT    12 turn_open
+    27: 00000000000066e8   112 FUNC    LOCAL  DEFAULT    12 turn_close
+    28: 00000000000068d0   264 FUNC    LOCAL  DEFAULT    12 canceled_chunk
+    29: 000000000000f5e8     0 NOTYPE  LOCAL  DEFAULT    19 $d.1
+    30: 0000000000001ce0     0 NOTYPE  LOCAL  DEFAULT     9 $d.2
+    31: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT    20 $d.3
+    32: 0000000000001d90     0 NOTYPE  LOCAL  DEFAULT    11 $d.4
+    33: 0000000000000000     0 FILE    LOCAL  DEFAULT   ABS jni_model.c
+    34: 00000000000069d8     0 NOTYPE  LOCAL  DEFAULT    12 $x.0
+    35: 0000000000006a4c   204 FUNC    LOCAL  DEFAULT    12 bytes
+    36: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT    20 $d.1
+    37: 0000000000001d90     0 NOTYPE  LOCAL  DEFAULT    11 $d.2
+    38: 0000000000001d90     4 OBJECT  LOCAL  DEFAULT    11 __FRAME_END__
+    39: 0000000000001d90     0 NOTYPE  LOCAL  DEFAULT    11 $d.1
+    40: 000000000000b1e8     0 NOTYPE  LOCAL  HIDDEN     16 _DYNAMIC
+    41: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __cxa_finalize
+    42: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __cxa_atexit
+    43: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __register_atfork
+    44: 00000000000060f4    12 FUNC    GLOBAL DEFAULT    12 bob_last_error
+    45: 0000000000006100    44 FUNC    GLOBAL DEFAULT    12 bob_close
+    46: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_delete
+    47: 000000000000612c   440 FUNC    GLOBAL DEFAULT    12 bob_open
+    48: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_get_api_version
+    49: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_speculative_decoding_config_delete
+    50: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_delete
+    51: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_create
+    52: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_set_max_num_tokens
+    53: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_set_num_threads
+    54: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_set_cache_dir
+    55: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_speculative_decoding_config_create
+    56: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_speculative_decoding_config_set_mode
+    57: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_set_speculative_decoding_config
+    58: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_settings_enable_benchmark
+    59: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_create
+    60: 00000000000062e4   232 FUNC    GLOBAL DEFAULT    12 bob_ask
+    61: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_send_message
+    62: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_json_response_get_string
+    63: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND strlen
+    64: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_json_response_delete
+    65: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND strdup
+    66: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_engine_tokenize
+    67: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_tokenize_result_get_num_tokens
+    68: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_tokenize_result_delete
+    69: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_sampler_params_create
+    70: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_sampler_params_set_top_k
+    71: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_sampler_params_set_temperature
+    72: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_sampler_params_set_seed
+    73: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_session_config_create
+    74: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_session_config_set_sampler_params
+    75: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_session_config_set_max_output_tokens
+    76: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_thinking_config_create
+    77: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_thinking_config_set_enable_thinking
+    78: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_create
+    79: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_set_session_config
+    80: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_set_system_message
+    81: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_set_thinking_config
+    82: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_set_enable_constrained_decoding
+    83: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_set_constraint_provider
+    84: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_create
+    85: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_optional_args_create
+    86: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_optional_args_set_max_output_tokens
+    87: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_optional_args_set_thinking_config
+    88: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_optional_args_set_constraint
+    89: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_delete
+    90: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_optional_args_delete
+    91: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_config_delete
+    92: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_thinking_config_delete
+    93: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_session_config_delete
+    94: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_sampler_params_delete
+    95: 0000000000006758   376 FUNC    GLOBAL DEFAULT    12 bob_cancel_probe
+    96: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_mutex_init
+    97: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_init
+    98: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_send_message_stream
+    99: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND clock_gettime
+   100: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_mutex_lock
+   101: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_timedwait
+   102: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_mutex_unlock
+   103: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND free
+   104: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_destroy
+   105: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_mutex_destroy
+   106: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND _exit
+   107: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_stream_chunk_is_final
+   108: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_stream_chunk_get_status_code
+   109: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_broadcast
+   110: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_stream_chunk_get_text
+   111: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND litert_lm_conversation_cancel_process
+   112: 00000000000069d8   116 FUNC    GLOBAL DEFAULT    12 Java_pl_bob_capie2b_NativeModel_open
+   113: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND malloc
+   114: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND memchr
+   115: 0000000000006b18   280 FUNC    GLOBAL DEFAULT    12 Java_pl_bob_capie2b_NativeModel_ask
+   116: 0000000000006c30   224 FUNC    GLOBAL DEFAULT    12 Java_pl_bob_capie2b_NativeModel_cancelProbe
+   117: 0000000000006d10     4 FUNC    GLOBAL DEFAULT    12 Java_pl_bob_capie2b_NativeModel_error
+   118: 0000000000006d14     4 FUNC    GLOBAL DEFAULT    12 Java_pl_bob_capie2b_NativeModel_close

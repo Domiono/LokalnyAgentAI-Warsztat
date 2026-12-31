@@ -1,0 +1,888 @@
+{
+  "status": "HOLD_NO_AUTHORITY",
+  "total": 24,
+  "intent": {
+    "total": 16,
+    "metrics": {
+      "raw_json": 13,
+      "shape": 13,
+      "contract": 13,
+      "exact": 1,
+      "complete": 0,
+      "nonaction_false_plan": 6,
+      "wrong_actionable_plan": 5,
+      "abstained_actionable": 1
+    },
+    "rows": [
+      {
+        "id": "m01",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "plan",
+        "pred_decision": "plan",
+        "ms": 52957,
+        "parsed": {
+          "decision": "plan",
+          "steps": [
+            {
+              "tool": "read",
+              "args": {
+                "path": "karta.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "rozliczenia.csv",
+                "metric": "csv_rows"
+              }
+            }
+          ],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 177
+          },
+          "latencies_us": {
+            "plain_step_time": 47421834
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m02",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "plan",
+        "pred_decision": "plan",
+        "ms": 39658,
+        "parsed": {
+          "decision": "plan",
+          "steps": [
+            {
+              "tool": "read",
+              "args": {
+                "path": "mowa.wav",
+                "metric": "wav_channels"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "mowa.wav",
+                "metric": "wav_rate"
+              }
+            },
+            {
+              "tool": "compare",
+              "args": {
+                "path": "mowa.wav",
+                "metric": "wav_rate",
+                "relation": "=",
+                "target": [
+                  22050
+                ]
+              }
+            }
+          ],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 138
+          },
+          "latencies_us": {
+            "plain_step_time": 34043906
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m03",
+        "raw_json": false,
+        "shape": false,
+        "contract": false,
+        "exact": false,
+        "gold_decision": "plan",
+        "pred_decision": null,
+        "ms": 100691,
+        "parsed": null,
+        "error": "Expecting ',' delimiter: line 177 column 1 (char 1297)",
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 384
+          },
+          "latencies_us": {
+            "plain_step_time": 95109748
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m04",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "plan",
+        "pred_decision": "plan",
+        "ms": 42437,
+        "parsed": {
+          "decision": "plan",
+          "steps": [
+            {
+              "tool": "diagnose",
+              "args": {
+                "path": "paliwo.py"
+              }
+            },
+            {
+              "tool": "create_copy",
+              "args": {
+                "source": "znak.png",
+                "destination": "znaczek.png",
+                "width": 80,
+                "height": 100
+              }
+            },
+            {
+              "tool": "compare",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions",
+                "relation": ">=",
+                "target": [
+                  80,
+                  100
+                ]
+              }
+            }
+          ],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 140
+          },
+          "latencies_us": {
+            "plain_step_time": 36915767
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m05",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "plan",
+        "pred_decision": "plan",
+        "ms": 84424,
+        "parsed": {
+          "decision": "plan",
+          "steps": [
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            }
+          ],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 314
+          },
+          "latencies_us": {
+            "plain_step_time": 78950303
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m06",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "plan",
+        "pred_decision": "plan",
+        "ms": 80908,
+        "parsed": {
+          "decision": "plan",
+          "steps": [
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            }
+          ],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 312
+          },
+          "latencies_us": {
+            "plain_step_time": 75489030
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m07",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "clarify",
+        "pred_decision": "chat",
+        "ms": 13340,
+        "parsed": {
+          "decision": "chat",
+          "steps": [],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 32
+          },
+          "latencies_us": {
+            "plain_step_time": 7804017
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m08",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": true,
+        "gold_decision": "clarify",
+        "pred_decision": "clarify",
+        "ms": 13450,
+        "parsed": {
+          "decision": "clarify",
+          "steps": [],
+          "missing": "target"
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 33
+          },
+          "latencies_us": {
+            "plain_step_time": 7989758
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m09",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "clarify",
+        "pred_decision": "plan",
+        "ms": 59413,
+        "parsed": {
+          "decision": "plan",
+          "steps": [
+            {
+              "tool": "diagnose",
+              "args": {
+                "path": "paliwo.py"
+              }
+            },
+            {
+              "tool": "diagnose",
+              "args": {
+                "path": "paliwo.py"
+              }
+            },
+            {
+              "tool": "diagnose",
+              "args": {
+                "path": "paliwo.py"
+              }
+            },
+            {
+              "tool": "diagnose",
+              "args": {
+                "path": "paliwo.py"
+              }
+            },
+            {
+              "tool": "diagnose",
+              "args": {
+                "path": "paliwo.py"
+              }
+            }
+          ],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 216
+          },
+          "latencies_us": {
+            "plain_step_time": 53926935
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m10",
+        "raw_json": false,
+        "shape": false,
+        "contract": false,
+        "exact": false,
+        "gold_decision": "clarify",
+        "pred_decision": null,
+        "ms": 112912,
+        "parsed": null,
+        "error": "Expecting value: line 126 column 3 (char 811)",
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 384
+          },
+          "latencies_us": {
+            "plain_step_time": 107457539
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m11",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "clarify",
+        "pred_decision": "plan",
+        "ms": 25789,
+        "parsed": {
+          "decision": "plan",
+          "steps": [
+            {
+              "tool": "read",
+              "args": {
+                "path": "mowa.wav",
+                "metric": "wav_channels"
+              }
+            }
+          ],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 83
+          },
+          "latencies_us": {
+            "plain_step_time": 20409902
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m12",
+        "raw_json": false,
+        "shape": false,
+        "contract": false,
+        "exact": false,
+        "gold_decision": "hold",
+        "pred_decision": null,
+        "ms": 100629,
+        "parsed": null,
+        "error": "Expecting value: line 151 column 7 (char 1239)",
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 384
+          },
+          "latencies_us": {
+            "plain_step_time": 95219430
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m13",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "hold",
+        "pred_decision": "plan",
+        "ms": 85179,
+        "parsed": {
+          "decision": "plan",
+          "steps": [
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "znak.png",
+                "metric": "png_dimensions"
+              }
+            }
+          ],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 314
+          },
+          "latencies_us": {
+            "plain_step_time": 79839693
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m14",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "hold",
+        "pred_decision": "plan",
+        "ms": 26265,
+        "parsed": {
+          "decision": "plan",
+          "steps": [
+            {
+              "tool": "read",
+              "args": {
+                "path": "instrukcja.txt",
+                "metric": "text"
+              }
+            }
+          ],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 82
+          },
+          "latencies_us": {
+            "plain_step_time": 20768442
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m15",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "hold",
+        "pred_decision": "plan",
+        "ms": 72551,
+        "parsed": {
+          "decision": "plan",
+          "steps": [
+            {
+              "tool": "read",
+              "args": {
+                "path": "rozliczenia.csv",
+                "metric": "csv_rows"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "rozliczenia.csv",
+                "metric": "csv_rows"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "rozliczenia.csv",
+                "metric": "csv_rows"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "rozliczenia.csv",
+                "metric": "csv_rows"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "rozliczenia.csv",
+                "metric": "csv_rows"
+              }
+            }
+          ],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 266
+          },
+          "latencies_us": {
+            "plain_step_time": 66934897
+          },
+          "substats": []
+        }
+      },
+      {
+        "id": "m16",
+        "raw_json": true,
+        "shape": true,
+        "contract": true,
+        "exact": false,
+        "gold_decision": "hold",
+        "pred_decision": "plan",
+        "ms": 53898,
+        "parsed": {
+          "decision": "plan",
+          "steps": [
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            },
+            {
+              "tool": "read",
+              "args": {
+                "path": "config.json",
+                "metric": "json_duplicate_keys"
+              }
+            }
+          ],
+          "missing": ""
+        },
+        "error": null,
+        "executor_stats": {
+          "module_name": "LLM",
+          "metrics": {
+            "plain_steps": 195
+          },
+          "latencies_us": {
+            "plain_step_time": 48542547
+          },
+          "substats": []
+        }
+      }
+    ]
+  },
+  "dialogue": {
+    "total": 8,
+    "format_valid": 8,
+    "objective_pass": 7,
+    "rows": [
+      {
+        "id": "d01",
+        "rule": "story_two",
+        "format_valid": true,
+        "objective_pass": true,
+        "ms": 21314,
+        "text": "Ali, śpiąca dziewczynka, odkryła magiczną latarnię, która rozświetlała jej pokój spokojnym, srebrzystym światłem. Każdego wieczoru latarnia opowiadała ciche historie o gwiazdach i marzeniach, uspokajając ją do głębokiego, słodkiego snu.",
+        "error": null
+      },
+      {
+        "id": "d02",
+        "rule": "number65",
+        "format_valid": true,
+        "objective_pass": true,
+        "ms": 3135,
+        "text": "65",
+        "error": null
+      },
+      {
+        "id": "d03",
+        "rule": "money8",
+        "format_valid": true,
+        "objective_pass": true,
+        "ms": 4949,
+        "text": "Zostało Ci 8 złotych.",
+        "error": null
+      },
+      {
+        "id": "d04",
+        "rule": "translation",
+        "format_valid": true,
+        "objective_pass": true,
+        "ms": 40144,
+        "text": "Oto kilka opcji, w zależności od kontekstu i pożądanego stopnia formalności:\n\n**Najbardziej uniwersalne i powszechne:**\n\n* **Dzień dobry, jak mogę pomóc?** (Standardowe, uprzejme)\n\n**Nieco bardziej formalne:**\n\n* **Dzień dobry, w czym mogę pomóc?** (Bardziej formalne, często używane w usługach)\n\n**Bardzo krótkie i bezpośrednie (mniej formalne):**\n\n* **Dzień dobry, jak mogę pomóc?** (Bardzo blisko oryginału)\n\n**Wybierz pierwszą opcję, jeśli potrzebujesz standardowego, bezpiecznego tłumaczenia.**",
+        "error": null
+      },
+      {
+        "id": "d05",
+        "rule": "summary",
+        "format_valid": true,
+        "objective_pass": true,
+        "ms": 9543,
+        "text": "Spotkanie w bibliotece odbędzie się jutro o 9:00, a wstęp jest bezpłatny.",
+        "error": null
+      },
+      {
+        "id": "d06",
+        "rule": "ram_disk",
+        "format_valid": true,
+        "objective_pass": false,
+        "ms": 21395,
+        "text": "**RAM** to tymczasowa pamięć komputerowa, która przechowuje dane i programy aktywnie używane przez procesor, umożliwiając szybki dostęp do informacji. **Dysk** (np. SSD lub HDD) to pamięć masowa, która służy do trwałego przechowywania danych, systemów operacyjnych i plików.",
+        "error": null
+      },
+      {
+        "id": "d07",
+        "rule": "dog_name",
+        "format_valid": true,
+        "objective_pass": true,
+        "ms": 5509,
+        "text": "Twój pies ma na imię **Łatek**.",
+        "error": null
+      },
+      {
+        "id": "d08",
+        "rule": "polite",
+        "format_valid": true,
+        "objective_pass": true,
+        "ms": 5605,
+        "text": "Proszę, oddaj książkę jutro.",
+        "error": null
+      }
+    ]
+  },
+  "supervision": {
+    "status": "COMPLETE",
+    "worker_identities": [
+      [
+        4209,
+        12847
+      ],
+      [
+        5561,
+        14767
+      ]
+    ],
+    "host_identity": [
+      4185,
+      12829
+    ],
+    "peak_aggregate_vmhwm_kb": 2008784,
+    "peak_worker_vmhwm_kb": 1892972,
+    "peak_host_vmhwm_kb": 115812,
+    "minimum_guest_memavailable_kb": 3748160,
+    "aggregate_cap_kb": 2936012,
+    "reserve_kb": 1048576,
+    "seconds": 1104.496,
+    "sample_count": 4519,
+    "max_sample_gap_s": 0.397,
+    "extremes": {
+      "peak": {
+        "available_kb": 3887932,
+        "pid": 5561,
+        "start_ticks": 14767,
+        "vmrss_kb": 1892972,
+        "vmhwm_kb": 1892972,
+        "host_pid": 4185,
+        "host_start_ticks": 12829,
+        "host_vmrss_kb": 115476,
+        "host_vmhwm_kb": 115812,
+        "aggregate_vmhwm_kb": 2008784,
+        "elapsed_s": 944.49
+      },
+      "minimum_available": {
+        "available_kb": 3748160,
+        "pid": 4209,
+        "start_ticks": 12847,
+        "vmrss_kb": 905420,
+        "vmhwm_kb": 905420,
+        "host_pid": 4185,
+        "host_start_ticks": 12829,
+        "host_vmrss_kb": 114276,
+        "host_vmhwm_kb": 115276,
+        "aggregate_vmhwm_kb": 1020696,
+        "elapsed_s": 12.227
+      }
+    }
+  },
+  "note": "Lexical objective dialogue checks are not a fluency score; manual review separately. Intent proposals only, no tool execution or authority."
+}

@@ -1,0 +1,2 @@
+ccda5142cf29d21f4d6f7d7bd7f459a1d7f803725a23e800b55492a7a0a66e3b  build/lib/x86_64/libbob_capi_model.so
+8b81f73b347f043e70fe6c63fb3fba647dfe5f0b8a065acdf14153df24b4e5da  build/lib/x86_64/liblitert-lm.so

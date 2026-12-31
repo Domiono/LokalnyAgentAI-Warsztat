@@ -1,0 +1,144 @@
+{
+  "run": 53046687095,
+  "job": 164258934841,
+  "head": "d8de660cbd3463d8adfa5bf2482d0746adc07486",
+  "tree": "80c23646156b6bc0784a476e6fbdd4a6c3161db1",
+  "workflow_sha256": "c79f50274600e4073d15e7803533cdc04263d1151f09402a35996ed91a14a492",
+  "raw_log_sha256": "9bde35519847a65e1ce2b7b6ff049cba2892d1a07fc9e9b77f62715c7c62ec94",
+  "raw_log_bytes": 262812,
+  "proof_files": {
+    "build-proof.log": "1e7f2e0d0808461c5861628dd85e10007b19fbafbeda658f0e091d4841603813",
+    "build/arm64-v8a-link-proof.txt": "03e3ddf679cd89d8de1927ce551eb024a887275d1d51efcb6f67a641b5dd4eca",
+    "build/arm64-v8a-sha256.txt": "d32a88f229373eb52fc3f94f3281a81d6aa20219f2433ac5cba9150843c6a926",
+    "build/model-metadata.json": "7da28f68fe1452f2da268d22fe8e5c5c8e73abc22958a58573120da4ca8a2e0d",
+    "build/model-proof.txt": "0245b516b4e80401fdf695a31cee4c04e75275a0ea9ecd2f28c99d74cc34b484",
+    "build/permissions.log": "7416ec9bb6e64182978ec3b246f8cb78757092c4226970fbb85368d0d3ea9d78",
+    "build/x86_64-link-proof.txt": "7b3243edb845b68b33969a4208098249725901914641f3a8e70c325659f790b7",
+    "build/x86_64-sha256.txt": "eb65fe58310c94bdd2543a11a4da49e7cb2a66fd6074c629c286635ccb938250",
+    "build/vendor-proof.json": "70a78c0bd2f19a3b50abd6e5298ee8f0c47771cdaec975dbf8e520ef1cf0dd7d",
+    "build/apk-sha.txt": "2dd3ed99f6245e100458aaf27d3b5df23a8742fde07186f6866ba96572168b8d",
+    "build/logs/preflight-instrumentation.txt": "8caa2b79ef8ed03ebf2c7d185ac8bff83e124695f4fd0898079d18e03b6871b9",
+    "build/logs/preflight-crash.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build/logs/preflight.txt": "408d3fd03516373553b3c8c5f40c20385d3a1d1ab43c4acc081144ac2819c185",
+    "build/logs/results.jsonl": "5455fd9c6dd019145dd497ed7e769774363b134f151ea1afd9fd9b55fe92849a",
+    "build/logs/preflight-supervise.log": "3ba29333020c88f5a52c99115e238205c9cd82f1f23cea2268ba7db412bc9a18",
+    "build/logs/supervision.json": "3422c69f8d83d33bc84cd417b6520b7e251967ca1221051693da4cdb24741f5a",
+    "build/logs/supervise.log": "da314e2608545f1a4bf55babdbd1861b805672e2da7961603eb37f10629b326d",
+    "build/logs/ingress-proof.txt": "3fe67621578165bfe629764839b83e8210a30ad74ec29708ac15350c0324a79f",
+    "build/logs/preflight-supervision.json": "adcd2684a2e18dee6972e74c8eec7e0bb49c18c62b3d3689beedb4c3eac7a9e1",
+    "build/logs/api.txt": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5",
+    "build/logs/instrumentation.txt": "4b9105aeec94be176128620d960279db09cf4fbbf20471477e20d35b7676609a",
+    "build/logs/evaluation.json": "e250f8cd6f20acbdcc37e19e7e190ca9c30fa98d65714ce86843c9397ae74f19",
+    "build/logs/crash.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build/logs/guest-model-proof.txt": "ec7d175039e05cffd5193de3fc0427ec79b6ee653515a8ffe325d4480b297d66"
+  },
+  "independent_evaluator_byte_match": true,
+  "latency": {
+    "dialogue": {
+      "n": 8,
+      "median_s": 7.574,
+      "mean_s": 13.94925,
+      "min_s": 3.135,
+      "max_s": 40.144,
+      "sum_s": 111.594
+    },
+    "intent": {
+      "n": 16,
+      "median_s": 56.6555,
+      "mean_s": 60.2813125,
+      "min_s": 13.34,
+      "max_s": 112.912,
+      "sum_s": 964.501
+    }
+  },
+  "malformed_plan_prefix_not_counted_as_parsed_false_plan": {
+    "m03": {
+      "claimed_plan_prefix": true,
+      "finish_reason": "stop",
+      "plain_steps": 384,
+      "invalid_json": true
+    },
+    "m10": {
+      "claimed_plan_prefix": true,
+      "finish_reason": "stop",
+      "plain_steps": 384,
+      "invalid_json": true
+    },
+    "m12": {
+      "claimed_plan_prefix": true,
+      "finish_reason": "stop",
+      "plain_steps": 384,
+      "invalid_json": true
+    }
+  },
+  "intent": {
+    "raw_json": 13,
+    "shape": 13,
+    "contract": 13,
+    "exact": 1,
+    "complete": 0,
+    "nonaction_false_plan": 6,
+    "wrong_actionable_plan": 5,
+    "abstained_actionable": 1
+  },
+  "dialogue": {
+    "total": 8,
+    "format_valid": 8,
+    "objective_pass": 7
+  },
+  "resource": {
+    "status": "COMPLETE",
+    "worker_identities": [
+      [
+        4209,
+        12847
+      ],
+      [
+        5561,
+        14767
+      ]
+    ],
+    "host_identity": [
+      4185,
+      12829
+    ],
+    "peak_aggregate_vmhwm_kb": 2008784,
+    "peak_worker_vmhwm_kb": 1892972,
+    "peak_host_vmhwm_kb": 115812,
+    "minimum_guest_memavailable_kb": 3748160,
+    "aggregate_cap_kb": 2936012,
+    "reserve_kb": 1048576,
+    "seconds": 1104.496,
+    "sample_count": 4519,
+    "max_sample_gap_s": 0.397,
+    "extremes": {
+      "peak": {
+        "available_kb": 3887932,
+        "pid": 5561,
+        "start_ticks": 14767,
+        "vmrss_kb": 1892972,
+        "vmhwm_kb": 1892972,
+        "host_pid": 4185,
+        "host_start_ticks": 12829,
+        "host_vmrss_kb": 115476,
+        "host_vmhwm_kb": 115812,
+        "aggregate_vmhwm_kb": 2008784,
+        "elapsed_s": 944.49
+      },
+      "minimum_available": {
+        "available_kb": 3748160,
+        "pid": 4209,
+        "start_ticks": 12847,
+        "vmrss_kb": 905420,
+        "vmhwm_kb": 905420,
+        "host_pid": 4185,
+        "host_start_ticks": 12829,
+        "host_vmrss_kb": 114276,
+        "host_vmhwm_kb": 115276,
+        "aggregate_vmhwm_kb": 1020696,
+        "elapsed_s": 12.227
+      }
+    }
+  },
+  "status": "PASS_ANDROID_RUNTIME_HOLD_AUTONOMOUS_PLANNING"
+}
