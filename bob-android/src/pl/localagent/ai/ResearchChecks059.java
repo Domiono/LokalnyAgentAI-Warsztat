@@ -158,4 +158,16 @@ final class ResearchChecks059 {
         }
         return "Zachowane cytaty: nadal obecne "+present+", rozpoznana zmiana wartości "+changed+", nierozstrzygnięte "+uncertain+"."+out;
     }
+    /** Reuse exact single-number/unit parser for local multi-source synthesis. */
+    static final class Numeric068 {
+        final List<String> key;
+        final BigDecimal number;
+        final String label;
+        Numeric068(Measure m) {key=java.util.Arrays.asList(m.before,m.unit,m.after);number=m.number;label=m.label;}
+    }
+    static Numeric068 numeric068(String v) {
+        String q=quote(v);
+        Measure m=q==null?null:measure(q,0);
+        return m==null?null:new Numeric068(m);
+    }
 }

@@ -2551,7 +2551,8 @@ class ChatAgent:
         import current_research066
         current_query=current_research066.request(text) if intent(text)=="chat" and not symptom(text) and not follow and not clarify_local else None
         if current_query is not None:
-            answer,kept=current_research066.run(text,current_query,progress,preview)
+            import goal_public_research068
+            answer,kept=goal_public_research068.run(text,current_query,"current",a,progress=progress,preview=preview)
             return self.result(answer,anchor=kept)
         explicit=grounded_evidence.explicit_question(text)
         if explicit is not None:return self.grounded(text,a,explicit)

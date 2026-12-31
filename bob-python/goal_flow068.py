@@ -46,6 +46,11 @@ PLURAL_CUE=re.compile(r"\b(?:pliki|plikow|plikami|plikach|obu|obydwu|kilka|paru|
 WRITE=re.compile(r"\b(?:usun\w*|skasuj\w*|nadpisz\w*|zapisz\w*|uruchom\w*|wyslij\w*|opublikuj\w*|zainstaluj\w*|pobierz\w*|przenies\w*|edytuj\w*|napraw\w*|zmien\w*|generuj\w*|wygeneruj\w*|stworz\w*|utworz\w*|rozpakuj\w*|wyeksportuj\w*|wykonaj\w*)\b")
 EXTERNAL=re.compile(r"https?://|\b(?:github|internet|online|przegladark\w*)\b")
 COMPARE=re.compile(r"\b(?:porown\w*|czy sa takie same|taka sama|ten sam rozmiar|roznic\w*|identyczn\w*)\b")
+COMPARISON_REF=re.compile(r"\b(?:porown\w*|zgodn\w*|oczekiwan\w*|referencyjn\w*|wzorcow\w*|taka\s+sama)\b")
+HASH_CUE=re.compile(r"\b(?:sha-?256|sum\w*\s+kontroln\w*)\b")
+NONREAD=re.compile(r"\b(?:gdyby\w*|jesli|jezeli|czy\s+mozna|w\s+przyszlosci|jak\s+(?:moge|mozna|powinienem)|projektowanie|projektuj|tworze|stworzyc|wygenerowac|narysowac|fotorealist\w*|poradz|doradz|inspiracj\w*)\b")
+PRIVATE_PATH=re.compile(r"(?:hasl[oa]|kod(?:y)?[_ .-]*dostep|klucz[_ .-]*prywatn|dane[_ .-]*logowania)")
+HEX_LITERAL=re.compile(r"(?<![a-fA-F0-9])[a-fA-F0-9]{64}(?![a-fA-F0-9])")
 UNSUPPORTED_METRIC=re.compile(r"\b(?:podsumuj|sum\w* kolumn\w*|sredni\w*|minimum|maksimum|najwieksz\w*|najmniejsz\w*|oblicz|policz|statystyk\w*)\b")
 NEGATED=re.compile(r"\b(?:niczego nie zmieniaj|nic nie zmieniaj|nie zmieniaj(?: plikow)?|nie zapisuj(?: plikow)?|bez (?:zmian|zapisu|modyfikacji|uruchamiania)|tylko odczyt|bez (?:rozpakowywania|wysylania|publikowania))\b")
 MIXED="Nie rozpocząłem planu: opis łączy lokalny odczyt ze zmianą, uruchomieniem lub wysłaniem danych. Mogę najpierw sprawdzić pliki bez zmian."
@@ -62,19 +67,21 @@ class Goal:
     targets:tuple[str,...]
     formats:tuple[str,...]
     reason:str=""
+    expected:str|None=None
 
 @dataclass(frozen=True)
 class Step:
     kind:str
     requested:str
     path:str
+    expected:str|None=None
     @property
-    def slots(self):return (self.path,None) if self.kind=="hash" else (self.path,)
+    def slots(self):return (self.path,self.expected) if self.kind=="hash" else (self.path,)
 
 def sha(s):return hashlib.sha256(s.encode("utf-8")).hexdigest()
-def valid_text(s):return isinstance(s,str) and 1<=len(s)<=1600 and not sensitive(s) and scrub(s)==s and not any(ord(c)<32 and c not in "\r\n\t" for c in s)
+def valid_text(s):return isinstance(s,str) and 1<=len(s)<=1600 and not sensitive(s) and scrub(s)==s and not any(PRIVATE_PATH.search(fold(p)) for p in paths(s)) and not any(ord(c)<32 and c not in "\r\n\t" for c in s)
 def lexical_path(p):
-    return isinstance(p,str) and 1<=len(p)<=200 and ":" not in p and "\\" not in p and all(clean_part(s) for s in p.split("/")) and len(p.split("/"))<=8 and not sensitive(p) and scrub(p)==p and Path(p).suffix.lower() in HEALTH
+    return isinstance(p,str) and 1<=len(p)<=200 and ":" not in p and "\\" not in p and all(clean_part(s) for s in p.split("/")) and len(p.split("/"))<=8 and not sensitive(p) and scrub(p)==p and not PRIVATE_PATH.search(fold(p)) and Path(p).suffix.lower() in HEALTH
 def paths(text):
     return tuple(dict.fromkeys(m[1].rstrip(".") for m in PATH.finditer(text)))
 def mode_for(text):
@@ -97,23 +104,34 @@ def interpret(text):
     t=" ".join(fold(text).split());ps=paths(text)
     # Detect a local multi-artifact goal or a request with unresolved plural
     # targets. Single exact file operations use existing 0.67 tool routes.
-    if ADVICE.search(t) or not READ_CUE.search(t) or not INSPECT_CUE.search(t) or not (len(ps)>=2 or not ps and LOCAL_CUE.search(t) and (PLURAL_CUE.search(t) or AUTO_SCOPE.search(t))):return None
+    comparison=bool(HASH_CUE.search(t) and COMPARISON_REF.search(t))
+    if (READ_CUE.search(t) or comparison) and INSPECT_CUE.search(t) and any(PRIVATE_PATH.search(fold(p)) for p in ps):return Goal("hold",(),(),"scope")
+    if ADVICE.search(t) or not (READ_CUE.search(t) or comparison) or not INSPECT_CUE.search(t) or not (len(ps)>=2 or comparison and len(ps)==1 or not ps and LOCAL_CUE.search(t) and (PLURAL_CUE.search(t) or AUTO_SCOPE.search(t))):return None
+    if NONREAD.search(t) or re.match(r'^\s*["„«`]',text):return Goal("hold",(),(),"scope")
     if not ps and AUTO_SCOPE.search(t) and AUTO_NONREAD.search(t):return None
     fmts=expected_formats(text,ps)
     if ps and not all(Path(x).suffix.lower() in HEALTH for x in ps):return None
     if not ps and not fmts:return None
     # Existing literal read plans and specialized exact commands own their
     # established semantics; a fallback must not replace their evidence.
-    import readonly_batch065, json_schema056, measurement_follow067, project_routines065, portable_routines067, intent_retrieve066, review_propose066
-    if readonly_batch065.request(text) is not None or json_schema056.request(text) is not None or measurement_follow067.request(text) is not None or project_routines065.request(text) is not None or portable_routines067.request(text) is not None or intent_retrieve066.request(text) is not None or review_propose066.request(text) is not None:return None
+    import readonly_batch065, json_schema056, measurement_follow067, project_routines065, portable_routines067, intent_retrieve066, review_propose066, file_hash055
+    if file_hash055.request(text) is not None or readonly_batch065.request(text) is not None or json_schema056.request(text) is not None or measurement_follow067.request(text) is not None or project_routines065.request(text) is not None or portable_routines067.request(text) is not None or intent_retrieve066.request(text) is not None or review_propose066.request(text) is not None:return None
     if re.match(r"^(?:sprawdz(?: mi)?|przeanalizuj(?: mi)?) plik\b",t):return None
     clean=NEGATED.sub(" ",t)
     clean=re.sub(r"\bwykonaj (?:lokalne |podstawowe )?(?:sprawdzenie|analize|kontrole)\b","sprawdz",clean)
     if not valid_text(text) or WRITE.search(clean) or EXTERNAL.search(clean) or SECOND_ACTION.search(clean):return Goal("hold",(),(),"mixed")
     if len(ps)>MAX_TARGETS:return Goal("hold",(),(),"limit")
     if any(not lexical_path(x) for x in ps):return Goal("hold",(),(),"scope")
-    mode="clarify" if RUNTIME.search(t) or COMPARE.search(t) or UNSUPPORTED_METRIC.search(t) and not re.search(r"\b(?:sha-?256|sum\w* kontroln\w*)\b",t) else mode_for(t)
-    return Goal(mode,ps,fmts)
+    if comparison:
+        vals=HEX_LITERAL.findall(text)
+        if len(ps)!=1 or len(vals)>1:return Goal("hold",(),(),"hash_scope")
+        return Goal("hash" if vals else "hash_expected",ps,fmts,expected=vals[0].lower() if vals else None)
+    unsupported=bool(RUNTIME.search(t) or UNSUPPORTED_METRIC.search(t) and not HASH_CUE.search(t))
+    size=bool(re.search(r"\b(?:rozmiar\w*|wielkosc\w*|ile (?:waz\w*|zajm\w*))\b",t))
+    mode="clarify" if unsupported or COMPARE.search(t) else mode_for(t)
+    reason="unsupported" if unsupported else "size" if mode=="clarify" and size and not COMPARE.search(t) else ""
+    if reason=="size" and set(fmts)=={".png"}:mode="dimensions";reason=""
+    return Goal(mode,ps,fmts,reason)
 def kinds_for(mode,path):
     ext=Path(path).suffix.lower()
     if ext not in HEALTH:return ()
@@ -170,7 +188,7 @@ def target_reply(text):
     return ps
 
 def metric_reply(text):
-    if not valid_text(text) or paths(text) or WRITE.search(fold(text)) or EXTERNAL.search(fold(text)):return None
+    if not valid_text(text) or paths(text) or WRITE.search(fold(text)) or EXTERNAL.search(fold(text)) or ADVICE.search(fold(text)) or NONREAD.search(fold(text)) or COMPARE.search(fold(text)) or re.search(r'[„”"«»`]',text):return None
     # Capability slot selection only, not a new unrelated long query.
     if len(text)>120:return None
     m=mode_for(text)
@@ -245,15 +263,45 @@ def auto_inventory(chat,formats):
         result=unique_types(chat,formats,cancelled)
         if cancelled():raise InterruptedError("Metadata scope cancelled")
         return result
+def metric_options(goal,targets):
+    """Deterministic feasible outcome choices for an unresolved measurement."""
+    targets=goal.targets # stable option numbering across later target discovery/restore
+    exts=set(Path(p).suffix.lower() for p in targets) if targets else set(goal.formats)
+    if not exts or not exts<=set(HEALTH) or goal.reason=="unsupported":return []
+    labels=[]
+    if exts=={".glb"}:labels=[("dimensions","wymiary lokalnych siatek"),("metadata","metadane GLB: trójkąty, materiały i animacje")]
+    elif exts=={".png"}:labels=[("dimensions","rozdzielczość PNG i szacowana pamięć RGBA8")]
+    elif exts=={".wav"}:labels=[("audio","czas, parametry PCM i próbki na granicy zakresu")]
+    elif exts=={".csv"}:labels=[("structure","struktura tabeli: kolumny, wiersze i separator")]
+    elif exts=={".json"}:labels=[("structure","składnia i powtarzające się klucze JSON")]
+    elif exts=={".zip"}:labels=[("health","katalog ZIP bez rozpakowania")]
+    else:
+        labels=[("health","podstawowa kontrola każdego formatu (nie test działania)")]
+        if exts<={".png",".glb"}:labels.append(("dimensions","wymiary obrazów i lokalnych siatek"))
+    if goal.reason=="size":
+        if exts<= {".glb",".png"}:
+            labels=[("dimensions","wymiary obrazów i lokalnych siatek"),("metadata","rozmiar zapisanych plików i podstawowe metadane")] if exts!={".glb"} else [("dimensions","wymiary lokalnych siatek"),("metadata","rozmiar zapisanych plików i metadane GLB")]
+        else:return []
+    else:labels.append(("hash","obliczenie SHA-256 każdego pliku (bez porównania)"))
+    return [(m,l) for m,l in labels if not targets or candidates(Goal(m,goal.targets,goal.formats),targets) is not None]
+
+def metric_choice(text,goal,targets):
+    opts=metric_options(goal,targets);t=" ".join(fold(text).split()).rstrip(" .!?") if isinstance(text,str) else ""
+    num=re.fullmatch(r"(?:wybieram |wybierz )?([1-3])",t)
+    if num:return opts[int(num[1])-1][0] if int(num[1])<=len(opts) else None
+    m=metric_reply(text)
+    return m if m in {x[0] for x in opts} else None
+
+def exact_expected(text):
+    if not isinstance(text,str):return None
+    m=re.fullmatch(r"(?:oczekiwana(?: suma)?[: ]+)?([a-fA-F0-9]{64})[.!?]?",text.strip())
+    return m[1].lower() if m else None
+
 def restore(chat,a):
     if not isinstance(a,dict) or a.get("kind")!="project_read" or a.get("goal_flow068") is not True or a.get("project")!=chat.project_key():return None
     raw=source_text(chat,a.get("source068"));g=interpret(raw)
     if not g or g.mode=="hold":return None
     metric=a.get("metric_source068")
-    if metric:
-        reply=source_text(chat,metric);mode=metric_reply(reply)
-        if mode is None:return None
-        g=Goal(mode,g.targets,g.formats)
     target_hash=a.get("target_source068")
     if target_hash:
         if AUTO_FIELD in a:return None
@@ -263,11 +311,25 @@ def restore(chat,a):
         if g.targets or not auto_scope(raw,g) or not auto_targets_valid(a[AUTO_FIELD],g):return None
         targets=tuple(a[AUTO_FIELD])
     else:targets=g.targets
+    if metric:
+        reply=source_text(chat,metric)
+        if g.mode=="hash_expected":
+            expected=exact_expected(reply)
+            if expected is None:return None
+            g=Goal("hash",g.targets,g.formats,expected=expected)
+        else:
+            mode=metric_choice(reply,g,targets)
+            if mode is None:return None
+            g=Goal(mode,g.targets,g.formats)
     return g,targets
 
 def ask(chat,src,goal,targets,fields):
+    if goal.mode=="hash_expected":
+        return chat.result("Do porównania SHA-256 pliku "+targets[0]+" potrzebuję oczekiwanej sumy (64 znaki szesnastkowe). Podaj ją; niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"hash_expected",**fields))
     if goal.mode=="clarify":
-        return chat.result("Rozumiem, że chodzi o lokalne pliki, ale potrzebuję jednego doprecyzowania: czy sprawdzić ich poprawność, wymiary, sumy SHA-256, strukturę czy inny konkretny parametr? Niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"metric",**fields))
+        opts=metric_options(goal,targets)
+        if len(opts)<2:return chat.result("Nie mam potwierdzonego pomiaru tego celu w całym zakresie. Jaki konkretny lokalny parametr plików mam sprawdzić? Niczego jeszcze nie odczytałem.")
+        return chat.result("Który wynik chcesz otrzymać? "+"; ".join(f"{i}. {label}" for i,(_,label) in enumerate(opts,1))+". Niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"metric",**fields))
     if not targets:
         types=", ".join(x[1:].upper() for x in goal.formats)
         return chat.result("Rozumiem cel: "+MODES[goal.mode]+(". Typy: "+types if types else "")+". Podaj nazwy plików z bieżącego projektu (maks. sześć), np. „Dane.csv i Config.json”. Nie musisz formułować każdego polecenia osobno; po podaniu nazw sprawdzę je lokalnie.",anchor=anchor_for(chat,src,"targets",**fields))
@@ -303,7 +365,7 @@ def preflight(chat,goal,targets,overrides,exact=False):
         else:current,choices=locate(chat,path)
         if current is None:return None,("resolve",requested,choices)
         resolved[requested]=current
-    return [Step(k,p,resolved[p]) for k,p in spec],None
+    return [Step(k,p,resolved[p],goal.expected if k=="hash" else None) for k,p in spec],None
 
 def verified_report(raw,kind,path):
     if not isinstance(raw,str) or not raw.strip() or len(raw)>1000 or FAIL in raw:return "failed",FAIL
@@ -319,8 +381,14 @@ def verified_report(raw,kind,path):
     if not ok:return "inconclusive",raw
     return "returned",raw
 
+def verified_expected(step,report):
+    expected=step.get("args",{}).get("expected")
+    if expected is None:return True
+    m=re.match(r"^SHA-256 \([0-9]+ B\): ([a-f0-9]{64})\n",report)
+    return bool(m and ("\nZgodna z podaną sumą." if m[1]==expected else "\nNIEZGODNA z podaną sumą.") in report)
+
 def typed_plan(chat,src,steps):
-    return contract.build(src,chat.project_key(),[{"id":"s"+str(i),"tool":step.kind,"args":{"path":step.path,"requested":step.requested},"effect":"local_read"} for i,step in enumerate(steps,1)],network="none",max_steps=MAX_STEPS)
+    return contract.build(src,chat.project_key(),[{"id":"s"+str(i),"tool":step.kind,"args":{"path":step.path,"requested":step.requested,**({"expected":step.expected} if step.expected else {})},"effect":"local_read"} for i,step in enumerate(steps,1)],network="none",max_steps=MAX_STEPS)
 
 def scope_record(chat,src,plan,fields):
     value={"kind":"project_read","project":chat.project_key(),"goal_flow068":True,"source068":src,"plan_sha068":plan["plan_sha"],**fields}
@@ -360,7 +428,7 @@ def execute(chat,src,steps,fields,progress=None,resume=False):
         observed[d["id"]]=result
         return result
     def verify_saved(d,result):
-        return chat.project_key()==plan["project"] and verified_report(result["message"],d["tool"],d["args"]["path"])[0]=="returned" and result.get("evidence")=={"report_sha":contract.digest(result["message"]),"step_sha":contract.digest(d),"scope":"bounded_tool_report"} and not sensitive(result["message"]) and scrub(result["message"])==result["message"]
+        return chat.project_key()==plan["project"] and verified_report(result["message"],d["tool"],d["args"]["path"])[0]=="returned" and verified_expected(d,result["message"]) and result.get("evidence")=={"report_sha":contract.digest(result["message"]),"step_sha":contract.digest(d),"scope":"bounded_tool_report"} and not sensitive(result["message"]) and scrub(result["message"])==result["message"]
     def verify(d,result):return observed.get(d["id"])==result and verify_saved(d,result)
     def update(i,n):
         if progress:progress(f"Sprawdzam krok {i}/{n}: {LABELS[steps[i-1].kind]} — {steps[i-1].path}")
@@ -409,11 +477,11 @@ def override_map(chat,a,targets):
     return result
 
 def run_goal(chat,src,goal,targets,fields,progress,resume=False):
-    if not targets and goal.mode!="clarify" and auto_scope(source_text(chat,src),goal):
+    if not targets and goal.mode not in ("clarify","hash_expected") and auto_scope(source_text(chat,src),goal):
         try:exact=auto_inventory(chat,goal.formats)
         except InterruptedError:return chat.result("Przerwałem przegląd metadanych folderu. Niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"targets",**fields))
         if exact:
-            if candidates(goal,exact) is None:return chat.result("Znalazłem pliki, ale nie potwierdziłem pomiaru wszystkich typów w limicie sześciu kroków. Wskaż mniejszy zakres lub inny pomiar; niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"metric",**fields))
+            if candidates(goal,exact) is None:return chat.result("Znalazłem pliki, ale nie potwierdziłem pomiaru wszystkich typów w limicie sześciu kroków. Wskaż mniejszy zakres lub inny pomiar; niczego jeszcze nie odczytałem.")
             targets=exact;fields={**fields,AUTO_FIELD:list(exact)}
         else:return chat.result("Nie znalazłem jednoznacznego, bezpiecznego zestawu po jednym pliku każdego wskazanego typu w wybranym projekcie. Podaj dokładne nazwy plików; niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"targets",**fields))
     question=ask(chat,src,goal,targets,fields)
@@ -424,7 +492,7 @@ def run_goal(chat,src,goal,targets,fields,progress,resume=False):
     if problem:
         if AUTO_FIELD in fields:return chat.result(RETRY)
         if problem[0]=="metric":
-            return chat.result("Nie potwierdziłem zgodności wybranego pomiaru ze wszystkimi plikami. Napisz, czy mam wykonać podstawową kontrolę każdego pliku, albo wskaż jeden konkretny parametr. Nie odczytałem żadnego pliku.",anchor=anchor_for(chat,src,"metric",**fields))
+            return chat.result("Nie potwierdziłem zgodności wybranego pomiaru ze wszystkimi plikami. Podaj nowy, mniejszy zakres lub inny konkretny parametr. Nie odczytałem żadnego pliku.")
         _,requested,choices=problem
         if choices:
             answer="Nie zgaduję pliku "+requested+". Wybierz właściwy numer: "+ "; ".join(f"{i}. {p}" for i,p in enumerate(choices,1))+". Pozostałe kroki planu czekają."
@@ -442,7 +510,7 @@ def start_if_goal(chat,text,progress):
     new=interpret(text)
     if new is None:return None
     chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
-    if new.mode=="hold":return chat.result(MIXED if new.reason=="mixed" else LIMIT if new.reason=="limit" else HOLD)
+    if new.mode=="hold":return chat.result(MIXED if new.reason=="mixed" else LIMIT if new.reason=="limit" else "Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem." if new.reason=="hash_scope" else HOLD)
     return run_goal(chat,sha(text),new,new.targets,{},progress)
 
 def resume_existing(chat,text,progress):
@@ -509,6 +577,7 @@ def request(chat,text,a,progress=None):
         recovered=restore(chat,a);chat.add("user",text)
         if recovered is None:return chat.result(HOLD)
         if phase=="targets":answer="Czekam na nazwy plików do tego lokalnego celu. Żaden odczyt jeszcze się nie rozpoczął."
+        elif phase=="hash_expected":answer="Czekam na oczekiwaną sumę SHA-256. Niczego jeszcze nie odczytałem."
         elif phase=="metric":answer="Czekam na doprecyzowanie rodzaju pomiaru. Żaden odczyt jeszcze się nie rozpoczął."
         elif phase=="resolve":answer="Czekam na wskazanie pliku "+str(a.get("need068",""))+". Żaden krok nie został jeszcze odczytany."
         elif phase in ("done","paused"):
@@ -522,8 +591,9 @@ def request(chat,text,a,progress=None):
     retry=t in ("ponow nieudane kroki","sprobuj jeszcze raz","sprobuj ponownie","powtorz niepotwierdzone kroki")
     choose=selection.request(text)
     if choose is None and re.fullmatch(r"[1-9]|10",t):choose=int(t)
-    mode_reply=metric_reply(text) if phase=="metric" and not reply_paths and (READ_CUE.search(t) or t in ("wymiary","struktura","metadane","sha-256","suma kontrolna","poprawnosc","podstawowa kontrola","przesterowania")) else None
-    if not ((phase=="targets" and reply_paths) or (phase=="metric" and mode_reply) or (phase=="resolve" and (reply_paths or choose is not None)) or (phase=="paused" and retry)):return start_if_goal(chat,text,progress)
+    metric_response=phase=="metric" and not reply_paths and (choose is not None or re.fullmatch(r"(?:wybieram |wybierz )?[1-3]",t) or metric_reply(text) is not None)
+    expected_response=phase=="hash_expected" and (exact_expected(text) is not None or re.fullmatch(r"[a-f0-9]{1,128}",t) or t.startswith("oczekiwana suma"))
+    if not ((phase=="targets" and reply_paths) or metric_response or expected_response or (phase=="resolve" and (reply_paths or choose is not None)) or (phase=="paused" and retry)):return start_if_goal(chat,text,progress)
     if phase=="paused" and retry:return resume_existing(chat,text,progress)
     recovered=restore(chat,a)
     chat.add("user",text)
@@ -535,8 +605,14 @@ def request(chat,text,a,progress=None):
         if g.formats and set(Path(p).suffix.lower() for p in targets)!=set(g.formats):
             return chat.result("Potrzebuję nazw plików zgodnych z poprzednim celem: "+", ".join(x[1:].upper() for x in g.formats)+". Nie odczytałem jeszcze plików.",anchor=a)
         fields["target_source068"]=sha(text)
+    elif phase=="hash_expected":
+        if g.mode!="hash_expected":return chat.result(HOLD)
+        if exact_expected(text) is None:return chat.result("Potrzebuję dokładnej oczekiwanej sumy SHA-256: 64 znaki 0–9 lub a–f. Niczego jeszcze nie odczytałem.",anchor=a)
+        g=Goal("hash",g.targets,g.formats,expected=exact_expected(text));fields["metric_source068"]=sha(text)
     elif phase=="metric":
-        g=Goal(mode_reply,g.targets,g.formats);fields["metric_source068"]=sha(text)
+        m=metric_choice(text,g,targets)
+        if not m:return chat.result("Wybierz jeden z podanych wyników. Niczego jeszcze nie odczytałem.",anchor=a)
+        g=Goal(m,g.targets,g.formats);fields["metric_source068"]=sha(text)
     elif phase=="resolve":
         need=a.get("need068");choices=a.get("choices068",[])
         if need not in targets:return chat.result(HOLD)

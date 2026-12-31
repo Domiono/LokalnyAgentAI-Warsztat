@@ -1,1 +1,1 @@
-Disposable Android only: offline local chair creation/revision and exact ZIP exported by document picker.
+Retry actual offline chair after verified save and visible status correction.

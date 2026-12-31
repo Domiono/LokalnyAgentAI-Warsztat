@@ -888,14 +888,10 @@ public class MainActivity extends Activity {
             });return;
         }
         if(request==PICK_CHAT_MODEL){File f=pendingModelExport;pendingModelExport=null;if(f==null||!f.isFile())return;job("Zapisuję model…",()->{
-            long expected=ArchiveStream066.length(f,ArtifactPhoto.MAX_ZIP);
-            try(FileInputStream in=new FileInputStream(f)){
-                if(in.getChannel().size()!=expected)throw new IOException("Rozmiar archiwum zmienił się przed zapisem.");
-                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
-                    if(out==null)throw new IOException("Brak dostępu do pliku.");
-                    ArchiveStream066.copy(in,out,expected,ArtifactPhoto.MAX_ZIP);
-                }
-            }showChatStatus("Model zapisany.");});return;}
+            ArchiveStream066.verifiedExport(f,ArtifactPhoto.MAX_ZIP,
+                ()->getContentResolver().openOutputStream(uri,"wt"),
+                ()->getContentResolver().openInputStream(uri));
+            ui(()->status.setText("Model zapisany."));showChatStatus("Model zapisany.");});return;}
         if(request==PICK_CHAT_IMAGE){File f=pendingImageExport;String source=pendingImageSourceUri,second=pendingImageSecondUri,third=pendingImageThirdUri;boolean board=pendingImageBoard;pendingImageBoard=false;pendingImageExport=null;pendingImageSourceUri=null;pendingImageSecondUri=null;pendingImageThirdUri=null;if(f==null||!f.isFile())return;job("Zapisuję zdjęcie…",()->{if(source!=null){for(String original:new String[]{source,second,third}){if(original==null)continue;Uri old=Uri.parse(original);if(uri.equals(old)||(Objects.equals(uri.getAuthority(),old.getAuthority())&&DocumentsContract.getDocumentId(uri).equals(DocumentsContract.getDocumentId(old)))){chatReply("Wybierz osobny plik kopii; oryginał nie został zmieniony.");return;}}
             byte[] bytes;try(InputStream in=new FileInputStream(f)){bytes=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_PNG);}
             boolean verified=VerifiedSave049.writeVerified(bytes,()->getContentResolver().openOutputStream(uri,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_PNG);}});

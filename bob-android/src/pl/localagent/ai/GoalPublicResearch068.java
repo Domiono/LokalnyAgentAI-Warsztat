@@ -10,9 +10,9 @@ final class GoalPublicResearch068 {
  static final Pattern FRESH=Pattern.compile("\\b(?:dzis\\w*|dzisiaj|jutro|wczoraj|teraz|obecn\\w*|aktualn\\w*|najnowsz\\w*|ostatni\\w*|biezac\\w*|ponown\\w*|sprawdz\\w*|odswiez\\w*)\\b");
  static String scope()throws Exception{return GoalContract068.digest(new JSONObject().put("scope","public-web-read-only").put("version",1));}
  static boolean authorized(String question,String q,String route){try{
-  if(question==null||q==null||question.length()<1||question.length()>350||!Arrays.asList("natural","explicit").contains(route)||PersonalMemory.sensitive(question)||!ProjectReadPolicy.scrub(question).equals(question)||VETO.matcher(ResearchPolicy.fold(question)).find()||VETO.matcher(ResearchPolicy.fold(q)).find())return false;
+  if(question==null||q==null||question.length()<1||question.length()>350||!Arrays.asList("natural","explicit","current").contains(route)||PersonalMemory.sensitive(question)||!ProjectReadPolicy.scrub(question).equals(question)||VETO.matcher(ResearchPolicy.fold(question)).find()||VETO.matcher(ResearchPolicy.fold(q)).find())return false;
   for(char c:(question+q).toCharArray())if(c<32)return false;
-  String expected="natural".equals(route)?ResearchPolicy.query(question):ResearchPolicy.explicitReadQuery(question);
+  String expected="natural".equals(route)?ResearchPolicy.query(question):"current".equals(route)?CurrentResearch066.request(question):ResearchPolicy.explicitReadQuery(question);
   return expected!=null&&!expected.isEmpty()&&expected.equals(q)&&PublicSearchPolicy.check(q).equals(q);
  }catch(Exception e){return false;}}
  static JSONObject envelope(String question,String q,String route,boolean offline)throws Exception{
@@ -24,25 +24,28 @@ final class GoalPublicResearch068 {
  static Verified verify(JSONObject plan,JSONObject anchor)throws Exception{
   if(!GoalContract068.validPlan(plan))throw new IllegalArgumentException("Invalid goal envelope");
   JSONObject step=plan.getJSONArray("steps").getJSONObject(0);String q=step.getJSONObject("args").getString("query");Set<String> keys=PageEvidence.localKeys(q);ResearchNumbers066 nums=new ResearchNumbers066(q);
-  JSONArray checked=new JSONArray(),full=new JSONArray(),rows=anchor==null?null:anchor.optJSONArray("read_sources");Map<Integer,String> quotes=new LinkedHashMap<>();
+  ResearchSynthesis068.Result comparison=ResearchSynthesis068.assess(anchor,q,"current".equals(step.getJSONObject("args").optString("route")),"local_read".equals(step.optString("effect")));
+  Map<Integer,String> quotes=comparison.quotes;JSONArray checked=new JSONArray(),full=new JSONArray(quotes.keySet()),rows=anchor==null?null:anchor.optJSONArray("read_sources");
   List<SourceLinks053.Link> verified=SourceLinks053.verified(anchor);Set<String> keysSeen=new HashSet<>();boolean valid=rows!=null&&rows.length()==verified.size()&&rows.length()<=3&&rows.length()>0;
   if(valid)for(SourceLinks053.Link l:verified){String key=PublicResearch.resourceKey(l.url);if(key==null||!keysSeen.add(key)||!l.url.matches("https://[A-Za-z0-9._~%:/-]+"))valid=false;}
   if(valid&&!keys.isEmpty()&&keys.size()<=PageEvidence.MAX_QUERY_TERMS){
    for(SourceLinks053.Link l:verified){
     JSONObject row=rows.getJSONObject(l.number-1);List<String> body=ResearchAudit059.quoted(row);if(body.isEmpty())continue;
     checked.put(new JSONObject().put("source",l.number).put("url",l.url).put("capture_ms",row.has("read_at_epoch_ms")?row.opt("read_at_epoch_ms"):JSONObject.NULL).put("body_digest",GoalContract068.digest(new JSONArray(body))));
-    for(PageEvidence.Scored hit:PageEvidence.matches(body,keys,true))if(hit.found.equals(keys)&&nums.permits(hit.text)){full.put(l.number);quotes.put(l.number,hit.text);break;}
+
    }
   }
-  String status=full.length()>0?"verified":"inconclusive";
-  JSONObject result=GoalContract068.stepResult(step,status,new JSONObject().put("actual_reads",checked).put("full_sources",full),full.length()>0?"Potwierdziłem dopasowany cytat z odczytanej strony, nie jego prawdziwość ani aktualność.":"Nie potwierdziłem pełnego dopasowania cytatu; nie zgaduję.");
+  String state=comparison.data.optString("state");boolean current="current".equals(step.getJSONObject("args").optString("route"));
+  String status=full.length()>0&&!"conflicting".equals(state)&&!current?"verified":"inconclusive";
+  String note="conflicting".equals(state)?"Odczytane deklaracje są sprzeczne; zachowuję oba cytaty, nie rozstrzygam odpowiedzi.":current&&full.length()>0?"Odczytano pasujące fragmenty, lecz nie potwierdzono aktualnego stanu.":full.length()>0?"Potwierdziłem dopasowany cytat z odczytanej strony, nie jego prawdziwość ani aktualność.":"Nie potwierdziłem pełnego dopasowania cytatu; nie zgaduję.";
+  JSONObject result=GoalContract068.stepResult(step,status,new JSONObject().put("actual_reads",checked).put("full_sources",full).put("comparison",comparison.data),note);
   return new Verified(result,quotes);
  }
  static final class Result {final String text;final JSONObject evidence;Result(String t,JSONObject e){text=t;evidence=e;}}
  static Result cache(String question,String q,String route,JSONObject prior,long now)throws Exception{
   if(!"natural".equals(route)||FRESH.matcher(ResearchPolicy.fold(question)).find()||prior==null||!q.equals(prior.optString("research_query")))return null;
   JSONObject meta=prior.optJSONObject(KEY),online=envelope(question,q,route,false);if(online==null||meta==null||!online.optString("goal_sha").equals(meta.optString("goal_sha")))return null;
-  Verified previous=verify(online,prior);if(!"verified".equals(previous.result.optString("status"))||previous.quotes.isEmpty()||!GoalContract068.canonical(previous.result).equals(GoalContract068.canonical(meta.opt("verified_read"))))return null;
+  Verified previous=verify(online,prior);if((!"verified".equals(previous.result.optString("status"))&&!"conflicting".equals(previous.result.getJSONObject("evidence").getJSONObject("comparison").optString("state")))||previous.quotes.isEmpty()||!GoalContract068.canonical(previous.result).equals(GoalContract068.canonical(meta.opt("verified_read"))))return null;
   JSONArray actual=previous.result.getJSONObject("evidence").getJSONArray("actual_reads");int times=0;
   for(int i=0;i<actual.length();i++){JSONObject r=actual.getJSONObject(i);if(!previous.quotes.containsKey(r.optInt("source")))continue;Object raw=r.opt("capture_ms");if(!(raw instanceof Long)&&!(raw instanceof Integer))return null;long t=((Number)raw).longValue();if(t>now||now-t>TTL_MS)return null;times++;}
   if(times==0)return null;
@@ -50,15 +53,21 @@ final class GoalPublicResearch068 {
   StringBuilder out=new StringBuilder("Korzystam lokalnie z poprzedniego potwierdzonego odczytu tego samego pytania. Nie wysłałem nowego zapytania ani nie pobierałem stron ponownie.");
   JSONArray rows=prior.getJSONArray("read_sources");for(Map.Entry<Integer,String> e:previous.quotes.entrySet()){JSONObject row=rows.getJSONObject(e.getKey()-1);out.append("\n[S"+e.getKey()+"] "+row.getString("url")+"\n"+CaptureTime053.label(row)+"\n• „"+e.getValue()+"”");}
   out.append("\nTo zachowane cytaty, nie nowe potwierdzenie prawdziwości lub aktualności. Jeśli chcesz aktualizację, poproś o ponowne odczytanie źródła.");
-  return new Result(out.toString(),copy);
+  ResearchSynthesis068.Result comparison=ResearchSynthesis068.assess(prior,q,false,true);
+  copy.put(ResearchSynthesis068.KEY,comparison.data);
+  return new Result(ResearchSynthesis068.attach(out.toString(),comparison,false,true),copy);
  }
  static Result run(String question,String q,String route,JSONObject prior,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{
   JSONObject plan=envelope(question,q,route,false);if(plan==null)return new Result(HOLD,null);
   Result saved=cache(question,q,route,prior,CaptureTime053.now());if(saved!=null)return saved;
   ResearchStop059.check();progress.report("Cel: potwierdzenie publicznego odczytu źródeł.");
-  PublicResearch.Result fresh=ResearchRecovery065.run(question,q,progress,preview);ResearchStop059.check();
-  JSONObject anchor=ResearchMore054.anchor(q,fresh,Collections.emptySet(),1);Verified state=verify(plan,anchor);
+  String answer;JSONObject anchor;
+  if("current".equals(route)){ResearchPair062.Result fresh=CurrentResearch066.run(question,q,progress,preview);answer=fresh.text;anchor=fresh.evidence;}
+  else{PublicResearch.Result fresh=ResearchRecovery065.run(question,q,progress,preview);answer=fresh.text;anchor=ResearchMore054.anchor(q,fresh,Collections.emptySet(),1);}
+  ResearchStop059.check();Verified state=verify(plan,anchor);
   anchor.put(KEY,new JSONObject().put("goal_sha",plan.optString("goal_sha")).put("plan_sha",plan.optString("plan_sha")).put("network","public_read").put("verified_read",state.result).put("last_step",state.result));
-  return new Result(fresh.text,anchor);
+  ResearchSynthesis068.Result comparison=ResearchSynthesis068.assess(anchor,q,"current".equals(route),false);
+  anchor.put(ResearchSynthesis068.KEY,comparison.data);
+  return new Result(ResearchSynthesis068.attach(answer,comparison,"current".equals(route),false),anchor);
  }
 }

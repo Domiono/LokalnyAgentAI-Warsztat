@@ -16,8 +16,9 @@ final class GoalFlow068{
  static final Pattern LOCAL=Pattern.compile("\\b(?:plik\\w*|projek\\w*|folder\\w*|obraz\\w*|zdjeci\\w*|dzwiek\\w*|model\\w*|tekstur\\w*)\\b"),PLURAL=Pattern.compile("\\b(?:pliki|plikow|plikami|plikach|obu|obydwu|kilka|paru|wszystkie|moje|nasze|te dwa|te trzy)\\b");
  static final Pattern WRITE=Pattern.compile("\\b(?:usun\\w*|skasuj\\w*|nadpisz\\w*|zapisz\\w*|uruchom\\w*|wyslij\\w*|opublikuj\\w*|zainstaluj\\w*|pobierz\\w*|przenies\\w*|edytuj\\w*|napraw\\w*|zmien\\w*|generuj\\w*|wygeneruj\\w*|stworz\\w*|utworz\\w*|rozpakuj\\w*|wyeksportuj\\w*|wykonaj\\w*)\\b");
  static final Pattern EXTERNAL=Pattern.compile("https?://|\\b(?:github|internet|online|przegladark\\w*)\\b"),COMPARE=Pattern.compile("\\b(?:porown\\w*|czy sa takie same|taka sama|ten sam rozmiar|roznic\\w*|identyczn\\w*)\\b"),UNSUPPORTED=Pattern.compile("\\b(?:podsumuj|sum\\w* kolumn\\w*|sredni\\w*|minimum|maksimum|najwieksz\\w*|najmniejsz\\w*|oblicz|policz|statystyk\\w*)\\b"),NEGATED=Pattern.compile("\\b(?:niczego nie zmieniaj|nic nie zmieniaj|nie zmieniaj(?: plikow)?|nie zapisuj(?: plikow)?|bez (?:zmian|zapisu|modyfikacji|uruchamiania)|tylko odczyt|bez (?:rozpakowywania|wysylania|publikowania))\\b");
- static class Goal{String mode,reason;List<String> targets,formats;Goal(String m,List<String> t,List<String> f,String r){mode=m;targets=t;formats=f;reason=r;}}
- static class Step{String kind,requested,path;Step(String k,String r,String p){kind=k;requested=r;path=p;}}
+ static final Pattern COMPARISON_REF=Pattern.compile("\\b(?:porown\\w*|zgodn\\w*|oczekiwan\\w*|referencyjn\\w*|wzorcow\\w*|taka\\s+sama)\\b"),HASH_CUE=Pattern.compile("\\b(?:sha-?256|sum\\w*\\s+kontroln\\w*)\\b"),NONREAD=Pattern.compile("\\b(?:gdyby\\w*|jesli|jezeli|czy\\s+mozna|w\\s+przyszlosci|jak\\s+(?:moge|mozna|powinienem)|projektowanie|projektuj|tworze|stworzyc|wygenerowac|narysowac|fotorealist\\w*|poradz|doradz|inspiracj\\w*)\\b"),PRIVATE_PATH=Pattern.compile("(?:hasl[oa]|kod(?:y)?[_ .-]*dostep|klucz[_ .-]*prywatn|dane[_ .-]*logowania)"),HEX_LITERAL=Pattern.compile("(?<![a-fA-F0-9])[a-fA-F0-9]{64}(?![a-fA-F0-9])");
+ static class Goal{String mode,reason,expected;List<String> targets,formats;Goal(String m,List<String> t,List<String> f,String r){mode=m;targets=t;formats=f;reason=r;}}
+ static class Step{String kind,requested,path,expected;Step(String k,String r,String p){kind=k;requested=r;path=p;}}
  static class Resolution{String path;List<String> choices;Resolution(String p,List<String> c){path=p;choices=c;}}
  static final String AUTO_FIELD="auto_targets068";
  static final Pattern AUTO_SCOPE=Pattern.compile("\\b(?:w (?:tym |wybranym |biezacym )(?:projekcie|folderze)|z (?:tego |wybranego |biezacego )(?:projektu|folderu))\\b");
@@ -40,12 +41,13 @@ final class GoalFlow068{
    case "csvstructure":return report.startsWith("CSV: separator ");case "png":return report.startsWith("PNG: ");case "wav":return report.startsWith("WAV PCM 16-bit: ");case "zip":return report.startsWith("ZIP: ");case "glbmeta":return report.startsWith("GLB 2.0: ");case "hash":return report.startsWith("SHA-256 (");default:return false;
   }
  }
+ static boolean verifiedExpected(JSONObject step,String report)throws Exception{String expected=step.getJSONObject("args").optString("expected","");if(expected.isEmpty())return true;Matcher m=Pattern.compile("^SHA-256 \\([0-9]+ B\\): ([a-f0-9]{64})\\n").matcher(report);return m.find()&&report.contains(m.group(1).equals(expected)?"\nZgodna z podaną sumą.":"\nNIEZGODNA z podaną sumą.");}
  static String norm(String text){return NaturalChat.fold(text).replaceAll("\\s+"," ").trim();}
  static boolean cue(String t,String r){return Pattern.compile(r).matcher(t).find();}
- static boolean validText(String s){if(s==null||s.isEmpty()||s.length()>1600||PersonalMemory.sensitive(s)||!ProjectReadPolicy.scrub(s).equals(s))return false;for(int i=0;i<s.length();i++){char c=s.charAt(i);if(c<32&&c!='\r'&&c!='\n'&&c!='\t')return false;}return true;}
+ static boolean validText(String s){if(s==null||s.isEmpty()||s.length()>1600||PersonalMemory.sensitive(s)||!ProjectReadPolicy.scrub(s).equals(s))return false;for(String p:paths(s))if(PRIVATE_PATH.matcher(NaturalChat.fold(p)).find())return false;for(int i=0;i<s.length();i++){char c=s.charAt(i);if(c<32&&c!='\r'&&c!='\n'&&c!='\t')return false;}return true;}
  static String ext(String p){if(p==null||p.lastIndexOf('.')<0)return "";return p.substring(p.lastIndexOf('.')).toLowerCase(Locale.ROOT);}
  static boolean lexical(String p){
-  if(p==null||p.isEmpty()||p.length()>200||p.contains(":")||p.contains("\\")||PersonalMemory.sensitive(p)||!ProjectReadPolicy.scrub(p).equals(p)||!FileHealth067.MAP.containsKey(ext(p)))return false;
+  if(p==null||p.isEmpty()||p.length()>200||p.contains(":")||p.contains("\\")||PersonalMemory.sensitive(p)||!ProjectReadPolicy.scrub(p).equals(p)||PRIVATE_PATH.matcher(NaturalChat.fold(p)).find()||!FileHealth067.MAP.containsKey(ext(p)))return false;
   String[] parts=p.split("/",-1);if(parts.length>8)return false;for(String part:parts){String l=part.toLowerCase(Locale.ROOT);if(part.isEmpty()||part.startsWith(".")||Arrays.asList("node_modules","venv","__pycache__").contains(l)||l.matches(".*(?:secret|credential|password|token|private_key).*"))return false;}return true;
  }
  static List<String> paths(String text){Set<String> out=new LinkedHashSet<>();Matcher m=ArtifactIntent065.PATH.matcher(text);while(m.find())out.add(m.group(1).replaceFirst("[.]+$",""));return new ArrayList<>(out);}
@@ -60,20 +62,27 @@ final class GoalFlow068{
  }
  static Goal interpret(String text){
   if(text==null||text.trim().isEmpty())return null;String t=norm(text);List<String> ps=paths(text);
-  if(ADVICE.matcher(t).find()||!READ.matcher(t).find()||!INSPECT.matcher(t).find()||!(ps.size()>=2||ps.isEmpty()&&LOCAL.matcher(t).find()&&(PLURAL.matcher(t).find()||AUTO_SCOPE.matcher(t).find())))return null;
+  boolean comparison=HASH_CUE.matcher(t).find()&&COMPARISON_REF.matcher(t).find();
+  if((READ.matcher(t).find()||comparison)&&INSPECT.matcher(t).find())for(String path:ps)if(PRIVATE_PATH.matcher(NaturalChat.fold(path)).find())return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"scope");
+  if(ADVICE.matcher(t).find()||!(READ.matcher(t).find()||comparison)||!INSPECT.matcher(t).find()||!(ps.size()>=2||comparison&&ps.size()==1||ps.isEmpty()&&LOCAL.matcher(t).find()&&(PLURAL.matcher(t).find()||AUTO_SCOPE.matcher(t).find())))return null;
+  if(NONREAD.matcher(t).find()||text.trim().matches("(?s)^[\"„«`].*"))return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"scope");
   if(ps.isEmpty()&&AUTO_SCOPE.matcher(t).find()&&AUTO_NONREAD.matcher(t).find())return null;
   String q=ArtifactIntent065.PATH.matcher(t).replaceAll(" ");List<String> fmts=new ArrayList<>();
   for(String ext:Arrays.asList(".csv",".json",".png",".wav",".zip",".glb"))if(cue(q,"(?<![a-z0-9])"+ext.substring(1)+"(?![a-z0-9])"))fmts.add(ext);
   if(fmts.isEmpty())for(String p:ps)if(!fmts.contains(ext(p)))fmts.add(ext(p));
   boolean all=true;for(String p:ps)if(!FileHealth067.MAP.containsKey(ext(p)))all=false;
   if(!ps.isEmpty()&&!all||ps.isEmpty()&&fmts.isEmpty())return null;
-  if(ReadonlyBatch065.request(text)!=null||JsonSchema056.request(text)!=null||MeasurementFollow067.request(text)!=null||ProjectRoutines065.request(text)!=null||PortableRoutines067.request(text)!=null||IntentRetrieve066.request(text)!=null||ReviewPropose066.request(text)!=null)return null;
+  if(FileHash055.request(text)!=null||ReadonlyBatch065.request(text)!=null||JsonSchema056.request(text)!=null||MeasurementFollow067.request(text)!=null||ProjectRoutines065.request(text)!=null||PortableRoutines067.request(text)!=null||IntentRetrieve066.request(text)!=null||ReviewPropose066.request(text)!=null)return null;
   if(cue(t,"^(?:sprawdz(?: mi)?|przeanalizuj(?: mi)?) plik\\b"))return null;
   String clean=NEGATED.matcher(t).replaceAll(" ").replaceAll("\\bwykonaj (?:lokalne |podstawowe )?(?:sprawdzenie|analize|kontrole)\\b","sprawdz");
   if(!validText(text)||WRITE.matcher(clean).find()||EXTERNAL.matcher(clean).find()||SECOND.matcher(clean).find())return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"mixed");
   if(ps.size()>MAX_TARGETS)return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"limit");
   for(String p:ps)if(!lexical(p))return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"scope");
-  return new Goal(RUNTIME.matcher(t).find()||COMPARE.matcher(t).find()||UNSUPPORTED.matcher(t).find()&&!cue(t,"\\b(?:sha-?256|sum\\w* kontroln\\w*)\\b")?"clarify":mode(t),ps,fmts,"");
+  if(comparison){Matcher refs=HEX_LITERAL.matcher(text);List<String> values=new ArrayList<>();while(refs.find())values.add(refs.group().toLowerCase(Locale.ROOT));if(ps.size()!=1||values.size()>1)return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"hash_scope");Goal g=new Goal(values.isEmpty()?"hash_expected":"hash",ps,fmts,"");g.expected=values.isEmpty()?null:values.get(0);return g;}
+  boolean unsupported=RUNTIME.matcher(t).find()||UNSUPPORTED.matcher(t).find()&&!HASH_CUE.matcher(t).find(),size=cue(t,"\\b(?:rozmiar\\w*|wielkosc\\w*|ile (?:waz\\w*|zajm\\w*))\\b");
+  String mode=unsupported||COMPARE.matcher(t).find()?"clarify":mode(t),reason=unsupported?"unsupported":mode.equals("clarify")&&size&&!COMPARE.matcher(t).find()?"size":"";
+  if(reason.equals("size")&&new HashSet<>(fmts).equals(Collections.singleton(".png"))){mode="dimensions";reason="";}
+  return new Goal(mode,ps,fmts,reason);
  }
  static List<String> kinds(String mode,String p){
   String ext=ext(p);List<String> base=FileHealth067.MAP.get(ext);if(base==null)return Collections.emptyList();
@@ -89,7 +98,7 @@ final class GoalFlow068{
  }
  static List<Step> skeleton(Goal g,List<String> targets){
   if(targets.isEmpty()||targets.size()>MAX_TARGETS)return null;Set<String> types=new HashSet<>();List<Step> out=new ArrayList<>();
-  for(String p:targets){if(!lexical(p)||!g.formats.isEmpty()&&!g.formats.contains(ext(p)))return null;types.add(ext(p));List<String> ks=kinds(g.mode,p);if(ks.isEmpty())return null;for(String k:ks)out.add(new Step(k,p,p));}
+  for(String p:targets){if(!lexical(p)||!g.formats.isEmpty()&&!g.formats.contains(ext(p)))return null;types.add(ext(p));List<String> ks=kinds(g.mode,p);if(ks.isEmpty())return null;for(String k:ks){Step step=new Step(k,p,p);if(k.equals("hash"))step.expected=g.expected;out.add(step);}}
   if(g.targets.isEmpty()&&!g.formats.isEmpty()&&!types.equals(new HashSet<>(g.formats)))return null;
   return out.size()<=MAX_STEPS?out:null;
  }
@@ -98,7 +107,7 @@ final class GoalFlow068{
   String rest=norm(ArtifactIntent065.PATH.matcher(text).replaceAll(" ")).replaceAll("^[ .!?]+|[ .!?]+$","").replaceAll("[,;:!?]+"," ");
   rest=rest.replaceAll("\\b(?:te|ten|to|dwa|trzy|cztery|piec|szesc|pliki|plik|prosze|i|oraz|a|chodzi|o|jest|wlasnie|nazwa|nazwy|sa|mam|podaje|podam|wiec|w|z|dla|sprawdz|sprawdzic|sprawdzmy|najpierw)\\b"," ").trim();return rest.isEmpty()?ps:null;
  }
- static String replyMode(String text){if(!validText(text)||text.length()>120||!paths(text).isEmpty()||WRITE.matcher(norm(text)).find()||EXTERNAL.matcher(norm(text)).find())return null;String m=mode(text);if(m.equals("clarify")||m.equals("health")&&!cue(norm(text),"\\b(?:poprawn\\w*|podstawow\\w*|kontrol\\w*|sprawdz\\w* (?:wszystkie|pliki)|czy sa poprawne)\\b"))return null;return m;}
+ static String replyMode(String text){if(!validText(text)||text.length()>120||!paths(text).isEmpty()||WRITE.matcher(norm(text)).find()||EXTERNAL.matcher(norm(text)).find()||ADVICE.matcher(norm(text)).find()||NONREAD.matcher(norm(text)).find()||COMPARE.matcher(norm(text)).find()||text.matches("(?s).*[„”\"«»`].*"))return null;String m=mode(text);if(m.equals("clarify")||m.equals("health")&&!cue(norm(text),"\\b(?:poprawn\\w*|podstawow\\w*|kontrol\\w*|sprawdz\\w* (?:wszystkie|pliki)|czy sa poprawne)\\b"))return null;return m;}
  static boolean autoScope(String raw,Goal g){return raw!=null&&g!=null&&g.targets.isEmpty()&&!g.formats.isEmpty()&&AUTO_SCOPE.matcher(norm(raw)).find()&&AUTO_OBSERVABLE.matcher(norm(raw)).find()&&!AUTO_NONREAD.matcher(norm(raw)).find()&&!cue(norm(raw),"\\b(?:podfolder\\w*|podkatalog\\w*|w przyszlosci|kiedys|hipotetycz\\w*|teoretycz\\w*|gdybym|gdybys|jeslibym|dwa|dwie|trzy|cztery|piec|szesc|kilka|paru|[2-9])\\b");}
  static boolean autoPrivate(String path){return cue(norm(path),"(?:hasl[oa]|kody[ _-]*dostepowe|dane[ _-]*dostepowe|prywatn[ye][ _-]*klucz|klucz[ey]?[ _-]*api|api[ _-]*key|access[ _-]*key|credential|token|password|secret)");}
  static boolean autoLexical(String path){if(!lexical(path)||autoPrivate(path))return false;for(String part:path.split("/",-1))if(!part.matches("[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż_ .-]+")||!part.equals(part.trim())||part.endsWith("."))return false;return true;}
@@ -108,18 +117,40 @@ final class GoalFlow068{
   JSONObject a=new JSONObject().put("kind","project_read").put("project",project).put("goal_flow068",true).put("source068",src).put("phase068",phase);
   for(Iterator<String> it=fields.keys();it.hasNext();){String k=it.next();a.put(k,fields.get(k));}return a;
  }
+
+ static List<String[]> metricOptions(Goal goal,List<String> targets){
+  targets=goal.targets;Set<String> exts=new HashSet<>();if(targets.isEmpty())exts.addAll(goal.formats);else for(String p:targets)exts.add(ext(p));
+  List<String[]> rows=new ArrayList<>();if(exts.isEmpty()||!FileHealth067.MAP.keySet().containsAll(exts)||goal.reason.equals("unsupported"))return rows;
+  if(exts.equals(Collections.singleton(".glb"))){rows.add(new String[]{"dimensions","wymiary lokalnych siatek"});rows.add(new String[]{"metadata","metadane GLB: trójkąty, materiały i animacje"});}
+  else if(exts.equals(Collections.singleton(".png")))rows.add(new String[]{"dimensions","rozdzielczość PNG i szacowana pamięć RGBA8"});
+  else if(exts.equals(Collections.singleton(".wav")))rows.add(new String[]{"audio","czas, parametry PCM i próbki na granicy zakresu"});
+  else if(exts.equals(Collections.singleton(".csv")))rows.add(new String[]{"structure","struktura tabeli: kolumny, wiersze i separator"});
+  else if(exts.equals(Collections.singleton(".json")))rows.add(new String[]{"structure","składnia i powtarzające się klucze JSON"});
+  else if(exts.equals(Collections.singleton(".zip")))rows.add(new String[]{"health","katalog ZIP bez rozpakowania"});
+  else {rows.add(new String[]{"health","podstawowa kontrola każdego formatu (nie test działania)"});if(Arrays.asList(".png",".glb").containsAll(exts))rows.add(new String[]{"dimensions","wymiary obrazów i lokalnych siatek"});}
+  if(goal.reason.equals("size")){
+   rows.clear();if(!Arrays.asList(".png",".glb").containsAll(exts))return rows;
+   if(exts.equals(Collections.singleton(".glb"))){rows.add(new String[]{"dimensions","wymiary lokalnych siatek"});rows.add(new String[]{"metadata","rozmiar zapisanych plików i metadane GLB"});}
+   else{rows.add(new String[]{"dimensions","wymiary obrazów i lokalnych siatek"});rows.add(new String[]{"metadata","rozmiar zapisanych plików i podstawowe metadane"});}
+  }else rows.add(new String[]{"hash","obliczenie SHA-256 każdego pliku (bez porównania)"});
+  if(!targets.isEmpty())rows.removeIf(row->skeleton(new Goal(row[0],goal.targets,goal.formats,""),goal.targets)==null);
+  return rows;
+ }
+ static String metricChoice(String text,Goal goal,List<String> targets){if(text==null)return null;List<String[]> rows=metricOptions(goal,targets);Matcher m=Pattern.compile("(?:wybieram |wybierz )?([1-3])").matcher(norm(text).replaceFirst("[ .!?]+$",""));if(m.matches()){int i=Integer.parseInt(m.group(1));return i<=rows.size()?rows.get(i-1)[0]:null;}String mode=replyMode(text);for(String[] row:rows)if(row[0].equals(mode))return mode;return null;}
+ static String exactExpected(String text){if(text==null)return null;Matcher m=Pattern.compile("(?:oczekiwana(?: suma)?[: ]+)?([a-fA-F0-9]{64})[.!?]?").matcher(text.trim());return m.matches()?m.group(1).toLowerCase(Locale.ROOT):null;}
  static Action restore(JSONArray h,JSONObject a,String project)throws Exception{
   if(a==null||project==null||!"project_read".equals(a.optString("kind"))||!a.optBoolean("goal_flow068")||!project.equals(a.optString("project")))return null;
   String source=a.optString("source068"),raw=MeasurementFollow067.sourceText(h,source);Goal g=interpret(raw);if(g==null||g.mode.equals("hold"))return null;
-  JSONObject f=fields(a);if(f.has("metric_source068")){String mode=replyMode(MeasurementFollow067.sourceText(h,f.optString("metric_source068")));if(mode==null)return null;g=new Goal(mode,g.targets,g.formats,"");}
+  JSONObject f=fields(a);
   List<String> targets=g.targets;if(f.has("target_source068")){if(f.has(AUTO_FIELD))return null;targets=replyTargets(MeasurementFollow067.sourceText(h,f.optString("target_source068")));if(!g.targets.isEmpty()||targets==null)return null;}
   else if(f.has(AUTO_FIELD)){JSONArray arr=f.optJSONArray(AUTO_FIELD);if(arr==null||arr.length()>MAX_TARGETS||!autoScope(raw,g))return null;targets=new ArrayList<>();for(int i=0;i<arr.length();i++){if(!(arr.get(i) instanceof String))return null;targets.add(arr.getString(i));}if(!autoTargetsValid(targets,g))return null;}
+  if(f.has("metric_source068")){String reply=MeasurementFollow067.sourceText(h,f.optString("metric_source068"));if(g.mode.equals("hash_expected")){String expected=exactExpected(reply);if(expected==null)return null;g=new Goal("hash",g.targets,g.formats,"");g.expected=expected;}else{String m=metricChoice(reply,g,targets);if(m==null)return null;g=new Goal(m,g.targets,g.formats,"");}}
   return new Action(g,source,targets,f,false);
  }
  static Action start(String text,String project)throws Exception{
   try{List<String> existing=NaturalReadPlan066.request(text);if(existing!=null)return null;}catch(Exception ignored){}
   Goal g=interpret(text);if(g==null)return null;
-  if(g.mode.equals("hold"))return new Action(g.reason.equals("mixed")?MIXED:g.reason.equals("limit")?LIMIT:HOLD,null);
+  if(g.mode.equals("hold"))return new Action(g.reason.equals("mixed")?MIXED:g.reason.equals("limit")?LIMIT:g.reason.equals("hash_scope")?"Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem.":HOLD,null);
   if(project==null)return new Action("Wybierz folder źródeł projektu. "+HOLD,null);
   return new Action(g,TextWorkshop065.digest(text),g.targets,new JSONObject(),false);
  }
@@ -138,21 +169,23 @@ final class GoalFlow068{
   if(a==null||!a.optBoolean("goal_flow068"))return start(text,project);
   String phase=a.optString("phase068");if(TaskStatus067.request(text)){
    if(restore(h,a,project)==null)return new Action(HOLD,null);String answer;
-   switch(phase){case "targets":answer="Czekam na nazwy plików do tego lokalnego celu. Żaden odczyt jeszcze się nie rozpoczął.";break;case "metric":answer="Czekam na doprecyzowanie rodzaju pomiaru. Żaden odczyt jeszcze się nie rozpoczął.";break;case "resolve":answer="Czekam na wskazanie pliku "+a.optString("need068")+". Żaden krok nie został jeszcze odczytany.";break;case "done":case "paused":
+   switch(phase){case "targets":answer="Czekam na nazwy plików do tego lokalnego celu. Żaden odczyt jeszcze się nie rozpoczął.";break;case "hash_expected":answer="Czekam na oczekiwaną sumę SHA-256. Niczego jeszcze nie odczytałem.";break;case "metric":answer="Czekam na doprecyzowanie rodzaju pomiaru. Żaden odczyt jeszcze się nie rozpoczął.";break;case "resolve":answer="Czekam na wskazanie pliku "+a.optString("need068")+". Żaden krok nie został jeszcze odczytany.";break;case "done":case "paused":
     int good=a.optInt("verified_count068",-1),total=a.optInt("step_count068",-1);if(good<0||good>total||total>MAX_STEPS)return new Action(HOLD,null);answer="Plan lokalny "+(phase.equals("done")?"zakończony":"wstrzymany")+": "+good+"/"+total+" kroków ma odczyt narzędzia; "+(total-good)+" niepotwierdzonych. Nie wykonuję pracy w tle.";break;default:return new Action(HOLD,null);}
    return new Action(answer,a);
   }
   List<String> rp=replyTargets(text);Integer choose=FileSelection067.request(text);if(choose==null&&t.matches("[1-9]|10"))choose=Integer.parseInt(t);
-  String mr=phase.equals("metric")&&rp==null&&(READ.matcher(t).find()||Arrays.asList("wymiary","struktura","metadane","sha-256","suma kontrolna","poprawnosc","podstawowa kontrola","przesterowania").contains(t))?replyMode(text):null;
+  boolean mr=phase.equals("metric")&&rp==null&&(choose!=null||t.matches("(?:wybieram |wybierz )?[1-3]")||replyMode(text)!=null);
+  boolean er=phase.equals("hash_expected")&&(exactExpected(text)!=null||t.matches("[a-f0-9]{1,128}")||t.startsWith("oczekiwana suma"));
   boolean retry=Arrays.asList("sprobuj jeszcze raz","sprobuj ponownie").contains(t);
   if(phase.equals("paused")&&retry){Action r=restore(h,saved,project);if(r==null)return new Action(RETRY,null);r.resume=true;return r;}
-  if(!(phase.equals("targets")&&rp!=null||phase.equals("metric")&&mr!=null||phase.equals("resolve")&&(rp!=null||choose!=null)))return start(text,project);
+  if(!(phase.equals("targets")&&rp!=null||mr||er||phase.equals("resolve")&&(rp!=null||choose!=null)))return start(text,project);
   Action r=restore(h,a,project);if(r==null)return new Action(HOLD,null);
   if(phase.equals("targets")){
    Set<String> types=new HashSet<>();for(String p:rp)types.add(ext(p));
    if(!r.goal.formats.isEmpty()&&!types.equals(new HashSet<>(r.goal.formats))){List<String> labels=new ArrayList<>();for(String s:r.goal.formats)labels.add(s.substring(1).toUpperCase(Locale.ROOT));return new Action("Potrzebuję nazw plików zgodnych z poprzednim celem: "+String.join(", ",labels)+". Nie odczytałem jeszcze plików.",a);}
    r.targets=rp;r.fields.put("target_source068",TextWorkshop065.digest(text));
-  }else if(phase.equals("metric")){r.goal=new Goal(mr,r.goal.targets,r.goal.formats,"");r.fields.put("metric_source068",TextWorkshop065.digest(text));}
+  }else if(phase.equals("hash_expected")){if(!r.goal.mode.equals("hash_expected"))return new Action(HOLD,null);if(exactExpected(text)==null)return new Action("Potrzebuję dokładnej oczekiwanej sumy SHA-256: 64 znaki 0–9 lub a–f. Niczego jeszcze nie odczytałem.",a);r.goal=new Goal("hash",r.goal.targets,r.goal.formats,"");r.goal.expected=exactExpected(text);r.fields.put("metric_source068",TextWorkshop065.digest(text));}
+  else if(phase.equals("metric")){String m=metricChoice(text,r.goal,r.targets);if(m==null)return new Action("Wybierz jeden z podanych wyników. Niczego jeszcze nie odczytałem.",a);r.goal=new Goal(m,r.goal.targets,r.goal.formats,"");r.fields.put("metric_source068",TextWorkshop065.digest(text));}
   else{
    String need=a.optString("need068"),path=null;JSONArray selected=new JSONArray();if(!r.targets.contains(need))return new Action(HOLD,null);
    if(rp!=null&&rp.size()==1)path=rp.get(0);
@@ -188,13 +221,14 @@ final class GoalFlow068{
   }
   if(a.direct!=null)return new TextWorkshop065.Result(a.direct,a.keep);
   if(!host.scope.valid())return new TextWorkshop065.Result(HOLD,null);
-  if(a.goal.mode.equals("clarify"))return answer(host,a,"metric","Rozumiem, że chodzi o lokalne pliki, ale potrzebuję jednego doprecyzowania: czy sprawdzić ich poprawność, wymiary, sumy SHA-256, strukturę czy inny konkretny parametr? Niczego jeszcze nie odczytałem.");
+  if(a.goal.mode.equals("hash_expected"))return answer(host,a,"hash_expected","Do porównania SHA-256 pliku "+a.targets.get(0)+" potrzebuję oczekiwanej sumy (64 znaki szesnastkowe). Podaj ją; niczego jeszcze nie odczytałem.");
+  if(a.goal.mode.equals("clarify")){List<String[]> rows=metricOptions(a.goal,a.targets);if(rows.size()<2)return new TextWorkshop065.Result("Nie mam potwierdzonego pomiaru tego celu w całym zakresie. Jaki konkretny lokalny parametr plików mam sprawdzić? Niczego jeszcze nie odczytałem.",null);List<String> labels=new ArrayList<>();for(int j=0;j<rows.size();j++)labels.add((j+1)+". "+rows.get(j)[1]);return answer(host,a,"metric","Który wynik chcesz otrzymać? "+String.join("; ",labels)+". Niczego jeszcze nie odczytałem.");}
   if(a.fields.has(AUTO_FIELD)){List<String> current=host.inventory==null?null:host.inventory.unique(a.goal.formats);if(host.cancel.requested())return new TextWorkshop065.Result("Przerwałem ponowne sprawdzenie zakresu. Zapis poprzedniego planu bez zmian.",null);if(!a.targets.equals(current))return new TextWorkshop065.Result(RETRY,null);}
-  if(a.targets.isEmpty()&&autoScope(MeasurementFollow067.sourceText(history,a.source),a.goal)){List<String> exact=host.inventory==null?null:host.inventory.unique(a.goal.formats);if(host.cancel.requested())return answer(host,a,"targets","Przerwałem przegląd metadanych folderu. Niczego jeszcze nie odczytałem.");if(autoTargetsValid(exact,a.goal)){if(skeleton(a.goal,exact)==null)return answer(host,a,"metric","Znalazłem pliki, ale nie potwierdziłem pomiaru wszystkich typów w limicie sześciu kroków. Wskaż mniejszy zakres lub inny pomiar; niczego jeszcze nie odczytałem.");a.targets=exact;a.fields.put(AUTO_FIELD,new JSONArray(exact));}else return answer(host,a,"targets","Nie znalazłem jednoznacznego, bezpiecznego zestawu po jednym pliku każdego wskazanego typu w wybranym projekcie. Podaj dokładne nazwy plików; niczego jeszcze nie odczytałem.");}
+  if(a.targets.isEmpty()&&autoScope(MeasurementFollow067.sourceText(history,a.source),a.goal)){List<String> exact=host.inventory==null?null:host.inventory.unique(a.goal.formats);if(host.cancel.requested())return answer(host,a,"targets","Przerwałem przegląd metadanych folderu. Niczego jeszcze nie odczytałem.");if(autoTargetsValid(exact,a.goal)){if(skeleton(a.goal,exact)==null)return new TextWorkshop065.Result("Znalazłem pliki, ale nie potwierdziłem pomiaru wszystkich typów w limicie sześciu kroków. Wskaż mniejszy zakres lub inny pomiar; niczego jeszcze nie odczytałem.",null);a.targets=exact;a.fields.put(AUTO_FIELD,new JSONArray(exact));}else return answer(host,a,"targets","Nie znalazłem jednoznacznego, bezpiecznego zestawu po jednym pliku każdego wskazanego typu w wybranym projekcie. Podaj dokładne nazwy plików; niczego jeszcze nie odczytałem.");}
   if(a.targets.isEmpty()){
    List<String> types=new ArrayList<>();for(String s:a.goal.formats)types.add(s.substring(1).toUpperCase(Locale.ROOT));return answer(host,a,"targets","Rozumiem cel: "+MODES.get(a.goal.mode)+(types.isEmpty()?"":". Typy: "+String.join(", ",types))+". Podaj nazwy plików z bieżącego projektu (maks. sześć), np. „Dane.csv i Config.json”. Nie musisz formułować każdego polecenia osobno; po podaniu nazw sprawdzę je lokalnie.");
   }
-  List<Step> steps=skeleton(a.goal,a.targets);if(steps==null)return answer(host,a,"metric","Nie potwierdziłem zgodności wybranego pomiaru ze wszystkimi plikami. Napisz, czy mam wykonać podstawową kontrolę każdego pliku, albo wskaż jeden konkretny parametr. Nie odczytałem żadnego pliku.");
+  List<Step> steps=skeleton(a.goal,a.targets);if(steps==null)return new TextWorkshop065.Result("Nie potwierdziłem zgodności wybranego pomiaru ze wszystkimi plikami. Podaj nowy, mniejszy zakres lub inny konkretny parametr. Nie odczytałem żadnego pliku.",null);
   Map<String,String> overrides=overrides(history,a);if(overrides==null)return new TextWorkshop065.Result(HOLD,null);
   if(a.operation!=null&&a.operation.startsWith("recheck:")){
    String target=a.operation.substring(8);Resolution r=host.resolver.locate(target);JSONArray pairs=a.fields.getJSONArray("overrides068");JSONArray expected=null;
@@ -214,7 +248,7 @@ final class GoalFlow068{
    }
    if(!lexical(r.path)||!ext(r.path).equals(ext(target)))return new TextWorkshop065.Result(HOLD,null);resolved.put(target,r.path);
   }
-  JSONArray descriptors=new JSONArray();int i=0;for(Step step:steps){step.path=resolved.get(step.requested);descriptors.put(new JSONObject().put("id","s"+(++i)).put("tool",step.kind).put("args",new JSONObject().put("path",step.path).put("requested",step.requested)).put("effect","local_read"));}
+  JSONArray descriptors=new JSONArray();int i=0;for(Step step:steps){step.path=resolved.get(step.requested);JSONObject args=new JSONObject().put("path",step.path).put("requested",step.requested);if(step.expected!=null)args.put("expected",step.expected);descriptors.put(new JSONObject().put("id","s"+(++i)).put("tool",step.kind).put("args",args).put("effect","local_read"));}
   JSONObject plan=GoalContract068.build(a.source,host.project,descriptors,"none",MAX_STEPS);
   JSONObject previous=GoalRunner068.load(host.checkpoint),scope;
   if(a.resume){scope=storedScope(host.scopeStore);if(previous==null||scope==null||!plan.optString("plan_sha").equals(scope.optString("plan_sha068")))return new TextWorkshop065.Result(RETRY,null);}
@@ -224,11 +258,11 @@ final class GoalFlow068{
   }
   boolean completedReplay=a.resume&&previous!=null&&"done".equals(previous.optString("phase"));
   Map<String,JSONObject> observed=new HashMap<>();
-  GoalRunner068.Verify savedCheck=(step,result)->host.scope.valid()&&reportVerified(step.getString("tool"),step.getJSONObject("args").getString("path"),result.getString("message"))&&result.getJSONObject("evidence").length()==3&&GoalContract068.digest(result.getString("message")).equals(result.getJSONObject("evidence").optString("report_sha"))&&GoalContract068.digest(step).equals(result.getJSONObject("evidence").optString("step_sha"))&&"bounded_tool_report".equals(result.getJSONObject("evidence").optString("scope"))&&!PersonalMemory.sensitive(result.getString("message"))&&ProjectReadPolicy.scrub(result.getString("message")).equals(result.getString("message"));
+  GoalRunner068.Verify savedCheck=(step,result)->host.scope.valid()&&reportVerified(step.getString("tool"),step.getJSONObject("args").getString("path"),result.getString("message"))&&verifiedExpected(step,result.getString("message"))&&result.getJSONObject("evidence").length()==3&&GoalContract068.digest(result.getString("message")).equals(result.getJSONObject("evidence").optString("report_sha"))&&GoalContract068.digest(step).equals(result.getJSONObject("evidence").optString("step_sha"))&&"bounded_tool_report".equals(result.getJSONObject("evidence").optString("scope"))&&!PersonalMemory.sensitive(result.getString("message"))&&ProjectReadPolicy.scrub(result.getString("message")).equals(result.getString("message"));
   JSONObject state=GoalRunner068.run(plan,host.checkpoint,step->{
    int index=Integer.parseInt(step.getString("id").substring(1))-1;if(index<0||index>=steps.size()||!GoalContract068.canonical(step).equals(GoalContract068.canonical(descriptors.getJSONObject(index)))||!host.scope.valid())throw new IOException();
    Step s=steps.get(index);Resolution actual=host.resolver.locate(s.path);if(!s.path.equals(actual.path))throw new IOException();
-   String report=NaturalReadPlan066.report(new NaturalReadPlan066.Step(new ArrayList<>(Arrays.asList(new NaturalReadPlan066.Read(s.kind,s.kind.equals("hash")?new String[]{s.path,null}:new String[]{s.path}))),null),host.reader);
+   String report=NaturalReadPlan066.report(new NaturalReadPlan066.Step(new ArrayList<>(Arrays.asList(new NaturalReadPlan066.Read(s.kind,s.kind.equals("hash")?new String[]{s.path,s.expected}:new String[]{s.path}))),null),host.reader);
    String status="verified";if(report==null||report.isEmpty()||report.length()>1000||report.contains(ReadonlyBatch065.FAIL)){status="failed";report=ReadonlyBatch065.FAIL;}else if(!reportVerified(s.kind,s.path,report))status="inconclusive";
    if(PersonalMemory.sensitive(report)||!ProjectReadPolicy.scrub(report).equals(report)){status="inconclusive";report="Nie potwierdziłem bezpiecznego ograniczonego raportu.";}
    JSONObject result=GoalContract068.stepResult(step,status,new JSONObject().put("report_sha",GoalContract068.digest(report)).put("step_sha",GoalContract068.digest(step)).put("scope","bounded_tool_report"),report);observed.put(step.optString("id"),result);return result;
