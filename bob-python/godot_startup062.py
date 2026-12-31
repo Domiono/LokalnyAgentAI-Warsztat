@@ -36,14 +36,18 @@ def script_edges(body):
   if m:edges.append((m.group(1) or m.group(2),False))
   elif re.search(r'\b(?:preload|load)\s*\(|^\s*extends\s+[\'"]',line):partial=True
  return edges,partial
-def run(w,details=None):
+def run(w,details=None,*,config_body=None):
  def read(p):
   with safe_path(w.root,p,{".godot",".tscn",".tres",".gd"}).open("rb") as f:raw=f.read(80001)
   if len(raw)>80000:raise ValueError(BAD)
   s=raw.decode("utf-8-sig")
   if "-----BEGIN " in s and "PRIVATE KEY-----" in s:raise ValueError(BAD)
   return s,len(raw)
- body,_=read("project.godot");entry,partial=roots(body)
+ body,_=read("project.godot")
+ if config_body is not None:
+  if not isinstance(config_body,str) or len(config_body.encode("utf-8"))>80000:raise ValueError(BAD)
+  body=config_body
+ entry,partial=roots(body)
  q=deque((ref,[],False) for ref in entry);seen=set();missing=[];missing_paths=[];present=set();uncertain=0;total=0;scanned=0
  while q and len(seen)<150:
   ref,chain,uid=q.popleft()

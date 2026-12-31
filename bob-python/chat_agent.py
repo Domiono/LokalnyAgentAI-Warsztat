@@ -164,6 +164,10 @@ class ChatAgent:
                         data=conversation_export055.valid(a)
                         if data:row["conversation_report"]=data
 
+                    if raw[0]>reset_floor and a.get("table_xlsx069"):
+                        import table_xlsx069
+                        workbook=table_xlsx069.captured(self,a)
+                        if workbook:row["table_xlsx069"]=base64.b64encode(workbook).decode("ascii")
                     if raw[0]>reset_floor and a.get("draft_print069"):
                         import draft_print069
                         printable=draft_print069.captured(self,a)
@@ -818,6 +822,9 @@ class ChatAgent:
         material_model= model_material067.request(text)
         if material_model is not None:
             return model_material067.handle(self,text,material_model,a)
+        import table_xlsx069
+        xlsx_mode=table_xlsx069.request(text)
+        if xlsx_mode is not None:return table_xlsx069.handle(self,text,xlsx_mode,a)
         import chat_table065
         table_command=chat_table065.request(text)
         if table_command is not None:
@@ -1731,6 +1738,10 @@ class ChatAgent:
         mirror=glb_mirror067.request(text)
         if mirror is not None:
             return glb_mirror067.handle(self,mirror)
+        import glb_fit_dims069
+        fit_dims=glb_fit_dims069.request(text)
+        if fit_dims is not None:
+            return glb_fit_dims069.handle(self,fit_dims)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
@@ -2940,8 +2951,8 @@ class ChatAgent:
                 if self.s.repo is None:return self.result("Do zdjęcia nie potrzebujesz folderu. Połącz GitHub, a potem ponów prośbę.")
                 return self.result("Do zdjęcia nie potrzebujesz folderu projektu. Wpisz ponownie: "+fixed+". Następnie zatwierdź zadanie przyciskiem.")
         import godot_node_repair067,animation_name_goal068
-        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069,esm_link_goal069,js_numeric_goal069,mutable_default_goal069,cwd_path_goal069,type_cycle_goal069
-        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) or js_numeric_goal069.request(text) or mutable_default_goal069.request(text) or cwd_path_goal069.request(text) or type_cycle_goal069.request(text) else intent(text)
+        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069,esm_link_goal069,js_numeric_goal069,mutable_default_goal069,cwd_path_goal069,type_cycle_goal069,godot_start_goal069
+        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) or js_numeric_goal069.request(text) or mutable_default_goal069.request(text) or cwd_path_goal069.request(text) or type_cycle_goal069.request(text) or godot_start_goal069.request(text) else intent(text)
         if tool=="photo_clarify":return self.result("Chcesz wygenerować nowy obraz czy pokazać zrzut rzeczywistego błędu?")
         if tool=="confirm_hint":
             if self.flow and self.flow.get("plan_id") and self.s.repo:
@@ -2983,6 +2994,9 @@ class ChatAgent:
             if node_repair is not None:return self.result(node_repair)
             animation_repair=animation_name_goal068.handle(self,text)
             if animation_repair is not None:return self.result(animation_repair)
+        if godot_start_goal069.request(text):
+            godot_start=godot_start_goal069.handle(self,text)
+            if godot_start is not None:return self.result(godot_start)
         if type_cycle_goal069.request(text):
             type_cycle=type_cycle_goal069.handle(self,text)
             if type_cycle is not None:return self.result(type_cycle)

@@ -67,4 +67,4 @@ def handle(chat,text,cmd,a):
     data=retained(chat,a)
     chat.add("user",text)
     if data is None:return chat.result(HOLD)
-    return chat.result(report(data,cmd),anchor=a)
+    return chat.result(report(data,cmd),anchor={"kind":"chat_table065","digest065":a["digest065"]})
