@@ -1,0 +1,1 @@
+{"material":{"baseColor":[0.37,0.52,0.63],"metallic":0.12,"roughness":0.7},"schema":"bob.csg.1","shape":{"op":"difference","shapes":[{"height":0.3,"op":"cylinder","radiusHigh":0.18,"radiusLow":0.12,"segments":64},{"op":"translate","shape":{"height":0.28,"op":"cylinder","radiusHigh":0.14,"radiusLow":0.085,"segments":64},"value":[0,0,0.025]}]},"units":"m"}

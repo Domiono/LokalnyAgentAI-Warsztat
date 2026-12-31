@@ -1,0 +1,30 @@
+build_worker070.py: OK
+build_shell070.py: OK
+private_shell070.js: OK
+node_adapter.mjs: OK
+test_worker.mjs: OK
+test_shell.mjs: OK
+OfflineGeometryHost070.java: OK
+build_java_kernel070.py: OK
+GeometryReceiptBridge070.java: OK
+TestGeometryReceiptBridge070.java: OK
+worker-manifest.json: OK
+shell-manifest.json: OK
+worker-proof.log: OK
+shell-proof.log: OK
+semantic-bridge-proof.log: OK
+android-compile-proof.txt: OK
+README.md: OK
+{"geometry.mjs": "f525bd0c345aa9346268e32586afb85cea4b283594e64883bf4ed634ee21f80a", "manifold.js": "9219875177004a22843907ab8614dcc90f92e615f875a3d92d4ee928c0d6a56d", "manifold.wasm": "9d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695", "wasm_bytes": 601953, "worker_bytes": 895042, "worker_sha256": "574fe93d0a2fb275f7416ef7c784f76e62418f50b679449f15ce9549fd60553d"}
+{"script_sha256": "0375d925a0c87c96b064b066b779f9c2cf9d97c3dc6094f9fc0098fab6403364", "shell_bytes": 3662, "shell_sha256": "81a5004c75201c68bf3c1a434e9a7474ba18d2ee20d1a6f0bb7d54fc455ba97c"}
+81a5004c75201c68bf3c1a434e9a7474ba18d2ee20d1a6f0bb7d54fc455ba97c  shell.html
+574fe93d0a2fb275f7416ef7c784f76e62418f50b679449f15ce9549fd60553d  geometry-worker.mjs
+c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4  manifold-LICENSE.txt
+ff5b62ada82945cf5af5db4c97753b11513f0f7bd30028dc1373f3b37c072586  cup-after.json
+2e739e59b6c9ddd2315f9335dd1b4f6f0acd2be9514789acc3fbf262f009e80b  cup-before.json
+c3a28e3e9d89cadbd6fbcdae539c075a56054d7fb6ef4021e23ebd100bb53e18  joined-after.json
+c63b9e9dbe66e08cf60597cb100393ee4d0ef019cdec2d895011d96bd56f9987  joined-before.json
+c883d4ecdf86bf866b22c5afcaf2971efcfb93f73e8d4fd393acb3acfd6fb559  ring-after.json
+b0ffed1bb4c81c714968d0df46894016850db3990a58e493e18a3ceffeb7e0f1  ring-before.json
+f60fed61bb976baff9e2d0d9f98171337196e22663b0236edf1fd992ec499db1  recovery070/geometry-native/build/aligned.apk
+d706a59a4ef0703e1b42d99e4a2e46ffb865e79b4c0719609fd8e1037930464b  recovery070/geometry-native/build/dex/classes.dex

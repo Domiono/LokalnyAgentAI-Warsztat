@@ -1,0 +1,1 @@
+{"material":{"baseColor":[0.37,0.52,0.63],"metallic":0.12,"roughness":0.4},"schema":"bob.csg.1","shape":{"op":"union","shapes":[{"op":"sphere","radius":0.15,"segments":32},{"op":"translate","shape":{"op":"sphere","radius":0.12,"segments":32},"value":[0.12,0,0]}]},"units":"m"}

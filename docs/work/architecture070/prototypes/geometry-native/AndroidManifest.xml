@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pl.localagent.ai.geometryqa">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+ <application android:label="Geometry QA" android:debuggable="false" android:allowBackup="false" android:usesCleartextTraffic="false">
+  <activity android:name="pl.localagent.ai.GeometrySmokeActivity070" android:exported="false"/>
+ </application>
+ <instrumentation android:name="pl.localagent.ai.GeometrySmoke070" android:targetPackage="pl.localagent.ai.geometryqa"/>
+</manifest>
