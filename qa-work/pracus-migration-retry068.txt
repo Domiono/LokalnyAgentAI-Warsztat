@@ -1,0 +1,1 @@
+Retry only exact old baseline build, replace network download by identical preverified MIT jsoup jar.
