@@ -37,14 +37,20 @@ final class SceneRender066 {
   try{
    GlbFit062.write(f,raw);GlbScene060.Metrics m=new GlbScene060.Metrics();List<double[][]> tris=new ArrayList<>();try(FileInputStream in=new FileInputStream(f)){GlbScene060.inspect(in.getChannel(),tris,null,m);}
    need(tris.size()>=1&&tris.size()<=20000);double max=0;for(int k=0;k<3;k++){max=Math.max(max,m.dims[k]);need(Math.abs(m.lo[k])<=100&&Math.abs(m.hi[k])<=100);}need(max>=.001&&max<=100);
-   JSONArray imgs=doc.optJSONArray("images");need(!doc.has("images")||imgs!=null);if(imgs!=null){need(imgs.length()<=8);long total=0;for(int i=0;i<imgs.length();i++){
+   JSONArray imgs=doc.optJSONArray("images");need(!doc.has("images")||imgs!=null);if(imgs!=null){need(imgs.length()<=8);long total=0;Map<String,int[]> verifiedDimensions=new HashMap<>();for(int i=0;i<imgs.length();i++){
     JSONObject im=imgs.getJSONObject(i);Iterator<String> keys=im.keys();while(keys.hasNext())need(Arrays.asList("mimeType","bufferView","name","extras").contains(keys.next()));
     JSONObject v=doc.getJSONArray("bufferViews").getJSONObject(GlbScene060.idx(im.get("bufferView")));need(GlbScene060.idx(v.get("buffer"))==0&&!v.has("byteStride"));int start=v.optInt("byteOffset",0),length=GlbScene060.idx(v.get("byteLength"));need(start>=0&&length>=16&&(long)start+length<=doc.getJSONArray("buffers").getJSONObject(0).getLong("byteLength")&&(long)start+length<=bin.capacity());
-    byte[] b=new byte[length];ByteBuffer q=bin.duplicate();q.position(start);q.get(b);int w,t;String type=im.getString("mimeType");
-    if(type.equals("image/png")){PngAlpha056.Decoded g=PngAlpha056.decode(b);w=g.w;t=g.h;}
-    else if(type.equals("image/jpeg")){JpegInfo056.Geometry g=JpegInfo056.inspect(new ByteArrayInputStream(b));need(g.p==8&&(g.c==1||g.c==3)&&(g.ori==null||g.ori==1)&&b[b.length-2]==(byte)255&&b[b.length-1]==(byte)217);w=g.w;t=g.h;}
-    else throw new IOException(BAD);
-    need(w>=1&&w<=1024&&t>=1&&t<=1024);total+=(long)w*t;need(total<=4L*1024*1024);
+    String type=im.getString("mimeType");need(type.equals("image/png")||type.equals("image/jpeg"));
+    // Same exact byte range and MIME inside the same private input, not a
+    // persistent cache. Every alias still counts toward the texel bound.
+    String key=start+":"+length+":"+type;int[] dimensions=verifiedDimensions.get(key);int w,t;
+    if(dimensions==null){
+     byte[] b=new byte[length];ByteBuffer q=bin.duplicate();q.position(start);q.get(b);
+     if(type.equals("image/png")){PngAlpha056.Decoded g=PngAlpha056.decode(b);w=g.w;t=g.h;}
+     else{JpegInfo056.Geometry g=JpegInfo056.inspect(new ByteArrayInputStream(b));need(g.p==8&&(g.c==1||g.c==3)&&(g.ori==null||g.ori==1)&&b[b.length-2]==(byte)255&&b[b.length-1]==(byte)217);w=g.w;t=g.h;}
+     need(w>=1&&w<=1024&&t>=1&&t<=1024);verifiedDimensions.put(key,new int[]{w,t});
+    }else{w=dimensions[0];t=dimensions[1];}
+    total+=(long)w*t;need(total<=4L*1024*1024);
    }}
    return tris;
   }finally{f.delete();}

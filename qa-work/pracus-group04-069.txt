@@ -1,0 +1,1 @@
+Reviewed 0.69 exact dual-platform QA cases: research_refresh_set069, named_role069, missingsignal068

@@ -44,7 +44,7 @@ def scene(raw):
  if not 1<=len(tris)<=20000 or max(m["dims"])<.001 or max(m["dims"])>100 or any(abs(v)>100 for v in m["lo"]+m["hi"]):raise ValueError(BAD)
  imgs=doc.get("images",[])
  if not isinstance(imgs,list) or len(imgs)>8:raise ValueError(BAD)
- data=chunk[8:];total=0
+ data=chunk[8:];total=0;verified_dimensions={}
  for im in imgs:
   if not isinstance(im,dict) or set(im)-{"mimeType","bufferView","name","extras"}:raise ValueError(BAD)
   idx=im["bufferView"]
@@ -53,13 +53,21 @@ def scene(raw):
   if type(v.get("buffer")) is not int or v["buffer"]!=0 or "byteStride" in v:raise ValueError(BAD)
   start=v.get("byteOffset",0);length=v["byteLength"]
   if type(start) is not int or type(length) is not int or start<0 or length<16 or start+length>doc["buffers"][0]["byteLength"]:raise ValueError(BAD)
-  b=data[start:start+length]
-  if im["mimeType"]=="image/png":w,h,*_=decode(b)
-  elif im["mimeType"]=="image/jpeg":
-   w,h,p,c,_,ori=inspect_stream(io.BytesIO(b))
-   if p!=8 or c not in (1,3) or ori not in (None,1) or not b.endswith(b"\xff\xd9"):raise ValueError(BAD)
-  else:raise ValueError(BAD)
-  if not 1<=w<=1024 or not 1<=h<=1024:raise ValueError(BAD)
+  # Exact immutable payload identity within this one validated GLB.
+  # Aliases still have their own metadata checks and count toward logical
+  # texel limits; only redundant image validation is skipped.
+  mime=im["mimeType"]
+  if mime not in ("image/png","image/jpeg"):raise ValueError(BAD)
+  key=(start,length,mime);dimensions=verified_dimensions.get(key)
+  if dimensions is None:
+   b=data[start:start+length]
+   if mime=="image/png":w,h=decode(b)[:2]
+   else:
+    w,h,p,c,_,ori=inspect_stream(io.BytesIO(b))
+    if p!=8 or c not in (1,3) or ori not in (None,1) or not b.endswith(b"\xff\xd9"):raise ValueError(BAD)
+   if not 1<=w<=1024 or not 1<=h<=1024:raise ValueError(BAD)
+   verified_dimensions[key]=(w,h)
+  else:w,h=dimensions
   total+=w*h
   if total>4*1024*1024:raise ValueError(BAD)
  return tris,m,{"embedded_images":len(imgs),"decoded_texels_bound":total}

@@ -32,6 +32,18 @@ FORGET={"zapomnij sposob sprawdzania","zapomnij ten sposob sprawdzania"}
 ACCEPT={"tak","tak sprawdz","tak, sprawdz","wykonaj te kontrole","tak, wykonaj te kontrole","tak, zrob tak samo"}
 DECLINE={"nie","anuluj","nie, anuluj"}
 def norm(t):return " ".join(fold(t).split()).rstrip(" .!?") if isinstance(t,str) else ""
+def label(t):
+    if not isinstance(t,str):return None
+    t=norm(t)
+    return t if re.fullmatch(r"[a-z][a-z0-9 ]{1,35}",t) else None
+def named(t):
+    if not isinstance(t,str) or len(t)>1600:return None
+    m=re.fullmatch(r"(?iu)(?:sprawd[źz](?: mi)? sposobem|wykonaj kontrol[ęe])\s+([^:]+):\s*(.+)",t.strip().rstrip(".!?"))
+    return (label(m[1]),m[2]) if m else None
+def name_action(t):
+    if not isinstance(t,str):return None
+    m=re.fullmatch(r"(?iu)(zapami[ęe]taj ten spos[oó]b jako|zapomnij nazwany spos[oó]b)\s*:?\s+(.+)",t.strip().rstrip(".!?"))
+    return (("learn" if norm(m[1]).startswith("zapamietaj") else "forget"),label(m[2])) if m else None
 def tail(t):
     if not isinstance(t,str) or len(t)>1600:return None
     pattern=r"(?iu)^(?:sprawd[źz](?: mi)? tak samo(?: pliki)?|sprawd[źz](?: mi)? w ten sam spos[oó]b(?: pliki)?|zr[oó]b t[ęe] sam[ąa] kontrol[ęe](?: dla)?|powt[oó]rz t[ęe] sam[ąa] kontrol[ęe](?: dla)?)\s+(.+)$"
@@ -41,7 +53,7 @@ def types(paths):return [PurePosixPath(p).suffix.lower() for p in paths]
 def now():return int(time.time()*1000)
 def verified_shape(row):
     if row.get("mode")!="paired":return set(row)=={"project","types","mode","verified_ms","steps"}
-    if set(row)!={"project","types","mode","verified_ms","steps","schema","proof"} or row.get("schema")!=PAIRED_SCHEMA:return False
+    if set(row)!={"project","types","mode","verified_ms","steps","schema","proof"}|({"name"} if "name" in row else set()) or row.get("schema")!=PAIRED_SCHEMA or ("name" in row and (not isinstance(row["name"],str) or label(row["name"])!=row["name"])):return False
     return row.get("proof")==digest({k:v for k,v in row.items() if k!="proof"})
 def goal_for(row,paths):
     """Rebind an exact, previously verified role shape to fresh explicit paths."""
@@ -61,27 +73,37 @@ def records(raw,clock):
         for r in obj["rows"]:
             if not isinstance(r,dict) or not verified_shape(r):continue
             if not isinstance(r["project"],str) or not re.fullmatch(r"[a-f0-9]{64}",r["project"]) or not isinstance(r["types"],list) or not 2<=len(r["types"])<=6 or any(t not in TYPES for t in r["types"]) or r["mode"] not in MODES or not valid_roles(r["steps"],r["types"],r["mode"]) or type(r["verified_ms"])!=int or r["verified_ms"]<0 or not 0<=clock-r["verified_ms"]<=TTL:continue
-            k=r["project"],tuple(r["types"])
+            k=r["project"],r.get("name") or tuple(r["types"])
             if k in seen:return []
             seen.add(k);rows.append(r)
         return rows
     except (ValueError,TypeError,KeyError,RecursionError):return []
 def encode(rows):return json.dumps({"version":1,"rows":rows},sort_keys=True,separators=(",",":"))
-def select(raw,project,paths,clock):
+def select(raw,project,paths,clock,name=None):
     signature=types(paths)
-    return next((r for r in records(raw,clock) if r["project"]==project and r["types"]==signature),None)
-def remember(raw,project,paths,mode,spec,clock):
+    return next((r for r in records(raw,clock) if r["project"]==project and r["types"]==signature and r.get("name")==name),None)
+def remember(raw,project,paths,mode,spec,clock,name=None):
     signature=types(paths);steps=roles(spec,paths)
     if not isinstance(project,str) or not re.fullmatch(r"[a-f0-9]{64}",project) or not 2<=len(signature)<=6 or any(t not in TYPES for t in signature) or mode not in MODES or not valid_roles(steps,signature,mode):return None
-    rows=[r for r in records(raw,clock) if not(r["project"]==project and r["types"]==signature)]
+    rows=records(raw,clock)
+    if name is not None:
+        if label(name)!=name or mode!="paired" or any(r["project"]==project and r.get("name")==name for r in rows) or len(rows)>=LIMIT:return None
+    else:rows=[r for r in rows if not(r["project"]==project and r["types"]==signature and "name" not in r)]
     row={"project":project,"types":signature,"mode":mode,"verified_ms":clock,"steps":steps}
+    if name is not None:row["name"]=name
     if mode=="paired":row["schema"]=PAIRED_SCHEMA;row["proof"]=digest(row)
-    return encode([row]+rows[:LIMIT-1])
+    if len(rows)>=LIMIT:return None
+    return encode([row]+rows)
 def forget(raw,project,clock):return encode([r for r in records(raw,clock) if r["project"]!=project])
 def load(chat):
     row=chat.db.execute("SELECT value FROM chat_options WHERE name=?",(KEY,)).fetchone()
     return row[0] if row else ""
 def save(chat,raw):
     with chat.db:chat.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES(?,?)",(KEY,raw))
-def row_for(chat,paths):return select(load(chat),chat.project_key(),paths,now())
+def row_for(chat,paths,name=None):return select(load(chat),chat.project_key(),paths,now(),name)
+def forget_named(raw,project,name,clock):return encode([r for r in records(raw,clock) if not(r["project"]==project and r.get("name")==name and name is not None)])
+def listing(raw,project,clock):
+    rows=[r for r in records(raw,clock) if r["project"]==project and "name" in r]
+    return "Nazwane sposoby sprawdzania: "+("; ".join(r["name"]+" ("+", ".join(t[1:].upper() for t in r["types"])+")" for r in rows) if rows else "brak")+". Wybierz nazwę i nowe pliki."
+
 def fingerprint(row):return digest(row)

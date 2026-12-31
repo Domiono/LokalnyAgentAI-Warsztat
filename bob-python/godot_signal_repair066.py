@@ -127,11 +127,20 @@ def scan(chat,text):
   if total>2_000_000:return None
   sources[p]=b.decode("utf-8");marks[p]=hashlib.sha256(b).hexdigest()
  results=[];uncertain=False
- for p,scene in sources.items():
-  if not p.endswith(".tscn") or "[connection " not in scene:continue
-  try:results.extend((p,r) for r in inspect(scene,sources,text))
-  except (ValueError,KeyError):uncertain=True
- if not results and not uncertain:return None
+ if request(text):
+  for p,scene in sources.items():
+   if not p.endswith(".tscn") or "[connection " not in scene:continue
+   try:results.extend((p,r) for r in inspect(scene,sources,text))
+   except (ValueError,KeyError):uncertain=True
+ if not results and not uncertain:
+  import missing_signal_goal068
+  if not missing_signal_goal068.request(text):return None
+  found=missing_signal_goal068.inspect(sources,text)
+  if found is None:return None
+  if project!=chat.project_key() or listing!=listing_for(w) or any(hashlib.sha256(read_bytes(w,p)).hexdigest()!=h for p,h in marks.items()):raise RuntimeError(STALE)
+  message,p,candidate=found
+  if candidate is None:return message,None,None,None
+  return message,p,candidate,{"kind":"missing_signal068","project":project,"task":text,"files":marks,"inventory":digest(str(listing)),"path":p,"new":digest(candidate)}
  if project!=chat.project_key() or listing!=listing_for(w) or any(hashlib.sha256(read_bytes(w,p)).hexdigest()!=h for p,h in marks.items()):raise RuntimeError(STALE)
  if uncertain or len(results)!=1:return HOLD,None,None,None
  p,(i,target,signal,src,old,new,candidate)=results[0]
@@ -139,18 +148,23 @@ def scan(chat,text):
  message=f"Znalazłem przerwane połączenie {src}.{signal} w {safe_label(p)}:{i+1}: {old}. W {safe_label(target)} jest dokładnie pasująca metoda {new} z właściwą liczbą argumentów. Przygotowałem zmianę wyłącznie nazwy metody w scenie. Kontrola statyczna, nie test silnika. Zatwierdź zapis."
  return message,p,candidate,{"project":project,"task":text,"files":marks,"inventory":digest(str(listing)),"path":p,"new":digest(candidate)}
 def handle(chat,text):
- if not request(text) or chat.s.w.pending or chat.s.w.groups:return None
+ import missing_signal_goal068
+ if not (request(text) or missing_signal_goal068.request(text)) or chat.s.w.pending or chat.s.w.groups:return None
  found=None;k=None;w=chat.s.w
  try:
   found=scan(chat,text)
   if found is None:return None
   answer,p,new,marker=found
   if new is None:return answer
+  missing=marker.get("kind")=="missing_signal068"
+  if missing:
+   from coding_goal_host068 import authority
+   if not authority(text,"diagnosis"):return answer+" Tylko sprawdziłem; nie zapisałem pliku."
   old=read_bytes(w,p).decode("utf-8")
   k=w.propose_scene_signal(p,new,marker,old)["proposal"]
   if scan(chat,text)!=found:raise RuntimeError(STALE)
   w.pending[k].update(exact_old=digest(old),signal_repair066=marker)
-  return answer
+  return answer+(" Zatwierdź jedno połączenie." if missing else "")
  except RuntimeError:
   if k:w.pending.pop(k,None)
   return STALE

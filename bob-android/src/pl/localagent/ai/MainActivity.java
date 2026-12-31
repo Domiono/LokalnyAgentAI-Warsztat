@@ -7267,7 +7267,7 @@ public class MainActivity extends Activity {
             offlineChat(text,offlineKind);return;
         }
         boolean skipSymptom066=text.equals(symptomSkip066);symptomSkip066=null;
-        if(!skipSymptom066&&tree!=null&&("programming".equals(intent)||"diagnosis".equals(intent))&&(GodotNodeRepair067.request(text)||AnimationNameGoal068.request(text)||GodotSignalRepair066.request(text)||PackageImportRepair066.request(text)||SymptomRepair066.request(text)&&(!"{}".equals(prefs.getString(ExampleMemory059.KEY,"{}"))||!"{}".equals(prefs.getString(HelperComposition066.KEY,"{}")))) ){symptomRepair066(text);return;}
+        if(!skipSymptom066&&tree!=null&&("programming".equals(intent)||"diagnosis".equals(intent))&&(GodotNodeRepair067.request(text)||AnimationNameGoal068.request(text)||GodotSignalRepair066.request(text)||GodotMissingSignal068.request(text)||PackageImportRepair066.request(text)||SymptomRepair066.request(text)&&(!"{}".equals(prefs.getString(ExampleMemory059.KEY,"{}"))||!"{}".equals(prefs.getString(HelperComposition066.KEY,"{}")))) ){symptomRepair066(text);return;}
         boolean skipCodingGoal068=text.equals(codingGoalSkip068);codingGoalSkip068=null;
         Boolean localCodingGoal068=CodingGoalHost068.authority(text,intent);
         if(!skipCodingGoal068&&tree!=null&&localCodingGoal068!=null){runCodingGoal068(text,localCodingGoal068);return;}
@@ -8292,13 +8292,15 @@ public class MainActivity extends Activity {
         try{
             GodotSignalRepair066.Result r=signalScan066(folder,text);if(r==null)return false;found=true;
             final Proposal next;
-            if(r.next!=null){
+            boolean missing=r.marker!=null&&r.marker.startsWith("missing_signal068:");
+            boolean allow=!missing||Boolean.TRUE.equals(CodingGoalHost068.authority(text,"diagnosis"));
+            if(r.next!=null&&allow){
                 String old=strictText(rawSceneRef(r.path));validateCodeProposal(r.path,old,r.next);
                 GodotSignalRepair066.Result live=signalScan066(folder,text);
                 if(live==null||!r.marker.equals(live.marker)||!r.next.equals(live.next))throw new IOException(GodotSignalRepair066.STALE);
                 next=new Proposal(r.path,r.next,hash(old),old);next.signalTask066=text;next.signalMarker066=r.marker;
             }else next=null;
-            ui(()->{if(!ChatStartup.shouldReplay(text,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",text);if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant",GodotSignalRepair066.STALE);return;}if(next!=null){proposal=next;pending.setText("Plik: "+next.path+"\nPRZED:\n"+next.oldText+"\nPO:\n"+next.text);}chatAppend("assistant",r.answer);refreshChatActions();});
+            ui(()->{if(!ChatStartup.shouldReplay(text,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",text);if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant",GodotSignalRepair066.STALE);return;}if(next!=null){proposal=next;pending.setText("Plik: "+next.path+"\nPRZED:\n"+next.oldText+"\nPO:\n"+next.text);}chatAppend("assistant",r.answer+(missing?(allow?" Zatwierdź jedno połączenie.":" Tylko sprawdziłem; nie zapisałem pliku."):""));refreshChatActions();});
             return true;
         }catch(Exception e){if(!found&&!GodotSignalRepair066.STALE.equals(e.getMessage()))return false;ui(()->{if(!ChatStartup.shouldReplay(text,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",GodotSignalRepair066.STALE.equals(e.getMessage())?GodotSignalRepair066.STALE:GodotSignalRepair066.HOLD);});return true;}
     }
@@ -8454,7 +8456,7 @@ public class MainActivity extends Activity {
         job("Szukam źródła problemu…",()->{
             if(GodotNodeRepair067.request(text)&&tryGodotNode067(folder,text))return;
             if(AnimationNameGoal068.request(text)&&tryGodotNode067(folder,text,true))return;
-            if(GodotSignalRepair066.request(text)&&tryGodotSignal066(folder,text))return;
+            if((GodotSignalRepair066.request(text)||GodotMissingSignal068.request(text))&&tryGodotSignal066(folder,text))return;
             if(PackageImportRepair066.request(text)&&tryPackageImport066(folder,text))return;
             if(SymptomRepair066.request(text)&&tryComposition066(folder,text))return;
             SymptomRepair066.Result r;

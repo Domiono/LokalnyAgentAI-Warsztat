@@ -1,0 +1,148 @@
+name: Bob 0.69 scoped verified GLB alias decode reuse
+on:
+  push:
+    branches: [bob/pracus-0.69]
+    paths: ['qa-work/pracus-glb-alias-validation069.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  desktop:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Pinned browser and independent Windows cases
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          python qa-work/glb_alias_validation_hashes069.py | Tee-Object result/source-sha256.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cd bob-python
+          $cases = @(
+            ,@("glb_alias_validation069","test_glb_alias_validation069.py","browser_glb_alias_validation069.py","glbalias069-*.png")
+          )
+          $failed=0
+          foreach ($case in $cases) {
+            $name=$case[0]
+            $out="../result/$name"
+            New-Item -ItemType Directory -Force $out | Out-Null
+            python -m unittest discover -s tests -p $case[1] -v 2>&1 | Tee-Object "$out/unit.txt"
+            $unit=$LASTEXITCODE
+            python $case[2] 2>&1 | Tee-Object "$out/ui.txt"
+            $ui=$LASTEXITCODE
+            Copy-Item $case[3] $out -ErrorAction SilentlyContinue
+            "$name unit=$unit ui=$ui" | Tee-Object -Append ../result/status.txt
+            if ($unit -or $ui) { $failed=1 }
+          }
+          if ($failed) { exit 1 }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: glb-alias-validation069-windows
+          path: result/
+          retention-days: 2
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Check KVM and SDK, compile disposable group-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          python3 qa-work/glb_alias_validation_hashes069.py | tee result/source-sha256.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cp bob-android/TestGlbAliasValidation069.java bob-android/src/pl/localagent/ai/TestGlbAliasValidation069.java
+          cd bob-android
+          sed -i 's/versionCode="50"/versionCode="69"/;s/versionName="0.50"/versionName="0.69"/' AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1 || { cp /tmp/bob-build.log ../result/; tail -100 /tmp/bob-build.log; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Genuine emulator parser smoke, fresh native UI and runtime cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; if [ -d group-output ]; then if [ -d result ]; then mv result group-output/interrupted || true; fi; mv group-output result || true; fi; mkdir -p result; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-ONLY.apk
+          export BOB_DISPOSABLE_HISTORY=1
+          adb get-serialno | grep -q '^emulator-'
+          BOB_TEST_ONLY=1 bash qa-work/run_parser_init066.sh /tmp/QA-ONLY.apk 2>&1 | tee result/parser-init.txt
+          cases=(glb_alias_validation069)
+          mv result group-output
+          test_failed=0
+          for name in "${cases[@]}"; do
+            adb shell am force-stop pl.localagent.ai.bob
+            adb shell pm clear pl.localagent.ai.bob | grep -q Success
+            adb shell rm -rf /sdcard/Documents/BobQA
+            adb logcat -c
+            mkdir -p result
+            set +e
+            python3 "qa-work/android_${name}.py" 2>&1 | tee result/ui.txt
+            rc=${PIPESTATUS[0]}
+            set -e
+            echo "$name ui=$rc" | tee -a group-output/status.txt
+            if [ "$rc" != "0" ]; then test_failed=1; adb logcat -d -b crash > result/actual-crash.txt || true; fi
+            mv result "group-output/$name"
+          done
+          set +e
+          BOB_TEST_ONLY=1 bash qa-work/run_glb_alias_validation069.sh /tmp/QA-ONLY.apk 2>&1 | tee group-output/glb-alias-runtime.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "glb_alias_validation069 runtime=$rc" | tee -a group-output/status.txt
+          if [ "$rc" != "0" ]; then test_failed=1; fi
+          mv group-output result
+          test "$test_failed" = 0
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: glb-alias-validation069-android
+          path: result/
+          retention-days: 2

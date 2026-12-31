@@ -107,14 +107,15 @@ def expected_formats(text,targets):
 def interpret(text):
     if not isinstance(text,str) or not text.strip():return None
     t=" ".join(fold(text).split());ps=paths(text)
-    reuse=shape.tail(text)
+    named=shape.named(text)
+    reuse=named[1] if named else shape.tail(text)
     if reuse is not None:
         import measurement_follow067 as existing_follow
         if existing_follow.request(text) is not None:return None
         targets=target_reply(reuse)
-        if targets and len(targets)==1:return None
-        if not valid_text(text) or not targets or not 2<=len(targets)<=MAX_TARGETS:return Goal("hold",(),(),"reuse_scope")
-        return Goal("reuse",targets,tuple(dict.fromkeys(Path(p).suffix.lower() for p in targets)))
+        if not named and targets and len(targets)==1:return None
+        if not valid_text(text) or not targets or not 2<=len(targets)<=MAX_TARGETS or (named and not named[0]):return Goal("hold",(),(),"reuse_scope")
+        return Goal("reuse",targets,tuple(dict.fromkeys(Path(p).suffix.lower() for p in targets)),named[0] if named else "")
     # Detect a local multi-artifact goal or a request with unresolved plural
     # targets. Single exact file operations use existing 0.67 tool routes.
     comparison=bool(HASH_CUE.search(t) and COMPARISON_REF.search(t));family=sem.infer(text) if not ps else None
@@ -334,7 +335,8 @@ def restore(chat,a):
     raw=source_text(chat,a.get("source068"));g=interpret(raw)
     if not g or g.mode=="hold":return None
     if g.mode=="reuse":
-        record=shape.row_for(chat,g.targets)
+        if a.get("reuse_name069","")!=g.reason:return None
+        record=shape.row_for(chat,g.targets,g.reason or None)
         if not record or shape.fingerprint(record)!=a.get("reuse_record068"):return None
         learned=shape.goal_for(record,g.targets)
         if learned is None:return None
@@ -381,12 +383,13 @@ def family_selection(text):
 
 def ask(chat,src,goal,targets,fields):
     if goal.mode=="reuse":
-        record=shape.row_for(chat,targets)
+        record=shape.row_for(chat,targets,goal.reason or None)
         learned=shape.goal_for(record,targets) if record else None
         spec=candidates(learned,targets) if learned else None
         if not record or not spec or shape.roles(spec,targets)!=record["steps"]:return chat.result("Nie mam sprawdzonego sposobu dla tej kolejności typów plików w tym projekcie. Niczego jeszcze nie odczytałem.")
         fields={**fields,"reuse_record068":shape.fingerprint(record)}
-        msg="Proponuję sprawdzony wcześniej sposób dla nowych plików: "+"; ".join(f"{i}. {path} — {LABELS[k]}" for i,(k,path) in enumerate(spec,1))+". Wykonać tę samą kontrolę? Niczego jeszcze nie odczytałem."
+        if goal.reason:fields["reuse_name069"]=goal.reason
+        msg="Proponuję sprawdzony wcześniej sposób"+(" „"+goal.reason+"”" if goal.reason else "")+" dla nowych plików: "+"; ".join(f"{i}. {path} — {LABELS[k]}" for i,(k,path) in enumerate(spec,1))+". Wykonać tę samą kontrolę? Niczego jeszcze nie odczytałem."
         return chat.result(msg,anchor=anchor_for(chat,src,"reuse_confirm",**fields))
     if goal.mode=="hash_expected":
         return chat.result("Do porównania SHA-256 pliku "+targets[0]+" potrzebuję oczekiwanej sumy (64 znaki szesnastkowe). Podaj ją; niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"hash_expected",**fields))
@@ -464,7 +467,7 @@ def scope_record(chat,src,plan,fields):
 def stored_scope(chat):
     row=chat.db.execute("SELECT value FROM chat_options WHERE name=?",(SCOPE_KEY,)).fetchone()
     if not row or not isinstance(row[0],str) or len(row[0].encode())>16000:return None
-    try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068",revision.KEY} else None
+    try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",revision.KEY} else None
     except (ValueError,TypeError,RecursionError):return None
 
 def execute(chat,src,steps,fields,progress=None,resume=False):
@@ -594,7 +597,7 @@ def run_goal(chat,src,goal,targets,fields,progress,resume=False):
         else:answer="Nie znalazłem dostępnego pliku "+requested+". Podaj właściwą ścieżkę tego pliku w projekcie. Pozostałe kroki planu czekają."
         return chat.result(answer,anchor=anchor_for(chat,src,"resolve",need068=requested,choices068=choices or [],**fields))
     if "reuse_record068" in fields:
-        record=shape.row_for(chat,targets)
+        record=shape.row_for(chat,targets,fields.get("reuse_name069"))
         if not record or shape.fingerprint(record)!=fields.get("reuse_record068") or shape.goal_for(record,targets)!=goal or shape.norm(source_text(chat,fields.get("reuse_confirm068"))) not in shape.ACCEPT:return chat.result("Nie potwierdziłem aktualnego zapamiętanego sposobu. Niczego jeszcze nie odczytałem.")
     return execute(chat,src,steps,fields,progress,resume)
 
@@ -629,7 +632,7 @@ def resume_existing(chat,text,progress):
     recovered=restore(chat,a)
     chat.add("user",text)
     if not recovered:return chat.result(RETRY)
-    g,targets=recovered;fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068",revision.KEY) if k in a}
+    g,targets=recovered;fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",revision.KEY) if k in a}
     if AUTO_FIELD in fields:
         try:
             if FAMILY_OPTIONS in fields:
@@ -648,7 +651,7 @@ def resume_existing(chat,text,progress):
     else:steps,problem=preflight(chat,g,targets,overrides,exact=AUTO_FIELD in fields)
     if problem or typed_plan(chat,a["source068"],steps)["plan_sha"]!=a.get("plan_sha068"):return chat.result(RETRY)
     if "reuse_record068" in fields:
-        record=shape.row_for(chat,targets)
+        record=shape.row_for(chat,targets,fields.get("reuse_name069"))
         if not record or shape.fingerprint(record)!=fields.get("reuse_record068") or shape.goal_for(record,targets)!=g:return chat.result(RETRY)
     return execute(chat,a["source068"],steps,fields,progress,resume=True)
 
@@ -678,7 +681,7 @@ def orphaned_checkpoint_status(chat,text,scope):
     chat.add("user",text)
     return chat.result(answer,anchor={**scope,"phase068":phase,"verified_count068":good,"step_count068":total})
 
-def learn_shape(chat,a):
+def learn_shape(chat,a,name=None):
     try:
         if not isinstance(a,dict) or a.get("phase068")!="done" or a.get("project")!=chat.project_key() or not a.get("goal_flow068"):return chat.result("Nie zapamiętałem sposobu: najpierw zakończ pełną lokalną kontrolę kilku plików.")
         sc=stored_scope(chat)
@@ -694,10 +697,12 @@ def learn_shape(chat,a):
         for d,item in zip(plan["steps"],row["reports"]):
             result=item["result"];report=result["message"]
             if not contract.valid_result(d,result) or verified_report(report,d["tool"],d["args"]["path"])[0]!="returned" or not verified_expected(d,report) or result["evidence"]!={"report_sha":contract.digest(report),"step_sha":contract.digest(d),"scope":"bounded_tool_report"} or sensitive(report) or scrub(report)!=report:raise ValueError("evidence")
+        if name and any(r["project"]==chat.project_key() and r.get("name")==name for r in shape.records(shape.load(chat),shape.now())):return chat.result("Ta nazwa jest już zajęta. Wybierz inną; poprzedni sposób pozostał bez zmian.",anchor=a)
         prior=shape.row_for(chat,targets)
-        raw=shape.remember(shape.load(chat),chat.project_key(),targets,goal.mode,[(step.kind,step.requested) for step in steps],shape.now())
+        raw=shape.remember(shape.load(chat),chat.project_key(),targets,goal.mode,[(step.kind,step.requested) for step in steps],shape.now(),name)
         if not raw:raise ValueError("shape")
         shape.save(chat,raw)
+        if name:return chat.result("Zapamiętałem nazwany sposób „"+name+"”. Podaj nowe pliki: „Sprawdź sposobem "+name+": …”. Nie zapisuję nazw plików ani wyników.")
         return chat.result("Zapamiętałem sprawdzony sposób dla tej kolejności typów plików: "+", ".join(x[1:].upper() for x in shape.types(targets))+". Nie zapisuję nazw ani wyników. Gdy podasz nowe pliki i napiszesz „Sprawdź tak samo”, zaproponuję tę kontrolę; możesz napisać „Zapomnij sposób sprawdzania”."+(" Zastąpiłem wcześniejszy sposób dla tej samej kolejności typów." if prior and (prior.get("mode")!=goal.mode or prior.get("steps")!=shape.roles([(step.kind,step.requested) for step in steps],targets)) else ""))
     except (ValueError,OSError,TypeError,KeyError):return chat.result("Nie zapamiętałem sposobu: nie potwierdziłem kompletnego poprzedniego planu i jego wyników.")
 
@@ -734,6 +739,16 @@ def request(chat,text,a,progress=None):
         try:pref.save(chat,pref.forget(pref.load(chat),chat.project_key(),pref.now()))
         except (ValueError,OSError,TypeError):return chat.result("Nie potwierdziłem usunięcia wyboru pomiaru.")
         return chat.result("Zapomniałem wybory pomiaru dla tego projektu. Nie zmieniłem żadnego pliku.")
+    action=shape.name_action(text)
+    if action:
+        chat.add("user",text);op,name=action
+        if not name or not valid_text(text):return chat.result("Nieprawidłowa nazwa sposobu.")
+        if op=="learn":return learn_shape(chat,a,name)
+        if not any(r["project"]==chat.project_key() and r.get("name")==name for r in shape.records(shape.load(chat),shape.now())):return chat.result("Nie mam takiego nazwanego sposobu w tym projekcie.")
+        shape.save(chat,shape.forget_named(shape.load(chat),chat.project_key(),name,shape.now()))
+        return chat.result("Usunąłem nazwany sposób „"+name+"” z pamięci tego projektu.")
+    if t=="pokaz nazwane sposoby sprawdzania":
+        chat.add("user",text);return chat.result(shape.listing(shape.load(chat),chat.project_key(),shape.now()))
     if t in shape.LEARN:
         chat.add("user",text);return learn_shape(chat,a)
     if t in shape.FORGET:
@@ -794,9 +809,10 @@ def request(chat,text,a,progress=None):
     if phase=="reuse_confirm" and t in shape.ACCEPT:
         restored=restore(chat,a);chat.add("user",text)
         if not restored:return chat.result("Nie potwierdziłem aktualnego zapamiętanego sposobu. Niczego nie odczytałem.")
-        g,targets=restored;record=shape.row_for(chat,targets)
+        g,targets=restored;record=shape.row_for(chat,targets,g.reason or None)
         if g.mode!="reuse" or not record or shape.fingerprint(record)!=a.get("reuse_record068"):return chat.result(HOLD)
         fields={"reuse_record068":a["reuse_record068"],"reuse_confirm068":sha(text)}
+        if g.reason:fields["reuse_name069"]=g.reason
         learned=shape.goal_for(record,targets)
         if learned is None:return chat.result(HOLD)
         return run_goal(chat,a["source068"],learned,targets,fields,progress)
@@ -832,7 +848,7 @@ def request(chat,text,a,progress=None):
     chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
     if not recovered:return chat.result(HOLD)
     g,targets=recovered;src=a["source068"]
-    fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068",revision.KEY) if k in a}
+    fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",revision.KEY) if k in a}
     if phase=="family":
         family=sem.infer(source_text(chat,src));options=fields.get(FAMILY_OPTIONS)
         if family is None or not sem.valid_choices(family,options) or not isinstance(choose,int) or not 1<=choose<=len(options):return chat.result(HOLD,anchor=a)
