@@ -537,22 +537,23 @@ public class MainActivity extends Activity {
         return CodingProfilePolicy.installed(profile,file.isFile(),file.length());
     }
     private ModelProfiles chooseCodingProfile(){
-        return CodingProfilePolicy.choose(availableRam(),coderInstalled(ModelProfiles.CODE_FOUR),coderInstalled(ModelProfiles.SEVEN));
+        return CodingProfilePolicy.choose067(availableRam(),coderInstalled(ModelProfiles.CODE_FOUR),coderInstalled(ModelProfiles.SEVEN),coderInstalled(ModelProfiles.THREE));
     }
     private void verifyCodingFile(File target,ModelProfiles profile)throws Exception{
         if(!CodingProfilePolicy.installed(profile,target.isFile(),target.length())||java.nio.file.Files.isSymbolicLink(target.toPath())||!target.getCanonicalFile().getParentFile().equals(getFilesDir().getCanonicalFile()))throw new IOException("Nie ma kompletnego modelu programowania.");
-        MessageDigest sum=MessageDigest.getInstance("SHA-256");
-        try(FileInputStream in=new FileInputStream(target)){byte[] bytes=new byte[1024*1024];int n;while((n=in.read(bytes))!=-1){if(Thread.currentThread().isInterrupted())throw new IOException("Przerwano sprawdzanie modelu.");sum.update(bytes,0,n);}}
+        MessageDigest sum=MessageDigest.getInstance("SHA-256");long read=0,modified=target.lastModified();
+        try(FileInputStream in=new FileInputStream(target)){byte[] bytes=new byte[1024*1024];int n;while((n=in.read(bytes))!=-1){if(Thread.currentThread().isInterrupted())throw new IOException("Przerwano sprawdzanie modelu.");read+=n;if(read>profile.size)throw new IOException("Plik modelu kodowania zmienił się podczas kontroli.");sum.update(bytes,0,n);}}
+        if(read!=profile.size||target.length()!=profile.size||target.lastModified()!=modified||java.nio.file.Files.isSymbolicLink(target.toPath()))throw new IOException("Plik modelu kodowania zmienił się podczas kontroli.");
         if(!hex(sum.digest()).equals(profile.sha))throw new IOException("Model kodowania nie przeszedł kontroli SHA-256.");
     }
     private void enterCodingModel(File target)throws Exception{
         ModelProfiles profile=ModelProfiles.byFile(target.getName());
-        if(profile!=ModelProfiles.CODE_FOUR&&profile!=ModelProfiles.SEVEN)throw new IOException("Nieznany profil kodowania.");
+        if(profile!=ModelProfiles.CODE_FOUR&&profile!=ModelProfiles.SEVEN&&profile!=ModelProfiles.THREE)throw new IOException("Nieznany profil kodowania.");
         stopEngineAndWait();
-        if(!CodingProfilePolicy.fits(profile,availableRam()))throw new IOException(String.format(Locale.ROOT,"Po zwolnieniu modelu rozmowy nadal jest za mało RAM-u na %s (%.2f GiB wolne, potrzebne ok. %.2f). Zamknij inne aplikacje lub użyj wersji na Windows.",profile.name,availableRam()/1073741824.0,ModelProfiles.estimatedRam(profile.size)/1073741824.0));
+        if(!CodingProfilePolicy.fits(profile,availableRam()))throw new IOException(String.format(Locale.ROOT,"Po zwolnieniu modelu rozmowy nadal jest za mało RAM-u na %s (%.2f GiB wolne, potrzebne ok. %.2f). Zamknij inne aplikacje lub użyj wersji na Windows.",profile.name,availableRam()/1073741824.0,CodingProfilePolicy.required067(profile)/1073741824.0));
         verifyCodingFile(target,profile);
         conversationModelDuringCoding=model;model=target;
-        showChatStatus("Włączam profil programistyczny tylko na czas zadania…");
+        showChatStatus("Włączam profil programistyczny tylko na czas zadania: "+profile.name+"…");
         ensureEngine();
     }
     private void restoreConversationModel(){
@@ -903,8 +904,29 @@ public class MainActivity extends Activity {
         job("Uruchamianie lokalnego modelu…",()->ensureEngine());
     }
     // Only cold ordinary chat/writing, never coding, download or project writes.
+    /** Confirm existing process health only before a new ordinary turn.
+     * Two misses avoid restarting on a single transient probe; no inference
+     * has been sent yet, and no active coding/proposal work is touched. */
+    private boolean warmReady067()throws Exception{
+        if(!textRunning())return false;
+        Process owner=engine;
+        for(int attempt=0;attempt<2;attempt++){
+            if(closed||Thread.currentThread().isInterrupted())throw new InterruptedException("Przerwano sprawdzanie modelu.");
+            if(engine!=owner||!owner.isAlive())return false;
+            try{request("http://127.0.0.1:"+port+"/health",null,true);return engine==owner&&owner.isAlive();}
+            catch(InterruptedException e){Thread.currentThread().interrupt();throw e;}
+            catch(Exception unavailable){if(attempt==0)Thread.sleep(150);}
+        }
+        return false;
+    }
     private boolean ensureConversationEngine066()throws Exception{
-        if(textRunning()){ensureEngine();return true;}
+        if(textRunning()){
+            if(warmReady067()){ensureEngine();return true;}
+            // Existing startup ticket/cancellation and stopEngineAndWait below
+            // restore the SAME selected model, never replay a started request.
+            engineReady=false;
+            showChatStatus("Lokalny silnik nie odpowiada. Przywracam wybrany model…");
+        }
         final StartupCancel066 turn=new StartupCancel066();startupGeneration066=turn;
         ui(()->{activeStartup066=turn;modelStopButton.setText("Przerwij ładowanie modelu");modelStopButton.setEnabled(true);modelStopButton.setVisibility(View.VISIBLE);});
         Exception failure=null;
@@ -920,13 +942,15 @@ public class MainActivity extends Activity {
             ui(()->{chatAppendAnchor(message,null,marker);status.setText("Ładowanie modelu przerwane.");showChatStatus("Ładowanie modelu przerwane.");});
             return false;
         }
-        if(failure instanceof StartupPressure066.Pressure){
+        if(failure instanceof StartupPressure066.Pressure||failure instanceof StartupDeadline067.Timeout){
             final String message=failure.getMessage();final JSONObject marker=new JSONObject().put("kind",ModelStop059.KIND);
-            ui(()->{chatAppendAnchor(message,null,marker);status.setText("Ładowanie zatrzymane z powodu RAM-u.");showChatStatus(message);});
+            final String reason=failure instanceof StartupPressure066.Pressure?"Ładowanie zatrzymane z powodu RAM-u.":"Ładowanie zatrzymane po przekroczeniu czasu.";
+            ui(()->{chatAppendAnchor(message,null,marker);status.setText(reason);showChatStatus(message);});
             return false;
         }
         if(failure!=null)throw failure;return true;
     }
+    private StartupDeadline067 healthProbeDeadline067; // worker-owned, cold probe only
     private boolean startupPressure066(StartupPressure066 pressure)throws StartupPressure066.Pressure{
         android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
         android.app.ActivityManager.MemoryInfo info=new android.app.ActivityManager.MemoryInfo();
@@ -941,7 +965,7 @@ public class MainActivity extends Activity {
         final StartupCancel066 startup=startupGeneration066;
         try{
             if(startup!=null)startup.check();
-            long available=availableRam(),needed=ModelProfiles.estimatedRam(model.length());
+            long available=availableRam(),needed=conversationModelDuringCoding!=null&&ModelProfiles.THREE.filename.equals(model.getName())?CodingProfilePolicy.required067(ModelProfiles.THREE):ModelProfiles.estimatedRam(model.length());
             if(available<needed)throw new IOException(String.format(Locale.ROOT,"Za mało dostępnej pamięci (%.2f GiB, potrzeba ok. %.2f). Zamknij inne aplikacje i spróbuj ponownie.",available/1073741824.0,needed/1073741824.0));
             try(ServerSocket s=new ServerSocket(0,1,InetAddress.getByName("127.0.0.1"))){port=s.getLocalPort();}
             byte[] key=new byte[32];new SecureRandom().nextBytes(key);apiKey=hex(key);
@@ -951,7 +975,8 @@ public class MainActivity extends Activity {
             boolean compact=ModelProfiles.compact(model.getName());
             List<String> command=new ArrayList<>(Arrays.asList(exe.getAbsolutePath(),"-m",model.getAbsolutePath(),"--host","127.0.0.1","--port",Integer.toString(port),"-c",compact?"2048":"3072","-t","4","--parallel","1","--jinja","--no-ui","--api-key",apiKey));
             if(previewModel()||ModelProfiles.CODE_FOUR.filename.equals(model.getName())){command.add("--reasoning");command.add("off");}
-            if(ModelProfiles.SEVEN.filename.equals(model.getName())||ModelProfiles.CODE_FOUR.filename.equals(model.getName()))command.addAll(Arrays.asList("-b","128","-ub","128","-ngl","0"));
+            if(ModelProfiles.SEVEN.filename.equals(model.getName())||ModelProfiles.CODE_FOUR.filename.equals(model.getName())||
+                    conversationModelDuringCoding!=null&&ModelProfiles.THREE.filename.equals(model.getName()))command.addAll(Arrays.asList("-b","128","-ub","128","-ngl","0"));
             if(compact){
                 File template=new File(getCacheDir(),"bielik-chatml.jinja");
                 try(InputStream in=getAssets().open("bielik-chatml.jinja");FileOutputStream out=new FileOutputStream(template)){
@@ -966,26 +991,39 @@ public class MainActivity extends Activity {
             java.lang.Process launched=p.start();
             engine=launched;if(startup!=null)startup.bind(launched);
             StartupPressure066 pressure=new StartupPressure066();
-            for(int i=0;i<120;i++){
+            StartupDeadline067 deadline=new StartupDeadline067();
+            StartupDeadline067.Check checkpoint=()->{
                 if(startup!=null)startup.check();
+                if(closed||Thread.currentThread().isInterrupted())throw new InterruptedException("Przerwano uruchamianie.");
+            };
+            for(int i=0;i<120;i++){
+                checkpoint.run();deadline.check();
                 if(closed||Thread.currentThread().isInterrupted())throw new InterruptedException("Przerwano uruchamianie.");
                 if(!launched.isAlive())throw new IOException("Silnik zakończył działanie. "+EngineDiagnostic059.hint(new File(getCacheDir(),"engine.log")));
                 boolean low=startupPressure066(pressure);
                 boolean healthy=false;
+                healthProbeDeadline067=deadline;
                 try{request("http://127.0.0.1:"+port+"/health",null,true);healthy=true;}
-                catch(Exception ignored){Thread.sleep(1000);}
-                if(!healthy)continue;
+                catch(Exception ignored){}
+                finally{healthProbeDeadline067=null;}
+                checkpoint.run();deadline.check();
+                if(!healthy){deadline.waitFor(1000,checkpoint);continue;}
                 if(low){
                     // Ready and a first low sample can race. Confirm while still
                     // loading, before opening any inference request.
-                    for(int check=0;check<8;check++){if(startup!=null)startup.check();Thread.sleep(100);}
+                    deadline.waitFor(800,checkpoint);
                     startupPressure066(pressure);
                 }
-                if(startup!=null)startup.check();
+                checkpoint.run();deadline.check();
                 if(!launched.isAlive())throw new IOException("Silnik zakończył działanie podczas ładowania.");
                 engineReady=true;noteModelUse065();showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");ui(()->status.setText("Model działa lokalnie."));return;
             }
-            throw new IOException("Model nie uruchomił się w czasie.");
+            throw new StartupDeadline067.Timeout();
+        }catch(StartupDeadline067.Timeout timeout){
+            try{stopEngineAndWait();}
+            catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(StartupDeadline067.UNCERTAIN,e);}
+            catch(IOException|RuntimeException e){throw new IOException(StartupDeadline067.UNCERTAIN,e);}
+            showChatStatus(timeout.getMessage());throw timeout;
         }catch(StartupPressure066.Pressure pressure){
             try{stopEngineAndWait();}
             catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(StartupPressure066.UNCERTAIN,e);}
@@ -1010,8 +1048,10 @@ public class MainActivity extends Activity {
         boolean count=local&&(url.endsWith("/apply-template")||url.endsWith("/tokenize"));
         HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
         if(local)c.setInstanceFollowRedirects(false);
-        c.setConnectTimeout(count?4000:url.endsWith("/health")?1500:15000);
-        c.setReadTimeout(count?4000:url.endsWith("/health")?1500:420000);
+        boolean health=url.endsWith("/health");
+        int healthMs=local&&health&&healthProbeDeadline067!=null?(int)Math.max(1,Math.min(1500,healthProbeDeadline067.remaining())):1500;
+        c.setConnectTimeout(count?4000:health?healthMs:15000);
+        c.setReadTimeout(count?4000:health?healthMs:420000);
         c.setRequestProperty("Accept","application/json");
         if(local){
             String key=apiKey;
@@ -3575,6 +3615,18 @@ public class MainActivity extends Activity {
                 }catch(MaterialChat059.Invalid e){chatReply(e.getMessage());}
             });
             return;
+        }
+        final String[] lodCmd=LodJob067.request(text);
+        if(lodCmd!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(LodJob067.BAD);return;}
+            job("Sprawdzam model i zadanie LOD…",()->{
+                try{Uri uri=resolveAny(lodCmd[1]);if(uri==null||!projectAssetExists(lodCmd[1]))throw new IOException(LodJob067.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(LodJob067.BAD);raw=ArtifactPhoto.readBounded(in,lodCmd[0].equals("prepare")?SceneRender066.CAP:ArtifactPhoto.MAX_ZIP);}
+                    LodJob067.Result r=LodJob067.build(getCacheDir(),raw,lodCmd);if(!folder.equals(tree))throw new IOException(LodJob067.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","local_chat_history");
+                    ui(()->{chatAppendAnchor(LodJob067.PREPARED,image,evidence,archive);status.setText("Zadanie LOD gotowe.");});
+                }catch(Exception e){chatReply(LodJob067.BAD);}
+            });return;
         }
         final String[] sceneRender=SceneRender066.request(text);
         if(sceneRender!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
@@ -6582,15 +6634,14 @@ public class MainActivity extends Activity {
     }
     private void chatPoll(boolean explicit){if(busy)return;if(ghSession==null){if(explicit)chatAppend("assistant","Najpierw połącz repozytorium GitHub.");return;}
         if(!chatFlow.hasRun()){if(explicit)chatAppend("assistant","Nie ma bieżącego zadania do sprawdzenia. Ukończone wyniki pozostają w rozmowie.");return;}
-        job("Odczyt wyniku zadania…",()->{JSONObject r=chatFlow.poll(ghSession,explicit);if(r==null)return;
+        job("Odczyt wyniku zadania…",()->{ChatFlow.Poll067 poll=chatFlow.poll(ghSession,explicit);if(poll==null)return;JSONObject r=poll.meta;
             if("recovered_dispatch".equals(r.optString("state"))){
                 acceptRecovered(r);showRemoteWait(r,explicit);return;
             }
             if(!"completed".equals(r.optString("state"))){showRemoteWait(r,explicit);return;}
             String conclusion=r.optString("conclusion"),previewName=null,archiveName=null;
-            if("success".equals(conclusion)&&r.has("preview"))try{
-                byte[] bytes=java.util.Base64.getDecoder().decode(r.getString("preview"));previewName=ChatMedia.save(chatMediaDir(),bytes);
-                if(r.has("model_archive"))archiveName=ChatMedia.saveArchive(chatMediaDir(),java.util.Base64.getDecoder().decode(r.getString("model_archive")));
+            if("success".equals(conclusion)&&poll.media!=null)try{
+                ChatMedia.Remote067.Saved saved=poll.media.persist(chatMediaDir());previewName=saved.image;archiveName=saved.modelZip;
             }catch(Exception e){r=chatFlow.retryResult(r);if(!"completed".equals(r.optString("state"))){showRemoteWait(r,explicit);return;}previewName=null;archiveName=null;}
             final JSONObject completed=r;final String image=previewName,modelZip=archiveName;
             ui(()->{try{JSONObject artifacts=completed.getJSONObject("artifacts");String url=artifacts.optString("run_url");String rid=completed.getString("run_id");if(!ChatMedia.validUrl(url))throw new IOException("Nieprawidłowy adres wyniku.");
@@ -7352,10 +7403,10 @@ public class MainActivity extends Activity {
             try{verifyExamples(p);}
             catch(Exception e){chatReply(ExampleRepair059.OUTDATED);throw e;}
             try{verifyAssetRepair061(p);}catch(Exception e){chatReply(AssetRepair061.STALE);throw e;}
-            final boolean scoped066=p.symptomMarker066!=null||p.packageImport066!=null||p.compositionMarker066!=null||p.traceNameMarker066!=null||p.signalMarker066!=null||p.nodeMarker067!=null||p.traceKeywordMarker067!=null||p.traceAttributeMarker067!=null||p.schemaMarker067!=null||p.maskMarker067!=null||p.traceFileMarker067!=null;
+            final boolean scoped066=p.symptomMarker066!=null||p.packageImport066!=null||p.compositionMarker066!=null||p.traceNameMarker066!=null||p.signalMarker066!=null||p.nodeMarker067!=null||p.traceKeywordMarker067!=null||p.traceAttributeMarker067!=null||p.schemaMarker067!=null||p.maskMarker067!=null||p.traceFileMarker067!=null||p.repairTransfer067!=null;
             final Undo050.Record previousUndo066=scoped066?undoStore().load():null;
             Undo050.Record undoRecord=null;Uri u=resolveProposal066(p);
-            if(scoped066&&(u==null||p.old==null)){chatReply(p.nodeMarker067!=null?GodotNodeRepair067.STALE:p.signalMarker066!=null?GodotSignalRepair066.STALE:p.traceKeywordMarker067!=null?TraceKeywordRepair067.STALE:p.traceAttributeMarker067!=null?TraceAttributeRepair067.STALE:p.maskMarker067!=null?GodotMaskRepair067.STALE:p.schemaMarker067!=null?SchemaDefaultsRepair067.STALE:p.traceFileMarker067!=null?TraceFileRepair067.STALE:p.traceNameMarker066!=null?TraceNameRepair066.STALE:p.compositionMarker066!=null?HelperComposition066.STALE:p.packageImport066!=null?PackageImportRepair066.STALE:SymptomRepair066.STALE);return;}
+            if(scoped066&&(u==null||p.old==null)){chatReply(p.repairTransfer067!=null?ExampleRepair059.OUTDATED:p.nodeMarker067!=null?GodotNodeRepair067.STALE:p.signalMarker066!=null?GodotSignalRepair066.STALE:p.traceKeywordMarker067!=null?TraceKeywordRepair067.STALE:p.traceAttributeMarker067!=null?TraceAttributeRepair067.STALE:p.maskMarker067!=null?GodotMaskRepair067.STALE:p.schemaMarker067!=null?SchemaDefaultsRepair067.STALE:p.traceFileMarker067!=null?TraceFileRepair067.STALE:p.traceNameMarker066!=null?TraceNameRepair066.STALE:p.compositionMarker066!=null?HelperComposition066.STALE:p.packageImport066!=null?PackageImportRepair066.STALE:SymptomRepair066.STALE);return;}
             if(u!=null){byte[] original=rawProposal066(p);String s=strictText(original);if(p.old==null||!hash(s).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");File backups=new File(getFilesDir(),"backups");if(!backups.exists()&&!backups.mkdirs())throw new IOException("Nie utworzono kopii.");java.nio.file.Files.write(new File(backups,System.currentTimeMillis()+"-"+p.old.substring(0,12)+".txt").toPath(),original);undoRecord=Undo050.prepare(undoStore(),undoProject(),p.path,u.toString(),original,p.text.getBytes(StandardCharsets.UTF_8));
                 if(!u.equals(resolveProposal066(p))||!Arrays.equals(original,rawProposal066(p))){
                     if(scoped066){Undo050.Record liveUndo066=undoStore().load();if(undoRecord!=null&&liveUndo066!=null&&undoRecord.id.equals(liveUndo066.id)&&!liveUndo066.verified)undoStore().save(previousUndo066);}
@@ -7381,6 +7432,7 @@ public class MainActivity extends Activity {
                 if(scopeError066==null)try{verifyGodotNode067(p);}catch(NegativeLesson065.Unavailable e){scopeError066=NegativeLesson065.UNAVAILABLE;}catch(Exception e){scopeError066=NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:GodotNodeRepair067.STALE;}
                 if(scopeError066==null)try{verifyGodotSignal066(p);}catch(Exception e){scopeError066=GodotSignalRepair066.STALE;}
                 if(scopeError066==null)try{verifyComposition066(p);}catch(NegativeLesson065.Unavailable e){scopeError066=NegativeLesson065.UNAVAILABLE;}catch(Exception e){scopeError066=NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:HelperComposition066.STALE;}
+                if(scopeError066==null&&p.repairTransfer067!=null)try{verifyExamples(p);if(!target.equals(resolveProposal066(p))||tree==null||!hash(tree.toString()).equals(p.exampleProject)||!hash(strictText(rawProposal066(p))).equals(p.old))throw new IOException(ExampleRepair059.OUTDATED);}catch(Exception e){scopeError066=ExampleRepair059.OUTDATED;}
                 if(scopeError066==null)try{if(!target.equals(resolveProposal066(p)))scopeError066=p.nodeMarker067!=null?GodotNodeRepair067.STALE:p.signalMarker066!=null?GodotSignalRepair066.STALE:p.traceKeywordMarker067!=null?TraceKeywordRepair067.STALE:p.traceAttributeMarker067!=null?TraceAttributeRepair067.STALE:p.maskMarker067!=null?GodotMaskRepair067.STALE:p.schemaMarker067!=null?SchemaDefaultsRepair067.STALE:p.traceFileMarker067!=null?TraceFileRepair067.STALE:p.traceNameMarker066!=null?TraceNameRepair066.STALE:p.compositionMarker066!=null?HelperComposition066.STALE:p.packageImport066!=null?PackageImportRepair066.STALE:SymptomRepair066.STALE;}catch(Exception e){scopeError066=p.nodeMarker067!=null?GodotNodeRepair067.STALE:p.signalMarker066!=null?GodotSignalRepair066.STALE:p.traceKeywordMarker067!=null?TraceKeywordRepair067.STALE:p.traceAttributeMarker067!=null?TraceAttributeRepair067.STALE:p.maskMarker067!=null?GodotMaskRepair067.STALE:p.schemaMarker067!=null?SchemaDefaultsRepair067.STALE:p.traceFileMarker067!=null?TraceFileRepair067.STALE:p.traceNameMarker066!=null?TraceNameRepair066.STALE:p.compositionMarker066!=null?HelperComposition066.STALE:p.packageImport066!=null?PackageImportRepair066.STALE:SymptomRepair066.STALE;}
                 if(scopeError066!=null){
                     // Nothing was written to the project. Restore the previous undo

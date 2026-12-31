@@ -1,0 +1,13 @@
+{
+  "android_binary_bonus": {"count": false, "android_group": "remote", "ui": "qa-work/android_remote_media067.py", "runtime": "qa-work/run_remote_media067.sh"},
+  "startup_deadline": {"count": "only dual-platform pass", "android_group": "startup", "ui": "qa-work/android_startup_deadline067.py", "runtime": "qa-work/run_startup_deadline067.sh", "windows_unit": "bob-python/tests/test_startup_deadline067.py", "windows_ui": "bob-python/browser_startup_deadline067.py"},
+  "preinstalled_light_coder": {"count": "only dual-platform pass", "android_group": "light", "ui": "qa-work/android_light_coder067.py", "runtime": "qa-work/run_light_coder067.sh", "windows_unit": "bob-python/tests/test_light_coder067.py", "windows_ui": "bob-python/browser_light_coder067.py"},
+  "artifact_snapshot": {"count": "only dual-platform pass", "android_group": "remote", "ui": "qa-work/android_artifact_snapshot067.py", "runtime": "qa-work/run_artifact_snapshot067.sh", "windows_unit": "bob-python/tests/test_artifact_snapshot067.py", "windows_ui": "bob-python/browser_artifact_snapshot067.py"},
+  "source_files": [
+    "bob-android/src/pl/localagent/ai/MainActivity.java", "bob-android/src/pl/localagent/ai/ChatFlow.java", "bob-android/src/pl/localagent/ai/ChatMedia.java", "bob-android/src/pl/localagent/ai/GitHubControl.java", "bob-android/src/pl/localagent/ai/CodingProfilePolicy.java", "bob-android/src/pl/localagent/ai/StartupDeadline067.java",
+    "bob-android/TestRemoteMedia067.java", "bob-android/TestStartupDeadline067.java", "bob-android/TestLightCoder067.java", "bob-android/TestArtifactSnapshot067.java",
+    "bob-python/managed_engine.py", "bob-python/chat_agent.py", "bob-python/github_control.py", "bob-python/remote_result.py", "bob-python/startup_deadline067.py", "bob-python/remote_media_fixture067.py", "bob-python/artifact_snapshot_fixture067.py",
+    "qa-work/inject_perf_remote067.py", "qa-work/inject_coldstart066.py", "qa-work/inject_startup_deadline067.py", "qa-work/inject_light_coder067.py", "qa-work/android_controls.py", "qa-work/android_input065.py", "qa-work/android_perf_evidence066.py",
+    "qa-work/run_parser_init066.sh", "bob-android/TestParserInit066.java", "bob-android/build-unsigned.sh", "bob-android/AndroidManifest.xml", ".github/workflows/bob-performance067.yml", "qa-work/performance_cases067.json", "qa-work/performance_hashes067.py", "bob-python/gui.py", "bob-python/tests/test_startup_deadline_stream067.py"
+  ]
+}

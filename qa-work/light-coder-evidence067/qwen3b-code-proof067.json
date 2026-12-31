@@ -1,0 +1,38 @@
+{
+  "sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+  "settings": {
+    "context": 3072,
+    "batch": 128,
+    "ubatch": 128,
+    "threads": 4
+  },
+  "startup_s": 9.048,
+  "peak_process_RSS_GiB": 3.422,
+  "results": [
+    {
+      "case": "discount.py",
+      "pass": true,
+      "elapsed_s": 7.569,
+      "answer": "def discounted(price, percent):\n    return price - (price * percent / 100)"
+    },
+    {
+      "case": "config.json",
+      "pass": true,
+      "elapsed_s": 3.72,
+      "answer": "{\"quality\":\"low\",\"fps\":60,\"audio\":true}"
+    },
+    {
+      "case": "inventory.py",
+      "pass": true,
+      "elapsed_s": 4.784,
+      "answer": "def remaining(stock,rented):\n    return stock - rented"
+    },
+    {
+      "case": "parse.py",
+      "pass": true,
+      "elapsed_s": 3.252,
+      "answer": "def label(name):\n    return name.lower()"
+    }
+  ],
+  "process_exited": true
+}

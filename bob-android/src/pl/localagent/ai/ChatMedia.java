@@ -23,13 +23,36 @@ final class ChatMedia {
         byte[] cached=Files.readAllBytes(file.toPath());if(!java.util.Arrays.equals(cached,png))throw new IOException("Niezgodny podgląd.");
         return name;
     }
+    /** The verified downloaded bytes stay binary, owned by a single poll.
+     * A model archive can only enter this holder after the complete remote
+     * validation pass. No JSON/base64 or secondary validation/extraction. */
+    static final class Remote067 {
+        private final byte[] preview,archive;
+        private Remote067(byte[] preview,byte[] archive){this.preview=preview;this.archive=archive;}
+        static Remote067 photo(byte[] preview){return new Remote067(preview,null);}
+        static Remote067 model(byte[] archive)throws Exception{return new Remote067(ArtifactModel.preview(archive),archive);}
+        static final class Saved {
+            final String image,modelZip;
+            Saved(String i,String m){image=i;modelZip=m;}
+        }
+        Saved persist(File directory)throws Exception{
+            String image=save(directory,preview);
+            // Constructor's model factory has already validated exact bytes.
+            String modelZip=archive==null?null:saveArchiveBytes(directory,archive);
+            return new Saved(image,modelZip);
+        }
+        long payloadBytes(){return (long)preview.length+(archive==null?0:archive.length);}
+    }
     static boolean validArchiveName(String n){return n!=null&&n.matches("[0-9a-f]{64}\\.zip");}
     static String saveArchive(File directory,byte[] archive)throws Exception{
         ArtifactModel.preview(archive);
-        return saveLocalArchive(directory,archive);
+        return saveArchiveBytes(directory,archive);
     }
     // Only for locally generated and measured GLB copies, never downloaded archives.
     static String saveLocalArchive(File directory,byte[] archive)throws Exception{
+        return saveArchiveBytes(directory,archive);
+    }
+    private static String saveArchiveBytes(File directory,byte[] archive)throws Exception{
         if(archive==null||archive.length<1||archive.length>ArtifactPhoto.MAX_ZIP)throw new IOException("Nieprawidłowy rozmiar archiwum.");
         if(!directory.isDirectory()&&!directory.mkdirs())throw new IOException("Nie utworzono folderu podglądów.");
         String name=ArtifactPhoto.sha(archive)+".zip";File f=new File(directory,name);File tmp=File.createTempFile("model-",".tmp",directory);

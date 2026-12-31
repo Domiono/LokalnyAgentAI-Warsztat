@@ -157,6 +157,9 @@ class ChatAgent:
                             row["pbr_controls"] = "both" if sketch else "sphere"
                         if a.get("kind") == "sketch_pbr" and row.get("media_id"):
                             row["pbr_controls"] = "restore"
+                        if a.get("kind")=="local_lod067":
+                            import lod_job067
+                            row["local_lod067"]=lod_job067.current(a)
                         if a.get("kind")=="local_scene_render066":
                             import scene_render066
                             row["local_scene_render066"]=scene_render066.current(a)
@@ -454,6 +457,8 @@ class ChatAgent:
         try:
             with manager.coding() as coder:
                 entered=True
+                if progress and getattr(manager,"active",None) is not None and manager.active.name=="qwen-coder-3b.gguf":
+                    progress("Używam zainstalowanego lekkiego Qwen Coder 3B tylko do tego zadania (profil testowy).")
                 agent.model=coder;agent.network=False;agent.repo_session=None
                 return self.code_task(tool,text)
         except (ValueError,OSError) as exc:
@@ -556,6 +561,11 @@ class ChatAgent:
         import result_scope065
         if result_scope065.request(text):
             return result_scope065.handle(self,text,a)
+        import lod_job067
+        lod=lod_job067.request(text)
+        if lod is not None:
+            self.add("user",text)
+            return lod_job067.handle(self,lod)
         import scene_render066
         scene_job=scene_render066.request(text)
         if scene_job is not None:
@@ -2696,13 +2706,11 @@ class ChatAgent:
         if r.get("conclusion")!="success":return self._finished(run_id,"Zadanie nie zakończyło się sukcesem. Sprawdź log wykonania.","failed")
         try:artifact=self.s.repo.artifacts(run_id)
         except Exception:return self._retry_result(run_id,explicit)
-        kind=classify_artifact(artifact.get("artifacts"))
+        kind="fallback" if artifact.get("snapshot_limited") else classify_artifact(artifact.get("artifacts"))
         if kind=="retry":return self._retry_result(run_id,explicit,artifact)
         if kind=="fallback":return self._finished(run_id,"Generator zakończył pracę. Podgląd nie jest dostępny lub przekracza limit; pliki wynikowe są w GitHubie.","preview_unavailable",artifact)
         try:
-            if kind=="photo":
-                png=self.s.repo.preview_photo(run_id);archive=None
-            else:png,archive=self.s.repo.preview_model(run_id)
+            png,archive=self.s.repo._preview_snapshot067(run_id,artifact,kind)
         except (ValueError,zipfile.BadZipFile,KeyError):return self._finished(run_id,"Generator zakończył pracę, ale nie można zweryfikować archiwum. Sprawdź pliki wynikowe w GitHubie.","invalid_archive",artifact)
         except Exception:return self._retry_result(run_id,explicit,artifact)
         text="Zadanie zakończone pomyślnie. Zweryfikowałem obraz; jest dostępny do pobrania." if kind=="photo" else "Gotowe. Oto podgląd i plik modelu 3D."

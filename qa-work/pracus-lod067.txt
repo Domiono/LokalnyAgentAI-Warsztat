@@ -1,0 +1,1 @@
+0.67 actual benign portable LOD engine test and strict measured surface/material gates.

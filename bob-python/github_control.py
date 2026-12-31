@@ -225,11 +225,31 @@ class RepoSession:
     def artifacts(self,run_id):
         rid=number(run_id)
         obj=self._get("/actions/runs/"+rid+"/artifacts?per_page=25")
-        result=[]
-        for x in obj.get("artifacts",[])[:25]:
+        result=[];source=obj.get("artifacts",[])
+        for x in source[:25]:
             if isinstance(x.get("name"),str):
                 result.append({"name":x["name"],"id":str(x.get("id","")),"size_bytes":x.get("size_in_bytes"),"expired":bool(x.get("expired"))})
-        return {"run_url":"https://github.com/"+self.owner+"/"+self.repo+"/actions/runs/"+rid,"artifacts":result}
+        snapshot={"run_url":"https://github.com/"+self.owner+"/"+self.repo+"/actions/runs/"+rid,"artifacts":result}
+        # Never claim uniqueness in a known truncated list.
+        total=obj.get("total_count")
+        if len(source)>25 or type(total) is int and total>len(source):snapshot["snapshot_limited"]=True
+        return snapshot
+    def _preview_snapshot067(self,run_id,snapshot,expected_kind):
+        from remote_result import selection067
+        rid=number(run_id)
+        if not isinstance(snapshot,dict) or snapshot.get("run_url")!="https://github.com/"+self.owner+"/"+self.repo+"/actions/runs/"+rid or snapshot.get("snapshot_limited"):
+            raise GitHubError("Nie potwierdziłem tej samej pełnej listy artefaktów wykonania.")
+        kind,artifact_id=selection067(snapshot.get("artifacts"))
+        if kind!=expected_kind or kind not in ("photo","model") or artifact_id is None:
+            raise GitHubError("Brak pojedynczego potwierdzonego artefaktu.")
+        # GitHub artifact ID is bound to the exact observed run snapshot.
+        # A later deletion/expiry causes a read failure, never an alternate ID.
+        raw=self.transport.artifact_zip(self.prefix+"/actions/artifacts/"+number(artifact_id)+"/zip")
+        if kind=="photo":
+            from artifact_photo import extract_image
+            return extract_image(raw),None
+        from artifact_model import model_preview
+        return model_preview(raw),raw
     def preview_photo(self,run_id):
         from artifact_photo import extract_image,MAX_ZIP
         rows=[x for x in self.artifacts(run_id)["artifacts"] if x.get("name") in ("ai-image","realistic-image") and not x.get("expired") and isinstance(x.get("size_bytes"),int) and 0<x["size_bytes"]<=MAX_ZIP]

@@ -418,6 +418,20 @@ function chatPbrControls(node,mode){
  if(mode==="both")add("Pokaż na szkicu 3D","Pokaż ostatni materiał PBR na szkicu 3D");
  if(mode==="restore")add("Wróć do szkicu","Pokaż ostatni szkic 3D");
 }
+function chatLod067(node,item){
+ if(!/^[a-f0-9]{24}$/.test(item.job_id)||!item.recipe)return;
+ const label=document.createElement("label"),engine=document.createElement("input"),button=document.createElement("button"),note=document.createElement("div");
+ label.textContent="Zaufany Blender do uproszczenia LOD";engine.type="text";engine.autocomplete="off";engine.value=el("creative-engine").value;engine.placeholder=el("creative-engine").placeholder;label.append(engine);
+ button.type="button";button.textContent="Uprość model LOD lokalnie";note.className="notice";note.setAttribute("role","status");node.append(label,button,note);
+ button.onclick=async()=>{if(busy||!node.isConnected)return;const path=engine.value.trim();
+  if(!path){engine.focus();note.textContent="Podaj ścieżkę do zainstalowanego Blendera.";return;}
+  if(!confirm("Uprościć potwierdzony model lokalnie za pomocą Blender? Nic nie zostanie wysłane do internetu."))return;
+  busy=true;button.disabled=true;el("chat-send").disabled=true;note.textContent="Blender upraszcza i sprawdza model…";
+  try{const result=await api("chat_lod067",{job_id:item.job_id,engine:path,confirmation:true});await chatResult(result);status("Praca LOD zakończona.");}
+  catch(e){note.textContent=e.message;status("Wynik LOD niepotwierdzony.");}
+  finally{busy=false;button.disabled=false;el("chat-send").disabled=false;}
+ };
+}
 function chatSceneRender066(node,item){
  if(!/^[a-f0-9]{24}$/.test(item.job_id)||!item.recipe)return;
  const label=document.createElement("label"),engine=document.createElement("input"),button=document.createElement("button"),note=document.createElement("div");
@@ -530,6 +544,7 @@ function chatRender(rows){
     }catch(e){panel.textContent=e.message;}finally{b.disabled=false}
    };node.append(b,close,panel);if(row.local_app_auto064)queueMicrotask(()=>b.click());
   }
+  if(row.local_lod067)chatLod067(node,row.local_lod067);
   if(row.local_scene_render066)chatSceneRender066(node,row.local_scene_render066);
   if(row.local_blender)chatBlender(node,row.local_blender);
   if(row.pbr_controls)chatPbrControls(node,row.pbr_controls);
@@ -829,7 +844,7 @@ class State:
             example_repair059.verify(self.chat,self.w.pending[key])
             blocked,check=approval_regression065.guard(self.chat,[self.w.pending[key]])
             if blocked:return self.chat.result(check,blocked=True)
-            receipt=self.w.apply(key,self.undo,final_check=lambda:(godot_mask_repair067.verify(self.chat,self.w.pending[key]),schema_defaults_repair067.verify(self.chat,self.w.pending[key]),trace_file_repair067.verify(self.chat,self.w.pending[key]),trace_keyword_repair067.verify(self.chat,self.w.pending[key]),trace_attribute_repair067.verify(self.chat,self.w.pending[key]),godot_node_repair067.verify(self.chat,self.w.pending[key]),godot_signal_repair066.verify(self.chat,self.w.pending[key]),trace_name_repair066.verify(self.chat,self.w.pending[key])))
+            receipt=self.w.apply(key,self.undo,final_check=lambda:(godot_mask_repair067.verify(self.chat,self.w.pending[key]),schema_defaults_repair067.verify(self.chat,self.w.pending[key]),trace_file_repair067.verify(self.chat,self.w.pending[key]),trace_keyword_repair067.verify(self.chat,self.w.pending[key]),trace_attribute_repair067.verify(self.chat,self.w.pending[key]),godot_node_repair067.verify(self.chat,self.w.pending[key]),godot_signal_repair066.verify(self.chat,self.w.pending[key]),trace_name_repair066.verify(self.chat,self.w.pending[key]),example_repair059.verify(self.chat,self.w.pending[key]) if self.w.pending[key].get("repair_transfer067") else None))
             history_warning=""
             try:self.edit_history.record(self.undo.scope(self.w),receipt["path"],"undo" if receipt.get("undo") else "save")
             except (ValueError,OSError,sqlite3.Error):history_warning=" Nie potwierdzono zapisu historii zmian."
@@ -943,6 +958,9 @@ class State:
         if name=="chat_sketch_glb":
             import sketch_glb060
             return sketch_glb060.export(self,data)
+        if name=="chat_lod067":
+            import lod_job067
+            return lod_job067.execute(self,data)
         if name=="chat_scene_render066":
             import scene_render066
             return scene_render066.render(self,data)
@@ -1035,7 +1053,7 @@ class Handler(BaseHTTPRequestHandler):
             if disconnected:return
             try:self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode("utf-8"));self.wfile.flush()
             except (BrokenPipeError,ConnectionResetError):disconnected=True
-        import research_stop059, model_stop059, startup_pressure066
+        import research_stop059, model_stop059, startup_pressure066, startup_deadline067
         def update(event):
             research_stop059.check()
             emit(event)
@@ -1047,8 +1065,8 @@ class Handler(BaseHTTPRequestHandler):
             emit({"result":browser_media_result066(result)})
         except model_stop059.Cancelled as cancelled:
             s.chat.result(str(cancelled),anchor={"kind":"interrupted_generation"})
-        except startup_pressure066.Pressure as pressure:
-            result=s.chat.result(str(pressure),anchor={"kind":"interrupted_generation"})
+        except (startup_pressure066.Pressure,startup_deadline067.StartupTimeout) as interrupted_start:
+            result=s.chat.result(str(interrupted_start),anchor={"kind":"interrupted_generation"})
             emit({"result":result})
         except research_stop059.Cancelled:
             s.chat.result(research_stop059.MESSAGE)

@@ -1,0 +1,1 @@
+0.67 performance exact native/UI test, Android binary bonus not counted.

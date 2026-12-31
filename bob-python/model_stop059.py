@@ -37,12 +37,18 @@ def generation(manager):
         return
     emit, disconnected = stream
     cold = not manager.is_ready()
+    stale=False
+    if not cold and hasattr(manager,"probe_ready067"):
+        # Before the new inference request, confirm warm localhost readiness.
+        # A failed check is not a replay of a partially executed model task.
+        stale=not manager.probe_ready067()
+        cold=stale
     if cold:
         # The same abort control can stop the model while it is still loading.
         # Only the owning server thread stops/cleans a process during startup.
         emit({"model_active": True, "model_loading": True})
         try:
-            client=manager.ensure(cancelled=disconnected)
+            client=manager.ensure(cancelled=disconnected,force_restart=True) if stale else manager.ensure(cancelled=disconnected)
         except (OSError,ValueError) as failure:
             if isinstance(failure,InterruptedError) or disconnected():
                 raise Cancelled(MESSAGE if manager.proc is None else UNCERTAIN) from None

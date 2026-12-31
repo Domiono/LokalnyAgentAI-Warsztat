@@ -244,9 +244,25 @@ public final class GitHubControl {
         JSONObject r=call("POST","/pulls",new JSONObject().put("title","Local Agent: reviewed change").put("body","Prepared and confirmed in Local Agent. Please review before merging.").put("head",b).put("base",base).put("draft",true));return new JSONObject().put("number",r.optString("number")).put("draft",r.optBoolean("draft"));
     }
     public JSONObject artifacts(String run)throws Exception{
-        String rid=id(run);JSONArray in=call("GET","/actions/runs/"+rid+"/artifacts?per_page=25",null).optJSONArray("artifacts"),out=new JSONArray();
+        String rid=id(run);JSONObject response=call("GET","/actions/runs/"+rid+"/artifacts?per_page=25",null);
+        JSONArray in=response.optJSONArray("artifacts"),out=new JSONArray();
         if(in!=null)for(int i=0;i<Math.min(25,in.length());i++){JSONObject x=in.getJSONObject(i);out.put(new JSONObject().put("name",x.optString("name")).put("id",x.optString("id")).put("size_bytes",x.optLong("size_in_bytes")).put("expired",x.optBoolean("expired")));}
-        return new JSONObject().put("run_url","https://github.com/"+key+"/actions/runs/"+rid).put("artifacts",out);
+        JSONObject snapshot=new JSONObject().put("run_url","https://github.com/"+key+"/actions/runs/"+rid).put("artifacts",out);
+        if(in!=null&&(in.length()>25||response.optLong("total_count",in.length())>in.length()))snapshot.put("snapshot_limited",true);
+        return snapshot;
+    }
+    ChatMedia.Remote067 mediaFromSnapshot067(String run,JSONObject snapshot,String expectedKind)throws Exception{
+        if(snapshot==null||snapshot.optBoolean("snapshot_limited")||!snapshot.optString("run_url").equals("https://github.com/"+key+"/actions/runs/"+id(run)))
+            throw new IOException("Nie potwierdziłem tej samej pełnej listy artefaktów wykonania.");
+        JSONArray rows=snapshot.optJSONArray("artifacts");String chosen=null,kind=null;int valid=0;
+        if(rows!=null)for(int i=0;i<rows.length();i++){
+            JSONObject row=rows.optJSONObject(i);if(row==null)continue;
+            String k=RemoteResultPolicy.kind(row.optString("name"),row.optBoolean("expired"),row.optLong("size_bytes"),row.optString("id"));
+            if(k!=null){valid++;chosen=row.optString("id");kind=k;}
+        }
+        if(valid!=1||!expectedKind.equals(kind))throw new IOException("Brak pojedynczego potwierdzonego artefaktu.");
+        byte[] raw=http.artifactZip(prefix+"/actions/artifacts/"+id(chosen)+"/zip");
+        return "photo".equals(kind)?ChatMedia.Remote067.photo(ArtifactPhoto.extract(raw)):ChatMedia.Remote067.model(raw);
     }
     public byte[] previewPhoto(String run)throws Exception{
         JSONArray rows=artifacts(run).getJSONArray("artifacts");String artifactId=null;int n=0;
@@ -255,11 +271,17 @@ public final class GitHubControl {
         if(n!=1||artifactId==null)throw new IOException("Brak pojedynczego małego artefaktu zdjęcia.");
         return ArtifactPhoto.extract(http.artifactZip(prefix+"/actions/artifacts/"+id(artifactId)+"/zip"));
     }
-    public byte[] modelArchive(String run)throws Exception{
+    private byte[] downloadModelArchive067(String run)throws Exception{
         JSONArray rows=artifacts(run).getJSONArray("artifacts");String artifactId=null;int n=0;
         for(int i=0;i<rows.length();i++){JSONObject row=rows.getJSONObject(i);long size=row.optLong("size_bytes");if("blender-model".equals(row.optString("name"))&&!row.optBoolean("expired")&&size>0&&size<=ArtifactPhoto.MAX_ZIP){artifactId=row.optString("id");n++;}}
         if(n!=1||artifactId==null)throw new IOException("Brak pojedynczego małego artefaktu modelu.");
-        byte[] archive=http.artifactZip(prefix+"/actions/artifacts/"+id(artifactId)+"/zip");ArtifactModel.preview(archive);return archive;
+        return http.artifactZip(prefix+"/actions/artifacts/"+id(artifactId)+"/zip");
+    }
+    public byte[] modelArchive(String run)throws Exception{
+        byte[] archive=downloadModelArchive067(run);ArtifactModel.preview(archive);return archive;
+    }
+    ChatMedia.Remote067 modelResult067(String run)throws Exception{
+        return ChatMedia.Remote067.model(downloadModelArchive067(run));
     }
     public JSONArray jobs(String run)throws Exception{
         JSONArray in=call("GET","/actions/runs/"+id(run)+"/jobs?per_page=20",null).optJSONArray("jobs"),out=new JSONArray();if(in!=null)for(int i=0;i<Math.min(20,in.length());i++){JSONObject x=in.getJSONObject(i);out.put(new JSONObject().put("name",x.optString("name")).put("status",x.optString("status")).put("conclusion",x.optString("conclusion")));}return out;

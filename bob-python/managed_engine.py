@@ -9,14 +9,18 @@ import engine_diagnostic059
 class ManagedEngine:
     text_available=True
     managed_coder=True
-    def __init__(self,engine,preferred,threads=4,*,ram=available_windows_ram,spawn=subprocess.Popen,health=None,client=LocalModel,logdir=None):
+    def __init__(self,engine,preferred,threads=4,*,ram=available_windows_ram,spawn=subprocess.Popen,health=None,client=LocalModel,logdir=None,startup_deadline=None):
         self.engine=Path(engine).resolve(strict=True)
         self.preferred=Path(preferred).resolve(strict=True)
         self.coder=self.preferred.parent/PROFILES["7"].filename
         self.compact_coder=self.preferred.parent/PROFILES["code4"].filename
+        self.light_coder=self.preferred.parent/PROFILES["3"].filename
         self.threads=max(1,min(8,threads));self.ram=ram;self.spawn=spawn;self.client_factory=client
         self.health=health or self._health
-        self.proc=None;self.client=None;self.active=None;self.logdir=Path(logdir or Path.cwd())
+        self._native_health=health is None
+        from startup_deadline067 import StartupDeadline
+        self.startup_deadline=startup_deadline or StartupDeadline
+        self.proc=None;self.client=None;self.active=None;self._active_endpoint067=None;self.logdir=Path(logdir or Path.cwd())
         self.warning=None
         self.use_serial=0
         self._mark(self.preferred)
@@ -29,8 +33,8 @@ class ManagedEngine:
         mode=self._mode(path)
         if mode:os.environ["LOCAL_AGENT_MODEL_MODE"]=mode
         else:os.environ.pop("LOCAL_AGENT_MODEL_MODE",None)
-    def _health(self,port,key):
-        conn=http.client.HTTPConnection("127.0.0.1",port,timeout=1.5)
+    def _health(self,port,key,timeout=1.5):
+        conn=http.client.HTTPConnection("127.0.0.1",port,timeout=timeout)
         try:
             conn.request("GET","/health",headers={"Authorization":"Bearer "+key})
             return conn.getresponse().status==200
@@ -41,19 +45,43 @@ class ManagedEngine:
         if free is None or free<estimated_ram(path.stat().st_size):
             raise ValueError("Nie potwierdziłem wystarczającego wolnego RAM-u dla "+path.name+". Zamknij inne aplikacje i spróbuj ponownie.")
     def _verify_coder(self):
-        profile=PROFILES["code4"] if self.compact_coder.is_file() else PROFILES["7"];path=self.compact_coder if profile==PROFILES["code4"] else self.coder
+        # Keep prior preference and validate a chosen file before stopping
+        # chat. Only use the preinstalled 3B when no stronger file is present
+        # (or after actual post-release RAM rules out the stronger one).
+        if self.compact_coder.is_file():return self._verify_coding_file(PROFILES["code4"],self.compact_coder)
+        if self.coder.is_file():return self._verify_coding_file(PROFILES["7"],self.coder)
+        if self.light_coder.is_file():return self._verify_coding_file(PROFILES["3"],self.light_coder)
+        raise ValueError("Brakuje zainstalowanego Qwen Coder 3B, Qwen3 4B lub Qwen Coder 7B. Nic nie pobrałem.")
+    def _verify_coding_file(self,profile,path):
         if not path.is_file() or path.is_symlink() or path.resolve().parent!=self.preferred.parent:
-            raise ValueError("Brakuje modelu kodowania Qwen3 4B lub Qwen Coder 7B. Przy następnym uruchomieniu wybierz dodatkowe pobranie (2,50 lub 4,68 GB). Nic nie pobrałem.")
-        if path.stat().st_size!=profile.size:raise ValueError("Plik modelu kodowania jest niekompletny. Nic nie uruchomiłem.")
-        h=hashlib.sha256()
+            raise ValueError("Nie znalazłem zwykłego pliku modelu kodowania.")
+        before=path.stat()
+        if before.st_size!=profile.size:raise ValueError("Plik modelu kodowania jest niekompletny. Nic nie uruchomiłem.")
+        h=hashlib.sha256();read=0
         with path.open("rb") as f:
-            for chunk in iter(lambda:f.read(1024**2),b""):h.update(chunk)
+            for chunk in iter(lambda:f.read(1024**2),b""):
+                read+=len(chunk)
+                if read>profile.size:raise ValueError("Plik modelu kodowania zmienił się podczas kontroli.")
+                h.update(chunk)
+        after=path.stat()
+        if (read!=profile.size or (before.st_size,before.st_mtime_ns,before.st_ino,before.st_dev)!=(after.st_size,after.st_mtime_ns,after.st_ino,after.st_dev)
+                or path.is_symlink() or path.resolve().parent!=self.preferred.parent):
+            raise ValueError("Plik modelu kodowania zmienił się podczas kontroli.")
         if h.hexdigest()!=profile.sha:raise ValueError("Model kodowania nie przeszedł kontroli SHA-256.")
         return path
+    @staticmethod
+    def _light_ram067():
+        # Pinned 3B measured 3.422 GiB process RSS at c3072/b128/ub128,
+        # conservative additional margin. Do not change global model estimate.
+        return max(4*1024**3,estimated_ram(PROFILES["3"].size))
+    def _require_light_ram067(self):
+        free=self.ram()
+        if type(free) is not int or free<self._light_ram067():
+            raise ValueError("Za mało wolnego RAM-u nawet na lekki zainstalowany Qwen Coder 3B (potrzeba ok. 4 GiB). Bielik pozostaje wybrany.")
     def stop(self):
         from structured_context066 import deactivate
         deactivate(self)
-        self.client=None;self.active=None
+        self.client=None;self.active=None;self._active_endpoint067=None
         p=self.proc
         if p is None:
             os.environ.pop("LOCAL_AGENT_API_KEY",None);return
@@ -67,19 +95,21 @@ class ManagedEngine:
         if p.poll() is None:raise ValueError("Poprzedni silnik nadal działa.")
         if self.proc is p:self.proc=None
         os.environ.pop("LOCAL_AGENT_API_KEY",None)
-    def start(self,path,*,check_ram=True,cancelled=None):
+    def start(self,path,*,check_ram=True,cancelled=None,temporary_coding=False):
         def checkpoint():
             if cancelled is not None and cancelled():raise InterruptedError("Przerwano ładowanie modelu.")
         if self.proc is not None:self.stop()
         checkpoint()
+        if temporary_coding and path.name==PROFILES["3"].filename:self._require_light_ram067()
         if check_ram:self._check_ram(path)
         with socket.socket() as sock:sock.bind(("127.0.0.1",0));port=sock.getsockname()[1]
         key=secrets.token_urlsafe(32)
         os.environ["LOCAL_AGENT_API_KEY"]=key;self._mark(path)
         compact=path.name=="bielik-45b-q4-chat.gguf"
-        command=[str(self.engine),"-m",str(path),"--host","127.0.0.1","--port",str(port),"-c","2048" if compact else "3072" if path.name in (PROFILES["7"].filename,PROFILES["code4"].filename) else "4096","-t",str(self.threads),"--parallel","1","--jinja","--no-ui","--api-key",key]
+        light=temporary_coding and path.name==PROFILES["3"].filename
+        command=[str(self.engine),"-m",str(path),"--host","127.0.0.1","--port",str(port),"-c","2048" if compact else "3072" if light or path.name in (PROFILES["7"].filename,PROFILES["code4"].filename) else "4096","-t",str(self.threads),"--parallel","1","--jinja","--no-ui","--api-key",key]
         if self._mode(path) or path.name==PROFILES["code4"].filename:command.extend(["--reasoning","off"])
-        if path.name in (PROFILES["7"].filename,PROFILES["code4"].filename):command.extend(["-b","128","-ub","128","-ngl","0"])
+        if light or path.name in (PROFILES["7"].filename,PROFILES["code4"].filename):command.extend(["-b","128","-ub","128","-ngl","0"])
         if compact:command.extend(["-b","128","-ub","128","-ngl","0","--chat-template-file",str(Path(__file__).with_name("bielik-chatml.jinja"))])
         try:
             checkpoint()
@@ -87,29 +117,32 @@ class ManagedEngine:
                 self.proc=self.spawn(command,stdout=log,stderr=subprocess.STDOUT)
             from startup_pressure066 import StartupPressure
             pressure=StartupPressure()
+            deadline=self.startup_deadline()
             def sample_pressure():
                 try:available=self.ram()
                 except (ValueError,OSError):available=None
                 return pressure.observe(available)
             for _ in range(120):
-                checkpoint()
+                checkpoint();deadline.check()
                 if self.proc.poll() is not None:
                     hint=engine_diagnostic059.hint(self.logdir/"local-agent-engine.log")
                     raise ValueError("Silnik zakończył działanie. "+hint)
                 low=sample_pressure()
-                if self.health(port,key):
+                healthy=self.health(port,key,min(1.5,deadline.remaining())) if self._native_health else self.health(port,key)
+                checkpoint();deadline.check()
+                if healthy:
                     if low:
-                        # If ready coincides with the first low reading, wait
-                        # briefly for corroboration before exposing inference.
-                        for _ in range(8):checkpoint();time.sleep(.1)
-                        checkpoint();sample_pressure()
+                        # Confirm pressure before exposing inference, still within
+                        # the same absolute startup budget.
+                        deadline.wait(.8,checkpoint)
+                        sample_pressure()
+                    checkpoint();deadline.check()
                     if self.proc.poll() is not None:raise ValueError("Silnik zakończył działanie podczas ładowania.")
                     break
-                # Preserve the old health poll cadence but react during its wait.
-                if cancelled is None:time.sleep(1)
-                else:
-                    for _ in range(10):checkpoint();time.sleep(.1)
-            else:raise ValueError("Przekroczony czas ładowania modelu.")
+                deadline.wait(1,checkpoint)
+            else:
+                from startup_deadline067 import StartupTimeout,MESSAGE
+                raise StartupTimeout(MESSAGE)
             checkpoint()
             self.client=self.client_factory(port)
             if type(self.client) is LocalModel:
@@ -118,12 +151,26 @@ class ManagedEngine:
                 activate(self,port,key,self.client.managed_context)
                 self.client.managed_writer_grammar=(path.name==PROFILES["bielik15"].filename and
                                                     path.stat().st_size==PROFILES["bielik15"].size)
-            self.active=path
+            self.active=path;self._active_endpoint067=(port,key)
         except BaseException:
             self.stop()
             raise
-    def ensure(self,*,cancelled=None):
-        if self.client is None or self.proc is None or self.proc.poll() is not None:
+    def probe_ready067(self):
+        """New ordinary turn only, before any inference starts."""
+        if not self.is_ready():return False
+        # The production engine always uses native loopback transport.
+        # Custom health callbacks exist only as isolated fixtures.
+        if not self._native_health:return True
+        owner=self.proc;endpoint=self._active_endpoint067
+        if endpoint is None:return False
+        for attempt in range(2):
+            if self.proc is not owner or owner.poll() is not None:return False
+            if self._health(*endpoint):
+                return self.proc is owner and owner.poll() is None
+            if attempt==0:time.sleep(.15)
+        return False
+    def ensure(self,*,cancelled=None,force_restart=False):
+        if force_restart or self.client is None or self.proc is None or self.proc.poll() is not None:
             if cancelled is None:self.start(self.preferred)
             else:self.start(self.preferred,cancelled=cancelled)
         self.use_serial+=1
@@ -140,7 +187,13 @@ class ManagedEngine:
         self.warning=None
         try:
             self.stop()
-            self.start(path)
+            if path.name!=PROFILES["3"].filename and self.light_coder.is_file():
+                free=self.ram()
+                # Only lower the temporary coding profile after a confirmed
+                # post-release RAM reading, never on a corrupt stronger file.
+                if type(free) is int and self._light_ram067()<=free<estimated_ram(path.stat().st_size):
+                    path=self._verify_coding_file(PROFILES["3"],self.light_coder)
+            self.start(path,temporary_coding=True)
             yield self.client
         finally:
             # Even a failed coder start restores the preferred profile marker.

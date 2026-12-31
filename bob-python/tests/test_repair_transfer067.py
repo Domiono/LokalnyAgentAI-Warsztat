@@ -51,3 +51,18 @@ class TransferRepair(unittest.TestCase):
   self.assertEqual((self.p/"total.py").read_bytes(),DEST)
   other=self.p/"other";other.mkdir();(other/"cost.py").write_bytes(FIXED);(other/"total.py").write_bytes(DEST)
   self.s=State(Workspace(other),self.db,object());self.assertEqual(self.chat(TRANSFER),t.BAD)
+ def test_late_stale_preserves_previous_verified_undo(self):
+  self.learn();before=self.s.undo.db.execute("SELECT * FROM last_local_edit").fetchone()
+  self.chat(DEST_TEST);self.assertIn("po 3/3",self.chat(TRANSFER))
+  for changed_source in (True,False):
+   real=tempfile.NamedTemporaryFile;injected=[]
+   def changed(*a,**kw):
+    h=real(*a,**kw)
+    f=self.p/("cost.py" if changed_source else "total.py")
+    f.write_bytes((FIXED if changed_source else DEST)+b"# changed late\n");injected.append(True)
+    return h
+   with patch("agent.tempfile.NamedTemporaryFile",side_effect=changed):
+    with self.assertRaises(ValueError):self.apply()
+   self.assertEqual(injected,[True]);self.assertEqual(self.s.undo.db.execute("SELECT * FROM last_local_edit").fetchone(),before)
+   self.assertEqual((self.p/"total.py").read_bytes(),DEST if changed_source else DEST+b"# changed late\n")
+   (self.p/"cost.py").write_bytes(FIXED);(self.p/"total.py").write_bytes(DEST)

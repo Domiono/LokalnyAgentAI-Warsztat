@@ -1,0 +1,22 @@
+{
+  "models": [
+    "bielik-15b-chat.gguf",
+    "qwen-coder-3b.gguf",
+    "bielik-15b-chat.gguf"
+  ],
+  "peak_process_RSS_GiB": [
+    1.738,
+    3.393,
+    1.738
+  ],
+  "timings_s": [
+    5.063,
+    66.242,
+    1.139
+  ],
+  "proposal": "def label(name):\n    return name.lower()",
+  "answer": "Przygotowano propozycj\u0119 2db66f5175e5. Sprawd\u017a /zmiany.",
+  "original_unchanged": true,
+  "profiles_restored": true,
+  "all_processes_exited": true
+}

@@ -38,24 +38,30 @@ final class ChatFlow {
     void acceptRecovered(String id){runId=id;recovering=false;attempts=0;}
     private JSONObject resultBase()throws JSONException{return new JSONObject().put("run_id",runId).put("repo",repo).put("state","completed").put("conclusion","success").put("artifacts",new JSONObject().put("run_url","https://github.com/"+repo+"/actions/runs/"+runId).put("artifacts",new JSONArray()));}
     JSONObject retryResult(JSONObject result)throws JSONException{attempts=RemoteResultPolicy.nextAttempt(attempts);result.put("attempts",attempts);result.remove("preview");result.remove("model_archive");if(RemoteResultPolicy.exhausted(attempts))return result.put("state","completed").put("fallback",true);return result.put("state","retry_result");}
-    JSONObject poll(GitHubControl gh)throws Exception{return poll(gh,false);}
-    JSONObject poll(GitHubControl gh,boolean explicit)throws Exception{
+    static final class Poll067{
+        final JSONObject meta;final ChatMedia.Remote067 media;
+        Poll067(JSONObject meta,ChatMedia.Remote067 media){this.meta=meta;this.media=media;}
+    }
+    Poll067 poll(GitHubControl gh)throws Exception{return poll(gh,false);}
+    Poll067 poll(GitHubControl gh,boolean explicit)throws Exception{
         if(!gh.info().getString("repo").equals(repo))return null;
         if(runId==null&&recovering){
             JSONObject r=gh.recoverDispatch(explicit,null);
-            return r.put("state",r.has("run_id")?"recovered_dispatch":"recover_dispatch").put("repo",repo);
+            return new Poll067(r.put("state",r.has("run_id")?"recovered_dispatch":"recover_dispatch").put("repo",repo),null);
         }
         if(runId==null)return null;
-        JSONObject status;try{status=gh.check(runId);}catch(Exception e){return new JSONObject().put("state","read_pending").put("run_id",runId);}
-        if(!"completed".equals(status.optString("status")))return new JSONObject().put("state",status.optString("status")).put("run_id",runId);
+        JSONObject status;try{status=gh.check(runId);}catch(Exception e){return new Poll067(new JSONObject().put("state","read_pending").put("run_id",runId),null);}
+        if(!"completed".equals(status.optString("status")))return new Poll067(new JSONObject().put("state",status.optString("status")).put("run_id",runId),null);
         JSONObject r=resultBase().put("conclusion",status.optString("conclusion"));
-        if(!"success".equals(status.optString("conclusion")))return r;
-        JSONObject artifact;try{artifact=gh.artifacts(runId);r.put("artifacts",artifact);}catch(Exception e){return retryResult(r);}
-        JSONArray rows=artifact.optJSONArray("artifacts");if(rows==null)return retryResult(r);int valid=0;String kind=null;
+        if(!"success".equals(status.optString("conclusion")))return new Poll067(r,null);
+        JSONObject artifact;try{artifact=gh.artifacts(runId);r.put("artifacts",artifact);}catch(Exception e){return new Poll067(retryResult(r),null);}
+        JSONArray rows=artifact.optJSONArray("artifacts");if(rows==null)return new Poll067(retryResult(r),null);int valid=0;String kind=null;
         for(int i=0;i<rows.length();i++){JSONObject row=rows.optJSONObject(i);if(row==null)continue;String k=RemoteResultPolicy.kind(row.optString("name"),row.optBoolean("expired"),row.optLong("size_bytes"),row.optString("id"));if(k!=null){valid++;kind=k;}}
-        String decision=RemoteResultPolicy.decide(rows.length(),valid,kind);if("retry".equals(decision))return retryResult(r);if("fallback".equals(decision))return r.put("fallback",true);
-        try{if("photo".equals(decision)){r.put("preview",java.util.Base64.getEncoder().encodeToString(gh.previewPhoto(runId)));}else{byte[] archive=gh.modelArchive(runId);r.put("preview",java.util.Base64.getEncoder().encodeToString(ArtifactModel.preview(archive)));r.put("model_archive",java.util.Base64.getEncoder().encodeToString(archive));}}catch(Exception e){return retryResult(r);}
-        // Caller acknowledges completion only after a durable local save.
-        return r;
+        String decision=artifact.optBoolean("snapshot_limited")?"fallback":RemoteResultPolicy.decide(rows.length(),valid,kind);if("retry".equals(decision))return new Poll067(retryResult(r),null);if("fallback".equals(decision))return new Poll067(r.put("fallback",true),null);
+        try{
+            ChatMedia.Remote067 media=gh.mediaFromSnapshot067(runId,artifact,decision);
+            // Caller acknowledges completion only after a durable local save.
+            return new Poll067(r,media);
+        }catch(Exception e){return new Poll067(retryResult(r),null);}
     }
 }
