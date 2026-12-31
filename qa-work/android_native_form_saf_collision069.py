@@ -43,7 +43,7 @@ def picker_folder(root):
  return next((n for n in root.iter("node") if "documentsui" in n.get("package","") and n.get("resource-id","").endswith("/header_title") and n.get("text")=="Files in Documents"),None)
 def select_documents():
  wait_for(picker_field)
- if picker_folder(ET.fromstring(dump())):return
+ if picker_folder(ET.fromstring(dump())) is not None:return
  roots=wait_for(lambda r:next((n for n in r.iter("node") if "documentsui" in n.get("package","") and n.get("content-desc")=="Show roots"),None))
  tap(roots)
  model=adb("shell","getprop","ro.product.model").decode().strip()
