@@ -1,0 +1,12 @@
+test_actual_ray_hold_and_cancel (__main__.T.test_actual_ray_hold_and_cancel) ... ok
+test_ambiguous_stale_wrong_approval (__main__.T.test_ambiguous_stale_wrong_approval) ... ok
+test_source_tampered_before_keep (__main__.T.test_source_tampered_before_keep) ... ok
+test_three_unseen_actual_revisions (__main__.T.test_three_unseen_actual_revisions) ... REVISION PASS ring base_seconds 2.139 revision_seconds 3.35 triangles 772 volume 0.013775720828039871 measurements [{'axis': 2, 'direction': -1, 'origin': [0.12, 0, 0.4], 'actual_distance': None}, {'axis': 2, 'direction': -1, 'origin': [-0.08, 0, 0.4], 'actual_distance': None}]
+REVISION PASS cup base_seconds 5.01 revision_seconds 6.932 triangles 508 volume 0.011885210446013015 measurements [{'axis': 2, 'direction': -1, 'origin': [0, 0, 0.4], 'actual_distance': 0.5000000014901161}]
+REVISION PASS joined base_seconds 1.308 revision_seconds 2.79 triangles 944 volume 0.017266759655338883 measurements [{'axis': 2, 'direction': -1, 'origin': [0.28, 0, 0.4], 'actual_distance': None}, {'axis': 2, 'direction': -1, 'origin': [0, 0, 0.4], 'actual_distance': 0.24999999403953552}]
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 60.123s
+
+OK

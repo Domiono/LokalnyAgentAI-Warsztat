@@ -1,0 +1,51 @@
+21:32:21 | INFO: Data are loaded, start creating Blender stuff
+21:32:21 | INFO: Blender create Mesh node 0
+21:32:21 | INFO: glTF import finished in 0.01s
+ACTUAL_BLENDER_PASS ring-before .model.glb triangles 772 genus 2 volume 0.014377938128759697 dims (0.4000000059604645, 0.4000000059604645, 0.11999999731779099)
+21:32:21 | INFO: Data are loaded, start creating Blender stuff
+21:32:21 | INFO: Blender create Mesh node 0
+21:32:21 | INFO: glTF import finished in 0.00s
+ACTUAL_BLENDER_PASS ring-before .jvm.glb triangles 772 genus 2 volume 0.014377938128759697 dims (0.4000000059604645, 0.4000000059604645, 0.11999999731779099)
+21:32:21 | INFO: Data are loaded, start creating Blender stuff
+21:32:21 | INFO: Blender create Mesh node 0
+21:32:21 | INFO: glTF import finished in 0.00s
+ACTUAL_BLENDER_PASS ring-after .model.glb triangles 772 genus 2 volume 0.013775720828039871 dims (0.4000000059604645, 0.4000000059604645, 0.11999999731779099)
+21:32:21 | INFO: Data are loaded, start creating Blender stuff
+21:32:21 | INFO: Blender create Mesh node 0
+21:32:21 | INFO: glTF import finished in 0.01s
+ACTUAL_BLENDER_PASS ring-after .jvm.glb triangles 772 genus 2 volume 0.013775720828039871 dims (0.4000000059604645, 0.4000000059604645, 0.11999999731779099)
+21:32:21 | INFO: Data are loaded, start creating Blender stuff
+21:32:21 | INFO: Blender create Mesh node 0
+21:32:21 | INFO: glTF import finished in 0.00s
+ACTUAL_BLENDER_PASS cup-before .model.glb triangles 508 genus 0 volume 0.011020334431309023 dims (0.36000001430511475, 0.36000001430511475, 0.30000001192092896)
+21:32:21 | INFO: Data are loaded, start creating Blender stuff
+21:32:21 | INFO: Blender create Mesh node 0
+21:32:21 | INFO: glTF import finished in 0.00s
+ACTUAL_BLENDER_PASS cup-before .jvm.glb triangles 508 genus 0 volume 0.011020334431309023 dims (0.36000001430511475, 0.36000001430511475, 0.30000001192092896)
+21:32:21 | INFO: Data are loaded, start creating Blender stuff
+21:32:21 | INFO: Blender create Mesh node 0
+21:32:21 | INFO: glTF import finished in 0.01s
+ACTUAL_BLENDER_PASS cup-after .model.glb triangles 508 genus 0 volume 0.011885210446013013 dims (0.36000001430511475, 0.36000001430511475, 0.30000001192092896)
+21:32:22 | INFO: Data are loaded, start creating Blender stuff
+21:32:22 | INFO: Blender create Mesh node 0
+21:32:22 | INFO: glTF import finished in 0.01s
+ACTUAL_BLENDER_PASS cup-after .jvm.glb triangles 508 genus 0 volume 0.011885210446013013 dims (0.36000001430511475, 0.36000001430511475, 0.30000001192092896)
+21:32:22 | INFO: Data are loaded, start creating Blender stuff
+21:32:22 | INFO: Blender create Mesh node 0
+21:32:22 | INFO: glTF import finished in 0.01s
+ACTUAL_BLENDER_PASS joined-before .model.glb triangles 992 genus 0 volume 0.019475079406964895 dims (0.45000001788139343, 0.30000001192092896, 0.30000001192092896)
+21:32:22 | INFO: Data are loaded, start creating Blender stuff
+21:32:22 | INFO: Blender create Mesh node 0
+21:32:22 | INFO: glTF import finished in 0.01s
+ACTUAL_BLENDER_PASS joined-before .jvm.glb triangles 992 genus 0 volume 0.019475079406964895 dims (0.45000001788139343, 0.30000001192092896, 0.30000001192092896)
+21:32:22 | INFO: Data are loaded, start creating Blender stuff
+21:32:22 | INFO: Blender create Mesh node 0
+21:32:22 | INFO: glTF import finished in 0.00s
+ACTUAL_BLENDER_PASS joined-after .model.glb triangles 944 genus 0 volume 0.017266759655338883 dims (0.38999998569488525, 0.30000001192092896, 0.30000001192092896)
+21:32:22 | INFO: Data are loaded, start creating Blender stuff
+21:32:22 | INFO: Blender create Mesh node 0
+21:32:22 | INFO: glTF import finished in 0.01s
+ACTUAL_BLENDER_PASS joined-after .jvm.glb triangles 944 genus 0 volume 0.017266759655338883 dims (0.38999998569488525, 0.30000001192092896, 0.30000001192092896)
+Blender 4.3.2
+
+Blender quit
