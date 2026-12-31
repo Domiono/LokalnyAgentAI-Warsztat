@@ -424,6 +424,12 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import project_model_save064
+        model_save=project_model_save064.request(text)
+        if model_save is not None:
+            archive=project_model_save064.latest(self)
+            self.add("user",text)
+            return project_model_save064.handle(self,model_save,archive)
         import natural_model064
         model_description=natural_model064.request(text)
         if model_description is not None:
