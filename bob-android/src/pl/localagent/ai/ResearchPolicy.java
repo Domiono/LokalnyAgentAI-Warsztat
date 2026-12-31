@@ -13,6 +13,7 @@ final class ResearchPolicy {
   q=q.replaceFirst("(?iu)[,;]\\s*(?:podaj|pokaż|pokaz)\\s+(?:mi\\s+)?(?:linki?|źródła|zrodla)$","");
   String plain=fold(q);
   if(Pattern.compile("\\b(?:moj\\w*|moi\\w*|moja|moje|twoj\\w*|twoi\\w*|twoja|twoje|nasz\\w*|dane osobowe|adres zamieszkania|gdzie mieszka|nr konta|token\\w*|hasl\\w*|password\\w*|pesel\\w*)\\b|[\\\\/]").matcher(plain).find())return "";
+  q=ResearchLiteralPhrase069.restore(q,q);if(q==null)return "";
   try{return PublicSearchPolicy.check(q);}catch(Exception e){return "";}
  }
  static boolean newTopic(String text){return text!=null&&text.length()<=300&&Pattern.compile("^(?:z innej beczki|zmienmy temat|inne pytanie|nowe pytanie|na inny temat)[ ,:]+").matcher(fold(text)).find();}
@@ -27,6 +28,7 @@ final class ResearchPolicy {
   String q;
   if(comparison){Matcher terms=Pattern.compile("\\b(?:blender\\w*|godot\\w*|gltf|glb|python|java|linux|windows|android|tekstur\\w*|material\\w*|format\\w*|eksport\\w*|import\\w*)\\b(?:\\s+(\\d{1,2}\\.\\d{1,2}))?").matcher(t);LinkedHashSet<String> unique=new LinkedHashSet<>();String[] stems={"blender","godot","gltf","glb","python","java","linux","windows","android","tekstur","material","format","eksport","import"};String[] names={"Blender","Godot","glTF","GLB","Python","Java","Linux","Windows","Android","texture","material","format","export","import"};while(terms.find()){String word=terms.group(0).split("\\s+")[0];for(int i=0;i<stems.length;i++)if(word.startsWith(stems[i])){String version=terms.group(1);unique.add(names[i]+(version!=null&&Arrays.asList("blender","godot","python","java","android").contains(stems[i])?" "+version:""));break;}}q=String.join(" ",unique);}
   else if(m.matches())q=m.group(1).replaceFirst("(?<![ .!?])[ .!?]+$","").trim();else return null;
+  q=ResearchLiteralPhrase069.restore(q,text);if(q==null)return null;
   try{return PublicSearchPolicy.check(q);}catch(Exception e){return null;}
  }
  // Require common inflection endings, not just five shared letters.

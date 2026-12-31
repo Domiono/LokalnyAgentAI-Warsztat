@@ -4,18 +4,20 @@ Select exact supporting body passages without model, search or old conversation 
 import re
 from natural_chat import fold
 import grounded_evidence,page_evidence,research_audit059,source_links053,public_web
+import research_literal_phrase069 as literal
 HOLD="Najpierw wykonaj publiczny research z odczytanymi źródłami. Nie zgaduję na podstawie tytułów ani wyników wyszukiwarki."
 STOP={"powiedz","podaj","opisz","wyjasnij","wedlug","tych","zrodel","zrodla","odczytanych","przeczytanych","wynika","jaki","jaka","jakie","sa","ma","mam","ile","kiedy","gdzie","dlaczego","najwazniejsze","potwierdzone","informacje"}
 def request(text,a):
  if not isinstance(text,str) or len(text)>200:return None
  t=fold(text).rstrip(" .!?")
  m=re.fullmatch(r"wedlug (?:tych|odczytanych|przeczytanych) zrodel[ ,:]+(.+)",t)
- if m:return m[1]
+ if m:return literal.restore(m[1],text) or ""
  m=re.fullmatch(r"(.+) wedlug (?:tych|odczytanych|przeczytanych) zrodel",t)
- if m:return m[1]
+ if m:return literal.restore(m[1],text) or ""
  # The existing direct-web grounded mode remains unchanged for a web anchor.
  if isinstance(a,dict) and a.get("kind")=="research":
-  return grounded_evidence.explicit_question(text)
+  q=grounded_evidence.explicit_question(text)
+  return (literal.restore(q,text) or "") if q is not None else None
  return None
 def answer(a,q):
  if not isinstance(a,dict) or a.get("kind")!="research":return HOLD
@@ -37,7 +39,7 @@ def answer(a,q):
   passages=research_audit059.passages(row)
   if summary:
    ranked=[(set(),0,v) for v in research_audit059.quoted(row)[:1]]
-  else:ranked=page_evidence.matches(passages,keys)
+  else:ranked=page_evidence.matches([v for v in passages if literal.permits(v,literal.constraints(q))],keys)
   # Keep one best full match per source; otherwise retain distinct actual
   # partial passages from that source.  A second paragraph can supply an
   # entirely different requested criterion, without claiming their union

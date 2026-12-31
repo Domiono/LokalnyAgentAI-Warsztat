@@ -608,6 +608,11 @@ class ChatAgent:
         import derived_goal068
         derived_result=derived_goal068.handle(self,text,a,progress)
         if derived_result is not None:return derived_result
+        import json_requirements069
+        json_requirement=json_requirements069.request(text)
+        if json_requirement is not None:
+            self.add("user","Wymaganie JSON" if json_requirement[0]=="bad" else text)
+            return self.result(json_requirements069.handle(self,json_requirement),anchor={"kind":"project_read","project":self.project_key()})
         import goal_flow068
         goal_result=goal_flow068.request(self,text,a,progress)
         if goal_result is not None:return goal_result

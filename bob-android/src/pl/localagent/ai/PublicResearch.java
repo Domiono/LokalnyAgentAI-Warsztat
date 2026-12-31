@@ -93,7 +93,7 @@ final class PublicResearch {
   long deadline=System.nanoTime()+55_000_000_000L;
   Map<String,List<String>> formatRows=new HashMap<>();
   boolean official="official_docs".equals(result.optString("scope"));
-  ResearchNumbers066 numbers=new ResearchNumbers066(query);boolean strictNumbers=preferFull&&!official&&numbers.active();int numericSkipped=0;
+  ResearchNumbers066 numbers=new ResearchNumbers066(query);boolean phraseRequested=ResearchLiteralPhrase069.requested(query);boolean strictNumbers=(preferFull&&!official||phraseRequested)&&numbers.active();int numericSkipped=0;
   Set<String> wanted=new HashSet<>(),satisfied=new HashSet<>();
   String site=result.optString("site_host","");
   for(String previous:exclude){
@@ -160,7 +160,7 @@ final class PublicResearch {
    String precise=multi==null?DefinitionEvidence.select(question,page.title,body):"";
    if(strictNumbers&&!precise.isEmpty()&&!numbers.permits(precise))precise="";
    List<String> proof=Collections.emptyList();
-   if(official&&formatQuery(query)){
+   if(official&&!phraseRequested&&formatQuery(query)){
     LinkedHashSet<String> passages=new LinkedHashSet<>(page.formatEvidence);
     passages.addAll(page.body);
     proof=FormatSupport059.proof(page.url,new ArrayList<>(passages));
@@ -186,7 +186,7 @@ final class PublicResearch {
    }
    if(evidence.isEmpty()){
     boolean numericMissing=strictNumbers&&!page.body.isEmpty()&&body.isEmpty();if(numericMissing)numericSkipped++;
-    String reason=numericMissing?"Nie znaleziono dokładnego zapisu wskazanej liczby, wersji lub daty":body.isEmpty()?"Brak tekstu do porównania":"Brak pasującego tekstu";
+    String reason=numericMissing?(phraseRequested?"Nie znaleziono fragmentu spełniającego cytowaną frazę i pozostałe ograniczenia":"Nie znaleziono dokładnego zapisu wskazanej liczby, wersji lub daty"):body.isEmpty()?"Brak tekstu do porównania":"Brak pasującego tekstu";
     preview.show(page.url,title,prefix+"pominięto. "+reason+".");
     irrelevant++;
     progress.report(reason+": "+host(page.url));
@@ -251,7 +251,8 @@ final class PublicResearch {
   if(freshness)coverage+="Porównano daty deklarowane przez strony w dostępnych odczytach. Pierwszeństwo nowszych poprawnych deklaracji wśród pełnych dopasowań; data nie potwierdza aktualności zdarzeń.\n";
   if(!mirrors067.isEmpty())coverage+="Powtórzone dosłowne cytaty: "+mirrors067.size()+"; zachowane rezerwowo: "+retainedMirrors067+". Pierwszeństwo mają różne fragmenty. Różny tekst nie dowodzi niezależności źródeł.\n";
 
-  if(strictNumbers)coverage+="Wymagam dokładnego zapisu liczb, wersji lub dat z pytania; odrzucono "+numericSkipped+" stron bez takiego fragmentu. Nie utożsamiam innych wersji ani jednostek.\n";
+  if(strictNumbers&&!phraseRequested)coverage+="Wymagam dokładnego zapisu liczb, wersji lub dat z pytania; odrzucono "+numericSkipped+" stron bez takiego fragmentu. Nie utożsamiam innych wersji ani jednostek.\n";
+  if(phraseRequested)coverage+="Wymagam dokładnego, ciągłego zapisu cytowanej frazy i pozostałych ograniczeń; odrzucono "+numericSkipped+" stron bez takiego fragmentu. Nie łączę odrębnych słów.\n";
   if(links.length()==0)return new Result("Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(coverage.isEmpty()?"":"\n"+coverage.trim())+ResearchResume054.HINT,links,sources);
   if(!partial.isEmpty()){coverage+="Pierwszeństwo pełnych dopasowań: "+fullCount+"; częściowe fragmenty w odpowiedzi: "+(links.length()-fullCount)+". Dopasowanie haseł nie dowodzi prawdziwości.\n";int contextual=0;for(int z=0;z<sources.length();z++)if(!SectionEvidence066.label(sources.getJSONObject(z)).isEmpty())contextual++;if(contextual>0)coverage+="Kontekst sekcji: "+contextual+" spośród częściowych odczytów. Nagłówek i cytat pokazuję osobno.\n";if(links.length()>fullCount)coverage+="Częściowe źródła [S"+(fullCount+1)+"]–[S"+links.length()+"] nie rozstrzygają całego pytania.\n";}
   Set<String> hosts=new HashSet<>();for(int i=0;i<links.length();i++)hosts.add(host(links.getString(i)));String scope=hosts.size()==1?"Jedna witryna — bez niezależnego porównania.":"Odczytane różne domeny: "+hosts.size()+". Niezależność wydawców niepotwierdzona.";String comparison=official?formatComparison(query,links,formatRows):"";StringBuilder text=new StringBuilder("Sprawdziłem publiczne strony ("+links.length()+" ze znalezionych wyników).\nZakres: "+provider+".\n"+scope+"\n"+coverage+ResearchChecks059.summary(partial.isEmpty()?quotes:quotes.subList(0,fullCount))+comparison);if(comparison.isEmpty()&&definitionIndex>0){text.append("Krótka definicja z odczytanej strony [S").append(definitionIndex).append("]: „").append(definition).append("”\n");}else if(comparison.isEmpty()){text.append("Znalezione fragmenty, nie pełne potwierdzenie:\n");for(String line:lines)text.append(line).append("\n");}else text.append("\nŹródła i odczytane fragmenty są dostępne poniżej.\n");text.append("Źródła odczytane przez Boba:");for(int i=0;i<links.length();i++)text.append("\n[S").append(i+1).append("] ").append(links.getString(i));

@@ -22,6 +22,9 @@ def explicit_read_query(text):
     plain=web_search.fold(q)
     if re.search(r"\b(?:moj\w*|moi\w*|moja|moje|twoj\w*|twoi\w*|twoja|twoje|nasz\w*|dane osobowe|adres zamieszkania|gdzie mieszka|nr konta|token\w*|hasl\w*|password\w*|pesel\w*)\b|[\\/]",plain):
         return ""
+    import research_literal_phrase069
+    q=research_literal_phrase069.restore(q,q)
+    if q is None:return ""
     try:return web_search.check_query(q)
     except ValueError:return ""
 
@@ -52,6 +55,9 @@ def query(text):
         q=" ".join(dict.fromkeys(terms))
     elif m:q=m.group(1).strip(" .!?")
     else:return None
+    import research_literal_phrase069
+    q=research_literal_phrase069.restore(q,text)
+    if q is None:return None
     try:q=web_search.check_query(q)
     except ValueError:return None
     return q
@@ -173,7 +179,8 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         import site_research055
         rows=[r for r in rows[:5] if isinstance(r,dict) and site_research055.matches(r.get("url"),site)]
     official=result.get("scope")=="official_docs"
-    format_query=official and {"glb","gltf","texture"}.issubset(_terms(q))
+    import research_literal_phrase069
+    format_query=official and not research_literal_phrase069.requested(q) and {"glb","gltf","texture"}.issubset(_terms(q))
     seen=set();actual=set();blocked_hosts=set();sources=[];lines=[];definition=None;attempts=0;deadline=time.monotonic()+55
     # Resource identity ignores only the spelling of an HTTPS authority
     # (host case, explicit default port) and an empty root path. Preserve the
@@ -200,8 +207,10 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     # definition/comparison heuristics retain their established behavior.
     keys=_terms(q)
     import research_numbers066,section_evidence066,source_freshness067
-    numbers=research_numbers066.constraints(q) if prefer_full and not official else (set(),set())
-    strict_numbers=any(numbers)
+    import research_literal_phrase069
+    phrase_requested=research_literal_phrase069.requested(q)
+    numbers=research_numbers066.constraints(q) if prefer_full and not official or phrase_requested else (set(),set(),[])
+    strict_numbers=any(numbers) or phrase_requested
     numeric_skipped=0
     def retain(a,excerpts,precise):
         nonlocal definition
@@ -286,7 +295,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         if not excerpts:
             numeric_missing=strict_numbers and bool(original_body) and not body
             numeric_skipped+=int(numeric_missing)
-            reason="Nie znaleziono dokładnego zapisu wskazanej liczby, wersji lub daty" if numeric_missing else "Brak pasującego tekstu" if body else "Brak tekstu do porównania"
+            reason=("Nie znaleziono fragmentu spełniającego cytowaną frazę i pozostałe ograniczenia" if phrase_requested else "Nie znaleziono dokładnego zapisu wskazanej liczby, wersji lub daty") if numeric_missing else "Brak pasującego tekstu" if body else "Brak tekstu do porównania"
             preview({"url":a["url"],"title":title,"text":prefix+"pominięto. "+reason+"."})
             irrelevant+=1
             progress(reason+": "+_host(a["url"]))
@@ -335,7 +344,8 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     for _,a,excerpts,precise in sorted(partial,key=lambda x:-x[0])[:max(0,3-full_count)]:retain(a,excerpts,precise)
     coverage=research_coverage054.summary(candidates,attempts,len(sources),limited,failed,irrelevant,duplicate)
     if failures:coverage+="\n".join(failures)+"\n"
-    if strict_numbers:coverage+=f"Wymagam dokładnego zapisu liczb, wersji lub dat z pytania; odrzucono {numeric_skipped} stron bez takiego fragmentu. Nie utożsamiam innych wersji ani jednostek.\n"
+    if strict_numbers and not phrase_requested:coverage+=f"Wymagam dokładnego zapisu liczb, wersji lub dat z pytania; odrzucono {numeric_skipped} stron bez takiego fragmentu. Nie utożsamiam innych wersji ani jednostek.\n"
+    if phrase_requested:coverage+=f"Wymagam dokładnego, ciągłego zapisu cytowanej frazy i pozostałych ograniczeń; odrzucono {numeric_skipped} stron bez takiego fragmentu. Nie łączę odrębnych słów.\n"
     if not sources:
         return "Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(("\n"+coverage.strip()) if coverage else "")+research_resume054.HINT,[],[]
     links=[a["url"] for a in sources]

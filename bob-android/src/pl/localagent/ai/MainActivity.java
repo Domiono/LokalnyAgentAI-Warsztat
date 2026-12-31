@@ -3279,6 +3279,24 @@ public class MainActivity extends Activity {
         DerivedFollow068.Action followDerived=DerivedFollow068.request(text,lastChatAnchor());if(followDerived!=null){JSONObject prior=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);try{runDerivedFollow068(followDerived,text,tree,prior,new JSONArray(chatHistory.toString()));}catch(Exception e){chatReply(DerivedFollow068.HOLD);}return;}
         DerivedGoal068.Goal derived=DerivedGoal068.request(text);if(derived==null&&lastChatAnchor()!=null&&lastChatAnchor().optBoolean("derived_goal068")&&TaskStatus067.request(text))derived=new DerivedGoal068.Goal("status");
         if(derived!=null){JSONObject prior=lastChatAnchor();JSONArray before=chatHistory;try{before=new JSONArray(chatHistory.toString());}catch(Exception ignored){}hideKeyboard();chatInput.setText("");chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatny cel]":text);if(derived.hold){chatReply(DerivedGoal068.HOLD);return;}runDerivedGoal068(derived,text,tree,prior,before);return;}
+        final JsonRequirements069.Command requirement069=JsonRequirements069.request(text);
+        if(requirement069!=null){
+            final Uri folder=tree;hideKeyboard();chatInput.setText("");chatAppend("user","bad".equals(requirement069.mode)?"Wymaganie JSON":text);
+            if(folder==null||!JsonRequirements069.safePath(requirement069.path)||"compare".equals(requirement069.mode)&&!JsonRequirements069.safePath(requirement069.field)){chatReply(JsonRequirements069.BAD);return;}
+            job("Sprawdzam lokalne wymagania JSON…",()->{
+                try{
+                    String raw=prefs.getString(JsonRequirements069.KEY,"{}"),project=hash(folder.toString());
+                    String source="drop".equals(requirement069.mode)?null:strictText(rawFile(requirement069.path)),target="compare".equals(requirement069.mode)?strictText(rawFile(requirement069.field)):null;
+                    JsonRequirements069.Result result=JsonRequirements069.apply(raw,project,requirement069,source,target);
+                    if(!folder.equals(tree)||!raw.equals(prefs.getString(JsonRequirements069.KEY,"{}"))||source!=null&&!source.equals(strictText(rawFile(requirement069.path)))||target!=null&&!target.equals(strictText(rawFile(requirement069.field)))){chatReply(JsonRequirements069.STALE);return;}
+                    if(result.updated!=null&&!prefs.edit().putString(JsonRequirements069.KEY,result.updated).commit()){
+                        prefs.edit().putString(JsonRequirements069.KEY,raw).commit();chatReply(JsonRequirements069.STALE);return;
+                    }
+                    JSONObject evidence=new JSONObject().put("kind","project_read").put("project",project);
+                    ui(()->{chatAppendAnchor(result.answer,null,evidence);status.setText("Odczyt zakończony.");});
+                }catch(Exception e){chatReply(JsonRequirements069.BAD);}
+            });return;
+        }
         GoalFlow068.Action goalAction068=null;final Uri goalFolder068=tree;
         try{goalAction068=GoalFlow068.request(chatHistory,lastChatAnchor(),text,goalFolder068==null?null:hash(goalFolder068.toString()),goalScopeStore068(),goalWorkflowStore068());}
         catch(Exception e){if(GoalFlow068.interpret(text)!=null||lastChatAnchor()!=null&&lastChatAnchor().optBoolean("goal_flow068"))goalAction068=new GoalFlow068.Action(GoalFlow068.HOLD,null);}

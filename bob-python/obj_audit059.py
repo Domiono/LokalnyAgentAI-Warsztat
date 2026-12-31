@@ -5,6 +5,8 @@ CAP=2_000_000;MAX_LINES=50000;MAX_REFS=200000
 def request(text):
  m=re.fullmatch(r'(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\s+(?:model|siatkę|siatke)\s+OBJ\s+w\s+pliku\s+([A-Za-z0-9_./-]{1,160}\.obj)[?!]?',text.strip())
  return m[1] if m else None
+NUMBER=re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
+INDEX=re.compile(r"-?[0-9]{1,9}(?:/(?:-?[0-9]{1,9})?(?:/-?[0-9]{1,9})?)?")
 def report(text):
  if len(text)>CAP:raise ValueError('limit')
  lines=text.lstrip('\ufeff').splitlines()
@@ -17,7 +19,7 @@ def report(text):
   p=s.split();kind=p[0];args=p[1:]
   if kind in ('v','vt','vn'):
    k=('v','vt','vn').index(kind);valid=(len(args) in ((3,4),(1,2,3),(3,))[k])
-   try:valid=valid and all(re.fullmatch(r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?',x) and math.isfinite(float(x)) for x in args)
+   try:valid=valid and all(NUMBER.fullmatch(x) and math.isfinite(float(x)) for x in args)
    except (ValueError,OverflowError):valid=False
    counts[k]+=1
    if not valid:bad_values+=1
@@ -25,21 +27,25 @@ def report(text):
    refs+=len(args)
    if refs>MAX_REFS:raise ValueError('limit')
    if len(args)<3 or len(args)>512:faces.append((line,0,None));continue
-   face=[]
+   # Relative indices use counts at this declaration. Positive indices
+   # may point forward; only the maximum for each index kind is needed.
+   face=[0,0,0]
    for token in args:
-    if not re.fullmatch(r'-?[0-9]{1,9}(?:/(?:-?[0-9]{1,9})?(?:/-?[0-9]{1,9})?)?',token) or token.endswith('/'):
+    if not INDEX.fullmatch(token) or token.endswith('/'):
      face=None;break
-    vals=token.split('/');row=[]
+    vals=token.split('/')
     for j,x in enumerate(vals):
      if x:
-      v=int(x);row.append((j,v,counts[j]))
-    face.extend(row)
+      v=int(x)
+      if v==0 or (v<0 and -v>counts[j]):face=None;break
+      if v>face[j]:face[j]=v
+    if face is None:break
    faces.append((line,len(args),face))
   elif kind in ('l','p','curv','curv2','surf'):other+=1
  if not counts[0] and not faces:raise ValueError('not OBJ geometry')
  good=bad=tri=0;bad_lines=[]
  for line,n,face in faces:
-  if face is None or any(v==0 or (v>0 and v>counts[j]) or (v<0 and -v>at) for j,v,at in face):
+  if face is None or any(v>counts[j] for j,v in enumerate(face)):
    bad+=1
    if len(bad_lines)<10:bad_lines.append(str(line))
   else:good+=1;tri+=n-2

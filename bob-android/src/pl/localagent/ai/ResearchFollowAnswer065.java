@@ -8,9 +8,10 @@ final class ResearchFollowAnswer065{
  static final Set<String> STOP=new HashSet<>(Arrays.asList("powiedz","podaj","opisz","wyjasnij","wedlug","tych","zrodel","zrodla","odczytanych","przeczytanych","wynika","jaki","jaka","jakie","sa","ma","mam","ile","kiedy","gdzie","dlaczego","najwazniejsze","potwierdzone","informacje"));
  static String request(String text,JSONObject a){
   if(text==null||text.length()>200)return null;String t=ResearchPolicy.fold(text).replaceAll("[ .!?]+$","");
-  Matcher m=Pattern.compile("wedlug (?:tych|odczytanych|przeczytanych) zrodel[ ,:]+(.+)").matcher(t);if(m.matches())return m.group(1);
-  m=Pattern.compile("(.+) wedlug (?:tych|odczytanych|przeczytanych) zrodel").matcher(t);if(m.matches())return m.group(1);
-  return a!=null&&"research".equals(a.optString("kind"))?GroundedEvidence.explicitQuestion(text):null;
+  Matcher m=Pattern.compile("wedlug (?:tych|odczytanych|przeczytanych) zrodel[ ,:]+(.+)").matcher(t);if(m.matches()){String q=ResearchLiteralPhrase069.restore(m.group(1),text);return q==null?"":q;}
+  m=Pattern.compile("(.+) wedlug (?:tych|odczytanych|przeczytanych) zrodel").matcher(t);if(m.matches()){String q=ResearchLiteralPhrase069.restore(m.group(1),text);return q==null?"":q;}
+  String q=a!=null&&"research".equals(a.optString("kind"))?GroundedEvidence.explicitQuestion(text):null;
+  if(q==null)return null;String restored=ResearchLiteralPhrase069.restore(q,text);return restored==null?"":restored;
  }
  static final class Candidate{
   int index,score;Set<String> coverage;String quote;
@@ -50,7 +51,7 @@ final class ResearchFollowAnswer065{
    String key=PublicResearch.resourceKey(links.optString(i));if(key==null||!seen.add(key))continue;
    JSONObject row=rows.optJSONObject(i);
    if(summary){List<String> quotes=ResearchAudit059.quoted(row);if(!quotes.isEmpty())candidates.add(new Candidate(i+1,0,Collections.emptySet(),quotes.get(0)));}
-   else{List<PageEvidence.Scored> rank=PageEvidence.matches(ResearchAudit059.passages(row),keys,true);Set<Set<String>> distinct=new HashSet<>();
+   else{List<String> passages=new ArrayList<>(ResearchAudit059.passages(row));List<String> phrases=ResearchLiteralPhrase069.constraints(q);passages.removeIf(v->!ResearchLiteralPhrase069.permits(v,phrases));List<PageEvidence.Scored> rank=PageEvidence.matches(passages,keys,true);Set<Set<String>> distinct=new HashSet<>();
     for(PageEvidence.Scored hit:rank){if(distinct.add(new HashSet<>(hit.found)))candidates.add(new Candidate(i+1,hit.score,hit.found,hit.text));if(hit.found.equals(keys))break;}
    }
   }
