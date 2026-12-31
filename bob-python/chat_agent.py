@@ -457,6 +457,11 @@ class ChatAgent:
         if startup_impact063.request(text):
             self.add("user",text)
             return self.result(startup_impact063.handle(self),anchor={"kind":"local_chat_history"})
+        import project_decisions064
+        decision=project_decisions064.request(text)
+        if decision is not None:
+            self.add("user","Zapisz ustalenie projektu" if decision[0]=="save" else text)
+            return self.result(project_decisions064.handle(self,decision),anchor={"kind":"local_chat_history"})
         import project_checkpoint062
         checkpoint=project_checkpoint062.request(text)
         if checkpoint is not None:

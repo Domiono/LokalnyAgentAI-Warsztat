@@ -1883,6 +1883,18 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(StartupImpact063.BAD);}
             });return;
         }
+        final String[] decision=ProjectDecisions064.request(text);
+        if(decision!=null){hideKeyboard();chatInput.setText("");chatAppend("user",decision[0].equals("save")?"Zapisz ustalenie projektu":text);
+            final Uri folder=tree;if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam lokalne ustalenia projektu…",()->{
+                try{String key=hash(folder.toString()),raw=prefs.getString(ProjectDecisions064.KEY,"{}");
+                    ProjectTasks062.Result r=ProjectDecisions064.apply(raw,key,decision,this::rawFile);
+                    if(!folder.equals(tree))throw new IOException(ProjectDecisions064.BAD);
+                    String answer=r.answer;if(r.raw!=null&&(!raw.equals(prefs.getString(ProjectDecisions064.KEY,"{}"))||!prefs.edit().putString(ProjectDecisions064.KEY,r.raw).commit()))answer=ProjectDecisions064.BAD;
+                    String result=answer;JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+                }catch(Exception e){chatReply(ProjectDecisions064.BAD);}
+            });return;
+        }
         final String checkpoint=ProjectCheckpoint062.request(text);
         if(checkpoint!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatReply("Wybierz folder źródeł projektu.");return;}
