@@ -3303,6 +3303,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] pbrPreview=PbrProjectPreview062.request(text);
+        if(pbrPreview!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Renderuję rzeczywiste mapy materiału w dwóch światłach…",()->{
+                try{GlbPreview060.Result r=PbrProjectPreview062.run(pbrPreview[0],"metal".equals(pbrPreview[1]),path->{Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException(PbrProjectPreview062.BAD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(PbrProjectPreview062.BAD);return ArtifactPhoto.readBounded(in,8*1024*1024);}});
+                    String name=ChatMedia.save(chatMediaDir(),r.png);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(r.answer,name,evidence);status.setText("Podgląd gotowy.");});
+                }catch(Exception e){chatReply(PbrProjectPreview062.BAD);}
+            });return;
+        }
         final String pbrFolder=PbrProjectAudit062.request(text);
         if(pbrFolder!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

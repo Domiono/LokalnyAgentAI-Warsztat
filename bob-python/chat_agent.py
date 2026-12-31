@@ -1154,6 +1154,10 @@ class ChatAgent:
             except FileExistsError:answer="Nie nadpisałem istniejącego pliku. Wskaż nową nazwę kopii PNG."
             except (OSError,ValueError,TypeError,zlib.error):answer="Nie potwierdziłem wydzielenia kanału. Wymagany obsługiwany PNG 8-bit z tym kanałem."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import pbr_project_preview062
+        pbr_preview=pbr_project_preview062.request(text)
+        if pbr_preview is not None:
+            return pbr_project_preview062.handle(self,pbr_preview)
         import pbr_project_audit062
         pbr_folder=pbr_project_audit062.request(text)
         if pbr_folder is not None:
