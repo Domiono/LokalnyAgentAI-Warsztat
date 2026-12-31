@@ -1,1 +1,2 @@
 Reviewed exact per-invocation bounded GLB alias validation, dual platform.
+QA retry actual Documents folder→BobQA and enabled grant; actual ART already passed, unchanged source/UI evidence checks.

@@ -16,17 +16,41 @@ adb("shell","am","start","-W","-n",pkg+"/.ViewerActivity")
 def exact(root,txt,package=None):
  return next((n for n in root.iter("node") if n.get("text")==txt and (package is None or n.get("package")==package)),None)
 def choose(name):
- tap(wait_for(lambda r:next((n for n in r.iter("node") if n.get("package")==pkg and n.get("class")=="android.widget.Button" and n.get("text","").casefold()=="Otwórz dokument DOCX".casefold()),None)))
+ tap(wait_for(lambda r:exact(r,"Otwórz dokument DOCX",pkg)))
  # Browse Downloads via the ordinary system picker, never inject a URI into the app.
  def first(r):
   for n in r.iter("node"):
-   if "documentsui" in n.get("package","") and n.get("text")==name:return ("file",n)
+   if "documentsui" in n.get("package","") and n.get("text")==name and n.get("resource-id")=="android:id/title":return ("file",n)
    if "documentsui" in n.get("package","") and n.get("content-desc") in ("Show roots","Open navigation drawer"):return ("roots",n)
  mode,n=wait_for(first)
  if mode=="roots":
   tap(n);tap(wait_for(lambda r:next((n for n in r.iter("node") if "documentsui" in n.get("package","") and n.get("text")=="Downloads"),None)))
-  tap(wait_for(lambda r:next((n for n in r.iter("node") if "documentsui" in n.get("package","") and n.get("text")==name),None)))
- else:tap(n)
+ else:tap(n);return
+ # API35 DocumentsUI defaults to large grid cards. The first actual run
+ # showed 01-good.docx below the viewport: use its visible List view button.
+ import re
+ def listing(r):
+  return next((x for x in r.iter("node") if "documentsui" in x.get("package","") and x.get("resource-id","").endswith(":id/dir_list")),None)
+ wait_for(listing)
+ tree=ET.fromstring(__import__("android_controls").dump())
+ view=next((x for x in tree.iter("node") if "documentsui" in x.get("package","") and x.get("content-desc")=="List view"),None)
+ if view is not None:
+  tap(view);time.sleep(2)
+ # Only the actual exact visible title authorizes launching a document. If
+ # list/grid scroll is needed, move within observed picker bounds, not blindly.
+ for direction in (1,-1):
+  for _ in range(6):
+   tree=ET.fromstring(__import__("android_controls").dump())
+   target=next((x for x in tree.iter("node") if "documentsui" in x.get("package","") and x.get("resource-id")=="android:id/title" and x.get("text")==name),None)
+   if target is not None:
+    tap(target);return
+   grid=listing(tree)
+   if grid is None or grid.get("scrollable")!="true":break
+   a,b,c,d=map(int,re.findall(r"\d+",grid.get("bounds","")))
+   x=(a+c)//2;low=b+(d-b)//4;high=d-(d-b)//4
+   start,end=(high,low) if direction==1 else (low,high)
+   adb("shell","input","swipe",str(x),str(start),str(x),str(end),"500");time.sleep(1)
+ capture("picker-title-missing-"+name.split(".")[0]);raise RuntimeError("Exact visible document title not found: "+name)
 for n,raw in FILES.items():
  choose(n)
  status="DOCX odczytany lokalnie." if n.startswith("01") else "Nie udało się otworzyć:"

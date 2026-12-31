@@ -44,7 +44,22 @@ for attempt in range(4):
  root=ET.fromstring(dump())
  if any("documentsui" in n.get("package","") for n in root.iter("node")):break
  tap(node("Projekt:"));time.sleep(4)
-tap(wait_for(lambda r:next((n for n in r.iter("node") if "USE THIS FOLDER" in n.get("text","").upper() and n.get("enabled")=="true"),None)))
+# DocumentsUI can ignore EXTRA_INITIAL_URI after a fresh emulator launch.
+# Never grant the device root (disabled by Android); navigate the actual
+# synthetic Documents/BobQA tree and verify its breadcrumb before granting.
+def picker_location(root):
+ rows=[n for n in root.iter("node") if "documentsui" in n.get("package","")]
+ for n in rows:
+  if n.get("resource-id","").endswith(":id/breadcrumb_text") and n.get("text")=="BobQA":return ("ready",n)
+ for label in ("BobQA","Documents"):
+  for n in rows:
+   if n.get("resource-id")=="android:id/title" and n.get("text")==label and n.get("enabled")=="true":return (label,n)
+for _ in range(3):
+ where,item=wait_for(picker_location)
+ if where=="ready":break
+ tap(item);time.sleep(2)
+else:raise AssertionError("Synthetic BobQA folder not opened")
+tap(wait_for(lambda r:next((n for n in r.iter("node") if "documentsui" in n.get("package","") and n.get("resource-id")=="android:id/button1" and n.get("text","").casefold()=="use this folder" and n.get("enabled")=="true" and n.get("clickable")=="true"),None)))
 tap(wait_for(lambda r:next((n for n in r.iter("node") if n.get("text","").upper()=="ALLOW"),None)))
 node("Projekt: BobQA")
 def archive(row,label):

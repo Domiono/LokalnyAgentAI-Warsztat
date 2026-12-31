@@ -1,5 +1,5 @@
 """Actual Android paired role lesson, fresh source values and durable restart."""
-import time,os,json,re,xml.etree.ElementTree as ET,sys,hashlib
+import time,os,json,re,xml.etree.ElementTree as ET,sys,hashlib,unicodedata
 from pathlib import Path
 from android_controls import adb,capture,dump,wait_for,node,tap,last_turn,OUT,verify_project
 from android_input065 import send_exact as send_text
@@ -30,7 +30,8 @@ for i,(q,e) in enumerate(STEPS):
  if i==4:
   adb('shell','am','force-stop','pl.localagent.ai.bob');adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity');time.sleep(8);verify_project()
  if i==9:put('Nowa.png',HASH_BYTES);put('Inne.json',MUTATION)
- send_text(q);reveal(e);last_turn(e,submitted=q);capture(f'namedrole069-{i}');p=prefs();a=json.loads(p.find("string[@name='chat_history']").text)[-1]['content'];raw=p.findtext("string[@name='goal_workflow_shape068']");cur=p.findtext("string[@name='local_goal_checkpoint068']")
+ typed=unicodedata.normalize("NFKD",q.translate(str.maketrans({"ł":"l","Ł":"L"}))).encode("ascii","ignore").decode("ascii");assert typed and typed.isascii()
+ send_text(typed);reveal(e);last_turn(e,submitted=typed);capture(f'namedrole069-{i}');p=prefs();a=json.loads(p.find("string[@name='chat_history']").text)[-1]['content'];raw=p.findtext("string[@name='goal_workflow_shape068']");cur=p.findtext("string[@name='local_goal_checkpoint068']")
  verify(i,a,raw,cur,proof)
  print('PASS Android actual named role',i,e,flush=True)
 assert {n:adb('exec-out','cat','/sdcard/Documents/BobQA/'+n) for n in FILES}=={**FILES,'Nowa.png':HASH_BYTES,'Inne.json':MUTATION}
