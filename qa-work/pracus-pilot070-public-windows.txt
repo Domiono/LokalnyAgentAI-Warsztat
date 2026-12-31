@@ -1,1 +1,1 @@
-Stage18 QA-only exact direct-child public browser selector; no production or assertions weakened.
+Stage19 exact QA locator assertions without unsafe-eval; recover response verified.

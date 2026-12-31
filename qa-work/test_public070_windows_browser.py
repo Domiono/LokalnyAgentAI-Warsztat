@@ -51,7 +51,7 @@ def open_page(browser,url):
  page=browser.new_page();err=[];page.on('pageerror',lambda e:err.append(str(e)));page.on('dialog',lambda d:d.accept());page.goto(url);page.locator('#pilot070-public > summary').click();return page,err
 def main():
  assert sys.platform=="win32" and os.getenv("BOB_DISPOSABLE_HISTORY")=="1"
- from playwright.sync_api import sync_playwright
+ from playwright.sync_api import sync_playwright,expect
  with tempfile.TemporaryDirectory() as t,sync_playwright() as pw:
   td=Path(t).resolve();root=td/'project';root.mkdir();db=td/'history.sqlite';trace=td/'trace.txt';browser=pw.chromium.launch(headless=True)
   p,url=start(td,root,db,trace)
@@ -68,17 +68,19 @@ def main():
    assert '5 kg' in page.locator('#public070-result').inner_text() and 'brak odczytanego dowodu' in page.locator('#public070-result').inner_text()
    assert trace.read_text().splitlines()==['a.example.org /doc','b.example.org /doc']
    assert (td/'appdata'/'LocalAgentAI'/'private-agent070'/'public-capture.sqlite').exists()
-   page.locator('#public070-recover').click();page.wait_for_function("document.querySelector('#public070-result').textContent.includes('5 kg')")
+   with page.expect_response('**/api/pilot070_public_recover') as restored:page.locator('#public070-recover').click()
+   assert restored.value.status==200;expect(page.locator('#public070-result')).to_contain_text('5 kg',timeout=10000)
    assert trace.read_text().splitlines()==['a.example.org /doc','b.example.org /doc'];assert not err,err;page.close()
   finally:stop(p)
   p,url=start(td,root,db,trace)
   try:
    page,err=open_page(browser,url);page.locator('#public070-controls').wait_for()
-   page.locator('#public070-recover').click();page.wait_for_function("document.querySelector('#public070-result').textContent.includes('5 kg')",timeout=10000)
+   with page.expect_response('**/api/pilot070_public_recover') as restored:page.locator('#public070-recover').click()
+   assert restored.value.status==200;expect(page.locator('#public070-result')).to_contain_text('5 kg',timeout=10000)
    assert trace.read_text().splitlines()==['a.example.org /doc','b.example.org /doc']
    page.locator('#public070-retry').click();page.locator('#public070-select').wait_for();preview=page.locator('#public070-preview').inner_text()
    assert 'https://b.example.org/doc' in preview and 'https://a.example.org/doc' not in preview
-   page.locator('#public070-select').click();page.wait_for_function("document.querySelector('#public070-result').textContent.includes('sprzeczne deklaracje')",timeout=20000)
+   page.locator('#public070-select').click();expect(page.locator('#public070-result')).to_contain_text('sprzeczne deklaracje',timeout=20000)
    result=page.locator('#public070-result').inner_text()
    assert '5 kg' in result and '7 kg' in result and '90 kg' not in result and '20 kg' not in result
    assert page.locator('#public070-sources button').count()==2

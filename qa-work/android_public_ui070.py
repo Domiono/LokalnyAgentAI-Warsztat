@@ -10,6 +10,11 @@ def item(key):
 def trace():
  return re.findall(rb'BobPublic070QA.*?GET (https://[^ \r\n]+)',adb('logcat','-d','-s','BobPublic070QA:I','*:S'))
 def exact(text):return wait_for(lambda r:next((n for n in r.iter('node') if n.get('text')==text),None),timeout=20)
+def button(text):
+ def find(root):
+  hits=[n for n in root.iter('node') if n.get('class')=='android.widget.Button' and n.get('enabled')=='true' and n.get('text','').casefold()==text.casefold()]
+  return hits[0] if len(hits)==1 else None
+ return wait_for(find,timeout=20)
 def menu():
  tap(node('Narzędzia i ustawienia'));tap(node('Plan publiczny (test)'))
 def field(label):
@@ -35,27 +40,27 @@ def wait_checkpoint(states):
  raise AssertionError('No matching actual signed checkpoint')
 adb('logcat','-c')
 adb('shell','am','start','-W','-n',ACT);time.sleep(5)
-menu();node('Włączyć test publicznego odczytu?');tap(exact('Włącz'));tap(exact('Nowy plan publiczny'))
+menu();node('Włączyć test publicznego odczytu?');tap(button('Włącz'));tap(exact('Nowy plan publiczny'))
 for label,value in [('Adres źródła A',A),('Adres źródła B',B),('Wspólny temat','masy Lira bez akumulatora'),('Dosłowny fragment (opcjonalny)','Obudowa Lira jest aluminiowa.'),('Tekst przed liczbą (opcjonalny)','Masa Lira bez akumulatora wynosi'),('Jednostka (opcjonalna)','kg'),('Tekst po jednostce (opcjonalny)','w obudowie.')]:enter(label,value)
-tap(node('Pokaż plan'))
+tap(button('Pokaż plan'))
 node('Zatwierdź dokładny publiczny odczyt');node(A);node(B);capture('public070-preview')
 assert trace()==[] and checkpoint() is None
-tap(node('Odczytaj zatwierdzone adresy'))
+tap(button('Odczytaj zatwierdzone adresy'))
 node('Odczyt publiczny (nie werdykt)');node('5 kg');node('brak odczytanego dowodu');capture('public070-partial')
 row=wait_checkpoint(['captured','unavailable']);assert trace()==[A.encode(),B.encode()]
-tap(exact('Zamknij'));menu();tap(exact('Odczytaj zapisany wynik'));node('5 kg')
+tap(button('Zamknij'));menu();tap(exact('Odczytaj zapisany wynik'));node('5 kg')
 assert trace()==[A.encode(),B.encode()] and checkpoint()==row
-tap(node('Ponów brakujące'));node('Ponowić tylko brakujące adresy?');node(B);capture('public070-retry-review')
-tap(node('Ponów odczyt'));node('sprzeczne deklaracje');node('7 kg')
+tap(button('Ponów brakujące'));node('Ponowić tylko brakujące adresy?');node(B);capture('public070-retry-review')
+tap(button('Ponów odczyt'));node('sprzeczne deklaracje');node('7 kg')
 final=wait_checkpoint(['captured','captured']);assert trace()==[A.encode(),B.encode(),B.encode()]
 assert final['slots'][0]['receipt']==row['slots'][0]['receipt']
 capture('public070-conflict')
-tap(exact('Zamknij'))
+tap(button('Zamknij'))
 adb('shell','am','force-stop',PKG);adb('shell','am','start','-W','-n',ACT);time.sleep(5)
 assert trace()==[A.encode(),B.encode(),B.encode()]
 menu();tap(exact('Odczytaj zapisany wynik'));node('sprzeczne deklaracje');node('5 kg');node('7 kg');capture('public070-recovered')
 assert trace()==[A.encode(),B.encode(),B.encode()] and checkpoint()==final
-tap(node('Zapisz w rozmowie'));node('Zapisano publiczne cytaty')
+tap(button('Zapisz w rozmowie'));node('Zapisano publiczne cytaty')
 history=item('chat_history');a=history[-1]
 assert a['role']=='assistant' and a['anchor']['kind']=='public_capture070_HOLD' and a['anchor']['truth_verified'] is False
 assert 'sprzeczne deklaracje' in a['content'] and '5 kg' in a['content'] and '7 kg' in a['content'] and '90 kg' not in a['content'] and '20 kg' not in a['content']

@@ -1,1 +1,1 @@
-Stage18 user-owned current orphan journal recovery before chat-only interruption; wrong/unrelated scope held.
+Stage19 exact generic approval adjacency regression, previous recovery and no speculative replay.

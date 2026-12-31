@@ -100,7 +100,17 @@ def active(chat,a,row):
  # unanswered turn. An unrelated conversation never authorizes receipt use.
  last=chat.db.execute('SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 1').fetchone()
  if last and last[0]=='user' and not last[2] and digest(last[1]) in (spec['goal_sha'],proof.get('approval_sha') if proof else None):
-  if proof is not None:return spec
+  if proof is not None:
+   # A generic approval hash (e.g. "Tak") may recur in a later unrelated
+   # conversation. Recover only from the directly preceding exact proposal.
+   from conversation_failure070 import orphan_preceding_anchor
+   from derived_follow068 import parse,target,proposal
+   parent=proof['parent'];prior=orphan_preceding_anchor(chat);p=parse(raw);goal=target(p,parent) if p else None
+   if not goal:return None
+   if proof['approval_sha']:
+    if digest(last[1])!=proof['approval_sha'] or prior!=proposal(parent,raw,p,proof['proposed'],goal[0]):return None
+   elif digest(last[1])!=spec['goal_sha'] or prior!=anchor(parent):return None
+   return spec
   g=request(last[1])
   if isinstance(g,Goal) and plan_for(chat,last[1],g)['plan_sha']==spec['plan_sha']:return spec
  return None

@@ -43,14 +43,28 @@ class ProgramPilot070:
   if self.open(token)!=row or row["stage"]!=stage or row["project"]!=self.chat.project_key() or row["incarnation"]!=self.incarnation or row["epoch"]!=self.chat.browser_epoch068 or not 0<=int(self.clock()*1000)-row["issued"]<=30000:raise Hold("stale scope")
   r=latest(self.chat)
   if not r or r[0]!=row["turn"] or r[1]!="user" or sha(r[2])!=row["request_sha"]:raise Hold("stale turn")
- def prepare(self,text,advisory_goal,*,explicit_event=False):
+ def prepare(self,text,advisory_goal,*,explicit_event=False,close_previous=None):
   self.require(explicit_event)
   if not isinstance(text,str) or not 1<=len(text)<=1000 or sensitive(text) or scrub(text)!=text:raise Hold("private request")
   goal=json.loads(c.canonical(advisory_goal));spec=program.g.compile_goal(goal)
-  self.cancel()
-  self.chat.add("user",text);r=latest(self.chat)
-  row={"stage":"advisory","project":self.chat.project_key(),"incarnation":self.incarnation,"epoch":self.chat.browser_epoch068,"turn":r[0],"request_sha":sha(text),"graph_sha":c.digest(goal),"issued":int(self.clock()*1000),"nonce":secrets.token_hex(16)}
-  token=self.seal(row);self.pending=(row,goal,token,None)
+  # This is an owned, local State transition. No model call or peer revoke
+  # precedes the commit. Keep previous pending/incarnation on failure.
+  if close_previous not in (None,"Plan programu został odrzucony. Nie zapisano źródeł i niczego nie uruchomiono.","Plan publiczny zakończono bez zapisu cytatów."):raise Hold("closure")
+  if self.chat.db.in_transaction:raise Hold("uncommitted previous operation")
+  old_epoch=self.chat.browser_epoch068
+  incarnation=secrets.token_hex(32)
+  try:
+   with self.chat.db:
+    self.chat.db.execute("BEGIN IMMEDIATE")
+    if close_previous is not None:self.chat.add("assistant",close_previous,commit=False)
+    mid=self.chat.add("user",text,commit=False);r=latest(self.chat)
+    if r!=(mid,"user",text):raise Hold("new user row")
+    row={"stage":"advisory","project":self.chat.project_key(),"incarnation":incarnation,"epoch":self.chat.browser_epoch068,"turn":mid,"request_sha":sha(text),"graph_sha":c.digest(goal),"issued":int(self.clock()*1000),"nonce":secrets.token_hex(16)}
+    token=self.seal(row)
+  except BaseException:
+   self.chat.browser_epoch068=old_epoch
+   raise
+  self.incarnation=incarnation;self.pending=(row,goal,token,None)
   return {"status":"advisory_only","token":token,"graph":goal,"graph_sha":row["graph_sha"],"title":spec["title"],"source_created":False,"saved":False}
  def owned(self,token,stage):
   slot=self.pending

@@ -740,6 +740,22 @@ def orphaned_checkpoint_row(chat,scope):
     for item in pairs:
         if isinstance(item,dict) and isinstance(item.get("source"),str):sources.add(item["source"])
     if not last or last[0]!="user" or last[2] or not isinstance(last[1],str) or sha(last[1]) not in sources:return None
+    answer_sha=sha(last[1])
+    if answer_sha!=scope.get("source068"):
+        # A confirmation/selection digest alone is not unique. Require the
+        # immediately preceding exact current goal's typed proposal/context.
+        from conversation_failure070 import orphan_preceding_anchor
+        before=orphan_preceding_anchor(chat)
+        if not isinstance(before,dict) or before.get("goal_flow068") is not True or before.get("project")!=chat.project_key() or before.get("source068")!=scope.get("source068"):return None
+        if isinstance(rev,dict) and answer_sha==rev.get("confirm_sha"):
+            candidate=before.get(revision.CANDIDATE)
+            if before.get("phase068")!="revision_confirm" or not isinstance(candidate,dict) or any(candidate.get(k)!=rev.get(k) for k in ("old","new","request_sha","prefix")):return None
+        else:
+            expected=set()
+            for k,phases in (("metric_source068",("metric","hash_expected")),("target_source068",("targets",)),(FAMILY_CHOICE,("family",)),("reuse_confirm068",("reuse_confirm",)),(portable.KEY,("portable_confirm",))):
+                if answer_sha==scope.get(k):expected.update(phases)
+            if any(isinstance(i,dict) and i.get("source")==answer_sha and i.get("target")==before.get("need068") for i in pairs):expected.add("resolve")
+            if before.get("phase068") not in expected:return None
     try:row=lifecycle.load(ChatStore(chat))
     except (ValueError,TypeError,KeyError,OSError):return None
     if not row or any(row[k]!=v for k,v in (("goal_sha",scope.get("source068")),("project",chat.project_key()),("plan_sha",scope.get("plan_sha068")))):return None

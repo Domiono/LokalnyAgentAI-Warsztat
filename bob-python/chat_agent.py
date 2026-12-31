@@ -325,6 +325,8 @@ class ChatAgent:
         if commit:self.db.commit()
         return cursor.lastrowid
     def clear(self):
+        import program_pilot_gui070
+        program_pilot_gui070.revoke(self)
         if getattr(self,"_public_ui070",None) is not None or self.db.execute("SELECT 1 FROM chat_options WHERE name IN ('public_capture_scope070_HOLD','public_capture_state070_HOLD') LIMIT 1").fetchone():
             import public_pilot_gui070
             public_pilot_gui070.before_legacy_turn(self.s,False)
@@ -640,6 +642,8 @@ class ChatAgent:
         if getattr(self,"_public_ui070",None) is not None or self.db.execute("SELECT 1 FROM chat_options WHERE name IN ('public_capture_scope070_HOLD','public_capture_state070_HOLD') LIMIT 1").fetchone():
             import public_pilot_gui070
             public_pilot_gui070.before_legacy_turn(self.s,True)
+        import program_pilot_gui070
+        program_pilot_gui070.revoke(self,True)
         pilot=getattr(self,"_read_pilot070",None)
         if pilot is not None:pilot.before_legacy_turn()
         elif self.db.execute("SELECT 1 FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'").fetchone():

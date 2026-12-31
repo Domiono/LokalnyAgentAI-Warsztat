@@ -26,7 +26,7 @@ jobs:
           $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work"
           python -m unittest -v test_derived_follow068 test_derived_goal068 test_goal_recovery068 test_goal_revision068 test_diagnostic_transport070 test_orphan_recovery_precedence070 test_wav_trim_follow068 test_public070_http 2>&1 | Tee-Object result/recovery.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (-not (Select-String -Path result/recovery.log -Pattern '^Ran 49 tests in ')) { throw 'missing 49 tests' }
+          if (-not (Select-String -Path result/recovery.log -Pattern '^Ran 51 tests in ')) { throw 'missing 51 tests' }
           if (-not (Select-String -Path result/recovery.log -Pattern '^OK$')) { throw 'missing unqualified pass' }
           python qa-work/test_conversation_failure070.py 2>&1 | Tee-Object result/conversation.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

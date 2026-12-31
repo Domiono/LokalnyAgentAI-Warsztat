@@ -1,0 +1,98 @@
+name: Bob 0.70 actual Android orphan journal recovery
+on:
+  push:
+    branches: [bob/pracus-0.70]
+    paths: ['qa-work/pracus-orphan-native070.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  read-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Exact source, production compile and disposable process-death QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+          mkdir -p "$RUNNER_TEMP/bob-app-classes" "$RUNNER_TEMP/bob-fixture-classes"
+          find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/bob-sources.txt"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/bob-app-classes" @"$RUNNER_TEMP/bob-sources.txt" 2>&1 | tee result/native-java-compile.log
+          qa_json="$RUNNER_TEMP/json-20240303.jar"
+          curl --fail --location --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$qa_json:$RUNNER_TEMP/bob-app-classes:$common" -d "$RUNNER_TEMP/bob-fixture-classes" qa-work/TestOrphanRecovery070.java 2>&1 | tee result/orphan-probe-compile.log
+          mkdir -p "$RUNNER_TEMP/orphan-fixtures"
+          PYTHONPATH="$PWD/bob-python:$PWD/qa-work" BOB_ORPHAN_FIXTURE="$RUNNER_TEMP/orphan-fixtures" python3 -c 'import os;from pathlib import Path;from fixtures070 import setup;setup(Path(os.environ["BOB_ORPHAN_FIXTURE"]))'
+          java -cp "$qa_json:$RUNNER_TEMP/bob-fixture-classes:$RUNNER_TEMP/bob-app-classes:$common" pl.localagent.ai.TestOrphanRecovery070 "$RUNNER_TEMP/orphan-fixtures" 2>&1 | tee result/orphan-probe-jvm.log
+          # Only known exact test-only initial location for synthetic SAF folder.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('bob-android/src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PY
+          export BOB_QA_ORPHAN_INJECT=1
+          sha256sum qa-work/inject_orphan_recovery070.py > result/orphan-qa-injector.txt
+          python3 qa-work/inject_orphan_recovery070.py bob-android/src/pl/localagent/ai/MainActivity.java
+          sed -i 's/versionCode="50"/versionCode="70"/;s/versionName="0.50"/versionName="0.70"/' bob-android/AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
+          git diff --stat | tee result/qa-injections.txt
+          sha256sum bob-android/AndroidManifest.xml bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+      - name: Actual API35 process death and exact orphan recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1 BOB_QA_ORPHAN_INJECT=1 PYTHONPATH="$PWD/bob-python:$PWD/qa-work"
+          echo 'no' | avdmanager create avd --force -n boborphanqa -p "$ANDROID_AVD_HOME/boborphanqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd boborphanqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          adb logcat -c
+          python3 qa-work/android_orphan_recovery070.py 2>&1 | tee result/orphan-ui.txt
+          echo 'PASS actual emulator exact orphan journal recovery after four committed process deaths' > result/status.txt
+      - name: Exact bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result read-android

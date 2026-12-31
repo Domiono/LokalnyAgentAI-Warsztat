@@ -182,6 +182,7 @@ final class GoalFlow068{
   JSONObject rev=saved.optJSONObject(GoalRevision068.KEY);if(rev!=null&&hash.equals(rev.optString("confirm_sha")))return true;
   JSONArray pairs=saved.optJSONArray("overrides068");if(pairs!=null)for(int i=0;i<pairs.length();i++){JSONObject p=pairs.optJSONObject(i);if(p!=null&&hash.equals(p.optString("source")))return true;}return false;
  }
+ static boolean explicitResume(String text){return text!=null&&Arrays.asList("wznow plan","wznow lokalny plan","ponow nieudane kroki","powtorz niepotwierdzone kroki").contains(norm(text).replaceFirst("[ .!?]+$",""));}
  static Action request(JSONArray h,JSONObject a,String text,String project,ScopeStore store)throws Exception{
   return request(h,a,text,project,store,null);
  }
@@ -205,7 +206,7 @@ final class GoalFlow068{
   if(t.equals("pokaz nazwane sposoby sprawdzania")){Action task=new Action((Goal)null,"",Collections.emptyList(),new JSONObject(),false);task.operation="list_named";return task;}
   if(GoalWorkflowShape068.LEARN.contains(t)||GoalWorkflowShape068.FORGET.contains(t)){Action task=new Action((Goal)null,"",Collections.emptyList(),new JSONObject(),false);task.operation=GoalWorkflowShape068.LEARN.contains(t)?"learn_shape":"forget_shape";task.keep=a;return task;}
   if(t.equals("zapomnij wybor pomiaru")){Action reset=new Action((Goal)null,"",Collections.emptyList(),new JSONObject(),false);reset.operation="forget_preference";return reset;}
-  boolean explicitResume=Arrays.asList("wznow plan","wznow lokalny plan","ponow nieudane kroki","powtorz niepotwierdzone kroki").contains(t);
+  boolean explicitResume=explicitResume(text);
   boolean discard=Arrays.asList("odrzuc lokalny plan","odrzuc przerwany plan").contains(t);JSONObject saved=storedScope(store);
   if(discard&&saved!=null){Action out=new Action("",null);out.operation="discard";return out;}
   if(explicitResume&&saved!=null){Action r=restore(h,saved,project,workflow);if(r==null)return new Action(RETRY,null);r.resume=true;return r;}

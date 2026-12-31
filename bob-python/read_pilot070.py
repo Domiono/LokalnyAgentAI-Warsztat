@@ -85,6 +85,9 @@ class ReadPilot:
   if self.busy:raise Hold('busy')
   # Validate BEFORE adding a conversation turn or replacing an active scope.
   p,reg=bind(self.chat,read_goal,criteria_goal,trusted_spec,selected,advisory_spec)
+  import program_pilot_gui070,public_pilot_gui070
+  program_pilot_gui070.revoke(self.chat,True)
+  public_pilot_gui070.before_legacy_turn(self.state,True)
   self.before_legacy_turn()
   content=read_goal+'\n'+criteria_goal
   turn=self.chat.add('user',content)

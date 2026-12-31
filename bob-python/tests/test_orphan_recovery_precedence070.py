@@ -30,4 +30,13 @@ class Tests(unittest.TestCase):
   with patch.object(derived,'observe',side_effect=AssertionError('no wrong project read')),patch.object(derived,'publish',side_effect=AssertionError('no replay')):
    result=self.send('Sprawdź zapis kopii');self.assertNotIn('Sprawdziłem istniejącą kopię',result);self.assertIn('Nie mam potwierdzonego zapisu',result)
   self.assertEqual(receipt.load(receipt.ChatStore(self.state.chat)),old);self.assertEqual((self.root/'mini.png').read_bytes(),raw);self.assertFalse((other/'mini.png').exists())
+ def test_unrelated_later_generic_approval_never_revives_followup_receipt(self):
+  self.assertIn('Zapisano nową kopię',self.send(Q));self.send('Teraz zejdź do połowy rozmiaru')
+  with patch.object(receipt,'verify',side_effect=SystemExit('after real followup publication')):
+   with self.assertRaises(SystemExit):self.send('tak')
+  old=receipt.load(receipt.ChatStore(self.state.chat));raw=(self.root/old['spec']['output']).read_bytes()
+  self.state.chat.result('Niezwiązana rozmowa o podróży.',anchor={'kind':'writing'});self.state.chat.add('user','tak')
+  with patch.object(derived,'observe',side_effect=AssertionError('no read from generic unrelated approval')),patch.object(derived,'publish',side_effect=AssertionError('no replay')):
+   result=self.send('Sprawdź zapis kopii');self.assertNotIn('Sprawdziłem istniejącą kopię',result);self.assertIn('Nie mam potwierdzonego zapisu',result)
+  self.assertEqual(receipt.load(receipt.ChatStore(self.state.chat)),old);self.assertEqual((self.root/old['spec']['output']).read_bytes(),raw)
 if __name__=='__main__':unittest.main()

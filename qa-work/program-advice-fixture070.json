@@ -1,0 +1,1 @@
+{"title":"Dystans miesieczny","inputs":[{"label":"Liczba dni","min":"1","max":"30","integer":true},{"label":"Kilometry dziennie","min":"0","max":"1000","integer":false}],"operations":[{"label":"Kilometry razem","left":"p1","operator":"*","right":"p2","yes":"","no":""}],"outputs":["r1"]}

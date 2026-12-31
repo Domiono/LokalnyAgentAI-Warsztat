@@ -210,6 +210,7 @@ public class MainActivity extends Activity {
         button("Nadaj dostęp do GitHuba",v->{ghToken.requestFocus();ghToken.post(()->toolsScroll.smoothScrollTo(0,ghToken.getTop()));});
         autoSettingsButton=chatButton(prefs.getBoolean("auto_workshop",false)?"Tryb automatyczny: WŁĄCZONY":"Włącz automatyczne zdjęcia i modele",v->{if(prefs.getBoolean("auto_workshop",false)){prefs.edit().putBoolean("auto_workshop",false).apply();updateAutoButton();}else autoConsent();});panel.addView(autoSettingsButton);
         button("Plan lokalny (test)",v->showNativePilot070());
+        button("Tworzenie programu (test lokalny)",v->showProgramPilot070());
         button("Plan publiczny (test)",v->showPublicPilot070());
         button("Pamięć metod (test)",v->showNativeMethods070());
         button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).remove(PublicUiScope070.KEY).remove(NativePublicState070.CHECKPOINT).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();chatPreviews.clear();sphereCache068.clear();resetResearchPreview();renderChat();}).show();});
@@ -665,6 +666,82 @@ public class MainActivity extends Activity {
         boolean create=explicitNew&&!prefs.contains("local_goal_pilot_ever070")&&!AndroidReadState070.retained(prefs);
         return new AndroidReadState070(prefs,PilotKeys070.live(create),PilotKeys070.run(false));
     }
+    private volatile long programEpoch070=0;
+    private boolean programCurrent070(Uri folder,String before,long epoch){
+        return programEpoch070==epoch&&!busy&&!appHidden&&!closed&&prefs.getBoolean(ProgramReceipt070.ENABLED,false)&&folder!=null&&folder.equals(tree)&&projectGrantValid()&&before.equals(chatHistory.toString());
+    }
+    private void showProgramPilot070(){
+        if(busy)return;showChat();
+        if(!prefs.getBoolean(ProgramReceipt070.ENABLED,false)){
+            new AlertDialog.Builder(this).setTitle("Włączyć tworzenie programu (test lokalny)?").setMessage("Tylko jawnie wybrane obliczenia i warunki offline, bez zapisu projektu i instalacji.").setNegativeButton("Nie",null).setPositiveButton("Włącz",(d,w)->{
+                try{boolean retained=false;for(int z=0;z<chatHistory.length();z++){JSONObject row=chatHistory.optJSONObject(z);if(row!=null&&row.has(ProgramReceipt070.KEY))retained=true;}ProgramReceipt070.auth(!prefs.contains(ProgramReceipt070.EVER)&&!retained);if(!prefs.edit().putBoolean(ProgramReceipt070.ENABLED,true).putBoolean(ProgramReceipt070.EVER,true).commit())throw new IOException();showProgramPilot070();}
+                catch(Exception e){showChatStatus("Nie potwierdziłem prywatnego klucza programu.");}
+            }).show();return;
+        }
+        new AlertDialog.Builder(this).setTitle("Tworzenie programu").setItems(new String[]{"Nowy program","Wyłącz test"},(d,w)->{if(w==0)programDraft070();else if(prefs.edit().putBoolean(ProgramReceipt070.ENABLED,false).commit()){programEpoch070++;renderChat();}}).setNegativeButton("Zamknij",null).show();
+    }
+    private void programDraft070(){
+        if(busy||!projectGrantValid()){showChatStatus("Wybierz folder projektu.");return;}
+        final Uri folder=tree;final String before=chatHistory.toString();final long programEpoch=++programEpoch070;EditText input=new EditText(this);input.setHint("Co program ma robić?");input.setContentDescription("Cel programu");input.setText(chatInput.getText().toString().trim());
+        new AlertDialog.Builder(this).setTitle("Cel programu offline").setView(input).setNegativeButton("Anuluj",null).setPositiveButton("Zaproponuj plan",(d,w)->{
+            try{final String text=ProgramAdvice070.objective(input.getText().toString());if(!programCurrent070(folder,before,programEpoch))throw new IOException();
+                if(!textRunning()){programManual070(folder,before,text,programEpoch);return;}
+                final JSONObject[] result={null};final java.lang.Process owner=engine;
+                job("Przygotowuję propozycję planu…",()->{
+                    try{if(engine!=owner||!textRunning())return;JSONObject req=new JSONObject().put("model","local").put("messages",new JSONArray().put(new JSONObject().put("role","system").put("content",ProgramAdvice070.SYSTEM)).put(new JSONObject().put("role","user").put("content",text))).put("temperature",0.1).put("max_tokens",900);
+                        String answer=ConversationFailure070.responseText(conversationRequest(req));JSONObject g=new JSONObject(answer);ProgramAdvice070.preview(g);result[0]=g;
+                    }catch(Exception e){result[0]=null;}
+                },()->{if(!programCurrent070(folder,before,programEpoch))return;if(result[0]==null)programManual070(folder,before,text,programEpoch);else programReview070(folder,before,text,result[0],programEpoch);});
+            }catch(Exception e){showChatStatus("Nie potwierdziłem celu programu.");}
+        }).show();
+    }
+    private void programManual070(Uri folder,String before,String text,long programEpoch){
+        if(!programCurrent070(folder,before,programEpoch))return;new ProgramManualDialog070(this,g->programReview070(folder,before,text,g,programEpoch));
+    }
+    private void programReview070(Uri folder,String before,String text,JSONObject graph,long programEpoch){
+        if(!programCurrent070(folder,before,programEpoch))return;
+        try{
+            final String preview=ProgramAdvice070.preview(graph),graphSha=GoalContract068.digest(graph);final ProgramPilot070 flow=new ProgramPilot070(true);
+            final ProgramPilot070.Scope scope=new ProgramPilot070.Scope(hash(folder.toString()),chatHistory.length()+1L,methodEpoch070.get(),hash(text));
+            final ProgramPilot070.Advisory advisory=flow.prepare(scope,graph,true,android.os.SystemClock.elapsedRealtime());
+            new AlertDialog.Builder(this).setTitle("Sprawdź plan programu").setMessage(text+"\n\n"+preview+"\n\nJeszcze niczego nie zapisano.").setNegativeButton("Anuluj",(d,w)->flow.cancel()).setPositiveButton("Przygotuj źródła",(d,w)->{
+                try{if(!programCurrent070(folder,before,programEpoch)||scope.epoch!=methodEpoch070.get()||!graphSha.equals(advisory.graphSha))throw new IOException();
+                    final ProgramPilot070.Review[] review={null};
+                    job("Tworzę i weryfikuję źródła…",()->{review[0]=flow.select(this,scope,advisory.token,graph,true,android.os.SystemClock.elapsedRealtime(),()->programEpoch070!=programEpoch||appHidden||closed||!folder.equals(tree)||scope.epoch!=methodEpoch070.get(),(id,tool,st)->{});},()->{
+                        if(!programCurrent070(folder,before,programEpoch)||scope.epoch!=methodEpoch070.get()||review[0]==null){flow.cancel();return;}
+                        new AlertDialog.Builder(this).setTitle("Zachować źródła ZIP?").setMessage("Potwierdziłem dokładne źródła programu. Nie uruchamiałem ani nie zbudowałem APK.").setNegativeButton("Anuluj",(x,y)->flow.cancel()).setPositiveButton("Zachowaj źródła",(x,y)->{
+                            try{
+                                if(!programCurrent070(folder,before,programEpoch)||scope.epoch!=methodEpoch070.get())throw new IOException();
+                                ProgramPilot070.Kept kept=flow.keep(this,scope,review[0].token,review[0].sourceSha,true,android.os.SystemClock.elapsedRealtime());
+                                String archive=ChatMedia.saveLocalArchive(chatMediaDir(),kept.source);
+                                JSONObject marker=ProgramReceipt070.marker(scope.project,text,kept.anchor,graphSha,archive);
+                                String receipt=ProgramReceipt070.auth(false).seal(Portable070.obj(Portable070.parse(marker.toString())));
+                                if(PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException();
+                                if(AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException();
+                                JSONArray next=ChatProtocol.append(ChatProtocol.append(chatHistory,"user",text),"assistant",FlowProgram070.message(graph));
+                                JSONObject row=next.getJSONObject(next.length()-1);row.put("anchor",kept.anchor).put("archive",archive).put(ProgramReceipt070.KEY,receipt);
+                                if(!prefs.edit().putString("chat_history",next.toString()).commit())throw new IOException();
+                                chatHistory=next;chatInput.setText("");renderChat();showChatStatus("Źródła zachowane w rozmowie.");
+                            }catch(Exception e){flow.cancel();showChatStatus("Nie potwierdziłem zapisu programu.");}
+                        }).show();
+                    });
+                }catch(Exception e){flow.cancel();showChatStatus("Plan programu wygasł.");}
+            }).show();
+        }catch(Exception e){showChatStatus("Nie potwierdziłem planu programu.");}
+    }
+    private byte[] programArchive070(File f,JSONObject a)throws Exception{
+        if(!prefs.getBoolean(ProgramReceipt070.ENABLED,false)||!projectGrantValid()||!ChatMedia.validArchiveName(f.getName())||!ChatMedia.matchesFile(f,65536))throw new IOException();
+        byte[] raw;try(InputStream in=new FileInputStream(f)){raw=ArtifactPhoto.readBounded(in,65536);}
+        if(!FlowProgram070.verified(this,raw,a)||!f.getName().equals(a.getString("archive_sha")+".zip"))throw new IOException();
+        String graph=GoalContract068.digest(FlowProgram070.goal(this,raw));int matches=0;
+        for(int i=chatHistory.length()-1;i>=1;i--){
+            JSONObject row=chatHistory.optJSONObject(i),prior=chatHistory.optJSONObject(i-1);if(row==null||prior==null)continue;if(row.optBoolean("context_reset",false))break;
+            if(!"assistant".equals(row.optString("role"))||!"user".equals(prior.optString("role"))||!f.getName().equals(row.optString("archive"))||row.optJSONObject("anchor")==null||!GoalContract068.canonical(a).equals(GoalContract068.canonical(row.getJSONObject("anchor"))))continue;
+            Map<String,Object> m=ProgramReceipt070.auth(false).open(row.getString(ProgramReceipt070.KEY));
+            if(!Portable070.keys(m,"project","request","archive","source","graph","nonce")||!hash(tree.toString()).equals(m.get("project"))||!prior.getString("content").equals(m.get("request"))||!f.getName().equals(m.get("archive"))||!a.getString("source_sha").equals(m.get("source"))||!graph.equals(m.get("graph")))throw new IOException();matches++;
+        }
+        if(matches!=1)throw new IOException();return raw;
+    }
     private void showNativePilot070(){
         if(busy)return;showChat();
         if(!prefs.getBoolean(NativeReadPilot070.ENABLED,false)){
@@ -1058,7 +1135,7 @@ public class MainActivity extends Activity {
         chatTimer.postDelayed(chatTick,returning?0:30000);
     }
     @Override protected void onStop(){
-        super.onStop();appHidden=true;hiddenSince=idleNow065();if(publicPilotActive070!=null)publicPilotActive070.request();
+        super.onStop();programEpoch070++;appHidden=true;hiddenSince=idleNow065();if(publicPilotActive070!=null)publicPilotActive070.request();
         chatTimer.removeCallbacks(chatTick);
         suspendChatPreviews065();suspendMaterialToolsPreview068();scheduleIdleRelease065();
     }
@@ -2626,6 +2703,7 @@ public class MainActivity extends Activity {
                 }
                 String archive=row.optString("archive");if(ChatMedia.validArchiveName(archive)){File modelFile=new File(chatMediaDir(),archive);if(modelFile.isFile()){
                     if(a!=null&&LocalBundle069.KEY.equals(a.optString("kind"))){try{if(i>resetFloor&&tree!=null&&LocalBundle069.metadata(a)&&hash(tree.toString()).equals(a.optString("project")))bubble.addView(chatButton("Zapisz lokalną kopię (ZIP)",v->exportBundle069(modelFile,a)));}catch(Exception ignored){}}
+                    else if(a!=null&&FlowProgram070.KIND.equals(a.optString("kind"))){try{if(i>resetFloor&&programArchive070(modelFile,a)!=null)bubble.addView(chatButton("Zapisz źródła programu offline (ZIP)",v->exportAppSource069(modelFile,a)));}catch(Exception ignored){}}
                     else if(a!=null&&NativeFormIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&NativeFormIntent069.active(a))bubble.addView(chatButton("Zapisz źródła formularza (ZIP)",v->exportAppSource069(modelFile,a)));}
                     else if(a!=null&&NativeCalcIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&NativeCalcIntent069.active(a))bubble.addView(chatButton("Zapisz źródła kalkulatora (ZIP)",v->exportAppSource069(modelFile,a)));}
                     else if(a!=null&&NativeTimerIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&NativeTimerIntent069.active(a))bubble.addView(chatButton("Zapisz źródła minutnika (ZIP)",v->exportAppSource069(modelFile,a)));}
@@ -2703,6 +2781,7 @@ public class MainActivity extends Activity {
     private void exportResearchReport(String report,JSONObject anchor){if(busy)return;byte[] bytes=report.getBytes(StandardCharsets.UTF_8);if(bytes.length>48000)return;pendingResearchExport=bytes;pendingResearchExportContext=null;pendingResearchExportHistoryLength=0;JSONObject last=lastChatAnchor();try{if(last!=null&&last.toString().equals(anchor.toString())){pendingResearchExportContext=new JSONObject(last.toString());pendingResearchExportHistoryLength=chatHistory.length();}}catch(JSONException ignored){}Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("text/plain");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"Bob-zrodla.txt");startActivityForResult(intent,PICK_RESEARCH_EXPORT);}
     private void exportChatMaterial(File dir){if(busy||!dir.isDirectory())return;materialOutput=dir;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("application/zip");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"LokalnyAgentAI-material-PBR.zip");startActivityForResult(intent,PICK_MATERIAL);}
     private byte[] readAppSource069(File file,JSONObject a)throws Exception{
+        if(FlowProgram070.KIND.equals(a.optString("kind")))return programArchive070(file,a);
         if(file==null||!ChatMedia.validArchiveName(file.getName())||!file.getName().equals(a.optString("archive_sha")+".zip")||!ChatMedia.matchesFile(file,65536))throw new IOException(AppIntent069.BAD_PRIOR);
         byte[] raw;try(InputStream in=new FileInputStream(file)){raw=ArtifactPhoto.readBounded(in,65536);}
         boolean valid=NativeFormIntent069.KIND.equals(a.optString("kind"))?NativeForm069.verified(this,raw,a):NativeCalcIntent069.KIND.equals(a.optString("kind"))?NativeCalc069.verified(this,raw,a):NativeTimerIntent069.KIND.equals(a.optString("kind"))?NativeTimer069.verified(this,raw,a):NativeComposeIntent069.KIND.equals(a.optString("kind"))?NativeComposedForm069.verified(this,raw,a):DocxProgram069.verified(raw,a);
@@ -2714,7 +2793,7 @@ public class MainActivity extends Activity {
         try{
             readAppSource069(f,a);
             pendingAppSource069=f;pendingAppAnchor069=new JSONObject(a.toString());
-            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/zip");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,NativeFormIntent069.KIND.equals(a.optString("kind"))?"Bob-Form-source.zip":NativeCalcIntent069.KIND.equals(a.optString("kind"))?"Bob-Calc-source.zip":NativeTimerIntent069.KIND.equals(a.optString("kind"))?"Bob-Timer-source.zip":NativeComposeIntent069.KIND.equals(a.optString("kind"))?"Bob-Ledger-source.zip":"Bob-DOCX-source.zip");startActivityForResult(i,PICK_APP_SOURCE069);
+            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/zip");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,FlowProgram070.KIND.equals(a.optString("kind"))?"Bob-Flow-source.zip":NativeFormIntent069.KIND.equals(a.optString("kind"))?"Bob-Form-source.zip":NativeCalcIntent069.KIND.equals(a.optString("kind"))?"Bob-Calc-source.zip":NativeTimerIntent069.KIND.equals(a.optString("kind"))?"Bob-Timer-source.zip":NativeComposeIntent069.KIND.equals(a.optString("kind"))?"Bob-Ledger-source.zip":"Bob-DOCX-source.zip");startActivityForResult(i,PICK_APP_SOURCE069);
         }catch(Exception e){pendingAppSource069=null;pendingAppAnchor069=null;showChatStatus("Nie potwierdziłem źródeł do zapisu.");}
     }
     private void exportChatModel(File f){if(busy||!f.isFile())return;pendingModelExport=f;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("application/zip");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"LokalnyAgentAI-model3D.zip");startActivityForResult(intent,PICK_CHAT_MODEL);}
@@ -3737,9 +3816,31 @@ public class MainActivity extends Activity {
             });
         }catch(Exception invalid){chatAppend("assistant",AppIntent069.BAD_PRIOR);}
     }
+    private boolean runOrphanRecovery070(String text){
+        final Uri folder=tree;final JSONArray before;final String project;final OrphanRecovery070.Route route;
+        try{
+            before=new JSONArray(chatHistory.toString());
+            project=folder==null?null:hash(folder.toString());
+            DerivedGoal068.Host png=folder==null?null:derivedHost068(folder,new java.util.concurrent.atomic.AtomicBoolean(false));
+            route=OrphanRecovery070.select(before,text,project,png,new ArtifactReceipt068.PrefStore(prefs,ArtifactReceipt068.WAV_KEY),goalScopeStore068(),goalWorkflowStore068(),new GoalReadRunner068.PrefStore(prefs));
+        }catch(Exception e){return false;}
+        if(route==null)return false;
+        try{
+            hideKeyboard();chatInput.setText("");
+            if("hold".equals(route.kind)){
+                publishConversationFailure070(ConversationFailure070.ORPHAN);chatAppend("user",text);publishConversationFailure070(OrphanRecovery070.HOLD);return true;
+            }
+            chatAppend("user",text);
+            if("wav".equals(route.kind))runWavTrimControl068(route.control,folder,null,before);
+            else if("png".equals(route.kind))runDerivedGoal068(new DerivedGoal068.Goal(route.control),text,folder,null,before);
+            else if("plan".equals(route.kind))runGoal068(route.plan,folder,new JSONArray(chatHistory.toString()),project);
+            return true;
+        }catch(Exception e){showChatStatus(OrphanRecovery070.HOLD);return true;}
+    }
     private void chatSend(){if(busy){if(pilotStop070!=null){String next=chatInput.getText().toString().trim();try{ChatProtocol.validateText(next);if(!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");pilotNext070=next;pilotStop070.set(true);showChatStatus("Wstrzymuję plan i przejdę do nowej wiadomości.");}catch(Exception e){showChatStatus(e.getMessage());}return;}showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);if(PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);if(AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         String recoveryBoundary070=ConversationFailure070.boundary(chatHistory);
         if("orphan".equals(recoveryBoundary070)){
+            if(runOrphanRecovery070(text))return;
             publishConversationFailure070(ConversationFailure070.ORPHAN);
             if(!"interrupted".equals(ConversationFailure070.boundary(chatHistory)))return;
         }

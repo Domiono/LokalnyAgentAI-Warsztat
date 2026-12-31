@@ -97,6 +97,15 @@ def boundary(chat):
     return "interrupted" if isinstance(anchor,dict) and anchor.get("kind")=="interrupted_generation" else None
 
 
+def orphan_preceding_anchor(chat):
+    """The immediately preceding visible assistant anchor, never an older match."""
+    rows=chat.db.execute("SELECT m.role,m.context_reset,a.detail FROM chat_messages m LEFT JOIN chat_anchors a ON a.message_id=m.id ORDER BY m.id DESC LIMIT 2").fetchall()
+    if len(rows)!=2 or rows[0][0]!="user" or rows[0][1] or rows[1][0]!="assistant" or rows[1][1] or not isinstance(rows[1][2],str):return None
+    try:
+        a=json.loads(rows[1][2]);return a if isinstance(a,dict) else None
+    except (ValueError,TypeError,RecursionError):return None
+
+
 def recover_verified_orphan(chat,text,progress=None):
     """Give existing exact durable recovery precedence over a chat-only orphan.
 

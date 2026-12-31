@@ -56,6 +56,15 @@ class RevisionTests(unittest.TestCase):
   a=self.send("I jak idzie?");self.assertIn("Odczytałem zapis postępu",a)
   with patch.object(legacy.artifact.csv_check053,"run",side_effect=AssertionError("prefix reread")):
    a=self.send("Wznów plan");self.assertIn("2/2 ma odczyt",a);self.assertIn("Obraz2.png",a)
+ def test_unrelated_later_generic_approval_cannot_revive_old_revised_checkpoint(self):
+  self.prepare()
+  with patch.object(g,"execute",side_effect=RuntimeError("simulated process death after revision commit")):
+   with self.assertRaises(RuntimeError):self.send("Tak")
+  previous=self.checkpoint();scope=g.stored_scope(self.state.chat)
+  self.state.chat.result("Niezwiązana późniejsza rozmowa.",anchor={"kind":"writing"});self.state.chat.add("user","Tak")
+  with patch.object(g,"execute",side_effect=AssertionError("no stale checkpoint replay")):
+   answer=self.send("I jak idzie?")
+  self.assertNotIn("Odczytałem zapis postępu",answer);self.assertEqual(self.checkpoint(),previous);self.assertEqual(g.stored_scope(self.state.chat),scope)
  def test_verified_target_with_two_adapters_cannot_be_substituted(self):
   # Existing fixture GLB has valid metadata but partial geometry. Previous step
   # for same requested target would be changed by replacing the file.
