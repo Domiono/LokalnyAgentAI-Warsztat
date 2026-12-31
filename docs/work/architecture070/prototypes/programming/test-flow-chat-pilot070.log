@@ -5,6 +5,6 @@ test_reopen_persistent_history_no_reactivation (__main__.T.test_reopen_persisten
 test_wrong_selection_stale_and_cancel (__main__.T.test_wrong_selection_stale_and_cancel) ... ok
 
 ----------------------------------------------------------------------
-Ran 5 tests in 1.433s
+Ran 5 tests in 1.055s
 
 OK

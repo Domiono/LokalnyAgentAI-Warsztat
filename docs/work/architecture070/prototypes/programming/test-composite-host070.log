@@ -1,0 +1,9 @@
+test_actual_cross_module_receipt_progress_and_artifact (__main__.T.test_actual_cross_module_receipt_progress_and_artifact) ... ok
+test_cancel_new_turn_restart (__main__.T.test_cancel_new_turn_restart) ... ok
+test_criterion_and_changed_source_hold (__main__.T.test_criterion_and_changed_source_hold) ... ok
+test_feature_off_and_forged_receipt (__main__.T.test_feature_off_and_forged_receipt) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.391s
+
+OK

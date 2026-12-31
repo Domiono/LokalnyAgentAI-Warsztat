@@ -1,0 +1,12 @@
+test_actual_http_and_scope (__main__.Tests.test_actual_http_and_scope) ... ok
+test_cancel_before_second_get (__main__.Tests.test_cancel_before_second_get) ... ok
+test_featureoff_and_authority (__main__.Tests.test_featureoff_and_authority) ... ok
+test_generation_revoked_after_first_get (__main__.Tests.test_generation_revoked_after_first_get) ... ok
+test_incomplete (__main__.Tests.test_incomplete) ... ok
+test_nonhtml (__main__.Tests.test_nonhtml) ... ok
+test_redirect_optin_legacy (__main__.Tests.test_redirect_optin_legacy) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 3.576s
+
+OK

@@ -46,7 +46,7 @@ class Pilot:
   if self.auth.open(token)!=scope or scope["stage"]!=expected_stage or scope["project"]!=self.chat.project_key() or scope["incarnation"]!=self.host.incarnation or scope["epoch"]!=self.chat.browser_epoch068 or not 0<=int(self.clock()*1000)-scope["issued_ms"]<=30000:raise Hold("scope")
   row=b.latest(self.chat)
   if not row or row[0]!=scope["turn"] or row[1]!="user" or f.sha(row[2].encode())!=scope["request_sha"]:raise Hold("turn")
- def select(self,token,host_expected_graph,*,explicit_selection=False,cancelled=lambda:False):
+ def select(self,token,host_expected_graph,*,explicit_selection=False,cancelled=lambda:False,progress=lambda _:None):
   self.require(explicit_selection)
   try:
    if not self.pending:raise Hold("no advisory")
@@ -56,7 +56,11 @@ class Pilot:
    self.pending=None
    approval,plan,reg=self.engine.prepare(text,host_expected_graph,g,explicit_host_approval=True)
    if ctl.valid_plan(plan,reg,plan):raise Hold("read-only controller unexpectedly allows effect")
-   r1=self.engine.stage(approval,plan,cancelled);r2=self.engine.verify(approval,plan,r1,cancelled);raw,r,r3=self.engine.review(approval,plan,r2,cancelled)
+   def event(i,kind):
+    step=plan["contract"]["steps"][i];progress({"id":step["id"],"tool":step["tool"],"attempt":1,"event":kind})
+   event(0,"started");r1=self.engine.stage(approval,plan,cancelled);event(0,"verified")
+   event(1,"started");r2=self.engine.verify(approval,plan,r1,cancelled);event(1,"verified")
+   event(2,"started");raw,r,r3=self.engine.review(approval,plan,r2,cancelled);event(2,"awaiting_approval")
    self.current(scope,token,"advisory")
    if cancelled():raise Hold("cancel")
    rs={**scope,"stage":"review","source_sha":r["source_sha"],"receipt_sha":c.digest(r),"execution_sha":plan["execution_sha"],"issued_ms":int(self.clock()*1000),"nonce":secrets.token_hex(16)}
