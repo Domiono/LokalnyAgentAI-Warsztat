@@ -43,7 +43,10 @@ final class AbsoluteModel064 {
  }
  static class Result {JSONObject anchor; byte[] png,archive; String answer;}
  static Result build(File cache,List<String[]> rows)throws Exception{
-  JSONObject r=recipe(rows);byte[] glb=SketchGlb060.build(r),png=SketchRenderer059.render(r,"studio");
+  return pack(cache,recipe(rows));
+ }
+ static Result pack(File cache,JSONObject r)throws Exception{
+  CreativeProtocol.validate(r);byte[] glb=SketchGlb060.build(r),png=SketchRenderer059.render(r,"studio");
   File f=File.createTempFile("absolute-model-",".glb",cache);
   try{
    GlbFit062.write(f,glb);GlbScene060.Metrics m=new GlbScene060.Metrics();

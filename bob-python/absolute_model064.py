@@ -51,7 +51,10 @@ def recipe(rows):
     return validate_recipe({"name":"wlasny_model_wymiarowy","materials":list(materials.values()),"parts":parts})
 
 def build(rows):
-    r=recipe(rows);glb=glb_build(r);png=render(r,"studio");m={}
+    return pack(recipe(rows))
+
+def pack(r):
+    r=validate_recipe(r);glb=glb_build(r);png=render(r,"studio");m={}
     inspect(lambda i,n:glb[i:i+n],len(glb),metrics=m)
     if m["triangles"]<=0:raise ValueError(BAD)
     report={"dimensions_m":m["dims"],"triangles":m["triangles"],"parts":len(r["parts"]),"materials":len(r["materials"]),"coordinates":"X right, Y back, Z base height in recipe; GLB Y up; independent meshes, conservative AABB overlap checked; no physics support test"}

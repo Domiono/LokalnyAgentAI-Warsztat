@@ -1844,6 +1844,16 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
+        final NaturalModel064.Cmd naturalModel=NaturalModel064.request(text);final JSONObject naturalBefore=lastChatAnchor();
+        if(naturalModel!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Projektuję model z opisu…",()->{
+                try{AbsoluteModel064.Result r=NaturalModel064.handle(getCacheDir(),naturalModel,naturalBefore);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){String msg=e.getMessage();chatReply(msg!=null&&(msg.startsWith("Nie zwężę")||msg.startsWith("Blat ma już"))?msg:naturalModel.mode.equals("edit")?NaturalModel064.HOLD:NaturalModel064.BAD);}
+            });return;
+        }
         final JSONObject triageBefore=lastChatAnchor();
         if(TriageRepair064.request(text,triageBefore)){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null){chatReply(TriageRepair064.BAD);return;}if(proposal!=null||groupProposal!=null){chatReply("Najpierw zatwierdź lub odrzuć poprzednią poprawkę.");return;}
