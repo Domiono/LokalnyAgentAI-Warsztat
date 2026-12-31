@@ -1,0 +1,14 @@
+test_actual_review_keep_preview_export (__main__.PilotTest.test_actual_review_keep_preview_export) ... ok
+test_actual_spawned_worker_cancel_reaped (__main__.PilotTest.test_actual_spawned_worker_cancel_reaped) ... ok
+test_existing_natural_chair_route_unchanged (__main__.PilotTest.test_existing_natural_chair_route_unchanged) ... ok
+test_feature_disabled_and_legacy (__main__.PilotTest.test_feature_disabled_and_legacy) ... ok
+test_project_change_restart_and_pending_tamper (__main__.PilotTest.test_project_change_restart_and_pending_tamper) ... ok
+test_size_and_semantic_holds (__main__.PilotTest.test_size_and_semantic_holds) ... ok
+test_stale_cancel_and_independent_scope (__main__.PilotTest.test_stale_cancel_and_independent_scope) ... ok
+test_tamper_and_scope_hold (__main__.PilotTest.test_tamper_and_scope_hold) ... ok
+test_unauthorized_engine_and_token (__main__.PilotTest.test_unauthorized_engine_and_token) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 9.742s
+
+OK

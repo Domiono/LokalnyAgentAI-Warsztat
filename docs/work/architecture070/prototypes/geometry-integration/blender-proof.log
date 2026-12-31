@@ -1,0 +1,11 @@
+21:15:54 | INFO: Data are loaded, start creating Blender stuff
+21:15:54 | INFO: Blender create Mesh node 0
+21:15:54 | INFO: glTF import finished in 0.01s
+ACTUAL_BLENDER_PASS new-shape.glb faces 400 volume 0.034096515331424 dims (0.4000000059604645, 0.4000000059604645, 0.23999999463558197) genus1 ray clearance material
+21:15:54 | INFO: Data are loaded, start creating Blender stuff
+21:15:54 | INFO: Blender create Mesh node 0
+21:15:54 | INFO: glTF import finished in 0.00s
+ACTUAL_BLENDER_PASS new-shape-jvm.glb faces 400 volume 0.034096515331424 dims (0.4000000059604645, 0.4000000059604645, 0.23999999463558197) genus1 ray clearance material
+Blender 4.3.2
+
+Blender quit

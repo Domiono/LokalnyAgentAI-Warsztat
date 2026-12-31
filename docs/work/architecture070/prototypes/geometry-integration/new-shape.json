@@ -1,0 +1,1 @@
+{"material":{"baseColor":[0.24,0.57,0.31],"metallic":0.15,"roughness":0.7},"schema":"bob.csg.1","shape":{"op":"difference","shapes":[{"op":"intersection","shapes":[{"op":"sphere","radius":0.29,"segments":32},{"op":"box","size":[0.4,0.4,0.24]}]},{"height":0.6,"op":"cylinder","radiusHigh":0.075,"radiusLow":0.075,"segments":64}]},"units":"m"}
