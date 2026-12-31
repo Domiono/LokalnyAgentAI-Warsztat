@@ -770,6 +770,10 @@ class ChatAgent:
         if division:
             return self.result(division_trace059.run(self.s.w,division),
                                anchor={"kind":"project_read","project":self.project_key()})
+        import csv_function_tests063
+        csv_tests=csv_function_tests063.request(text)
+        if csv_tests is not None:
+            return csv_function_tests063.handle(self,csv_tests)
         import function_probe059
         probe=function_probe059.request(text)
         if probe:

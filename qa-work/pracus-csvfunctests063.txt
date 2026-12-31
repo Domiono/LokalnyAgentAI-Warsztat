@@ -1,0 +1,1 @@
+Actual numeric CSV function tests 0.63

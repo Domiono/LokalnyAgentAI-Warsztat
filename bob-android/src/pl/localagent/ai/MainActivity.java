@@ -2529,6 +2529,14 @@ public class MainActivity extends Activity {
             reviewDivisionReport(division);
             return;
         }
+        final String[] csvTests=CsvFunctionTests063.request(text);
+        if(csvTests!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatReply(CsvFunctionTests063.BAD);return;}final Uri folder=tree;
+            job("Sprawdzam przypadki testowe z CSV…",()->{
+                try{String answer=CsvFunctionTests063.report(csvTests[0],strictText(rawFile(csvTests[0])),strictText(rawFile(csvTests[1])));if(!folder.equals(tree))throw new IOException(CsvFunctionTests063.BAD);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));ui(()->{chatAppendAnchor(answer,null,evidence);status.setText("Testy zakończone.");});}
+                catch(Exception e){chatReply(CsvFunctionTests063.BAD);}
+            });return;
+        }
         final FunctionProbe059.Request probe=FunctionProbe059.request(text);
         if(probe!=null){runNumericExamples(text,probe);return;}
         final BoundedRepair052.Request bounded=BoundedRepair052.request(text);
