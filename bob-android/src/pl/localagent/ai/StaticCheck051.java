@@ -17,7 +17,7 @@ final class StaticCheck051{
   if(ext.endsWith(".gd")){
    String issue=GdscriptGuard049.issue(source);return intro+(issue==null?"Nie znalazłem obsługiwanych typowych błędów GDScript.":"Rozpoznany błąd składni: "+issue)+" To ograniczona kontrola, nie pełny parser Godot. Niczego nie uruchamiałem ani nie zapisałem.";
   }
-  if(ext.endsWith(".py"))return intro+"Na telefonie nie mam pełnego parsera Python. Dla pełnej kontroli składni użyj wersji Windows albo testu CI. Niczego nie uruchamiałem ani nie zapisałem.";
+  if(ext.endsWith(".py"))return intro+"Na telefonie nie mam pełnego parsera Python. "+PythonLexical063.report(source)+" Dla pełnej kontroli składni użyj wersji Windows albo testu CI.";
   if(!ext.endsWith(".json"))return intro+"Nieobsługiwany format.";
   try{new Json(source).parse();return intro+"Składnia poprawna. Nie uruchamiałem kodu ani nie zapisałem zmian.";}
   catch(IOException e){return intro+"Błąd składni JSON: "+e.getMessage()+". Nie uruchamiałem kodu ani nie zapisałem zmian.";}

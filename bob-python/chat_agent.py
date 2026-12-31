@@ -1043,6 +1043,10 @@ class ChatAgent:
         dep_research=python_dependency_research063.request(text)
         if dep_research is not None:
             return python_dependency_research063.handle(self,dep_research)
+        import python_lexical063
+        lexical=python_lexical063.request(text)
+        if lexical is not None:
+            return self.result(python_lexical063.run(self,lexical),anchor={"kind":"project_read","project":self.project_key()})
         import python_startup062
         py_entry=python_startup062.request(read_text)
         if py_entry is not None:

@@ -3073,6 +3073,14 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(PythonDependencyResearch063.BAD);}
             });return;
         }
+        final String lexical=PythonLexical063.request(text);
+        if(lexical!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatReply(PythonLexical063.BAD);return;}final Uri folder=tree;
+            job("Sprawdzam nawiasy i napisy w Pythonie…",()->{
+                try{String answer=PythonLexical063.report(strictText(rawFile(lexical)));if(!folder.equals(tree))throw new IOException(PythonLexical063.BAD);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));ui(()->{chatAppendAnchor(answer,null,evidence);status.setText("Odczyt zakończony.");});}
+                catch(Exception e){chatReply(PythonLexical063.BAD);}
+            });return;
+        }
         final String pyEntry=PythonStartup062.request(readText);
         if(pyEntry!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

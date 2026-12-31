@@ -1,0 +1,2 @@
+FILES={"Broken.py":b"def test():\n    return (3 + 4\n","Quoted.py":b"# [ not code\ntext = \"escaped \\\" bracket ]\"\nlong = '''(\n]'''\n","String.py":b"n = 'abc\n","Fancy.py":b"v = f'{1+2}'\n"}
+Q=[("Sprawdz nawiasy i napisy w pliku Python Broken.py","wiersz 2, niezamknięty nawias ("),("Sprawdz typowe bledy w pliku Python String.py","wiersz 1, niezamknięty napis"),("Sprawdz nawiasy i napisy w pliku Python Quoted.py","nie wykryłem niedomkniętych nawiasów ani napisów"),("Sprawdz typowe bledy w pliku Python Fancy.py","niepełna: f-string")]
