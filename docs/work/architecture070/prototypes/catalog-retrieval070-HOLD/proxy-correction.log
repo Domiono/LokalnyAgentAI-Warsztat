@@ -1,0 +1,6 @@
+full 566
+lexical_top6 532
+hybrid_clause_top6 528
+lexical_top8 596
+hybrid_clause_top8 589
+PASS corrected untruncated MiniLM proxy only; all original ranking/recall/byte counts unchanged.

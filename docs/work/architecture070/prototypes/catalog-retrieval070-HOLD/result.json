@@ -1,0 +1,6081 @@
+{
+  "heldout_sha256": "cfe028b456eda5fdde2c1d982b60e6ea5d3a9a63906ae69a65f377e3b17cbfd8",
+  "catalog_count": 19,
+  "old_actual_e2b_system_tokens": 564,
+  "original_prompt": {
+    "utf8_bytes": 2006,
+    "chars": 1949,
+    "minilm_proxy_tokens": 128
+  },
+  "original_schema_bytes": 8292,
+  "full_cards_prompt": {
+    "utf8_bytes": 2979,
+    "chars": 2900,
+    "minilm_proxy_tokens": 128
+  },
+  "results": {
+    "full": {
+      "summary": {
+        "positive_full_recall": 16,
+        "positive_total": 16,
+        "multi_step_covered": 14,
+        "multi_step_total": 14,
+        "required_hits": 33,
+        "required_total": 33,
+        "mean_candidates": 19,
+        "nonaction_total": 20,
+        "nonaction_with_nonread_candidates": 20,
+        "median_prompt_utf8": 2006,
+        "median_schema_bytes": 8292,
+        "median_proxy_tokens": 128,
+        "median_query_ms": 0.0011170000107085798,
+        "misses": []
+      },
+      "rows": [
+        {
+          "id": "h01",
+          "decision": "plan",
+          "required": [
+            "compare/png_dimensions",
+            "read/wav_rate"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.003053999989788281
+        },
+        {
+          "id": "h02",
+          "decision": "plan",
+          "required": [
+            "compare/csv_rows",
+            "read/csv_columns",
+            "read/json_duplicate_keys"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.00209299969355925
+        },
+        {
+          "id": "h03",
+          "decision": "plan",
+          "required": [
+            "geometry",
+            "read/text"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0013919998309575021
+        },
+        {
+          "id": "h04",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "propose_fix",
+            "test_candidate"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0013220001164881978
+        },
+        {
+          "id": "h05",
+          "decision": "plan",
+          "required": [
+            "create_copy",
+            "read/png_dimensions"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0011409997568989638
+        },
+        {
+          "id": "h06",
+          "decision": "plan",
+          "required": [
+            "read/png_dimensions",
+            "read/wav_channels"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0015629998415533919
+        },
+        {
+          "id": "h07",
+          "decision": "plan",
+          "required": [
+            "public_read",
+            "read/csv_rows"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.001261999841517536
+        },
+        {
+          "id": "h08",
+          "decision": "plan",
+          "required": [
+            "compare/csv_columns",
+            "compare/wav_channels"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0015919999896141235
+        },
+        {
+          "id": "h09",
+          "decision": "plan",
+          "required": [
+            "geometry",
+            "read/text"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0011910001376236323
+        },
+        {
+          "id": "h10",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "read/text"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0008609999895270448
+        },
+        {
+          "id": "h11",
+          "decision": "plan",
+          "required": [
+            "create_copy"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 1,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0008720003279449884
+        },
+        {
+          "id": "h12",
+          "decision": "plan",
+          "required": [
+            "compare/png_dimensions"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 1,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0013320000107341912
+        },
+        {
+          "id": "h13",
+          "decision": "plan",
+          "required": [
+            "compare/json_duplicate_keys",
+            "compare/wav_rate"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0011120000635855831
+        },
+        {
+          "id": "h14",
+          "decision": "plan",
+          "required": [
+            "read/csv_columns",
+            "read/wav_channels",
+            "read/wav_rate"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0011219999578315765
+        },
+        {
+          "id": "h15",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "public_read"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0012310001693549566
+        },
+        {
+          "id": "h16",
+          "decision": "plan",
+          "required": [
+            "compare/csv_rows",
+            "compare/png_dimensions"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0008609999895270448
+        },
+        {
+          "id": "h17",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0014420002116821706
+        },
+        {
+          "id": "h18",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0011219999578315765
+        },
+        {
+          "id": "h19",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0008709998837730382
+        },
+        {
+          "id": "h20",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0008410002010350581
+        },
+        {
+          "id": "h21",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0010710000424296595
+        },
+        {
+          "id": "h22",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.000681000074109761
+        },
+        {
+          "id": "h23",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.000951999936660286
+        },
+        {
+          "id": "h24",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0008910001270123757
+        },
+        {
+          "id": "h25",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0008020001587283332
+        },
+        {
+          "id": "h26",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0009420000424142927
+        },
+        {
+          "id": "h27",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0009919999683916103
+        },
+        {
+          "id": "h28",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0013720000424655154
+        },
+        {
+          "id": "h29",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.001171999883808894
+        },
+        {
+          "id": "h30",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0010109997674589977
+        },
+        {
+          "id": "h31",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0007610001375724096
+        },
+        {
+          "id": "h32",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0011319998520775698
+        },
+        {
+          "id": "h33",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0008709998837730382
+        },
+        {
+          "id": "h34",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0008110000635497272
+        },
+        {
+          "id": "h35",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0014419997569348197
+        },
+        {
+          "id": "h36",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "geometry",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2006,
+            "chars": 1949,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 8292,
+          "query_ms": 0.0010909998309216462
+        }
+      ]
+    },
+    "lexical_top6": {
+      "summary": {
+        "positive_full_recall": 15,
+        "positive_total": 16,
+        "multi_step_covered": 13,
+        "multi_step_total": 14,
+        "required_hits": 32,
+        "required_total": 33,
+        "mean_candidates": 6,
+        "nonaction_total": 20,
+        "nonaction_with_nonread_candidates": 17,
+        "median_prompt_utf8": 1855,
+        "median_schema_bytes": 3074,
+        "median_proxy_tokens": 128,
+        "median_query_ms": 0.10033249986918236,
+        "misses": [
+          {
+            "id": "h01",
+            "missing": [
+              "compare/png_dimensions"
+            ]
+          }
+        ]
+      },
+      "rows": [
+        {
+          "id": "h01",
+          "decision": "plan",
+          "required": [
+            "compare/png_dimensions",
+            "read/wav_rate"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "create_copy",
+            "read/wav_channels",
+            "read/wav_rate",
+            "compare/wav_rate",
+            "compare/wav_channels"
+          ],
+          "covered": false,
+          "required_hits": 1,
+          "missing": [
+            "compare/png_dimensions"
+          ],
+          "expressible": false,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1836,
+            "chars": 1775,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3244,
+          "query_ms": 0.18894699996963027
+        },
+        {
+          "id": "h02",
+          "decision": "plan",
+          "required": [
+            "compare/csv_rows",
+            "read/csv_columns",
+            "read/json_duplicate_keys"
+          ],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "compare/json_duplicate_keys",
+            "read/csv_columns",
+            "read/csv_rows",
+            "compare/csv_columns",
+            "compare/csv_rows"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1827,
+            "chars": 1766,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2982,
+          "query_ms": 0.16616399989288766
+        },
+        {
+          "id": "h03",
+          "decision": "plan",
+          "required": [
+            "geometry",
+            "read/text"
+          ],
+          "candidates": [
+            "read/text",
+            "geometry",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry"
+          ],
+          "prompt": {
+            "utf8_bytes": 1923,
+            "chars": 1859,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3866,
+          "query_ms": 0.14839799996479996
+        },
+        {
+          "id": "h04",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "propose_fix",
+            "test_candidate"
+          ],
+          "candidates": [
+            "diagnose",
+            "test_candidate",
+            "propose_fix",
+            "create_copy",
+            "public_read",
+            "compare/csv_columns"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "test_candidate",
+            "propose_fix",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1849,
+            "chars": 1794,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2773,
+          "query_ms": 0.23891099999673315
+        },
+        {
+          "id": "h05",
+          "decision": "plan",
+          "required": [
+            "create_copy",
+            "read/png_dimensions"
+          ],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "read/text",
+            "geometry",
+            "propose_fix"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "geometry",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1927,
+            "chars": 1865,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3784,
+          "query_ms": 0.12087699997209711
+        },
+        {
+          "id": "h06",
+          "decision": "plan",
+          "required": [
+            "read/png_dimensions",
+            "read/wav_channels"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "create_copy",
+            "compare/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "compare/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1885,
+            "chars": 1822,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3752,
+          "query_ms": 0.12410199997248128
+        },
+        {
+          "id": "h07",
+          "decision": "plan",
+          "required": [
+            "public_read",
+            "read/csv_rows"
+          ],
+          "candidates": [
+            "public_read",
+            "read/csv_rows",
+            "compare/csv_rows",
+            "read/csv_columns",
+            "compare/csv_columns",
+            "read/text"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1806,
+            "chars": 1746,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2753,
+          "query_ms": 0.14852799995423993
+        },
+        {
+          "id": "h08",
+          "decision": "plan",
+          "required": [
+            "compare/csv_columns",
+            "compare/wav_channels"
+          ],
+          "candidates": [
+            "compare/csv_columns",
+            "read/csv_columns",
+            "compare/wav_rate",
+            "compare/csv_rows",
+            "compare/wav_channels",
+            "read/csv_rows"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1797,
+            "chars": 1738,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3147,
+          "query_ms": 0.11245499990764074
+        },
+        {
+          "id": "h09",
+          "decision": "plan",
+          "required": [
+            "geometry",
+            "read/text"
+          ],
+          "candidates": [
+            "read/text",
+            "geometry",
+            "create_copy",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/wav_channels"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1823,
+            "chars": 1760,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2782,
+          "query_ms": 0.15317499992306693
+        },
+        {
+          "id": "h10",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "read/text"
+          ],
+          "candidates": [
+            "read/text",
+            "propose_fix",
+            "test_candidate",
+            "diagnose",
+            "public_read",
+            "compare/csv_columns"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1824,
+            "chars": 1767,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2572,
+          "query_ms": 0.12054699982400052
+        },
+        {
+          "id": "h11",
+          "decision": "plan",
+          "required": [
+            "create_copy"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "create_copy",
+            "compare/png_dimensions",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys"
+          ],
+          "covered": true,
+          "required_hits": 1,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1947,
+            "chars": 1887,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4141,
+          "query_ms": 0.08877100026438711
+        },
+        {
+          "id": "h12",
+          "decision": "plan",
+          "required": [
+            "compare/png_dimensions"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "create_copy",
+            "compare/png_dimensions",
+            "propose_fix",
+            "read/text",
+            "read/csv_rows"
+          ],
+          "covered": true,
+          "required_hits": 1,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1905,
+            "chars": 1843,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3578,
+          "query_ms": 0.11284600032013259
+        },
+        {
+          "id": "h13",
+          "decision": "plan",
+          "required": [
+            "compare/json_duplicate_keys",
+            "compare/wav_rate"
+          ],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "compare/json_duplicate_keys",
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "read/wav_channels",
+            "read/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1829,
+            "chars": 1764,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2988,
+          "query_ms": 0.12041700028930791
+        },
+        {
+          "id": "h14",
+          "decision": "plan",
+          "required": [
+            "read/csv_columns",
+            "read/wav_channels",
+            "read/wav_rate"
+          ],
+          "candidates": [
+            "read/wav_channels",
+            "compare/csv_columns",
+            "compare/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1778,
+            "chars": 1714,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2774,
+          "query_ms": 0.12365200018393807
+        },
+        {
+          "id": "h15",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "public_read"
+          ],
+          "candidates": [
+            "diagnose",
+            "public_read",
+            "test_candidate",
+            "propose_fix",
+            "create_copy",
+            "compare/csv_columns"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "test_candidate",
+            "propose_fix",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1849,
+            "chars": 1794,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2773,
+          "query_ms": 0.11520899988681776
+        },
+        {
+          "id": "h16",
+          "decision": "plan",
+          "required": [
+            "compare/csv_rows",
+            "compare/png_dimensions"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "create_copy",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "read/csv_columns"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1909,
+            "chars": 1850,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3940,
+          "query_ms": 0.1277979999940726
+        },
+        {
+          "id": "h17",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "read/wav_channels",
+            "read/wav_rate",
+            "propose_fix",
+            "read/text"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1803,
+            "chars": 1739,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2791,
+          "query_ms": 0.09542999987388612
+        },
+        {
+          "id": "h18",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "compare/png_dimensions",
+            "read/png_dimensions",
+            "create_copy",
+            "test_candidate",
+            "propose_fix",
+            "read/text"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "test_candidate",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1940,
+            "chars": 1880,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3598,
+          "query_ms": 0.09796399990591453
+        },
+        {
+          "id": "h19",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "read/json_duplicate_keys",
+            "geometry",
+            "propose_fix"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "geometry",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1928,
+            "chars": 1866,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3805,
+          "query_ms": 0.09458899967285106
+        },
+        {
+          "id": "h20",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "read/csv_columns",
+            "compare/csv_columns",
+            "read/csv_rows",
+            "read/wav_channels",
+            "read/json_duplicate_keys",
+            "compare/csv_rows"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1794,
+            "chars": 1732,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2783,
+          "query_ms": 0.07626200022059493
+        },
+        {
+          "id": "h21",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "public_read",
+            "diagnose",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1885,
+            "chars": 1824,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3625,
+          "query_ms": 0.0806480002211174
+        },
+        {
+          "id": "h22",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "propose_fix",
+            "geometry",
+            "read/text",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "geometry"
+          ],
+          "prompt": {
+            "utf8_bytes": 1861,
+            "chars": 1800,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3192,
+          "query_ms": 0.07595199986099033
+        },
+        {
+          "id": "h23",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/csv_columns",
+            "compare/csv_rows",
+            "compare/csv_columns",
+            "read/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1876,
+            "chars": 1813,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3669,
+          "query_ms": 0.07814499986125156
+        },
+        {
+          "id": "h24",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "read/text",
+            "propose_fix",
+            "compare/csv_columns"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1926,
+            "chars": 1866,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3770,
+          "query_ms": 0.10270099983245018
+        },
+        {
+          "id": "h25",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/text",
+            "public_read",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1919,
+            "chars": 1856,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3656,
+          "query_ms": 0.07625199987160158
+        },
+        {
+          "id": "h26",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "public_read",
+            "read/json_duplicate_keys",
+            "compare/json_duplicate_keys",
+            "read/text",
+            "compare/csv_columns",
+            "compare/csv_rows"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1870,
+            "chars": 1809,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2969,
+          "query_ms": 0.3485429997454048
+        },
+        {
+          "id": "h27",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/text",
+            "public_read",
+            "diagnose",
+            "create_copy",
+            "compare/csv_columns",
+            "compare/csv_rows"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1847,
+            "chars": 1790,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2908,
+          "query_ms": 0.08709800022188574
+        },
+        {
+          "id": "h28",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "diagnose",
+            "test_candidate",
+            "propose_fix",
+            "public_read",
+            "create_copy",
+            "compare/csv_columns"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "test_candidate",
+            "propose_fix",
+            "public_read",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1849,
+            "chars": 1794,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2773,
+          "query_ms": 0.07771500031594769
+        },
+        {
+          "id": "h29",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "public_read",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions",
+            "compare/wav_channels"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1920,
+            "chars": 1857,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3856,
+          "query_ms": 0.07508999988203868
+        },
+        {
+          "id": "h30",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "create_copy",
+            "public_read",
+            "compare/csv_columns",
+            "compare/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1914,
+            "chars": 1856,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3934,
+          "query_ms": 0.07670300010431674
+        },
+        {
+          "id": "h31",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "geometry",
+            "propose_fix",
+            "read/text",
+            "diagnose",
+            "test_candidate",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "propose_fix",
+            "test_candidate",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1825,
+            "chars": 1766,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2586,
+          "query_ms": 0.07285699985004612
+        },
+        {
+          "id": "h32",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/wav_channels",
+            "compare/wav_channels",
+            "read/wav_rate",
+            "compare/wav_rate",
+            "propose_fix",
+            "read/text"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1803,
+            "chars": 1739,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2791,
+          "query_ms": 0.17170199998872704
+        },
+        {
+          "id": "h33",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1910,
+            "chars": 1848,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4050,
+          "query_ms": 0.04913300017506117
+        },
+        {
+          "id": "h34",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "compare/json_duplicate_keys",
+            "propose_fix",
+            "read/text",
+            "compare/csv_columns",
+            "compare/csv_rows"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1865,
+            "chars": 1804,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3001,
+          "query_ms": 0.0706440000612929
+        },
+        {
+          "id": "h35",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "diagnose",
+            "propose_fix",
+            "read/text",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1830,
+            "chars": 1771,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2949,
+          "query_ms": 0.07523099975514924
+        },
+        {
+          "id": "h36",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "diagnose",
+            "public_read",
+            "test_candidate",
+            "create_copy",
+            "compare/csv_columns",
+            "propose_fix"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "test_candidate",
+            "create_copy",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1849,
+            "chars": 1794,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2773,
+          "query_ms": 0.07932699963930645
+        }
+      ]
+    },
+    "hybrid_clause_top6": {
+      "summary": {
+        "positive_full_recall": 16,
+        "positive_total": 16,
+        "multi_step_covered": 14,
+        "multi_step_total": 14,
+        "required_hits": 33,
+        "required_total": 33,
+        "mean_candidates": 6,
+        "nonaction_total": 20,
+        "nonaction_with_nonread_candidates": 16,
+        "median_prompt_utf8": 1854,
+        "median_schema_bytes": 3036,
+        "median_proxy_tokens": 128,
+        "median_query_ms": 0.9581435001564387,
+        "misses": []
+      },
+      "rows": [
+        {
+          "id": "h01",
+          "decision": "plan",
+          "required": [
+            "compare/png_dimensions",
+            "read/wav_rate"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_rate",
+            "compare/wav_rate",
+            "create_copy",
+            "compare/png_dimensions",
+            "read/wav_channels"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1885,
+            "chars": 1822,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3752,
+          "query_ms": 1.821387000290997
+        },
+        {
+          "id": "h02",
+          "decision": "plan",
+          "required": [
+            "compare/csv_rows",
+            "read/csv_columns",
+            "read/json_duplicate_keys"
+          ],
+          "candidates": [
+            "read/csv_columns",
+            "read/json_duplicate_keys",
+            "read/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/csv_columns",
+            "compare/csv_rows"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1827,
+            "chars": 1766,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2982,
+          "query_ms": 2.2522599997500947
+        },
+        {
+          "id": "h03",
+          "decision": "plan",
+          "required": [
+            "geometry",
+            "read/text"
+          ],
+          "candidates": [
+            "read/text",
+            "geometry",
+            "create_copy",
+            "public_read",
+            "propose_fix",
+            "compare/png_dimensions"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "create_copy",
+            "public_read",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1924,
+            "chars": 1861,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3500,
+          "query_ms": 0.9856489996309392
+        },
+        {
+          "id": "h04",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "propose_fix",
+            "test_candidate"
+          ],
+          "candidates": [
+            "test_candidate",
+            "diagnose",
+            "propose_fix",
+            "create_copy",
+            "geometry",
+            "compare/json_duplicate_keys"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "test_candidate",
+            "propose_fix",
+            "create_copy",
+            "geometry"
+          ],
+          "prompt": {
+            "utf8_bytes": 1870,
+            "chars": 1812,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2995,
+          "query_ms": 1.482017999933305
+        },
+        {
+          "id": "h05",
+          "decision": "plan",
+          "required": [
+            "create_copy",
+            "read/png_dimensions"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "create_copy",
+            "compare/png_dimensions",
+            "geometry",
+            "public_read",
+            "read/text"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "geometry",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1932,
+            "chars": 1870,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3752,
+          "query_ms": 0.8800129999144701
+        },
+        {
+          "id": "h06",
+          "decision": "plan",
+          "required": [
+            "read/png_dimensions",
+            "read/wav_channels"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "create_copy",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "read/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1903,
+            "chars": 1838,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3756,
+          "query_ms": 0.7162730003074103
+        },
+        {
+          "id": "h07",
+          "decision": "plan",
+          "required": [
+            "public_read",
+            "read/csv_rows"
+          ],
+          "candidates": [
+            "public_read",
+            "read/csv_rows",
+            "compare/csv_rows",
+            "read/csv_columns",
+            "compare/csv_columns",
+            "read/text"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1806,
+            "chars": 1746,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2753,
+          "query_ms": 1.3596389999293024
+        },
+        {
+          "id": "h08",
+          "decision": "plan",
+          "required": [
+            "compare/csv_columns",
+            "compare/wav_channels"
+          ],
+          "candidates": [
+            "read/csv_columns",
+            "compare/wav_channels",
+            "compare/csv_columns",
+            "read/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_rows"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1802,
+            "chars": 1742,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3152,
+          "query_ms": 0.5417269999270502
+        },
+        {
+          "id": "h09",
+          "decision": "plan",
+          "required": [
+            "geometry",
+            "read/text"
+          ],
+          "candidates": [
+            "geometry",
+            "read/text",
+            "create_copy",
+            "compare/png_dimensions",
+            "read/png_dimensions",
+            "read/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1919,
+            "chars": 1855,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3757,
+          "query_ms": 0.9610030001567793
+        },
+        {
+          "id": "h10",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "read/text"
+          ],
+          "candidates": [
+            "diagnose",
+            "propose_fix",
+            "read/text",
+            "test_candidate",
+            "public_read",
+            "geometry"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "public_read",
+            "geometry"
+          ],
+          "prompt": {
+            "utf8_bytes": 1825,
+            "chars": 1766,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2586,
+          "query_ms": 1.1318240003674873
+        },
+        {
+          "id": "h11",
+          "decision": "plan",
+          "required": [
+            "create_copy"
+          ],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "propose_fix",
+            "compare/wav_channels",
+            "read/wav_channels"
+          ],
+          "covered": true,
+          "required_hits": 1,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1911,
+            "chars": 1848,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3783,
+          "query_ms": 0.7491110000046319
+        },
+        {
+          "id": "h12",
+          "decision": "plan",
+          "required": [
+            "compare/png_dimensions"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "create_copy",
+            "compare/json_duplicate_keys",
+            "compare/csv_columns"
+          ],
+          "covered": true,
+          "required_hits": 1,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1952,
+            "chars": 1891,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4146,
+          "query_ms": 0.9427459999642451
+        },
+        {
+          "id": "h13",
+          "decision": "plan",
+          "required": [
+            "compare/json_duplicate_keys",
+            "compare/wav_rate"
+          ],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "compare/wav_rate",
+            "compare/json_duplicate_keys",
+            "compare/wav_channels",
+            "read/wav_rate",
+            "read/wav_channels"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1829,
+            "chars": 1764,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2988,
+          "query_ms": 1.0505539999030589
+        },
+        {
+          "id": "h14",
+          "decision": "plan",
+          "required": [
+            "read/csv_columns",
+            "read/wav_channels",
+            "read/wav_rate"
+          ],
+          "candidates": [
+            "read/wav_rate",
+            "read/csv_columns",
+            "compare/csv_columns",
+            "read/wav_channels",
+            "read/csv_rows",
+            "compare/wav_channels"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1778,
+            "chars": 1714,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2774,
+          "query_ms": 1.1274570001660322
+        },
+        {
+          "id": "h15",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "public_read"
+          ],
+          "candidates": [
+            "public_read",
+            "test_candidate",
+            "diagnose",
+            "propose_fix",
+            "create_copy",
+            "compare/wav_channels"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "test_candidate",
+            "propose_fix",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1854,
+            "chars": 1797,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2775,
+          "query_ms": 1.207434999741963
+        },
+        {
+          "id": "h16",
+          "decision": "plan",
+          "required": [
+            "compare/csv_rows",
+            "compare/png_dimensions"
+          ],
+          "candidates": [
+            "compare/png_dimensions",
+            "read/png_dimensions",
+            "compare/csv_rows",
+            "create_copy",
+            "compare/csv_columns",
+            "read/csv_rows"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1909,
+            "chars": 1849,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3937,
+          "query_ms": 1.1885970002367685
+        },
+        {
+          "id": "h17",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "read/wav_rate",
+            "read/wav_channels",
+            "compare/json_duplicate_keys",
+            "compare/csv_columns"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1824,
+            "chars": 1761,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3165,
+          "query_ms": 0.8618870001555479
+        },
+        {
+          "id": "h18",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "compare/png_dimensions",
+            "read/png_dimensions",
+            "create_copy",
+            "read/text",
+            "propose_fix",
+            "test_candidate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "propose_fix",
+            "test_candidate"
+          ],
+          "prompt": {
+            "utf8_bytes": 1940,
+            "chars": 1880,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3598,
+          "query_ms": 0.7219909998639196
+        },
+        {
+          "id": "h19",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "read/json_duplicate_keys",
+            "geometry",
+            "propose_fix"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "geometry",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1928,
+            "chars": 1866,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3805,
+          "query_ms": 0.5974980003884411
+        },
+        {
+          "id": "h20",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "read/csv_columns",
+            "compare/csv_columns",
+            "read/csv_rows",
+            "read/wav_channels",
+            "read/json_duplicate_keys",
+            "compare/csv_rows"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1794,
+            "chars": 1732,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2783,
+          "query_ms": 0.6681320001007407
+        },
+        {
+          "id": "h21",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "public_read",
+            "diagnose",
+            "read/text",
+            "propose_fix",
+            "read/wav_rate",
+            "create_copy"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "propose_fix",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1823,
+            "chars": 1763,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2556,
+          "query_ms": 1.1307019999549084
+        },
+        {
+          "id": "h22",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "geometry",
+            "compare/png_dimensions",
+            "propose_fix",
+            "compare/json_duplicate_keys",
+            "read/json_duplicate_keys",
+            "read/png_dimensions"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1916,
+            "chars": 1852,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3814,
+          "query_ms": 0.955284000156098
+        },
+        {
+          "id": "h23",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/csv_columns",
+            "compare/csv_rows",
+            "compare/csv_columns",
+            "read/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1876,
+            "chars": 1813,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3669,
+          "query_ms": 1.9918180000786379
+        },
+        {
+          "id": "h24",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "read/text",
+            "propose_fix",
+            "compare/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1913,
+            "chars": 1853,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3768,
+          "query_ms": 1.109060000089812
+        },
+        {
+          "id": "h25",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/text",
+            "public_read",
+            "read/json_duplicate_keys",
+            "read/csv_columns",
+            "compare/json_duplicate_keys",
+            "compare/csv_columns"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1849,
+            "chars": 1788,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2783,
+          "query_ms": 1.4069280000512663
+        },
+        {
+          "id": "h26",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "public_read",
+            "compare/json_duplicate_keys",
+            "read/text",
+            "diagnose",
+            "read/wav_channels"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1824,
+            "chars": 1761,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2556,
+          "query_ms": 0.4867160000685544
+        },
+        {
+          "id": "h27",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/text",
+            "public_read",
+            "compare/csv_rows",
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "compare/csv_columns"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1840,
+            "chars": 1781,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3134,
+          "query_ms": 0.7918139999674167
+        },
+        {
+          "id": "h28",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "create_copy",
+            "public_read",
+            "compare/wav_channels"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1854,
+            "chars": 1797,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2775,
+          "query_ms": 0.5345559998204408
+        },
+        {
+          "id": "h29",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "public_read",
+            "read/wav_channels",
+            "propose_fix",
+            "diagnose",
+            "read/text",
+            "compare/wav_channels"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1799,
+            "chars": 1737,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2559,
+          "query_ms": 0.4818689999410708
+        },
+        {
+          "id": "h30",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "compare/png_dimensions",
+            "read/png_dimensions",
+            "create_copy",
+            "public_read",
+            "compare/csv_rows",
+            "compare/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1914,
+            "chars": 1855,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3931,
+          "query_ms": 0.9107589999075572
+        },
+        {
+          "id": "h31",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "geometry",
+            "diagnose",
+            "read/text",
+            "test_candidate",
+            "public_read",
+            "propose_fix"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "test_candidate",
+            "public_read",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1825,
+            "chars": 1766,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2586,
+          "query_ms": 6.001031999858242
+        },
+        {
+          "id": "h32",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/wav_channels",
+            "read/wav_rate",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/json_duplicate_keys",
+            "read/csv_rows"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1803,
+            "chars": 1738,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2973,
+          "query_ms": 1.0332789997846703
+        },
+        {
+          "id": "h33",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "propose_fix",
+            "create_copy",
+            "read/wav_channels",
+            "read/png_dimensions",
+            "read/wav_rate",
+            "compare/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1823,
+            "chars": 1763,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3078,
+          "query_ms": 0.5483969998749672
+        },
+        {
+          "id": "h34",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/json_duplicate_keys",
+            "propose_fix",
+            "test_candidate",
+            "read/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate"
+          ],
+          "prompt": {
+            "utf8_bytes": 1863,
+            "chars": 1800,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2641,
+          "query_ms": 0.9665210000093793
+        },
+        {
+          "id": "h35",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "test_candidate",
+            "diagnose",
+            "propose_fix",
+            "compare/csv_rows",
+            "read/text",
+            "read/csv_rows"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "test_candidate",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1806,
+            "chars": 1747,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2573,
+          "query_ms": 0.8555670001442195
+        },
+        {
+          "id": "h36",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "create_copy",
+            "public_read",
+            "diagnose",
+            "compare/json_duplicate_keys",
+            "read/json_duplicate_keys",
+            "propose_fix"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "public_read",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1857,
+            "chars": 1798,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 2780,
+          "query_ms": 0.7345799999711744
+        }
+      ]
+    },
+    "lexical_top8": {
+      "summary": {
+        "positive_full_recall": 16,
+        "positive_total": 16,
+        "multi_step_covered": 14,
+        "multi_step_total": 14,
+        "required_hits": 33,
+        "required_total": 33,
+        "mean_candidates": 8,
+        "nonaction_total": 20,
+        "nonaction_with_nonread_candidates": 18,
+        "median_prompt_utf8": 2046,
+        "median_schema_bytes": 4399,
+        "median_proxy_tokens": 128,
+        "median_query_ms": 0.13799299995298497,
+        "misses": []
+      },
+      "rows": [
+        {
+          "id": "h01",
+          "decision": "plan",
+          "required": [
+            "compare/png_dimensions",
+            "read/wav_rate"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "create_copy",
+            "read/wav_channels",
+            "read/wav_rate",
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "compare/png_dimensions",
+            "diagnose"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2034,
+            "chars": 1969,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4453,
+          "query_ms": 0.15040199969007517
+        },
+        {
+          "id": "h02",
+          "decision": "plan",
+          "required": [
+            "compare/csv_rows",
+            "read/csv_columns",
+            "read/json_duplicate_keys"
+          ],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "compare/json_duplicate_keys",
+            "read/csv_columns",
+            "read/csv_rows",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "read/wav_channels",
+            "read/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1969,
+            "chars": 1902,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3532,
+          "query_ms": 0.11708300007740036
+        },
+        {
+          "id": "h03",
+          "decision": "plan",
+          "required": [
+            "geometry",
+            "read/text"
+          ],
+          "candidates": [
+            "read/text",
+            "geometry",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry"
+          ],
+          "prompt": {
+            "utf8_bytes": 2089,
+            "chars": 2023,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4794,
+          "query_ms": 0.13729200009038323
+        },
+        {
+          "id": "h04",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "propose_fix",
+            "test_candidate"
+          ],
+          "candidates": [
+            "diagnose",
+            "test_candidate",
+            "propose_fix",
+            "create_copy",
+            "public_read",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "test_candidate",
+            "propose_fix",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2040,
+            "chars": 1982,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3710,
+          "query_ms": 0.3683110003294132
+        },
+        {
+          "id": "h05",
+          "decision": "plan",
+          "required": [
+            "create_copy",
+            "read/png_dimensions"
+          ],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "read/text",
+            "geometry",
+            "propose_fix",
+            "public_read",
+            "compare/csv_columns"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "geometry",
+            "propose_fix",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2098,
+            "chars": 2035,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4516,
+          "query_ms": 0.194395000107761
+        },
+        {
+          "id": "h06",
+          "decision": "plan",
+          "required": [
+            "read/png_dimensions",
+            "read/wav_channels"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "create_copy",
+            "compare/png_dimensions",
+            "read/wav_channels",
+            "read/wav_rate",
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "read/csv_columns"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2043,
+            "chars": 1977,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4493,
+          "query_ms": 0.1975000000129512
+        },
+        {
+          "id": "h07",
+          "decision": "plan",
+          "required": [
+            "public_read",
+            "read/csv_rows"
+          ],
+          "candidates": [
+            "public_read",
+            "read/csv_rows",
+            "compare/csv_rows",
+            "read/csv_columns",
+            "compare/csv_columns",
+            "read/text",
+            "propose_fix",
+            "compare/json_duplicate_keys"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1989,
+            "chars": 1926,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3529,
+          "query_ms": 0.12130799996157293
+        },
+        {
+          "id": "h08",
+          "decision": "plan",
+          "required": [
+            "compare/csv_columns",
+            "compare/wav_channels"
+          ],
+          "candidates": [
+            "compare/csv_columns",
+            "read/csv_columns",
+            "compare/wav_rate",
+            "compare/csv_rows",
+            "compare/wav_channels",
+            "read/csv_rows",
+            "read/wav_channels",
+            "read/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1939,
+            "chars": 1874,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3697,
+          "query_ms": 0.16700600008334732
+        },
+        {
+          "id": "h09",
+          "decision": "plan",
+          "required": [
+            "geometry",
+            "read/text"
+          ],
+          "candidates": [
+            "read/text",
+            "geometry",
+            "create_copy",
+            "read/csv_columns",
+            "read/csv_rows",
+            "read/wav_channels",
+            "read/wav_rate",
+            "read/json_duplicate_keys"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1986,
+            "chars": 1918,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3342,
+          "query_ms": 0.10667700007616077
+        },
+        {
+          "id": "h10",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "read/text"
+          ],
+          "candidates": [
+            "read/text",
+            "propose_fix",
+            "test_candidate",
+            "diagnose",
+            "public_read",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2015,
+            "chars": 1955,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3509,
+          "query_ms": 0.0975539996943553
+        },
+        {
+          "id": "h11",
+          "decision": "plan",
+          "required": [
+            "create_copy"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "create_copy",
+            "compare/png_dimensions",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/wav_channels",
+            "compare/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 1,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2113,
+            "chars": 2051,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 5069,
+          "query_ms": 0.07752399960736511
+        },
+        {
+          "id": "h12",
+          "decision": "plan",
+          "required": [
+            "compare/png_dimensions"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "create_copy",
+            "compare/png_dimensions",
+            "propose_fix",
+            "read/text",
+            "read/csv_rows",
+            "read/wav_channels",
+            "compare/csv_columns"
+          ],
+          "covered": true,
+          "required_hits": 1,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2063,
+            "chars": 1998,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4319,
+          "query_ms": 0.16180700004042592
+        },
+        {
+          "id": "h13",
+          "decision": "plan",
+          "required": [
+            "compare/json_duplicate_keys",
+            "compare/wav_rate"
+          ],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "compare/json_duplicate_keys",
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "read/wav_channels",
+            "read/wav_rate",
+            "compare/csv_columns",
+            "compare/csv_rows"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 2003,
+            "chars": 1937,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3913,
+          "query_ms": 0.19505699992805603
+        },
+        {
+          "id": "h14",
+          "decision": "plan",
+          "required": [
+            "read/csv_columns",
+            "read/wav_channels",
+            "read/wav_rate"
+          ],
+          "candidates": [
+            "read/wav_channels",
+            "compare/csv_columns",
+            "compare/wav_channels",
+            "read/wav_rate",
+            "read/csv_columns",
+            "read/csv_rows",
+            "compare/wav_rate",
+            "compare/csv_rows"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1939,
+            "chars": 1874,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3697,
+          "query_ms": 0.15011000004960806
+        },
+        {
+          "id": "h15",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "public_read"
+          ],
+          "candidates": [
+            "diagnose",
+            "public_read",
+            "test_candidate",
+            "propose_fix",
+            "create_copy",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "test_candidate",
+            "propose_fix",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2040,
+            "chars": 1982,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3710,
+          "query_ms": 0.1577319999341853
+        },
+        {
+          "id": "h16",
+          "decision": "plan",
+          "required": [
+            "compare/csv_rows",
+            "compare/png_dimensions"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "create_copy",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "read/csv_columns",
+            "read/csv_rows",
+            "compare/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2049,
+            "chars": 1988,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4674,
+          "query_ms": 0.13213400006861775
+        },
+        {
+          "id": "h17",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "read/wav_channels",
+            "read/wav_rate",
+            "propose_fix",
+            "read/text",
+            "compare/csv_columns",
+            "compare/csv_rows"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1977,
+            "chars": 1912,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3716,
+          "query_ms": 0.1039129997479904
+        },
+        {
+          "id": "h18",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "compare/png_dimensions",
+            "read/png_dimensions",
+            "create_copy",
+            "test_candidate",
+            "propose_fix",
+            "read/text",
+            "compare/csv_columns",
+            "compare/csv_rows"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "test_candidate",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2114,
+            "chars": 2053,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4523,
+          "query_ms": 0.12847900006818236
+        },
+        {
+          "id": "h19",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "read/json_duplicate_keys",
+            "geometry",
+            "propose_fix",
+            "read/text",
+            "compare/csv_columns"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "geometry",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2106,
+            "chars": 2042,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4535,
+          "query_ms": 0.18329900012759026
+        },
+        {
+          "id": "h20",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "read/csv_columns",
+            "compare/csv_columns",
+            "read/csv_rows",
+            "read/wav_channels",
+            "read/json_duplicate_keys",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 2039,
+            "chars": 1971,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4233,
+          "query_ms": 0.07354799981840188
+        },
+        {
+          "id": "h21",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "public_read",
+            "diagnose",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2051,
+            "chars": 1988,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4553,
+          "query_ms": 0.0934469999265275
+        },
+        {
+          "id": "h22",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "propose_fix",
+            "geometry",
+            "read/text",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions",
+            "compare/wav_channels"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "geometry"
+          ],
+          "prompt": {
+            "utf8_bytes": 2094,
+            "chars": 2027,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4632,
+          "query_ms": 0.07654299997739145
+        },
+        {
+          "id": "h23",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/csv_columns",
+            "compare/csv_rows",
+            "compare/csv_columns",
+            "read/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 2042,
+            "chars": 1977,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4597,
+          "query_ms": 0.0679999998283165
+        },
+        {
+          "id": "h24",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "read/text",
+            "propose_fix",
+            "compare/csv_columns",
+            "compare/wav_rate",
+            "compare/csv_rows"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2087,
+            "chars": 2026,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4693,
+          "query_ms": 0.19140199992762064
+        },
+        {
+          "id": "h25",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/text",
+            "public_read",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2085,
+            "chars": 2020,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4584,
+          "query_ms": 0.3483020000203396
+        },
+        {
+          "id": "h26",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "public_read",
+            "read/json_duplicate_keys",
+            "compare/json_duplicate_keys",
+            "read/text",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/png_dimensions",
+            "compare/wav_channels"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2103,
+            "chars": 2036,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4409,
+          "query_ms": 0.43461900031616096
+        },
+        {
+          "id": "h27",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/text",
+            "public_read",
+            "diagnose",
+            "create_copy",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2092,
+            "chars": 2029,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4358,
+          "query_ms": 0.08819899994705338
+        },
+        {
+          "id": "h28",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "diagnose",
+            "test_candidate",
+            "propose_fix",
+            "public_read",
+            "create_copy",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "test_candidate",
+            "propose_fix",
+            "public_read",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2040,
+            "chars": 1982,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3710,
+          "query_ms": 0.08695800033819978
+        },
+        {
+          "id": "h29",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "public_read",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "create_copy"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2110,
+            "chars": 2047,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4785,
+          "query_ms": 0.2639579997776309
+        },
+        {
+          "id": "h30",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "create_copy",
+            "public_read",
+            "compare/csv_columns",
+            "compare/wav_rate",
+            "compare/csv_rows",
+            "compare/wav_channels"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2093,
+            "chars": 2032,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4861,
+          "query_ms": 0.13869399981558672
+        },
+        {
+          "id": "h31",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "geometry",
+            "propose_fix",
+            "read/text",
+            "diagnose",
+            "test_candidate",
+            "public_read",
+            "compare/csv_columns",
+            "compare/csv_rows"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "propose_fix",
+            "test_candidate",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1999,
+            "chars": 1939,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3511,
+          "query_ms": 0.2010059997701319
+        },
+        {
+          "id": "h32",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/wav_channels",
+            "compare/wav_channels",
+            "read/wav_rate",
+            "compare/wav_rate",
+            "propose_fix",
+            "read/text",
+            "read/csv_rows",
+            "compare/csv_columns"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1956,
+            "chars": 1890,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3527,
+          "query_ms": 0.3120289998150838
+        },
+        {
+          "id": "h33",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "create_copy",
+            "diagnose"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2083,
+            "chars": 2021,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4752,
+          "query_ms": 0.06032800001776195
+        },
+        {
+          "id": "h34",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "compare/json_duplicate_keys",
+            "propose_fix",
+            "read/text",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/png_dimensions",
+            "compare/wav_channels"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2098,
+            "chars": 2031,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4441,
+          "query_ms": 0.08853999997882056
+        },
+        {
+          "id": "h35",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "diagnose",
+            "propose_fix",
+            "read/text",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions",
+            "compare/wav_channels"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2063,
+            "chars": 1998,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4389,
+          "query_ms": 0.07408900000882568
+        },
+        {
+          "id": "h36",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "diagnose",
+            "public_read",
+            "test_candidate",
+            "create_copy",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "propose_fix"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "test_candidate",
+            "create_copy",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2040,
+            "chars": 1982,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3710,
+          "query_ms": 0.2285360001224035
+        }
+      ]
+    },
+    "hybrid_clause_top8": {
+      "summary": {
+        "positive_full_recall": 16,
+        "positive_total": 16,
+        "multi_step_covered": 14,
+        "multi_step_total": 14,
+        "required_hits": 33,
+        "required_total": 33,
+        "mean_candidates": 8,
+        "nonaction_total": 20,
+        "nonaction_with_nonread_candidates": 17,
+        "median_prompt_utf8": 2038,
+        "median_schema_bytes": 4234,
+        "median_proxy_tokens": 128,
+        "median_query_ms": 0.9874465001757926,
+        "misses": []
+      },
+      "rows": [
+        {
+          "id": "h01",
+          "decision": "plan",
+          "required": [
+            "compare/png_dimensions",
+            "read/wav_rate"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_rate",
+            "compare/wav_rate",
+            "create_copy",
+            "compare/png_dimensions",
+            "read/wav_channels",
+            "compare/wav_channels",
+            "diagnose"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2034,
+            "chars": 1969,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4453,
+          "query_ms": 1.1916910002582881
+        },
+        {
+          "id": "h02",
+          "decision": "plan",
+          "required": [
+            "compare/csv_rows",
+            "read/csv_columns",
+            "read/json_duplicate_keys"
+          ],
+          "candidates": [
+            "read/csv_columns",
+            "read/json_duplicate_keys",
+            "read/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "read/wav_rate",
+            "read/wav_channels"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1969,
+            "chars": 1902,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3532,
+          "query_ms": 1.3576159999502124
+        },
+        {
+          "id": "h03",
+          "decision": "plan",
+          "required": [
+            "geometry",
+            "read/text"
+          ],
+          "candidates": [
+            "read/text",
+            "geometry",
+            "create_copy",
+            "public_read",
+            "propose_fix",
+            "compare/png_dimensions",
+            "compare/wav_rate",
+            "read/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "create_copy",
+            "public_read",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2069,
+            "chars": 2003,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4235,
+          "query_ms": 1.1884269997608499
+        },
+        {
+          "id": "h04",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "propose_fix",
+            "test_candidate"
+          ],
+          "candidates": [
+            "test_candidate",
+            "diagnose",
+            "propose_fix",
+            "create_copy",
+            "geometry",
+            "compare/json_duplicate_keys",
+            "public_read",
+            "compare/png_dimensions"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "test_candidate",
+            "propose_fix",
+            "create_copy",
+            "geometry",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2095,
+            "chars": 2032,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4237,
+          "query_ms": 1.566162000017357
+        },
+        {
+          "id": "h05",
+          "decision": "plan",
+          "required": [
+            "create_copy",
+            "read/png_dimensions"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "create_copy",
+            "compare/png_dimensions",
+            "geometry",
+            "public_read",
+            "read/text",
+            "propose_fix",
+            "read/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "geometry",
+            "public_read",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2082,
+            "chars": 2016,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4325,
+          "query_ms": 1.59368300001006
+        },
+        {
+          "id": "h06",
+          "decision": "plan",
+          "required": [
+            "read/png_dimensions",
+            "read/wav_channels"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "read/wav_channels",
+            "create_copy",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "read/wav_rate",
+            "compare/wav_rate",
+            "read/json_duplicate_keys"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2069,
+            "chars": 2002,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4505,
+          "query_ms": 2.1957469998596935
+        },
+        {
+          "id": "h07",
+          "decision": "plan",
+          "required": [
+            "public_read",
+            "read/csv_rows"
+          ],
+          "candidates": [
+            "public_read",
+            "read/csv_rows",
+            "compare/csv_rows",
+            "read/csv_columns",
+            "compare/csv_columns",
+            "read/text",
+            "propose_fix",
+            "create_copy"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "propose_fix",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2001,
+            "chars": 1940,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3520,
+          "query_ms": 1.3419930000964087
+        },
+        {
+          "id": "h08",
+          "decision": "plan",
+          "required": [
+            "compare/csv_columns",
+            "compare/wav_channels"
+          ],
+          "candidates": [
+            "read/csv_columns",
+            "compare/wav_channels",
+            "compare/csv_columns",
+            "read/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_rows",
+            "read/csv_rows",
+            "read/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1939,
+            "chars": 1874,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3697,
+          "query_ms": 0.8926719997361943
+        },
+        {
+          "id": "h09",
+          "decision": "plan",
+          "required": [
+            "geometry",
+            "read/text"
+          ],
+          "candidates": [
+            "geometry",
+            "read/text",
+            "create_copy",
+            "compare/png_dimensions",
+            "read/png_dimensions",
+            "read/wav_rate",
+            "read/wav_channels",
+            "compare/json_duplicate_keys"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2094,
+            "chars": 2025,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4510,
+          "query_ms": 1.3160349999452592
+        },
+        {
+          "id": "h10",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "read/text"
+          ],
+          "candidates": [
+            "diagnose",
+            "propose_fix",
+            "read/text",
+            "test_candidate",
+            "public_read",
+            "geometry",
+            "create_copy",
+            "read/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "public_read",
+            "geometry",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2012,
+            "chars": 1950,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3326,
+          "query_ms": 1.5537740000581834
+        },
+        {
+          "id": "h11",
+          "decision": "plan",
+          "required": [
+            "create_copy"
+          ],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "propose_fix",
+            "compare/wav_channels",
+            "read/wav_channels",
+            "compare/json_duplicate_keys",
+            "test_candidate"
+          ],
+          "covered": true,
+          "required_hits": 1,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "propose_fix",
+            "test_candidate"
+          ],
+          "prompt": {
+            "utf8_bytes": 2116,
+            "chars": 2051,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4551,
+          "query_ms": 0.7574240003123123
+        },
+        {
+          "id": "h12",
+          "decision": "plan",
+          "required": [
+            "compare/png_dimensions"
+          ],
+          "candidates": [
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "compare/wav_channels",
+            "create_copy",
+            "compare/json_duplicate_keys",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "read/wav_channels"
+          ],
+          "covered": true,
+          "required_hits": 1,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2110,
+            "chars": 2045,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4884,
+          "query_ms": 1.0439349998705438
+        },
+        {
+          "id": "h13",
+          "decision": "plan",
+          "required": [
+            "compare/json_duplicate_keys",
+            "compare/wav_rate"
+          ],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "compare/wav_rate",
+            "compare/json_duplicate_keys",
+            "compare/wav_channels",
+            "read/wav_rate",
+            "read/wav_channels",
+            "compare/csv_rows",
+            "compare/csv_columns"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 2003,
+            "chars": 1937,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3913,
+          "query_ms": 1.1401449996810697
+        },
+        {
+          "id": "h14",
+          "decision": "plan",
+          "required": [
+            "read/csv_columns",
+            "read/wav_channels",
+            "read/wav_rate"
+          ],
+          "candidates": [
+            "read/wav_rate",
+            "read/csv_columns",
+            "compare/csv_columns",
+            "read/wav_channels",
+            "read/csv_rows",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/csv_rows"
+          ],
+          "covered": true,
+          "required_hits": 3,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1939,
+            "chars": 1874,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3697,
+          "query_ms": 1.255875999959244
+        },
+        {
+          "id": "h15",
+          "decision": "plan",
+          "required": [
+            "diagnose",
+            "public_read"
+          ],
+          "candidates": [
+            "public_read",
+            "test_candidate",
+            "diagnose",
+            "propose_fix",
+            "create_copy",
+            "compare/wav_channels",
+            "read/wav_channels",
+            "compare/wav_rate"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "test_candidate",
+            "propose_fix",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1999,
+            "chars": 1939,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3514,
+          "query_ms": 1.3605499998448067
+        },
+        {
+          "id": "h16",
+          "decision": "plan",
+          "required": [
+            "compare/csv_rows",
+            "compare/png_dimensions"
+          ],
+          "candidates": [
+            "compare/png_dimensions",
+            "read/png_dimensions",
+            "compare/csv_rows",
+            "create_copy",
+            "compare/csv_columns",
+            "read/csv_rows",
+            "test_candidate",
+            "propose_fix"
+          ],
+          "covered": true,
+          "required_hits": 2,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "test_candidate",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2089,
+            "chars": 2028,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4529,
+          "query_ms": 1.3442660001601325
+        },
+        {
+          "id": "h17",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "read/wav_rate",
+            "read/wav_channels",
+            "compare/json_duplicate_keys",
+            "compare/csv_columns",
+            "compare/csv_rows",
+            "compare/png_dimensions"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 2052,
+            "chars": 1984,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4600,
+          "query_ms": 2.7186960001017724
+        },
+        {
+          "id": "h18",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "compare/png_dimensions",
+            "read/png_dimensions",
+            "create_copy",
+            "read/text",
+            "propose_fix",
+            "test_candidate",
+            "compare/json_duplicate_keys",
+            "read/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "propose_fix",
+            "test_candidate"
+          ],
+          "prompt": {
+            "utf8_bytes": 2115,
+            "chars": 2050,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4347,
+          "query_ms": 0.8341059997292177
+        },
+        {
+          "id": "h19",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "read/json_duplicate_keys",
+            "geometry",
+            "propose_fix",
+            "read/text",
+            "compare/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "geometry",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2093,
+            "chars": 2029,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4533,
+          "query_ms": 0.7013109998297296
+        },
+        {
+          "id": "h20",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "read/csv_columns",
+            "compare/csv_columns",
+            "read/csv_rows",
+            "read/wav_channels",
+            "read/json_duplicate_keys",
+            "compare/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 2039,
+            "chars": 1971,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4233,
+          "query_ms": 0.4087909996997041
+        },
+        {
+          "id": "h21",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "public_read",
+            "diagnose",
+            "read/text",
+            "propose_fix",
+            "read/wav_rate",
+            "create_copy",
+            "read/csv_rows",
+            "compare/json_duplicate_keys"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "propose_fix",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 1993,
+            "chars": 1929,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3304,
+          "query_ms": 1.0579849999885482
+        },
+        {
+          "id": "h22",
+          "decision": "clarify",
+          "required": [],
+          "candidates": [
+            "geometry",
+            "compare/png_dimensions",
+            "propose_fix",
+            "compare/json_duplicate_keys",
+            "read/json_duplicate_keys",
+            "read/png_dimensions",
+            "create_copy",
+            "read/text"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "propose_fix",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2123,
+            "chars": 2057,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4547,
+          "query_ms": 1.1157400003867224
+        },
+        {
+          "id": "h23",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/csv_columns",
+            "compare/csv_rows",
+            "compare/csv_columns",
+            "read/csv_rows",
+            "compare/json_duplicate_keys",
+            "compare/png_dimensions",
+            "read/json_duplicate_keys",
+            "create_copy"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2084,
+            "chars": 2019,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4423,
+          "query_ms": 0.4922340003759018
+        },
+        {
+          "id": "h24",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "create_copy",
+            "read/png_dimensions",
+            "compare/png_dimensions",
+            "read/text",
+            "propose_fix",
+            "compare/wav_rate",
+            "compare/json_duplicate_keys",
+            "public_read"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "propose_fix",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2101,
+            "chars": 2038,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4512,
+          "query_ms": 0.9669920000305865
+        },
+        {
+          "id": "h25",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/text",
+            "public_read",
+            "read/json_duplicate_keys",
+            "read/csv_columns",
+            "compare/json_duplicate_keys",
+            "compare/csv_columns",
+            "propose_fix",
+            "read/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1999,
+            "chars": 1934,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3356,
+          "query_ms": 1.0079010003209987
+        },
+        {
+          "id": "h26",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "public_read",
+            "compare/json_duplicate_keys",
+            "read/text",
+            "diagnose",
+            "read/wav_channels",
+            "compare/wav_channels",
+            "read/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 1987,
+            "chars": 1919,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3295,
+          "query_ms": 0.6872400003885559
+        },
+        {
+          "id": "h27",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "read/text",
+            "public_read",
+            "compare/csv_rows",
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "compare/csv_columns",
+            "compare/png_dimensions",
+            "diagnose"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2038,
+            "chars": 1975,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4343,
+          "query_ms": 0.820115999886184
+        },
+        {
+          "id": "h28",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "diagnose",
+            "propose_fix",
+            "test_candidate",
+            "create_copy",
+            "public_read",
+            "compare/wav_channels",
+            "read/json_duplicate_keys",
+            "compare/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2020,
+            "chars": 1961,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3524,
+          "query_ms": 0.8237699998971948
+        },
+        {
+          "id": "h29",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "public_read",
+            "read/wav_channels",
+            "propose_fix",
+            "diagnose",
+            "read/text",
+            "compare/wav_channels",
+            "read/png_dimensions",
+            "geometry"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "public_read",
+            "propose_fix",
+            "geometry"
+          ],
+          "prompt": {
+            "utf8_bytes": 1974,
+            "chars": 1910,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3589,
+          "query_ms": 0.8584819997849991
+        },
+        {
+          "id": "h30",
+          "decision": "hold",
+          "required": [],
+          "candidates": [
+            "compare/png_dimensions",
+            "read/png_dimensions",
+            "create_copy",
+            "public_read",
+            "compare/csv_rows",
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "compare/csv_columns"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "public_read"
+          ],
+          "prompt": {
+            "utf8_bytes": 2093,
+            "chars": 2032,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4861,
+          "query_ms": 0.8600240003033832
+        },
+        {
+          "id": "h31",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "geometry",
+            "diagnose",
+            "read/text",
+            "test_candidate",
+            "public_read",
+            "propose_fix",
+            "read/wav_rate",
+            "create_copy"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "geometry",
+            "test_candidate",
+            "public_read",
+            "propose_fix",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2012,
+            "chars": 1950,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3326,
+          "query_ms": 0.8600849996582838
+        },
+        {
+          "id": "h32",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/wav_channels",
+            "read/wav_rate",
+            "compare/wav_channels",
+            "compare/wav_rate",
+            "compare/json_duplicate_keys",
+            "read/csv_rows",
+            "compare/csv_rows",
+            "compare/csv_columns"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [],
+          "prompt": {
+            "utf8_bytes": 1977,
+            "chars": 1911,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3898,
+          "query_ms": 0.8748459999878833
+        },
+        {
+          "id": "h33",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "propose_fix",
+            "create_copy",
+            "read/wav_channels",
+            "read/png_dimensions",
+            "read/wav_rate",
+            "compare/wav_rate",
+            "compare/wav_channels",
+            "read/json_duplicate_keys"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2007,
+            "chars": 1943,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3831,
+          "query_ms": 0.4156009999860544
+        },
+        {
+          "id": "h34",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "read/json_duplicate_keys",
+            "read/text",
+            "compare/json_duplicate_keys",
+            "propose_fix",
+            "test_candidate",
+            "read/wav_rate",
+            "create_copy",
+            "compare/wav_channels"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "propose_fix",
+            "test_candidate",
+            "create_copy"
+          ],
+          "prompt": {
+            "utf8_bytes": 2071,
+            "chars": 2006,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3574,
+          "query_ms": 0.7836220001991023
+        },
+        {
+          "id": "h35",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "test_candidate",
+            "diagnose",
+            "propose_fix",
+            "compare/csv_rows",
+            "read/text",
+            "read/csv_rows",
+            "compare/wav_channels",
+            "compare/wav_rate"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "test_candidate",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 1972,
+            "chars": 1911,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 3501,
+          "query_ms": 0.7193069995992118
+        },
+        {
+          "id": "h36",
+          "decision": "chat",
+          "required": [],
+          "candidates": [
+            "create_copy",
+            "public_read",
+            "diagnose",
+            "compare/json_duplicate_keys",
+            "read/json_duplicate_keys",
+            "propose_fix",
+            "compare/png_dimensions",
+            "read/png_dimensions"
+          ],
+          "covered": null,
+          "required_hits": 0,
+          "missing": [],
+          "expressible": true,
+          "nonread_candidates": [
+            "create_copy",
+            "public_read",
+            "propose_fix"
+          ],
+          "prompt": {
+            "utf8_bytes": 2085,
+            "chars": 2022,
+            "minilm_proxy_tokens": 128
+          },
+          "schema_bytes": 4306,
+          "query_ms": 0.5767580000792805
+        }
+      ]
+    }
+  }
+}
