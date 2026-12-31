@@ -1,1 +1,1 @@
-Actual project-bound CSV learning 0.63
+Actual project-bound CSV learning 0.63 — authenticated URL reopen in browser QA

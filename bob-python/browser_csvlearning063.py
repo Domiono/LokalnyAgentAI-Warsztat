@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as td:
    send(CONFLICT,"Te same argumenty","csvlearning063-conflict.png")
    assert original=={name:(d/name).read_bytes() for name in files}
    (d/"Math.py").write_bytes(NEW)
-   page.reload()
+   page.goto("about:blank");page.goto(url);expect(page.locator("#chat-input")).to_be_visible()
    last=send(REPEAT,"Zaliczone 1/3","csvlearning063-regression.png")
    assert "Wcześniej działały, teraz zawodzą: 2" in last.inner_text()
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
