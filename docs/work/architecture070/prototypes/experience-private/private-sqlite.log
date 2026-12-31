@@ -1,0 +1,9 @@
+test_01_actual_private_bank_and_holdout (__main__.Tests.test_01_actual_private_bank_and_holdout) ... ok
+test_02_lost_key_and_erase_no_resurrection (__main__.Tests.test_02_lost_key_and_erase_no_resurrection) ... ok
+test_03_exact_stale_source_and_opt_in (__main__.Tests.test_03_exact_stale_source_and_opt_in) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.478s
+
+OK
+ACTUAL holdout: 1 channel/400x220/2 columns -> separate fresh task 2 channels/600x450/2 columns; private bank only; advisory no dispatch

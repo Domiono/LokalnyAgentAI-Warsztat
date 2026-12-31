@@ -1,0 +1,22 @@
+--- a/experience_state070.py
++++ b/experience_state070.py
+@@ -33,13 +33,15 @@
+     Host adapters provide freshly authenticated current goal/ready review, scope generation,
+     and explicit existing UI acceptance. No provider JSON can call this adapter.
+     """
+-    def __init__(self,state,*,checkpoint_auth,bank_key,current,candidate,context,host_accept,enabled=False,now=time.monotonic,wall=time.time):
++    def __init__(self,state,*,checkpoint_auth,bank_key,current,candidate,context,host_accept,enabled=False,now=time.monotonic,wall=time.time,bank_factory=None):
+         self.state=state;self.enabled=enabled is True;self.current=current;self.candidate=candidate;self.context=context;self.accept=host_accept;self.now=now
+         self.pending=None
+         self.bank=None
+-        if self.enabled and checkpoint_auth is not None and bank_key is not None:
+-            try:self.bank=SessionBank(state.chat,checkpoint_auth,bank_key,current=current,context=self._scope,clock=wall)
+-            except ValueError:pass # unavailable, not empty
++        if self.enabled and checkpoint_auth is not None:
++            try:
++                if bank_factory is not None:self.bank=bank_factory(state.chat,checkpoint_auth,current=current,context=self._scope,clock=wall)
++                elif bank_key is not None:self.bank=SessionBank(state.chat,checkpoint_auth,bank_key,current=current,context=self._scope,clock=wall)
++            except (ValueError,OSError,sqlite3.Error):pass # unavailable, not empty
+         self.ui=ExperienceUI(self.bank,enabled=self.enabled)
+     def invalidate(self):
+         self.pending=None

@@ -1,0 +1,32 @@
+{
+  "status": "HOLD",
+  "baseline_ref": "585aa1aca374452701db42b87dd046553fb8e31a",
+  "audit_ref": "b761faf0eabe8e00a938a03f0fb8046041a3d955",
+  "dependencies": {
+    "recovery069/candidate45/bob-python/workshop.py": "fd1b3908a65fa34e1b82f9fd9a543ec4da52d7cc3b796d1ded8e8c5a05927caa",
+    "recovery069/candidate45/bob-android/src/pl/localagent/ai/WorkshopSetup.java": "5314ff458e97c52c4dbf482f37f1fb33990b7eb3ccd8def88d019332d3b30373",
+    "recovery069/candidate45/bob-android/AndroidManifest.xml": "0905d817ccbe1c5274027d4b80e87344b5969be6e665c7fd33dad77f95f49c08",
+    "recovery070/autonomy/java-correction-bridge070-HOLD/java/pl/localagent/ai/Portable070.java": "c28df81709e1c452842c3d6d2d2386a45af269d9ebee52189c4bb613d75f2598",
+    "recovery070/experience-bank-java/java/pl/localagent/ai/ExperienceBank070.java": "a2cbee41224e901fb8eed4d83b3f3b847495c2e840c79e410c2e0cd32b5ae0cb",
+    "recovery070/experience-bank-java/java/pl/localagent/ai/AndroidExperienceStore070.java": "214d786a45e8087c6e84de81e2fd650fe98d95db3e0288f2a609819024dfe752",
+    "recovery070/experience-state/experience_state070.py": "f084142554193fcff4064bd76160234154d8ec1f685ccf09ac7fee576434220e",
+    "recovery070/experience-state/java/pl/localagent/ai/TestReadExperience070.java": "a3316814e7a398406d8ca84cc2ec5dfb3ef99dac222b0736eeb4f7ddb4c84fe5"
+  },
+  "actual_synthetic_private_sqlite": "3/3",
+  "actual_jvm_HMAC_handle": "PASS",
+  "sdk35_compile": "PASS, no native runtime",
+  "files": {
+    "private_experience070.py": "561e6655b1d69e823c1f1ba658c8445b3ef006db029bc6a70228fbd0e147e038",
+    "private-state.patch": "4d279ed8b51d7aa690ba28f9b46438c58c689585364e58fa14273e895039fca5",
+    "native-bank.patch": "47d751de6798284592ca1d1e5b0dd01cd6ac6a558de537e82b26c314622384e0",
+    "mac-provider-test.patch": "179a0112ebd509d8f7676990eec31367525654398de846e8327400c3399422ce",
+    "java/pl/localagent/ai/PilotKeys070.java": "698cb0ed92bda98b8652aae4b2800cfa2c62c5d359df57b58015d58fec7fd74e",
+    "java/pl/localagent/ai/PrivateExperience070.java": "b88c2221fb69f75842042e78d3cca738234ea702eea3bd70afbf2f321f9068a6",
+    "test_private070.py": "6b321155dce8df3c6911b61a19666265235755f95e7351ebbaf9874adad8961d",
+    "parity_private070.py": "d7aaddf3e26428993e5e9660185bfb5b03a1d2767e9efc9423fea01af538a450",
+    "private-sqlite.log": "2dc280c0aa39f305857116bace80bc4fda61879cd231efe1e807201b33e027d0",
+    "native-handle-jvm.log": "eca79273ead1b6aedff7f31c7621929e243705bd01095a4052d7048e8bdaadba",
+    "android-compile.log": "fe8400b7c4055b63638b9cdf973a8589f2b25a7ed9ce8e039ea44e3a33715632",
+    "README.md": "e1a1fc1fe107cb36da583960f8aa8c6d410f0ad8dcb3c3f0a0bd3d246fc30dac"
+  }
+}

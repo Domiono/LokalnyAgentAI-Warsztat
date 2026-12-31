@@ -1,0 +1,26 @@
+--- a/java/pl/localagent/ai/TestReadExperience070.java
++++ b/java/pl/localagent/ai/TestReadExperience070.java
+@@ -24,7 +24,10 @@
+   check(same(Runner070.read(raw,one.plan,one.registry,run),gold.get("result")),"signed exact result");
+   Host host=new Host();host.current=new ReadExperience070.Present(one,s(cur,"scope"),raw,s(cur,"request"),s(cur,"answer"),n(cur,"turn"),n(cur,"latest"),obj(cur.get("anchor")));
+   AtomicLong clock=new AtomicLong(1000000),mono=new AtomicLong(100);AtomicInteger probes=new AtomicInteger();AtomicBoolean staleDuringFresh=new AtomicBoolean(false);
+-  ExperienceBank070 bank=new ExperienceBank070(storage,run,bk,clock::get,(b,r)->{probes.incrementAndGet();boolean ok=fresh(same(b.plan,one.plan)?p1v:p2v,b,r);if(staleDuringFresh.get())host.context="p1/generation-changed-during-read";return ok;},()->p1v.project);
++  javax.crypto.spec.SecretKeySpec bankSecret=new javax.crypto.spec.SecretKeySpec(bk,"HmacSHA256");
++  MacProvider bankHandle=data->{javax.crypto.Mac mac=javax.crypto.Mac.getInstance("HmacSHA256");mac.init(bankSecret);return mac.doFinal(data);};
++  try{new ExperienceBank070(storage,run,run.provider,clock::get,(b,r)->false,()->p1v.project);throw new AssertionError("same native-style handle must hold");}catch(java.io.IOException expected){}
++  ExperienceBank070 bank=new ExperienceBank070(storage,run,bankHandle,clock::get,(b,r)->{probes.incrementAndGet();boolean ok=fresh(same(b.plan,one.plan)?p1v:p2v,b,r);if(staleDuringFresh.get())host.context="p1/generation-changed-during-read";return ok;},()->p1v.project);
+   ReadExperience070 bridge=new ReadExperience070(host,active,run,bank,true,mono::get,clock::get);
+   Map<String,Object> offer=bridge.offer();check(offer!=null,"offer signed actual");
+   String token=s(offer,"challenge");offer.remove("challenge");check(same(offer,gold.get("offer"))&&probes.get()==0&&storage.load()==null,"offer parity/no teach");
+@@ -46,9 +49,9 @@
+   byte[] lost=new byte[32];new java.security.SecureRandom().nextBytes(lost);
+   ReadExperience070 wrong=new ReadExperience070(host,new Auth(lost,ReadExperience070.ACTIVE),new Auth(lost,ReadExperience070.RUN),new ExperienceBank070(storage,new Auth(lost,ReadExperience070.RUN),bk,clock::get,(b,r)->false,()->p1v.project),true,mono::get,clock::get);
+   check("unavailable".equals(wrong.list().get("state")),"lost key unavailable");
+-  ReadExperience070 reopen=new ReadExperience070(host,active,run,new ExperienceBank070(new Store(bd),run,bk,clock::get,(b,r)->false,()->p1v.project),true,mono::get,clock::get);
++  ReadExperience070 reopen=new ReadExperience070(host,active,run,new ExperienceBank070(new Store(bd),run,bankHandle,clock::get,(b,r)->false,()->p1v.project),true,mono::get,clock::get);
+   list=reopen.list();token=s(list,"challenge");check("revoked".equals(obj(arr(list.get("rows")).get(0)).get("status")),"restart revoked");
+   check(reopen.manage(token,id,"delete",host.click("manage",token,id,"delete"))&&arr(reopen.list().get("rows")).isEmpty(),"delete exact row");
+-  System.out.println("PASS JVM actual signed ReadPilot scope/result, real provider fresh verification, byte-identical Python bank/role and consent; no dispatch, source/output exposure, stale generation and lost key held; restart revoke/delete.");
++  System.out.println("PASS JVM host MAC handle (actual HMAC, separate-key guard), signed ReadPilot scope/result, real provider fresh verification, byte-identical Python bank/role and consent; no dispatch, source/output exposure, stale generation and lost key held; restart revoke/delete.");
+  }
+ }

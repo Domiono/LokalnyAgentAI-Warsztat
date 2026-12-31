@@ -1,0 +1,61 @@
+--- a/java/pl/localagent/ai/ExperienceBank070.java
++++ b/java/pl/localagent/ai/ExperienceBank070.java
+@@ -46,15 +46,28 @@
+  // Separate host-only raw test key. Native Android Keystore/Windows DPAPI handles
+  // are not implemented here; this interface is not a provider-facing API.
+  static final class BankAuth{
+-  private final SecretKeySpec key;BankAuth(byte[] k){if(k==null||k.length!=32)throw new IllegalArgumentException("host key");key=new SecretKeySpec(k,"HmacSHA256");}
+-  byte[] tag(Map<String,Object> m)throws Exception{Mac mac=Mac.getInstance("HmacSHA256");mac.init(key);return mac.doFinal(utf8(DOMAIN+canonical(m)));}
++  final MacProvider provider;
++  BankAuth(MacProvider provider){if(provider==null)throw new IllegalArgumentException("host key");this.provider=provider;}
++  byte[] tag(Map<String,Object> m)throws Exception{byte[] out=provider.sign(utf8(DOMAIN+canonical(m)));if(out==null||out.length!=32)throw new IOException("HMAC unavailable");return out;}
+   String seal(Map<String,Object> row)throws Exception{Map<String,Object> e=map("format",FORMAT,"payload",row);e.put("mac",hex(tag(e)));return canonical(e);}
+   Map<String,Object> open(String raw)throws Exception{Map<String,Object> e=obj(parse(raw));if(!keys(e,"format","payload","mac")||!FORMAT.equals(e.get("format")))throw new IOException("envelope");Map<String,Object> p=obj(e.get("payload"));if(!MessageDigest.isEqual(unhex(s(e,"mac")),tag(map("format",FORMAT,"payload",p))))throw new IOException("MAC");return p;}
+  }
+  final AtomicText db;final Auth checkpointAuth;final BankAuth auth;final LongSupplier clock;final Fresh fresh;final CurrentProject scope;final String keyset;
+  ExperienceBank070(AtomicText db,Auth checkpointAuth,byte[] bankKey,LongSupplier clock,Fresh fresh,CurrentProject scope)throws Exception{
+-  if(checkpointAuth==null||bankKey==null||bankKey.length!=32)throw new IOException("key");
+-  byte[] tmp=checkpointAuth.secret.getEncoded();try{if(MessageDigest.isEqual(tmp,bankKey))throw new IOException("separate keys");}finally{Arrays.fill(tmp,(byte)0);}
++  this(db,checkpointAuth,rawProvider(bankKey),clock,fresh,scope);
++ }
++ private static MacProvider rawProvider(byte[] key)throws Exception{
++  if(key==null||key.length!=32)throw new IOException("key");
++  SecretKeySpec secret=new SecretKeySpec(key,"HmacSHA256");return data->{Mac mac=Mac.getInstance("HmacSHA256");mac.init(secret);return mac.doFinal(data);};
++ }
++ // Native host supplies independent nonexportable MAC handle. Challenge on the
++ // same domain-free random bytes detects accidental identical host key handles.
++ ExperienceBank070(AtomicText db,Auth checkpointAuth,MacProvider bankKey,LongSupplier clock,Fresh fresh,CurrentProject scope)throws Exception{
++  if(checkpointAuth==null||bankKey==null)throw new IOException("key");
++  byte[] challenge=new byte[32];new SecureRandom().nextBytes(challenge);
++  byte[] a=checkpointAuth.provider.sign(challenge),b=bankKey.sign(challenge);
++  if(a==null||b==null||a.length!=32||b.length!=32||MessageDigest.isEqual(a,b))throw new IOException("separate keys");
++  Arrays.fill(challenge,(byte)0);Arrays.fill(a,(byte)0);Arrays.fill(b,(byte)0);
+   this.db=db;this.checkpointAuth=checkpointAuth;this.auth=new BankAuth(bankKey);this.clock=clock;this.fresh=fresh;this.scope=scope;
+   keyset=hex(auth.tag(map("keyset_binding",hex(checkpointAuth.tag(map("purpose","experience-bank070-keyset/2"))))));
+  }
+--- a/java/pl/localagent/ai/AndroidExperienceStore070.java
++++ b/java/pl/localagent/ai/AndroidExperienceStore070.java
+@@ -6,17 +6,19 @@
+ import java.util.Objects;
+ /** Compile-only Android adapter. Host must supply app-private database and native key handles. */
+ final class AndroidExperienceStore070 implements ExperienceBank070.AtomicText{
+- private final SQLiteDatabase db;
+- AndroidExperienceStore070(SQLiteDatabase db){this.db=Objects.requireNonNull(db);db.execSQL("CREATE TABLE IF NOT EXISTS bob_experience_bank070 (id INTEGER PRIMARY KEY CHECK(id=1), sealed TEXT NOT NULL)");}
++ interface Guard{void check()throws Exception;}
++ private final SQLiteDatabase db;private final Guard guard;
++ AndroidExperienceStore070(SQLiteDatabase db){this(db,()->{});}
++ AndroidExperienceStore070(SQLiteDatabase db,Guard guard){this.db=Objects.requireNonNull(db);this.guard=Objects.requireNonNull(guard);db.execSQL("CREATE TABLE IF NOT EXISTS bob_experience_bank070 (id INTEGER PRIMARY KEY CHECK(id=1), sealed TEXT NOT NULL)");}
+  public String load()throws Exception{
+-  try(Cursor c=db.rawQuery("SELECT sealed FROM bob_experience_bank070 WHERE id=1",null)){
++  guard.check();try(Cursor c=db.rawQuery("SELECT sealed FROM bob_experience_bank070 WHERE id=1",null)){
+    if(!c.moveToFirst())return null;String raw=c.getString(0);if(raw==null||Portable070.utf8(raw).length>Portable070.CAP||c.moveToNext())throw new IOException("bank storage bound");return raw;
+   }
+  }
+  public boolean cas(String old,String next)throws Exception{
+   if(next==null||Portable070.utf8(next).length>Portable070.CAP)throw new IOException("bank storage bound");
+   db.beginTransaction();try{
+-   if(!Objects.equals(load(),old))return false;
++   guard.check();if(!Objects.equals(load(),old))return false;
+    ContentValues row=new ContentValues();row.put("sealed",next);
+    boolean saved;
+    if(old==null){row.put("id",1);saved=db.insertOrThrow("bob_experience_bank070",null,row)!=-1;}
