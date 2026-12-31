@@ -1,0 +1,56 @@
+build_worker070.py: OK
+build_shell070.py: OK
+private_shell070.js: OK
+node_adapter.mjs: OK
+test_worker.mjs: OK
+test_shell.mjs: OK
+OfflineGeometryHost070.java: OK
+build_java_kernel070.py: OK
+GeometryReceiptBridge070.java: OK
+TestGeometryReceiptBridge070.java: OK
+worker-manifest.json: OK
+shell-manifest.json: OK
+worker-proof.log: OK
+shell-proof.log: OK
+semantic-bridge-proof.log: OK
+android-compile-proof.txt: OK
+README.md: OK
+{"geometry.mjs": "f525bd0c345aa9346268e32586afb85cea4b283594e64883bf4ed634ee21f80a", "manifold.js": "9219875177004a22843907ab8614dcc90f92e615f875a3d92d4ee928c0d6a56d", "manifold.wasm": "9d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695", "wasm_bytes": 601953, "worker_bytes": 895042, "worker_sha256": "574fe93d0a2fb275f7416ef7c784f76e62418f50b679449f15ce9549fd60553d"}
+{"script_sha256": "0375d925a0c87c96b064b066b779f9c2cf9d97c3dc6094f9fc0098fab6403364", "shell_bytes": 3662, "shell_sha256": "81a5004c75201c68bf3c1a434e9a7474ba18d2ee20d1a6f0bb7d54fc455ba97c"}
+AndroidManifest.xml: OK
+GeometrySmoke070.java: OK
+GeometrySmokeActivity070.java: OK
+ring-before.json: OK
+ring-after.json: OK
+cup-before.json: OK
+cup-after.json: OK
+joined-before.json: OK
+joined-after.json: OK
+build.sh: OK
+run-native.sh: OK
+workflow-proposal.yml: OK
+emit-proof.py: OK
+compile-proof.txt: OK
+README.md: OK
+prepare.py: OK
+test_diagnostic.mjs: OK
+build.sh: OK
+generated-manifest.json: OK
+node-proof.log: OK
+shell-proof.log: OK
+compile-proof.txt: OK
+failure-proof.json: OK
+README.md: OK
+{"csp_policy": "default-src 'none'; script-src 'sha256-xZGeTLuG6PhilJqG6MsJoNXvn3yabd95RwfkkhASxqQ=' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'", "exact_golden_fixture_sha256": "3512dc768f4bd3a8cc76c56456551f43f391242721678fcca40cac152f5cb2e9", "host_sha256": "5d541ce15eedbc3a541771e1722fa55e249fdd52b39af9556ec977d7ed8e3009", "shell_bytes": 5012, "shell_sha256": "7a9e2eb85d9c2843e43f3d7e7ba65cb9a4ac083ce4f96671be2e576d5f512318", "worker_bytes": 895608, "worker_sha256": "ead2ce2bddba0f13d12456bdf5cfb8e20811603401d941d6110c8740d45920ac"}
+{"host_sha256": "0567f25a7ebbff8264f8e2edc44a272d2103bc5a7279548d2ed64afb4b52c399", "run_native_sha256": "de6be67d73febffe8dec82f18973c10170a28edbbdb47dc81b0fdf09571c3a7e", "source_diagnostic_worker_sha256": "ead2ce2bddba0f13d12456bdf5cfb8e20811603401d941d6110c8740d45920ac", "unchanged_golden_fixture_sha256": "3512dc768f4bd3a8cc76c56456551f43f391242721678fcca40cac152f5cb2e9", "unchanged_shell_bytes": 5012, "unchanged_shell_sha256": "7a9e2eb85d9c2843e43f3d7e7ba65cb9a4ac083ce4f96671be2e576d5f512318", "wasm_sha256": "9d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695", "worker_bytes": 895703, "worker_sha256": "8a9ae91eac9b463f00f0250b7af13c46ee9e91565e9b93ab018182a9d5086ddb"}
+7a9e2eb85d9c2843e43f3d7e7ba65cb9a4ac083ce4f96671be2e576d5f512318  shell.html
+8a9ae91eac9b463f00f0250b7af13c46ee9e91565e9b93ab018182a9d5086ddb  geometry-worker.mjs
+c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4  manifold-LICENSE.txt
+ff5b62ada82945cf5af5db4c97753b11513f0f7bd30028dc1373f3b37c072586  cup-after.json
+2e739e59b6c9ddd2315f9335dd1b4f6f0acd2be9514789acc3fbf262f009e80b  cup-before.json
+c3a28e3e9d89cadbd6fbcdae539c075a56054d7fb6ef4021e23ebd100bb53e18  joined-after.json
+c63b9e9dbe66e08cf60597cb100393ee4d0ef019cdec2d895011d96bd56f9987  joined-before.json
+c883d4ecdf86bf866b22c5afcaf2971efcfb93f73e8d4fd393acb3acfd6fb559  ring-after.json
+b0ffed1bb4c81c714968d0df46894016850db3990a58e493e18a3ceffeb7e0f1  ring-before.json
+00bf5ec90880b4f5a4544cbe614fdbd5b09c7b71d69101fe50d3d672b0bd8e71  recovery070/geometry-native-locatefix/build/aligned.apk
+7aa6059f369edfdb9b13dbbe79851f7625b53de2b1be0b20610cb7691aea43ec  recovery070/geometry-native-locatefix/build/dex/classes.dex
