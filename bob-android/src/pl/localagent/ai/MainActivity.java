@@ -2644,6 +2644,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final GlbPolygon063.Cmd polygon=GlbPolygon063.request(text);
+        if(polygon!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Wytłaczam podany obrys…",()->{
+                try{GlbFit062.Result r=GlbPolygon063.build(getCacheDir(),polygon);
+                    String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(GlbPolygon063.BAD);}
+            });return;
+        }
         final double[][] lathe=GlbLathe063.request(text);
         if(lathe!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Tworzę bryłę obrotową z podanego profilu…",()->{
