@@ -17,6 +17,11 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: 28158ab41c79069b97938b6628dbee20b57a7364
+          path: document-flow-base
+          persist-credentials: false
       - name: Exact audit source and isolated pinned SDK
         shell: pwsh
         run: |
@@ -28,6 +33,13 @@ jobs:
           $env:PATH="$env:JAVA_HOME/bin;$env:PATH"
           Add-Content $env:GITHUB_ENV "JAVA_HOME=$env:JAVA_HOME"
           Add-Content $env:GITHUB_PATH "$env:JAVA_HOME/bin"
+          $original=(Get-Location).Path
+          $exact="$env:RUNNER_TEMP/document-flow-exact"
+          Add-Content $env:GITHUB_ENV "DOC_FLOW_EXACT_ROOT=$exact"
+          python "$original/qa-work/document-flow-audit070/materialize_git070.py" "$original" "$original/document-flow-base" "$exact" 2>&1 | Tee-Object "$original/result/materialize.log"
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          Copy-Item "$original/result/materialize.log" "$exact/result/materialize.log"
+          Set-Location $exact
           $audit=(Resolve-Path qa-work/document-flow-audit070).Path
           if ((Get-FileHash ".github/workflows/bob-document-flow-audit070.yml").Hash -ne (Get-FileHash "$audit/bob-document-flow-audit070.yml.proposal").Hash) { throw "workflow differs from reviewed proposal" }
           $sdk="$env:RUNNER_TEMP/document-flow-audit-sdk"
@@ -41,6 +53,7 @@ jobs:
       - name: Actual locked JVM dataflow, native source parity and fresh Windows SDK signatures
         shell: pwsh
         run: |
+          Set-Location $env:DOC_FLOW_EXACT_ROOT
           $audit=(Resolve-Path qa-work/document-flow-audit070).Path
           $env:PYTHONPATH="$audit/build-overlay;$audit;$PWD/bob-python;$PWD/qa-work"
           python "$audit/tests/proof_portable.py" 2>&1 | Tee-Object result/jvm.log
@@ -58,7 +71,11 @@ jobs:
           'PASS actual Windows JVM locked output, five fresh SDK-signed generated apps, native source parity and handoff, forged proof held; no installation' | Tee-Object result/status.txt
       - name: Emit bounded synthetic text proof only
         if: always()
-        run: python qa-work/emit_pilot070_proof.py result flow-windows
+        shell: pwsh
+        run: |
+          $proof="result"
+          if ($env:DOC_FLOW_EXACT_ROOT -and (Test-Path "$env:DOC_FLOW_EXACT_ROOT/result/source.txt")) { $proof="$env:DOC_FLOW_EXACT_ROOT/result" }
+          python qa-work/document-flow-audit070/emit_document_proof070.py "$proof" flow-windows
   document-android:
     if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
     runs-on: ubuntu-24.04
@@ -67,6 +84,11 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: 28158ab41c79069b97938b6628dbee20b57a7364
+          path: document-flow-base
+          persist-credentials: false
       - name: Exact audit source and isolated pinned SDK, disposable emulator tools
         shell: bash
         run: |
@@ -74,6 +96,12 @@ jobs:
           mkdir -p result
           git rev-parse HEAD | tee result/source.txt
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          original="$PWD"
+          exact="$RUNNER_TEMP/document-flow-exact"
+          echo "DOC_FLOW_EXACT_ROOT=$exact" >> "$GITHUB_ENV"
+          python3 "$original/qa-work/document-flow-audit070/materialize_git070.py" "$original" "$original/document-flow-base" "$exact" 2>&1 | tee "$original/result/materialize.log"
+          cp "$original/result/materialize.log" "$exact/result/materialize.log"
+          cd "$exact"
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
           test -n "${JAVA_HOME_21_X64:-}"
@@ -99,6 +127,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cd "$DOC_FLOW_EXACT_ROOT"
           audit="$PWD/qa-work/document-flow-audit070"
           export PYTHONPATH="$audit/build-overlay:$audit:$PWD/bob-python:$PWD/qa-work"
           python3 "$audit/tests/proof_portable.py" 2>&1 | tee result/jvm.log
@@ -109,6 +138,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cd "$DOC_FLOW_EXACT_ROOT"
           audit="$PWD/qa-work/document-flow-audit070"
           export PYTHONPATH="$audit/build-overlay:$audit:$PWD/bob-python:$PWD/qa-work"
           export ANDROID_HOME="$BOB_DOC_SYSTEM_SDK"
@@ -136,4 +166,8 @@ jobs:
           echo 'PASS actual Android five generated app UI, real SAF outputs/originals/collision/cancel/invalid; no release signer' > result/status.txt
       - name: Emit bounded synthetic text proof only
         if: always()
-        run: python qa-work/emit_pilot070_proof.py result flow-android
+        shell: bash
+        run: |
+          proof=result
+          if [ -n "${DOC_FLOW_EXACT_ROOT:-}" ] && [ -f "$DOC_FLOW_EXACT_ROOT/result/source.txt" ]; then proof="$DOC_FLOW_EXACT_ROOT/result"; fi
+          python3 qa-work/document-flow-audit070/emit_document_proof070.py "$proof" flow-android
