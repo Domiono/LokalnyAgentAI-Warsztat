@@ -536,6 +536,10 @@ class ChatAgent:
             return self.result(creative_request066.HOLD if creative_kind066=="creative_hold" else creative_request066.MULTI)
         if creative_kind066 in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import radial_goal068
+        radial_goal=radial_goal068.request(text)
+        if radial_goal is not None:
+            return radial_goal068.handle(self,radial_goal)
         import scene_host_compiler068
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
@@ -2645,6 +2649,9 @@ class ChatAgent:
         import coding_goal_host068
         goal_coding=coding_goal_host068.request(self,text,tool,progress)
         if goal_coding is not None:return goal_coding
+        import coding_structure068
+        structural=coding_structure068.request(self,text,tool,progress)
+        if structural is not None:return structural
         if preview_mode() and tool in ("programming","diagnosis") and getattr(self.s.agent.model,"managed_coder",False):return self.temporary_code(tool,text,progress)
         import diagnosis_fallback065 as fallback
         if fallback.eligible(tool,text) and (preview_mode() or getattr(self.s.agent.model,"text_available",True) is False):return self.result(fallback.run(self,text))

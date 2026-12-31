@@ -96,3 +96,7 @@ def verify(chat,row):
     try:live=scan(chat)
     except Exception as e:raise ValueError(STALE) from e
     if live is None or live[3]!=marker or live[1]!=row.get("path") or live[2]!=row.get("text"):raise ValueError(STALE)
+
+    if row.get("coding_structure068"):
+        import negative_lesson065 as negative
+        if negative.blocked(chat,marker["project"],row["path"],read_bytes(chat.s.w,row["path"]).decode("utf8"),row["text"]):raise ValueError(negative.BLOCK)
