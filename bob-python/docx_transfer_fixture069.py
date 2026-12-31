@@ -1,9 +1,17 @@
 """Public synthetic registration fixture, real read-only call shape."""
-import base64,json
+import base64,json,hashlib
 from pathlib import Path
 import docx_transfer069 as t
 import docx_program069 as doc
-WORKFLOW_BYTES=(Path(__file__).resolve().parents[1]/t.WORKFLOW).read_bytes()
+# Simulated GitHub Contents API must return the Git blob bytes, not Git's
+# platform-dependent working-tree newline conversion. Restore LF only in this
+# fixture and insist on the original audited SHA. Production verifies raw bytes.
+def workflow_fixture():
+ raw=(Path(__file__).resolve().parents[1]/t.WORKFLOW).read_bytes()
+ for candidate in (raw,raw.replace(b"\r\n",b"\n")):
+  if hashlib.sha256(candidate).hexdigest()==t.WORKFLOW_SHA:return candidate
+ raise AssertionError("Synthetic workflow fixture does not match pinned Git blob")
+WORKFLOW_BYTES=workflow_fixture()
 DEFAULT_SHA="a"*40;DEV_SHA="b"*40
 P=doc.anchor(doc.source_archive(),"source_ready")
 TRANSFER="Jak przenieść ten program na komputer?"
@@ -36,6 +44,7 @@ class FakeRepo:
    sha=suffix[len(expected):]
    raw=WORKFLOW_BYTES
    if self.mode=="changed_default" and sha==DEFAULT_SHA or self.mode=="changed_dev" and sha==DEV_SHA:raw+=b"\n# changed"
+   if self.mode=="changed_crlf_default" and sha==DEFAULT_SHA:raw=raw.replace(b"\n",b"\r\n")
    return {"path":t.WORKFLOW,"type":"file","encoding":"base64","size":len(raw),"content":base64.b64encode(raw).decode()}
   raise AssertionError("Unexpected GET "+suffix)
  def head(self,branch):

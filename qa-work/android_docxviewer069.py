@@ -14,7 +14,7 @@ for n,raw in FILES.items():
  adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/"+n)
 adb("shell","am","start","-W","-n",pkg+"/.ViewerActivity")
 def exact(root,txt,package=None):
- return next((n for n in root.iter("node") if n.get("text")==txt and (package is None or n.get("package")==package)),None)
+ return next((n for n in root.iter("node") if n.get("class")=="android.widget.Button" and n.get("text","").casefold()==txt.casefold() and (package is None or n.get("package")==package)),None)
 def choose(name):
  tap(wait_for(lambda r:exact(r,"Otwórz dokument DOCX",pkg)))
  # Browse Downloads via the ordinary system picker, never inject a URI into the app.

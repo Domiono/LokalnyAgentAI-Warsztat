@@ -55,7 +55,7 @@ class TransferTest(unittest.TestCase):
   self.assertEqual(apk,doc.verified_apk(raw,self.state.chat.last_anchor()))
   self.assertEqual(self.sentinel.read_text(),"unchanged")
  def test_remote_get_only_default_registration_exact_sha_or_hold(self):
-  expected={"wrong":t.NO_REPO,"private":t.NO_REPO,"became_private":t.NO_REPO,"missing":t.NOT_REGISTERED,"wrong_workflow":t.NOT_REGISTERED,"changed_default":t.NOT_REGISTERED,"changed_dev":t.UNVERIFIED,"ready":t.READY_HOLD}
+  expected={"wrong":t.NO_REPO,"private":t.NO_REPO,"became_private":t.NO_REPO,"missing":t.NOT_REGISTERED,"wrong_workflow":t.NOT_REGISTERED,"changed_default":t.NOT_REGISTERED,"changed_crlf_default":t.NOT_REGISTERED,"changed_dev":t.UNVERIFIED,"ready":t.READY_HOLD}
   for mode,want in expected.items():
    r=FakeRepo(mode);self.assertEqual(t.readiness(r),want,mode)
    if mode in ("wrong","private"):self.assertFalse(r.calls)

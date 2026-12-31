@@ -3349,6 +3349,15 @@ public class MainActivity extends Activity {
                 }catch(Exception e){String msg=e.getMessage();chatReply(msg!=null&&(msg.startsWith("Nie zwężę")||msg.startsWith("Blat ma już"))?msg:naturalModel.mode.equals("edit")?NaturalModel064.HOLD:NaturalModel064.BAD);}
             });return;
         }
+        final Footprint069.Cmd footprint=Footprint069.request(text);
+        if(footprint!=null){final JSONObject partBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Dopasowuję obrys i sprawdzam kontakty…",()->{
+                try{AbsoluteModel064.Result r=Footprint069.build(getCacheDir(),footprint,partBefore);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(Footprint069.BAD);}
+            });return;
+        }
         final LiftSupport069.Cmd liftSupport=LiftSupport069.request(text);
         if(liftSupport!=null){final JSONObject partBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Dopasowuję wszystkie podpory i sprawdzam kontakty…",()->{
@@ -6866,6 +6875,12 @@ public class MainActivity extends Activity {
                     PublicResearch.Result r=PublicResearch.runSite(site,prior.query,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)),prior.seen);
                     JSONObject evidence=ResearchRefine061.carry(anchor,SiteResearch055.anchor(site,prior.query,r,prior.seen,prior.round+1,anchor.optJSONArray("research_all")));
                     return ()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+                });return;
+            }
+            if(ResearchMoreScope069.requested(anchor)){
+                researchJob("Kontynuuję w wybranym publicznym źródle…",()->{
+                    ResearchPair062.Result r=ResearchMoreScope069.run(anchor,prior,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                    return ()->{chatAppendAnchor(r.text,null,r.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
                 });return;
             }
             if(prior.round>=ResearchMore054.MAX_ROUNDS){try{chatAppendAnchor("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",null,ResearchRefine061.carry(anchor,ResearchMore054.anchor(prior.query,new PublicResearch.Result("",new JSONArray(),new JSONArray()),prior.seen,prior.round,anchor.optJSONArray("research_all"))));}catch(Exception e){chatAppend("assistant","Zadaj nowe, dokładniejsze pytanie.");}return;}

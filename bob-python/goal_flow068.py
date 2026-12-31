@@ -19,6 +19,7 @@ import goal_contract068 as contract
 import goal_revision068 as revision
 import goal_metric_preference068 as pref
 import goal_workflow_shape068 as shape
+import portable_role069 as portable
 import semantic_file_scope068 as sem
 import goal_runner068 as lifecycle
 from goal_read_runner068 import ChatStore
@@ -107,6 +108,11 @@ def expected_formats(text,targets):
 def interpret(text):
     if not isinstance(text,str) or not text.strip():return None
     t=" ".join(fold(text).split());ps=paths(text)
+    recipe=portable.parse(text)
+    if recipe is not None:
+        if not recipe:return Goal("hold",(),(),"portable_scope")
+        targets,kinds=recipe
+        return Goal("paired",targets,tuple(dict.fromkeys(shape.types(targets))),"portable",paired=kinds)
     named=shape.named(text)
     reuse=named[1] if named else shape.tail(text)
     if reuse is not None:
@@ -334,6 +340,13 @@ def restore(chat,a):
     if not isinstance(a,dict) or a.get("kind")!="project_read" or a.get("goal_flow068") is not True or a.get("project")!=chat.project_key():return None
     raw=source_text(chat,a.get("source068"));g=interpret(raw)
     if not g or g.mode=="hold":return None
+    if g.reason=="portable":
+        if any(k in a for k in ("reuse_record068","metric_source068","target_source068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"overrides068",revision.KEY)):return None
+        if portable.KEY in a:
+            if shape.norm(source_text(chat,a[portable.KEY])) not in shape.ACCEPT:return None
+        elif a.get("phase068")!="portable_confirm":return None
+        return g,g.targets
+    if portable.KEY in a:return None
     if g.mode=="reuse":
         if a.get("reuse_name069","")!=g.reason:return None
         record=shape.row_for(chat,g.targets,g.reason or None)
@@ -382,6 +395,10 @@ def family_selection(text):
     return selection.request(text)
 
 def ask(chat,src,goal,targets,fields):
+    if goal.reason=="portable" and portable.KEY not in fields:
+        spec=candidates(goal,targets)
+        if not spec:return chat.result(HOLD)
+        return chat.result("Kod sposobu nie jest dowodem wcześniejszego wykonania. Sprawdzę lokalnie: "+"; ".join(f"{i}. {path} — {LABELS[k]}" for i,(k,path) in enumerate(spec,1))+". Wykonać tę kontrolę? Niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"portable_confirm",**fields))
     if goal.mode=="reuse":
         record=shape.row_for(chat,targets,goal.reason or None)
         learned=shape.goal_for(record,targets) if record else None
@@ -467,7 +484,7 @@ def scope_record(chat,src,plan,fields):
 def stored_scope(chat):
     row=chat.db.execute("SELECT value FROM chat_options WHERE name=?",(SCOPE_KEY,)).fetchone()
     if not row or not isinstance(row[0],str) or len(row[0].encode())>16000:return None
-    try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",revision.KEY} else None
+    try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",portable.KEY,revision.KEY} else None
     except (ValueError,TypeError,RecursionError):return None
 
 def execute(chat,src,steps,fields,progress=None,resume=False):
@@ -584,10 +601,13 @@ def run_goal(chat,src,goal,targets,fields,progress,resume=False):
         else:return chat.result("Nie znalazłem jednoznacznego, bezpiecznego zestawu po jednym pliku każdego wskazanego typu w wybranym projekcie. Podaj dokładne nazwy plików; niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"targets",**fields))
     question=ask(chat,src,goal,targets,fields)
     if question is not None:return question
+    if goal.reason=="portable":
+        if targets!=goal.targets or interpret(source_text(chat,src))!=goal or shape.norm(source_text(chat,fields.get(portable.KEY))) not in shape.ACCEPT:return chat.result(HOLD)
     overrides=override_map(chat,fields,targets)
     if overrides is None:return chat.result(HOLD)
-    steps,problem=preflight(chat,goal,targets,overrides,exact=AUTO_FIELD in fields)
+    steps,problem=preflight(chat,goal,targets,overrides,exact=AUTO_FIELD in fields or goal.reason=="portable")
     if problem:
+        if goal.reason=="portable":return chat.result("Nie potwierdziłem wszystkich dokładnie wskazanych nowych plików. Powtórz kod z poprawnymi ścieżkami. Niczego jeszcze nie odczytałem.")
         if AUTO_FIELD in fields:return chat.result(RETRY)
         if problem[0]=="metric":
             return chat.result("Nie potwierdziłem zgodności wybranego pomiaru ze wszystkimi plikami. Podaj nowy, mniejszy zakres lub inny konkretny parametr. Nie odczytałem żadnego pliku.")
@@ -599,6 +619,7 @@ def run_goal(chat,src,goal,targets,fields,progress,resume=False):
     if "reuse_record068" in fields:
         record=shape.row_for(chat,targets,fields.get("reuse_name069"))
         if not record or shape.fingerprint(record)!=fields.get("reuse_record068") or shape.goal_for(record,targets)!=goal or shape.norm(source_text(chat,fields.get("reuse_confirm068"))) not in shape.ACCEPT:return chat.result("Nie potwierdziłem aktualnego zapamiętanego sposobu. Niczego jeszcze nie odczytałem.")
+    if goal.reason=="portable" and (interpret(source_text(chat,src))!=goal or shape.norm(source_text(chat,fields.get(portable.KEY))) not in shape.ACCEPT):return chat.result(HOLD)
     return execute(chat,src,steps,fields,progress,resume)
 
 def start_if_goal(chat,text,progress):
@@ -632,7 +653,7 @@ def resume_existing(chat,text,progress):
     recovered=restore(chat,a)
     chat.add("user",text)
     if not recovered:return chat.result(RETRY)
-    g,targets=recovered;fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",revision.KEY) if k in a}
+    g,targets=recovered;fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",portable.KEY,revision.KEY) if k in a}
     if AUTO_FIELD in fields:
         try:
             if FAMILY_OPTIONS in fields:
@@ -648,7 +669,7 @@ def resume_existing(chat,text,progress):
         spec=candidates(g,targets)
         if spec is None:return chat.result(RETRY)
         steps=[Step(k,p,overrides.get(p,p),g.expected if k=="hash" else None) for k,p in spec];problem=None
-    else:steps,problem=preflight(chat,g,targets,overrides,exact=AUTO_FIELD in fields)
+    else:steps,problem=preflight(chat,g,targets,overrides,exact=AUTO_FIELD in fields or g.reason=="portable")
     if problem or typed_plan(chat,a["source068"],steps)["plan_sha"]!=a.get("plan_sha068"):return chat.result(RETRY)
     if "reuse_record068" in fields:
         record=shape.row_for(chat,targets,fields.get("reuse_name069"))
@@ -665,7 +686,7 @@ def orphaned_checkpoint_status(chat,text,scope):
         if not restore(chat,scope):return None
     except (ValueError,TypeError,KeyError,OSError):return None
     last=chat.db.execute("SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 1").fetchone()
-    sources={scope[k] for k in ("source068","metric_source068","target_source068",FAMILY_CHOICE,"reuse_confirm068") if isinstance(scope.get(k),str)}
+    sources={scope[k] for k in ("source068","metric_source068","target_source068",FAMILY_CHOICE,"reuse_confirm068",portable.KEY) if isinstance(scope.get(k),str)}
     rev=scope.get(revision.KEY)
     if isinstance(rev,dict) and isinstance(rev.get("confirm_sha"),str):sources.add(rev["confirm_sha"])
     pairs=scope.get("overrides068",[])
@@ -739,6 +760,9 @@ def request(chat,text,a,progress=None):
         try:pref.save(chat,pref.forget(pref.load(chat),chat.project_key(),pref.now()))
         except (ValueError,OSError,TypeError):return chat.result("Nie potwierdziłem usunięcia wyboru pomiaru.")
         return chat.result("Zapomniałem wybory pomiaru dla tego projektu. Nie zmieniłem żadnego pliku.")
+    export_name=portable.export_name(text)
+    if export_name is not None:
+        chat.add("user",text);return chat.result(portable.export(shape.load(chat),chat.project_key(),export_name,shape.now()) if valid_text(text) else HOLD)
     action=shape.name_action(text)
     if action:
         chat.add("user",text);op,name=action
@@ -793,7 +817,10 @@ def request(chat,text,a,progress=None):
         back={k:v for k,v in a.items() if k!=revision.CANDIDATE};back["phase068"]="paused"
         return chat.result("Anulowałem poprawkę zakresu. Poprzedni plan bez zmian.",anchor=back)
     if phase=="revision_confirm" and t in revision.ACCEPT:return revision.confirm(chat,a,text,progress)
-    if phase=="paused" and revision.looks(text):return revision.propose(chat,a,text)
+    if phase=="paused" and revision.looks(text):
+        if portable.KEY in a:
+            chat.add("user",text);return chat.result("Kod sposobu wiąże dokładne pliki. Odrzuć lokalny plan i podaj nowy kod z poprawnymi ścieżkami.",anchor=a)
+        return revision.propose(chat,a,text)
     import goal_conclusion068 as conclusion
     if phase in ("done","paused") and conclusion.request(text):
         chat.add("user",text);return explain_previous(chat,a)
@@ -804,6 +831,14 @@ def request(chat,text,a,progress=None):
         if report_request=="hold":return chat.result(goal_report068.MIXED,anchor=a)
         return goal_report068.handle(chat,a,saved_evidence(chat,a))
 
+    if phase=="portable_confirm" and t in shape.DECLINE:
+        chat.add("user",text);return chat.result("Anulowałem kontrolę kodu sposobu. Niczego nie odczytałem.")
+    if phase=="portable_confirm" and t in shape.ACCEPT:
+        restored=restore(chat,a);chat.add("user",text)
+        if not restored:return chat.result(HOLD)
+        g,targets=restored
+        if g.reason!="portable" or portable.KEY in a:return chat.result(HOLD)
+        return run_goal(chat,a["source068"],g,targets,{portable.KEY:sha(text)},progress)
     if phase=="reuse_confirm" and t in shape.DECLINE:
         chat.add("user",text);return chat.result("Anulowałem proponowaną kontrolę. Niczego nie odczytałem.")
     if phase=="reuse_confirm" and t in shape.ACCEPT:
@@ -825,6 +860,7 @@ def request(chat,text,a,progress=None):
         if phase=="family":answer="Czekam na wybór jednego rzeczywistego pliku z metadanych projektu. Niczego jeszcze nie odczytałem."
         elif phase=="targets":answer="Czekam na nazwy plików do tego lokalnego celu. Żaden odczyt jeszcze się nie rozpoczął."
         elif phase=="revision_confirm":answer="Czekam na Twój wybór, czy poprawić niepotwierdzony plik. Zachowany plan bez zmian."
+        elif phase=="portable_confirm":answer="Czekam na Twój wybór, czy wykonać kontrolę kodu sposobu. Żaden odczyt jeszcze się nie rozpoczął."
         elif phase=="reuse_confirm":answer="Czekam na Twój wybór, czy wykonać zapamiętaną kontrolę. Żaden odczyt jeszcze się nie rozpoczął."
         elif phase=="hash_expected":answer="Czekam na oczekiwaną sumę SHA-256. Niczego jeszcze nie odczytałem."
         elif phase=="metric":answer="Czekam na doprecyzowanie rodzaju pomiaru. Żaden odczyt jeszcze się nie rozpoczął."
@@ -848,7 +884,7 @@ def request(chat,text,a,progress=None):
     chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
     if not recovered:return chat.result(HOLD)
     g,targets=recovered;src=a["source068"]
-    fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",revision.KEY) if k in a}
+    fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",portable.KEY,revision.KEY) if k in a}
     if phase=="family":
         family=sem.infer(source_text(chat,src));options=fields.get(FAMILY_OPTIONS)
         if family is None or not sem.valid_choices(family,options) or not isinstance(choose,int) or not 1<=choose<=len(options):return chat.result(HOLD,anchor=a)

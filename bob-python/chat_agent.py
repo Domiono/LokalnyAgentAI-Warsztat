@@ -791,6 +791,10 @@ class ChatAgent:
         if model_description is not None:
             self.add("user",text)
             return natural_model064.handle(self,model_description,a)
+        import footprint069
+        footprint=footprint069.request(text)
+        if footprint is not None:
+            return footprint069.handle(self,text,footprint,a)
         import lift_support069
         lift_support=lift_support069.request(text)
         if lift_support is not None:
@@ -2425,6 +2429,10 @@ class ChatAgent:
                 try:answer,links,sources=site_research055.run(site,q,progress=progress,preview=preview,exclude=known)
                 except (ValueError,TypeError):return self.result("Nie potwierdziłem zakresu ostatniego researchu.")
                 return self.result(answer,anchor=research_refine061.carry(a,site_research055.anchor(site,q,links,sources,known,rounds+1,a.get("research_all",[]))))
+            import research_more_scope069
+            if research_more_scope069.requested(a):
+                answer,kept=research_more_scope069.run(a,prior,progress,preview)
+                return self.result(answer,anchor=kept)
             if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",anchor=research_refine061.carry(a,research_more054.anchor(q,[],[],known,rounds,a.get("research_all",[]))))
             answer,links,sources=research.run(q,q,progress=progress,preview=preview,exclude=known)
             return self.result(answer,anchor=research_refine061.carry(a,research_more054.anchor(q,links,sources,known,rounds+1,a.get("research_all",[]))))

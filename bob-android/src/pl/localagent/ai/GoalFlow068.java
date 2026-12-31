@@ -63,6 +63,7 @@ final class GoalFlow068{
  }
  static Goal interpret(String text){
   if(text==null||text.trim().isEmpty())return null;String t=norm(text);List<String> ps=paths(text);
+  Goal portable=PortableRole069.parse(text);if(portable!=null)return portable;
   String[] named=GoalWorkflowShape068.named(text);String reuse=named==null?GoalWorkflowShape068.tail(text):named[1];
   if(reuse!=null){if(MeasurementFollow067.request(text)!=null)return null;List<String> targets=replyTargets(reuse);if(named==null&&targets!=null&&targets.size()==1)return null;if(!validText(text)||targets==null||targets.size()<2||targets.size()>MAX_TARGETS||(named!=null&&named[0]==null))return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"reuse_scope");return new Goal("reuse",targets,new ArrayList<>(new LinkedHashSet<>(GoalWorkflowShape068.types(targets))),named==null?"":named[0]);}
   boolean comparison=HASH_CUE.matcher(t).find()&&COMPARISON_REF.matcher(t).find();String family=ps.isEmpty()?SemanticFileScope068.infer(text):null;
@@ -118,7 +119,7 @@ final class GoalFlow068{
  static boolean autoPrivate(String path){return cue(norm(path),"(?:hasl[oa]|kody[ _-]*dostepowe|dane[ _-]*dostepowe|prywatn[ye][ _-]*klucz|klucz[ey]?[ _-]*api|api[ _-]*key|access[ _-]*key|credential|token|password|secret)");}
  static boolean autoLexical(String path){if(!lexical(path)||autoPrivate(path))return false;for(String part:path.split("/",-1))if(!part.matches("[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż_ .-]+")||!part.equals(part.trim())||part.endsWith("."))return false;return true;}
  static boolean autoTargetsValid(List<String> value,Goal g){if(value==null||value.isEmpty()||value.size()>MAX_TARGETS)return false;Set<String> exts=new HashSet<>();for(String p:value)if(!autoLexical(p)||!exts.add(ext(p)))return false;return exts.equals(new HashSet<>(g.formats));}
- static JSONObject fields(JSONObject a)throws Exception{JSONObject f=new JSONObject();if(a!=null)for(String k:Arrays.asList("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",GoalRevision068.KEY))if(a.has(k))f.put(k,a.get(k));return f;}
+ static JSONObject fields(JSONObject a)throws Exception{JSONObject f=new JSONObject();if(a!=null)for(String k:Arrays.asList("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",PortableRole069.KEY,GoalRevision068.KEY))if(a.has(k))f.put(k,a.get(k));return f;}
  static JSONObject anchor(String project,String src,String phase,JSONObject fields)throws Exception{
   JSONObject a=new JSONObject().put("kind","project_read").put("project",project).put("goal_flow068",true).put("source068",src).put("phase068",phase);
   for(Iterator<String> it=fields.keys();it.hasNext();){String k=it.next();a.put(k,fields.get(k));}return a;
@@ -153,6 +154,8 @@ final class GoalFlow068{
   if(a==null||project==null||!"project_read".equals(a.optString("kind"))||!a.optBoolean("goal_flow068")||!project.equals(a.optString("project")))return null;
   String source=a.optString("source068"),raw=MeasurementFollow067.sourceText(h,source);Goal g=interpret(raw);if(g==null||g.mode.equals("hold"))return null;
   JSONObject f=fields(a);String family=SemanticFileScope068.infer(raw);List<String> options=familyOptions(f);if(f.has(FAMILY_OPTIONS)&&!SemanticFileScope068.validChoices(family,options)||f.has(FAMILY_CHOICE)&&options==null)return null;
+  if(g.reason.equals("portable")){for(String k:Arrays.asList("reuse_record068","metric_source068","target_source068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"overrides068",GoalRevision068.KEY))if(f.has(k))return null;if(f.has(PortableRole069.KEY)){if(!GoalWorkflowShape068.ACCEPT.contains(GoalWorkflowShape068.norm(MeasurementFollow067.sourceText(h,f.optString(PortableRole069.KEY)))))return null;}else if(!"portable_confirm".equals(a.optString("phase068")))return null;return new Action(g,source,g.targets,f,false);}
+  if(f.has(PortableRole069.KEY))return null;
   if(g.mode.equals("reuse")){if(!g.reason.equals(f.optString("reuse_name069","")))return null;JSONObject row=GoalWorkflowShape068.row(workflow,project,g.targets,g.reason.isEmpty()?null:g.reason);if(row==null||!GoalWorkflowShape068.fingerprint(row).equals(f.optString("reuse_record068")))return null;Goal next=GoalWorkflowShape068.goalFor(row,g.targets);if(next==null)return null;if(f.has("reuse_confirm068")){if(!GoalWorkflowShape068.ACCEPT.contains(GoalWorkflowShape068.norm(MeasurementFollow067.sourceText(h,f.optString("reuse_confirm068")))))return null;g=next;}return new Action(g,source,g.targets,f,false);}
   List<String> targets=g.targets;if(f.has("target_source068")){if(f.has(AUTO_FIELD)||options!=null)return null;targets=replyTargets(MeasurementFollow067.sourceText(h,f.optString("target_source068")));if(!g.targets.isEmpty()||targets==null)return null;}
   else if(f.has(AUTO_FIELD)){JSONArray arr=f.optJSONArray(AUTO_FIELD);if(arr==null||arr.length()>MAX_TARGETS||!autoScope(raw,g))return null;targets=new ArrayList<>();for(int i=0;i<arr.length();i++){if(!(arr.get(i) instanceof String))return null;targets.add(arr.getString(i));}if(!autoTargetsValid(targets,g))return null;if(family!=null){if(options==null)return null;Integer index=f.has(FAMILY_CHOICE)?familySelection(MeasurementFollow067.sourceText(h,f.optString(FAMILY_CHOICE))):options.size()==1?Integer.valueOf(1):null;if(index==null||index<1||index>options.size()||targets.size()!=1||!targets.get(0).equals(options.get(index-1)))return null;}}
@@ -167,10 +170,10 @@ final class GoalFlow068{
   if(project==null)return new Action("Wybierz folder źródeł projektu. "+HOLD,null);
   return new Action(g,TextWorkshop065.digest(text),g.targets,new JSONObject(),false);
  }
- static JSONObject storedScope(ScopeStore store)throws Exception{String raw=store.load();if(raw==null||raw.length()>16000)return null;JSONObject a=new JSONObject(raw);for(Iterator<String> it=a.keys();it.hasNext();)if(!Arrays.asList("kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",GoalRevision068.KEY).contains(it.next()))return null;return a;}
+ static JSONObject storedScope(ScopeStore store)throws Exception{String raw=store.load();if(raw==null||raw.length()>16000)return null;JSONObject a=new JSONObject(raw);for(Iterator<String> it=a.keys();it.hasNext();)if(!Arrays.asList("kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068","reuse_name069",PortableRole069.KEY,GoalRevision068.KEY).contains(it.next()))return null;return a;}
  static boolean orphanedStatus(JSONArray h,JSONObject saved)throws Exception{
   if(saved==null||h.length()==0)return false;JSONObject last=h.optJSONObject(h.length()-1);if(last==null||!"user".equals(last.optString("role"))||last.optBoolean("context_reset"))return false;
-  String hash=TextWorkshop065.digest(last.optString("content"));for(String k:Arrays.asList("source068","metric_source068","target_source068",FAMILY_CHOICE,"reuse_confirm068"))if(hash.equals(saved.optString(k)))return true;
+  String hash=TextWorkshop065.digest(last.optString("content"));for(String k:Arrays.asList("source068","metric_source068","target_source068",FAMILY_CHOICE,"reuse_confirm068",PortableRole069.KEY))if(hash.equals(saved.optString(k)))return true;
   JSONObject rev=saved.optJSONObject(GoalRevision068.KEY);if(rev!=null&&hash.equals(rev.optString("confirm_sha")))return true;
   JSONArray pairs=saved.optJSONArray("overrides068");if(pairs!=null)for(int i=0;i<pairs.length();i++){JSONObject p=pairs.optJSONObject(i);if(p!=null&&hash.equals(p.optString("source")))return true;}return false;
  }
@@ -179,6 +182,7 @@ final class GoalFlow068{
  }
  static Action request(JSONArray h,JSONObject a,String text,String project,ScopeStore store,ScopeStore workflow)throws Exception{
   String t=norm(text).replaceFirst("[ .!?]+$","");
+  String export=PortableRole069.exportName(text);if(export!=null){if(!validText(text))return new Action(HOLD,null);Action task=new Action((Goal)null,"",Collections.emptyList(),new JSONObject().put("name069",export),false);task.operation="export_portable_role";return task;}
   String[] namedAction=GoalWorkflowShape068.nameAction(text);
   if(namedAction!=null){if(namedAction[1]==null||!validText(text))return new Action("Nieprawidłowa nazwa sposobu.",null);Action task=new Action((Goal)null,"",Collections.emptyList(),new JSONObject().put("name069",namedAction[1]),false);task.operation=namedAction[0].equals("learn")?"learn_shape":"forget_named";task.keep=a;return task;}
   if(t.equals("pokaz nazwane sposoby sprawdzania")){Action task=new Action((Goal)null,"",Collections.emptyList(),new JSONObject(),false);task.operation="list_named";return task;}
@@ -198,11 +202,14 @@ final class GoalFlow068{
   if((phase.equals("done")||phase.equals("paused"))&&follow!=null){Action out=new Action((Goal)null,text,Collections.emptyList(),new JSONObject(),false);out.keep=a;out.operation="follow_repair";return out;}
 
   if(phase.equals("revision_confirm")&&GoalRevision068.DECLINE.contains(t)){JSONObject back=new JSONObject(a.toString());back.remove(GoalRevision068.CANDIDATE);back.put("phase068","paused");return new Action("Anulowałem poprawkę zakresu. Poprzedni plan bez zmian.",back);}
+  if(phase.equals("paused")&&a.has(PortableRole069.KEY)&&GoalRevision068.looks(text))return new Action("Kod sposobu wiąże dokładne pliki. Odrzuć lokalny plan i podaj nowy kod z poprawnymi ścieżkami.",a);
   if(phase.equals("revision_confirm")&&GoalRevision068.ACCEPT.contains(t)||phase.equals("paused")&&GoalRevision068.looks(text)){Action task=new Action((Goal)null,TextWorkshop065.digest(text),Collections.emptyList(),new JSONObject(),false);task.operation=phase.equals("revision_confirm")?"confirm_revision":"propose_revision";task.keep=a;return task;}
   if((phase.equals("done")||phase.equals("paused"))&&GoalConclusion068.request(text)){Action out=new Action((Goal)null,"",Collections.emptyList(),new JSONObject(),false);out.keep=a;out.operation="explain_previous";return out;}
   String reportRequest=GoalReport068.request(text);
   if((phase.equals("done")||phase.equals("paused"))&&reportRequest!=null){if(reportRequest.equals("hold"))return new Action(GoalReport068.MIXED,a);Action out=new Action((Goal)null,"",Collections.emptyList(),new JSONObject(),false);out.keep=a;out.operation="goal_report";return out;}
 
+  if(phase.equals("portable_confirm")&&GoalWorkflowShape068.DECLINE.contains(t))return new Action("Anulowałem kontrolę kodu sposobu. Niczego nie odczytałem.",null);
+  if(phase.equals("portable_confirm")&&GoalWorkflowShape068.ACCEPT.contains(t)){Action r=restore(h,a,project,workflow);if(r==null||!"portable".equals(r.goal.reason)||r.fields.has(PortableRole069.KEY))return new Action(HOLD,null);r.fields.put(PortableRole069.KEY,TextWorkshop065.digest(text));return r;}
   if(phase.equals("reuse_confirm")&&GoalWorkflowShape068.DECLINE.contains(t))return new Action("Anulowałem proponowaną kontrolę. Niczego nie odczytałem.",null);
   if(phase.equals("reuse_confirm")&&GoalWorkflowShape068.ACCEPT.contains(t)){
    Action r=restore(h,a,project,workflow);if(r==null||!r.goal.mode.equals("reuse"))return new Action("Nie potwierdziłem aktualnego zapamiętanego sposobu. Niczego nie odczytałem.",null);
@@ -211,7 +218,7 @@ final class GoalFlow068{
   }
   if(TaskStatus067.request(text)){
    if(restore(h,a,project,workflow)==null)return new Action(HOLD,null);String answer;
-   switch(phase){case "family":answer="Czekam na wybór jednego rzeczywistego pliku z metadanych projektu. Niczego jeszcze nie odczytałem.";break;case "targets":answer="Czekam na nazwy plików do tego lokalnego celu. Żaden odczyt jeszcze się nie rozpoczął.";break;case "revision_confirm":answer="Czekam na Twój wybór, czy poprawić niepotwierdzony plik. Zachowany plan bez zmian.";break;case "reuse_confirm":answer="Czekam na Twój wybór, czy wykonać zapamiętaną kontrolę. Żaden odczyt jeszcze się nie rozpoczął.";break;case "hash_expected":answer="Czekam na oczekiwaną sumę SHA-256. Niczego jeszcze nie odczytałem.";break;case "metric":answer="Czekam na doprecyzowanie rodzaju pomiaru. Żaden odczyt jeszcze się nie rozpoczął.";break;case "resolve":answer="Czekam na wskazanie pliku "+a.optString("need068")+". Żaden krok nie został jeszcze odczytany.";break;case "done":case "paused":
+   switch(phase){case "family":answer="Czekam na wybór jednego rzeczywistego pliku z metadanych projektu. Niczego jeszcze nie odczytałem.";break;case "targets":answer="Czekam na nazwy plików do tego lokalnego celu. Żaden odczyt jeszcze się nie rozpoczął.";break;case "revision_confirm":answer="Czekam na Twój wybór, czy poprawić niepotwierdzony plik. Zachowany plan bez zmian.";break;case "portable_confirm":answer="Czekam na Twój wybór, czy wykonać kontrolę kodu sposobu. Żaden odczyt jeszcze się nie rozpoczął.";break;case "reuse_confirm":answer="Czekam na Twój wybór, czy wykonać zapamiętaną kontrolę. Żaden odczyt jeszcze się nie rozpoczął.";break;case "hash_expected":answer="Czekam na oczekiwaną sumę SHA-256. Niczego jeszcze nie odczytałem.";break;case "metric":answer="Czekam na doprecyzowanie rodzaju pomiaru. Żaden odczyt jeszcze się nie rozpoczął.";break;case "resolve":answer="Czekam na wskazanie pliku "+a.optString("need068")+". Żaden krok nie został jeszcze odczytany.";break;case "done":case "paused":
     int good=a.optInt("verified_count068",-1),total=a.optInt("step_count068",-1);if(good<0||good>total||total>MAX_STEPS)return new Action(HOLD,null);answer="Plan lokalny "+(phase.equals("done")?"zakończony":"wstrzymany")+": "+good+"/"+total+" kroków ma odczyt narzędzia; "+(total-good)+" niepotwierdzonych. Nie wykonuję pracy w tle.";break;default:return new Action(HOLD,null);}
    return new Action(answer,a);
   }
@@ -301,6 +308,7 @@ final class GoalFlow068{
   if("goal_report".equals(a.operation))return GoalReport068.handle(a.keep,host.project,savedEvidence(history,a,host));
   if("forget_preference".equals(a.operation)){if(!host.scope.valid()||host.preference==null)return new TextWorkshop065.Result("Nie potwierdziłem usunięcia wyboru pomiaru.",null);host.preference.save(GoalMetricPreference068.forget(host.preference.load(),host.project,System.currentTimeMillis()));return new TextWorkshop065.Result("Zapomniałem wybory pomiaru dla tego projektu. Nie zmieniłem żadnego pliku.",null);}
   if("list_named".equals(a.operation)||"forget_named".equals(a.operation)){if(!host.scope.valid()||host.workflow==null)return new TextWorkshop065.Result(HOLD,null);String raw=host.workflow.load();if("list_named".equals(a.operation))return new TextWorkshop065.Result(GoalWorkflowShape068.listing(raw,host.project,System.currentTimeMillis()),null);String name=a.fields.optString("name069");boolean found=false;for(JSONObject rec:GoalWorkflowShape068.records(raw,System.currentTimeMillis()))if(host.project.equals(rec.optString("project"))&&name.equals(rec.optString("name")))found=true;if(!found)return new TextWorkshop065.Result("Nie mam takiego nazwanego sposobu w tym projekcie.",null);host.workflow.save(GoalWorkflowShape068.forgetNamed(raw,host.project,name,System.currentTimeMillis()));return new TextWorkshop065.Result("Usunąłem nazwany sposób „"+name+"” z pamięci tego projektu.",null);}
+  if("export_portable_role".equals(a.operation)){if(!host.scope.valid()||host.workflow==null)return new TextWorkshop065.Result(HOLD,null);return new TextWorkshop065.Result(PortableRole069.export(host.workflow.load(),host.project,a.fields.optString("name069"),System.currentTimeMillis()),null);}
   if("learn_shape".equals(a.operation))return learnShape(history,a,host);
   if("forget_shape".equals(a.operation)){if(!host.scope.valid()||host.workflow==null)return new TextWorkshop065.Result("Nie potwierdziłem usunięcia sposobu sprawdzania.",null);host.workflow.save(GoalWorkflowShape068.forget(host.workflow.load(),host.project,System.currentTimeMillis()));return new TextWorkshop065.Result("Zapomniałem zapamiętane sposoby sprawdzania w tym projekcie. Nie zmieniłem żadnego pliku.",null);}
   if("discard".equals(a.operation)){host.checkpoint.clear();host.scopeStore.clear();return new TextWorkshop065.Result("Odrzuciłem tylko lokalny zapis planu. Nie zmieniłem żadnego pliku projektu.",null);}
@@ -312,6 +320,10 @@ final class GoalFlow068{
   }
   if(a.direct!=null)return new TextWorkshop065.Result(a.direct,a.keep);
   if(!host.scope.valid())return new TextWorkshop065.Result(HOLD,null);
+  if("portable".equals(a.goal.reason)){
+   if(!a.fields.has(PortableRole069.KEY)){List<Step> spec=skeleton(a.goal,a.targets);if(spec==null)return new TextWorkshop065.Result(HOLD,null);List<String> labels=new ArrayList<>();int n=0;for(Step step:spec)labels.add((++n)+". "+step.path+" — "+ArtifactIntent065.label(step.kind));return answer(host,a,"portable_confirm","Kod sposobu nie jest dowodem wcześniejszego wykonania. Sprawdzę lokalnie: "+String.join("; ",labels)+". Wykonać tę kontrolę? Niczego jeszcze nie odczytałem.");}
+   if(!a.targets.equals(a.goal.targets)||!PortableRole069.same(a.goal,PortableRole069.parse(MeasurementFollow067.sourceText(history,a.source)))||!GoalWorkflowShape068.ACCEPT.contains(GoalWorkflowShape068.norm(MeasurementFollow067.sourceText(history,a.fields.optString(PortableRole069.KEY)))))return new TextWorkshop065.Result(HOLD,null);
+  }
   if(a.goal.mode.equals("reuse")){
    JSONObject row=GoalWorkflowShape068.row(host.workflow,host.project,a.targets,a.goal.reason.isEmpty()?null:a.goal.reason);Goal learned=GoalWorkflowShape068.goalFor(row,a.targets);List<Step> spec=learned==null?null:skeleton(learned,a.targets);
    if(!GoalWorkflowShape068.matches(row,spec,a.targets))return new TextWorkshop065.Result("Nie mam sprawdzonego sposobu dla tej kolejności typów plików w tym projekcie. Niczego jeszcze nie odczytałem.",null);
@@ -339,6 +351,7 @@ final class GoalFlow068{
    String p=overrides.containsKey(target)?overrides.get(target):target;
    if(a.fields.has(GoalRevision068.KEY)){if(!lexical(p)||!ext(p).equals(ext(target)))return new TextWorkshop065.Result(HOLD,null);resolved.put(target,p);continue;}
    Resolution r=host.resolver.locate(p);
+   if("portable".equals(a.goal.reason)&&(!p.equals(target)||!target.equals(r.path)))return new TextWorkshop065.Result("Nie potwierdziłem wszystkich dokładnie wskazanych nowych plików. Powtórz kod z poprawnymi ścieżkami. Niczego jeszcze nie odczytałem.",null);
    if(a.fields.has(AUTO_FIELD)&&(!p.equals(target)||!target.equals(r.path)))return new TextWorkshop065.Result(RETRY,null);
    if(r.path==null){
     if(a.resume)return new TextWorkshop065.Result(RETRY,null);
@@ -350,6 +363,7 @@ final class GoalFlow068{
    if(!lexical(r.path)||!ext(r.path).equals(ext(target)))return new TextWorkshop065.Result(HOLD,null);resolved.put(target,r.path);
   }
   if(a.fields.has("reuse_record068")){JSONObject row=GoalWorkflowShape068.row(host.workflow,host.project,a.targets,a.fields.has("reuse_name069")?a.fields.optString("reuse_name069"):null);if(row==null||GoalWorkflowShape068.goalFor(row,a.targets)==null||!GoalWorkflowShape068.fingerprint(row).equals(a.fields.optString("reuse_record068"))||!GoalWorkflowShape068.matches(row,steps,a.targets))return new TextWorkshop065.Result("Nie potwierdziłem aktualnego zapamiętanego sposobu. Niczego jeszcze nie odczytałem.",null);}
+  if("portable".equals(a.goal.reason)&&(!PortableRole069.same(a.goal,PortableRole069.parse(MeasurementFollow067.sourceText(history,a.source)))||!GoalWorkflowShape068.ACCEPT.contains(GoalWorkflowShape068.norm(MeasurementFollow067.sourceText(history,a.fields.optString(PortableRole069.KEY))))))return new TextWorkshop065.Result(HOLD,null);
   JSONArray descriptors=new JSONArray();int i=0;for(Step step:steps){step.path=resolved.get(step.requested);JSONObject args=new JSONObject().put("path",step.path).put("requested",step.requested);if(step.expected!=null)args.put("expected",step.expected);descriptors.put(new JSONObject().put("id","s"+(++i)).put("tool",step.kind).put("args",args).put("effect","local_read"));}
   JSONObject plan=GoalContract068.build(a.source,host.project,descriptors,"none",MAX_STEPS);
   JSONObject previous=GoalRunner068.load(host.checkpoint),scope;
