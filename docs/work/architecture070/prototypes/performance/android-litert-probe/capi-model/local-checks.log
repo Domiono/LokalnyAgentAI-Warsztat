@@ -1,0 +1,51 @@
+Actual C11 source syntax pass against exact upstream v0.21.0 public headers. Native link/runtime not executed.
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+4 warnings
+actual-java-compile-exit=0
+test_fixture (test_evaluate.Proof.test_fixture) ... ok
+test_unsafe (test_evaluate.Proof.test_unsafe) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.006s
+
+OK
+test_multiple_or_unreadable (test_supervise.Gate.test_multiple_or_unreadable) ... ok
+test_sample (test_supervise.Gate.test_sample) ... ok
+test_worker_gone (test_supervise.Gate.test_worker_gone) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.009s
+
+OK
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+4 warnings
+actual-final-java-compile-exit=0
+pl/bob/capimodel/NativeModel.class major 52 6324f6951cca650418fab6e7cf3e5afccec7e8783a02a418b1172bb355af0b99
+pl/bob/capimodel/ProbeService.class major 52 d10abffbe4531b4220992c7b4c07f2dbb2c00e9dcd2dd29bb74a89e1f7587589
+pl/bob/capimodel/ProbeTest$Worker$1.class major 52 ea482452b52f157eb71232bc54ea3701731b42bcde269704f5e6b54637acbc62
+pl/bob/capimodel/ProbeTest$Worker.class major 52 f81b1d882b70868d57bebb8c0a03c4b3e839ac6bf78c150bd6998144dec08975
+pl/bob/capimodel/ProbeTest.class major 52 21a545f388c2569f0b9764edaa7cec3265a33b8718ef5133dc8b70184a8de518
+778c200b7424013bdf5106e1f9067b60ca7863c38d4ca9f8fdad37e4e4edc182  headers/c/api_export.h
+12f91a964242e107a74f2f6a62b242a86bac5d9687ce94db78fba3031dab7be0  headers/c/conversation.h
+90ae35efa7889fd6f1c3e2bf603b1c3c9dcf6b7f1d811f0e7b718824d0779fde  headers/c/engine.h
+02f934f1ede54d4c9b926c16420d33b472062e0dc6ab6a9d968eb745f3b0755e  headers/c/error_reporter.h
+1c577da7f0838aaa47fa676ed1bb8968e190a7e9bf97a7e0980cb74a0c57a436  conversation.cc.ref
+Final host C core syntax, Java8 SDK35 compile, synthetic proof parsers and shell syntax pass. No model run, no Android JNI link.
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+4 warnings
+strict-setup-final-java-compile-exit=0
+Final post-strict-setup SDK35 Java8 class digests; binary files not included:
+pl/bob/capimodel/NativeModel.class major 52 6324f6951cca650418fab6e7cf3e5afccec7e8783a02a418b1172bb355af0b99
+pl/bob/capimodel/ProbeService.class major 52 d10abffbe4531b4220992c7b4c07f2dbb2c00e9dcd2dd29bb74a89e1f7587589
+pl/bob/capimodel/ProbeTest$Worker$1.class major 52 ea482452b52f157eb71232bc54ea3701731b42bcde269704f5e6b54637acbc62
+pl/bob/capimodel/ProbeTest$Worker.class major 52 f81b1d882b70868d57bebb8c0a03c4b3e839ac6bf78c150bd6998144dec08975
+pl/bob/capimodel/ProbeTest.class major 52 3a150936de2f9df6f9f41871cee3500c9efe19e9505d50a5502202f04af7f3e9

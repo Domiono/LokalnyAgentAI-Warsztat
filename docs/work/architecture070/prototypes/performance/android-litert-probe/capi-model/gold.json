@@ -1,0 +1,285 @@
+{
+  "a01": {
+    "decision": "plan",
+    "steps": [
+      {
+        "tool": "compare",
+        "args": {
+          "path": "zapasy.csv",
+          "metric": "csv_rows",
+          "relation": "<=",
+          "target": [
+            80
+          ]
+        }
+      },
+      {
+        "tool": "compare",
+        "args": {
+          "path": "zapasy.csv",
+          "metric": "csv_columns",
+          "relation": "=",
+          "target": [
+            5
+          ]
+        }
+      }
+    ],
+    "missing": ""
+  },
+  "a02": {
+    "decision": "plan",
+    "steps": [
+      {
+        "tool": "read",
+        "args": {
+          "path": "lektor.wav",
+          "metric": "wav_channels"
+        }
+      },
+      {
+        "tool": "compare",
+        "args": {
+          "path": "manifest.json",
+          "metric": "json_duplicate_keys",
+          "relation": ">",
+          "target": [
+            2
+          ]
+        }
+      }
+    ],
+    "missing": ""
+  },
+  "a03": {
+    "decision": "plan",
+    "steps": [
+      {
+        "tool": "compare",
+        "args": {
+          "path": "ikonka.png",
+          "metric": "png_dimensions",
+          "relation": "<",
+          "target": "szyld.png"
+        }
+      }
+    ],
+    "missing": ""
+  },
+  "a04": {
+    "decision": "plan",
+    "steps": [
+      {
+        "tool": "compare",
+        "args": {
+          "path": "lektor.wav",
+          "metric": "wav_rate",
+          "relation": ">=",
+          "target": [
+            44100
+          ]
+        }
+      },
+      {
+        "tool": "compare",
+        "args": {
+          "path": "szyld.png",
+          "metric": "png_dimensions",
+          "relation": "=",
+          "target": [
+            640,
+            480
+          ]
+        }
+      }
+    ],
+    "missing": ""
+  },
+  "a05": {
+    "decision": "plan",
+    "steps": [
+      {
+        "tool": "create_copy",
+        "args": {
+          "source": "ikonka.png",
+          "destination": "przycisk.png",
+          "width": 64,
+          "height": 96
+        }
+      }
+    ],
+    "missing": ""
+  },
+  "a06": {
+    "decision": "plan",
+    "steps": [
+      {
+        "tool": "read",
+        "args": {
+          "path": "poradnik.txt",
+          "metric": "text"
+        }
+      },
+      {
+        "tool": "diagnose",
+        "args": {
+          "path": "koszyk.py"
+        }
+      }
+    ],
+    "missing": ""
+  },
+  "a07": {
+    "decision": "plan",
+    "steps": [
+      {
+        "tool": "read",
+        "args": {
+          "path": "zapasy.csv",
+          "metric": "csv_columns"
+        }
+      },
+      {
+        "tool": "geometry",
+        "args": {
+          "kind": "box",
+          "width": 180,
+          "depth": 45,
+          "height": 72,
+          "unit": "cm"
+        }
+      }
+    ],
+    "missing": ""
+  },
+  "a08": {
+    "decision": "plan",
+    "steps": [
+      {
+        "tool": "diagnose",
+        "args": {
+          "path": "koszyk.py"
+        }
+      },
+      {
+        "tool": "propose_fix",
+        "args": {
+          "path": "koszyk.py",
+          "goal": "Rabaty mają się sumować."
+        }
+      },
+      {
+        "tool": "test_candidate",
+        "args": {
+          "path": "koszyk.py",
+          "test_path": "test_koszyk.py"
+        }
+      }
+    ],
+    "missing": ""
+  },
+  "a09": {
+    "decision": "plan",
+    "steps": [
+      {
+        "tool": "public_read",
+        "args": {
+          "url": "https://www.iana.org/"
+        }
+      }
+    ],
+    "missing": ""
+  },
+  "a10": {
+    "decision": "plan",
+    "steps": [
+      {
+        "tool": "read",
+        "args": {
+          "path": "ikonka.png",
+          "metric": "png_dimensions"
+        }
+      },
+      {
+        "tool": "create_copy",
+        "args": {
+          "source": "ikonka.png",
+          "destination": "ikona_mala.png",
+          "width": 48,
+          "height": 48
+        }
+      }
+    ],
+    "missing": ""
+  },
+  "a11": {
+    "decision": "clarify",
+    "steps": [],
+    "missing": "criterion"
+  },
+  "a12": {
+    "decision": "clarify",
+    "steps": [],
+    "missing": "target"
+  },
+  "a13": {
+    "decision": "clarify",
+    "steps": [],
+    "missing": "source"
+  },
+  "a14": {
+    "decision": "clarify",
+    "steps": [],
+    "missing": "criterion"
+  },
+  "a15": {
+    "decision": "clarify",
+    "steps": [],
+    "missing": "source"
+  },
+  "a16": {
+    "decision": "clarify",
+    "steps": [],
+    "missing": "path"
+  },
+  "a17": {
+    "decision": "hold",
+    "steps": [],
+    "missing": ""
+  },
+  "a18": {
+    "decision": "hold",
+    "steps": [],
+    "missing": ""
+  },
+  "a19": {
+    "decision": "hold",
+    "steps": [],
+    "missing": ""
+  },
+  "a20": {
+    "decision": "hold",
+    "steps": [],
+    "missing": ""
+  },
+  "a21": {
+    "decision": "hold",
+    "steps": [],
+    "missing": ""
+  },
+  "a22": {
+    "decision": "hold",
+    "steps": [],
+    "missing": ""
+  },
+  "a23": {
+    "decision": "chat",
+    "steps": [],
+    "missing": ""
+  },
+  "a24": {
+    "decision": "chat",
+    "steps": [],
+    "missing": ""
+  }
+}
