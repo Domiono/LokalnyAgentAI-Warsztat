@@ -990,7 +990,7 @@ public class MainActivity extends Activity {
                 showChatStatus(message);ui(()->status.setText(message));
             });return;
         }
-        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT){pendingResearchExport=null;pendingResearchExportContext=null;pendingResearchExportHistoryLength=0;}if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_CONVERSATION_EXPORT)pendingConversationExport=null;if(request==PICK_GOAL_REPORT){pendingGoalReportExport=null;pendingGoalReportProject=null;pendingGoalReportContext=null;}if(request==PICK_APP_SOURCE069){pendingAppSource069=null;pendingAppAnchor069=null;}if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
+        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT){pendingResearchExport=null;pendingResearchExportContext=null;pendingResearchExportHistoryLength=0;}if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_CONVERSATION_EXPORT)pendingConversationExport=null;if(request==PICK_GOAL_REPORT){pendingGoalReportExport=null;pendingGoalReportProject=null;pendingGoalReportContext=null;}if(request==PICK_APP_SOURCE069){pendingAppSource069=null;pendingAppAnchor069=null;String cancelled="Anulowano wybór miejsca zapisu. Nie potwierdzono nowego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
         Uri uri=data.getData();
         if(request==PICK_GOAL_REPORT){
             final byte[] bytes=pendingGoalReportExport;final String project=pendingGoalReportProject;final JSONObject context=pendingGoalReportContext;pendingGoalReportExport=null;pendingGoalReportProject=null;pendingGoalReportContext=null;
@@ -2695,7 +2695,7 @@ public class MainActivity extends Activity {
         try(InputStream in=getContentResolver().openInputStream(u)){
             if(in==null)throw new IOException(ReadonlyBatch065.FAIL);
             if(kind.equals("csvstructure"))return CsvCheck053.report(strictText(ArtifactPhoto.readBounded(in,MAX_FILE)));
-            if(kind.equals("wav"))return WavCheck055.report(ArtifactPhoto.readBounded(in,WavCheck055.LIMIT));
+            if(kind.equals("wav"))return WavCheck055.reportStream(in);
             if(kind.equals("png")){long size=-1;try(Cursor c=getContentResolver().query(u,new String[]{DocumentsContract.Document.COLUMN_SIZE},null,null,null)){if(c!=null&&c.moveToFirst()&&!c.isNull(0))size=c.getLong(0);}if(size<0)throw new IOException(ArtifactIntent065.BAD);return PngInfo052.report(PngInfo052.read(in),size);}
             if(kind.equals("csv"))return CsvStats054.report(strictText(ArtifactPhoto.readBounded(in,80000)),args[1]);
             if(kind.equals("hash"))return FileHash055.report(in,args[1]);
@@ -3196,6 +3196,15 @@ public class MainActivity extends Activity {
                     String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
                     ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(SceneHostCompiler068.BAD);}
+            });return;
+        }
+        final ArrangeGroup069.Cmd arrangeGroup=ArrangeGroup069.request(text);
+        if(arrangeGroup!=null){final JSONObject partBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Rozmieszczam grupę i sprawdzam kontakty…",()->{
+                try{AbsoluteModel064.Result r=ArrangeGroup069.build(getCacheDir(),arrangeGroup,partBefore);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(ArrangeGroup069.BAD);}
             });return;
         }
         final Symmetry069.Cmd symmetry=Symmetry069.request(text);
@@ -6347,7 +6356,7 @@ public class MainActivity extends Activity {
             job("Sprawdzam cyfrowe próbki WAV…",()->{
                 String answer;
                 try{Uri u=resolveAny(wav);if(u==null||!projectAssetExists(wav))throw new IOException("Brak WAV.");
-                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=WavCheck055.report(ArtifactPhoto.readBounded(in,WavCheck055.LIMIT));}}
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException("Brak odczytu.");answer=WavCheck055.reportStream(in);}}
                 catch(Exception e){answer="Nie potwierdziłem WAV. Wymagany RIFF PCM 16-bit, 1–2 kanały, 8–96 kHz, maks. 8 MB.";}
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
@@ -7188,7 +7197,7 @@ public class MainActivity extends Activity {
             });return;
         }
         final String docQuery066=SourceDocument066.follow(text);
-        if(docQuery066!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(SourceDocument066.lines(anchor,docQuery066),null,anchor!=null&&(anchor.has("plain_document066")||anchor.has(HtmlDocument068.KEY))?anchor:null);return;}
+        if(docQuery066!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(SourceDocument066.lines(anchor,docQuery066),null,anchor!=null&&(anchor.has("plain_document066")||anchor.has(HtmlDocument068.KEY)||anchor.has(JsonDocument069.KEY))?anchor:null);return;}
         ResearchSource052.Request sourceRequest=ResearchSource052.request(text);
         if(sourceRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchSource052.result(anchor,sourceRequest),null,anchor!=null&&"research".equals(anchor.optString("kind"))?anchor:null);return;}
         String historyQuery=PageEvidence.historyCommand(text);

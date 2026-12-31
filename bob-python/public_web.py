@@ -205,7 +205,7 @@ class Reader(HTMLParser):
 def clean(s,n):return " ".join((s or "").split())[:n]
 def _mime(content_type):
     mime = content_type.partition(";")[0].strip().lower()
-    if mime not in ("text/html", "application/xhtml+xml", "text/plain", "text/csv", "application/csv", "text/tab-separated-values"):
+    if mime not in ("text/html", "application/xhtml+xml", "text/plain", "text/csv", "application/csv", "text/tab-separated-values", "application/json"):
         raise ValueError("Nie jest to strona tekstowa.")
     return mime
 
@@ -217,6 +217,11 @@ def extract(raw,url,content_type="text/html"):
     research_stop059.check()
     mime=_mime(content_type)
     if mime in ("text/csv","application/csv","text/tab-separated-values") and len(raw)>80000:raise ValueError("Publiczny CSV przekracza limit odczytu.")
+    if mime=="application/json":
+        import json_document069
+        if not json_document069.eligible(url) or len(raw)>json_document069.CAP:raise ValueError("Niepotwierdzony publiczny dokument JSON")
+        captured=json_document069.capture(raw.decode("utf-8","strict"))
+        return {"url":url,"title":"","description":"","headings":[],"paragraphs":[],"links":[],"evidence":[],json_document069.KEY:captured}
     plain = mime == "text/plain"
     source = page_charset059.decode(raw, content_type)
     if mime in ("text/csv","application/csv","text/tab-separated-values"):
@@ -399,7 +404,9 @@ def read_url(url):
         check_cooldown(h)
         ip=pinned_ip(h);conn=PinnedHTTPS(h,ip,min(10,left))
         try:
-            conn.request("GET",path,headers={"User-Agent":"LocalAgentAI/0.19 public website reader","Accept":"text/html,text/plain,text/csv,text/tab-separated-values","Accept-Encoding":"identity","Connection":"close"})
+            import json_document069
+            accept="text/html,text/plain,text/csv,text/tab-separated-values"+(",application/json" if json_document069.eligible(url) else "")
+            conn.request("GET",path,headers={"User-Agent":"LocalAgentAI/0.19 public website reader","Accept":accept,"Accept-Encoding":"identity","Connection":"close"})
             r=conn.getresponse()
             if r.status in (301,302,303,307,308):
                 location=r.getheader("Location")
@@ -410,7 +417,8 @@ def read_url(url):
             if r.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Strona używa nieobsługiwanej kompresji.")
             content_type = r.getheader("Content-Type", "")
             mime=_mime(content_type)  # Reject non-text responses before downloading the body.
-            cap=80000 if mime in ("text/csv","application/csv","text/tab-separated-values") else MAX_BYTES
+            if mime=="application/json" and not json_document069.eligible(url):raise ValueError("Niepotwierdzony publiczny dokument JSON")
+            cap=json_document069.CAP if mime=="application/json" else 80000 if mime in ("text/csv","application/csv","text/tab-separated-values") else MAX_BYTES
             return extract(read_body(r,cap,deadline),url,content_type)
         finally:conn.close()
     raise ValueError("Za dużo przekierowań.")

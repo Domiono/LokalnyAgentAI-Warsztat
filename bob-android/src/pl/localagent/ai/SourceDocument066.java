@@ -12,7 +12,9 @@ final class SourceDocument066 {
   return m.matches()?new Request(Integer.parseInt(m.group(2)),m.group(1).replaceFirst("^[ \"„”]+","").replaceFirst("[ \"„”]+$","")):null;
  }
  static String follow(String text){
-  if(text==null||text.length()>150)return null;Matcher m=Pattern.compile("(?:znajdz|wyszukaj|sprawdz) w dokumencie\\s+(.{1,120})").matcher(ResearchPolicy.fold(text).replaceFirst("[ .!?]+$",""));return m.matches()?m.group(1):null;
+  if(text==null||text.length()>150)return null;
+  Matcher pointer=Pattern.compile("(?iu)(?:znajdź|znajdz|wyszukaj|sprawdź|sprawdz) w dokumencie\\s+(/[^\\s]{1,120})").matcher(text.trim());if(pointer.matches())return pointer.group(1);
+  Matcher m=Pattern.compile("(?:znajdz|wyszukaj|sprawdz) w dokumencie\\s+(.{1,120})").matcher(ResearchPolicy.fold(text).replaceFirst("[ .!?]+$",""));return m.matches()?m.group(1):null;
  }
  static JSONObject capture(String text)throws java.io.IOException{
   JSONArray rows=new JSONArray();boolean limited=false;int number=0;
@@ -37,6 +39,7 @@ final class SourceDocument066 {
   }catch(Exception e){return new NamedLink055.Result(null,HOLD);}
  }
  static String lines(JSONObject a,String q){
+  if(a!=null&&a.has(JsonDocument069.KEY))return JsonDocument069.answer(a,q);
   if(a!=null&&a.has(HtmlDocument068.KEY))return HtmlDocument068.answer(a,q);
   JSONObject cap=a==null?null:a.optJSONObject("plain_document066");
   if(cap==null||!"web".equals(a.optString("kind")))return "Najpierw przeczytaj wskazany dokument tekstowy.";
@@ -59,6 +62,12 @@ final class SourceDocument066 {
   try{
    PublicWeb.Page page=PublicWeb.readPage(target.address);ResearchStop059.check();
    if(PublicResearch.resourceKey(page.url)==null||!PublicResearch.host(target.address).equals(PublicResearch.host(page.url)))throw new java.io.IOException("Niepotwierdzony tekst");
+   if(JsonDocument069.eligible(target.address)){
+    if(!target.address.equals(page.url)||page.jsonDocument069==null)throw new java.io.IOException("Niepotwierdzony dokument JSON");
+    JSONObject kept=new JSONObject().put("kind","web").put("url",page.url).put("host",new URI(page.url).getHost()).put("links",new JSONArray()).put("excerpts",new JSONArray()).put("read_at_epoch_ms",CaptureTime053.now()).put(JsonDocument069.KEY,page.jsonDocument069);
+    preview.show(page.url,"Dokument JSON","Odczytano rzeczywiste bezpieczne pola JSON.");
+    return new ResearchPair062.Result("Dokument wskazany w źródle S"+spec.index+".\n"+lines(kept,null),kept);
+   }
    if(page.plainDocument066==null){
     JSONObject html=HtmlDocument068.eligible(target.address)?HtmlDocument068.capture(page):null;
     if(html==null)throw new java.io.IOException("Niepotwierdzony tekst");

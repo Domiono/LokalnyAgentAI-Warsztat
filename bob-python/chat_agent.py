@@ -690,6 +690,10 @@ class ChatAgent:
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
             return scene_host_compiler068.handle(self,text,scene_goal)
+        import arrange_group069
+        arrange_group=arrange_group069.request(text)
+        if arrange_group is not None:
+            return arrange_group069.handle(self,text,arrange_group,a)
         import symmetry069
         symmetry=symmetry069.request(text)
         if symmetry is not None:
@@ -2537,7 +2541,7 @@ class ChatAgent:
             answer,kept=source_document066.run(a,doc_request,progress,preview)
             return self.result(answer,anchor=kept)
         doc_query=source_document066.follow(text)
-        if doc_query is not None:return self.result(source_document066.lines(a,doc_query),anchor=a if isinstance(a,dict) and (a.get("plain_document066") or a.get("html_document068")) else None)
+        if doc_query is not None:return self.result(source_document066.lines(a,doc_query),anchor=a if isinstance(a,dict) and (a.get("plain_document066") or a.get("html_document068") or a.get("json_document069")) else None)
         import research_source052
         source_request=research_source052.request(text)
         if source_request is not None:

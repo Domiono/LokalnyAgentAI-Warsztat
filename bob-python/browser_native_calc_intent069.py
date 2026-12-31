@@ -1,6 +1,7 @@
 """Actual desktop conversation builds two user-defined formulas."""
 import os,sys,subprocess,tempfile,shutil,json,sqlite3,zipfile,io
 from pathlib import Path
+from contextlib import closing
 from playwright.sync_api import sync_playwright,expect
 import native_calc069 as app
 from native_calc_intent_fixture069 import ASK,FORMULA,DIRECT,F2
@@ -11,7 +12,8 @@ with tempfile.TemporaryDirectory() as td:
  d=Path(td);project=d/'project';project.mkdir();sentinel=project/'example.txt';sentinel.write_text("unchanged",encoding="utf-8");memory=d/'memory.sqlite'
  proc=subprocess.Popen([sys.executable,'-c','import gui;gui.public_status=lambda:True;gui.main()','--project',str(project),'--port','18081','--memory',str(memory),'--no-browser','--photo-only'],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env={**os.environ,'HOME':td,'USERPROFILE':td})
  def anchor():
-  with sqlite3.connect(memory) as db:return json.loads(db.execute("SELECT detail FROM chat_anchors ORDER BY message_id DESC LIMIT 1").fetchone()[0])
+  with closing(sqlite3.connect(memory)) as db:
+   with closing(db.execute("SELECT detail FROM chat_anchors ORDER BY message_id DESC LIMIT 1")) as cursor:return json.loads(cursor.fetchone()[0])
  try:
   url=proc.stdout.readline().strip().split("adres: ",1)[1]
   with sync_playwright() as pw:
@@ -58,6 +60,6 @@ with tempfile.TemporaryDirectory() as td:
    assert list(project.iterdir())==[sentinel] and sentinel.read_text()=="unchanged"
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   proc.communicate(timeout=20);assert proc.returncode==0
-  print("PASS Windows actual natural user-defined formula and clarification, "+("two real signed APKs exact formula data" if ready else "two source-only archives")+"; no install or project write.")
  finally:
   if proc.poll() is None:proc.terminate();proc.wait(timeout=10)
+print("PASS Windows actual natural user-defined formula and clarification, "+("two real signed APKs exact formula data" if ready else "two source-only archives")+"; no install or project write.")

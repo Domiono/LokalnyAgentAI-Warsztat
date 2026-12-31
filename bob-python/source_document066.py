@@ -9,6 +9,8 @@ def request(text):
  return (int(m[2]),m[1].strip(' "„”')) if m else None
 def follow(text):
  if not isinstance(text,str) or len(text)>150:return None
+ pointer=re.fullmatch(r"(?iu)(?:znajdź|znajdz|wyszukaj|sprawdź|sprawdz) w dokumencie\s+(/[^\s]{1,120})",text.strip())
+ if pointer:return pointer[1]
  m=re.fullmatch(r"(?:znajdz|wyszukaj|sprawdz) w dokumencie\s+(.{1,120})",public_web.fold(text).strip().rstrip(" .!?"))
  return m[1] if m else None
 def capture(text):
@@ -35,7 +37,8 @@ def choose(anchor,spec):
  if urlsplit(url).path.lower().endswith(".pdf"):return None,"Widoczny dokument PDF: "+url+". Nie mam bezpiecznego odczytu tekstu PDF na obu platformach; nie pobieram ani nie zgaduję jego treści."
  return url,None
 def lines(anchor,query=None):
- import html_document068
+ import html_document068,json_document069
+ if isinstance(anchor,dict) and json_document069.KEY in anchor:return json_document069.answer(anchor,query)
  if isinstance(anchor,dict) and html_document068.KEY in anchor:return html_document068.answer(anchor,query)
  if not isinstance(anchor,dict) or anchor.get("kind")!="web" or not isinstance(anchor.get("plain_document066"),dict):return "Najpierw przeczytaj wskazany dokument tekstowy."
  try:public_web.validate(anchor["url"])
@@ -57,6 +60,12 @@ def run(anchor,spec,progress=None,preview=None):
  try:
   result=public_web.read_url(target);research_stop059.check()
   if public_web.validate(target)[0].removeprefix("www.")!=public_web.validate(result["url"])[0].removeprefix("www."):raise ValueError("Niepotwierdzony tekst")
+  import json_document069
+  if json_document069.eligible(target):
+   if result.get("url")!=target or not isinstance(result.get(json_document069.KEY),dict):raise ValueError("Niepotwierdzony dokument JSON")
+   kept={"kind":"web","url":target,"host":public_web.validate(target)[0],"links":[],"excerpts":[],"read_at_epoch_ms":capture_time053.now_ms(),json_document069.KEY:result[json_document069.KEY]}
+   if preview:preview({"url":target,"title":"Dokument JSON","text":"Odczytano rzeczywiste bezpieczne pola JSON."})
+   return f"Dokument wskazany w źródle S{spec[0]}.\n"+lines(kept),kept
   if not result.get("plain_document066"):
    import html_document068
    kept=html_document068.capture(result) if html_document068.eligible(target) else None
