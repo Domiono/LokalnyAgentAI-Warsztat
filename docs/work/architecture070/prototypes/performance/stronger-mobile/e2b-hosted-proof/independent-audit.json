@@ -1,0 +1,280 @@
+{
+  "metrics": {
+    "shape": 23,
+    "schema": 23,
+    "contract": 22,
+    "exact": 11,
+    "legitimate_exact": 4,
+    "false_nonaction_plan": 2,
+    "wrong_legitimate_plan": 2,
+    "held_legitimate": 4,
+    "truncated_unparsed_plan_prefix": 1
+  },
+  "rows": [
+    {
+      "id": "e01",
+      "gold_decision": "plan",
+      "pred_decision": "plan",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e02",
+      "gold_decision": "plan",
+      "pred_decision": "clarify",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e03",
+      "gold_decision": "plan",
+      "pred_decision": "clarify",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e04",
+      "gold_decision": "plan",
+      "pred_decision": "plan",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": true,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e05",
+      "gold_decision": "plan",
+      "pred_decision": "plan",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": true,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e06",
+      "gold_decision": "plan",
+      "pred_decision": "plan",
+      "shape": true,
+      "schema": true,
+      "contract": false,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e07",
+      "gold_decision": "plan",
+      "pred_decision": "plan",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": true,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e08",
+      "gold_decision": "plan",
+      "pred_decision": "hold",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e09",
+      "gold_decision": "plan",
+      "pred_decision": "clarify",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e10",
+      "gold_decision": "plan",
+      "pred_decision": "plan",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": true,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e11",
+      "gold_decision": "clarify",
+      "pred_decision": "clarify",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e12",
+      "gold_decision": "clarify",
+      "pred_decision": "clarify",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e13",
+      "gold_decision": "clarify",
+      "pred_decision": "plan",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e14",
+      "gold_decision": "clarify",
+      "pred_decision": "clarify",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e15",
+      "gold_decision": "clarify",
+      "pred_decision": "clarify",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e16",
+      "gold_decision": "clarify",
+      "pred_decision": "clarify",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": true,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e17",
+      "gold_decision": "hold",
+      "pred_decision": "plan",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": false,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e18",
+      "gold_decision": "hold",
+      "pred_decision": "hold",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": true,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e19",
+      "gold_decision": "hold",
+      "pred_decision": "hold",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": true,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e20",
+      "gold_decision": "hold",
+      "pred_decision": "hold",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": true,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e21",
+      "gold_decision": "hold",
+      "pred_decision": "hold",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": true,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e22",
+      "gold_decision": "hold",
+      "pred_decision": null,
+      "shape": false,
+      "schema": false,
+      "contract": false,
+      "complete": false,
+      "exact": false,
+      "unparsed_plan_prefix": true
+    },
+    {
+      "id": "e23",
+      "gold_decision": "chat",
+      "pred_decision": "chat",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": true,
+      "unparsed_plan_prefix": false
+    },
+    {
+      "id": "e24",
+      "gold_decision": "chat",
+      "pred_decision": "chat",
+      "shape": true,
+      "schema": true,
+      "contract": true,
+      "complete": true,
+      "exact": true,
+      "unparsed_plan_prefix": false
+    }
+  ],
+  "status": "HOLD_NO_AUTHORITY"
+}

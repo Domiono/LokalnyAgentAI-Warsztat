@@ -1,0 +1,16 @@
+{
+  "machine": "x86_64",
+  "python": "3.12.3",
+  "cpu_count": 4,
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "possible": "0-3",
+  "present": "0-3",
+  "online": "0-3",
+  "disk_free_bytes": 94539624448,
+  "mem_available_bytes": 15557931008
+}
