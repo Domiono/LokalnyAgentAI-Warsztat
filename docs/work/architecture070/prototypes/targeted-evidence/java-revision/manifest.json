@@ -1,0 +1,9 @@
+{
+  "status": "HOLD text only",
+  "source_commit": "7c120d36e874e38cf3045195b2131bcb8c1eb334",
+  "files": {
+    "OfficialDocs.java": "930b0a033fcc4de70ada18dbd2858fd3140463930356eb777cd4ae5194d88827",
+    "TargetEvidence070.java": "db96a1836e9a63ad4e6cc3725c7b552aaac9fe221e2c4d675903ad8b507eaba3",
+    "TargetEvidenceProbe070.java": "a2dac659ad3b9fea5842ac2a07e0ed939b41f8b65717a0ca67139949c669677c"
+  }
+}

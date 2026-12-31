@@ -1,0 +1,5 @@
+# Java targeted evidence parity — separate HOLD revision
+
+This is an isolated source experiment, not a production route. The optional official inventory parser preserves actual fragment identity; legacy default selection is unchanged. Current host-approved exact ordinary public query, inventory bytes, fragment/heading and HTML observation are required. The source body is scoped to the real visible section; Java independently checks strict capture and actual body parser output on original leaf blocks. Heading/index is metadata, never factual proof. Up to 7 matching rows per criterion keeps the existing unknown_limited state, and max 24 genuinely observed rows are signed. No model authority or network access.
+
+Eight actual JVM groups passed after source8 compilation against SDK35 and existing stage19 classes; six full signed receipt hashes equal the separate Python run. See proof.json. This does not establish full arbitrary HTML parity (mixed containers may be omitted), Android UI, physical device or live research. The previous actual official PurePath result remains unknown and unchanged.

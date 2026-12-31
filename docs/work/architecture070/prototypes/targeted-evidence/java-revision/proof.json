@@ -1,0 +1,14 @@
+{
+  "status": "HOLD; local JVM proof only",
+  "source_commit": "7c120d36e874e38cf3045195b2131bcb8c1eb334",
+  "actual_result": "JDK21 source8/target8 compile against SDK35 and existing stage19 class set exit 0. Eight actual JVM late-section, scope, unknown, conflict, current, stale and expiry groups passed. Six exact signed full receipt hashes matched the independent Python implementation on the same synthetic source bytes.",
+  "matched_receipts": {
+    "late": "574b9050c7ed3fb3c2097be8395ba4ba5d4e02b6530aa9393ff3eae034a72b69",
+    "godot": "fea9a2294a0a03d6b1f2b58cb2962c30effb835d3c743557683007a2cfff4254",
+    "heading": "eb88b19749ec64bdcaf7d361188760df825326742d63f2740092b293a941e7ba",
+    "long": "da75b2c1d4ea871d22407aaf09b3d88d1a45f8545118aa51511de1d96b72a35f",
+    "many": "8968af91448174af4ff3c4975838e133054fc625d280c6524b0dcde8b0db0583",
+    "conflict": "3eecea75341c1cee6aec243b7f8268f449792d919b8c25090050f308e1cadad5"
+  },
+  "limitations": "No Android UI, physical device, real network or universal HTML parity claim. Actual prior official PurePath result remains unknown, untouched. Java selects actual visible leaf blocks from the exact source marker and independently reuses strict capture and actual body reader; unsupported mixed containers are conservative omissions."
+}
