@@ -2913,6 +2913,17 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String reqEntry=RequirementsRepair062.request(text);
+        if(reqEntry!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            if(proposal!=null||groupProposal!=null){chatAppend("assistant","Najpierw zatwierdź lub odrzuć poprzednią poprawkę.");return;}
+            job("Sprawdzam brakujące deklaracje pakietów…",()->{
+                try{RequirementsRepair062.Result r=RequirementsRepair062.prepare(reqEntry,path->strictText(rawFile(path)),this::projectAssetExists);
+                    validateCodeProposal("requirements.txt",r.original,r.next);final Proposal change=new Proposal("requirements.txt",r.next,hash(r.original),r.original);
+                    ui(()->{if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant","Projekt lub poprzednia propozycja zmieniły się.");return;}proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: requirements.txt\nPRZED:\n"+r.original+"\nPO:\n"+r.next);chatAppend("assistant",r.answer());status.setText("Poprawka czeka na zapis.");});
+                }catch(Exception e){chatReply(RequirementsRepair062.BAD);}
+            });return;
+        }
         final String pyEntry=PythonStartup062.request(text);
         if(pyEntry!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

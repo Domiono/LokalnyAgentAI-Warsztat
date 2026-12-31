@@ -21,7 +21,7 @@ def scan(s):
   elif re.match(r"\s*(?:from|import)\s+",l) or re.search(r"\b(?:__import__|import_module)\s*\(",l):partial=True
  return rows,partial
 def norm(x):return re.sub(r"[-_.]+","-",x.lower())
-def run(w,entry):
+def run(w,entry,details=None):
  if not printable("res://"+entry):raise ValueError(BAD)
  def read(p,suffix):
   with safe_path(w.root,p,{suffix}).open("rb") as f:raw=f.read(80001)
@@ -64,6 +64,7 @@ def run(w,entry):
      elif name in deps:declared.add(root)
      else:unknown.add(root)
   except (OSError,ValueError,UnicodeError):partial=True
+ if details is not None:details.update(unknown=sorted(unknown),have=have,partial=partial or bool(q))
  out=[f"Start Python: sprawdzone lokalne pliki {len(seen)}. requirements.txt: {'odczytano' if have else 'nie potwierdzono'}.",
       f"Rozpoznane standardowe importy: {len(std)}; zgodne nazwy z deklaracją: {len(declared)}; bez potwierdzonej deklaracji: {len(unknown)}; względne bez lokalnego kandydata: {len(relative)}; niejednoznaczne: {ambiguous}."]
  if declared:out.append("• Deklarowane: "+", ".join(sorted(declared)[:15])+".")

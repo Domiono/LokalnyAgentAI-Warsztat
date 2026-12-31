@@ -11,7 +11,8 @@ final class PythonStartup062{
  interface Read{String read(String p)throws Exception;}
  interface Exists{boolean exists(String p)throws Exception;}
  static String list(Set<String> s){List<String> x=new ArrayList<>(s);return String.join(", ",x.subList(0,Math.min(x.size(),15)));}
- static String run(String entry,Read read,Exists exists)throws Exception{
+ static String run(String entry,Read read,Exists exists)throws Exception{return run(entry,read,exists,null);}
+ static String run(String entry,Read read,Exists exists,Set<String> resultUnknown)throws Exception{
   if(!SceneSummary053.printable("res://"+entry)||!exists.exists(entry))throw new IOException(BAD);
   Set<String> deps=new HashSet<>();boolean partial=false,have=true;
   try{String b=read.read("requirements.txt");for(String x:b.split("\\R")){String l=x.trim();if(l.isEmpty()||l.startsWith("#"))continue;Matcher m=Dependencies055.PY_SPEC.matcher(l);if(m.matches()&&Dependencies055.visible(m.group(1)))deps.add(norm(m.group(1)));else partial=true;}}
@@ -30,6 +31,7 @@ final class PythonStartup062{
     }
    }catch(Exception e){partial=true;}
   }
+  if(resultUnknown!=null&&have)resultUnknown.addAll(unknown);
   StringBuilder out=new StringBuilder("Start Python: sprawdzone lokalne pliki "+seen.size()+". requirements.txt: "+(have?"odczytano":"nie potwierdzono")+".\nRozpoznane standardowe importy: "+std.size()+"; zgodne nazwy z deklaracją: "+declared.size()+"; bez potwierdzonej deklaracji: "+unknown.size()+"; względne bez lokalnego kandydata: "+relative.size()+"; niejednoznaczne: "+ambiguous+".");
   if(!declared.isEmpty())out.append("\n• Deklarowane: ").append(list(declared)).append(".");
   if(!unknown.isEmpty())out.append("\n• Do sprawdzenia: ").append(list(unknown)).append(".");
