@@ -1,0 +1,27 @@
+test_explicit_scope_and_tamper (test_knowledge070.Test.test_explicit_scope_and_tamper) ... ok
+test_freshness_identity_restart (test_knowledge070.Test.test_freshness_identity_restart) ... ok
+test_injected_document_is_data (test_knowledge070.Test.test_injected_document_is_data) ... ok
+test_locked (test_knowledge070.Test.test_locked) ... L01 docs/export.md#Eksport obrazu expected docs/export.md#Eksport obrazu
+L02 none expected docs/export.md#Eksport dźwięku
+L03 docs/inventory.md#Magazyn części expected docs/inventory.md#Magazyn części
+L04 docs/inventory.md#Przegląd techniczny expected docs/inventory.md#Przegląd techniczny
+L05 src/limits.py#Pamięć podręczna expected src/limits.py#Pamięć podręczna
+L06 docs/export.md#Eksport obrazu expected docs/export.md#Eksport obrazu
+L07 docs/plant.md#Nawadnianie roślin expected docs/plant.md#Nawadnianie roślin
+L08 ambiguous expected ambiguous
+L09 none expected none
+L10 none expected none
+L11 docs/notice.md#Szyfrowanie expected docs/notice.md#Szyfrowanie
+L12 stale expected hold
+L13 none expected docs/notice.md#Uwaga techniczna
+L14 none expected none
+L15 src/limits.py#Limit obrazu expected src/limits.py#Limit obrazu
+L16 src/limits.py#Pamięć podręczna expected src/limits.py#Pamięć podręczna
+LOCKED 13 / 16
+ok
+test_symlink_and_clear (test_knowledge070.Test.test_symlink_and_clear) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.045s
+
+OK

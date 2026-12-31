@@ -1,0 +1,18 @@
+{
+  "status": "HOLD",
+  "rebuilt_not_original": true,
+  "locked_initial": "13/16",
+  "locked_retest": "14/16 (same corpus, correction authority status only)",
+  "host_tests": "5/5 actual; 2 semantic retrieval misses remain",
+  "sqlite": "3.55.0",
+  "files": {
+    "locked.json": "487becd6b0d46909f481abf61e416b8f091a5bb0e15bc0922c8c08a1458c5063",
+    "preregister.sha256": "74e811eae2a8d6151222ce5cd3e21bce12ccfecc9b4cb1b1f1d611574e2ed16d",
+    "knowledge070-initial.py": "0a4759d3199ea5f7f6ae4aab63e33a013c05ceb10c8c2882b2c768b24d25e398",
+    "initial-tests.log": "c69a9dbcbec1169ba0a6e24de52dcf3ab32fa0c9e687d2b1374fa10ebe82c2aa",
+    "knowledge070.py": "4680ec6751efb75f9180ff15fb95aa06aa1ec89438001a2438d44c5616fed23f",
+    "test_knowledge070.py": "554a86eb04dcc8d160ac80f5935ba85180b90c88fd5c2666d443df3bad9bd2f7",
+    "tests.log": "78a3cc8ca3b7baafc121b49a7480128399372f477e70cd136f5f6bc236b6e888",
+    "README.md": "a9c91a5f011bbf12a78e1347b1214c1ad5e1ffc5d8490e6942477c0d6790ddb6"
+  }
+}
