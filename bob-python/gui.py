@@ -739,13 +739,16 @@ class State:
             return {"answer":self.agent.run(text).replace("Sprawdź /zmiany.","Sprawdź sekcję Propozycje zmian."),"proposals":self.proposals()}
         if name=="apply":
             key=data["id"]
+            import project_example_repair065
             if key in self.w.groups:
+                project_example_repair065.verify(self.chat,self.w.groups[key])
                 self.undo.invalidate()
                 self.w.apply_group(key)
                 with self.m.db:self.chat.drafts.forget(key)
                 return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu.")
             anchor=self.chat.last_anchor()
             import example_repair059
+            project_example_repair065.verify(self.chat,[self.w.pending[key]])
             example_repair059.verify(self.chat,self.w.pending[key])
             receipt=self.w.apply(key,self.undo)
             history_warning=""
@@ -793,10 +796,12 @@ class State:
                 if data["id"] in self.w.groups:
                     from project_group import verify
                     rows=self.w.groups[data["id"]]
+                    if any(r.get("project_examples065") for r in rows):raise ValueError("Ta grupa z lokalnych testów wymaga lokalnej weryfikacji.")
                     if any(r.get("asset_group063") for r in rows):raise ValueError("Ta grupa lokalnych ścieżek wymaga lokalnej weryfikacji.")
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))
                 row=self.w.pending[data["id"]]
+                if row.get("project_examples065"):raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
                 import example_repair059
                 example_repair059.verify(self.chat,row)
                 if row.get("undo"):raise ValueError("Cofnięcie dotyczy tylko lokalnego pliku.")

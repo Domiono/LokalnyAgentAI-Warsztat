@@ -1,0 +1,61 @@
+"""Natural follow-up to the immediate multi-domain research result.
+Select exact supporting body passages without model, search or old conversation leakage.
+"""
+import re
+from natural_chat import fold
+import grounded_evidence,page_evidence,research_audit059,source_links053,public_web
+HOLD="Najpierw wykonaj publiczny research z odczytanymi źródłami. Nie zgaduję na podstawie tytułów ani wyników wyszukiwarki."
+STOP={"powiedz","podaj","opisz","wyjasnij","wedlug","tych","zrodel","zrodla","odczytanych","przeczytanych","wynika","jaki","jaka","jakie","sa","ma","mam","ile","kiedy","gdzie","dlaczego","najwazniejsze","potwierdzone","informacje"}
+def request(text,a):
+ if not isinstance(text,str) or len(text)>200:return None
+ t=fold(text).rstrip(" .!?")
+ m=re.fullmatch(r"wedlug (?:tych|odczytanych|przeczytanych) zrodel[ ,:]+(.+)",t)
+ if m:return m[1]
+ m=re.fullmatch(r"(.+) wedlug (?:tych|odczytanych|przeczytanych) zrodel",t)
+ if m:return m[1]
+ # The existing direct-web grounded mode remains unchanged for a web anchor.
+ if isinstance(a,dict) and a.get("kind")=="research":
+  return grounded_evidence.explicit_question(text)
+ return None
+def answer(a,q):
+ if not isinstance(a,dict) or a.get("kind")!="research":return HOLD
+ links=a.get("sources");rows=a.get("read_sources")
+ if not isinstance(links,list) or not isinstance(rows,list) or len(links)!=len(rows) or not 1<=len(links)<=9:return HOLD
+ verified=dict(source_links053.verified(a))
+ if len(verified)!=len(links):return HOLD
+ keys=page_evidence.local_keys(q)-STOP
+ summary=fold(q).rstrip(" .!?")=="podsumuj najwazniejsze potwierdzone informacje"
+ if len(keys)>page_evidence.MAX_QUERY_TERMS:return page_evidence.SHORTEN
+ if not summary and not keys:return "Podaj konkretne pytanie dotyczące zachowanych źródeł."
+ candidates=[];seen=set()
+ for i,row in enumerate(rows,1):
+  key=public_web.validate(links[i-1])
+  if key in seen:continue
+  seen.add(key)
+  passages=research_audit059.passages(row)
+  if summary:
+   ranked=[(set(),0,v) for v in research_audit059.quoted(row)[:1]]
+  else:ranked=page_evidence.matches(passages,keys)
+  if ranked:
+   coverage,score,quote=ranked[0]
+   candidates.append((i,coverage,score,quote))
+ if not candidates:return "Nie znalazłem pasującego tekstu w zapisanych fragmentach tych źródeł. Nie pobierałem stron ponownie."
+ # Prefer complete per-source matches. When absent, maximize joint lexical coverage.
+ full=[c for c in candidates if c[1]==keys] if not summary else candidates
+ if full:
+  chosen=sorted(full,key=lambda c:(-c[2],c[0]))[:4];coverage=set().union(*(c[1] for c in chosen))
+ else:
+  chosen=[];coverage=set()
+  for _ in range(4):
+   remaining=[c for c in candidates if c not in chosen]
+   if not remaining:break
+   c=max(remaining,key=lambda c:(len(c[1]-coverage),len(c[1]),c[2],-c[0]))
+   if chosen and not c[1]-coverage:break
+   chosen.append(c);coverage|=c[1]
+ out=["Zachowane fragmenty z bieżącego researchu, bez ponownego pobierania stron."]
+ if summary:out.append("Najważniejsze wcześniej wskazane fragmenty, bez dopisywania faktów.")
+ elif full:out.append("Poniższe fragmenty zawierają wszystkie hasła z pytania.")
+ else:out.append(f"Żaden fragment nie zawiera wszystkich haseł; razem dopasowano {len(coverage)}/{len(keys)}. To nie jest pełna odpowiedź.")
+ for i,_,_,quote in chosen:out.append(f"[S{i}] {links[i-1]}\n• „{quote}”")
+ out.append("To zachowane cytaty, nie automatyczna ocena prawdziwości ani kompletności.")
+ return "\n".join(out)

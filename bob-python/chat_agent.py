@@ -425,6 +425,10 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import text_workshop065
+        draft_command=text_workshop065.request(text)
+        if draft_command is not None:
+            return text_workshop065.handle(self,text,draft_command,a)
         import result_scope065
         if result_scope065.request(text):
             return result_scope065.handle(self,text,a)
@@ -521,6 +525,10 @@ class ChatAgent:
             self.add("user",text if trace_ref[0]!="invalid" else "Wyjaśnienie błędu z raportu")
             answer,evidence=trace_reference059.run(self,trace_ref,a,progress,preview)
             return self.result(answer,anchor=evidence)
+        import project_example_repair065
+        if project_example_repair065.request(text):
+            self.add("user",text)
+            return self.result(project_example_repair065.run(self))
         import example_repair059
         reply=example_repair059.answer_request(text)
         if reply is not None:
@@ -569,6 +577,11 @@ class ChatAgent:
             self.add("user",label.get(saved_examples[0],text))
             answer=example_memory059.handle(self,saved_examples)
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import routine_baseline065
+        baseline=routine_baseline065.request(text)
+        if baseline is not None:
+            self.add("user",text)
+            return self.result(routine_baseline065.handle(self,baseline),anchor={"kind":"local_chat_history"})
         import project_routines065
         routine=project_routines065.request(text)
         if routine is not None:
@@ -1043,6 +1056,10 @@ class ChatAgent:
         exact_index=glb_index_exact065.request(text)
         if exact_index is not None:
             return glb_index_exact065.handle(self,exact_index)
+        import glb_grid_instances065
+        grid_instances=glb_grid_instances065.request(text)
+        if grid_instances is not None:
+            return glb_grid_instances065.handle(self,grid_instances)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
@@ -1784,6 +1801,10 @@ class ChatAgent:
         if platform is not None:
             answer,evidence=research_platform064.run(platform,progress=progress,preview=preview)
             return self.result(answer,anchor=evidence if evidence is not None else a)
+        import research_followanswer065
+        followanswer065=research_followanswer065.request(text,a)
+        if followanswer065 is not None:
+            return self.result(research_followanswer065.answer(a,followanswer065),anchor=a if isinstance(a,dict) and a.get("kind")=="research" else None)
         import table_research065
         tables065=table_research065.request(text)
         if tables065 is not None:

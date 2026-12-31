@@ -17,7 +17,14 @@ final class PreviewBudget059 {
             return Math.max(1, value.getAllocationByteCount());
         }
     };
-    private final ArrayDeque<Runnable> opened = new ArrayDeque<>();
+    private static final class OpenView {
+        final Runnable close,reopen;
+        OpenView(Runnable close,Runnable reopen){this.close=close;this.reopen=reopen;}
+    }
+    private final ArrayDeque<OpenView> opened = new ArrayDeque<>();
+    // Only closures (no decoded bitmaps). They belong to currently attached
+    // chat rows, and are discarded when the history is rendered afresh.
+    private final ArrayDeque<Runnable> deferred=new ArrayDeque<>();
 
     static int sampleSize(int width, int height) {
         if (width <= 0 || height <= 0 || width > 2048 || height > 2048) return 0;
@@ -47,13 +54,37 @@ final class PreviewBudget059 {
         return image;
     }
 
-    void track(Runnable close) {
-        while (opened.size() >= MAX_OPEN) opened.removeFirst().run();
-        opened.addLast(close);
+    void track(Runnable close){track(close,null);}
+    void track(Runnable close,Runnable reopen) {
+        while (opened.size() >= MAX_OPEN) opened.removeFirst().close.run();
+        opened.addLast(new OpenView(close,reopen));
+    }
+
+    void defer(Runnable reopen){
+        if(reopen==null)return;
+        while(deferred.size()>=MAX_OPEN)deferred.removeFirst();
+        deferred.addLast(reopen);
+    }
+
+    // Leaving the chat or backgrounding the activity drops all strong
+    // bitmap references. Reopening the same attached rows is lazy.
+    void suspendViews(){
+        while(!opened.isEmpty()){
+            OpenView view=opened.removeFirst();
+            view.close.run();defer(view.reopen);
+        }
+        images.evictAll();
+    }
+
+    void resumeViews(){
+        ArrayDeque<Runnable> pending=new ArrayDeque<>(deferred);
+        deferred.clear();
+        while(!pending.isEmpty())pending.removeFirst().run();
     }
 
     void releaseViews() {
-        while (!opened.isEmpty()) opened.removeFirst().run();
+        while (!opened.isEmpty()) opened.removeFirst().close.run();
+        deferred.clear();
     }
 
     void clear() {
@@ -62,4 +93,6 @@ final class PreviewBudget059 {
     }
 
     int cachedBytes() { return images.size(); }
+    int openedCount(){return opened.size();}
+    int deferredCount(){return deferred.size();}
 }

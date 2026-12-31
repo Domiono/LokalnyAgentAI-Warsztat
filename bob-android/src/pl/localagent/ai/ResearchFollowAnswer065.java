@@ -1,0 +1,49 @@
+package pl.localagent.ai;
+import java.util.*;
+import java.util.regex.*;
+import org.json.*;
+/** Evidence-only natural follow-up against one immediate multi-domain research result. */
+final class ResearchFollowAnswer065{
+ static final String HOLD="Najpierw wykonaj publiczny research z odczytanymi źródłami. Nie zgaduję na podstawie tytułów ani wyników wyszukiwarki.";
+ static final Set<String> STOP=new HashSet<>(Arrays.asList("powiedz","podaj","opisz","wyjasnij","wedlug","tych","zrodel","zrodla","odczytanych","przeczytanych","wynika","jaki","jaka","jakie","sa","ma","mam","ile","kiedy","gdzie","dlaczego","najwazniejsze","potwierdzone","informacje"));
+ static String request(String text,JSONObject a){
+  if(text==null||text.length()>200)return null;String t=ResearchPolicy.fold(text).replaceAll("[ .!?]+$","");
+  Matcher m=Pattern.compile("wedlug (?:tych|odczytanych|przeczytanych) zrodel[ ,:]+(.+)").matcher(t);if(m.matches())return m.group(1);
+  m=Pattern.compile("(.+) wedlug (?:tych|odczytanych|przeczytanych) zrodel").matcher(t);if(m.matches())return m.group(1);
+  return a!=null&&"research".equals(a.optString("kind"))?GroundedEvidence.explicitQuestion(text):null;
+ }
+ static final class Candidate{
+  int index,score;Set<String> coverage;String quote;
+  Candidate(int i,int s,Set<String> c,String q){index=i;score=s;coverage=c;quote=q;}
+ }
+ static int uncovered(Candidate c,Set<String> chosen){Set<String> fields=new HashSet<>(c.coverage);fields.removeAll(chosen);return fields.size();}
+ static String answer(JSONObject a,String q){
+  if(a==null||!"research".equals(a.optString("kind")))return HOLD;
+  JSONArray links=a.optJSONArray("sources"),rows=a.optJSONArray("read_sources");
+  if(links==null||rows==null||links.length()!=rows.length()||links.length()<1||links.length()>9||SourceLinks053.verified(a).size()!=links.length())return HOLD;
+  Set<String> keys=PageEvidence.localKeys(q);keys.removeAll(STOP);
+  boolean summary=ResearchPolicy.fold(q).replaceAll("[ .!?]+$","").equals("podsumuj najwazniejsze potwierdzone informacje");
+  if(keys.size()>PageEvidence.MAX_QUERY_TERMS)return PageEvidence.SHORTEN;
+  if(!summary&&keys.isEmpty())return "Podaj konkretne pytanie dotyczące zachowanych źródeł.";
+  List<Candidate> candidates=new ArrayList<>();Set<String> seen=new HashSet<>();
+  for(int i=0;i<rows.length();i++){
+   String key=PublicResearch.resourceKey(links.optString(i));if(key==null||!seen.add(key))continue;
+   JSONObject row=rows.optJSONObject(i);
+   if(summary){List<String> quotes=ResearchAudit059.quoted(row);if(!quotes.isEmpty())candidates.add(new Candidate(i+1,0,Collections.emptySet(),quotes.get(0)));}
+   else{List<PageEvidence.Scored> rank=PageEvidence.matches(ResearchAudit059.passages(row),keys,true);if(!rank.isEmpty()){PageEvidence.Scored hit=rank.get(0);candidates.add(new Candidate(i+1,hit.score,hit.found,hit.text));}}
+  }
+  if(candidates.isEmpty())return "Nie znalazłem pasującego tekstu w zapisanych fragmentach tych źródeł. Nie pobierałem stron ponownie.";
+  List<Candidate> full=new ArrayList<>(),chosen=new ArrayList<>();Set<String> coverage=new HashSet<>();
+  for(Candidate c:candidates)if(summary||c.coverage.equals(keys))full.add(c);
+  if(!full.isEmpty()){full.sort(Comparator.comparingInt((Candidate c)->-c.score).thenComparingInt(c->c.index));chosen.addAll(full.subList(0,Math.min(4,full.size())));}
+  else for(int i=0;i<4;i++){Candidate best=null;for(Candidate c:candidates)if(!chosen.contains(c)&&(best==null||uncovered(c,coverage)>uncovered(best,coverage)||uncovered(c,coverage)==uncovered(best,coverage)&&(c.coverage.size()>best.coverage.size()||c.coverage.size()==best.coverage.size()&&(c.score>best.score||c.score==best.score&&c.index<best.index))))best=c;
+   if(best==null||!chosen.isEmpty()&&uncovered(best,coverage)==0)break;chosen.add(best);coverage.addAll(best.coverage);
+  }
+  StringBuilder out=new StringBuilder("Zachowane fragmenty z bieżącego researchu, bez ponownego pobierania stron.");
+  if(summary)out.append("\nNajważniejsze wcześniej wskazane fragmenty, bez dopisywania faktów.");
+  else if(!full.isEmpty())out.append("\nPoniższe fragmenty zawierają wszystkie hasła z pytania.");
+  else out.append("\nŻaden fragment nie zawiera wszystkich haseł; razem dopasowano "+coverage.size()+"/"+keys.size()+". To nie jest pełna odpowiedź.");
+  for(Candidate c:chosen)out.append("\n[S"+c.index+"] "+links.optString(c.index-1)+"\n• „"+c.quote+"”");
+  return out.append("\nTo zachowane cytaty, nie automatyczna ocena prawdziwości ani kompletności.").toString();
+ }
+}
