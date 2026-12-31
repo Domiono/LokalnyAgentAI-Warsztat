@@ -4248,6 +4248,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] pypiCompat=PypiCompat063.request(text);
+        if(pypiCompat!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Porównuję publiczne deklaracje wersji PyPI…",()->{
+                try{PypiCompat063.Result r=PypiCompat063.compare(pypiCompat);
+                    JSONObject evidence=new JSONObject().put("kind","search").put("query",String.join(" ",pypiCompat)).put("links",r.links).put("scope","pypi");
+                    ui(()->{chatAppendAnchor(r.answer,null,evidence);status.setText("Odczyt zakończony.");});
+                }catch(Exception e){chatReply(PypiCompat063.BAD);}
+            });return;
+        }
         final String pythonPackage=PypiInfo059.request(text);
         if(pythonPackage!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam publiczne metadane PyPI…",()->{

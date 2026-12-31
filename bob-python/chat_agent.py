@@ -1778,6 +1778,10 @@ class ChatAgent:
             try:result=npm_info059.run(package)
             except (OSError,ValueError,TypeError,AttributeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem publicznych metadanych npm. Nie zgaduję wersji ani nie instaluję pakietu.")
             return self.result(web_search.format_result(result),anchor={"kind":"search","query":result["query"],"links":result["links"],"scope":"npm"})
+        import pypi_compat063
+        compat=pypi_compat063.request(text)
+        if compat is not None:
+            return pypi_compat063.handle(self,compat)
         import pypi_info059
         package=pypi_info059.request(text)
         if package is not None:
