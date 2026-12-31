@@ -25,7 +25,10 @@ with tempfile.TemporaryDirectory() as td:
    page=browser.new_page(viewport={'width':480,'height':920});page.on("dialog",lambda x:x.accept());page.goto(url);expect.set_options(timeout=60000)
    def send(text,result,name):
     page.locator('#chat-input').fill(text);page.locator('#chat-send').click();last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(result);expect(page.locator('#chat-send')).to_be_enabled()
-    img=last.locator("img");expect(img).to_have_attribute("src","data:image/png;base64,"+base64.b64encode(png).decode());expect(img).to_be_visible();expect(last.get_by_text("Zapisz pliki (ZIP)",exact=True)).to_have_attribute("href","data:application/zip;base64,"+base64.b64encode(model).decode());page.screenshot(path=str(ROOT/name))
+    img=last.locator("img");expect(img).to_have_attribute("src","data:image/png;base64,"+base64.b64encode(png).decode());expect(img).to_be_visible();link=last.get_by_text("Zapisz pliki (ZIP)",exact=True);expect(link).to_be_visible()
+    with page.expect_download() as downloaded:link.click()
+    assert downloaded.value.path().read_bytes()==model
+    page.screenshot(path=str(ROOT/name))
    send("Pokaż ostatni zapisany model 3D","Nie zlecam ponownie generowania","modelreopen054-first.png")
    page.goto(url);expect(page.locator('#chat-history .bubble').last.locator("img")).to_have_attribute("src","data:image/png;base64,"+base64.b64encode(png).decode())
    send("Pokaż ostatni model 3D","Nie zlecam ponownie generowania","modelreopen054-second.png")

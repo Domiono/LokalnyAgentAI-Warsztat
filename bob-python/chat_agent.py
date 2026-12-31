@@ -173,6 +173,18 @@ class ChatAgent:
         row=self.db.execute("SELECT p.png,p.archive FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) WHERE m.id=?",(mid,)).fetchone()
         if not row or not row[0]:raise ValueError("Podgląd niedostępny.")
         return {"data":base64.b64encode(row[0]).decode(),**({"archive":base64.b64encode(row[1]).decode()} if row[1] else {})}
+    def preview_media066(self,mid):
+        if type(mid) is not int or mid<1:raise ValueError("Nieprawidłowy podgląd.")
+        # Do not materialize the archive BLOB while merely showing a PNG.
+        row=self.db.execute("SELECT p.png,p.archive IS NOT NULL FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) WHERE m.id=?",(mid,)).fetchone()
+        if not row or not row[0]:raise ValueError("Podgląd niedostępny.")
+        return {"data":base64.b64encode(row[0]).decode(),"has_archive":bool(row[1])}
+    def download_archive066(self,mid):
+        if type(mid) is not int or mid<1:raise ValueError("Nieprawidłowe archiwum.")
+        # Only an existing visible history row (or its existing media ref).
+        row=self.db.execute("SELECT CASE WHEN typeof(p.archive)='blob' AND length(p.archive) BETWEEN 1 AND 8388608 THEN p.archive END FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) WHERE m.id=?",(mid,)).fetchone()
+        if not row or not row[0]:raise ValueError("Archiwum niedostępne.")
+        return row[0]
     def _memory_raw(self):
         row = self.db.execute("SELECT CASE WHEN typeof(value)='text' AND length(cast(value AS blob))<=? "
                               "THEN value END FROM chat_options WHERE name='personal_memory'",
@@ -450,6 +462,10 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import writing_revision066
+        revision=writing_revision066.request(text)
+        if revision is not None and writing_revision066.eligible(a) and not natural_chat.writing_followup(text,a):
+            return writing_revision066.handle(self,text,revision,a)
         import web_capability066 as webcap
         webcap_cmd=webcap.request(text)
         if webcap_cmd and (webcap_cmd!="dissent" or webcap.relevant(self,a)):
@@ -586,6 +602,11 @@ class ChatAgent:
         if model_description is not None:
             self.add("user",text)
             return natural_model064.handle(self,model_description,a)
+        import natural_composition066
+        prose_parts=natural_composition066.request(text)
+        if prose_parts is not None:
+            self.add("user",text)
+            return natural_composition066.handle(self,prose_parts)
         import triage_repair064
         if triage_repair064.request(text,a):
             self.add("user",text)
@@ -706,6 +727,11 @@ class ChatAgent:
             self.add("user","Podobne zapamiętane odczyty projektu")
             answer,detail=intent_retrieve066.handle(self,intent_retrieval,a)
             return self.result(answer,anchor=detail or {"kind":"local_chat_history"})
+        import portable_lessons066
+        portable=portable_lessons066.request(text)
+        if portable is not None:
+            self.add("user","Przenoszenie zapamiętanych odczytów projektu")
+            return self.result(portable_lessons066.handle(self,portable),anchor={"kind":"local_chat_history"})
         import intent_corrections066
         intent_correction=intent_corrections066.request(text)
         if intent_correction is not None:

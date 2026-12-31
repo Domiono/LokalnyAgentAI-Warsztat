@@ -1,0 +1,255 @@
+name: Bob 0.66 grouped feature verification 12
+on:
+  push:
+    branches: [bob/pracus-0.66]
+    paths: ['qa-work/pracus-group12-066.txt', 'qa-work/pracus-final066.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  desktop:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Shared Windows setup, 5 independent chat cases
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cd bob-python
+          $cases = @(
+            @("lazyarchive066","test_lazy_archive066.py","browser_lazy_archive066.py"),
+            @("poll_visibility066","test_poll_visibility066.py","browser_poll_visibility066.py"),
+            @("portable066","test_portable_lessons066.py","browser_portable066.py"),
+            @("naturalcomposition066","test_natural_composition066.py","browser_naturalcomposition066.py"),
+            @("writing_revision066","test_writing_revision066.py","browser_writing_revision066.py")
+          )
+          $failed=0
+          foreach ($case in $cases) {
+            $name=$case[0]
+            $out="../result/$name"
+            New-Item -ItemType Directory -Force $out | Out-Null
+            python -m unittest discover -s tests -p $case[1] -v 2>&1 | Tee-Object "$out/unit.txt"
+            $unit=$LASTEXITCODE
+            python $case[2] 2>&1 | Tee-Object "$out/ui.txt"
+            $ui=$LASTEXITCODE
+            Copy-Item "$name*.png" $out -ErrorAction SilentlyContinue
+            Copy-Item "$name*.html" $out -ErrorAction SilentlyContinue
+            Copy-Item "$name*.zip" $out -ErrorAction SilentlyContinue
+            Copy-Item "$name*-result.txt" $out -ErrorAction SilentlyContinue
+            "$name unit=$unit ui=$ui" | Tee-Object -Append ../result/status.txt
+            if ($unit -or $ui) { $failed=1 }
+          }
+          New-Item -ItemType Directory -Force ../result/modelreopen054 | Out-Null
+          python browser_modelreopen054.py 2>&1 | Tee-Object ../result/modelreopen054/ui.txt
+          $legacy=$LASTEXITCODE
+          "modelreopen054 ui=$legacy" | Tee-Object -Append ../result/status.txt
+          if ($legacy) { $failed=1 }
+          if ($failed) { exit 1 }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: group12-066-windows
+          path: result/
+          retention-days: 2
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - id: new_local
+            cases: portable066 naturalcomposition066 writing_revision066
+            injection: none
+            runtime: native
+          - id: lazyarchive
+            cases: lazyarchive066
+            injection: inject_lazyarchive066.py
+            runtime: archive
+          - id: visibility
+            cases: poll_visibility066
+            injection: inject_poll_visibility066.py
+            runtime: none
+          - id: retry05
+            cases: localchain066 glbbezier066 glbuvproject066 creative_choice066 scenerender066
+            injection: none
+            runtime: none
+          - id: retry06
+            cases: natural_read_plan066 intentcorrections066 conflicts066 intentbenchmark066 workshoproute066
+            injection: inject_conflicts066.py inject_intentbenchmark066.py
+            runtime: none
+          - id: retry07
+            cases: helpercompose066 review_propose066 lastread066 browser_session066
+            injection: inject_browser_session066.py
+            runtime: none
+          - id: retry08
+            cases: intenttransfer066 model_context_metrics066
+            injection: none
+            runtime: none
+          - id: retry09
+            cases: web_capability066 presetlocal066 read_correction066
+            injection: inject_webcapability066.py
+            runtime: native
+          - id: retry10
+            cases: workshop_generator066 intentretrieve066 glbsurfacetune066 glbrelativeplace066
+            injection: inject_workshop_generator066.py
+            runtime: workshop
+          - id: retry11-programming
+            cases: godotsignal066 tracename066
+            injection: none
+            runtime: none
+          - id: retry-fix03
+            cases: structuredcontext066 coldstart066 startuppressure066
+            injection: inject_structuredcontext066.py inject_coldstart066.py
+            runtime: models
+          - id: retry11-section
+            cases: section066
+            injection: inject_section066.py
+            runtime: none
+          - id: retry11-focus
+            cases: focus066
+            injection: inject_focus066.py
+            runtime: none
+          - id: retry11-sitequestion
+            cases: sitequestion066
+            injection: inject_sitequestion066.py
+            runtime: none
+          - id: retry11-sourcedocument
+            cases: sourcedocument066
+            injection: inject_sourcedocument066.py
+            runtime: none
+          - id: retry11-current
+            cases: current066
+            injection: inject_current066.py
+            runtime: none
+    env:
+      BOB_CASES: ${{ matrix.cases }}
+      BOB_INJECTS: ${{ matrix.injection }}
+      BOB_RUNTIME: ${{ matrix.runtime }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          for fixture in $BOB_INJECTS; do if [[ "$fixture" != "none" ]]; then BOB_TEST_ONLY=1 python3 "qa-work/$fixture" --test-only; fi; done
+          cd bob-android
+          python3 - <<'PY2'
+          from pathlib import Path
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PY2
+          # Update version metadata only in disposable emulator build.
+          sed -i 's/versionCode="50"/versionCode="66"/;s/versionName="0.50"/versionName="0.66"/' AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          mkdir -p result ../result
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1 || { cp /tmp/bob-build.log result/; tail -100 /tmp/bob-build.log; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Compile once, fresh app state for 5 independent emulator UI cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; if [ -d group-output ]; then if [ -d result ]; then mv result group-output/interrupted || true; fi; mv group-output result || true; fi; mkdir -p result; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-ONLY.apk
+          export BOB_DISPOSABLE_HISTORY=1
+          export BOB_WEB_CAPABILITY_FIXTURE=1
+          # This VM has only disposable QA data; never clear a physical device.
+          adb get-serialno | grep -q '^emulator-'
+          mv result group-output
+          test_failed=0
+          mkdir -p group-output/native-runtime
+          runtime_test() {
+            local name="$1"; shift
+            set +e
+            BOB_TEST_ONLY=1 bash "$@" 2>&1 | tee "group-output/native-runtime/$name.txt"
+            local rc=${PIPESTATUS[0]}
+            set -e
+            echo "$name runtime=$rc" | tee -a group-output/status.txt
+            if [ "$rc" != "0" ]; then test_failed=1; fi
+          }
+          if [[ "$BOB_RUNTIME" = native ]]; then
+            runtime_test parser_init066 qa-work/run_parser_init066.sh /tmp/QA-ONLY.apk
+            runtime_test creativechoice_init066 qa-work/run_creativechoice_init066.sh
+          elif [[ "$BOB_RUNTIME" = archive ]]; then
+            runtime_test lazyarchive066 qa-work/run_lazymedia066.sh
+          elif [[ "$BOB_RUNTIME" = workshop ]]; then
+            runtime_test workshop_generator066 qa-work/run_workshop_generator066.sh
+          elif [[ "$BOB_RUNTIME" = models ]]; then
+            runtime_test structuredcontext066 qa-work/run_structuredcontext066.sh
+            runtime_test coldstart066 qa-work/run_coldstart066.sh
+          fi
+          for name in $BOB_CASES; do
+            adb shell cmd statusbar collapse || true
+            adb shell am force-stop pl.localagent.ai.bob
+            adb shell pm clear pl.localagent.ai.bob | grep -q Success
+            adb shell rm -rf /sdcard/Documents/BobQA
+            adb logcat -c
+            mkdir -p result
+            set +e
+            python3 "qa-work/android_${name}.py" 2>&1 | tee result/ui.txt
+            rc=${PIPESTATUS[0]}
+            set -e
+            echo "$name ui=$rc" | tee -a group-output/status.txt
+            if [ "$rc" != "0" ]; then test_failed=1; fi
+            mv result "group-output/$name"
+          done
+          mv group-output result
+          test "$test_failed" = 0
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: group12-066-android-${{ matrix.id }}
+          path: result/
+          retention-days: 2

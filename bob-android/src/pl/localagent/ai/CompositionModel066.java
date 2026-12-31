@@ -23,7 +23,7 @@ final class CompositionModel066 {
  static void place(List<String[]> a,Map<String,Placement> placed,Set<String> groups,Row r,String name,double x,double y,double z)throws IOException{
   need(!placed.containsKey(name)&&a.size()<12&&(name.equals(r.name)||!groups.contains(name)));x=num(f(x));y=num(f(y));z=num(f(z));placed.put(name,new Placement(r,x,y,z));a.add(new String[]{r.shape,name,f(r.W),f(r.D),f(r.H),f(x),f(y),f(z),r.color});
  }
- static AbsoluteModel064.Result build(File cache,List<Row> rows)throws Exception{
+ static JSONObject layoutRecipe(List<Row> rows)throws Exception{
   need(rows.size()>=2&&rows.size()<=12);Map<String,Placement> placed=new HashMap<>();Set<String> groups=new HashSet<>();List<String[]> a=new ArrayList<>();String root=null;boolean supported=false;
   for(Row r:rows){
    need(groups.add(r.name)&&!placed.containsKey(r.name)&&r.W>=1.5&&r.W<=400&&r.D>=1.5&&r.D<=400&&r.H>=1.5&&r.H<=400);
@@ -40,9 +40,12 @@ final class CompositionModel066 {
     default:throw new IOException(BAD);
    }
   }
-  need(supported);JSONObject recipe=AbsoluteModel064.recipe(a).put("name","model_z_ukladu");AbsoluteModel064.Result result=AbsoluteModel064.pack(cache,recipe);
+  need(supported);return AbsoluteModel064.recipe(a).put("name","model_z_ukladu");
+ }
+ static AbsoluteModel064.Result build(File cache,List<Row> rows)throws Exception{
+  JSONObject recipe=layoutRecipe(rows);AbsoluteModel064.Result result=AbsoluteModel064.pack(cache,recipe);
   // Actual triangle count is in the archive's verified report; avoid a second model generation.
   long triangles=0;try(java.util.zip.ZipInputStream z=new java.util.zip.ZipInputStream(new ByteArrayInputStream(result.archive))){java.util.zip.ZipEntry e;while((e=z.getNextEntry())!=null)if(e.getName().equals("report.json")){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] buf=new byte[1024];int n;while((n=z.read(buf))!=-1){if(b.size()+n>10000)throw new IOException(BAD);b.write(buf,0,n);}triangles=new JSONObject(b.toString("UTF-8")).getLong("triangles");break;}}
-  need(triangles>0);result.answer="Utworzyłem własny model z układu: "+a.size()+" części, "+triangles+" trójkątów. Grupy rozwinięte do osobnych brył; sprawdzone obwiednie, rozmieszczenie i kontakt podstawy. ZIP z GLB, podglądem i edytowalną receptą do Blendera. To szkic, nie ocena nośności.";return result;
+  need(triangles>0);result.answer="Utworzyłem własny model z układu: "+recipe.getJSONArray("parts").length()+" części, "+triangles+" trójkątów. Grupy rozwinięte do osobnych brył; sprawdzone obwiednie, rozmieszczenie i kontakt podstawy. ZIP z GLB, podglądem i edytowalną receptą do Blendera. To szkic, nie ocena nośności.";return result;
  }
 }

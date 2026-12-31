@@ -313,7 +313,7 @@ const openPreviews=new Map();
 const MAX_PREVIEWS=4;
 const MAX_CACHE_CHARS=8*1024*1024;
 function rememberPreview(id,media){
- const size=item=>item.data.length+(item.archive||"").length;
+ const size=item=>item.data.length;
  if(size(media)>MAX_CACHE_CHARS)return;
  previewCache.delete(id);previewCache.set(id,media);
  let total=0;for(const m of previewCache.values())total+=size(m);
@@ -341,7 +341,7 @@ function attachChatPreview(node,row,initial){
   open.hidden=true;
   const current=()=>stamp===generation&&session===previewSession&&node.isConnected;
   try{
-   const media=previewCache.get(id)||await api("chat_media",{id});
+   const media=previewCache.get(id)||await api("chat_media",{id,preview_only:true});
    if(!current())return;
    rememberPreview(id,media);
    const img=document.createElement("img");
@@ -354,9 +354,26 @@ function attachChatPreview(node,row,initial){
    a.download=row.comparison_png?"Bob-porownanie.png":row.diff_png?"Bob-roznice.png":row.resized_png?"Bob-kopia.png":"LokalnyAgentAI-obraz.png";
    a.href=img.src;
    panel.append(img,a);
-   if(media.archive){
-    const zip=document.createElement("a");zip.textContent="Zapisz pliki (ZIP)";
-    zip.href="data:application/zip;base64,"+media.archive;zip.download="LokalnyAgentAI-wynik.zip";
+   if(media.has_archive){
+    const zip=document.createElement("a");zip.textContent="Zapisz pliki (ZIP)";zip.href="#";
+    let downloading=false;
+    zip.onclick=async(event)=>{
+     event.preventDefault();if(downloading||!current()||expired059)return;
+     downloading=true;zip.setAttribute("aria-disabled","true");
+     try{
+      const response=await fetch("/api/chat_archive",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify({id}),credentials:"omit",cache:"no-store"});
+      if(response.status===403)throw sessionLost059();
+      if(!response.ok){const error=await response.json();throw Error(error.error||"Archiwum niedostępne.");}
+      const length=Number(response.headers.get("Content-Length"));
+      if(response.headers.get("Content-Type")!=="application/zip"||!Number.isInteger(length)||length<1||length>8*1024*1024)throw Error("Nieprawidłowe archiwum.");
+      const blob=await response.blob();if(blob.size!==length||blob.type!=="application/zip")throw Error("Niepełne archiwum.");
+      if(!current())return; // history cleared or row replaced while reading
+      const url=URL.createObjectURL(blob),link=document.createElement("a");
+      link.href=url;link.download="LokalnyAgentAI-wynik.zip";document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),2000);
+     }catch(e){if(current())status(e.message)}
+     finally{downloading=false;zip.removeAttribute("aria-disabled")}
+    };
     panel.append(zip);
    }
   }catch(e){if(current()){release();open.textContent="Spróbuj ponownie otworzyć podgląd"}}
@@ -623,7 +640,26 @@ chatSend059.addEventListener("click",async()=>{
  }finally{busy=false;chatSend059.disabled=false}
 });
 el("chat-clear").addEventListener("click",async()=>{if(!busy&&confirm("Wyczyścić lokalną historię rozmowy?")){await api("chat_clear");resetPreview();++previewSession;previewCache.clear();chatRender([])}});
-window.setInterval(async()=>{if(busy||!ghConnected)return;busy=true;try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}},30000);
+// Only start automatic status reads while visible. Existing approved work
+// continues remotely while hidden; in-flight reads may save their result.
+let remotePollTimer066=null;
+function scheduleRemotePoll066(delay=30000){
+ if(remotePollTimer066!==null){clearTimeout(remotePollTimer066);remotePollTimer066=null}
+ if(document.hidden)return;
+ remotePollTimer066=setTimeout(async()=>{
+  remotePollTimer066=null;
+  if(document.hidden)return;
+  if(!busy&&ghConnected){
+   busy=true;
+   try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}
+  }
+  // Visibility may have changed while awaiting the result. Do not replace
+  // a foreground-resume timer that visibilitychange already scheduled.
+  if(remotePollTimer066===null)scheduleRemotePoll066();
+ },delay);
+}
+document.addEventListener("visibilitychange",()=>scheduleRemotePoll066(document.hidden?30000:0));
+scheduleRemotePoll066();
 api("chat_history").then(r=>{chatRender(r.history);autoLabel(r.auto_workshop)}).catch(e=>status(e.message));
 api("gh_startup").then(r=>{if(r.info)connected(r.info);else {el("workshop-status").textContent=r.public_ok?"Warsztat GitHub gotowy (odczyt). Nadaj dostęp raz, aby zlecać zadania.":"Warsztat skonfigurowany. Nie potwierdzono połączenia; nadaj dostęp poniżej.";}}).catch(()=>{});
 let suggestion=null;
@@ -765,7 +801,8 @@ class State:
             return {"ticket":ticket}
         if name=="browser066":return self.browser066.action(self.chat,data)
         if name=="chat_history":return {"history":self.chat.history(),"auto_workshop":self.chat.auto_enabled()}
-        if name=="chat_media":return self.chat.media(data.get("id"))
+        if name=="chat_media":
+            return self.chat.preview_media066(data.get("id")) if data.get("preview_only") is True else self.chat.media(data.get("id"))
         if name=="chat_auto":return {"auto_workshop":self.chat.set_auto(data.get("enabled") is True)}
         if name=="chat_clear":self.chat.clear();return {"cleared":True}
         if name=="chat_send":return self.chat.send(data.get("text",""))
@@ -943,6 +980,14 @@ class State:
         if name=="close":return {"closed":True}
         raise ValueError("Nieznane działanie.")
 
+def browser_media_result066(result):
+    if not isinstance(result,dict):return result
+    result=dict(result)
+    if "history" in result:
+        result.pop("model_archive",None);result.pop("photo_image",None)
+    if isinstance(result.get("chat"),dict):result["chat"]=browser_media_result066(result["chat"])
+    return result
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
     def safe_host(self):return self.headers.get("Host")==f"127.0.0.1:{self.server.server_port}"
@@ -978,8 +1023,14 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body,dict):raise ValueError("Nieprawidłowe dane.")
             name=self.path[5:]
             if name=="chat_stream":return self.stream_chat(s,body)
+            if name=="chat_archive":
+                archive=s.chat.download_archive066(body.get("id"))
+                try:return self.output(200,archive,"application/zip")
+                except (BrokenPipeError,ConnectionResetError):return
             result=s.action(name,body)
-            self.output(200,result)
+            # Browser obtains persisted media via chat_media, never inline
+            # result ZIP/PNG copies. Keep direct State.action callers intact.
+            self.output(200,browser_media_result066(result))
             if name=="close":threading.Thread(target=self.server.shutdown,daemon=True).start()
         except (ValueError,KeyError,OSError,GitHubError) as exc:self.output(400,{"error":str(exc)[:500]})
         except Exception as exc:self.output(500,{"error":"Błąd modelu lub programu: "+str(exc)[:400]})
@@ -1001,7 +1052,7 @@ class Handler(BaseHTTPRequestHandler):
                 return disconnected or research_stop059.closed(self.connection)
             with research_stop059.observe(emit,closed), model_stop059.observe(emit,closed):
                 result=s.chat.send(body.get("text",""),progress=lambda msg:update({"progress":msg}),preview=lambda page:update({"preview":page}))
-            emit({"result":result})
+            emit({"result":browser_media_result066(result)})
         except model_stop059.Cancelled as cancelled:
             s.chat.result(str(cancelled),anchor={"kind":"interrupted_generation"})
         except startup_pressure066.Pressure as pressure:

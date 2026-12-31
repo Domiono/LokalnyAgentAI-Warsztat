@@ -1,0 +1,1 @@
+0.66 group12: Android ICU parser startup compatibility + genuine native smoke; remaining features and all previously blocked Android real UI rechecks.

@@ -6,9 +6,13 @@ import org.json.*;
 final class CreativeChoice066{
  static final String HOLD="Nie potwierdziłem, którego wcześniejszego opisu dotyczy wybór. Podaj jeden efekt i opis ponownie.";
  static final String UNSUPPORTED="Wybrany wariant nie pasuje do dostępnego lokalnego sposobu tworzenia. Wybierz inny rezultat z tej samej prośby albo opisz go osobno.";
+ // Android ICU does not support Java's inline (?U) flag. Explicit Unicode word
+ // characters preserve Polish morphology and avoid matching inside a word.
+ static final String WORD="[\\p{L}\\p{M}\\p{N}\\p{Pc}]";
+ static final String LEFT="(?<!"+WORD+")",RIGHT="(?!"+WORD+")";
  static final String HEAD="(?:zdj(?:ę|e)ci(?:e|a|u)|obraz(?:u)?|fotografi(?:ę|e|i|a)|fotk(?:ę|e|a|i)|portret(?:u)?|ilustracj(?:ę|e|i|a)|wizualizacj(?:ę|e|i|a)|render(?:u)?|model(?:u)?\\s+3d|tekstur(?:ę|e|y|a)|materia(?:ł|l)(?:u)?\\s+pbr)";
- static final String MOD="(?:now\\w*|prost\\w*|realistycz\\w*|fotorealistycz\\w*|ładn\\w*|ladn\\w*|kolorow\\w*|szczegółow\\w*|szczegolow\\w*|drewnian\\w*|metalow\\w*|czerwon\\w*|niebiesk\\w*|brązow\\w*|brazow\\w*|czarn\\w*|biał\\w*|bial\\w*|wysokiej jakości|wysokiej jakosci|szybk\\w*)";
- static final Pattern PAIR=Pattern.compile("(?iuU)(?<!\\w)((?:"+MOD+"\\s+){0,3})("+HEAD+")\\s+(?:i|oraz|lub|albo)\\s+((?:"+MOD+"\\s+){0,3})("+HEAD+")\\s+(.+)");
+ static final String MOD="(?:now\\w*|prost\\w*|realistycz\\w*|fotorealistycz\\w*|ładn\\w*|ladn\\w*|kolorow\\w*|szczegółow\\w*|szczegolow\\w*|drewnian\\w*|metalow\\w*|czerwon\\w*|niebiesk\\w*|brązow\\w*|brazow\\w*|czarn\\w*|biał\\w*|bial\\w*|wysokiej jakości|wysokiej jakosci|szybk\\w*)".replace("\\w",WORD);
+ static final Pattern PAIR=Pattern.compile("(?iu)"+LEFT+"((?:"+MOD+"\\s+){0,3})("+HEAD+")\\s+(?:i|oraz|lub|albo)\\s+((?:"+MOD+"\\s+){0,3})("+HEAD+")\\s+(.+)");
  static String kind(String h){String t=NaturalChat.fold(h);return t.startsWith("model")?"model3d":t.startsWith("tekstur")||t.startsWith("material")?"material":"image";}
  static String noun(String h){String t=NaturalChat.fold(h),k=kind(h);if(k.equals("model3d"))return "model 3D";if(k.equals("material"))return "teksturę";if(t.startsWith("zdjec")||t.startsWith("fotografi")||t.startsWith("fotk"))return "zdjęcie";if(t.startsWith("portret"))return "portret";if(t.startsWith("ilustracj"))return "ilustrację";if(t.startsWith("wizualizacj"))return "wizualizację";if(t.startsWith("render"))return "render";return "obraz";}
  static String label(String k){return k.equals("model3d")?"model 3D":k.equals("material")?"tekstura PBR":"obraz";}
@@ -16,9 +20,9 @@ final class CreativeChoice066{
  static Pair parse(String text){
   if(text==null||text.length()>350||!TextWorkshop065.valid(text)||PhotoChat059.sensitive(text)||CreativeIntent.engineChoice(NaturalChat.fold(text))!=null||!"creative_multi".equals(CreativeIntent.explicit(text)))return null;
   if(Pattern.compile("\\b(?:zdalnie|online|w chmurze|przez githuba?|na githubie)\\b").matcher(NaturalChat.fold(text)).find())return null;
-  Matcher m=PAIR.matcher(text);if(!m.find()||Pattern.compile("(?iuU)\\b"+HEAD+"\\b").matcher(text.substring(0,m.start())).find())return null;
+  Matcher m=PAIR.matcher(text);if(!m.find()||Pattern.compile("(?iu)"+LEFT+HEAD+RIGHT).matcher(text.substring(0,m.start())).find())return null;
   String first=kind(m.group(2)),second=kind(m.group(4)),subject=m.group(5).trim();
-  if(Pattern.compile("(?iuU)\\b(?:i|lub|albo|oraz)\\s+(?:"+MOD+"\\s+){0,3}"+HEAD).matcher(subject).find())return null;
+  if(Pattern.compile("(?iu)"+LEFT+"(?:i|lub|albo|oraz)\\s+(?:"+MOD+"\\s+){0,3}"+HEAD).matcher(subject).find())return null;
   if(first.equals(second)||subject.length()<2||subject.contains(";")||subject.contains("\n")||subject.contains("\r")||Pattern.compile("(?iu)https?://|[/\\\\]|\\.[a-z][a-z0-9]{1,5}\\b").matcher(subject).find()||PoliteRead066.MIXED.matcher(NaturalChat.fold(subject)).find())return null;
   return new Pair(new String[]{first,second},new String[]{(m.group(1)+noun(m.group(2))).trim(),(m.group(3)+noun(m.group(4))).trim()},subject);
  }

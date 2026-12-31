@@ -33,7 +33,7 @@ def request(text):
   else:return ()
  return out
 
-def build(rows):
+def layout_recipe(rows):
  if not 2<=len(rows)<=12:raise ValueError(BAD)
  placed={};groups=set();absolute=[];root=None;root_supported=False
  def num(v):return float(v.replace(",","."))  # cm
@@ -77,7 +77,8 @@ def build(rows):
   else:raise ValueError(BAD)
  if not root_supported:raise ValueError(BAD)
  r=recipe(absolute);r["name"]="model_z_ukladu"
- return pack(r)
+ return r
+def build(rows):return pack(layout_recipe(rows))
 def handle(chat,rows):
  if not rows:return chat.result(HELP)
  try:

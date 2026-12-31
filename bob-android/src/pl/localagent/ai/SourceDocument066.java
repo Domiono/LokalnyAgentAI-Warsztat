@@ -19,7 +19,7 @@ final class SourceDocument066 {
   try{
    for(String line:text.replace("\r\n","\n").replace('\r','\n').split("\n",-1)){
     if(++number>10000){limited=true;break;}
-    String v=line.replaceAll("(?U)\\s+"," ").trim();if(v.isEmpty())continue;
+    String v=line.replaceAll("[\\p{Z}\\t\\n\\x0B\\f\\r\\x85]+"," ").trim();if(v.isEmpty())continue;
     if(v.length()>350||Pattern.compile("[\\x00-\\x1f\\x7f]").matcher(v).find()){limited=true;continue;}
     if(rows.length()>=64){limited=true;break;}rows.put(new JSONArray().put(number).put(v));
    }
