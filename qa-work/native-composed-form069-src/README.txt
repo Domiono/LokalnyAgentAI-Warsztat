@@ -1,0 +1,2 @@
+Formularz z obliczanym polem Android 9+.
+Składanie sprawdzonych komponentów: niezmienione FormRules (walidacja, CSV) oraz CalcRules (ograniczona arytmetyka BigDecimal bez eval). Własne pola tekst/liczba/data, jedno nazwane pole obliczane z istniejących pól liczbowych. Wynik nie jest edytowalny; zapis i ponowny odczyt wymagają zgodnego wyniku. Nieprawidłowy wzór lub dzielenie przez zero nie dodaje rekordu. Dane pozostają prywatne lokalnie; CSV tylko przez systemowy wybór pliku. Maksymalnie 1000 wpisów, 7 pól wejściowych i jeden wynik. Bez sieci, bez automatycznej instalacji.

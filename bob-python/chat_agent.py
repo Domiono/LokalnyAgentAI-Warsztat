@@ -145,6 +145,10 @@ class ChatAgent:
                         import native_timer_intent069
                         if native_timer_intent069.active(a):
                             row["app_archive069"]={"id":raw[0],"state":a["build_state"],"app_type":"timer"}
+                    if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="native_composed_form069":
+                        import native_compose_intent069
+                        if native_compose_intent069.active(a):
+                            row["app_archive069"]={"id":raw[0],"state":a["build_state"],"app_type":"compose"}
                     if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="docx_program069":
                         import app_intent069
                         if app_intent069.recognized_anchor(a):
@@ -244,6 +248,8 @@ class ChatAgent:
             import native_calc069 as app_adapter
         elif isinstance(prior,dict) and prior.get("kind")=="native_timer069":
             import native_timer069 as app_adapter
+        elif isinstance(prior,dict) and prior.get("kind")=="native_composed_form069":
+            import native_composed_form069 as app_adapter
         else:
             import docx_program069 as app_adapter
         if not app_adapter.valid_archive(archive,prior):raise ValueError("Niepotwierdzone archiwum aplikacji.")
@@ -332,13 +338,15 @@ class ChatAgent:
             except Exception:pass
         if extra.get("artifacts"):url=extra["artifacts"].get("run_url")
         archive_only=False
-        if isinstance(anchor,dict) and anchor.get("kind") in ("docx_program069","native_form069","native_calc069","native_timer069"):
+        if isinstance(anchor,dict) and anchor.get("kind") in ("docx_program069","native_form069","native_calc069","native_timer069","native_composed_form069"):
             if anchor["kind"]=="native_form069":
                 import native_form069 as app_adapter
             elif anchor["kind"]=="native_calc069":
                 import native_calc069 as app_adapter
             elif anchor["kind"]=="native_timer069":
                 import native_timer069 as app_adapter
+            elif anchor["kind"]=="native_composed_form069":
+                import native_composed_form069 as app_adapter
             else:
                 import docx_program069 as app_adapter
             archive_only=app_adapter.valid_archive(archive,anchor)
@@ -576,6 +584,9 @@ class ChatAgent:
         import docx_transfer069
         transfer_result=docx_transfer069.route(self,text,a)
         if transfer_result is not None:return transfer_result
+        import native_compose_intent069
+        compose_result=native_compose_intent069.route(self,text,a)
+        if compose_result is not None:return compose_result
         import native_timer_intent069
         timer_result=native_timer_intent069.route(self,text,a)
         if timer_result is not None:return timer_result

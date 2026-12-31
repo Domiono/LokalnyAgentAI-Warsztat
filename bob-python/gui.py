@@ -620,10 +620,10 @@ function chatRender(rows){
    };node.append(button,picker,note);
   }
   if(row.app_archive069&&Number.isInteger(row.app_archive069.id)&&row.app_archive069.id>0&&["source_ready","apk_ready"].includes(row.app_archive069.state)){
-   const id=row.app_archive069.id,state=row.app_archive069.state,form=row.app_archive069.app_type==="form",calc=row.app_archive069.app_type==="calc",timer=row.app_archive069.app_type==="timer";
+   const id=row.app_archive069.id,state=row.app_archive069.state,form=row.app_archive069.app_type==="form",calc=row.app_archive069.app_type==="calc",timer=row.app_archive069.app_type==="timer",compose=row.app_archive069.app_type==="compose";
    for(const apk of state==="apk_ready"?[true,false]:[false]){
     const link=document.createElement("a");link.href="#";
-    link.textContent=apk?(form?"Pobierz APK formularza":calc?"Pobierz APK kalkulatora":timer?"Pobierz APK minutnika":"Pobierz APK czytnika"):state==="apk_ready"?"Zapisz APK, źródła i raport (ZIP)":(form?"Zapisz źródła formularza (ZIP)":calc?"Zapisz źródła kalkulatora (ZIP)":timer?"Zapisz źródła minutnika (ZIP)":"Zapisz źródła programu (ZIP)");
+    link.textContent=apk?(form?"Pobierz APK formularza":calc?"Pobierz APK kalkulatora":timer?"Pobierz APK minutnika":compose?"Pobierz APK formularza z obliczeniami":"Pobierz APK czytnika"):state==="apk_ready"?"Zapisz APK, źródła i raport (ZIP)":(form?"Zapisz źródła formularza (ZIP)":calc?"Zapisz źródła kalkulatora (ZIP)":timer?"Zapisz źródła minutnika (ZIP)":compose?"Zapisz źródła formularza z obliczeniami (ZIP)":"Zapisz źródła programu (ZIP)");
     let downloading=false;link.onclick=async(e)=>{
      e.preventDefault();if(downloading||!node.isConnected||expired059)return;
      downloading=true;link.setAttribute("aria-disabled","true");
@@ -635,7 +635,7 @@ function chatRender(rows){
       if(response.headers.get("Content-Type")!==type||!Number.isInteger(length)||length<1||length>limit)throw Error("Nieprawidłowy plik aplikacji.");
       const blob=await response.blob();if(blob.size!==length||blob.type!==type)throw Error("Niepełny plik aplikacji.");
       if(!node.isConnected)return;
-      const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=apk?(form?"Bob-Form.apk":calc?"Bob-Calc.apk":timer?"Bob-Timer.apk":"Bob-DOCX.apk"):state==="apk_ready"?(form?"Bob-Form-build.zip":calc?"Bob-Calc-build.zip":timer?"Bob-Timer-build.zip":"Bob-DOCX-build.zip"):(form?"Bob-Form-source.zip":calc?"Bob-Calc-source.zip":timer?"Bob-Timer-source.zip":"Bob-DOCX-source.zip");document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+      const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=apk?(form?"Bob-Form.apk":calc?"Bob-Calc.apk":timer?"Bob-Timer.apk":compose?"Bob-Ledger.apk":"Bob-DOCX.apk"):state==="apk_ready"?(form?"Bob-Form-build.zip":calc?"Bob-Calc-build.zip":timer?"Bob-Timer-build.zip":compose?"Bob-Ledger-build.zip":"Bob-DOCX-build.zip"):(form?"Bob-Form-source.zip":calc?"Bob-Calc-source.zip":timer?"Bob-Timer-source.zip":compose?"Bob-Ledger-source.zip":"Bob-DOCX-source.zip");document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
      }catch(error){if(node.isConnected)status(error.message)}finally{downloading=false;link.removeAttribute("aria-disabled")}
     };node.append(link);
    }
