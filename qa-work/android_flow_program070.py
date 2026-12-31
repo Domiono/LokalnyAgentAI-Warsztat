@@ -32,7 +32,13 @@ def fill(id,label,value):
 def seen(text):return wait_for(lambda r:next((n for n in r.iter("node") if n.get("package")==pkg and text==n.get("text","")),None))
 try:
  launch();seen("Plan wydatków wyjazdu")
- for id,label,value in [("people","Osoby","4"),("food","Jedzenie na osobę","35.5"),("travel","Przejazd razem","200"),("reserve","Zapas","20"),("budget","Budżet","400")]:fill(id,label,value)
+ # Generated inputs follow actual compiled DAG topological order, not original
+ # request order. Keep progressive scrolling aligned with rendered field order.
+ from flow_graph070 import compile_goal
+ supplied={"people":"4","food":"35.5","travel":"200","reserve":"20","budget":"400"}
+ fields=[n for n in compile_goal(TRIP)["nodes"] if n["op"]=="number"]
+ assert {n["id"] for n in fields}==set(supplied)
+ for n in fields:fill(n["id"],n["label"],supplied[n["id"]])
  for _ in range(5):
   button=next((n for n in nodes() if n.get("text","").casefold()=="oblicz"),None)
   if button is not None:break

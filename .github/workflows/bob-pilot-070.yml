@@ -1,0 +1,248 @@
+name: Bob 0.70 staged local pilot gates
+on:
+  push:
+    branches: [bob/pracus-0.70]
+    paths: ['qa-work/pracus-pilot070.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  flow-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Exact source and trusted SDK/JDK
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if (-not $env:ANDROID_HOME -or -not $env:JAVA_HOME_21_X64) { throw 'SDK/JDK required' }
+          $env:JAVA_HOME=$env:JAVA_HOME_21_X64
+          $env:PATH="$env:JAVA_HOME/bin;$env:PATH"
+          Add-Content $env:GITHUB_ENV "JAVA_HOME=$env:JAVA_HOME"
+          Add-Content $env:GITHUB_PATH "$env:JAVA_HOME/bin"
+          $manager=Get-ChildItem $env:ANDROID_HOME -Filter sdkmanager.bat -Recurse -File | Select-Object -First 1
+          if (-not $manager) { throw 'no SDK manager' }
+          if (-not (Test-Path "$env:ANDROID_HOME/platforms/android-35/android.jar")) { & $manager.FullName "--sdk_root=$env:ANDROID_HOME" 'platforms;android-35'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          if (-not (Test-Path "$env:ANDROID_HOME/build-tools/36.0.0/lib/d8.jar")) { & $manager.FullName "--sdk_root=$env:ANDROID_HOME" 'build-tools;36.0.0'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node --version | Tee-Object result/node.txt
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          & "$env:JAVA_HOME/bin/java.exe" -version 2>&1 | Tee-Object result/jdk.txt
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+      - name: Actual Windows SDK, host authority and generated app in offline Chromium
+        shell: pwsh
+        env:
+          BOB_FLOW_REQUIRE_APK: '1'
+        run: |
+          $env:BOB_FLOW_BROWSER_OUT=(Resolve-Path result).Path
+          cd bob-python
+          $failed=0
+          foreach ($case in @('test_flow_program070.py','test_program_pilot070.py')) {
+            python -m unittest discover -s tests -p $case -v 2>&1 | Tee-Object "../result/$case.log"
+            $rc=$LASTEXITCODE
+            $summary=Select-String -Path "../result/$case.log" -Pattern '^OK(?: \(.*\))?$' | Select-Object -Last 1
+            if ($rc -eq 0 -and ((-not $summary) -or $summary.Line.Trim() -ne 'OK')) {$rc=1}
+            "$case=$rc" | Tee-Object -Append ../result/status.txt
+            if ($rc) {$failed=1}
+          }
+          python ../qa-work/independent_typed_app070.py .. 2>&1 | Tee-Object ../result/independent-typed.log
+          if ($LASTEXITCODE) {$failed=1}
+          python browser_flow_program070.py 2>&1 | Tee-Object ../result/browser-ui.log
+          $rc=$LASTEXITCODE
+          "browser-ui=$rc" | Tee-Object -Append ../result/status.txt
+          if ($rc) {$failed=1}
+          if ($failed) {exit 1}
+      - name: Actual common read pilot authenticated State and browser
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result/read-pilot | Out-Null
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/qa-work"
+          python qa-work/test_gui_http070.py 2>&1 | Tee-Object result/read-pilot/http.log
+          $http=$LASTEXITCODE
+          python qa-work/test_gui_browser070.py 2>&1 | Tee-Object result/read-pilot/browser.log
+          $browser=$LASTEXITCODE
+          python qa-work/test_snapshot_windows070.py 2>&1 | Tee-Object result/read-pilot/snapshot-windows.log
+          $snapshot=$LASTEXITCODE
+          $summary=Select-String -Path result/read-pilot/snapshot-windows.log -Pattern '^OK(?: \(.*\))?$' | Select-Object -Last 1
+          if ($snapshot -eq 0 -and ((-not $summary) -or $summary.Line.Trim() -ne 'OK')) {$snapshot=1}
+          "read-pilot http=$http browser=$browser windows-handle=$snapshot" | Tee-Object -Append result/status.txt
+          if ($http -or $browser -or $snapshot) {exit 1}
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows
+  flow-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Exact source and trusted Android toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+      - name: Compile exact generated source, ephemeral test signature, no release key
+        shell: bash
+        run: |
+          set -euo pipefail
+          export BOB_FLOW_QA_DIR="$RUNNER_TEMP/flow-apk"
+          python3 qa-work/build_flow_program070.py 2>&1 | tee result/build.log
+          test -s "$BOB_FLOW_QA_DIR/flow-trip.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$BOB_FLOW_QA_DIR/flow-trip.apk" > result/apk-signature.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$BOB_FLOW_QA_DIR/flow-trip.apk" > result/apk-badging.txt
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          proof=json.loads(Path("result/flow-build-proof.json").read_text())
+          apk=Path(os.environ["BOB_FLOW_QA_DIR"])/"flow-trip.apk"
+          assert hashlib.sha256(apk.read_bytes()).hexdigest()==proof["apk_sha"]
+          assert "package: name='"+proof["package"]+"' versionCode='1' versionName='1.0'" in Path("result/apk-badging.txt").read_text()
+          assert "uses-permission:" not in Path("result/apk-badging.txt").read_text()
+          assert proof["certificate_sha"] in Path("result/apk-signature.txt").read_text()
+          assert proof["test_key_ephemeral"] and not proof["installed"] and not proof["device_tested"]
+          PY
+      - name: Actual disposable API35 generated app UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          export BOB_FLOW_QA_DIR="$RUNNER_TEMP/flow-apk"
+          echo 'no' | avdmanager create avd --force -n bobflowqa -p "$ANDROID_AVD_HOME/bobflowqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobflowqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          python3 qa-work/android_flow_program070.py 2>&1 | tee result/ui.txt
+          cmp <(printf '%s' "$(python3 -c 'import json; print(json.load(open("result/flow-build-proof.json"))["apk_sha"])')") result/flow-apk-sha.txt
+          echo 'PASS actual emulator generated app, exact APK hash' > result/status.txt
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-android
+  read-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Exact selected source, isolated read-pilot QA-only build
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          # Exact unmodified staged app classes and real JVM provider parity,
+          # distinct from the emulator's separately injected delay fixture.
+          common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+          mkdir -p "$RUNNER_TEMP/bob-app-classes" "$RUNNER_TEMP/bob-fixture-classes"
+          find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/bob-sources.txt"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/bob-app-classes" @"$RUNNER_TEMP/bob-sources.txt" 2>&1 | tee result/native-java-compile.log
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$RUNNER_TEMP/bob-app-classes:$common" -d "$RUNNER_TEMP/bob-fixture-classes" qa-work/TestNativeReadPilot070.java 2>&1 | tee result/native-fixture-compile.log
+          BOB_NATIVE_TEST_CP="$RUNNER_TEMP/bob-fixture-classes:$RUNNER_TEMP/bob-app-classes:$common" PYTHONPATH="$PWD/bob-python:$PWD/qa-work" python3 qa-work/test_native_java070.py 2>&1 | tee result/native-java-parity.log
+          # Same exact disposable SAF directory hook from final069.
+          export BOB_DISPOSABLE_HISTORY=1
+          sha256sum qa-work/inject_native_read_delay070.py | tee result/qa-injections.txt
+          python3 qa-work/inject_native_read_delay070.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('bob-android/src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PY
+          sed -i 's/versionCode="50"/versionCode="70"/;s/versionName="0.50"/versionName="0.70"/' bob-android/AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
+          git diff --stat | tee -a result/qa-injections.txt
+          sha256sum bob-android/AndroidManifest.xml bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          # Scratch-only key generated and removed in this isolated job.
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+      - name: Actual API35 read-pilot UI pause and process restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1 BOB_PILOT070_DELAY_QA=1
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work"
+          echo 'no' | avdmanager create avd --force -n bobreadqa -p "$ANDROID_AVD_HOME/bobreadqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobreadqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          adb logcat -c
+          python3 qa-work/android_native_read_pilot070.py 2>&1 | tee result/native-read-ui.txt
+          echo 'PASS actual emulator opt-in read, pause and explicit restart resume' > result/status.txt
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result read-android

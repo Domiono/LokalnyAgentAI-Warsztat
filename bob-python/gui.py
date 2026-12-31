@@ -75,7 +75,7 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 <p>Jeśli tamto okno jest zamknięte, uruchom Boba ponownie. Wybierz ten sam projekt i tę samą bazę pamięci, aby wrócić do zapisanej rozmowy.</p>
 <p class="muted">Pełny adres daje dostęp do sesji. Zachowaj go dla siebie.</p>
 </section>
-<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><a id="work-preview-open" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Zobacz odczytaną stronę (nowa karta)</a><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div><div id="chat-recall"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><button id="model-stop" class="secondary" type="button" title="Zatrzymaj tę odpowiedź i zwolnij model z pamięci" hidden>Przerwij odpowiedź</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section id="browser066-panel" class="card" hidden><h2>Internet Boba</h2><p class="muted">Publiczne strony i wyszukiwanie · odczyt tekstu, bez logowania i skryptów.</p><label for="browser066-address">Adres lub hasło do wyszukania</label><input id="browser066-address" autocomplete="off"/><div class="row"><button id="browser066-open">Otwórz adres</button><button id="browser066-search">Szukaj w sieci</button><button id="browser066-wiki" class="secondary">Wikipedia</button><button id="browser066-github" class="secondary">GitHub</button></div><div class="row"><button id="browser066-back" class="secondary" disabled>Wstecz</button><button id="browser066-forward" class="secondary" disabled>Dalej</button><button id="browser066-share" disabled>Do rozmowy</button><a id="browser066-visual" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Pełna strona (nowa karta)</a></div><p id="browser066-status" role="status">Wpisz publiczny adres HTTPS lub hasło.</p><div id="browser066-current" class="muted"></div><pre id="browser066-text"></pre><div id="browser066-links"></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
+<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><a id="work-preview-open" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Zobacz odczytaną stronę (nowa karta)</a><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><details id="pilot070-read"><summary>Plan lokalny (test)</summary><button id="pilot070-enable" type="button" class="secondary">Włącz test odczytu</button><div id="pilot070-controls" hidden><label for="pilot070-goal">Cel odczytu</label><textarea id="pilot070-goal" rows="2"></textarea><label for="pilot070-rules">Warunki porównania</label><textarea id="pilot070-rules" rows="2"></textarea><button id="pilot070-prepare" type="button">Pokaż plan</button><pre id="pilot070-preview"></pre><button id="pilot070-select" type="button" hidden>Uruchom lokalnie</button><button id="pilot070-discard" type="button" hidden>Anuluj plan</button><button id="pilot070-resume" type="button" class="secondary">Wznów zapisany plan</button><button id="pilot070-stop" type="button" class="secondary" hidden>Przerwij odczyt</button><button id="pilot070-disable" type="button" class="secondary">Wyłącz test</button><p id="pilot070-status" aria-live="polite"></p></div></details><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div><div id="chat-recall"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><button id="model-stop" class="secondary" type="button" title="Zatrzymaj tę odpowiedź i zwolnij model z pamięci" hidden>Przerwij odpowiedź</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section id="browser066-panel" class="card" hidden><h2>Internet Boba</h2><p class="muted">Publiczne strony i wyszukiwanie · odczyt tekstu, bez logowania i skryptów.</p><label for="browser066-address">Adres lub hasło do wyszukania</label><input id="browser066-address" autocomplete="off"/><div class="row"><button id="browser066-open">Otwórz adres</button><button id="browser066-search">Szukaj w sieci</button><button id="browser066-wiki" class="secondary">Wikipedia</button><button id="browser066-github" class="secondary">GitHub</button></div><div class="row"><button id="browser066-back" class="secondary" disabled>Wstecz</button><button id="browser066-forward" class="secondary" disabled>Dalej</button><button id="browser066-share" disabled>Do rozmowy</button><a id="browser066-visual" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Pełna strona (nowa karta)</a></div><p id="browser066-status" role="status">Wpisz publiczny adres HTTPS lub hasło.</p><div id="browser066-current" class="muted"></div><pre id="browser066-text"></pre><div id="browser066-links"></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
 <label for="task">Co chcesz zrobić?</label><textarea id="task" placeholder="Np. znajdź błąd w calculator.py i zaproponuj poprawkę"></textarea>
 <div class="row"><button id="send">Wyślij zadanie</button><button class="secondary" id="route-task">Dobierz narzędzie AI</button><pre id="route-result">Nie wybrano narzędzia.</pre><button id="route-use" class="secondary" disabled>Otwórz proponowane narzędzie</button><button class="secondary" id="list">Pokaż pliki</button>
 <label for="search-query">Szukaj w kodzie projektu</label><input id="search-query" placeholder="np. nazwa funkcji"/><label for="search-directory">Podkatalog (opcjonalnie)</label><input id="search-directory" placeholder="np. scripts/"/><button class="secondary" id="search-project">Szukaj fragmentu</button>
@@ -765,6 +765,35 @@ chatSend059.addEventListener("click",async()=>{
  }catch(error){status(error.message)}
  finally{busy=false;chatSend059.disabled=false}
 });
+let pilot070Token=null,pilot070Abort=null;
+function pilot070State(enabled){el("pilot070-enable").hidden=enabled;el("pilot070-controls").hidden=!enabled;}
+function pilot070Update(msg){el("pilot070-status").textContent=msg;status(msg);}
+function pilot070Forget(){pilot070Token=null;el("pilot070-preview").textContent="";el("pilot070-select").hidden=true;el("pilot070-discard").hidden=true;}
+el("pilot070-read").addEventListener("toggle",async()=>{if(!el("pilot070-read").open||busy)return;try{const r=await api("pilot070_read_status");pilot070State(r.enabled);if(r.enabled&&!el("pilot070-goal").value)el("pilot070-goal").value=chatField059.value}catch(e){pilot070Update(e.message)}});
+el("pilot070-enable").onclick=async()=>{if(busy||!confirm("Włączyć lokalny test odczytu? Bez internetu, zapisów w projekcie ani automatycznego wykonania modelu."))return;busy=true;try{const r=await api("pilot070_read_enable",{confirmation:true});pilot070State(r.enabled)}catch(e){status(e.message)}finally{busy=false}};
+el("pilot070-disable").onclick=async()=>{if(busy||!confirm("Wyłączyć test planu lokalnego?"))return;busy=true;try{const r=await api("pilot070_read_disable",{confirmation:true});pilot070Forget();pilot070State(r.enabled)}catch(e){pilot070Update(e.message)}finally{busy=false}};
+el("pilot070-prepare").onclick=async()=>{if(busy)return;busy=true;pilot070Forget();try{const r=await api("pilot070_read_prepare",{read_goal:el("pilot070-goal").value,criteria_goal:el("pilot070-rules").value});if(!chatSnapshot068(r))chatRender(r.history);pilot070Token=r.token;el("pilot070-preview").textContent=r.preview;el("pilot070-select").hidden=false;el("pilot070-discard").hidden=false;pilot070Update("Sprawdź zakres. Jeszcze niczego nie odczytałem.")}catch(e){pilot070Update(e.message)}finally{busy=false}};
+el("pilot070-discard").onclick=async()=>{if(busy)return;busy=true;try{await api("pilot070_read_discard",{confirmation:true});pilot070Forget();pilot070Update("Plan odrzucony.")}catch(e){pilot070Update(e.message)}finally{busy=false}};
+async function pilot070Run(data){
+ if(busy||!token||expired059)return;busy=true;const c=new AbortController();pilot070Abort=c;el("pilot070-stop").hidden=false;pilot070Forget();
+ try{
+  const perform=async lock=>{
+   if(!lock)throw Error("Bob już pracuje w innym oknie.");
+   const response=await fetch("/api/pilot070_read_stream",{method:"POST",signal:c.signal,headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify(data),credentials:"omit",cache:"no-store"});
+   if(response.status===403)throw sessionLost059();if(!response.ok)throw Error("Nie potwierdziłem planu.");
+   const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",result=null;
+   while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});const lines=pending.split("\\n");pending=lines.pop();
+    for(const line of lines){if(!line)continue;const e=JSON.parse(line);if(e.error)throw Error(e.error);if(e.progress)pilot070Update("Lokalny krok "+e.progress.id+" · "+e.progress.event);if(e.result)result=e.result;}if(done)break;}
+   if(!result)throw Error("Brak potwierdzonego wyniku. Sprawdź zapis planu.");
+   if(result.history&&!chatSnapshot068(result))chatRender(result.history);pilot070Update(result.status==="paused"?result.answer:"Wynik zapisany w rozmowie.");
+  };
+  if(navigator.locks&&typeof navigator.locks.request==="function")await navigator.locks.request("bob-local-chat068",{ifAvailable:true},perform);else await perform(true);
+ }catch(e){if(c.signal.aborted){try{let state=await api("pilot070_read_progress");pilot070Update(state.status==="paused"?state.answer:"Odczyt zatrzymany. Sprawdź aktualny zapis.")}catch(_){pilot070Update("Sprawdź zapis planu przed wznowieniem.")}}else pilot070Update(e.message)}
+ finally{pilot070Abort=null;el("pilot070-stop").hidden=true;busy=false}
+}
+el("pilot070-select").onclick=()=>{if(pilot070Token)pilot070Run({op:"select",token:pilot070Token,confirmation:true})};
+el("pilot070-resume").onclick=()=>pilot070Run({op:"resume",confirmation:true});
+el("pilot070-stop").onclick=()=>{if(pilot070Abort)pilot070Abort.abort()};
 el("chat-clear").addEventListener("click",async()=>{if(!busy&&confirm("Wyczyścić lokalną historię rozmowy?")){const r=await api("chat_clear");resetPreview();++previewSession;previewCache.clear();if(Number.isSafeInteger(r.chat_epoch068))chatEpoch068=r.chat_epoch068;chatRender([])}});
 window.setInterval(async()=>{if(busy||!ghConnected)return;busy=true;try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}},30000);
 api("chat_history").then(r=>{if(!chatSnapshot068(r))chatRender(r.history);autoLabel(r.auto_workshop)}).catch(e=>status(e.message));
@@ -897,6 +926,9 @@ class State:
             items.append({"id":key,"group":True,"path":"GRUPA: "+", ".join(r["path"] for r in rows),"diff":diff})
         return items
     def action(self,name,data):
+        if name in ("pilot070_read_status","pilot070_read_enable","pilot070_read_disable","pilot070_read_prepare","pilot070_read_discard","pilot070_read_progress"):
+            import read_pilot_gui070
+            return read_pilot_gui070.action(self,name,data)
         if name=="info":return {"project":str(self.w.root),"network":self.agent.network,"proposals":self.proposals()}
         if name=="chat_starters":
             import chat_starters053, recall_draft059
@@ -1183,6 +1215,8 @@ class Handler(BaseHTTPRequestHandler):
             body=json.loads(self.rfile.read(n))
             if not isinstance(body,dict):raise ValueError("Nieprawidłowe dane.")
             name=self.path[5:]
+            if name=="pilot070_read_stream":
+                return self.stream_read_pilot070(s,body)
             if name=="chat_stream":
                 # Single-threaded server cannot accept a second task during
                 # computation. A browser queued from an old turn is rejected
@@ -1217,6 +1251,21 @@ class Handler(BaseHTTPRequestHandler):
             if name=="close":threading.Thread(target=self.server.shutdown,daemon=True).start()
         except (ValueError,KeyError,OSError,GitHubError) as exc:self.output(400,{"error":str(exc)[:500]})
         except Exception as exc:self.output(500,{"error":"Błąd modelu lub programu: "+str(exc)[:400]})
+
+    def stream_read_pilot070(self,s,body):
+        self.send_response(200);self.send_header("Content-Type","application/x-ndjson; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.send_header("Connection","close");self.end_headers()
+        disconnected=False
+        def emit(event):
+            nonlocal disconnected
+            if disconnected:return
+            try:self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode("utf-8"));self.wfile.flush()
+            except (BrokenPipeError,ConnectionResetError):disconnected=True
+        try:
+            import read_pilot_gui070,research_stop059
+            result=read_pilot_gui070.execute(s,body,lambda e:emit({"progress":e}),lambda:disconnected or research_stop059.closed(self.connection))
+            emit({"result":browser_media_result066(result,s.chat.browser_epoch068)})
+        except Exception as exc:emit({"error":str(exc)[:400]})
+        finally:self.close_connection=True
 
     def stream_chat(self,s,body):
         self.send_response(200);self.send_header("Content-Type","application/x-ndjson; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.send_header("Connection","close");self.end_headers()

@@ -324,7 +324,14 @@ class ChatAgent:
         self.db.execute("DELETE FROM chat_anchors WHERE message_id NOT IN (SELECT id FROM chat_messages)")
         if commit:self.db.commit()
         return cursor.lastrowid
-    def clear(self):self._sphere_cache068=None;self.browser_epoch068+=1;self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068','derived_follow_scope068')");self.drafts.forget();self.db.commit()
+    def clear(self):
+        pilot=getattr(self,"_read_pilot070",None)
+        if pilot is not None:pilot.before_legacy_turn()
+        elif self.db.execute("SELECT 1 FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'").fetchone():
+            # A legacy turn without the optional protected-key host revokes
+            # old pilot activity; never restore a stale or unauthenticated goal.
+            with self.db:self.db.execute("DELETE FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'")
+        self._sphere_cache068=None;self.browser_epoch068+=1;self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068','derived_follow_scope068')");self.drafts.forget();self.db.commit()
     def result(self,text,anchor=None,*,media_bytes069=None,**extra):
         import research_stop059
         research_stop059.before_save()
@@ -603,6 +610,12 @@ class ChatAgent:
             if progress:progress(manager.warning or "Przywrócono profil rozmowy.")
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
+        pilot=getattr(self,"_read_pilot070",None)
+        if pilot is not None:pilot.before_legacy_turn()
+        elif self.db.execute("SELECT 1 FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'").fetchone():
+            # A legacy turn without the optional protected-key host revokes
+            # old pilot activity; never restore a stale or unauthenticated goal.
+            with self.db:self.db.execute("DELETE FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
         import docx_transfer069
         transfer_result=docx_transfer069.route(self,text,a)
