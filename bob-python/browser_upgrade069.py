@@ -1,0 +1,91 @@
+"""Actual Chromium migration across separate app processes and the same SQLite."""
+import os,sys,subprocess,tempfile,shutil,sqlite3,contextlib,json
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+from migration_fixture069 import *
+ROOT=Path(__file__).parent.resolve()
+BASE=Path(os.environ["BOB_BASELINE_PYTHON"]).resolve()
+VERSION=int(os.environ["BOB_BASELINE_VERSION"])
+assert VERSION in BASELINES and BASE!=ROOT
+script='import gui;gui.public_status=lambda:True;gui.main()'
+prefix=f'upgrade069-from{VERSION}'
+with tempfile.TemporaryDirectory() as td:
+ d=Path(td);project=d/'project';project.mkdir();dbfile=d/'memory.sqlite'
+ for name,raw in FILES.items():(project/name).write_bytes(raw)
+ env={**os.environ,"HOME":td,"USERPROFILE":td,"PYTHONDONTWRITEBYTECODE":"1"}
+ def launch(root):
+  p=subprocess.Popen([sys.executable,'-c',script,'--project',str(project),'--port','18087','--memory',str(dbfile),'--no-browser','--photo-only'],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env)
+  line=p.stdout.readline().strip()
+  if "adres: " not in line:
+   p.terminate();_,log=p.communicate(timeout=10);raise RuntimeError("App launch failed: "+log[-2000:])
+  return p,line.split("adres: ",1)[1]
+ def close(page,p):
+  page.locator("#tools-toggle").click();page.locator("#close").click()
+  expect(page.locator("body")).to_contain_text("Agent zakończony");page.close();p.communicate(timeout=20);assert p.returncode==0
+ def snapshot():
+  with contextlib.closing(sqlite3.connect(dbfile)) as db:
+   assert db.execute("PRAGMA quick_check").fetchone()==("ok",)
+   opts=dict(db.execute("SELECT name,value FROM chat_options"))
+   selected={k:opts[k] for k in keys(VERSION)}
+   assert selected["assistant_name"]=="Orion" and "zielone kubki" in selected["personal_memory"]
+   messages=db.execute("SELECT id,role,content FROM chat_messages ORDER BY id").fetchall()
+   anchors=db.execute("SELECT message_id,detail FROM chat_anchors ORDER BY message_id").fetchall()
+   return selected,messages,anchors
+ def goal_state():
+  with contextlib.closing(sqlite3.connect(dbfile)) as db:
+   return paired_proof(dict(db.execute("SELECT name,value FROM chat_options")))
+ with sync_playwright() as pw:
+  browser=pw.chromium.launch(executable_path=None if os.name=="nt" else shutil.which("chromium") or shutil.which("google-chrome"),headless=True,args=["--no-sandbox"] if os.name!="nt" else [])
+  expect.set_options(timeout=60000)
+  def make(url):
+   page=browser.new_page(viewport={'width':480,'height':920});page.on("dialog",lambda x:x.accept());page.goto(url);return page
+  def send(page,text,result):
+   with contextlib.closing(sqlite3.connect(dbfile)) as db:
+    before=db.execute("SELECT COALESCE(MAX(id),0) FROM chat_messages").fetchone()[0]
+   page.locator('#chat-input').fill(text);expect(page.locator('#chat-input')).to_have_value(text);page.locator('#chat-send').click()
+   last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(result)
+   expect(page.locator('#chat-send')).to_be_enabled();expect(last).to_contain_text(result)
+   with contextlib.closing(sqlite3.connect(dbfile)) as db:
+    row=db.execute("SELECT id,role,content FROM chat_messages ORDER BY id DESC LIMIT 1").fetchone()
+    assert row and row[0]>before and row[1]=="assistant" and result in row[2],text
+
+  p,url=launch(BASE)
+  try:
+   page=make(url)
+   for q,expected in seed(VERSION):send(page,q,expected)
+   page.screenshot(path=str(ROOT/(prefix+'-old.png')))
+   close(page,p);old=snapshot();assert len(old[1])==2*len(seed(VERSION))
+   if VERSION==68:goal_checkpoint(old[0]);prior_shape(old[0])
+   p,url=launch(ROOT);page=make(url)
+   expect(page.locator('#chat-history')).to_contain_text('zielone kubki')
+   assert snapshot()==old,"Saved options, exact chat rows or source anchors changed on startup"
+   for q,expected in verify(VERSION):
+    send(page,q,expected)
+   newer=snapshot()
+   # Reading saved math tests may update test-success observations; compare before any
+   # new interaction above, and retain every original message/anchor after reads.
+   retained=preserved_tail(old[1],newer[1],len(verify(VERSION)))
+   ids={r[0] for r in retained};assert [r for r in newer[2] if r[0] in ids]==[r for r in old[2] if r[0] in ids]
+   if VERSION==68:
+    assert prior_shape(newer[0])==prior_shape(old[0])
+    assert goal_checkpoint(newer[0])==goal_checkpoint(old[0])
+    for k in EXTRA_KEYS:assert newer[0][k]==old[0][k]
+   assert {n:(project/n).read_bytes() for n in FILES}==FILES
+   page.screenshot(path=str(ROOT/(prefix+'-new.png')))
+   send(page,GOAL_REQUEST,GOAL_EXPECTED)
+   goal_saved=goal_state();after_goal=snapshot()
+   if VERSION==68:assert prior_shape(after_goal[0])==prior_shape(old[0])
+   close(page,p)
+   p,url=launch(ROOT);page=make(url)
+   assert snapshot()==after_goal and goal_state()==goal_saved,"Local checkpoint/history changed on restart"
+   send(page,"Wznow plan",GOAL_EXPECTED)
+   final=snapshot()
+   assert_after_goal(after_goal,final)
+   assert {n:(project/n).read_bytes() for n in FILES}==FILES and (project/GOAL_FILE).read_bytes()==GOAL_BYTES
+   page.screenshot(path=str(ROOT/(prefix+'-goal-restored.png')))
+   close(page,p)
+   print("PASS actual Chromium local goal checkpoint exact on restart; restored report",flush=True)
+   print(f"PASS actual Chromium direct 0.{VERSION}->0.69, original SQLite options/chat/anchors exact on startup; old data accessible, source bytes unchanged, current tools/catalog usable. No inference.",flush=True)
+  finally:
+   if p.poll() is None:p.terminate();p.wait(timeout=10)
+   browser.close()

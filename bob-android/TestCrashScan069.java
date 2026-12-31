@@ -43,17 +43,18 @@ public final class TestCrashScan069{
  }
  public static void main(String[] args)throws Exception{
   File root=new File(args[0]),a=new File(root,"old.log"),b=new File(root,"new.log"),empty=new File(root,"empty.log");
-  byte[] ha=hash(a),hb=hash(b);fuzz();String reference=old(a,b);
-  yes(reference.equals(fresh(a,b)),"exact large report and category ids");
+  byte[] ha=hash(a),hb=hash(b);System.out.println("ART crashscan boundary parity start");fuzz();System.out.println("ART crashscan full reference start");String reference=old(a,b);
+  System.out.println("ART crashscan full corrected scan start");yes(reference.equals(fresh(a,b)),"exact large report and category ids");
   yes(reference.contains("pierwszy log 90000 wierszy, drugi 90000 wierszy")&&reference.endsWith("[0, 1, 2, 3, 4, 5]"),"expected count/ids");
   long[] oa=new long[3],na=new long[3],ot=new long[3],nt=new long[3];
   for(int i=0;i<3;i++){
-   long x=allocated(),t=System.nanoTime();String left=old(a,b);ot[i]=System.nanoTime()-t;oa[i]=allocated()-x;
-   x=allocated();t=System.nanoTime();String right=fresh(a,b);nt[i]=System.nanoTime()-t;na[i]=allocated()-x;
+   System.out.println("ART crashscan full measurement "+i+" old");long x=allocated(),t=System.nanoTime();String left=old(a,b);ot[i]=System.nanoTime()-t;oa[i]=allocated()-x;
+   System.out.println("ART crashscan full measurement "+i+" corrected");x=allocated();t=System.nanoTime();String right=fresh(a,b);nt[i]=System.nanoTime()-t;na[i]=allocated()-x;
    yes(reference.equals(left)&&left.equals(right),"exact result");
   }
   long o=median(oa),n=median(na);
   yes(o>n+20*1024*1024&&o>1.5*n,"allocation saving");
+  System.out.println("ART crashscan exact special/invalid source checks");
   for(String name:new String[]{"mixed","empty","blank","control"}){
    File valid=new File(root,name+".log");yes(old(empty,valid).equals(fresh(empty,valid)),"special valid parity "+name);
   }

@@ -18,11 +18,13 @@ final class CrashCompare062{
  static final Pattern LINE_BREAK=Pattern.compile("\\R");
  static final Pattern[] PATTERNS=new Pattern[RULES.length];
  static{for(int j=0;j<RULES.length;j++)PATTERNS[j]=Pattern.compile(RULES[j][1],Pattern.CASE_INSENSITIVE);}
- static void line(Scan r,Matcher[] matchers,int start,int end)throws IOException{
+ static void line(Scan r,Matcher[] matchers,String source,int start,int end)throws IOException{
   if(++r.rows>100000)throw new IOException(BAD);
-  // Opaque matcher regions give exactly the old isolated-line word
-  // boundaries, without allocating a line String or a Matcher per rule.
-  for(int j=0;j<matchers.length;j++)if(matchers[j].region(start,end).find()){
+  // Android ICU's region() resets the native input for the entire log.
+  // Isolate only this row once: exact previous word boundaries, O(row bytes)
+  // reset, reusable compiled matchers, and no retained array of all lines.
+  String row=source.substring(start,end);
+  for(int j=0;j<matchers.length;j++)if(matchers[j].reset(row).find()){
    r.counts[j]++;List<String> first=r.lines.get(j);if(first.size()<3)first.add(Integer.toString(r.rows));
   }
  }
@@ -30,10 +32,10 @@ final class CrashCompare062{
   if(s.indexOf('\0')>=0||(s.contains("-----BEGIN ")&&s.contains("PRIVATE KEY-----")))throw new IOException(BAD);
   if(s.startsWith("\uFEFF"))s=s.substring(1);
   Scan r=new Scan();Matcher[] matchers=new Matcher[RULES.length];
-  for(int j=0;j<RULES.length;j++){r.lines.add(new ArrayList<>());matchers[j]=PATTERNS[j].matcher(s).useTransparentBounds(false);}
+  for(int j=0;j<RULES.length;j++){r.lines.add(new ArrayList<>());matchers[j]=PATTERNS[j].matcher("").useTransparentBounds(false);}
   Matcher boundary=LINE_BREAK.matcher(s);int start=0;
-  while(boundary.find()){line(r,matchers,start,boundary.start());start=boundary.end();}
-  if(start<s.length())line(r,matchers,start,s.length());
+  while(boundary.find()){line(r,matchers,s,start,boundary.start());start=boundary.end();}
+  if(start<s.length())line(r,matchers,s,start,s.length());
   return r;
  }
  static String line(List<String> l){return l.isEmpty()?"—":String.join(", ",l);}

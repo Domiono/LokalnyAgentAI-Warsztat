@@ -1,0 +1,106 @@
+name: Bob 0.69 exact Windows regression and representative UI
+on:
+  push:
+    branches: [bob/pracus-0.69]
+    paths: ['qa-work/pracus-release069.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  regression:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Exact source and full regression including real Blender, Godot, SDK and JDK
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          curl.exe -fsSL --retry 2 --max-time 300 https://download.blender.org/release/Blender4.3/blender-4.3.2-windows-x64.zip -o blender.zip
+          if ((Get-FileHash blender.zip).Hash -ne '933a62a770c941e316535f893629ff106ddd2aa5a956f0081ec557439073d4f6') { throw 'Blender archive mismatch' }
+          tar -xf blender.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BOB_QA_BLENDER = (Resolve-Path blender-4.3.2-windows-x64/blender.exe).Path
+          $env:PATH = "$(Split-Path $env:BOB_QA_BLENDER);$env:PATH"
+          # The exact trusted Godot archive/hash already used in the 0.59 final engine gate.
+          curl.exe -fsSL --retry 2 --max-time 240 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip -o gd.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash gd.zip).Hash -ne 'a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001') { throw 'Godot archive mismatch' }
+          Expand-Archive gd.zip -DestinationPath gd
+          $godot = Get-ChildItem gd -Recurse -Filter '*win64_console.exe' -File | Select-Object -First 1
+          if (-not $godot) { $godot = Get-ChildItem gd -Recurse -Filter '*win64.exe' -File | Select-Object -First 1 }
+          if (-not $godot) { throw 'No Godot executable' }
+          $env:BOB_GODOT_TEST_EXE = $godot.FullName
+          if (-not $env:ANDROID_HOME) { throw 'Android SDK not available on Windows runner' }
+          if (-not $env:JAVA_HOME_21_X64) { throw 'JDK21 not available on Windows runner' }
+          $env:JAVA_HOME = $env:JAVA_HOME_21_X64
+          $env:PATH = "$env:JAVA_HOME/bin;$env:PATH"
+          $sdkmanager = Get-ChildItem $env:ANDROID_HOME -Filter sdkmanager.bat -Recurse -File | Select-Object -First 1
+          if (-not $sdkmanager) { throw 'Android SDK manager unavailable' }
+          if (-not (Test-Path "$env:ANDROID_HOME/platforms/android-35/android.jar")) { & $sdkmanager.FullName "--sdk_root=$env:ANDROID_HOME" 'platforms;android-35'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          if (-not (Test-Path "$env:ANDROID_HOME/build-tools/36.0.0/lib/d8.jar")) { & $sdkmanager.FullName "--sdk_root=$env:ANDROID_HOME" 'build-tools;36.0.0'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          $env:BOB_DOCX_REQUIRE_APK = '1'
+          $env:BOB_COMPOSE_REQUIRE_APK = '1'
+          node --version | Tee-Object result/node.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:JAVA_HOME/bin/java.exe" -version 2>&1 | Tee-Object result/jdk.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cd bob-python
+          python -c "import docx_program069 as d, shutil, os; assert d.toolchain_status() and shutil.which('blender') and shutil.which('node') and os.path.isfile(os.environ['BOB_GODOT_TEST_EXE'])"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -v 2>&1 | Tee-Object ../result/regression.log
+          $suite=$LASTEXITCODE
+          # With the actual configured toolchains and full checkout, skipped
+          # tests are a gate failure, not a way to count an incomplete suite.
+          $summary=Select-String -Path ../result/regression.log -Pattern '^OK(?: \(.*\))?$' | Select-Object -Last 1
+          if (($suite -eq 0) -and ((-not $summary) -or ($summary.Line.Trim() -ne 'OK'))) { $suite=1; Write-Host 'Full regression did not report unqualified OK (check skipped tests).' }
+          "full-regression=$suite" | Tee-Object ../result/status.txt
+          $cases=@(
+            @("web_capability066","webcap066"), @("presetlocal066","presetlocal066"),
+            @("workshop_generator066","workshop066"), @("naturalcomposition066","naturalcomposition066"),
+            @("modelreopen054","modelreopen054"), @("modelmaterial067","modelmaterial067"),
+            @("task_status067","taskstatus067"), @("copytests067","copytests067"),
+            @("goal_flow068","goalflow068"), @("goal_repair_follow068","goalrepairfollow068"),
+            @("wav_trim_follow068","wavtrimfollow068"), @("goal_report068","goalreport068"),
+            @("codinggoal068","codinggoal068"), @("scenegoal068","scenegoal068"),
+            @("radialgoal068","radialgoal068"), @("goal_public068","goalpublic068"),
+            @("research_report068","report068"),
+            @("app_intent069","appintent069"), @("native_compose_intent069","nativecomposeintent069"),
+            @("file_choice_memory069","filechoice069"), @("branch_transfer069","branchtransfer069"),
+            @("goal_selective_recheck069","goalselective069"), @("parametricrevision069","parametricrevision069"),
+            @("glbfitdims069","glbfitdims069"), @("javagraph069","javagraph069"),
+            @("godotstart069","godotstart069"), @("research_recovery_body069","recoverybody069"),
+            @("research_twoquestions069","twoquestions069")
+          )
+          $failed=$suite
+          foreach ($entry in $cases) {
+            $case=$entry[0]
+            $prefix=$entry[1]
+            $out="../result/$case"
+            New-Item -ItemType Directory -Force $out | Out-Null
+            python "browser_$case.py" 2>&1 | Tee-Object "$out/ui.txt"
+            $rc=$LASTEXITCODE
+            "$case ui=$rc" | Tee-Object -Append ../result/status.txt
+            # Collect only known synthetic fixture outputs, including actual downloaded bytes.
+            foreach ($extension in @("png","html","zip","txt","wav","glb","apk","csv","json")) {
+              Copy-Item "$prefix*.$extension" $out -ErrorAction SilentlyContinue
+            }
+            if ($rc) {$failed=1}
+          }
+          if ($failed) { exit 1 }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bob-final-windows-069-regression
+          path: result/
+          retention-days: 2
