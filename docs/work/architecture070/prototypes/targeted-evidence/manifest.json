@@ -1,0 +1,8 @@
+{
+  "status": "HOLD; isolated audit text only",
+  "source_commit": "7c120d36e874e38cf3045195b2131bcb8c1eb334",
+  "files": {
+    "test_target_evidence070.py": "16f2c67287faa8726a1ff08680ad0f457ba07073a532d56ca9982e6a1d4cd6c5",
+    "target_evidence070.py": "2d0a555f91aaa0e863c0e62ff4a21971a2a2d35153555f8a864bb0c272c0bb8b"
+  }
+}

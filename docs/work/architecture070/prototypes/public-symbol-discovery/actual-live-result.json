@@ -1,0 +1,43 @@
+{
+  "run": 53046218581,
+  "job": 164257409982,
+  "conclusion": "success",
+  "pinned_source": "7c120d36e874e38cf3045195b2131bcb8c1eb334",
+  "probe_source": "0ed6a5a001cb770a616593cd8d40d7c90d96386e",
+  "workflow_sha256": "85b7114d990c61b4fdf085da87661817cac2a272df087a2e29bd2faab574723a",
+  "verified_source_hashes": 14,
+  "proof": {
+    "attempts": [
+      {
+        "state": "body_captured",
+        "url": "https://docs.python.org/3/library/pathlib.html"
+      }
+    ],
+    "candidates": [
+      "https://docs.python.org/3/library/pathlib.html"
+    ],
+    "captures": [
+      {
+        "raw_sha": "9afba70cdd034f375636f51240c505745c89c363dbd48d63d9af59d2456e9d49",
+        "receipt_sha": "66810aa79ebcbbe43e54bef9064bddbe6635f865441ad168a8d8b31f2bd26f7a",
+        "rows": 24,
+        "url": "https://docs.python.org/3/library/pathlib.html"
+      }
+    ],
+    "completion": "missing_criteria",
+    "criteria": [
+      {
+        "id": "c1",
+        "refs": [],
+        "state": "unknown"
+      }
+    ],
+    "final_root": "https://docs.python.org/3/",
+    "inventory": "retrieved",
+    "inventory_bytes": 168809,
+    "inventory_sha256": "02d0a527f60e0645d977595bf729453044a23f977a695e42f16741bb386ec4de",
+    "mode": "real_official_inventory",
+    "truth_verified": false
+  },
+  "interpretation": "Real official index and captured HTML body verified. The requested PurePath criterion remains unknown: not a factual answer, not universal web research. No retry; no raw runner log in this package."
+}
