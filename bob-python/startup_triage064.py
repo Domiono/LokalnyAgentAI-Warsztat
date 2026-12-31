@@ -14,7 +14,7 @@ def request(text,a):
  if re.fullmatch(r"(?:moja |moj )?(?:gra|aplikacja|program|projekt) (?:sie nie uruchamia|nie chce sie uruchomic|nie startuje|nie uruchamia sie|zamyka sie przy starcie|wywala sie przy starcie|nie wlacza sie)",t):return "start"
  if isinstance(a,dict) and a.get("kind")=="project_read" and a.get("scope")=="startup_triage064" and t in ("co najpierw poprawic","od czego zaczac","co mam teraz zrobic","co teraz poprawic","sprawdz ponownie","czy juz dziala"):return "follow"
  return None
-def run(w,mode):
+def run(w,mode,target=None):
  roots=[]
  for p in ROOTS:
   try:
@@ -29,6 +29,7 @@ def run(w,mode):
  if entry=="project.godot":
   d={};report=godot.run(w,d);plain=sorted(p for p,uid in d["missing"] if not uid)
   other=sorted(p for p,uid in d["missing"] if uid)
+  if plain and target is not None:target["asset"]=plain[0]
   if plain:next="Najpierw sprawdź brakującą ścieżkę startową: "+plain[0]+". Przywróć zasób lub potwierdź jego nową ścieżkę."
   elif other:next="Najpierw sprawdź UID zasobu: "+other[0]+". Nie zakładam, że zasób został usunięty."
   else:next="Nie potwierdziłem brakującej ścieżki startowej. Potrzebuję pierwszego błędu z logu Godot."
@@ -46,7 +47,9 @@ def run(w,mode):
 def handle(chat,mode,a):
  key=chat.project_key()
  if mode=="follow" and a.get("project")!=key:return chat.result(HOLD)
- try:answer=run(chat.s.w,mode)
+ target={}
+ try:answer=run(chat.s.w,mode,target)
  except (OSError,ValueError,TypeError,UnicodeError,KeyError):answer=HOLD
  anchor={"kind":"project_read","scope":"startup_triage064","project":key} if not answer.startswith(HOLD) else None
+ if anchor and target.get("asset"):anchor["triage_asset064"]=target["asset"]
  return chat.result(answer,anchor=anchor)

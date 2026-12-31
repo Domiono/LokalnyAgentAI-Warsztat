@@ -191,6 +191,9 @@ class Workspace:
             if row.get("asset_autoaudit061"):
                 from asset_autoaudit061 import recheck as audit_recheck
                 audit_recheck(self,row["path"],row["asset_repair061"][0])
+            if row.get("triage_repair064"):
+                from triage_repair064 import recheck as triage_recheck
+                triage_recheck(self,row["triage_repair064"])
         after=row["text"].encode("utf-8")
         nonce=None
         original=None
@@ -218,6 +221,9 @@ class Workspace:
                 if row.get("asset_autoaudit061"):
                     from asset_autoaudit061 import recheck as audit_recheck
                     audit_recheck(self,row["path"],row["asset_repair061"][0])
+                if row.get("triage_repair064"):
+                    from triage_repair064 import recheck as triage_recheck
+                    triage_recheck(self,row["triage_repair064"])
             os.replace(name,p)
         finally:
             if os.path.exists(name): os.unlink(name)

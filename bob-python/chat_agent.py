@@ -424,6 +424,10 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import triage_repair064
+        if triage_repair064.request(text,a):
+            self.add("user",text)
+            return triage_repair064.handle(self,a)
         import startup_triage064
         triage=startup_triage064.request(text,a)
         if triage:

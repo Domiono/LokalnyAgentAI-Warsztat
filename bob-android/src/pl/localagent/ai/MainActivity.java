@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
     private final Runnable chatTick=new Runnable(){public void run(){if(closed)return;if(!busy&&ghSession!=null&&chatFlow.hasRun())chatPoll(false);chatTimer.postDelayed(this,30000);}};
     private final Map<String,String> seen=new HashMap<>();
     private static final Set<String> EXT=new HashSet<>(Arrays.asList("py","js","ts","java","kt","cpp","h","c","cs","gd","json","md","txt","toml","html","css","yaml","yml"));
-    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,assetFrom061,assetTo061,assetProject061,assetSourceSha061; boolean assetAutolocate061,assetAutoaudit061; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
+    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,assetFrom061,assetTo061,assetProject061,assetSourceSha061; boolean assetAutolocate061,assetAutoaudit061,triageRepair064; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
     private interface Job {void run() throws Exception;}
 
     @Override public void onCreate(Bundle b){
@@ -1032,11 +1032,13 @@ public class MainActivity extends Activity {
         if(f.limited||f.paths.length()!=1)throw new IOException(AssetRepair061.BAD);
         return f.paths.getString(0);
     }
+    private String readTriage064(String path)throws Exception{Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException(StartupTriage064.HOLD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(StartupTriage064.HOLD);String body=strictText(ArtifactPhoto.readBounded(in,80000));if(body.contains("-----BEGIN ")&&body.contains("PRIVATE KEY-----"))throw new IOException(StartupTriage064.HOLD);return body;}}
     private void verifyAssetRepair061(Proposal p)throws Exception{
         if(p.assetProject061==null)return;
         if(tree==null||!hash(tree.toString()).equals(p.assetProject061)||!ArtifactPhoto.sha(rawFile(p.path)).equals(p.assetSourceSha061))throw new IOException(AssetRepair061.STALE);
         AssetRepair061.validateTarget(p.assetFrom061,p.assetTo061,this::projectAssetExists,this::uniqueAsset061);
         if(p.assetAutolocate061){AssetUsage061.Details d=assetAutolocateDetails061(p.assetFrom061);if(!p.path.equals(d.file))throw new IOException(AssetRepair061.STALE);}
+        if(p.triageRepair064)TriageRepair064.recheck(p.assetFrom061,this::readTriage064,this::projectAssetExists);
         if(p.assetAutoaudit061){AssetAutoaudit061.Hit h=assetAutoauditDetails061().target();if(h==null||!p.path.equals(h.file)||!h.ref.equals("res://"+p.assetFrom061))throw new IOException(AssetRepair061.STALE);}
     }
     private AssetAutoaudit061.Result assetAutoauditDetails061()throws Exception{
@@ -1842,14 +1844,33 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
-        final JSONObject triageBefore=lastChatAnchor();final String triage=StartupTriage064.request(text,triageBefore);
+        final JSONObject triageBefore=lastChatAnchor();
+        if(TriageRepair064.request(text,triageBefore)){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(TriageRepair064.BAD);return;}if(proposal!=null||groupProposal!=null){chatReply("Najpierw zatwierdź lub odrzuć poprzednią poprawkę.");return;}
+            job("Sprawdzam ponownie problem startowy i przygotowuję poprawkę…",()->{
+                try{String key=hash(folder.toString()),asset=triageBefore.optString("triage_asset064");
+                    if(!key.equals(triageBefore.optString("project")))throw new IOException(TriageRepair064.BAD);
+                    TriageRepair064.recheck(asset,this::readTriage064,this::projectAssetExists);
+                    AssetUsage061.Details d=assetAutolocateDetails061(asset);byte[] raw=rawFile(d.file);String original=strictText(raw);
+                    AssetRepair061.Result r=AssetRepair061.repair(original,this::projectAssetExists,this::uniqueAsset061);
+                    if(!asset.equals(r.old)||r.line!=d.line)throw new IOException(TriageRepair064.BAD);
+                    validateCodeProposal(d.file,r.source,r.candidate);
+                    if(!Arrays.equals(raw,rawFile(d.file))||!d.file.equals(assetAutolocateDetails061(asset).file)||!folder.equals(tree))throw new IOException(TriageRepair064.BAD);
+                    TriageRepair064.recheck(asset,this::readTriage064,this::projectAssetExists);
+                    Proposal change=new Proposal(d.file,r.candidate,hash(r.source),r.source);change.assetFrom061=r.old;change.assetTo061=r.next;change.assetProject061=key;change.assetSourceSha061=ArtifactPhoto.sha(raw);change.assetAutolocate061=true;change.triageRepair064=true;
+                    ui(()->{if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant","Projekt lub poprzednia propozycja zmieniły się.");return;}proposal=change;groupProposal=null;seen.clear();pending.setText("Plik: "+d.file+"\nPRZED:\n"+r.source+"\nPO:\n"+r.candidate);chatAppend("assistant","Ponownie sprawdziłem problem startowy. Przygotowałem zmianę w "+d.file+", wiersz "+r.line+": res://"+r.old+" → res://"+r.next+". Zatwierdź zapis; nie uruchomiłem gry.");status.setText("Poprawka czeka na zapis.");});
+                }catch(Exception e){chatReply(TriageRepair064.BAD);}
+            });return;
+        }
+        final String triage=StartupTriage064.request(text,triageBefore);
         if(triage!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null){chatReply(StartupTriage064.HOLD);return;}
             job("Rozpoznaję lokalny punkt startowy i pierwszy problem…",()->{
                 try{String key=hash(folder.toString());if(triage.equals("follow")&&!key.equals(triageBefore.optString("project")))throw new IOException(StartupTriage064.HOLD);
-                    String answer=StartupTriage064.run(triage,path->{Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException(StartupTriage064.HOLD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(StartupTriage064.HOLD);String body=strictText(ArtifactPhoto.readBounded(in,80000));if(body.contains("-----BEGIN ")&&body.contains("PRIVATE KEY-----"))throw new IOException(StartupTriage064.HOLD);return body;}},this::projectAssetExists);
+                    String[] target={null};String answer=StartupTriage064.run(triage,this::readTriage064,this::projectAssetExists,target);
                     if(!folder.equals(tree))throw new IOException(StartupTriage064.HOLD);
                     JSONObject evidence=answer.startsWith(StartupTriage064.HOLD)?new JSONObject().put("kind","local_chat_history"):new JSONObject().put("kind","project_read").put("scope","startup_triage064").put("project",key);
+                    if(target[0]!=null)evidence.put("triage_asset064",target[0]);
                     ui(()->{chatAppendAnchor(answer,null,evidence);status.setText("Odczyt zakończony.");});
                 }catch(Exception e){chatReply(StartupTriage064.HOLD);}
             });return;
