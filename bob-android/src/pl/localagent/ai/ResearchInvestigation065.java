@@ -41,7 +41,7 @@ final class ResearchInvestigation065{
    for(Map.Entry<String,JSONObject> e:cache.entrySet()){
     String key=e.getKey();JSONObject row=e.getValue();String url=row.optString("url"),host=PublicResearch.host(url);
     if(hosts.contains(host))continue;String quote=relevant(row,topic,facet);if(quote==null)continue;hosts.add(host);
-    JSONObject saved=rows.get(key);if(saved==null){saved=new JSONObject().put("kind","web").put("url",url).put("excerpts",new JSONArray()).put("citation_indexes",new JSONArray());if(row.has("read_at_epoch_ms"))saved.put("read_at_epoch_ms",row.get("read_at_epoch_ms"));rows.put(key,saved);sources.add(key);}
+    JSONObject saved=rows.get(key);if(saved==null){saved=new JSONObject().put("kind","web").put("url",url).put("excerpts",new JSONArray()).put("citation_indexes",new JSONArray());if(row.has("read_at_epoch_ms"))saved.put("read_at_epoch_ms",row.get("read_at_epoch_ms"));if(row.optJSONObject("source_dates065")!=null)saved.put("source_dates065",row.getJSONObject("source_dates065"));rows.put(key,saved);sources.add(key);}
     JSONArray excerpts=saved.getJSONArray("excerpts");boolean has=false;for(int z=0;z<excerpts.length();z++)has|=quote.equals(excerpts.optString(z));
     if(!has){saved.getJSONArray("citation_indexes").put(excerpts.length());excerpts.put(quote);}
     out.append("\n[S"+(sources.indexOf(key)+1)+"] "+url+"\n• „"+quote+"”");if(hosts.size()>=2)break;

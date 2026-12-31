@@ -425,6 +425,10 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import readonly_batch065
+        batch=readonly_batch065.request(text)
+        if batch is not None:
+            return readonly_batch065.handle(self,text,batch)
         import conversation_switch065
         resume_context=conversation_switch065.request(text)
         if resume_context is not None:
@@ -588,6 +592,11 @@ class ChatAgent:
         if budget is not None:
             self.add("user",text)
             return self.result(model_budget059.handle(self.s.agent.model,budget))
+        import source_dates065
+        dates065=source_dates065.request(text)
+        if dates065 is not None:
+            self.add("user",text)
+            return self.result(source_dates065.answer(a,dates065),anchor=a if isinstance(a,dict) and a.get("kind") in ("web","research") else None)
         import research_audit059
         source_audit=research_audit059.request(text)
         if source_audit is not None:
@@ -865,6 +874,9 @@ class ChatAgent:
         if division:
             return self.result(division_trace059.run(self.s.w,division),
                                anchor={"kind":"project_read","project":self.project_key()})
+        import project_patch_tests065
+        if project_patch_tests065.request(text):
+            return self.result(project_patch_tests065.run(self))
         import pending_contract065
         if pending_contract065.request(text):
             return self.result(pending_contract065.run(self))

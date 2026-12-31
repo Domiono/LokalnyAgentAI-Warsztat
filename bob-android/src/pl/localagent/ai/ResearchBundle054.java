@@ -33,7 +33,7 @@ final class ResearchBundle054{
       saved.put("body_indexes",positions);
      }
     }
-    Object time=row.opt("read_at_epoch_ms");if(time instanceof Number)saved.put("read_at_epoch_ms",time);
+    Object time=row.opt("read_at_epoch_ms");if(time instanceof Number)saved.put("read_at_epoch_ms",time);if(row.optJSONObject("source_dates065")!=null)saved.put("source_dates065",row.getJSONObject("source_dates065"));
     out.put(saved);seen.add(url);
    }
   }return out;

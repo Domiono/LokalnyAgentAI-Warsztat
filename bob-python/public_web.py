@@ -121,6 +121,7 @@ class Reader(HTMLParser):
         self.hidden=0;self.hidden_tag=None;self.mode=None
         self.buf=[];self.buf_size=0;self.title="";self.desc="";self.headings=[]
         self.href=None;self.linkbuf=[];self.link_size=0;self.raw_links=[]
+        self.head=False;self.dates={}
 
     def handle_starttag(self,tag,attrs):
         # A long local parse must not outlive a closed browser stream.
@@ -139,6 +140,11 @@ class Reader(HTMLParser):
                 self.hidden_tag=tag
                 self.hidden=1
             return
+        if tag=="head":self.head=True
+        elif tag=="body":self.head=False
+        if tag=="meta" and self.head:
+            import source_dates065
+            source_dates065.capture(self.dates,attrs)
         if tag in ("br", "hr"):
             if self.mode and self.buf_size < 1800:
                 self.buf.append(" ")
@@ -157,6 +163,7 @@ class Reader(HTMLParser):
         if self.hidden:
             if tag==self.hidden_tag:self.hidden-=1
             return
+        if tag=="head":self.head=False
         if tag=="a" and self.href is not None:
             self.raw_links.append((self.href,clean("".join(self.linkbuf),100)));self.href=None;self.linkbuf=[]
         if tag==self.mode:self.finish()
@@ -215,7 +222,9 @@ def extract(raw,url,content_type="text/html"):
             if len(links)>=8:break
             seen.add(u);links.append({"url":u,"label":label})
         except (ValueError,TypeError):continue
-    return {"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":paragraphs,"links":links,"evidence":list(dict.fromkeys(parser.headings+body))[:300],"table_capture":table_capture}
+    result={"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":paragraphs,"links":links,"evidence":list(dict.fromkeys(parser.headings+body))[:300],"table_capture":table_capture}
+    if parser.dates:result["source_dates065"]=parser.dates
+    return result
 class IncompleteDocument(ValueError):
     """The HTTP body cannot be treated as a complete source."""
 

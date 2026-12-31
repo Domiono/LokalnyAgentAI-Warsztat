@@ -61,7 +61,7 @@ def run(spec,progress=None,preview=None):
    if not quote:continue
    hosts.add(host)
    if key not in rows:
-    saved={k:row[k] for k in ("kind","url","read_at_epoch_ms") if k in row}
+    saved={k:row[k] for k in ("kind","url","read_at_epoch_ms","source_dates065") if k in row}
     saved.update(excerpts=[],citation_indexes=[]);rows[key]=saved;sources.append(key)
    saved=rows[key]
    if quote not in saved["excerpts"]:
