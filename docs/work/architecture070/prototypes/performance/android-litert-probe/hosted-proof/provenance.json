@@ -1,0 +1,44 @@
+{
+  "run_id": 53038222122,
+  "job_id": 164230968552,
+  "head": "70bb62d6bf1f3e470a2744d98f2c394c92467f05",
+  "raw_sha256": "a8f74114ea8c51dd054864a606380906b5bca70b74498ac62c2ab70bd59f08f3",
+  "raw_bytes": 55801,
+  "proof": [
+    {
+      "name": "build-proof.log",
+      "bytes": 1671,
+      "sha256": "9fa553006980ea8fb37950f11f77440d46331df2af21730fdcc777348d74675b"
+    },
+    {
+      "name": "build/permissions.log",
+      "bytes": 22,
+      "sha256": "32ecddb6ea584a2b4a5ac89844ac3f95ccca5f9a60b65ef3a2df20cd56921ce5"
+    },
+    {
+      "name": "build/d8-vendor-diagnostic.txt",
+      "bytes": 7554,
+      "sha256": "587894ba6fed627cc4a20fb6ec7627bfbfb28760fc29cb20328c75e16357a4d8"
+    },
+    {
+      "name": "build/apk-sha.txt",
+      "bytes": 82,
+      "sha256": "4cf80269f8480aec596816fd35e6aeeba993e624fc3c6f301cd375fda6fa5cdb"
+    },
+    {
+      "name": "build/logs/api.txt",
+      "bytes": 3,
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "name": "build/logs/instrumentation.txt",
+      "bytes": 380,
+      "sha256": "f7761a5009d72c28b475390d5d6c4b33d954672f5c31a90f4b154b91cf733c85"
+    },
+    {
+      "name": "build/logs/crash.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

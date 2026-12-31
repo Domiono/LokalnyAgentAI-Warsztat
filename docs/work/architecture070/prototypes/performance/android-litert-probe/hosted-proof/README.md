@@ -1,0 +1,7 @@
+# Actual hosted native x86_64 ABI smoke — PASS / full engine HOLD
+
+Run 53038222122, job 164230968552, exact head 70bb62d6bf1f3e470a2744d98f2c394c92467f05. All runner steps success. Actual API35 emulator instrumentation returned code -1, x86_64, native JNI call and core-library mapping verified in two distinct worker processes. Host PID 2244; workers 2360 and 2526, both Binder deaths observed. Cleanup succeeded and crash log empty. No model was loaded, no Internet permission, no binary artifact retained.
+
+Exact vendor Java25 jar compilation diagnostic failed using Build-Tools36's R8/D8 8.10.9-dev: Unsupported class file major version 69. This confirms existing Bob manual D8 path cannot simply consume this exact AAR's Kotlin jar. Native probe uses separate Java8 one-method JNI declaration, **not** replacement of Kotlin API. The ARM64 libraries are statically verified only. This does not establish model-bearing Engine/Conversation initialization, Android memory, GPU/NPU, S25 physical performance, or integration readiness. Next isolated gate: modern Gradle/AGP/R8/Kotlin exact dependency closure and actual no-model vendor Kotlin API linkage/configuration before authorized ARM64 model experiment.
+
+Seven compact runner proof files were decoded from actual raw job logs and each advertised SHA-256 verified. Independently ran the frozen instrumentation verifier on retrieved proof, success. Raw job SHA in provenance.json; raw log kept locally, not public. No retry.
