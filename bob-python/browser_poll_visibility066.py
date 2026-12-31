@@ -75,6 +75,13 @@ with tempfile.TemporaryDirectory() as td:
    expect(page.locator("#workshop-status")).to_contain_text("GitHub połączony:",timeout=15000)
    other=ctx.new_page();other.goto("about:blank")
    session=ctx.new_cdp_session(page)
+   other_session=ctx.new_cdp_session(other)
+   # Playwright's ordinary Chromium context automatically enables
+   # Emulation.setFocusEmulationEnabled(true) for every main frame.
+   # Remove that harness override on BOTH tabs. No simulated visibility.
+   # Native tab switch/window minimization must really change document.hidden.
+   session.send("Emulation.setFocusEmulationEnabled",{"enabled":False})
+   other_session.send("Emulation.setFocusEmulationEnabled",{"enabled":False})
    window_id=session.send("Browser.getWindowForTarget")["windowId"]
    def hide():
     other.bring_to_front()

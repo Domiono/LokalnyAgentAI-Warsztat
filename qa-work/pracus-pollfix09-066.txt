@@ -1,0 +1,1 @@
+Disable Playwright default focus emulation; assert real native window visibility.

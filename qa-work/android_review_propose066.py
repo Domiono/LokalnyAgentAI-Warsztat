@@ -48,7 +48,7 @@ node("Projekt: BobQA")
 def ascii_text(q):
  return "".join(c for c in unicodedata.normalize("NFKD",q.replace("ł","l").replace("Ł","L")) if not unicodedata.combining(c))
 def ask(q,expected,label):return send(ascii_text(q),expected,label,False)
-for i,(q,path,wanted,next) in enumerate(CASES):
+for i,(q,path,wanted,expected_bytes) in enumerate(CASES):
  row=ask(q,wanted,"reviewpropose066-"+str(i));assert "Diagnoza lokalna" in row["content"]
  assert adb("exec-out","cat","/sdcard/Documents/BobQA/"+path)==FILES[path]
  ask("Odrzuć poprawkę","Odrzuciłem oczekującą propozycję: Poprawka: "+path,"reviewpropose066-cancel-"+str(i))
