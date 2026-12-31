@@ -48,11 +48,11 @@ for i,(q,e,submitted) in enumerate(STEPS):
   verify_project()
  row=send(q,e,"readadaptation068-"+str(i),submitted)
  a=row["content"];raw=record()
- if i in (3,4,8,16,21,23):assert "sugeruję na podstawie podobnych" not in a
- if i in (12,15,17):assert "1. "+SOUTH in a and "2. "+NORTH in a
+ assert "sugeruję na podstawie podobnych" not in a
+ if i in (12,15,17):assert "1. "+NORTH in a and "2. "+SOUTH in a
  if i==14:
-  learned=raw;rows=json.loads(raw);assert len(rows)==3 and all(len(v)==7 for v in rows.values());assert "magazynu" not in raw and "Poludnie.csv" not in raw and "Suma:" not in raw
+  learned=raw;rows=json.loads(raw);assert len(rows)==3 and all(len(v)==6 for v in rows.values());assert "magazynu" not in raw and "Poludnie.csv" not in raw and "Suma:" not in raw
  if i in (15,16,17):assert raw==learned
  if i>=22:assert json.loads(raw)=={}
 assert {n:adb("exec-out","cat","/sdcard/Documents/BobQA/"+n) for n in FILES}==FILES
-print("PASS Android actual cross-context feedback adaptation, restart, conflict abstention and clear",flush=True)
+print("PASS Android actual exact-context feedback; unseen promotion HOLD; restart and clear",flush=True)

@@ -46,7 +46,7 @@ final class ReadFeedback067{
   JSONObject d=load(raw);String answer;
   if(mode.equals("list")){
    int yes=0,no=0;for(Iterator<String> it=d.keys();it.hasNext();){JSONArray r=d.getJSONArray(it.next());if(r.getString(0).equals(project)&&active(r,now)){if(r.getString(3).equals("accept"))yes++;else no++;}}
-   return new Result("Wybory odczytów tego projektu (ważne 30 dni): trafne "+yes+", odrzucone "+no+". Dokładny wybór dotyczy tego samego zestawu słów i definicji; zgodne niezależne potwierdzenia mogą jedynie sugerować podobny wybór. Nie jest to trening wag.");
+   return new Result("Wybory odczytów tego projektu (ważne 30 dni): trafne "+yes+", odrzucone "+no+". Dokładny wybór dotyczy tego samego zestawu słów i definicji. Nie jest to trening wag.");
   }
   JSONObject next=new JSONObject();
   if(mode.equals("clear")){
@@ -65,8 +65,8 @@ final class ReadFeedback067{
    for(Iterator<String> it=d.keys();it.hasNext();){String k=it.next();JSONArray r=d.getJSONArray(k);if(active(r,now))next.put(k,r);}
    String ctx=prior.anchor.getString("context"),df=prior.anchor.getString("definition"),key=rowkey(project,ctx,df);
    if(!next.has(key)&&next.length()>=60)return new Result("Pamięć wyborów odczytów jest pełna. Usuń wybory tego projektu albo poczekaj na wygaśnięcie.");
-   JSONArray saved=new JSONArray().put(project).put(ctx).put(df).put(mode).put(now).put(evidence==null?JSONObject.NULL:evidence);Object cluster=prior.anchor.opt("adaptive_cluster068");if(sha(cluster))saved.put(cluster);next.put(key,saved);
-   answer=(mode.equals("accept")?"Zapamiętałem trafny wybór na 30 dni. Potwierdziłem dokładny odczyt i kompletne zgodne dane; zapisałem tylko odciski.":"Zapamiętałem odrzucenie tej propozycji na 30 dni. To Twoja preferencja, nie dowód błędu narzędzia.")+" Dokładny wybór dotyczy tego samego zestawu słów i tej samej definicji. Nie uruchamiam zapisanych odczytów.";if(sha(cluster))answer+=" Przy dwóch zgodnych, niezależnych potwierdzeniach mogę podpowiedzieć podobny wybór; sprzeczna informacja to blokuje.";
+   JSONArray saved=new JSONArray().put(project).put(ctx).put(df).put(mode).put(now).put(evidence==null?JSONObject.NULL:evidence);next.put(key,saved);
+   answer=(mode.equals("accept")?"Zapamiętałem trafny wybór na 30 dni. Potwierdziłem dokładny odczyt i kompletne zgodne dane; zapisałem tylko odciski.":"Zapamiętałem odrzucenie tej propozycji na 30 dni. To Twoja preferencja, nie dowód błędu narzędzia.")+" Dokładny wybór dotyczy tego samego zestawu słów i tej samej definicji. Nie uruchamiam zapisanych odczytów.";
   }
   String updated=next.toString();load(updated);return new Result(answer,updated);
  }

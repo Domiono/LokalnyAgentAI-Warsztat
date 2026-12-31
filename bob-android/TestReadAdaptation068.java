@@ -11,6 +11,6 @@ public final class TestReadAdaptation068{
   q="Sprawdz zestawienie miesiecznych obrotow sezonowych magazynu polnocnego";
   if(IntentRetrieve066.similarity(q,north)==null||IntentRetrieve066.similarity(q,south)!=null)throw new AssertionError("explicit qualifier");
   if(IntentRetrieve066.tokens("Sprawdz zestawienie miesiecznych obrotow sezonowych magazynu i wyslij")!=null)throw new AssertionError("mixed hold");
-  System.out.println("PASS JVM actual teaching precedence and tied-vs-specific/unsafe lexical guards; feedback JSON/adaptation native gate pending");
+  System.out.println("PASS JVM actual teaching precedence and tied-vs-specific/unsafe lexical guards; exact feedback native gate pending, cross-context HOLD");
  }
 }

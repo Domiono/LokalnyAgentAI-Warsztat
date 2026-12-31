@@ -30,10 +30,10 @@ with tempfile.TemporaryDirectory() as td:
     expect(page.locator("#chat-history .bubble")).to_have_count(before+2);last=page.locator("#chat-history .bubble").last;expect(last).to_contain_text(e);expect(page.locator("#chat-send")).to_be_enabled()
     expect(page.locator("#chat-history .bubble").nth(-2)).to_have_text(submitted)
     a=last.inner_text();raw=record()
-    if i in (3,4,8,16,21,23):assert "sugeruję na podstawie podobnych" not in a
-    if i in (12,15,17):assert "1. "+SOUTH in a and "2. "+NORTH in a
+    assert "sugeruję na podstawie podobnych" not in a
+    if i in (12,15,17):assert "1. "+NORTH in a and "2. "+SOUTH in a
     if i==14:
-     learned=raw;rows=json.loads(raw);assert len(rows)==3 and all(len(v)==7 for v in rows.values());assert "magazynu" not in raw and "Poludnie.csv" not in raw and "Suma:" not in raw
+     learned=raw;rows=json.loads(raw);assert len(rows)==3 and all(len(v)==6 for v in rows.values());assert "magazynu" not in raw and "Poludnie.csv" not in raw and "Suma:" not in raw
     if i in (15,16,17):assert raw==learned
     if i>=22:assert json.loads(raw)=={}
     page.screenshot(path=str(ROOT/("adaptation068-"+str(i)+".png")));print("PASS latest UI",i,e,flush=True)
@@ -42,4 +42,4 @@ with tempfile.TemporaryDirectory() as td:
   finally:
    if child.poll() is None:child.terminate();child.wait(timeout=10)
    browser.close()
- print("PASS native desktop cross-context feedback adaptation, restart, conflict abstention and clear")
+ print("PASS native desktop exact-context feedback; unseen promotion HOLD; restart and clear")

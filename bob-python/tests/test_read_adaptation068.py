@@ -3,7 +3,7 @@ import tempfile,json,unittest
 from pathlib import Path
 from unittest.mock import patch
 from agent import Workspace,Memory
-import gui,read_feedback067 as f,intent_corrections066 as lessons,intent_retrieve066 as r,read_adaptation068 as ad,goal_flow068 as g
+import gui,read_feedback067 as f,intent_corrections066 as lessons,intent_retrieve066 as r,goal_flow068 as g
 from test_goal_flow068 import NoModel
 from read_adaptation_fixture068 import *
 class AdaptationTests(unittest.TestCase):
@@ -24,18 +24,18 @@ class AdaptationTests(unittest.TestCase):
     else:a=self.send(q)
     self.assertIn(e,a)
     self.assertEqual(self.state.chat.db.execute("SELECT content FROM chat_messages WHERE role='user' ORDER BY id DESC LIMIT 1").fetchone()[0],STEPS[i][2])
-    if i in (3,4,8,16,21,23):self.assertNotIn("sugeruję na podstawie podobnych",a)
-    if i in (12,15,17):self.assertIn("1. "+SOUTH,a);self.assertIn("2. "+NORTH,a)
+    self.assertNotIn("sugeruję na podstawie podobnych",a)
+    if i in (12,15,17):self.assertIn("1. "+NORTH,a);self.assertIn("2. "+SOUTH,a)
     if i==14:
      learned=f.stored(self.state.chat);rows=f.load(learned)
-     self.assertEqual(len(rows),3);self.assertTrue(all(len(v)==7 for v in rows.values()))
+     self.assertEqual(len(rows),3);self.assertTrue(all(len(v)==6 for v in rows.values()))
      self.assertNotIn("magazynu",learned);self.assertNotIn("Poludnie.csv",learned);self.assertNotIn("Suma:",learned)
     if i in (15,16,17):self.assertEqual(f.stored(self.state.chat),learned)
     if i>=22:self.assertEqual(f.stored(self.state.chat),"{}")
   self.assertEqual({n:(self.root/n).read_bytes() for n in FILES},FILES)
  def test_legacy_and_invalid_cluster_metadata(self):
   for q,e,_ in STEPS[:8]:self.assertIn(e,self.send(q))
-  raw=f.stored(self.state.chat);d=f.load(raw);legacy={k:v[:6] for k,v in d.items()};self.assertEqual(f.load(json.dumps(legacy)),legacy)
+  raw=f.stored(self.state.chat);d=f.load(raw);legacy={k:v[:6]+["a"*64] for k,v in d.items()};self.assertEqual(f.load(json.dumps(legacy)),legacy)
   broken={k:v[:6]+["bad"] for k,v in d.items()}
   with self.assertRaises(ValueError):f.load(json.dumps(broken))
   self.assertIn("1. "+NORTH,self.send(SEARCH+Q2))
@@ -49,8 +49,8 @@ class AdaptationTests(unittest.TestCase):
   self.assertEqual(g.interpret(q).mode,"hold")
  def test_negative_winner_blocks_new_context_not_hides(self):
   for q,e,_ in STEPS[:12]:self.assertIn(e,self.send(q))
-  a=self.send(SEARCH+Q3);self.assertIn("1. "+SOUTH,a);self.assertIn("sugeruję",a)
-  self.send(SEL+"1");self.assertIn("Zapamiętałem odrzucenie",self.send(NO))
+  a=self.send(SEARCH+Q3);self.assertIn("1. "+NORTH,a);self.assertNotIn("sugeruję",a)
+  self.send(SEL+"2");self.assertIn("Zapamiętałem odrzucenie",self.send(NO))
   a=self.send(SEARCH+U1)
   self.assertIn("1. "+NORTH,a);self.assertIn("2. "+SOUTH,a);self.assertNotIn("sugeruję",a);self.assertNotIn("Pominąłem",a)
  def test_only_one_distinct_context_never_generalizes(self):
