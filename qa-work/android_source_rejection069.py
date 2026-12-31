@@ -19,15 +19,43 @@ def reveal(text):
    adb("shell","input","swipe",str(x),str(bottom if newer else top),str(x),str(top if newer else bottom),"450");time.sleep(1)
  (OUT/"reject069-unrevealed-history.json").write_text(json.dumps(history()[-4:],ensure_ascii=False,indent=2))
  capture("unrevealed");raise RuntimeError("Missing actual chat text")
-def history():
+def read_prefs(allow_missing=False):
  assert adb("get-serialno").startswith(b"emulator-")
- result=subprocess.run(["adb","exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml"],capture_output=True,timeout=40)
- if result.returncode:
-  assert b"No such file" in result.stderr+result.stdout,result.stderr
-  return []
- raw=result.stdout
- entry=ET.fromstring(raw).find("string[@name='chat_history']")
- return [] if entry is None else json.loads(entry.text or "[]")
+ # exec-out can report the remote cat error as stdout even with status 0;
+ # accept missing initial state ONLY after a separate run-as existence check.
+ # A present but malformed/partly-written XML is never treated as empty.
+ for attempt in range(12):
+  result=subprocess.run(["adb","exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml"],capture_output=True,timeout=40)
+  raw=result.stdout
+  try:
+   if result.returncode:raise ValueError("Remote preferences read failed")
+   root=ET.fromstring(raw);assert root.tag=="map",root.tag
+   return root
+  except (ET.ParseError,ValueError):
+   if allow_missing:
+    exists=subprocess.run(["adb","shell","run-as","pl.localagent.ai.bob","test","-e","shared_prefs/private_agent.xml"],capture_output=True,timeout=40)
+    if exists.returncode==1 and not exists.stdout.strip() and not exists.stderr.strip():return None
+   print("Transient synthetic SharedPreferences read failure; rereading",flush=True)
+   if attempt==11:
+    (OUT/"reject069-invalid-prefs.xml").write_bytes(raw)
+    raise
+   time.sleep(.5)
+ raise AssertionError("Unreachable preferences retry")
+def history():
+ root=read_prefs(allow_missing=True)
+ if root is None:return []
+ entry=root.find("string[@name='chat_history']")
+ if entry is None:return []
+ for attempt in range(8):
+  try:
+   rows=json.loads(entry.text or "")
+   assert isinstance(rows,list) and all(isinstance(row,dict) for row in rows)
+   return rows
+  except json.JSONDecodeError:
+   if attempt==7:raise
+   time.sleep(.25);root=read_prefs();entry=root.find("string[@name='chat_history']")
+   assert entry is not None
+ raise AssertionError("Unreachable history retry")
 from android_input065 import send_exact as send_text
 
 def send(q,expected,label,submitted=None):
@@ -46,7 +74,7 @@ from source_rejection_fixture069 import *
 def log():
  return [x.split("BobReject069QA: ",1)[1] for x in adb("logcat","-d","-s","BobReject069QA:I","*:S").decode().splitlines() if "BobReject069QA: " in x]
 def raw():
- root=ET.fromstring(adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml"))
+ root=read_prefs()
  return root.findtext("string[@name='source_rejection069']")
 def sources(row,expected):
  a=row.get("anchor",{});assert a.get("sources")==expected and [x["url"] for x in a.get("read_sources",[])]==expected

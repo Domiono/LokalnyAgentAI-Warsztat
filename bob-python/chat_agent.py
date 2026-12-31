@@ -2931,8 +2931,8 @@ class ChatAgent:
                 if self.s.repo is None:return self.result("Do zdjęcia nie potrzebujesz folderu. Połącz GitHub, a potem ponów prośbę.")
                 return self.result("Do zdjęcia nie potrzebujesz folderu projektu. Wpisz ponownie: "+fixed+". Następnie zatwierdź zadanie przyciskiem.")
         import godot_node_repair067,animation_name_goal068
-        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069,esm_link_goal069,js_numeric_goal069,mutable_default_goal069,cwd_path_goal069
-        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) or js_numeric_goal069.request(text) or mutable_default_goal069.request(text) or cwd_path_goal069.request(text) else intent(text)
+        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069,esm_link_goal069,js_numeric_goal069,mutable_default_goal069,cwd_path_goal069,type_cycle_goal069
+        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) or js_numeric_goal069.request(text) or mutable_default_goal069.request(text) or cwd_path_goal069.request(text) or type_cycle_goal069.request(text) else intent(text)
         if tool=="photo_clarify":return self.result("Chcesz wygenerować nowy obraz czy pokazać zrzut rzeczywistego błędu?")
         if tool=="confirm_hint":
             if self.flow and self.flow.get("plan_id") and self.s.repo:
@@ -2974,6 +2974,9 @@ class ChatAgent:
             if node_repair is not None:return self.result(node_repair)
             animation_repair=animation_name_goal068.handle(self,text)
             if animation_repair is not None:return self.result(animation_repair)
+        if type_cycle_goal069.request(text):
+            type_cycle=type_cycle_goal069.handle(self,text)
+            if type_cycle is not None:return self.result(type_cycle)
         if cwd_path_goal069.request(text):
             cwd_repair=cwd_path_goal069.handle(self,text)
             if cwd_repair is not None:return self.result(cwd_repair)

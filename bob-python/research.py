@@ -201,7 +201,8 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     failures=[]
     candidates=len(ordered);limited=failed=irrelevant=duplicate=0
     wanted_hosts={_host(url) for url,_ in ordered} if official else set()
-    quotes=[];partial=[];mirrors067=[];fresh067=[]
+    import research_provenance069
+    quotes=[];partial=[];mirrors067=[];related069=[];fresh067=[];related_conflicts069=0
     # Weak one-word matches must not monopolize all three retained slots.
     # Only ordinary single-facet requests are affected; specific docs and
     # definition/comparison heuristics retain their established behavior.
@@ -305,7 +306,14 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         # different full body passage and only fall back to mirrors at the end.
         mirrored=not freshness and prefer_full and not official and multi is None and not precise and not weak and any(
             public_web.clean(excerpts[0],350)==public_web.clean(v,350) for v in quotes)
-        caption=("częściowy kandydat z kontekstem sekcji (bez numeru źródła)" if context else "częściowy kandydat (bez numeru źródła)") if weak else ("powtórzony cytat, kandydat rezerwowy (bez numeru źródła)" if mirrored else "kandydat do porównania daty (bez numeru źródła)" if freshness else f"źródło [S{len(sources)+1}]")
+        related=(not freshness and prefer_full and not official and multi is None and not precise and not weak and research_provenance069.related(a,sources))
+        if related or mirrored:
+            contrary=research_provenance069.contrary(body,sources,q)
+            if contrary:
+                if related:related_conflicts069+=1
+                excerpts=list(dict.fromkeys([contrary]+excerpts))[:3]
+                related=mirrored=False
+        caption=("częściowy kandydat z kontekstem sekcji (bez numeru źródła)" if context else "częściowy kandydat (bez numeru źródła)") if weak else ("powtórzony cytat, kandydat rezerwowy (bez numeru źródła)" if mirrored else "wspólna deklaracja pochodzenia, kandydat rezerwowy (bez numeru źródła)" if related else "kandydat do porównania daty (bez numeru źródła)" if freshness else f"źródło [S{len(sources)+1}]")
         # Keep bounded literal evidence from this confirmed source.
         cited=list(dict.fromkeys(excerpts+a.get("comparison_evidence",[])))[:3]
         a["excerpts"]=list(dict.fromkeys(cited+a["excerpts"][:32]))[:32]
@@ -329,6 +337,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             partial.append(((len(keys) if context else 0)+sum(_match(excerpts[0],keys)[1:]),a,excerpts,precise))
         elif freshness:fresh067.append((a,excerpts,precise))
         elif mirrored:mirrors067.append((a,excerpts,precise))
+        elif related:related069.append((a,excerpts,precise))
         else:retain(a,excerpts,precise)
     research_stop059.check()
     if freshness:
@@ -338,6 +347,8 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             if any(public_web.clean(excerpts[0],350)==public_web.clean(v,350) for v in quotes):
                 mirrors067.append((a,excerpts,precise))
             elif len(sources)<3:retain(a,excerpts,precise)
+    retained_related=min(len(related069),max(0,3-len(sources)))
+    for a,excerpts,precise in related069[:retained_related]:retain(a,excerpts,precise)
     retained_mirrors=min(len(mirrors067),max(0,3-len(sources)))
     for a,excerpts,precise in mirrors067[:retained_mirrors]:retain(a,excerpts,precise)
     full_count=len(sources)
@@ -356,6 +367,8 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     text+=coverage
     if freshness:text+="Porównano daty deklarowane przez strony w dostępnych odczytach. Pierwszeństwo nowszych poprawnych deklaracji wśród pełnych dopasowań; data nie potwierdza aktualności zdarzeń.\n"
     if mirrors067:text+=f"Powtórzone dosłowne cytaty: {len(mirrors067)}; zachowane rezerwowo: {retained_mirrors}. Pierwszeństwo mają różne fragmenty. Różny tekst nie dowodzi niezależności źródeł.\n"
+    if related069:text+=f"Wspólne deklaracje pochodzenia: {len(related069)}; zachowane rezerwowo: {retained_related}. Preferuję inne odczyty, lecz deklaracje nie dowodzą niezależności.\n"
+    if related_conflicts069:text+=f"Sprzeczne porównywalne wartości zachowane mimo wspólnych deklaracji pochodzenia: {related_conflicts069}.\n"
     if partial:
         text+=f"Pierwszeństwo pełnych dopasowań: {full_count}; częściowe fragmenty w odpowiedzi: {len(sources)-full_count}. Dopasowanie haseł nie dowodzi prawdziwości.\n"
         contextual=sum(bool(section_evidence066.saved_label(a)) for a in sources)

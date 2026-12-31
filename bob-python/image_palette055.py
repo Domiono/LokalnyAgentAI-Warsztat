@@ -6,7 +6,7 @@ from program_adapters import safe_path
 def request(text):
  m=re.fullmatch(r"(?iu)(?:pokaż|pokaz|podaj|sprawdź|sprawdz)\s+(?:dominujące|dominujace)\s+kolory\s+(?:obrazu|tekstury|png)\s+w\s+pliku\s+([A-Za-z0-9_./-]{1,160}\.png)[?!]?",text.strip())
  return m.group(1) if m else None
-def decode_opaque(raw):
+def decode_opaque(raw,*,before_pixels=None):
  if not 33<=len(raw)<=8*1024*1024:raise ValueError("PNG za duży.")
  pos=8;ended=False
  while pos+12<=len(raw):
@@ -16,7 +16,7 @@ def decode_opaque(raw):
   pos=end
   if kind==b"IEND":ended=n==0;break
  if not ended or pos!=len(raw):raise ValueError("Niepełny PNG.")
- w,h,rgb,_=decode_png_bytes(raw)
+ w,h,rgb,_=decode_png_bytes(raw,before_pixels=before_pixels)
  return w,h,rgb
 
 def palette(raw):

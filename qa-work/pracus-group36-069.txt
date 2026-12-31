@@ -1,0 +1,1 @@
+Reviewed 0.69 exact dual-platform QA cases: research_provenance069, typecycle069

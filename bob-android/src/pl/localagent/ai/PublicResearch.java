@@ -82,7 +82,8 @@ final class PublicResearch {
   provider=provider.substring(0,Math.min(180,provider.length()));
   List<String> quotes=new ArrayList<>(),lines=new ArrayList<>();
   class Partial066 {final int score;final JSONObject source;final List<String> evidence;Partial066(int s,JSONObject a,List<String> e){score=s;source=a;evidence=e;}}
-  List<Partial066> partial=new ArrayList<>(),mirrors067=new ArrayList<>();
+  List<Partial066> partial=new ArrayList<>(),mirrors067=new ArrayList<>(),related069=new ArrayList<>();
+  int relatedConflicts069=0;
   class Fresh067{final JSONObject row;final List<String> evidence;final String precise;Fresh067(JSONObject r,List<String> e,String p){row=r;evidence=e;precise=p;}}
   List<Fresh067> fresh067=new ArrayList<>();
 
@@ -197,6 +198,14 @@ final class PublicResearch {
    boolean weak=preferFull&&!official&&multi==null&&precise.isEmpty()&&total>1&&matched<total;
    boolean mirrored067=false;
    if(!freshness&&preferFull&&!official&&multi==null&&precise.isEmpty()&&!weak)for(String old:quotes)if(normalizeQuote067(old).equals(normalizeQuote067(evidence.get(0)))){mirrored067=true;break;}
+   boolean related=!freshness&&preferFull&&!official&&multi==null&&precise.isEmpty()&&!weak&&ResearchProvenance069.related(page.sourceIdentity065,sources);
+   if(related||mirrored067){
+    String contrary=ResearchProvenance069.contrary(body,sources,query);
+    if(contrary!=null){
+     if(related)relatedConflicts069++;LinkedHashSet<String> ordered=new LinkedHashSet<>();ordered.add(contrary);ordered.addAll(evidence);
+     List<String> revised=new ArrayList<>(ordered);evidence=new ArrayList<>(revised.subList(0,Math.min(3,revised.size())));related=false;mirrored067=false;
+    }
+   }
    String reason=ResearchPolicy.reason(query,evidence.get(0),!precise.isEmpty());
    // Keep the exact sentences associated with the recommendation available
    // to the numbered-source and citation-verification follow-ups.
@@ -223,11 +232,12 @@ final class PublicResearch {
    for(int i=0;i<saved.size();i++)if(paragraphs.contains(saved.get(i)))positions.put(i);
    if(positions.length()>cited.length())source.put("body_indexes",positions);
    ResearchStop059.rememberPublic068(source);
-   preview.show(page.url,title,prefix+(weak?(context066!=null?"częściowy kandydat z kontekstem sekcji (bez numeru źródła)":"częściowy kandydat (bez numeru źródła)"):(mirrored067?"powtórzony cytat, kandydat rezerwowy (bez numeru źródła)":freshness?"kandydat do porównania daty (bez numeru źródła)":"źródło [S"+(links.length()+1)+"]"))+"\n"+reason+"\n"+(context066==null?"":"Nagłówek sekcji: „"+context066[0]+"”\n")+evidence.get(0));
+   preview.show(page.url,title,prefix+(weak?(context066!=null?"częściowy kandydat z kontekstem sekcji (bez numeru źródła)":"częściowy kandydat (bez numeru źródła)"):(mirrored067?"powtórzony cytat, kandydat rezerwowy (bez numeru źródła)":related?"wspólna deklaracja pochodzenia, kandydat rezerwowy (bez numeru źródła)":freshness?"kandydat do porównania daty (bez numeru źródła)":"źródło [S"+(links.length()+1)+"]"))+"\n"+reason+"\n"+(context066==null?"":"Nagłówek sekcji: „"+context066[0]+"”\n")+evidence.get(0));
    progress.report("Odczytano: "+host(page.url));
    if(weak){partial.add(new Partial066(matched+(context066!=null?total:0),source,evidence));continue;}
    if(freshness){fresh067.add(new Fresh067(source,evidence,precise));continue;}
    if(mirrored067){mirrors067.add(new Partial066(total,source,evidence));continue;}
+   if(related){related069.add(new Partial066(total,source,evidence));continue;}
    sources.put(source);quotes.add(evidence.get(0));satisfied.add(host(page.url));links.put(page.url);if(!precise.isEmpty()&&definitionIndex==0){definitionIndex=links.length();definition=precise;}StringBuilder line=new StringBuilder("[S"+links.length()+"] ");for(int j=0;j<evidence.size();j++){if(j>0)line.append(" • ");line.append("„").append(evidence.get(j)).append("”");}lines.add(line.toString());
   }
   ResearchStop059.check();
@@ -241,6 +251,8 @@ final class PublicResearch {
     if(!item.precise.isEmpty()&&definitionIndex==0){definitionIndex=links.length();definition=item.precise;}
    }
   }
+  int retainedRelated=Math.min(related069.size(),Math.max(0,3-links.length()));
+  for(int z=0;z<retainedRelated;z++){Partial066 item=related069.get(z);sources.put(item.source);links.put(item.source.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");lines.add("[S"+links.length()+"] "+String.join(" • ",decorated));}
   int retainedMirrors067=Math.min(mirrors067.size(),Math.max(0,3-links.length()));
   for(int z=0;z<retainedMirrors067;z++){Partial066 item=mirrors067.get(z);sources.put(item.source);links.put(item.source.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");lines.add("[S"+links.length()+"] "+String.join(" • ",decorated));}
   int fullCount=links.length();
@@ -250,6 +262,8 @@ final class PublicResearch {
   if(!failures.isEmpty())coverage+=String.join("\n",failures)+"\n";
   if(freshness)coverage+="Porównano daty deklarowane przez strony w dostępnych odczytach. Pierwszeństwo nowszych poprawnych deklaracji wśród pełnych dopasowań; data nie potwierdza aktualności zdarzeń.\n";
   if(!mirrors067.isEmpty())coverage+="Powtórzone dosłowne cytaty: "+mirrors067.size()+"; zachowane rezerwowo: "+retainedMirrors067+". Pierwszeństwo mają różne fragmenty. Różny tekst nie dowodzi niezależności źródeł.\n";
+  if(!related069.isEmpty())coverage+="Wspólne deklaracje pochodzenia: "+related069.size()+"; zachowane rezerwowo: "+retainedRelated+". Preferuję inne odczyty, lecz deklaracje nie dowodzą niezależności.\n";
+  if(relatedConflicts069>0)coverage+="Sprzeczne porównywalne wartości zachowane mimo wspólnych deklaracji pochodzenia: "+relatedConflicts069+".\n";
 
   if(strictNumbers&&!phraseRequested)coverage+="Wymagam dokładnego zapisu liczb, wersji lub dat z pytania; odrzucono "+numericSkipped+" stron bez takiego fragmentu. Nie utożsamiam innych wersji ani jednostek.\n";
   if(phraseRequested)coverage+="Wymagam dokładnego, ciągłego zapisu cytowanej frazy i pozostałych ograniczeń; odrzucono "+numericSkipped+" stron bez takiego fragmentu. Nie łączę odrębnych słów.\n";
