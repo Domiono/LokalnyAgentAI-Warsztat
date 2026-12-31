@@ -1,0 +1,27 @@
+name: Bob 0.68 optional actual public search smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [bob/pracus-0.68]
+    paths: ['qa-work/pracus-live-public-search068.txt']
+permissions:
+  contents: read
+jobs:
+  public-search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Fixed public question via production provider and actual body reads
+        shell: bash
+        run: |
+          set -o pipefail
+          cd bob-python
+          python live_public_search068.py --live-public-search-smoke | tee live-public-search068.log
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: live-public-search068
+          path: bob-python/live-public-search068.log

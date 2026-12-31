@@ -1,0 +1,1 @@
+One deliberate live smoke with synthetic nonprivate fixed public query; no automatic retry.

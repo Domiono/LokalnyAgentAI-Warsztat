@@ -162,8 +162,10 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     progress("Szukam publicznych informacji…")
     research_stop059.check()
     try:result=search(q)
-    except (ValueError,OSError,TimeoutError,http.client.HTTPException):
-        return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać."+research_resume054.HINT,[],[]
+    except (ValueError,OSError,TimeoutError,http.client.HTTPException) as error:
+        import search_failure068
+        detail="\n"+error.report if isinstance(error,search_failure068.Unavailable) else ""
+        return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać."+detail+research_resume054.HINT,[],[]
     research_stop059.check()
     provider=str(result.get("provider","Publiczne wyniki"))[:180];rows=result.get("links",[])
     site=result.get("site_host")

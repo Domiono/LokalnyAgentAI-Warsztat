@@ -22,20 +22,20 @@ final class PublicSearch {
         return new JSONObject().put("query",query).put("links",links).put("provider","Tavily (darmowy tryb bez klucza)");
     }
     static JSONObject search(String query)throws Exception{
-        String q=PublicSearchPolicy.check(query);
+        String q=PublicSearchPolicy.check(query);List<String> attempts=new ArrayList<>();
+        ResearchStop059.check();
         try{return general(q);}catch(ResearchStop059.Cancelled e){throw e;}catch(Exception unavailable){
+            attempts.add(SearchFailure068.entry("general",unavailable));
             String scope=PublicSearchPolicy.fallbackScope(q);
-            try{
-                JSONObject limited=specialized(scope,q);
-                limited.put("provider",(unavailable instanceof PublicWeb.RateLimit?"Wyszukiwanie ogólne niedostępne (limit odczytów). ":"Wyszukiwanie ogólne niedostępne. ")+limited.getString("provider"));limited.put("scope",scope);
-                return limited;
-            }catch(Exception unavailableAlso){
-                if("github".equals(scope))try{
-                    JSONObject limited=specialized("wiki",q);
-                    limited.put("provider",(unavailable instanceof PublicWeb.RateLimit?"Wyszukiwanie ogólne niedostępne (limit odczytów). ":"Wyszukiwanie ogólne niedostępne. ")+"Publiczne repozytoria GitHub niedostępne. "+limited.getString("provider"));limited.put("scope","wiki");return limited;
-                }catch(Exception last){}
-                throw new IOException("Nie uzyskałem wyników ogólnych ani z dostępnych wybranych źródeł publicznych. Możesz jawnie wskazać Wikipedię lub publiczne repozytoria GitHub.");
+            String prefix=unavailable instanceof PublicWeb.RateLimit?"Wyszukiwanie ogólne niedostępne (limit odczytów). ":"Wyszukiwanie ogólne niedostępne. ";
+            for(String selected:"github".equals(scope)?new String[]{scope,"wiki"}:new String[]{scope}){
+                ResearchStop059.check();
+                try{
+                    JSONObject limited=specialized(selected,q);ResearchStop059.check();
+                    limited.put("provider",prefix+(selected.equals(scope)?"":"Publiczne repozytoria GitHub niedostępne. ")+limited.getString("provider"));limited.put("scope",selected);return limited;
+                }catch(ResearchStop059.Cancelled e){throw e;}catch(Exception error){attempts.add(SearchFailure068.entry(selected,error));}
             }
+            ResearchStop059.check();throw new SearchFailure068(attempts);
         }
     }
     static JSONObject general(String query)throws Exception{
@@ -44,6 +44,7 @@ final class PublicSearch {
         return new JSONObject().put("query",q).put("links",rows).put("provider","Publiczne wyniki DuckDuckGo (HTML, bez logowania)");
     }
     static JSONObject specialized(String scope,String query)throws Exception{
+        ResearchStop059.check();
         if("stack".equals(scope))return StackOverflowSearch056.search(query);
         String q=PublicSearchPolicy.check(query),encoded=URLEncoder.encode(q,"UTF-8"),address,provider;
         if("wiki".equals(scope)){address="https://pl.wikipedia.org/w/rest.php/v1/search/page?q="+encoded+"&limit=5";provider="Wyniki tylko z polskiej Wikipedii";}
@@ -53,9 +54,9 @@ final class PublicSearch {
         c.setRequestMethod("GET");c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(18000);c.setReadTimeout(18000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("Accept-Encoding","identity");c.setRequestProperty("User-Agent","LocalAgentAI/0.22 public source search");
         JSONObject d;
         try{
-            int code=c.getResponseCode();if(code==429)PublicWeb.rateLimit(endpoint.getHost(),c.getHeaderField("Retry-After"));if(code!=200)throw new IOException("Publiczne źródło zwróciło HTTP "+code+".");
+            int code=c.getResponseCode();ResearchStop059.check();if(code==429)PublicWeb.rateLimit(endpoint.getHost(),c.getHeaderField("Retry-After"));if(code!=200)throw new IOException("Publiczne źródło zwróciło HTTP "+code+".");
             String enc=c.getHeaderField("Content-Encoding"),type=c.getContentType();if((enc!=null&&!enc.equalsIgnoreCase("identity"))||type==null||!type.toLowerCase(Locale.ROOT).startsWith("application/json"))throw new IOException("Nieobsługiwana odpowiedź źródła.");
-            ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[8192];try(InputStream in=c.getInputStream()){int n;while((n=in.read(b))!=-1){if(o.size()+n>CAP)throw new IOException("Odpowiedź przekracza limit.");o.write(b,0,n);}}d=new JSONObject(new String(o.toByteArray(),StandardCharsets.UTF_8));
+            ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[8192];try(InputStream in=c.getInputStream()){int n;while((n=in.read(b))!=-1){ResearchStop059.check();if(o.size()+n>CAP)throw new IOException("Odpowiedź przekracza limit.");o.write(b,0,n);}}ResearchStop059.check();d=new JSONObject(new String(o.toByteArray(),StandardCharsets.UTF_8));
         }finally{c.disconnect();}
         JSONArray rows=d.optJSONArray("wiki".equals(scope)?"pages":"items"),links=new JSONArray();if(rows==null)throw new IOException("Brak wyników.");
         for(int i=0;i<Math.min(5,rows.length());i++){JSONObject row=rows.optJSONObject(i);if(row==null)continue;String url,label,snippet;

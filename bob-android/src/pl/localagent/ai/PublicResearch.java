@@ -39,7 +39,7 @@ final class PublicResearch {
    }else result=PublicSearch.search(query);
   }catch(Exception e){
    ResearchStop059.check();
-   return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać."+ResearchResume054.HINT,new JSONArray(),new JSONArray());
+   return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać."+(e instanceof SearchFailure068?"\n"+((SearchFailure068)e).report:"")+ResearchResume054.HINT,new JSONArray(),new JSONArray());
   }
   return readResults(question,query,result,progress,preview,exclude,PublicWeb::readPage,preferFull);
  }

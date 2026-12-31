@@ -35,7 +35,7 @@ final class CurrentResearch066{
   PublicResearch.Result r;
   progress.report("Szukam bieżących publicznych informacji…");ResearchStop059.check();
   try{org.json.JSONObject result=PublicSearch.search(target);ResearchStop059.check();r=PublicResearch.readFresh067(text,q,result,progress,preview);}
-  catch(ResearchStop059.Cancelled e){throw e;}catch(Exception e){ResearchStop059.check();r=new PublicResearch.Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new org.json.JSONArray(),new org.json.JSONArray());}
+  catch(ResearchStop059.Cancelled e){throw e;}catch(Exception e){ResearchStop059.check();r=new PublicResearch.Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać."+(e instanceof SearchFailure068?"\n"+((SearchFailure068)e).report:""),new org.json.JSONArray(),new org.json.JSONArray());}
 
   org.json.JSONObject anchor=ResearchMore054.anchor(q,r,Collections.emptySet(),1);
   if(q.startsWith("cena ")&&r.links.length()>0){String topic=ResearchPair062.safe(q.substring(5));if(topic!=null)anchor.put("research_topic061",topic).put("adaptive_criterion064","price");}
