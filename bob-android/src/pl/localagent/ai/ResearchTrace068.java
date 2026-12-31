@@ -13,7 +13,7 @@ final class ResearchTrace068 {
   if(text==null||text.length()>50)return null;
   String t=text.trim().replaceFirst("(?iu)^(?:ta|to|tę)\\s+","").replaceFirst("^[ ?!.]+","").replaceFirst("[ ?!.]+$","");
   Matcher m=Pattern.compile("([0-9]{1,9}(?:[.,][0-9]{1,2})?) ?(KiB|MiB|GiB|KB|MB|GB|TB|MHz|GHz|Hz|fps|FPS|ms|s|kg|km|zł|PLN|%)").matcher(t);
-  if(!m.matches())m=Pattern.compile("([0-9]{1,9}(?:[.,][0-9]{1,3})?) ?(mm|cm|m|g|kW|W|min|h|sekund|sekundy|minut|minuty|godzin|godziny)").matcher(t);
+  if(!m.matches())m=Pattern.compile("([0-9]{1,12}(?:[.,][0-9]{1,6})?) ?(mm|cm|m|kg|g|kW|W|s|min|h|sekund|sekundy|minut|minuty|godzin|godziny)").matcher(t);
   return m.matches()?Arrays.asList(new BigDecimal(m.group(1).replace(',','.')).stripTrailingZeros().toPlainString(),m.group(2)):null;
  }
  static final class Request{final String kind;final List<String> value;final int source;Request(String k,List<String> v,int s){kind=k;value=v;source=s;}}

@@ -141,6 +141,10 @@ class ChatAgent:
                         import native_calc_intent069
                         if native_calc_intent069.active(a):
                             row["app_archive069"]={"id":raw[0],"state":a["build_state"],"app_type":"calc"}
+                    if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="native_timer069":
+                        import native_timer_intent069
+                        if native_timer_intent069.active(a):
+                            row["app_archive069"]={"id":raw[0],"state":a["build_state"],"app_type":"timer"}
                     if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="docx_program069":
                         import app_intent069
                         if app_intent069.recognized_anchor(a):
@@ -238,6 +242,8 @@ class ChatAgent:
             import native_form069 as app_adapter
         elif isinstance(prior,dict) and prior.get("kind")=="native_calc069":
             import native_calc069 as app_adapter
+        elif isinstance(prior,dict) and prior.get("kind")=="native_timer069":
+            import native_timer069 as app_adapter
         else:
             import docx_program069 as app_adapter
         if not app_adapter.valid_archive(archive,prior):raise ValueError("Niepotwierdzone archiwum aplikacji.")
@@ -326,11 +332,13 @@ class ChatAgent:
             except Exception:pass
         if extra.get("artifacts"):url=extra["artifacts"].get("run_url")
         archive_only=False
-        if isinstance(anchor,dict) and anchor.get("kind") in ("docx_program069","native_form069","native_calc069"):
+        if isinstance(anchor,dict) and anchor.get("kind") in ("docx_program069","native_form069","native_calc069","native_timer069"):
             if anchor["kind"]=="native_form069":
                 import native_form069 as app_adapter
             elif anchor["kind"]=="native_calc069":
                 import native_calc069 as app_adapter
+            elif anchor["kind"]=="native_timer069":
+                import native_timer069 as app_adapter
             else:
                 import docx_program069 as app_adapter
             archive_only=app_adapter.valid_archive(archive,anchor)
@@ -559,6 +567,9 @@ class ChatAgent:
         import docx_transfer069
         transfer_result=docx_transfer069.route(self,text,a)
         if transfer_result is not None:return transfer_result
+        import native_timer_intent069
+        timer_result=native_timer_intent069.route(self,text,a)
+        if timer_result is not None:return timer_result
         import native_calc_intent069
         calc_result=native_calc_intent069.route(self,text,a)
         if calc_result is not None:return calc_result
@@ -580,6 +591,9 @@ class ChatAgent:
         import goal_flow068
         goal_result=goal_flow068.request(self,text,a,progress)
         if goal_result is not None:return goal_result
+        import intent_slot069
+        learned_slot=intent_slot069.confirm(self,text,a)
+        if learned_slot is not None:return learned_slot
         import writing_revision066
         revision=writing_revision066.request(text)
         if revision is not None and writing_revision066.eligible(a) and not natural_chat.writing_followup(text,a):
@@ -690,6 +704,9 @@ class ChatAgent:
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
             return scene_host_compiler068.handle(self,text,scene_goal)
+        import union_model069
+        if union_model069.request(text):
+            return union_model069.handle(self,text,a)
         import arrange_group069
         arrange_group=arrange_group069.request(text)
         if arrange_group is not None:
@@ -2755,6 +2772,8 @@ class ChatAgent:
                 return self.result(public_web.format_result(web),anchor=page_evidence.anchor(web))
             except (ValueError,OSError,TimeoutError,http.client.HTTPException) as e:
                 return self.result("Nie udało się odczytać "+host+": "+str(e)[:250]+". Nie będę zgadywać treści.",anchor={"kind":"web","host":host})
+        learned_slot=intent_slot069.suggest(self,text)
+        if learned_slot is not None:return learned_slot
         learned_intent=intent_corrections066.lookup(self,text)
         if learned_intent is not None:
             return self.result(learned_intent,anchor={"kind":"local_chat_history"})

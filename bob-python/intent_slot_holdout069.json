@@ -1,0 +1,10 @@
+[
+ ["Podsumuj kolumnę Cena w pliku Dane.csv","Pokaż bilans wynajmu maszyn","Czy mogłabyś pokazać bilans wynajmu maszyn dla pliku Nowe.csv?","Suma: 20"],
+ ["Podsumuj kolumnę Cena w pliku Dane.csv","Pokaż bilans wynajmu maszyn","Poproszę o bilans wynajmu maszyn w pliku Nowe.csv","Suma: 20"],
+ ["Podsumuj kolumnę Cena w pliku Dane.csv","Pokaż bilans wynajmu maszyn","Sprawdź bilans wynajmu maszyn z pliku Nowe.csv","Suma: 20"],
+ ["Sprawdź duplikaty kluczy w pliku Config.json","Sprawdź stan porządku dokumentu","Proszę pokaż stan porządku dokumentu dla pliku Inne.json","Powtórzone klucze w tych samych obiektach JSON: 2"],
+ ["Sprawdź duplikaty kluczy w pliku Config.json","Sprawdź stan porządku dokumentu","Chciałbym zobaczyć stan porządku dokumentu z pliku Inne.json","Powtórzone klucze w tych samych obiektach JSON: 2"],
+ ["Oblicz SHA-256 pliku Stare.zip","Zweryfikuj odcisk archiwalnej kopii","Czy możesz pokazać odcisk archiwalnej kopii w pliku Nowe.zip?","SHA-256 ("],
+ ["Oblicz SHA-256 pliku Stare.zip","Zweryfikuj odcisk archiwalnej kopii","Odczytaj odcisk archiwalnej kopii dla pliku Nowe.zip","SHA-256 ("],
+ ["Oblicz SHA-256 pliku Stare.zip","Zweryfikuj odcisk archiwalnej kopii","Chciałabym zobaczyć odcisk archiwalnej kopii z pliku Nowe.zip","SHA-256 ("]
+]

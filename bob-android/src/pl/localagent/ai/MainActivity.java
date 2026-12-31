@@ -2028,6 +2028,7 @@ public class MainActivity extends Activity {
                 String archive=row.optString("archive");if(ChatMedia.validArchiveName(archive)){File modelFile=new File(chatMediaDir(),archive);if(modelFile.isFile()){
                     if(a!=null&&NativeFormIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&NativeFormIntent069.active(a))bubble.addView(chatButton("Zapisz źródła formularza (ZIP)",v->exportAppSource069(modelFile,a)));}
                     else if(a!=null&&NativeCalcIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&NativeCalcIntent069.active(a))bubble.addView(chatButton("Zapisz źródła kalkulatora (ZIP)",v->exportAppSource069(modelFile,a)));}
+                    else if(a!=null&&NativeTimerIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&NativeTimerIntent069.active(a))bubble.addView(chatButton("Zapisz źródła minutnika (ZIP)",v->exportAppSource069(modelFile,a)));}
                     else if(a!=null&&AppIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&AppIntent069.active(a))bubble.addView(chatButton("Zapisz źródła programu (ZIP)",v->exportAppSource069(modelFile,a)));}
                     else bubble.addView(chatButton("Zapisz model 3D (ZIP)",v->exportChatModel(modelFile)));
                 }}
@@ -2073,7 +2074,7 @@ public class MainActivity extends Activity {
     private byte[] readAppSource069(File file,JSONObject a)throws Exception{
         if(file==null||!ChatMedia.validArchiveName(file.getName())||!file.getName().equals(a.optString("archive_sha")+".zip")||!ChatMedia.matchesFile(file,65536))throw new IOException(AppIntent069.BAD_PRIOR);
         byte[] raw;try(InputStream in=new FileInputStream(file)){raw=ArtifactPhoto.readBounded(in,65536);}
-        boolean valid=NativeFormIntent069.KIND.equals(a.optString("kind"))?NativeForm069.verified(this,raw,a):NativeCalcIntent069.KIND.equals(a.optString("kind"))?NativeCalc069.verified(this,raw,a):DocxProgram069.verified(raw,a);
+        boolean valid=NativeFormIntent069.KIND.equals(a.optString("kind"))?NativeForm069.verified(this,raw,a):NativeCalcIntent069.KIND.equals(a.optString("kind"))?NativeCalc069.verified(this,raw,a):NativeTimerIntent069.KIND.equals(a.optString("kind"))?NativeTimer069.verified(this,raw,a):DocxProgram069.verified(raw,a);
         if(!valid)throw new IOException(AppIntent069.BAD_PRIOR);
         return raw;
     }
@@ -2082,7 +2083,7 @@ public class MainActivity extends Activity {
         try{
             readAppSource069(f,a);
             pendingAppSource069=f;pendingAppAnchor069=new JSONObject(a.toString());
-            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/zip");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,NativeFormIntent069.KIND.equals(a.optString("kind"))?"Bob-Form-source.zip":NativeCalcIntent069.KIND.equals(a.optString("kind"))?"Bob-Calc-source.zip":"Bob-DOCX-source.zip");startActivityForResult(i,PICK_APP_SOURCE069);
+            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/zip");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,NativeFormIntent069.KIND.equals(a.optString("kind"))?"Bob-Form-source.zip":NativeCalcIntent069.KIND.equals(a.optString("kind"))?"Bob-Calc-source.zip":NativeTimerIntent069.KIND.equals(a.optString("kind"))?"Bob-Timer-source.zip":"Bob-DOCX-source.zip");startActivityForResult(i,PICK_APP_SOURCE069);
         }catch(Exception e){pendingAppSource069=null;pendingAppAnchor069=null;showChatStatus("Nie potwierdziłem źródeł do zapisu.");}
     }
     private void exportChatModel(File f){if(busy||!f.isFile())return;pendingModelExport=f;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("application/zip");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"LokalnyAgentAI-model3D.zip");startActivityForResult(intent,PICK_CHAT_MODEL);}
@@ -2357,6 +2358,37 @@ public class MainActivity extends Activity {
                     status.setText("Sprawdzanie zakończone.");
                 });
             }catch(Exception e){chatReply(ProjectRegression059.UNREAD);}
+        });
+    }
+
+    private void runIntentSlot069(String text,JSONObject prior,boolean confirm){
+        hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+        if(confirm&&IntentSlot069.DECLINE.contains(IntentSlot069.norm(text))){chatReply("Anulowałem zapamiętany odczyt. Niczego nie odczytałem.");return;}
+        if(folder==null||(confirm&&(proposal!=null||groupProposal!=null))){chatReply(IntentSlot069.STALE);return;}
+        final JSONArray history;try{history=new JSONArray(chatHistory.toString());}catch(Exception e){chatReply(IntentSlot069.STALE);return;}
+        job("Sprawdzam zapamiętany zakres odczytu…",()->{
+            try{
+                String project=hash(folder.toString()),raw=prefs.getString(IntentCorrections066.KEY,"{}"),hr=prefs.getString(IntentHealth067.KEY,"{}");
+                String original=confirm?MeasurementFollow067.sourceText(history,prior.optString("source")):text;
+                if(confirm&&(!project.equals(prior.optString("project"))||!ExampleMemory059.digest(raw).equals(prior.optString("version"))||!ExampleMemory059.digest(hr).equals(prior.optString("health")))){chatReply(IntentSlot069.STALE);return;}
+                IntentCorrections066.Exists exists=path->folder.equals(tree)&&projectAssetExists(path);
+                IntentSlot069.Prepared prepared=IntentSlot069.prepare(raw,hr,project,original,exists);
+                if(prepared==null){chatReply(IntentSlot069.STALE);return;}
+                if(prepared.error!=null){chatReply(confirm?IntentSlot069.STALE:prepared.error);return;}
+                if(!folder.equals(tree)||!raw.equals(prefs.getString(IntentCorrections066.KEY,"{}"))||!hr.equals(prefs.getString(IntentHealth067.KEY,"{}"))){chatReply(IntentSlot069.STALE);return;}
+                if(!confirm){
+                    JSONObject anchor=IntentSlot069.anchor(raw,hr,project,original,prepared);
+                    ui(()->{if(!folder.equals(tree)||!raw.equals(prefs.getString(IntentCorrections066.KEY,"{}"))||!hr.equals(prefs.getString(IntentHealth067.KEY,"{}"))){chatReply(IntentSlot069.STALE);return;}chatAppendAnchor(IntentSlot069.preview(prepared),null,anchor);});return;
+                }
+                if(!IntentSlot069.matches(prior,raw,hr,project,original,prepared)||proposal!=null||groupProposal!=null){chatReply(IntentSlot069.STALE);return;}
+                java.util.List<RoutineBaseline065.Observation> results=RoutineBaseline065.observe(prepared.transfer.dest.plan,(kind,args)->readLocalTool065(folder,kind,args));
+                if(results.size()!=1||results.get(0).sha==null){chatReply("Nie potwierdziłem bieżącego odczytu nowego pliku. Nie zapisałem wyniku ani zmian.");return;}
+                IntentSlot069.Prepared live=IntentSlot069.prepare(raw,hr,project,original,exists);
+                if(!folder.equals(tree)||!raw.equals(prefs.getString(IntentCorrections066.KEY,"{}"))||!hr.equals(prefs.getString(IntentHealth067.KEY,"{}"))||!IntentSlot069.matches(prior,raw,hr,project,original,live)){chatReply("Zakres zmienił się podczas odczytu. Nie przedstawiam wyniku jako potwierdzonego.");return;}
+                JSONObject anchor=new JSONObject().put("kind","project_read").put("project",project);
+                String answer="Potwierdziłem zapamiętany odczyt dla nowego pliku "+prepared.transfer.dest.path+":\n"+results.get(0).result+"\nNie zmieniam zapamiętanego znaczenia ani pliku.";
+                ui(()->{if(!folder.equals(tree)||!raw.equals(prefs.getString(IntentCorrections066.KEY,"{}"))||!hr.equals(prefs.getString(IntentHealth067.KEY,"{}"))){chatReply(IntentSlot069.STALE);return;}chatAppendAnchor(answer,null,anchor);});
+            }catch(Exception e){chatReply(IntentSlot069.STALE);}
         });
     }
 
@@ -2840,6 +2872,37 @@ public class MainActivity extends Activity {
             }catch(Exception e){ui(()->chatAppendAnchor(NativeFormRevision069.BAD_SOURCE,null,prior,oldName));}
         });
     }
+    private void runNativeTimerIntent069(String text,NativeTimerIntent069.Action action,JSONObject prior,JSONObject previous){
+        hideKeyboard();chatInput.setText("");chatAppend("user",AppIntent069.safeText(text));
+        final boolean active=NativeTimerIntent069.active(prior)&&NativeTimerIntent069.newGoal(text)==null;
+        if("create".equals(action.kind)||"create_build".equals(action.kind)){
+            job("Przygotowuję lokalny minutnik i stoper…",()->{
+                try{
+                    byte[] raw=NativeTimer069.source(this,action.presets);JSONObject a=NativeTimer069.anchor(raw);
+                    String archive=ChatMedia.saveLocalArchive(chatMediaDir(),raw);readAppSource069(new File(chatMediaDir(),archive),a);
+                    String answer=NativeTimer069.message(NativeTimer069.presets(this,raw))+("create_build".equals(action.kind)?" "+NativeTimer069.buildUnavailable():"");
+                    ui(()->{chatAppendAnchor(answer,null,a,archive);status.setText("Źródła minutnika gotowe.");showChatStatus("Źródła minutnika gotowe.");});
+                }catch(Exception e){ui(()->chatAppend("assistant","Nie potwierdziłem źródeł minutnika. Nie przygotowałem APK."));}
+            });return;
+        }
+        try{
+            if(active){
+                final String archive=previous==null?"":previous.optString("archive");
+                if(previous==null||!"assistant".equals(previous.optString("role"))||!ChatMedia.validArchiveName(archive)){chatAppend("assistant",AppIntent069.BAD_PRIOR);return;}
+                job("Sprawdzam zachowane źródła minutnika…",()->{
+                    try{
+                        readAppSource069(new File(chatMediaDir(),archive),prior);
+                        String answer="hold".equals(action.kind)?AppIntent069.HOLD:"test".equals(action.kind)?AppIntent069.SOURCE_TEST:"install_info".equals(action.kind)?AppIntent069.SOURCE_INSTALL:NativeTimer069.buildUnavailable();
+                        ui(()->{chatAppendAnchor(answer,null,prior,archive);status.setText("Źródła minutnika potwierdzone.");showChatStatus("Źródła minutnika potwierdzone.");});
+                    }catch(Exception e){ui(()->chatAppend("assistant",AppIntent069.BAD_PRIOR));}
+                });return;
+            }
+            if("info".equals(action.kind)){chatAppendAnchor(NativeTimerIntent069.INFO+" Czasy: "+NativeTimerIntent069.display(action.presets)+". Napisz „Przygotuj źródła” lub „Przygotuj APK”.",null,NativeTimerIntent069.plan(action.mode,action.presets));return;}
+            if("ask".equals(action.kind)){chatAppendAnchor((NativeTimerIntent069.validPlan(prior)?NativeTimerIntent069.PENDING+" ":"")+NativeTimerIntent069.ASK,null,NativeTimerIntent069.plan(action.mode,null));return;}
+            if("hold".equals(action.kind)){chatAppendAnchor(NativeTimerIntent069.HOLD,null,NativeTimerIntent069.plan(action.mode,null));return;}
+            chatAppend("assistant",AppIntent069.BAD_PRIOR);
+        }catch(Exception e){chatAppend("assistant",NativeTimerIntent069.HOLD);}
+    }
     private void runNativeCalcIntent069(String text,NativeCalcIntent069.Action action,JSONObject prior,JSONObject previous){
         hideKeyboard();chatInput.setText("");chatAppend("user",AppIntent069.safeText(text));
         final boolean active=NativeCalcIntent069.active(prior)&&NativeCalcIntent069.newGoal(text)==null;
@@ -2925,7 +2988,7 @@ public class MainActivity extends Activity {
             if("missing".equals(action)){chatAppend("assistant",AppIntent069.MISSING);return;}
             if("docx_info".equals(action)||"generic_info".equals(action)||"build_info".equals(action)&&!active){
                 JSONObject a="docx_info".equals(action)||AppIntent069.planIs(prior,true)?AppIntent069.plan(true):null;
-                chatAppendAnchor("generic_info".equals(action)?"Mogę przygotować prosty czytnik DOCX, własny formularz danych Android z lokalnym zapisem i CSV albo kalkulator z Twoim wzorem. Do kompilacji APK potrzebny jest lokalny Android SDK/JDK; na telefonie nie potwierdziłem go. Instalacja jest osobna.":appCapability069(),null,a);return;
+                chatAppendAnchor("generic_info".equals(action)?"Mogę przygotować prosty czytnik DOCX, własny formularz danych Android z lokalnym zapisem i CSV, kalkulator z Twoim wzorem albo minutnik i stoper z Twoimi czasami. Do kompilacji APK potrzebny jest lokalny Android SDK/JDK; na telefonie nie potwierdziłem go. Instalacja jest osobna.":appCapability069(),null,a);return;
             }
             if(!active){
                 String answer="hold".equals(action)?AppIntent069.HOLD:"install_info".equals(action)?AppIntent069.NO_ARTIFACT+" "+AppIntent069.NO_INSTALL:AppIntent069.NO_ARTIFACT;
@@ -2946,6 +3009,8 @@ public class MainActivity extends Activity {
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         JSONObject previousApp069=chatHistory.optJSONObject(chatHistory.length()-1);JSONObject appPrior069=previousApp069!=null&&previousApp069.optBoolean("context_reset",false)?null:lastChatAnchor();
         String transfer069=DocxTransfer069.request(text,appPrior069);if(transfer069!=null){runDocxTransfer069(text,transfer069,appPrior069,previousApp069);return;}
+        NativeTimerIntent069.Action timerIntent069=null;try{timerIntent069=NativeTimerIntent069.request(text,appPrior069);}catch(Exception e){showChatStatus(NativeTimerIntent069.HOLD);return;}
+        if(timerIntent069!=null){runNativeTimerIntent069(text,timerIntent069,appPrior069,previousApp069);return;}
         NativeCalcIntent069.Action calcIntent069=null;try{calcIntent069=NativeCalcIntent069.request(text,appPrior069);}catch(Exception e){showChatStatus(NativeCalcIntent069.HOLD);return;}
         if(calcIntent069!=null){runNativeCalcIntent069(text,calcIntent069,appPrior069,previousApp069);return;}
         NativeFormRevision069.Command revisedForm069=NativeFormRevision069.request(text,appPrior069);
@@ -2977,6 +3042,8 @@ public class MainActivity extends Activity {
             try{runGoal068(active,goalFolder068,new JSONArray(chatHistory.toString()),goalFolder068==null?"":hash(goalFolder068.toString()));}
             catch(Exception e){chatReply(GoalFlow068.HOLD);}return;
         }
+        JSONObject slotPrior069=lastChatAnchor();
+        if(slotPrior069!=null&&IntentSlot069.KEY.equals(slotPrior069.optString("scope"))&&(IntentSlot069.ACCEPT.contains(IntentSlot069.norm(text))||IntentSlot069.DECLINE.contains(IntentSlot069.norm(text)))){runIntentSlot069(text,slotPrior069,true);return;}
         final String revision066=WritingRevision066.request(text);
         if(revision066!=null&&WritingRevision066.eligible(lastChatAnchor())&&!NaturalChat.writingFollowup(text,lastChatAnchor().optString("kind"))){writingRevision066(text,revision066,lastChatAnchor());return;}
         final String webCapability066=WebCapability066.request(text);
@@ -3196,6 +3263,14 @@ public class MainActivity extends Activity {
                     String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
                     ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(SceneHostCompiler068.BAD);}
+            });return;
+        }
+        if(UnionModel069.request(text)){final JSONObject partBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Łączę bryłę i sprawdzam powierzchnię…",()->{
+                try{UnionModel069.Result r=UnionModel069.build(getCacheDir(),partBefore);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(UnionModel069.BAD);}
             });return;
         }
         final ArrangeGroup069.Cmd arrangeGroup=ArrangeGroup069.request(text);
@@ -7482,6 +7557,9 @@ public class MainActivity extends Activity {
                 if(target==null&&PublicWeb.domain(text)==null&&anchor!=null&&"web".equals(anchor.optString("kind")))target=anchor.optString("url",null);
                 readPublicPage(target==null?"https://"+host:target,host,null);
             }catch(Exception e){chatAppend("assistant","Nie udało się odczytać strony: "+e.getMessage()+". Nie będę zgadywać treści.");}return;
+        }
+        if(tree!=null&&IntentSlot069.parse(text)!=null){
+            try{if(IntentSlot069.match(prefs.getString(IntentCorrections066.KEY,"{}"),hash(tree.toString()),text)!=null){runIntentSlot069(text,null,false);return;}}catch(Exception ignored){}
         }
         if(tree!=null&&IntentCorrections066.shape(text)){
             final Uri folder=tree;final String raw=prefs.getString(IntentCorrections066.KEY,"{}");

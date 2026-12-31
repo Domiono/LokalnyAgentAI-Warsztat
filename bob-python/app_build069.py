@@ -4,7 +4,7 @@ from pathlib import Path
 def digest(raw):return hashlib.sha256(raw).hexdigest()
 def build_verified(raw,names,package,kind,stem,tc):
  if tc is None:raise FileNotFoundError("Brak lokalnego zestawu SDK/JDK.")
- if not isinstance(raw,bytes) or not re.fullmatch(r"pl\.bob\.(?:docxviewer|form\.f[0-9a-f]{12}|calc\.f[0-9a-f]{12})",package) or stem not in ("Bob-DOCX","Bob-Form","Bob-Calc") or kind not in ("docx_program069","native_form069","native_calc069"):raise ValueError("Niepotwierdzony zakres kompilacji.")
+ if not isinstance(raw,bytes) or not re.fullmatch(r"pl\.bob\.(?:docxviewer|form\.f[0-9a-f]{12}|calc\.f[0-9a-f]{12}|timer\.f[0-9a-f]{12})",package) or stem not in ("Bob-DOCX","Bob-Form","Bob-Calc","Bob-Timer") or kind not in ("docx_program069","native_form069","native_calc069","native_timer069"):raise ValueError("Niepotwierdzony zakres kompilacji.")
  if kind=="docx_program069":
   from docx_program069 import source_archive,NAMES
   if raw!=source_archive() or names!=NAMES or package!="pl.bob.docxviewer" or stem!="Bob-DOCX":raise ValueError("Niepotwierdzone źródła.")
@@ -12,10 +12,14 @@ def build_verified(raw,names,package,kind,stem,tc):
   from native_form069 import source_fields,NAMES,package_for
   fields=source_fields(raw)
   if fields is None or names!=NAMES or package!=package_for(fields) or stem!="Bob-Form":raise ValueError("Niepotwierdzone źródła.")
- else:
+ elif kind=="native_calc069":
   from native_calc069 import source_spec,NAMES,package_for
   spec=source_spec(raw)
   if spec is None or names!=NAMES or package!=package_for(spec) or stem!="Bob-Calc":raise ValueError("Niepotwierdzone źródła.")
+ else:
+  from native_timer069 import source_presets,NAMES,package_for
+  spec=source_presets(raw)
+  if spec is None or names!=NAMES or package!=package_for(spec) or stem!="Bob-Timer":raise ValueError("Niepotwierdzone źródła.")
  with tempfile.TemporaryDirectory(prefix="bob-app069-") as name:
   root=Path(name);src=root/"source";src.mkdir();classes=root/"classes";classes.mkdir();dex=root/"dex";dex.mkdir()
   with zipfile.ZipFile(io.BytesIO(raw)) as z:

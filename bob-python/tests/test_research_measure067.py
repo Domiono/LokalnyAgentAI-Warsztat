@@ -19,7 +19,9 @@ class Measure067(unittest.TestCase):
   rows=[{"kind":"web","url":url,"excerpts":[v],"citation_indexes":[0]} for url,v in zip(URLS,BODY)]
   a={"natural_matrix066":cells,"sources":URLS,"read_sources":rows}
   self.assertIn(EXPECTED,m.answer(a,"masa"))
-  for quote in ("Urządzenie Beta: masa wynosi około 4 kg.","Urządzenie Beta: masa wynosi 4000 g.","Urządzenie Beta: masa wynosi od 3 do 4 kg.","Urządzenie Beta i Urządzenie Alfa: masa wynosi 4 kg."):
+  rows[1]["excerpts"]=["Urządzenie Beta: masa wynosi 4000 g."]
+  self.assertIn(EXPECTED,m.answer(a,"masa"));self.assertIn("4000 g = 4 kg",m.answer(a,"masa"))
+  for quote in ("Urządzenie Beta: masa wynosi około 4 kg.","Urządzenie Beta: masa wynosi od 3 do 4 kg.","Urządzenie Beta i Urządzenie Alfa: masa wynosi 4 kg.","Urządzenie Beta: masa wynosi 4 W.","Urządzenie Beta: masa wynosi 4 kg/m."):
    rows[1]["excerpts"]=[quote];self.assertEqual(m.answer(a,"masa"),m.HOLD,quote)
   self.assertIsNotNone(m.extract("Model X: długość wynosi 20 cm.","dlugosc"))
   self.assertIsNotNone(m.extract("Model X: moc wynosi 3 kW.","moc"))

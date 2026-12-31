@@ -16,7 +16,7 @@ def _value(text):
  if not isinstance(text,str) or len(text)>50:return None
  t=re.sub(r"(?iu)^(?:ta|to|tę)\s+","",text.strip()).strip(" ?!.")
  m=checks._MEASURE.fullmatch(t)
- if not m:m=re.fullmatch(r"([0-9]{1,9}(?:[.,][0-9]{1,3})?) ?(mm|cm|m|g|kW|W|min|h|sekund|sekundy|minut|minuty|godzin|godziny)",t)
+ if not m:m=re.fullmatch(r"([0-9]{1,12}(?:[.,][0-9]{1,6})?) ?(mm|cm|m|kg|g|kW|W|s|min|h|sekund|sekundy|minut|minuty|godzin|godziny)",t)
  if not m:return None
  n,u=m.groups()
  return format(Decimal(n.replace(",","." )).normalize(),"f"),u
