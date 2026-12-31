@@ -1,0 +1,13 @@
+{
+  "status": "PASS_NATIVE_STANDALONE_TOKENIZER_ONLY",
+  "files": {
+    "proof.json": {
+      "bytes": 2504,
+      "sha256": "d7031c7f311f1305f5815c762a2695eae40de394565fc0fa94566960d9a1b27a"
+    },
+    "README.md": {
+      "bytes": 1119,
+      "sha256": "e09a6897549d483583dae77bd5cb0d430d6bf37f7f38f5b3f6d7c4cd665de086"
+    }
+  }
+}

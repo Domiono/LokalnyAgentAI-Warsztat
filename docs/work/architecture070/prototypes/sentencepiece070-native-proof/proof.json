@@ -1,0 +1,81 @@
+{
+  "status": "PASS_NATIVE_STANDALONE_TOKENIZER_ONLY",
+  "source_head": "02ffc0d677302c224cee54e36baf4a9aa4967fb2",
+  "source_tree": "4628651945a78264697c81fd3f8f13dc5490ce3a",
+  "branch": "bob/sentencepiece-native070-probe",
+  "run_id": 53047718738,
+  "job_id": 164262304136,
+  "run_attempt": 1,
+  "github_run_conclusion": "success",
+  "github_job_conclusion": "success",
+  "cleanup_step_conclusion": "success",
+  "artifacts_count": 0,
+  "raw_log_sha256": "394b1bdc0aefa487760363bc62a62e7c3c5e60d0c936c605567a971c2aca3306",
+  "raw_log_bytes": 116678,
+  "actual_metrics": [
+    {
+      "observed_at": "2026-12-31T22:25:37.1315054Z",
+      "metrics": {
+        "status": "PASS_TOKENIZER_ONLY",
+        "existing": 10,
+        "fresh": 28,
+        "independent": 20,
+        "rows": 58,
+        "ids_masks_types_exact": true,
+        "max_tokens": 128,
+        "os": "linux",
+        "arch": "x86_64",
+        "load_ms": 388,
+        "encode_ms": 0,
+        "rss_peak_bytes": 75059200,
+        "model_inference": false,
+        "jni": false,
+        "authority": false
+      }
+    },
+    {
+      "observed_at": "2026-12-31T22:26:37.0379243Z",
+      "metrics": {
+        "status": "PASS_TOKENIZER_ONLY",
+        "existing": 10,
+        "fresh": 28,
+        "independent": 20,
+        "rows": 58,
+        "ids_masks_types_exact": true,
+        "max_tokens": 128,
+        "os": "android",
+        "arch": "x86_64",
+        "load_ms": 452,
+        "encode_ms": 0,
+        "rss_peak_bytes": 75685888,
+        "model_inference": false,
+        "jni": false,
+        "authority": false
+      }
+    }
+  ],
+  "source_archive_sha": "8138cec27c2f2282f4a34d9a016e3374cd40e5c6e9cb335063db66a0a3b71fad",
+  "tokenizer_sha": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865",
+  "fixture_sha": "483c04444203cdd8c541278c2fe7106d883d0291c41b382983fe81e0d10f1fc9",
+  "independent_corpus_sha": "114a21b9a04e6b33babf2c4bc5ca9d5d326aac64c6bafb651efe8dd37477ceb4",
+  "static_elf_gate": {
+    "x86_64": "PASS",
+    "arm64-v8a": "PASS",
+    "timestamps": [
+      "2026-12-31T22:26:13.0483646Z",
+      "2026-12-31T22:26:36.2585872Z"
+    ],
+    "meaning": "ELF64 machine, 16KiB LOAD alignment/congruence and Android system library dependency guard"
+  },
+  "guest_memory_kib": {
+    "MemTotal": 4014404,
+    "MemAvailable": 2932680
+  },
+  "guest_page_bytes": 4096,
+  "jni": false,
+  "arm64_execution": false,
+  "page16k_runtime": false,
+  "physical_s25_test": false,
+  "model_inference": false,
+  "authority": false
+}
