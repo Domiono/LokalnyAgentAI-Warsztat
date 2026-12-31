@@ -1,0 +1,114 @@
+name: Bob 070 isolated semantic runtime-only probe
+on:
+  push:
+    branches: [bob/semantic-runtime070-probe]
+    paths: ['qa-work/semantic-runtime070-probe.txt']
+permissions:
+  contents: read
+jobs:
+  native-cpu-only:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot scope plus official runtime and model
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = cf4856a1ef5ad98d5943b8a377a0e7148b707ca7
+          test "$(git rev-parse HEAD^^{tree})" = 58e996bcac1086459e0e5e2c06061ea48f7bf585
+          test "$(cat qa-work/semantic-runtime070-probe.txt)" = 'RUN_ONCE_SEMANTIC070_CPU_PRECOMPUTED'
+          actual="$(git diff --name-only HEAD^ HEAD | sort)"
+          expected="$(printf '%s\n' .github/workflows/semantic-runtime070-probe.yml qa-work/semantic-runtime070-probe.txt | sort)"
+          test "$actual" = "$expected"
+          d=docs/work/architecture070/prototypes/semantic-android-runtime070
+          i=docs/work/architecture070/prototypes/semantic-android-runtime070-inputs
+          printf '%s  %s\n' a7fe0c2629adbb9c76afc76af8d1bbedda7bf2c1be5911b5c405a99fabe7638c "$d/manifest.json" 627f148fb3f956e039fdb04313248030b2c4125ea26fead89ca1b29b2f990efc "$i/manifest.json" | sha256sum -c -
+          python3 - "$d" "$i" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          for arg in sys.argv[1:]:
+              p=Path(arg)
+              m=json.loads((p/'manifest.json').read_text())
+              assert set(x.name for x in p.iterdir())==set(m['files'])|{'manifest.json'}
+              for n,e in m['files'].items():
+                  assert '/' not in n and '\\' not in n and not n.startswith('.')
+                  f=p/n
+                  assert f.is_file() and not f.is_symlink()
+                  b=f.read_bytes()
+                  assert len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
+          print('PASS exact source and synthetic input manifest')
+          PY
+          # Fresh standard runner, no secrets, tokens, user inputs, cached app data or paid service.
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          awk '/MemAvailable:/{exit !($2 >= 5*1024*1024)}' /proc/meminfo
+          df -Pk "$RUNNER_TEMP" | awk 'NR==2{exit !($4 >= 8*1024*1024)}'
+          scratch="$RUNNER_TEMP/semantic070"
+          test ! -e "$scratch"
+          mkdir -m700 "$scratch"
+          curl --fail --location --silent --show-error --max-time 180 'https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/onnx/model_quint8_avx2.onnx' -o "$scratch/model.onnx"
+          curl --fail --location --silent --show-error --max-time 120 'https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/onnxruntime-android-1.22.0.aar' -o "$scratch/runtime.aar"
+          printf '%s  %s\n' 98a01d88b7de996cdea58c32ca71208c09968d143798814b2ea09d3439dc334f "$scratch/model.onnx" 04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2 "$scratch/runtime.aar" | sha256sum -c -
+          echo 'PASS exact official assets, no artifacts'
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/35.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
+      - name: Actual disposable API35 x86_64 runtime-only probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/semantic070"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$scratch/android-user" ANDROID_AVD_HOME="$scratch/android-avd"
+          mkdir -m700 "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force -n semantic070 -p "$ANDROID_AVD_HOME/semantic070.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd semantic070 -port 5556 -memory 4096 -cores 2 -partition-size 2048 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$scratch/emulator.log" 2>&1 &
+          ep=$!
+          cleanup(){
+            adb -s emulator-5556 emu kill >/dev/null 2>&1 || true
+            kill "$ep" 2>/dev/null || true
+            for _ in {1..20}; do kill -0 "$ep" 2>/dev/null || break; sleep 1; done
+            kill -KILL "$ep" 2>/dev/null || true
+            wait "$ep" 2>/dev/null || true
+            adb kill-server >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          timeout 150 adb -s emulator-5556 wait-for-device
+          for _ in {1..90}; do
+            [ "$(adb -s emulator-5556 shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 4
+          done
+          test "$(adb -s emulator-5556 shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb -s emulator-5556 shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          test "$(adb -s emulator-5556 shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          test "$(adb -s emulator-5556 shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          adb -s emulator-5556 shell cat /proc/meminfo | grep -E '^Mem(Total|Available):'
+          adb -s emulator-5556 shell cat /proc/meminfo | tr -d '\r' | awk '/MemAvailable:/{found=1;if($2<900*1024)exit 1}END{if(!found)exit 1}'
+          adb -s emulator-5556 shell df -k /data | tr -d '\r' | awk 'NR==2{found=1;if($4<512*1024)exit 1}END{if(!found)exit 1}'
+          export BOB070_ISOLATED_EMULATOR_APPROVED=YES BOB070_SERIAL=emulator-5556
+          export BOB070_MODEL_FILE="$scratch/model.onnx" BOB070_AAR_FILE="$scratch/runtime.aar"
+          export BOB070_VECTOR_FILE="$PWD/docs/work/architecture070/prototypes/semantic-android-runtime070-inputs/token-vectors.json"
+          # The verified model is not embedded in APK. The probe package is disposable.
+          bash docs/work/architecture070/prototypes/semantic-android-runtime070/emulator-proposal.sh
+          echo 'PASS actual x86_64 Android runtime precomputed vectors only; no tokenizer, ARM64 or physical S25 proof'
+      - name: Remove disposable downloads and guest data; no artifact upload
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/semantic070"
+          rm -f docs/work/architecture070/prototypes/semantic-android-runtime070/native-runtime.log
