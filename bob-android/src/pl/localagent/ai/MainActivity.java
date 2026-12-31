@@ -1929,7 +1929,8 @@ public class MainActivity extends Activity {
                     }catch(Exception ignored){}
                 }
                 String archive=row.optString("archive");if(ChatMedia.validArchiveName(archive)){File modelFile=new File(chatMediaDir(),archive);if(modelFile.isFile()){
-                    if(a!=null&&AppIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&AppIntent069.active(a))bubble.addView(chatButton("Zapisz źródła programu (ZIP)",v->exportAppSource069(modelFile,a)));}
+                    if(a!=null&&NativeFormIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&NativeFormIntent069.active(a))bubble.addView(chatButton("Zapisz źródła formularza (ZIP)",v->exportAppSource069(modelFile,a)));}
+                    else if(a!=null&&AppIntent069.KIND.equals(a.optString("kind"))){if(i>resetFloor&&AppIntent069.active(a))bubble.addView(chatButton("Zapisz źródła programu (ZIP)",v->exportAppSource069(modelFile,a)));}
                     else bubble.addView(chatButton("Zapisz model 3D (ZIP)",v->exportChatModel(modelFile)));
                 }}
                 String material=row.optString("material_id");if(material.matches("[0-9a-f-]{36}")){File dir=new File(new File(getFilesDir(),"material-jobs"),material);if(dir.isDirectory()&&new File(dir,"report.json").isFile())bubble.addView(chatButton("Zapisz mapy PBR (ZIP)",v->exportChatMaterial(dir)));}
@@ -1974,7 +1975,8 @@ public class MainActivity extends Activity {
     private byte[] readAppSource069(File file,JSONObject a)throws Exception{
         if(file==null||!ChatMedia.validArchiveName(file.getName())||!file.getName().equals(a.optString("archive_sha")+".zip")||!ChatMedia.matchesFile(file,65536))throw new IOException(AppIntent069.BAD_PRIOR);
         byte[] raw;try(InputStream in=new FileInputStream(file)){raw=ArtifactPhoto.readBounded(in,65536);}
-        if(!DocxProgram069.verified(raw,a))throw new IOException(AppIntent069.BAD_PRIOR);
+        boolean valid=NativeFormIntent069.KIND.equals(a.optString("kind"))?NativeForm069.verified(this,raw,a):DocxProgram069.verified(raw,a);
+        if(!valid)throw new IOException(AppIntent069.BAD_PRIOR);
         return raw;
     }
     private void exportAppSource069(File f,JSONObject a){
@@ -1982,7 +1984,7 @@ public class MainActivity extends Activity {
         try{
             readAppSource069(f,a);
             pendingAppSource069=f;pendingAppAnchor069=new JSONObject(a.toString());
-            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/zip");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"Bob-DOCX-source.zip");startActivityForResult(i,PICK_APP_SOURCE069);
+            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/zip");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,NativeFormIntent069.KIND.equals(a.optString("kind"))?"Bob-Form-source.zip":"Bob-DOCX-source.zip");startActivityForResult(i,PICK_APP_SOURCE069);
         }catch(Exception e){pendingAppSource069=null;pendingAppAnchor069=null;showChatStatus("Nie potwierdziłem źródeł do zapisu.");}
     }
     private void exportChatModel(File f){if(busy||!f.isFile())return;pendingModelExport=f;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("application/zip");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"LokalnyAgentAI-model3D.zip");startActivityForResult(intent,PICK_CHAT_MODEL);}
@@ -2690,6 +2692,37 @@ public class MainActivity extends Activity {
             }catch(Exception e){ui(()->chatAppend("assistant",AppIntent069.BAD_PRIOR));}
         });
     }
+    private void runNativeFormIntent069(String text,NativeFormIntent069.Action action,JSONObject prior,JSONObject previous){
+        hideKeyboard();chatInput.setText("");chatAppend("user",AppIntent069.safeText(text));
+        final boolean active=NativeFormIntent069.active(prior);
+        if("create".equals(action.kind)||"create_build".equals(action.kind)){
+            job("Przygotowuję lokalny formularz danych…",()->{
+                try{
+                    byte[] raw=NativeForm069.source(this,action.fields);JSONObject a=NativeForm069.anchor(raw);
+                    String archive=ChatMedia.saveLocalArchive(chatMediaDir(),raw);readAppSource069(new File(chatMediaDir(),archive),a);
+                    String answer=NativeForm069.message(NativeForm069.fields(this,raw))+("create_build".equals(action.kind)?" "+NativeForm069.buildUnavailable():"");
+                    ui(()->{chatAppendAnchor(answer,null,a,archive);status.setText("Źródła formularza gotowe.");showChatStatus("Źródła formularza gotowe.");});
+                }catch(Exception e){ui(()->chatAppend("assistant",NativeForm069.BAD));}
+            });return;
+        }
+        try{
+            if(active){
+                final String archive=previous==null?"":previous.optString("archive");
+                if(previous==null||!"assistant".equals(previous.optString("role"))||!ChatMedia.validArchiveName(archive)){chatAppend("assistant",AppIntent069.BAD_PRIOR);return;}
+                job("Sprawdzam zachowane źródła formularza…",()->{
+                    try{
+                        readAppSource069(new File(chatMediaDir(),archive),prior);
+                        String answer="hold".equals(action.kind)?AppIntent069.HOLD:"test".equals(action.kind)?AppIntent069.SOURCE_TEST:"install_info".equals(action.kind)?AppIntent069.SOURCE_INSTALL:NativeForm069.buildUnavailable();
+                        ui(()->{chatAppendAnchor(answer,null,prior,archive);status.setText("Źródła formularza potwierdzone.");showChatStatus("Źródła formularza potwierdzone.");});
+                    }catch(Exception e){ui(()->chatAppend("assistant",AppIntent069.BAD_PRIOR));}
+                });return;
+            }
+            if("info".equals(action.kind)){chatAppendAnchor(NativeFormIntent069.READY_INFO+" Pola: "+NativeFormIntent069.body(action.fields)+". Napisz „Przygotuj źródła” lub „Przygotuj APK”.",null,NativeFormIntent069.plan(action.mode,action.fields));return;}
+            if("ask".equals(action.kind)){chatAppendAnchor((NativeFormIntent069.validPlan(prior)?NativeFormIntent069.PENDING_BUILD+" ":"")+NativeFormIntent069.FIELDS_ASK,null,NativeFormIntent069.plan(action.mode,null));return;}
+            if("hold".equals(action.kind)){chatAppendAnchor(NativeFormIntent069.FIELDS_HOLD,null,NativeFormIntent069.plan(action.mode,null));return;}
+            chatAppend("assistant",AppIntent069.BAD_PRIOR);
+        }catch(Exception e){chatAppend("assistant",NativeFormIntent069.FIELDS_HOLD);}
+    }
     private static String appCapability069(){
         return "Potrafię przygotować źródła prostego czytnika DOCX na Androida. APK wymaga osobnej kompilacji: na telefonie nie mam potwierdzonego zestawu Android SDK i JDK. Instalacja to osobne działanie. Nie uruchomiłem kompilacji ani instalacji.";
     }
@@ -2712,7 +2745,7 @@ public class MainActivity extends Activity {
             if("missing".equals(action)){chatAppend("assistant",AppIntent069.MISSING);return;}
             if("docx_info".equals(action)||"generic_info".equals(action)||"build_info".equals(action)&&!active){
                 JSONObject a="docx_info".equals(action)||AppIntent069.planIs(prior,true)?AppIntent069.plan(true):null;
-                chatAppendAnchor(appCapability069(),null,a);return;
+                chatAppendAnchor("generic_info".equals(action)?"Mogę przygotować prosty czytnik DOCX albo własny formularz danych Android z polami, lokalnym zapisem i CSV. Do kompilacji APK potrzebny jest lokalny Android SDK/JDK; na telefonie nie potwierdziłem go. Instalacja jest osobna.":appCapability069(),null,a);return;
             }
             if(!active){
                 String answer="hold".equals(action)?AppIntent069.HOLD:"install_info".equals(action)?AppIntent069.NO_ARTIFACT+" "+AppIntent069.NO_INSTALL:AppIntent069.NO_ARTIFACT;
@@ -2733,6 +2766,8 @@ public class MainActivity extends Activity {
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         JSONObject previousApp069=chatHistory.optJSONObject(chatHistory.length()-1);JSONObject appPrior069=previousApp069!=null&&previousApp069.optBoolean("context_reset",false)?null:lastChatAnchor();
         String transfer069=DocxTransfer069.request(text,appPrior069);if(transfer069!=null){runDocxTransfer069(text,transfer069,appPrior069,previousApp069);return;}
+        NativeFormIntent069.Action formIntent069=null;try{formIntent069=NativeFormIntent069.request(text,appPrior069);}catch(Exception e){showChatStatus(NativeFormIntent069.FIELDS_HOLD);return;}
+        if(formIntent069!=null){runNativeFormIntent069(text,formIntent069,appPrior069,previousApp069);return;}
         String appIntent069=AppIntent069.classify(text,appPrior069);
         if(appIntent069!=null){handleAppIntent069(text,appIntent069,appPrior069,previousApp069);return;}
         String wavControl068=null;try{wavControl068=WavTrimFollow068.controlRequest(text,lastChatAnchor(),chatHistory,new ArtifactReceipt068.PrefStore(prefs,ArtifactReceipt068.WAV_KEY),tree==null?null:hash(tree.toString()));}catch(Exception ignored){}

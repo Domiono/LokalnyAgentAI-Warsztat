@@ -42,42 +42,8 @@ def toolchain():
 def toolchain_status():return toolchain() is not None
 def capability():return "Potrafię przygotować źródła i spróbować lokalnej kompilacji APK. Instalacja to osobne działanie." if toolchain_status() else "Potrafię przygotować źródła czytnika DOCX. Do APK potrzebny jest lokalny zestaw SDK/JDK lub osobno zatwierdzony warsztat. Instalacja to osobne działanie."
 def build_archive():
- tc=toolchain()
- if tc is None:raise FileNotFoundError("Brak lokalnego zestawu SDK/JDK.")
- raw=source_archive()
- with tempfile.TemporaryDirectory(prefix="bob-docx069-") as name:
-  root=Path(name);src=root/"source";src.mkdir();classes=root/"classes";classes.mkdir();dex=root/"dex";dex.mkdir()
-  with zipfile.ZipFile(io.BytesIO(raw)) as z:
-   for n in NAMES:
-    p=src/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(n))
-  # No process receives any user-supplied argument. Paths are generated privately.
-  def run(*args,timeout=120):
-   p=subprocess.run([str(x) for x in args],cwd=root,capture_output=True,timeout=timeout,check=True)
-   return p.stdout.decode("utf-8",errors="replace")
-  java=tc["java"];sources=sorted((src/"src").rglob("*.java"))
-  run(java,"-m","jdk.compiler/com.sun.tools.javac.Main","-source","8","-target","8","-encoding","UTF-8","-classpath",tc["android"],"-d",classes,*sources)
-  compiled=sorted(classes.rglob("*.class"));assert compiled
-  run(java,"-cp",tc["d8"],"com.android.tools.r8.D8","--min-api","28","--lib",tc["android"],"--output",dex,*compiled)
-  unsigned=root/"unsigned.apk";run(tc["aapt2"],"link","-I",tc["android"],"--manifest",src/"AndroidManifest.xml","-o",unsigned)
-  with zipfile.ZipFile(unsigned,"a",zipfile.ZIP_DEFLATED) as z:z.write(dex/"classes.dex","classes.dex")
-  aligned=root/"aligned.apk";run(tc["zipalign"],"-f","4",unsigned,aligned)
-  ks=root/"qa.p12";password=secrets.token_urlsafe(24)
-  run(tc["keytool"],"-genkeypair","-alias","docx","-keyalg","RSA","-keysize","2048","-validity","365","-dname","CN=Bob DOCX local test","-keystore",ks,"-storetype","PKCS12","-storepass",password,"-keypass",password)
-  apk=root/"Bob-DOCX.apk"
-  run(java,"-jar",tc["signer"],"sign","--ks",ks,"--ks-key-alias","docx","--ks-pass","pass:"+password,"--out",apk,aligned)
-  # Independent signature + manifest inspection, not an installation or device test.
-  signing=run(java,"-jar",tc["signer"],"verify","--print-certs",apk)
-  badging=run(tc["aapt2"],"dump","badging",apk)
-  if "package: name='pl.bob.docxviewer' versionCode='1' versionName='1.0'" not in badging or "uses-permission:" in badging or "Signer #1 certificate SHA-256 digest:" not in signing:raise ValueError("Niepotwierdzony APK.")
-  app=apk.read_bytes()
-  if not 1000<=len(app)<=2*1024*1024:raise ValueError("Niepotwierdzony rozmiar APK.")
-  java_info=subprocess.run([str(java),"-version"],cwd=root,capture_output=True,check=True,timeout=10).stderr.decode("utf-8",errors="replace").splitlines()[0]
-  cert=next(line.split(":",1)[1].strip() for line in signing.splitlines() if line.startswith("Signer #1 certificate SHA-256 digest:"))
-  proof={"kind":KIND,"version_code":1,"version_name":"1.0","build_tools":"36.0.0","platform":35,"java_version":java_info,"certificate_sha":cert,"source_sha":SOURCE_SHA,"apk_sha":digest(app),"package":"pl.bob.docxviewer","signature_verified":True,"test_key_ephemeral":True,"installed":False,"device_tested":False,"permissions":[]}
-  out=io.BytesIO()
-  with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED) as z:
-   z.writestr("Bob-DOCX.apk",app);z.writestr("Bob-DOCX-source.zip",raw);z.writestr("build-proof.json",json.dumps(proof,ensure_ascii=False,sort_keys=True))
-  return out.getvalue()
+ from app_build069 import build_verified
+ return build_verified(source_archive(),NAMES,"pl.bob.docxviewer",KIND,"Bob-DOCX",toolchain())
 def anchor(raw,state):
  return {"kind":KIND,"source_sha":SOURCE_SHA,"archive_sha":digest(raw),"build_state":state}
 def verified_apk(raw,prior):

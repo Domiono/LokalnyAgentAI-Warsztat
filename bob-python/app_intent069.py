@@ -1,8 +1,8 @@
 """Recognize source creation, packaging, verification and installation as
 distinct operations; text classification confers no authority to run code.
 
-Only the allowlisted local DOCX viewer has a native-source adapter. All other
-application purposes remain unsupported by this adapter; no dispatch to a
+The DOCX reader is handled here; the typed native form has its own schema
+preflight. Other unknown application purposes remain unsupported; no dispatch to a
 language model or download is silently substituted for the requested artifact.
 """
 import re
@@ -41,7 +41,7 @@ MIXED=re.compile(r"\b(?:wyslij\w*|przeslij\w*|udostepnij\w*|opublikuj\w*|wrzuc\w
 PATH=re.compile(r"[/\\]|\b[A-Za-z]:|\.[a-z0-9]{1,6}\b",re.I)
 SOURCE=re.compile(r"(?:przygotuj|przygotowac|zrob|zrobic|daj|dostarczyc|zapisz|pobierz) (?:mi )?(?:kod zrodlowy|zrodla|pliki zrodlowe|projekt zrodlowy)(?: (?:tej aplikacji|tego programu))?")
 MISSING="Najpierw ustalmy, o którą aplikację chodzi. Utworzenie źródeł, zbudowanie APK i zainstalowanie aplikacji to trzy różne czynności. Nie przygotowałem ani nie instalowałem jeszcze APK."
-OTHER="Rozumiem, że chcesz nową aplikację na Androida. Nie mam potwierdzonego generatora gotowego APK dla tej funkcji. Mogę przygotować sprawdzony prosty czytnik tekstu DOCX; do innej aplikacji potrzebuję dokładnego zakresu i odpowiedniego narzędzia. Niczego nie zbudowałem ani nie zainstalowałem."
+OTHER="Rozumiem, że chcesz nową aplikację na Androida. Nie mam potwierdzonego generatora gotowego APK dla tej funkcji. Mogę przygotować prosty czytnik tekstu DOCX lub formularz danych z Twoimi polami, zapisem lokalnym i CSV; do innej aplikacji potrzebuję dokładnego zakresu i odpowiedniego narzędzia. Niczego nie zbudowałem ani nie zainstalowałem."
 HOLD="Rozdzielmy przygotowanie programu od innych działań. Nie uruchamiam instalacji, publikacji, pobierania narzędzi ani zmian istniejących plików przez to polecenie. Niczego teraz nie zbudowałem."
 NO_INSTALL="Przygotowanie APK to nie to samo co zainstalowanie aplikacji. Nie instaluję jej automatycznie na Twoim urządzeniu."
 def recognized_anchor(a):
@@ -113,6 +113,8 @@ def route(chat,text,prior):
  if command in ("docx_info","generic_info","build_info"):
   chat.add("user",safe_text(text))
   keep=PLAN if command=="docx_info" or prior==PLAN else None
+  if command=="generic_info":
+   return chat.result("Mogę przygotować prosty czytnik DOCX albo własny formularz danych Android z polami, lokalnym zapisem i CSV. "+("Mam lokalny SDK/JDK; mogę spróbować kompilacji APK po poleceniu." if adapter.toolchain_status() else "Do kompilacji APK potrzebny jest lokalny SDK/JDK.")+" Instalacja jest osobna.")
   return chat.result("Dla prostego czytnika DOCX na Androida: "+adapter.capability(),anchor=keep)
  if command=="other":
   chat.add("user",safe_text(text));return chat.result(OTHER,anchor=UNSUPPORTED)

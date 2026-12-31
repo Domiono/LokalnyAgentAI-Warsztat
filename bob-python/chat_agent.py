@@ -133,6 +133,10 @@ class ChatAgent:
                     if raw[0]==rows[-1][0] and raw[0]>reset_floor and a.get("kind")=="docx_transfer069":
                         import docx_transfer069
                         if docx_transfer069.valid_plan(a):row["docx_import069"]={"id":raw[0],"mode":a["mode"]}
+                    if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="native_form069":
+                        import native_form_intent069
+                        if native_form_intent069.active(a):
+                            row["app_archive069"]={"id":raw[0],"state":a["build_state"],"app_type":"form"}
                     if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="docx_program069":
                         import app_intent069
                         if app_intent069.recognized_anchor(a):
@@ -226,10 +230,13 @@ class ChatAgent:
              AND m.id IN (SELECT id FROM chat_messages ORDER BY id DESC LIMIT 40)""",(mid,)).fetchone()
         if not row:raise ValueError("Archiwum aplikacji niedostępne.")
         prior=json.loads(row[0]);archive=self.download_archive066(mid)
-        import docx_program069
-        if not docx_program069.valid_archive(archive,prior):raise ValueError("Niepotwierdzone archiwum aplikacji.")
+        if isinstance(prior,dict) and prior.get("kind")=="native_form069":
+            import native_form069 as app_adapter
+        else:
+            import docx_program069 as app_adapter
+        if not app_adapter.valid_archive(archive,prior):raise ValueError("Niepotwierdzone archiwum aplikacji.")
         if apk:
-            result=docx_program069.verified_apk(archive,prior)
+            result=app_adapter.verified_apk(archive,prior)
             if result is None:raise ValueError("Nie ma potwierdzonego APK.")
             return result
         return archive
@@ -313,9 +320,12 @@ class ChatAgent:
             except Exception:pass
         if extra.get("artifacts"):url=extra["artifacts"].get("run_url")
         archive_only=False
-        if isinstance(anchor,dict) and anchor.get("kind")=="docx_program069":
-            import docx_program069
-            archive_only=docx_program069.valid_archive(archive,anchor)
+        if isinstance(anchor,dict) and anchor.get("kind") in ("docx_program069","native_form069"):
+            if anchor["kind"]=="native_form069":
+                import native_form069 as app_adapter
+            else:
+                import docx_program069 as app_adapter
+            archive_only=app_adapter.valid_archive(archive,anchor)
             if not archive_only:
                 archive=None;anchor=None;text="Nie potwierdziłem przygotowanego archiwum aplikacji. Nie udostępniam wyniku."
         with self.db:
@@ -541,6 +551,9 @@ class ChatAgent:
         import docx_transfer069
         transfer_result=docx_transfer069.route(self,text,a)
         if transfer_result is not None:return transfer_result
+        import native_form_intent069
+        form_result=native_form_intent069.route(self,text,a)
+        if form_result is not None:return form_result
         import app_intent069
         app_result=app_intent069.route(self,text,a)
         if app_result is not None:return app_result
