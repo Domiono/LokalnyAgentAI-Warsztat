@@ -1,6 +1,7 @@
 """Actual localhost GUI plus headless Chromium synthetic input; no DPAPI claim."""
 import os,sys,tempfile,subprocess,urllib.request,urllib.error,json,time,sqlite3
 from pathlib import Path
+from contextlib import closing
 from fixtures070 import setup,READ,CRIT
 HERE=Path(__file__).parent.resolve()
 CHILD=r'''
@@ -36,7 +37,7 @@ def open_page(browser,url):
  page=browser.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
  page.goto(url);page.locator('#pilot070-read summary').click();return page,errors
 def main():
- from playwright.sync_api import sync_playwright
+ from playwright.sync_api import sync_playwright,expect
  with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
   work=Path(td);root=work/'project';root.mkdir();orig=setup(root);db=work/'chat.sqlite';key=os.urandom(32)
   # CI supplies the browser associated with its pinned Playwright package.
@@ -53,9 +54,9 @@ def main():
    page.locator('#pilot070-goal').fill(READ);page.locator('#pilot070-rules').fill(CRIT);page.locator('#pilot070-prepare').click()
    page.locator('#pilot070-select').wait_for();assert 'Warunek:' in page.locator('#pilot070-preview').inner_text();assert 'Jeszcze niczego' in page.locator('#pilot070-status').inner_text()
    # Actual SQLite durable checkpoint absent before button selection.
-   with sqlite3.connect(db) as con:assert con.execute("SELECT COUNT(*) FROM chat_options WHERE name GLOB 'local_goal_pilot070_*'").fetchone()[0]==0
-   page.locator('#pilot070-select').click();page.wait_for_function("document.querySelector('#pilot070-status').textContent.includes('Lokalny krok s2')",timeout=10000)
-   page.locator('#pilot070-stop').click();page.wait_for_function("document.querySelector('#pilot070-stop').hidden")
+   with closing(sqlite3.connect(db)) as con:assert con.execute("SELECT COUNT(*) FROM chat_options WHERE name GLOB 'local_goal_pilot070_*'").fetchone()[0]==0
+   page.locator('#pilot070-select').click();expect(page.locator('#pilot070-status')).to_contain_text('Lokalny krok s2',timeout=10000)
+   page.locator('#pilot070-stop').click();expect(page.locator('#pilot070-stop')).to_have_attribute('hidden','')
    code,r=api(url,'pilot070_read_progress',{});assert code==200 and r['status']=='paused' and r['verified_count']>=1 and r['verified_count']<6,(code,r)
    assert not errors,errors;print('PASS actual authenticated browser default-off, explicit opt-in, preview before no reads, real abort after verified first step',flush=True)
    page.close()
@@ -64,9 +65,9 @@ def main():
   try:
    page,errors=open_page(browser,url);page.locator('#pilot070-controls').wait_for();page.locator('#pilot070-resume').click()
    page.locator('#chat-history').get_by_text('Warunki: 2 spełnionych, 1 niespełnionych.',exact=False).wait_for(timeout=20000)
-   page.wait_for_function("document.querySelector('#pilot070-stop').hidden")
+   expect(page.locator('#pilot070-stop')).to_have_attribute('hidden','')
    n=page.locator('#chat-history .bubble').count()
-   page.locator('#pilot070-resume').click();page.wait_for_function("document.querySelector('#pilot070-stop').hidden")
+   page.locator('#pilot070-resume').click();expect(page.locator('#pilot070-stop')).to_have_attribute('hidden','')
    assert page.locator('#chat-history .bubble').count()==n
    assert not errors,errors;assert {x.name:x.read_bytes() for x in root.iterdir()}==orig
    print('PASS actual process restart, explicit resume completes six verified steps, exact visible criterion result, replay no duplicate, originals unchanged',flush=True)

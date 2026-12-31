@@ -1,6 +1,7 @@
 """Actual local authenticated HTTP handler/stream synthetic integration; no native UI claim."""
 import os,sys,tempfile,urllib.parse,http.client,subprocess,json,sqlite3
 from pathlib import Path
+from contextlib import closing
 from fixtures070 import setup,READ,CRIT
 from test_gui_browser070 import server,stop,api
 
@@ -30,7 +31,7 @@ def main():
    assert api(url,'pilot070_read_enable',{'confirmation':True})==(200,{'enabled':True})
    status,preview=api(url,'pilot070_read_prepare',{'read_goal':READ,'criteria_goal':CRIT});assert status==200 and preview['source_read'] is False
    assert 'Warunek:' in preview['preview'] and preview['history'][-1]['role']=='user'
-   with sqlite3.connect(db) as con:assert con.execute("SELECT COUNT(*) FROM chat_options WHERE name GLOB 'local_goal_pilot070_*'").fetchone()[0]==0
+   with closing(sqlite3.connect(db)) as con:assert con.execute("SELECT COUNT(*) FROM chat_options WHERE name GLOB 'local_goal_pilot070_*'").fetchone()[0]==0
    invalid=stream(url,{'op':'select','token':preview['token'],'confirmation':False});assert len(invalid)==1 and 'error'in invalid[0]
    rows=stream(url,{'op':'select','token':preview['token'],'confirmation':True},abort=True)
    assert rows[-1]['progress']['id']=='s2' and rows[-1]['progress']['event']=='started'

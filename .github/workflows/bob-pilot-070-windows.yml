@@ -1,0 +1,52 @@
+name: Bob 0.70 focused Windows read pilot correction
+on:
+  push:
+    branches: [bob/pracus-0.70]
+    paths: ['qa-work/pracus-pilot070-windows.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  flow-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Exact source and pinned browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual common read pilot authenticated State and browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result/read-pilot | Out-Null
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/qa-work"
+          python qa-work/test_gui_http070.py 2>&1 | Tee-Object result/read-pilot/http.log
+          $http=$LASTEXITCODE
+          python qa-work/test_gui_browser070.py 2>&1 | Tee-Object result/read-pilot/browser.log
+          $browser=$LASTEXITCODE
+          python qa-work/test_snapshot_windows070.py 2>&1 | Tee-Object result/read-pilot/snapshot-windows.log
+          $snapshot=$LASTEXITCODE
+          $summary=Select-String -Path result/read-pilot/snapshot-windows.log -Pattern '^OK(?: \(.*\))?$' | Select-Object -Last 1
+          if ($snapshot -eq 0 -and ((-not $summary) -or $summary.Line.Trim() -ne 'OK')) {$snapshot=1}
+          "read-pilot http=$http browser=$browser windows-handle=$snapshot" | Tee-Object -Append result/status.txt
+          python qa-work/test_dpapi_read_pilot070.py 2>&1 | Tee-Object result/read-pilot/dpapi.log
+          $dpapi=$LASTEXITCODE
+          $summary=Select-String -Path result/read-pilot/dpapi.log -Pattern '^OK(?: \(.*\))?$' | Select-Object -Last 1
+          if ($dpapi -eq 0 -and ((-not $summary) -or $summary.Line.Trim() -ne 'OK')) {$dpapi=1}
+          "dpapi=$dpapi" | Tee-Object -Append result/status.txt
+          if ($http -or $browser -or $snapshot -or $dpapi) {exit 1}
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows

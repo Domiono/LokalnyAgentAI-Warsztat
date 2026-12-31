@@ -33,7 +33,7 @@ def permitted(root,relative,limit=4*1024*1024,checkpoint=lambda _:None):
     flags=0x02000000|0x00200000
     handles=[]
     def open_handle(path,directory):
-        h=k.CreateFileW(str(path),0x80 if directory else 0x80000000,3 if directory else 1,None,OPEN_EXISTING,flags,None)
+        h=k.CreateFileW(str(path),0x81 if directory else 0x80000000,3 if directory else 1,None,OPEN_EXISTING,flags,None)
         if h in (None,INVALID):raise Hold('zatwierdzony plik niedostępny lub zmieniony')
         handles.append(h);return h
     def info(h):

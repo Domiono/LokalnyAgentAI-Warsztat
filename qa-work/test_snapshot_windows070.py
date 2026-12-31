@@ -15,13 +15,26 @@ class WinSnapshot(unittest.TestCase):
  def test_hardlink_rejected(self):
   self.file.unlink();os.link(self.foreign/'mesh.csv',self.file)
   with self.assertRaises(Hold):permitted(self.root,'assets/mesh.csv')
- def test_directory_cannot_rename_while_held(self):
+ def test_directory_rename_or_junction_race_cannot_read_foreign(self):
+  import subprocess
   observed=[]
   def attempt(e):
-   if e=='directory-opened':
-    try:self.folder.rename(self.root/'old')
-    except OSError as err:observed.append(getattr(err,'winerror',None))
-  self.assertEqual(permitted(self.root,'assets/mesh.csv',checkpoint=attempt)[0],self.data)
+   if e!='directory-opened':return
+   try:self.folder.rename(self.root/'old')
+   except OSError as err:
+    observed.append(('blocked',getattr(err,'winerror',None)));return
+   observed.append(('renamed',None))
+   link=subprocess.run(['cmd','/d','/c','mklink','/J',str(self.folder),str(self.foreign)],capture_output=True,timeout=10)
+   self.assertEqual(link.returncode,0,link.stderr)
+  try:
+   try:
+    result=permitted(self.root,'assets/mesh.csv',checkpoint=attempt)
+   except Hold:
+    self.assertEqual(observed,[('renamed',None)])
+   else:
+    self.assertEqual(observed[0][0],'blocked');self.assertEqual(result[0],self.data)
+  finally:
+   if observed and observed[0][0]=='renamed' and self.folder.exists():os.rmdir(self.folder)
   self.assertTrue(observed)
  def test_file_cannot_mutate_while_held(self):
   observed=[]
