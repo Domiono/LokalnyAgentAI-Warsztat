@@ -1,0 +1,2 @@
+Actual local archive CRC/header/ELF verification: 210 exact selected member hashes match two extraction implementations.
+Synthetic proof-parser checks: rejects duplicate PID, nonempty crash log and model_loaded=true.

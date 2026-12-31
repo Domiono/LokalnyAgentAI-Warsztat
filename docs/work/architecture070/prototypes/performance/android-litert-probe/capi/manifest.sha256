@@ -1,0 +1,11 @@
+db46eadcb3926a42fda60c2c2742dacb4c74d4b79d5edb439e28c1bb3ffbf130  ./README.md
+e1e031bfe2283a37a38a7f83a99adee605b749d166b3a3a8ca1a95cd8021dec2  ./bob-litert-capi070.yml.proposal
+61fd7f50e54d62d0d109fb9c2dbba396d78dc31b6c00369ea9fc9630bc157ebb  ./build-probe.sh
+ded305acc5982aa7e56d328f1df7b5ced5b0498f54aedec85f905486917dcd22  ./bundle-inspection.json
+e08c241e2696c252b0c2efe8e787c610aae1ec569ffa1b59b1ea9c577ea3e506  ./c_api_probe.c
+206d75cd34648b0e6c2f7d644b5ad2ef0e0b0d33c46b99c9bf49542e73de36c0  ./compile-only.log
+e94658a14f00ee351ba041c6782070439ac2278009783f98bd0d1ca112879726  ./local-checks.log
+391d5d9764ba4b977fc02b3acb8fc0acc8cef99b13955eaa59f1b47e8b3a68e6  ./run-emulator.sh
+70a78c0bd2f19a3b50abd6e5298ee8f0c47771cdaec975dbf8e520ef1cf0dd7d  ./vendor-proof-local.json
+90f47a74811d122561acbeb5bcfdd5dae3e1478232e4fef54802caaa84fd6618  ./verify_native.py
+a103109f2b6fa3ee9266240bf2363b1d4b4e010d6a0f3f99281f9f3970ab1738  ./verify_release.py

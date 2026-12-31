@@ -1,0 +1,63 @@
+name: Bob 070 one-shot LiteRT C API native no-model probe
+on:
+  push:
+    branches: [bob/litert-capi070-probe]
+    paths: ['.github/workflows/bob-litert-capi070.yml']
+permissions:
+  contents: read
+concurrency:
+  group: bob-litert-capi070-once
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/litert-capi070-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            docs/work/architecture070/prototypes/performance/android-litert-probe/capi
+      - name: Exact one-shot input guard
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-litert-capi070.yml')"
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe/capi
+          sha256sum -c manifest.sha256
+          test -c /dev/kvm
+      - name: Install official SDK/NDK then link two ABI probes
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          command -v sdkmanager
+          sdkmanager --sdk_root="$ANDROID_HOME" 'ndk;28.2.13676358' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe/capi
+          timeout 300 bash build-probe.sh 2>&1 | tee build-proof.log
+      - name: Actual x86_64 Android native C API calls and clean exit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe/capi
+          timeout 600 bash run-emulator.sh
+      - name: Compact text proofs only
+        if: always()
+        shell: bash
+        run: |
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe/capi
+          for p in build-proof.log build/vendor-proof.json build/{arm64,x86_64}/{link-proof.txt,sha256.txt} build/logs/{api,native,crash}.txt; do
+            if [ -f "$p" ]; then
+              sed "s#${RUNNER_TEMP}#<runner-temp>#g;s#${GITHUB_WORKSPACE}#<checkout>#g" "$p" > proof.txt
+              test "$(wc -c < proof.txt)" -le 1048576 || continue
+              printf 'PROOF %s ' "$p"; sha256sum proof.txt | cut -d' ' -f1
+              base64 -w0 proof.txt; printf '\n'
+            fi
+          done
