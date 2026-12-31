@@ -57,11 +57,28 @@ class Tests(unittest.TestCase):
   import tempfile
   self.send();key=next(iter(self.state.w.pending))
   real=tempfile.NamedTemporaryFile
+  injected=[]
   def changed(*a,**kw):
-   if kw.get("dir")==self.root:(self.root/"Menu.gd").write_bytes(SCRIPT+b"\n# zmiana\n")
-   return real(*a,**kw)
-  with patch("agent.tempfile.NamedTemporaryFile",side_effect=changed):
-   with self.assertRaisesRegex(ValueError,"Scena, skrypty"):self.state.action("apply",{"id":key})
+   destination=Path(kw["dir"])
+   self.assertTrue(destination.samefile(self.root),"Race hook did not target the selected project")
+   self.assertTrue(destination.samefile(self.state.w.root),"Race hook did not target the actual workspace")
+   print("late-race fixture: lexical directory equality =",destination==self.root,"physical identity = True",flush=True)
+   handle=real(*a,**kw)
+   try:
+    (self.root/"Menu.gd").write_bytes(SCRIPT+b"\n# zmiana\n")
+    injected.append(True)
+    return handle
+   except BaseException:
+    handle.close()
+    Path(handle.name).unlink(missing_ok=True)
+    raise
+  try:
+   with patch("agent.tempfile.NamedTemporaryFile",side_effect=changed):
+    with self.assertRaisesRegex(ValueError,"Scena, skrypty"):self.state.action("apply",{"id":key})
+  finally:
+   self.assertEqual(injected,[True],"Late-race mutation must actually execute exactly once")
+
+  self.assertEqual((self.root/"Menu.gd").read_bytes(),SCRIPT+b"\n# zmiana\n")
   self.assertEqual((self.root/"Menu.tscn").read_bytes(),SCENE)
 
  def test_uid_resource_not_assumed(self):
@@ -74,10 +91,27 @@ class Tests(unittest.TestCase):
   key=self.state.w.propose("old.py","x=2\n")["proposal"];self.state.action("apply",{"id":key})
   before=self.state.undo.db.execute("SELECT * FROM last_local_edit").fetchone()
   self.send();key=next(iter(self.state.w.pending));real=tempfile.NamedTemporaryFile
+  injected=[]
   def changed(*a,**kw):
-   if kw.get("dir")==self.root:(self.root/"Menu.gd").write_bytes(SCRIPT+b"\n# changed\n")
-   return real(*a,**kw)
-  with patch("agent.tempfile.NamedTemporaryFile",side_effect=changed):
-   with self.assertRaisesRegex(ValueError,"Scena, skrypty"):self.state.action("apply",{"id":key})
+   destination=Path(kw["dir"])
+   self.assertTrue(destination.samefile(self.root),"Race hook did not target the selected project")
+   self.assertTrue(destination.samefile(self.state.w.root),"Race hook did not target the actual workspace")
+   print("late-race fixture: lexical directory equality =",destination==self.root,"physical identity = True",flush=True)
+   handle=real(*a,**kw)
+   try:
+    (self.root/"Menu.gd").write_bytes(SCRIPT+b"\n# changed\n")
+    injected.append(True)
+    return handle
+   except BaseException:
+    handle.close()
+    Path(handle.name).unlink(missing_ok=True)
+    raise
+  try:
+   with patch("agent.tempfile.NamedTemporaryFile",side_effect=changed):
+    with self.assertRaisesRegex(ValueError,"Scena, skrypty"):self.state.action("apply",{"id":key})
+  finally:
+   self.assertEqual(injected,[True],"Late-race mutation must actually execute exactly once")
+
+  self.assertEqual((self.root/"Menu.gd").read_bytes(),SCRIPT+b"\n# changed\n")
   self.assertEqual(self.state.undo.db.execute("SELECT * FROM last_local_edit").fetchone(),before)
   self.assertEqual((self.root/"Menu.tscn").read_bytes(),SCENE)

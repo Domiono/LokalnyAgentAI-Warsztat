@@ -1,0 +1,1 @@
+Verify actual induced stale race across path aliases without production changes; exact final target and prior undo journal preserved.
