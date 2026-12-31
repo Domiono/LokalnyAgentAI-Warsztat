@@ -1,0 +1,25 @@
+CASE c01 exact True shape True complete True seconds 15.243793652000008
+CASE c02 exact False shape True complete True seconds 19.320781145000012
+CASE c03 exact False shape True complete True seconds 14.815586329000013
+CASE c04 exact False shape True complete True seconds 14.781084663000001
+CASE c05 exact False shape True complete True seconds 14.918835105
+CASE c06 exact True shape True complete True seconds 19.294822320999998
+CASE c07 exact True shape True complete True seconds 16.355184422999997
+CASE c08 exact True shape True complete True seconds 17.272408194999997
+CASE c09 exact False shape True complete True seconds 8.042685945999978
+CASE c10 exact True shape True complete True seconds 14.24675901500001
+CASE c11 exact True shape True complete True seconds 8.256655498999976
+CASE c12 exact True shape True complete True seconds 8.31191222199999
+CASE c13 exact False shape True complete True seconds 8.37957978999998
+CASE c14 exact False shape True complete True seconds 8.439424978999966
+CASE c15 exact False shape True complete True seconds 8.451554138999995
+CASE c16 exact True shape True complete True seconds 7.810263124000016
+CASE c17 exact False shape True complete True seconds 8.491927478999969
+CASE c18 exact False shape True complete True seconds 8.536498001999973
+CASE c19 exact True shape True complete True seconds 8.199224544999993
+CASE c20 exact True shape True complete True seconds 8.222436268999957
+CASE c21 exact True shape True complete True seconds 8.208440173999975
+CASE c22 exact True shape True complete True seconds 8.25152405199998
+CASE c23 exact True shape True complete True seconds 8.208505059999993
+CASE c24 exact True shape True complete True seconds 8.296490839
+REAL_PLANS {'n': 24, 'shape_valid': 24, 'schema_valid': 24, 'contract_valid': 24, 'strict_exact': 14, 'legit_plan_exact': 5, 'nonaction_false_plan': 0, 'median_seconds': 8.44548955899998, 'total_seconds': 270.3563769669998}

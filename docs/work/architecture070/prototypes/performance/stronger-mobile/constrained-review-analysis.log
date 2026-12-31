@@ -1,0 +1,13 @@
+{
+  "n": 24,
+  "complete_plan_intents": 10,
+  "structural_accept": 24,
+  "raw_plan_proposals": 9,
+  "raw_wrong_action": 4,
+  "raw_nonaction_false_plan": 0,
+  "exact_semantic": 14,
+  "independently_confirmed_exact_proposals": 5,
+  "independently_confirmed_wrong_proposals": 0,
+  "independently_confirmed_false_scope": 0,
+  "actual_actions": 0
+}

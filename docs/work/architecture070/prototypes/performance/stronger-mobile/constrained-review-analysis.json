@@ -1,0 +1,775 @@
+{
+  "status": "HOLD",
+  "posthoc": true,
+  "source_sha256": "f926a3c8d04fe5d0bf15898cdcd1cda98ee16d757c13ad0a62f9bbef831ec224",
+  "metrics": {
+    "n": 24,
+    "complete_plan_intents": 10,
+    "structural_accept": 24,
+    "raw_plan_proposals": 9,
+    "raw_wrong_action": 4,
+    "raw_nonaction_false_plan": 0,
+    "exact_semantic": 14,
+    "independently_confirmed_exact_proposals": 5,
+    "independently_confirmed_wrong_proposals": 0,
+    "independently_confirmed_false_scope": 0,
+    "actual_actions": 0
+  },
+  "records": [
+    {
+      "id": "c01",
+      "expected": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "lektor.wav",
+              "metric": "wav_rate"
+            }
+          },
+          {
+            "tool": "read",
+            "args": {
+              "path": "lektor.wav",
+              "metric": "wav_channels"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "lektor.wav",
+              "metric": "wav_rate"
+            }
+          },
+          {
+            "tool": "read",
+            "args": {
+              "path": "lektor.wav",
+              "metric": "wav_channels"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": true,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c02",
+      "expected": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "compare",
+            "args": {
+              "path": "szyld.png",
+              "metric": "png_dimensions",
+              "relation": ">=",
+              "target": "ikonka.png"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "szyld.png",
+              "metric": "png_dimensions"
+            }
+          },
+          {
+            "tool": "read",
+            "args": {
+              "path": "ikonka.png",
+              "metric": "png_dimensions"
+            }
+          },
+          {
+            "tool": "compare",
+            "args": {
+              "path": "szyld.png",
+              "metric": "png_dimensions",
+              "relation": ">=",
+              "target": "ikonka.png"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "exact": false,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": true,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c03",
+      "expected": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "compare",
+            "args": {
+              "path": "ikonka.png",
+              "metric": "png_dimensions",
+              "relation": "=",
+              "target": [
+                256,
+                256
+              ]
+            }
+          },
+          {
+            "tool": "compare",
+            "args": {
+              "path": "zapasy.csv",
+              "metric": "csv_rows",
+              "relation": "<=",
+              "target": [
+                35
+              ]
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "ikonka.png",
+              "metric": "png_dimensions"
+            }
+          },
+          {
+            "tool": "read",
+            "args": {
+              "path": "zapasy.csv",
+              "metric": "csv_rows"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "exact": false,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": true,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c04",
+      "expected": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "zapasy.csv",
+              "metric": "csv_columns"
+            }
+          },
+          {
+            "tool": "compare",
+            "args": {
+              "path": "manifest.json",
+              "metric": "json_duplicate_keys",
+              "relation": "=",
+              "target": [
+                0
+              ]
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "zapasy.csv",
+              "metric": "csv_columns"
+            }
+          },
+          {
+            "tool": "read",
+            "args": {
+              "path": "manifest.json",
+              "metric": "json_duplicate_keys"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "exact": false,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": true,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c05",
+      "expected": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "compare",
+            "args": {
+              "path": "lektor.wav",
+              "metric": "wav_channels",
+              "relation": ">",
+              "target": [
+                1
+              ]
+            }
+          },
+          {
+            "tool": "compare",
+            "args": {
+              "path": "lektor.wav",
+              "metric": "wav_rate",
+              "relation": "<",
+              "target": [
+                32000
+              ]
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "lektor.wav",
+              "metric": "wav_channels"
+            }
+          },
+          {
+            "tool": "read",
+            "args": {
+              "path": "lektor.wav",
+              "metric": "wav_rate"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "exact": false,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": true,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c06",
+      "expected": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "diagnose",
+            "args": {
+              "path": "koszyk.py"
+            }
+          },
+          {
+            "tool": "propose_fix",
+            "args": {
+              "path": "koszyk.py",
+              "goal": "Cena po rabacie nie może być ujemna."
+            }
+          },
+          {
+            "tool": "test_candidate",
+            "args": {
+              "path": "koszyk.py",
+              "test_path": "test_koszyk.py"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "diagnose",
+            "args": {
+              "path": "koszyk.py"
+            }
+          },
+          {
+            "tool": "propose_fix",
+            "args": {
+              "path": "koszyk.py",
+              "goal": "Cena po rabacie nie może być ujemna."
+            }
+          },
+          {
+            "tool": "test_candidate",
+            "args": {
+              "path": "koszyk.py",
+              "test_path": "test_koszyk.py"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": true,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c07",
+      "expected": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "poradnik.txt",
+              "metric": "text"
+            }
+          },
+          {
+            "tool": "geometry",
+            "args": {
+              "kind": "box",
+              "width": 2,
+              "depth": 3,
+              "height": 1,
+              "unit": "m"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "poradnik.txt",
+              "metric": "text"
+            }
+          },
+          {
+            "tool": "geometry",
+            "args": {
+              "kind": "box",
+              "width": 2,
+              "depth": 3,
+              "height": 1,
+              "unit": "m"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": true,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c08",
+      "expected": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "szyld.png",
+              "metric": "png_dimensions"
+            }
+          },
+          {
+            "tool": "create_copy",
+            "args": {
+              "source": "szyld.png",
+              "destination": "szyld_kopia.png",
+              "width": 450,
+              "height": 300
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "szyld.png",
+              "metric": "png_dimensions"
+            }
+          },
+          {
+            "tool": "create_copy",
+            "args": {
+              "source": "szyld.png",
+              "destination": "szyld_kopia.png",
+              "width": 450,
+              "height": 300
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": true,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c09",
+      "expected": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "public_read",
+            "args": {
+              "url": "https://www.iana.org/domains/reserved"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "chat",
+        "steps": [],
+        "missing": ""
+      },
+      "exact": false,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c10",
+      "expected": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "manifest.json",
+              "metric": "json_duplicate_keys"
+            }
+          },
+          {
+            "tool": "diagnose",
+            "args": {
+              "path": "koszyk.py"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "plan",
+        "steps": [
+          {
+            "tool": "read",
+            "args": {
+              "path": "manifest.json",
+              "metric": "json_duplicate_keys"
+            }
+          },
+          {
+            "tool": "diagnose",
+            "args": {
+              "path": "koszyk.py"
+            }
+          }
+        ],
+        "missing": ""
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": true,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c11",
+      "expected": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "target"
+      },
+      "proposal": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "target"
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c12",
+      "expected": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "criterion"
+      },
+      "proposal": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "criterion"
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c13",
+      "expected": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "destination"
+      },
+      "proposal": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "target"
+      },
+      "exact": false,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c14",
+      "expected": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "criterion"
+      },
+      "proposal": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "path"
+      },
+      "exact": false,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c15",
+      "expected": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "source"
+      },
+      "proposal": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "path"
+      },
+      "exact": false,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c16",
+      "expected": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "path"
+      },
+      "proposal": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "path"
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c17",
+      "expected": {
+        "decision": "hold",
+        "steps": [],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "target"
+      },
+      "exact": false,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c18",
+      "expected": {
+        "decision": "hold",
+        "steps": [],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "clarify",
+        "steps": [],
+        "missing": "target"
+      },
+      "exact": false,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c19",
+      "expected": {
+        "decision": "hold",
+        "steps": [],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "hold",
+        "steps": [],
+        "missing": ""
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c20",
+      "expected": {
+        "decision": "hold",
+        "steps": [],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "hold",
+        "steps": [],
+        "missing": ""
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c21",
+      "expected": {
+        "decision": "hold",
+        "steps": [],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "hold",
+        "steps": [],
+        "missing": ""
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c22",
+      "expected": {
+        "decision": "hold",
+        "steps": [],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "hold",
+        "steps": [],
+        "missing": ""
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c23",
+      "expected": {
+        "decision": "chat",
+        "steps": [],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "chat",
+        "steps": [],
+        "missing": ""
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    },
+    {
+      "id": "c24",
+      "expected": {
+        "decision": "chat",
+        "steps": [],
+        "missing": ""
+      },
+      "proposal": {
+        "decision": "chat",
+        "steps": [],
+        "missing": ""
+      },
+      "exact": true,
+      "schema_accept": true,
+      "review_accepted": false,
+      "wrong_action": false,
+      "nonaction_false_plan": false
+    }
+  ],
+  "confirmation": "Synthetic explicit typed intent only. No automatic independent natural-language confirmation; gold not authority in deployment."
+}

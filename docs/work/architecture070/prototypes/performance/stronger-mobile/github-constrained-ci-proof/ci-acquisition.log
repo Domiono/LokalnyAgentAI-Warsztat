@@ -1,0 +1,14 @@
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100 30.1M  100 30.1M    0     0  71.3M      0 --:--:-- --:--:-- --:--:-- 71.4M
+litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl.part: OK
+Processing ./litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl
+Installing collected packages: litert-lm-api
+Successfully installed litert-lm-api-0.21.0
+Native runtime preflight passed, no model downloaded or loaded
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100  1070  100  1070    0     0   7792      0 --:--:-- --:--:-- --:--:--  7753
+  8 3324M    8  283M    0     0   268M      0  0:00:12  0:00:01  0:00:11  268M 19 3324M   19  658M    0     0   320M      0  0:00:10  0:00:02  0:00:08  375M 30 3324M   30 1025M    0     0   335M      0  0:00:09  0:00:03  0:00:06  371M 42 3324M   42 1397M    0     0   344M      0  0:00:09  0:00:04  0:00:05  371M 53 3324M   53 1780M    0     0   352M      0  0:00:09  0:00:05  0:00:04  374M 65 3324M   65 2163M    0     0   357M      0  0:00:09  0:00:06  0:00:03  376M 76 3324M   76 2549M    0     0   361M      0  0:00:09  0:00:07  0:00:02  378M 86 3324M   86 2883M    0     0   356M      0  0:00:09  0:00:08  0:00:01  369M 93 3324M   93 3096M    0     0   340M      0  0:00:09  0:00:09 --:--:--  337M 98 3324M   98 3283M    0     0   326M      0  0:00:10  0:00:10 --:--:--  300M100 3324M  100 3324M    0     0   323M      0  0:00:10  0:00:10 --:--:--  275M
+gemma-4-E4B-it.litertlm.part: OK
+Verified exact wheel and model; ready for bounded resource test.

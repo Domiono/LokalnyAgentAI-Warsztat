@@ -1,0 +1,110 @@
+# PROPOSAL ONLY: root review before any commit/dispatch.
+name: Bob 0.70 Gemma E4B separate constrained research (HOLD)
+on:
+  push:
+    branches: [bob/gemma-e4b070-constrained]
+    paths: ['.github/workflows/bob-gemma-e4b-constrained070.yml']
+permissions:
+  contents: read
+concurrency:
+  group: bob-gemma-e4b-constrained070
+  cancel-in-progress: false
+jobs:
+  bounded-cpu:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/gemma-e4b070-constrained' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout only reviewed public research text
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: docs/work/architecture070/prototypes/performance/stronger-mobile
+      - name: Require only first addition of the exact one-shot workflow
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status "$BEFORE" "$AFTER")" = "$(printf 'A\t.github/workflows/bob-gemma-e4b-constrained070.yml')"
+      - name: Verify frozen source, genuine CPU topology, pinned tiny wheel, native load
+        run: |
+          set -euo pipefail
+          cd docs/work/architecture070/prototypes/performance/stronger-mobile
+          # Verify the separate unseen24 lock and existing exact acquisition script.
+          (cd constrained-proposal && sha256sum -c preregister.sha256)
+          sha256sum -c ci-proposal/ci-manifest.sha256
+          test ! -e "$RUNNER_TEMP/gemma-e4b070-constrained-run"
+          mkdir -p "$RUNNER_TEMP/gemma-e4b070-constrained-run/ci-proposal"
+          cp constrained-proposal/PLAN.md constrained-proposal/blind_constrained.py constrained-proposal/schema_contract.py constrained-proposal/experiment_constrained.py constrained-proposal/static-validation.log constrained-proposal/preregister.sha256 "$RUNNER_TEMP/gemma-e4b070-constrained-run/"
+          # Original acquisition script remains unchanged, with verified official wheel+model pins.
+          cp ci-proposal/ci_preflight_acquire.sh ci-proposal/bob-gemma-e4b-audit070.yml ci-proposal/PROPOSAL.md ci-proposal/ci-manifest.sha256 "$RUNNER_TEMP/gemma-e4b070-constrained-run/ci-proposal/"
+          cd "$RUNNER_TEMP/gemma-e4b070-constrained-run"
+          sha256sum -c preregister.sha256
+          sha256sum -c ci-proposal/ci-manifest.sha256
+          # Never access user files or secrets. Only the exact pinned public model/weights.
+          # No model download if sysfs or native library probe fails.
+          bash ci-proposal/ci_preflight_acquire.sh 2>&1 | tee ci-acquisition.log
+      - name: Actual bounded resource and separately locked native constrained proposal test
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          cd "$RUNNER_TEMP/gemma-e4b070-constrained-run"
+          sha256sum -c preregister.sha256
+          # Resource phase aborts on peak/RAM reserve/deadline. Only real pass opens blind phase.
+          python -u experiment_constrained.py 2>&1 | tee ci-run.log
+      - name: Collect ONLY enumerated synthetic text proof; remove all downloaded binaries
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gemma-e4b070-constrained-proof"
+          # No run directory means the guard failed before staging; no stale evidence.
+          if ! test -d "$RUNNER_TEMP/gemma-e4b070-constrained-run"; then
+            printf '%s\n' 'No fresh run staged; first-addition or source verification gate failed.' > "$RUNNER_TEMP/gemma-e4b070-constrained-proof/not-staged.txt"
+            exit 0
+          fi
+          cd "$RUNNER_TEMP/gemma-e4b070-constrained-run"
+          for name in preregister.sha256 runner-preflight.json native-preflight.json ci-acquisition.log ci-run.log resource-result.json resource-supervision.json plan-partial.json plan-result.json plan-supervision.json; do
+            if test -f "$name"; then
+              # No model/wheel/binary or core dump. Exact file list only.
+              test "$(stat -c%s "$name")" -lt 4194304
+              cp "$name" "$RUNNER_TEMP/gemma-e4b070-constrained-proof/$name"
+            fi
+          done
+          # Collect bounded actual allocator/native error diagnostics without raw workspace paths.
+          for mode in resource plan; do
+            if test -f "$mode-engine.log"; then
+              grep -E 'REAL_RESOURCE|REAL_PLANS|^CASE |CHECK in NumCPUs|Traceback|RuntimeError:|ValueError:|TypeError:|AssertionError|RESOURCE_EXHAUSTED' "$mode-engine.log" | sed -E 's#(/home/runner|/tmp|/home/oai/share)[^[:space:]]*#[runner-path]#g' | head -c 64000 > "$RUNNER_TEMP/gemma-e4b070-constrained-proof/$mode-diagnostics.txt" || true
+            fi
+          done
+          rm -rf -- deps gemma-4-E4B-it.litertlm gemma-4-E4B-it.litertlm.part litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl.part
+          cd "$RUNNER_TEMP/gemma-e4b070-constrained-proof"
+          find . -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum > /tmp/gemma-e4b070-constrained-result-sha.txt
+          mv /tmp/gemma-e4b070-constrained-result-sha.txt result-manifest.sha256
+      - name: Report only exact text proof in public logs and summary (no artifact storage)
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/gemma-e4b070-constrained-proof"
+          python - <<'PYTHON'
+          import os,pathlib,base64,hashlib
+          p=pathlib.Path('.')
+          files=sorted(x for x in p.iterdir() if x.is_file())
+          assert files and sum(x.stat().st_size for x in files)<=512*1024
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as summary:
+              summary.write('## Gemma E4B native constrained HOLD research proof (exact base64 text per file)\n')
+              for x in files:
+                  b=x.read_bytes();sha=hashlib.sha256(b).hexdigest()
+                  line=f'{x.name} sha256={sha} bytes={len(b)}'
+                  enc=base64.b64encode(b).decode('ascii')
+                  print(line)
+                  # Wrap base64 to stay below runner per-line log size; reconstruction joins lines.
+                  for i in range(0,len(enc),96):print(enc[i:i+96])
+                  summary.write(f'\n### {line}\n\n```text\n'+enc+'\n```\n')
+          PYTHON
