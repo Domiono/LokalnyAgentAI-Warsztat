@@ -1031,6 +1031,10 @@ class ChatAgent:
             try:extra=requirements_repair062.prepare(self.s.w,req_entry)
             except (OSError,ValueError,TypeError,UnicodeError):return self.result(requirements_repair062.BAD)
             return self.result(requirements_repair062.answer(extra))
+        import python_dependency_research063
+        dep_research=python_dependency_research063.request(text)
+        if dep_research is not None:
+            return python_dependency_research063.handle(self,dep_research)
         import python_startup062
         py_entry=python_startup062.request(read_text)
         if py_entry is not None:

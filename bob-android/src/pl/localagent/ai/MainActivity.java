@@ -3036,6 +3036,21 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(RequirementsRepair062.BAD);}
             });return;
         }
+        final String depResearch=PythonDependencyResearch063.request(text);
+        if(depResearch!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatReply(PythonDependencyResearch063.BAD);return;}final Uri folder=tree;
+            job("Sprawdzam lokalne importy i publiczne metadane PyPI…",()->{
+                try{strictText(rawFile("requirements.txt"));Set<String> unknown=new TreeSet<>();
+                    String audit=PythonStartup062.run(depResearch,path->strictText(rawFile(path)),this::projectAssetExists,unknown);
+                    if(!folder.equals(tree))throw new IOException(PythonDependencyResearch063.BAD);
+                    PythonDependencyResearch063.Result r=PythonDependencyResearch063.lookup(unknown);
+                    String answer=r.answer+(audit.contains("Zakres niepełny:")?" Audyt lokalny częściowy.":"")+"\nTylko stałe, znane mapowania importów; nie wysłałem ścieżek, kodu ani nieznanych nazw. Nie instalowałem, nie zmieniłem deklaracji ani nie potwierdziłem zgodności wersji.";
+                    JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                    if(r.search.getJSONArray("links").length()>0){answer+="\n"+PublicSearch.format(r.search);evidence=new JSONObject().put("kind","search").put("query",r.search.getString("query")).put("links",r.search.getJSONArray("links")).put("scope","pypi");}
+                    String result=answer;JSONObject anchorRead=evidence;ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+                }catch(Exception e){chatReply(PythonDependencyResearch063.BAD);}
+            });return;
+        }
         final String pyEntry=PythonStartup062.request(readText);
         if(pyEntry!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
