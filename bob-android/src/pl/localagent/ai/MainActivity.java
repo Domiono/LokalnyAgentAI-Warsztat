@@ -2903,6 +2903,15 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
+        if(GodotPhoneReady062.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam projekt przed wydaniem na telefon…",()->{
+                String answer;
+                try{answer=GodotPhoneReady062.run(path->{Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException(GodotPhoneReady062.BAD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(GodotPhoneReady062.BAD);String body=strictText(ArtifactPhoto.readBounded(in,80000));if(body.contains("-----BEGIN ")&&body.contains("PRIVATE KEY-----"))throw new IOException(GodotPhoneReady062.BAD);return body;}}, this::projectAssetExists,()->{TextureBudget054.Scan scan=new TextureBudget054.Scan();scanTextureBudget(rootDoc(),"",0,scan);return TextureBudget054.report(scan);});}
+                catch(Exception e){answer=GodotPhoneReady062.BAD;}
+                String result=answer;JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         if(StartupPlan062.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             final String sourceTree=tree.toString();
