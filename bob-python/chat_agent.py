@@ -684,6 +684,10 @@ class ChatAgent:
             try:p,old,new,line=asset_autolocate061.run(self.s.w,auto_asset)
             except (OSError,ValueError,TypeError,KeyError,UnicodeError):return self.result(asset_autolocate061.BAD)
             return self.result(f"Sam znalazłem jedną jawną lokalizację w {p['path']}, wiersz {line}. Przygotowałem zmianę: res://{old} → res://{new}. Zatwierdź zapis. Nie przenoszę plików ani nie uruchamiam Godot.")
+        import asset_group_repair063
+        group_asset=asset_group_repair063.request(text)
+        if group_asset is not None:
+            return asset_group_repair063.handle(self,group_asset)
         import asset_repair061
         asset_repair=asset_repair061.request(text)
         if asset_repair is not None:

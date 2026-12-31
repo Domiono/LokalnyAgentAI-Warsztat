@@ -774,6 +774,7 @@ class State:
                 if data["id"] in self.w.groups:
                     from project_group import verify
                     rows=self.w.groups[data["id"]]
+                    if any(r.get("asset_group063") for r in rows):raise ValueError("Ta grupa lokalnych ścieżek wymaga lokalnej weryfikacji.")
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))
                 row=self.w.pending[data["id"]]

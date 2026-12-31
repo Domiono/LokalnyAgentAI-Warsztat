@@ -2381,6 +2381,16 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(AssetAutolocate061.BAD);}
             });return;
         }
+        final String assetGroup=AssetGroupRepair063.request(text);
+        if(assetGroup!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
+            if(proposal!=null||groupProposal!=null){chatReply("Najpierw zatwierdź lub odrzuć poprzednią poprawkę.");return;}
+            job("Szukam odwołań do brakującego zasobu…",()->{
+                try{AssetGroupRepair063.Result r=assetGroupScan063(assetGroup);for(GroupChanges.Change c:r.changes)GroupChanges.check(groupStore(),c);
+                    ui(()->{if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant","Projekt lub poprzednia propozycja zmieniły się.");return;}groupProposal=r.changes;proposal=null;seen.clear();pending.setText(groupPreview(r.changes));chatAppend("assistant","Sam znalazłem jedną pasującą ścieżkę: res://"+r.next+". Przygotowałem grupę: "+r.changes.size()+" skrypty, "+r.count+" odwołania. Sprawdź propozycję i zatwierdź zapis razem. Nie przenoszę plików ani nie uruchamiam Godot.");status.setText("Poprawki czekają na zapis.");});
+                }catch(Exception e){chatReply(AssetGroupRepair063.BAD);}
+            });return;
+        }
         final String assetRepair=AssetRepair061.request(text);
         if(assetRepair!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
@@ -4977,10 +4987,15 @@ public class MainActivity extends Activity {
             }catch(Exception e){ui(()->chatAppend("assistant","Nie cofnąłem poprawki: "+e.getMessage()));}
         });
     }
+    private AssetGroupRepair063.Result assetGroupScan063(String old)throws Exception{
+        FileListing f=fileListing("");if(f.limited)throw new IOException(AssetGroupRepair063.BAD);List<String> files=new ArrayList<>();for(int i=0;i<f.paths.length();i++)files.add(f.paths.getString(i));
+        return AssetGroupRepair063.scan(old,files,path->strictText(rawFile(path)),this::projectAssetExists,this::uniqueAsset061);
+    }
     private void approve(){
         if(!busy&&groupProposal!=null){
             List<GroupChanges.Change> batch=groupProposal;
             new AlertDialog.Builder(this).setTitle("Zapisać całą grupę?").setMessage(groupPreview(batch)+"\n\nSprawdzimy wszystkie oryginały, zachowamy kopię i spróbujemy cofnąć zapis przy błędzie. To nie jest atomowa transakcja Androida.").setNegativeButton("Anuluj",null).setPositiveButton("Zapisz grupę",(d,w)->job("Sprawdzam i zapisuję grupę…",()->{
+                if(batch.get(0).assetFrom063!=null){try{if(groupProposal!=batch)throw new IOException(AssetRepair061.STALE);AssetGroupRepair063.verify(batch,assetGroupScan063(batch.get(0).assetFrom063));}catch(Exception e){chatReply(AssetRepair061.STALE);return;}}
                 undoStore().save(null);String id=GroupChanges.apply(groupStore(),batch);groupProposal=null;ui(()->{pending.setText("Brak zmian.");chatAppend("assistant","Zapisano sprawdzoną grupę zmian.");status.setText("Zapisano grupę. Kopia "+id);refreshChatActions();});
             })).show();return;
         }
@@ -5040,7 +5055,7 @@ public class MainActivity extends Activity {
     private boolean ghReady(){if(ghSession==null){ghStatus.setText("Najpierw połącz repozytorium.");return false;}return !busy;}
     private void ghShow(JSONObject p){ghPlan=p;ui(()->{ghStatus.setText(p.toString());status.setText("Sprawdź propozycję GitHub. Nie wykonano zapisu.");refreshChatActions();});}
     private void ghPlanFile(){if(!ghReady())return;
-        if(groupProposal!=null){List<GroupChanges.Change> batch=groupProposal;
+        if(groupProposal!=null){List<GroupChanges.Change> batch=groupProposal;if(batch.get(0).assetFrom063!=null){ghStatus.setText("Ta grupa lokalnych ścieżek wymaga lokalnej weryfikacji.");return;}
             job("Porównuję grupę z repozytorium…",()->{for(GroupChanges.Change c:batch)GroupChanges.check(groupStore(),c);ghShow(ghSession.planGroup(batch));});return;}
         if(proposal==null){ghStatus.setText("Najpierw przygotuj lokalną propozycję.");return;}Proposal p=proposal;if(p.assetProject061!=null){ghStatus.setText("Ta poprawka lokalnej ścieżki wymaga lokalnego sprawdzenia; nie publikuję jej do repozytorium.");return;}if(p.undoId!=null){ghStatus.setText("Cofnięcie dotyczy tylko lokalnego pliku.");return;}if(p.old==null){ghStatus.setText("Ta wersja publikuje tylko zmiany istniejących plików.");return;}
         job("Porównuję z repozytorium…",()->{verifyExamples(p);String current=readFile(p.path);if(!hash(current).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");ghShow(ghSession.planFile(p.path,p.text,p.oldText));});}

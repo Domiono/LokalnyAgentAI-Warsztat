@@ -146,6 +146,8 @@ class Workspace:
         key=groups.group_key();self.groups[key]=result
         return {"proposal":key,"paths":[r["path"] for r in result]}
     def apply_group(self,key):
+        from asset_group_repair063 import verify_group
+        verify_group(self,self.groups[key])
         groups.commit_group(self,self.groups[key])
         del self.groups[key]
     def read(self, path):
