@@ -1,0 +1,54 @@
+name: Bob 0.69 Windows Java compiler probe and repair validation
+on:
+  push:
+    branches: [bob/pracus-0.69]
+    paths: ['qa-work/pracus-javagraph-winfix069.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  desktop:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Probe default Java and verify real compiler and chat
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/probe_javagraph_windows069.py 2>&1 | Tee-Object result/probe.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($env:JAVA_HOME_21_X64) { $env:JAVA_HOME=$env:JAVA_HOME_21_X64 }
+          cd bob-python
+          $cases = ,@("javagraph069","test_java_import_group069.py","browser_javagraph069.py")
+          $failed=0
+          foreach ($case in $cases) {
+            $name=$case[0]
+            $out="../result/$name"
+            New-Item -ItemType Directory -Force $out | Out-Null
+            python -m unittest discover -s tests -p $case[1] -v 2>&1 | Tee-Object "$out/unit.txt"
+            $unit=$LASTEXITCODE
+            python $case[2] 2>&1 | Tee-Object "$out/ui.txt"
+            $ui=$LASTEXITCODE
+            Copy-Item "$name*.png" $out -ErrorAction SilentlyContinue
+            Copy-Item "$name*.html" $out -ErrorAction SilentlyContinue
+            Copy-Item "$name*.zip" $out -ErrorAction SilentlyContinue
+            Copy-Item "$name*-result.txt" $out -ErrorAction SilentlyContinue
+            "$name unit=$unit ui=$ui" | Tee-Object -Append ../result/status.txt
+            if ($unit -or $ui) { $failed=1 }
+          }
+          if ($failed) { exit 1 }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: javagraph-winfix069-windows
+          path: result/
+          retention-days: 2

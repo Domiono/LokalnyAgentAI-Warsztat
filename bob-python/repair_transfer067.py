@@ -41,13 +41,59 @@ def change(parts,index,sign):
     copy=list(lines);copy[i]=line[1]+body[:t.start()]+sign+body[t.end():]+line[3]
     return "\n".join(copy)
 
+def branch_shape(path,source):
+    """Match the entire safe condition and both return expressions modulo parameter names."""
+    lesson.clean(source);f=probe.Function(source,path.lower().endswith(".gd"))
+    if f.branch is None:raise ValueError(BAD)
+    params={name:"$"+str(i) for i,(name,_) in enumerate(f.params)}
+    lhs,op,rhs,yes,no=f.branch
+    def normalized(expr):return tuple(params.get(t,t) for t in expr.tokens)
+    return f,(f.gd,tuple(kind for _,kind in f.params),f.ret,normalized(lhs),op,normalized(rhs),normalized(yes),normalized(no))
+
+def branch_plan(record,tests,project,src,dst,source,destination,count):
+    import branch_guard066 as branch
+    fixed,fixed_shape=branch_shape(src,source)
+    old=[v for v in branch.candidates(source) if digest(v)==record[0]]
+    if len(old)!=1:raise ValueError(BAD)
+    before=old[0]
+    _,repaired=repair.plan(tests,project,src,before)
+    if repaired!=source:raise ValueError(STALE)
+    prior,prior_shape=branch_shape(src,before)
+    target,target_shape=branch_shape(dst,destination)
+    if prior_shape!=target_shape:raise ValueError(BAD)
+    new_op=fixed.branch[1];old_op=prior.branch[1]
+    matches=[v for v in branch.candidates(destination) if branch_shape(dst,v)[0].branch[1]==new_op]
+    if len(matches)!=1:raise ValueError(BAD)
+    candidate=matches[0]
+    old_examples=repair.record(tests,project,src);new_examples=repair.record(tests,project,dst)
+    if old_examples is None or new_examples is None:raise ValueError(BAD)
+    old_inputs={tuple(mem.numbers(r)[:-1]) for r in old_examples[1]}
+    rows=[mem.numbers(r) for r in new_examples[1]]
+    cases=[(r[:-1],r[-1]) for r in rows]
+    if not repair.diverse(rows):raise ValueError(BAD)
+    independent=False
+    for args,expected in cases:
+        if tuple(args) in old_inputs:continue
+        try:independent|=not math.isclose(target.call(args),expected,rel_tol=0,abs_tol=1e-8)
+        except probe.ZeroDivisor:independent=True
+    if not independent:raise ValueError(BAD)
+    _,verified=repair.plan(tests,project,dst,destination)
+    if candidate!=verified:raise ValueError(BAD)
+    # Both branch paths are actually exercised after repair.
+    corrected,_=branch_shape(dst,candidate)
+    if {corrected.branch_taken(args) for args,_ in cases}!={True,False}:raise ValueError(BAD)
+    passed,_=probe.check(dst,destination,cases);total=len(cases)
+    return f"Przeniosłem sprawdzoną zmianę warunku {old_op} → {new_op} z {src} do podobnej funkcji w {dst}. Źródło: {count}/{count} zaliczonych prób. Drugi plik: przed {passed}/{total}, po {total}/{total}; obie gałęzie i co najmniej jedna nowa niezależna próba. Przejrzyj propozycję i zatwierdź zapis. Nie uruchomiłem kodu.",candidate
+
 def plan(raw,tests,project,src,dst,source,destination):
     if not probe.safe(src) or not probe.safe(dst) or src==dst or src.lower().rsplit(".",1)[-1]!=dst.lower().rsplit(".",1)[-1]:raise ValueError(BAD)
     record=lesson.load(raw).get(mem.key(project,src))
     if not record:raise ValueError(BAD)
-    fixed=simple(src,source)
     test_hash,count=lesson.proof(tests,project,src)
     if record[1]!=digest(source) or record[2:]!=[test_hash,count]:raise ValueError(STALE)
+    actual=probe.Function(source,src.lower().endswith(".gd"))
+    if actual.branch is not None:return branch_plan(record,tests,project,src,dst,source,destination,count)
+    fixed=simple(src,source)
     # Reverse exactly one +-*-operator; matching original digest proves exact bytes.
     possible=[]
     for i,t in enumerate(fixed[4]):

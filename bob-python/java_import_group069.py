@@ -105,7 +105,7 @@ def inspect(sources):
  for fq,(_,body,clean,hits) in checked[0].items():
   if any(m[1] not in graph and not m[1].startswith(("java.","javax.","android.")) for m in hits):raise ValueError(HOLD)
  return old,new,target,dict(sorted(edits.items()))
-def compile_copy(sources,tc=None):
+def compile_copy(sources,tc=None,diagnostics=None):
  # Compile source copies only. Never invoke project build scripts or Java bytecode.
  from docx_program069 import toolchain
  tc=toolchain() if tc is None else tc
@@ -119,11 +119,29 @@ def compile_copy(sources,tc=None):
    q=root/"src"/p;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(s.encode());paths.append(q)
   # Explicit bounded heap, no user annotation processors, no implicit source search,
   # no project classpath or user-supplied arguments. Compiler only, no execution.
-  cmd=[str(tc["java"]),"-Xmx256m","-m","jdk.compiler/com.sun.tools.javac.Main","-proc:none","-implicit:none","-Xmaxerrs","20","-source","8","-target","8","-encoding","UTF-8","-sourcepath",str(empty),"-classpath",str(tc["android"]),"-d",str(out),*map(str,paths)]
+  # Prefer the actual compiler executable when present (including JDK 8 on
+  # Windows). A stripped JDK may expose only the module launcher; use that
+  # only as a fallback. Startup failures are NOT "failed source tests".
+  java=Path(tc["java"]);javac=java.with_name("javac.exe" if java.suffix.lower()==".exe" else "javac")
+  if javac.is_file():cmd=[str(javac),"-J-Xmx256m"];mode="javac"
+  else:cmd=[str(java),"-Xmx256m","-m","jdk.compiler/com.sun.tools.javac.Main"];mode="module"
+  cmd += ["-proc:none","-implicit:none","-XDrawDiagnostics","-Xmaxerrs","20","-source","8","-target","8","-encoding","UTF-8","-sourcepath",str(empty),"-classpath",str(tc["android"]),"-d",str(out),*map(str,paths)]
   try:r=subprocess.run(cmd,cwd=root,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=20)
-  except (OSError,subprocess.SubprocessError):raise ValueError(HOLD)
+  except (OSError,subprocess.SubprocessError) as e:
+   if diagnostics is not None:diagnostics.append({"mode":mode,"launch_error":type(e).__name__})
+   raise ValueError(HOLD) from e
   if len(r.stderr)>100000:raise ValueError(HOLD)
-  return r.returncode==0
+  # QA callers may request stderr on synthetic fixtures only. Normal chat
+  # never supplies diagnostics, and no user source is logged/transmitted.
+  stderr=r.stderr.decode("utf8",errors="replace")
+  if diagnostics is not None:diagnostics.append({"mode":mode,"returncode":r.returncode,"stderr":stderr})
+  if r.returncode==0:return True
+  # -XDrawDiagnostics reports actual source failures as filename:line:column
+  # with a stable compiler.err code. JVM launch errors, invalid arguments,
+  # unavailable compiler and internal exceptions must be held instead.
+  if r.returncode==1 and re.search(r"(?m)^[^\r\n]*\.java:\d+:\d+:\s+compiler\.err\.",stderr):return False
+  raise ValueError(HOLD)
+
 def facts(chat):
  w=chat.s.w;project=chat.project_key();paths,limit=inventory(w)
  if not any(p.endswith(".java") for p in paths):return None if not limit else (project,{},True)

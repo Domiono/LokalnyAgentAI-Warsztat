@@ -716,6 +716,10 @@ class ChatAgent:
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
             return scene_host_compiler068.handle(self,text,scene_goal)
+        import helix_ribbon069
+        helix_ribbon=helix_ribbon069.request(text)
+        if helix_ribbon is not None:
+            return helix_ribbon069.handle(self,text,helix_ribbon)
         import arch_curve069
         arch_curve=arch_curve069.request(text)
         if arch_curve is not None:

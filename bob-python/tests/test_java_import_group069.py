@@ -60,6 +60,13 @@ class TestJavaGraph(unittest.TestCase):
   for files,expected in [(FILES,EXPECTED),(ALT,ALT_EXPECTED)]:
    s={n:b.decode() for n,b in files.items()};a=g.inspect(s)
    self.assertEqual({p:v.encode() for p,v in a[3].items()},expected)
-   self.assertFalse(g.compile_copy(s))
-   for p,v in a[3].items():self.assertFalse(g.compile_copy({**s,p:v}))
-   self.assertTrue(g.compile_copy({**s,**a[3]}))
+   diagnostic=[];self.assertIs(g.compile_copy(s,diagnostics=diagnostic),False,diagnostic);self.assertIn("compiler.err.",diagnostic[-1]["stderr"])
+   for p,v in a[3].items():self.assertIs(g.compile_copy({**s,p:v},diagnostics=diagnostic),False,diagnostic)
+   self.assertIs(g.compile_copy({**s,**a[3]},diagnostics=diagnostic),True,diagnostic)
+   print("PASS compiler diagnostics (synthetic):",diagnostic,flush=True)
+ def test_launcher_failure_is_not_source_failure(self):
+  import subprocess
+  s={n:b.decode() for n,b in FILES.items()};probe={"java":"/invalid/java","android":"/invalid/android.jar"};diagnostic=[]
+  with patch.object(g.subprocess,"run",return_value=subprocess.CompletedProcess([],1,stderr=b"Unrecognized option: -m\nError: Could not create the Java Virtual Machine.")):
+   with self.assertRaises(ValueError):g.compile_copy(s,tc=probe,diagnostics=diagnostic)
+  self.assertIn("Unrecognized option",diagnostic[0]["stderr"])
