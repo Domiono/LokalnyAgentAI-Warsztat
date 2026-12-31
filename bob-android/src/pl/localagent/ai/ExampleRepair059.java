@@ -157,7 +157,14 @@ final class ExampleRepair059 {
         }
         if(!diverse(tests))return new Result(MORE);
         List<String> choices,winners=new ArrayList<>();int before,index=-1;
-        if(f.branchOp!=null){
+        if(!f.localExpr.isEmpty()){
+            List<LocalChain066.Candidate> variants=LocalChain066.candidates(source,f.gd,ExampleRepair059::candidates);
+            choices=new ArrayList<>();before=FunctionProbe059.check(path,source,tests).ok;if(before==tests.length)return new Result(OK);
+            for(LocalChain066.Candidate candidate:variants){
+                choices.add(candidate.text);
+                try{if(FunctionProbe059.check(path,candidate.text,tests).ok==tests.length){winners.add(candidate.text);if(index<0)index=candidate.line;}}catch(IOException|ArithmeticException ignored){}
+            }
+        }else if(f.branchOp!=null){
             choices=BranchGuard066.candidates(source);before=FunctionProbe059.check(path,source,tests).ok;if(before==tests.length)return new Result(OK);
             String[] rowsText=source.split("\n",-1);for(int i=0;i<rowsText.length;i++)if(BranchGuard066.COND.matcher(rowsText[i].replaceFirst("\r$","")).matches()){index=i;break;}
             boolean uncovered=false;for(String candidate:choices)try{

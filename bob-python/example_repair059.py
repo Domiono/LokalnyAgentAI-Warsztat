@@ -136,7 +136,19 @@ def plan(raw,project,path,source,detail=None):
     if not diverse(tests):
         return MORE,None
     cases=[(t[:-1],t[-1]) for t in tests]
-    if f.branch is not None:
+    if f.chain is not None:
+        import local_chain066
+        candidates_with_line=local_chain066.candidates(source,f.gd,candidates)
+        choices=[candidate for _,candidate in candidates_with_line]
+        before,_=probe.check(path,source,cases)
+        if before==len(cases):return OK,None
+        winners=[]
+        for i,candidate in candidates_with_line:
+            try:after,_=probe.check(path,candidate,cases)
+            except (ValueError,ArithmeticError):continue
+            if after==len(cases):winners.append(candidate)
+        i=next((line for line,candidate in candidates_with_line if candidate in winners),0)
+    elif f.branch is not None:
         import branch_guard066
         choices=branch_guard066.candidates(source)
         before,_=probe.check(path,source,cases)

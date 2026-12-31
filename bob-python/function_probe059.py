@@ -6,10 +6,10 @@ from decimal import Decimal, ROUND_HALF_UP
 from agent import digest
 from project_audit052 import read_bytes
 from natural_chat import fold
-import branch_guard066
+import branch_guard066,local_chain066
 
 LIMIT=1_000_000_000_000
-UNSUPPORTED=("Nie mogę sprawdzić tego przykładu. Obsługuję proste obliczenia oraz jedno porównanie i dwie gałęzie return "
+UNSUPPORTED=("Nie mogę sprawdzić tego przykładu. Obsługuję proste obliczenia: do trzech zmiennych lub jedno porównanie z gałęziami return "
              "w pliku .py lub .gd. Nie uruchomiłem projektu.")
 HELP=("Podaj od 1 do 12 prób. Przykład „Przetestuj funkcję w pliku cena.py dla 100 i 20 "
       "wynik 80 oraz 50 i 10 wynik 45”.")
@@ -179,12 +179,12 @@ class Function:
         rows=[s.rstrip(" \t\r") for s in lines if s.strip(" \t\r") and not s.lstrip(" \t").startswith("#")]
         if gd:
             require(rows and rows.pop(0)=="extends RefCounted")
-        branch=branch_guard066.parse(rows)
-        require(len(rows)==2 or branch is not None)
+        branch=branch_guard066.parse(rows);chain=local_chain066.parse(rows,gd)
+        require(len(rows)==2 or branch is not None or chain is not None)
         header=re.fullmatch(("func" if gd else "def")+r"[ \t]+("+NAME+r")\(([^()]{1,180})\)"
                             r"(?:[ \t]*->[ \t]*(int|float))?[ \t]*:",rows[0],re.ASCII)
         body=re.fullmatch(r"[ \t]+return[ \t]+(.+)",rows[1],re.ASCII)
-        require(header and (body or branch is not None) and (not gd or header[3]))
+        require(header and (body or branch is not None or chain is not None) and (not gd or header[3]))
         self.ret=header[3]
         self.gd=gd
         self.name=header[1]
@@ -197,7 +197,18 @@ class Function:
             used.add(m[1])
             self.params.append((m[1],m[2]))
         require(1<=len(self.params)<=2)
-        self.branch=None
+        self.branch=None;self.chain=None
+        if chain is not None:
+            if not gd:
+                import ast
+                try:ast.parse(source)
+                except SyntaxError as exc:raise ValueError("outside supported numeric subset") from exc
+            declarations,returned=chain;self.chain=[];allowed={key for key,_ in self.params}
+            for name,kind,value in declarations:
+                require(name not in used|RESERVED);expr=Expression(value,gd);require(branch_guard066.valid_tokens(expr.tokens,allowed,gd))
+                self.chain.append((name,kind,expr));used.add(name);allowed.add(name)
+            self.expr=Expression(returned,gd);require(branch_guard066.valid_tokens(self.expr.tokens,allowed,gd));self.fallback=None
+            return
         if branch is not None:
             if not gd:
                 import ast
@@ -230,6 +241,11 @@ class Function:
         scope={key:Numeric(value,self.gd and typ=="int") for (key,typ),value in zip(self.params,args)}
         if self.fallback is not None and args[1]==0:
             return self.fallback
+        if self.chain is not None:
+            for name,kind,expr in self.chain:
+                value=expr.evaluate(scope)
+                require(not self.gd or kind!="int" or value.whole)
+                scope[name]=Numeric(value.v,False) if kind=="float" else value
         answer=(self.branch[3] if self.branch_taken(args) else self.branch[4]).evaluate(scope) if self.branch is not None else self.expr.evaluate(scope)
         require(not self.gd or self.ret!="int" or answer.whole)
         return answer.v
@@ -247,8 +263,8 @@ def check(path,source,cases):
     for args,expected in cases:
         try:got=f.call(args)
         except ZeroDivisor:
-            if f.branch is None:raise
-            errors.append("Dzielenie przez zero w wybranej gałęzi.");continue
+            if f.branch is None and f.chain is None:raise
+            errors.append("Dzielenie przez zero w obliczeniu.");continue
         if not math.isclose(got,expected,rel_tol=0,abs_tol=1e-8):
             errors.append(f"Dla {' i '.join(map(fmt,args))} wynik {fmt(got)}, oczekiwano {fmt(expected)}.")
     return len(cases)-len(errors),errors

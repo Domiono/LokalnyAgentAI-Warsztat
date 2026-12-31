@@ -32,7 +32,7 @@ with fixture() as (seen,errors):
   send(AUDIT,"lokalny odczyt projektu","intentbenchmark066-audit","Oceń typ zadania")
   send(HOLD,"Nie potwierdziłem jednego typu","intentbenchmark066-hold","Oceń typ zadania")
   send(SHOW,"Nie mam ukończonego","intentbenchmark066-empty")
-  send(RUN,"sam model 3/18; po sprawdzeniu regułami 17/18","intentbenchmark066-first")
+  send(RUN,"sam model 3/18; po sprawdzeniu regułami 18/18","intentbenchmark066-first")
   send(RUN,"sam model 18/18","intentbenchmark066-second")
   send(RUN,"Nie zapisałem niepełnego wyniku","intentbenchmark066-incomplete")
   adb("shell","am","force-stop","pl.localagent.ai.bob")

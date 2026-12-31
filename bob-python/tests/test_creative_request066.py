@@ -3,7 +3,7 @@ from unittest.mock import patch
 from pathlib import Path
 import gui,creative_intent as c,creative_request066 as r,template_preset
 from agent import Workspace,Memory
-from creative_request_fixture066 import QUESTIONS,AMBIGUOUS,DEFERRED
+from creative_request_fixture066 import QUESTIONS,AMBIGUOUS,DEFERRED,AMBIGUOUS_SHARED
 class NoModel:
  def complete(self,*arg):raise AssertionError("deterministic creative request called model")
 class Creative(unittest.TestCase):
@@ -29,6 +29,11 @@ class Creative(unittest.TestCase):
      self.assertEqual(self.send(q),expected)
      self.assertIsNone(self.state.chat.flow);self.assertIsNone(self.state.chat.last_anchor())
      self.assertFalse(list(self.root.iterdir()));self.assertFalse(self.state.w.pending)
+  for q in AMBIGUOUS_SHARED:
+   self.assertIn("Dwa możliwe rezultaty z tego samego opisu",self.send(q))
+   self.assertEqual(self.state.chat.last_anchor()["kind"],"creative_choice066")
+   self.assertIsNone(self.state.chat.flow)
+   self.assertFalse(list(self.root.iterdir()))
  def test_preserve_constituents_and_nonrequests(self):
   for q,kind in (
    ("Zrób mi model 3D krzesła z teksturą drewna","model3d"),

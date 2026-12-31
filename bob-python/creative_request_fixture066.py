@@ -9,10 +9,11 @@ QUESTIONS=[
 ]
 AMBIGUOUS=[
  "Zrób zdjęcie domu i model 3D domu",
- "Chciałbym obraz albo model 3D krzesła",
  "Zrób model 3D krzesła i przygotuj teksturę drewna",
 ]
 DEFERRED=[
  "Zrób zdjęcie lasu, ale nie generuj jeszcze",
  "Potrzebuję modelu 3D krzesła, lecz nie uruchamiaj generatora",
 ]
+
+AMBIGUOUS_SHARED=["Chciałbym obraz albo model 3D krzesła"]

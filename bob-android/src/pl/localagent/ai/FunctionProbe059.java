@@ -8,7 +8,7 @@ import java.util.regex.*;
 
 /** Numeric example evaluator. Reads one return, never compiles or runs a project. */
 final class FunctionProbe059 {
-    static final String UNSUPPORTED="Nie mogę sprawdzić tego przykładu. Obsługuję proste obliczenia oraz jedno porównanie i dwie gałęzie return w pliku .py lub .gd. Nie uruchomiłem projektu.";
+    static final String UNSUPPORTED="Nie mogę sprawdzić tego przykładu. Obsługuję proste obliczenia: do trzech zmiennych lub jedno porównanie z gałęziami return w pliku .py lub .gd. Nie uruchomiłem projektu.";
     static final String HELP="Podaj od 1 do 12 prób. Przykład „Przetestuj funkcję w pliku cena.py dla 100 i 20 wynik 80 oraz 50 i 10 wynik 45”.";
     static final String STALE="Plik zmienił się od przygotowania poprawki. Pomiń ją i przygotuj nową.";
     static final String NO_PATCH="Wybierz jedną aktualną poprawkę w pliku .py lub .gd.";
@@ -162,6 +162,7 @@ final class FunctionProbe059 {
         final String ret;
         final Expression expression;
         final Expression branchLeft,branchRight,branchYes;final String branchOp;
+        final List<String> localNames=new ArrayList<>(),localTypes=new ArrayList<>();final List<Expression> localExpr=new ArrayList<>();
         final Integer fallback;
         final String name;
         final List<String> params=new ArrayList<>(),types=new ArrayList<>();
@@ -178,10 +179,10 @@ final class FunctionProbe059 {
                 rows.add(line.substring(0,end));
             }
             if(gd)require(!rows.isEmpty()&&rows.remove(0).equals("extends RefCounted"));
-            String[] branch=BranchGuard066.parse(rows);require(rows.size()==2||branch!=null);
+            String[] branch=BranchGuard066.parse(rows);LocalChain066.Chain chain=LocalChain066.parse(rows,gd);require(rows.size()==2||branch!=null||chain!=null);
             Matcher header=Pattern.compile((gd?"func":"def")+"[ \\t]+("+NAME+")\\(([^()]{1,180})\\)(?:[ \\t]*->[ \\t]*(int|float))?[ \\t]*:").matcher(rows.get(0));
             Matcher body=Pattern.compile("[ \\t]+return[ \\t]+(.+)").matcher(rows.get(1));
-            require(header.matches()&&(branch!=null||body.matches())&&(!gd||header.group(3)!=null));
+            require(header.matches()&&(branch!=null||chain!=null||body.matches())&&(!gd||header.group(3)!=null));
             ret=header.group(3);
             name=header.group(1);
             Set<String> used=new HashSet<>(RESERVED);
@@ -193,6 +194,16 @@ final class FunctionProbe059 {
                 types.add(m.group(2));
             }
             require(params.size()>=1&&params.size()<=2);
+            if(chain!=null){
+                branchLeft=null;branchRight=null;branchYes=null;branchOp=null;fallback=null;
+                Set<String> allowed=new HashSet<>(params);
+                for(String[] local:chain.locals){
+                    String name=local[0];require(used.add(name));Expression expr=new Expression(local[2],gd);require(BranchGuard066.validTokens(expr.tokens,allowed,gd));
+                    localNames.add(name);localTypes.add(local[1]);localExpr.add(expr);allowed.add(name);
+                }
+                expression=new Expression(chain.ret,gd);require(BranchGuard066.validTokens(expression.tokens,allowed,gd));
+                return;
+            }
             if(branch!=null){
                 branchLeft=new Expression(branch[0],gd);branchOp=branch[1];branchRight=new Expression(branch[2],gd);branchYes=new Expression(branch[3],gd);expression=new Expression(branch[4],gd);fallback=null;
                 Set<String> allowed=new HashSet<>(params);
@@ -222,6 +233,10 @@ final class FunctionProbe059 {
             Map<String,NumberValue> scope=new HashMap<>();
             for(int i=0;i<params.size();i++)scope.put(params.get(i),new NumberValue(example[i],gd&&"int".equals(types.get(i))));
             if(fallback!=null&&example[1]==0)return fallback;
+            for(int i=0;i<localNames.size();i++){
+                NumberValue value=localExpr.get(i).evaluate(scope);String kind=localTypes.get(i);require(!gd||!"int".equals(kind)||value.whole);
+                scope.put(localNames.get(i),"float".equals(kind)?new NumberValue(value.v,false):value);
+            }
             NumberValue value=(branchOp!=null&&branchTaken(example)?branchYes:expression).evaluate(scope);
             require(!gd||!"int".equals(ret)||value.whole);
             return value.v;
@@ -240,7 +255,7 @@ final class FunctionProbe059 {
         Score score=new Score();
         for(double[] row:examples) {
             double got,expected=row[row.length-1];
-            try{got=f.call(row);}catch(ZeroDivisor e){if(f.branchOp==null)throw e;score.errors.add("Dzielenie przez zero w wybranej gałęzi.");continue;}
+            try{got=f.call(row);}catch(ZeroDivisor e){if(f.branchOp==null&&f.localExpr.isEmpty())throw e;score.errors.add("Dzielenie przez zero w obliczeniu.");continue;}
             if(Math.abs(got-expected)<=1e-8)score.ok++;
             else score.errors.add("Dla "+fmt(row[0])+(row.length==3?" i "+fmt(row[1]):"")+" wynik "+fmt(got)+", oczekiwano "+fmt(expected)+".");
         }

@@ -83,7 +83,7 @@ def report(rows):
             results=[(v,e) for (_,e),v in zip(CASES,values) if e==c]
             labels.append(audit.LABELS[c]+f": model {sum(v[0]==e for v,e in results)}/3, reguły {sum(v[1]==e for v,e in results)}/3")
         out.append(" • "+"; ".join(labels))
-    out.append("Reguły sprawdzają rozpoznanie istniejących parserów; nie są pewnością modelu ani zgodą na działanie. Wstrzymanie nieznanego zadania jest bezpieczniejsze niż zgadywanie. Zestaw mały i syntetyczny, nie pełna ocena. Bez prywatnych rozmów, internetu i treningu wag.")
+    out.append("Reguły sprawdzają rozpoznanie istniejących parserów; nie są pewnością modelu ani zgodą na działanie. Wynik reguł pochodzi z chwili każdego pomiaru; nowsze reguły nie przeliczają starych wyników. Wstrzymanie nieznanego zadania jest bezpieczniejsze niż zgadywanie. Zestaw mały i syntetyczny, nie pełna ocena. Bez prywatnych rozmów, internetu i treningu wag.")
     return "\n".join(out)
 def run(chat,mode):
     from agent import LocalModel

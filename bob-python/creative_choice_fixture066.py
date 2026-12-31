@@ -1,0 +1,6 @@
+SHARED="Chciałbym obraz albo model 3D krzesła lokalnie"
+IMAGE="Zrób zdjęcie albo model 3D ławki"
+MATERIAL="Poproszę teksturę lub obraz betonu 256 px"
+UNKNOWN="Zrób zdjęcie albo model 3D domu"
+INDEPENDENT="Zrób zdjęcie domu i model 3D auta"
+FILENAME="Zrób zdjęcie albo model 3D pliku Case.glb"

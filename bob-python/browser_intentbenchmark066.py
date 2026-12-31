@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as td,fixture() as (seen,errors):
    send(AUDIT,"lokalny odczyt projektu","intentbenchmark066-audit.png")
    send(HOLD,"Nie potwierdziłem jednego typu","intentbenchmark066-hold.png")
    send(SHOW,"Nie mam ukończonego","intentbenchmark066-empty.png")
-   send(RUN,"sam model 3/18; po sprawdzeniu regułami 17/18","intentbenchmark066-first.png")
+   send(RUN,"sam model 3/18; po sprawdzeniu regułami 18/18","intentbenchmark066-first.png")
    send(RUN,"sam model 18/18","intentbenchmark066-second.png")
    send(RUN,"Nie zapisałem niepełnego wyniku","intentbenchmark066-incomplete.png")
    page.goto("about:blank");page.goto(url)

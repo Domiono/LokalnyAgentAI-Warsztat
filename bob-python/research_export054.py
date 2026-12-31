@@ -8,6 +8,9 @@ def requested(text):
  return bool(re.fullmatch(r"(?:zapisz|eksportuj|pobierz) (?:raport z researchu|raport z wyszukiwania|liste zrodel|zrodla do pliku)[.!?]*",fold(text)))
 
 def report(a):
+ if isinstance(a,dict) and "verification_claim066" in a:
+  import research_conflicts066
+  return research_conflicts066.saved_report(a)
  if not isinstance(a,dict) or a.get("kind")!="research" or not isinstance(a.get("research_query"),str):return None
  rows=saved_rows(a.get("research_all",[]),a["research_query"])
  if not rows:return None

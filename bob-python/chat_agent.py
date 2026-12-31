@@ -437,6 +437,14 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import natural_read_plan066
+        read_plan=natural_read_plan066.request(text)
+        if read_plan is not None:
+            return natural_read_plan066.handle(self,text,read_plan)
+        import creative_choice066
+        asset_choice066=creative_choice066.requested(text,a)
+        if asset_choice066 is not None:
+            return creative_choice066.handle(self,text,asset_choice066,a)
         import pending_control066
         pending_control=pending_control066.request(text)
         if pending_control is not None:
@@ -451,6 +459,8 @@ class ChatAgent:
             import creative_request066
             if photo_chat059.sensitive(text):return self.result(photo_chat059.PRIVATE)
             self.add("user",text)
+            clarification066=creative_choice066.prepare(text) if creative_kind066=="creative_multi" else None
+            if clarification066 is not None:return self.result(clarification066[0],anchor=clarification066[1])
             return self.result(creative_request066.HOLD if creative_kind066=="creative_hold" else creative_request066.MULTI)
         if creative_kind066 in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
@@ -642,6 +652,11 @@ class ChatAgent:
             self.add("user",text)
             answer,detail=project_vocabulary065.handle(self,vocabulary)
             return self.result(answer,anchor=detail or {"kind":"project_read","project":self.project_key()})
+        import intent_corrections066
+        intent_correction=intent_corrections066.request(text)
+        if intent_correction is not None:
+            self.add("user","Poprawka intencji projektu" if intent_correction[0] in ("save","replace","bad") else text)
+            return self.result(intent_corrections066.handle(self,intent_correction),anchor={"kind":"local_chat_history"})
         import negative_lesson065
         negative=negative_lesson065.request(text)
         if negative is not None:
@@ -1160,6 +1175,14 @@ class ChatAgent:
         collision_glb=glb_godot_collision065.request(text)
         if collision_glb is not None:
             return glb_godot_collision065.handle(self,collision_glb)
+        import glb_bezier_sweep066
+        bezier=glb_bezier_sweep066.request(text)
+        if bezier is not None:
+            return glb_bezier_sweep066.handle(self,bezier)
+        import glb_uv_project066
+        uv_project=glb_uv_project066.request(text)
+        if uv_project is not None:
+            return glb_uv_project066.handle(self,uv_project)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
@@ -1908,6 +1931,12 @@ class ChatAgent:
         if platform is not None:
             answer,evidence=research_platform064.run(platform,progress=progress,preview=preview)
             return self.result(answer,anchor=evidence if evidence is not None else a)
+        import research_conflicts066
+        conflict066=research_conflicts066.request(text)
+        if conflict066 is not None:
+            answer,evidence=research_conflicts066.run(a,conflict066)
+            if evidence is None and isinstance(a,dict):evidence={k:v for k,v in a.items() if k not in ("verification_claim066","research_export")}
+            return self.result(answer,anchor=evidence)
         import research_followanswer065
         followanswer065=research_followanswer065.request(text,a)
         if followanswer065 is not None:
@@ -2240,6 +2269,9 @@ class ChatAgent:
                 return self.result(public_web.format_result(web),anchor=page_evidence.anchor(web))
             except (ValueError,OSError,TimeoutError,http.client.HTTPException) as e:
                 return self.result("Nie udało się odczytać "+host+": "+str(e)[:250]+". Nie będę zgadywać treści.",anchor={"kind":"web","host":host})
+        learned_intent=intent_corrections066.lookup(self,text)
+        if learned_intent is not None:
+            return self.result(learned_intent,anchor={"kind":"local_chat_history"})
         explicit=grounded_evidence.explicit_question(text)
         if explicit is not None:return self.grounded(text,a,explicit)
         if isinstance(a,dict) and a.get("kind") in ("web","grounded") and re.match(r"^(?:ile|czy|a bez|co wynika|jak\s+to)\b",folded(text)):

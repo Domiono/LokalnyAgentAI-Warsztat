@@ -13,7 +13,7 @@ final class WorkshopRoute066{
  static JSONObject known(String task)throws Exception{
   if(task==null||task.length()<2||task.length()>1200)throw new IOException("Wpisz zadanie 2–1200 znaków.");
   if(PersonalMemory.sensitive(task)||!ProjectReadPolicy.scrub(task).equals(task))return result("unclear","","Zadanie może zawierać dane poufne. Nie przekazuję go modelowi ani do narzędzia.","hold","none");
-  if(NaturalChat.fold(task).matches("(?s).*\\b(?:i|oraz|nastepnie|potem)\\s+(?:usun|zapisz|nadpisz|uruchom|wyslij|opublikuj|zainstaluj|pobierz|przenies|zmien)\\b.*"))return result("unclear",task,"Połączono różne działania. Rozdziel odczyt i zmianę na osobne polecenia.","hold","none");
+  if(IntentAudit066.combinedRisk(task)||NaturalChat.fold(task).matches("(?s).*\\b(?:i|oraz|nastepnie|potem)\\s+(?:usun|zapisz|nadpisz|uruchom|wyslij|opublikuj|zainstaluj|pobierz|przenies|zmien)\\b.*"))return result("unclear",task,"Połączono różne działania. Rozdziel odczyt i zmianę na osobne polecenia.","hold","none");
   ArtifactIntent065.Cmd art=ArtifactIntent065.request(task);
   if(art!=null&&art.ambiguous)return result("unclear",task,"Rozmiar modelu jest niejednoznaczny. W rozmowie wybierz, czy chodzi o wymiary, czy metadane.","hold","none");
   IntentAudit066.Result r=IntentAudit066.route(task);if(r.kind.equals("F"))return null;

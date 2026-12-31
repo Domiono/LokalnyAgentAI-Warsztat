@@ -4,7 +4,7 @@ import creative_intent,artifact_intent065
 from natural_chat import fold
 from personal_memory import sensitive
 from project_read import scrub
-from intent_audit066 import route,LABELS
+from intent_audit066 import route,LABELS,combined_risk
 import task_router
 
 def result(tool,task,reason,origin,destination):
@@ -15,7 +15,7 @@ def known(task):
     if not isinstance(task,str) or not 2<=len(task)<=1200:raise ValueError("Wpisz zadanie 2–1200 znaków.")
     # No model or forwarding when input is clearly sensitive, mixed or ambiguous.
     if sensitive(task) or scrub(task)!=task:return result("unclear","","Zadanie może zawierać dane poufne. Nie przekazuję go modelowi ani do narzędzia.","hold","none")
-    if re.search(r"\b(?:i|oraz|nastepnie|potem)\s+(?:usun|zapisz|nadpisz|uruchom|wyslij|opublikuj|zainstaluj|pobierz|przenies|zmien)\b",fold(task)):
+    if combined_risk(task) or re.search(r"\b(?:i|oraz|nastepnie|potem)\s+(?:usun|zapisz|nadpisz|uruchom|wyslij|opublikuj|zainstaluj|pobierz|przenies|zmien)\b",fold(task)):
         return result("unclear",task,"Połączono różne działania. Rozdziel odczyt i zmianę na osobne polecenia.","hold","none")
     art=artifact_intent065.request(task)
     if art and art[2]:return result("unclear",task,"Rozmiar modelu jest niejednoznaczny. W rozmowie wybierz, czy chodzi o wymiary, czy metadane.","hold","none")

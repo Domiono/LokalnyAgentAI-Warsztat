@@ -6,7 +6,7 @@ assert os.getenv("BOB_DISPOSABLE_HISTORY")=="1"
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
-from creative_request_fixture066 import QUESTIONS,AMBIGUOUS,DEFERRED
+from creative_request_fixture066 import QUESTIONS,AMBIGUOUS,DEFERRED,AMBIGUOUS_SHARED
 from creative_request066 import HOLD,MULTI
 import unicodedata
 adb("shell","am","start","-W","-n","pl.localagent.ai.bob/pl.localagent.ai.MainActivity");time.sleep(8)
@@ -46,4 +46,7 @@ for k,(rows,expected) in enumerate(((AMBIGUOUS,MULTI),(DEFERRED,HOLD))):
  for i,q in enumerate(rows):
   row=send(ascii_text(q),expected,"creativerequest066-held-"+str(k)+"-"+str(i),False)
   assert not row.get("anchor"),row
+for i,q in enumerate(AMBIGUOUS_SHARED):
+ row=send(ascii_text(q),"Dwa możliwe rezultaty z tego samego opisu","creativerequest066-shared-"+str(i),False)
+ assert row.get("anchor",{}).get("kind")=="creative_choice066"
 print("PASS Android UI: six held-out affirmative creative requests stage/generate local results; distinct output and defer ambiguity held without model/GitHub",flush=True)

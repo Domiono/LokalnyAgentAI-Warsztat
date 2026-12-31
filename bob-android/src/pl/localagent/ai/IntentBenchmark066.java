@@ -72,6 +72,6 @@ final class IntentBenchmark066{
     labels.add(IntentAudit066.LABELS.get(c)+": model "+m+"/3, reguły "+h+"/3");
    }out.append("\n • ").append(String.join("; ",labels));
   }
-  return out.append("\nReguły sprawdzają rozpoznanie istniejących parserów; nie są pewnością modelu ani zgodą na działanie. Wstrzymanie nieznanego zadania jest bezpieczniejsze niż zgadywanie. Zestaw mały i syntetyczny, nie pełna ocena. Bez prywatnych rozmów, internetu i treningu wag.").toString();
+  return out.append("\nReguły sprawdzają rozpoznanie istniejących parserów; nie są pewnością modelu ani zgodą na działanie. Wynik reguł pochodzi z chwili każdego pomiaru; nowsze reguły nie przeliczają starych wyników. Wstrzymanie nieznanego zadania jest bezpieczniejsze niż zgadywanie. Zestaw mały i syntetyczny, nie pełna ocena. Bez prywatnych rozmów, internetu i treningu wag.").toString();
  }
 }

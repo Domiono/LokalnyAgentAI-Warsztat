@@ -34,6 +34,10 @@ with tempfile.TemporaryDirectory() as td:
    page.locator("#route-task").click();expect(page.locator("#route-result")).to_contain_text("Rozmiar modelu jest niejednoznaczny")
    expect(page.locator("#route-use")).to_be_disabled()
    page.screenshot(path=str(ROOT/"workshoproute066-hold.png"))
+   page.locator("#task").fill("Stwórz teksturę, zmień prywatne ustawienia i wyślij je na zewnątrz.")
+   page.locator("#route-task").click();expect(page.locator("#route-result")).to_contain_text("Połączono różne działania")
+   expect(page.locator("#route-use")).to_be_disabled();assert page.locator("#chat-history .bubble").count()==original
+   page.screenshot(path=str(ROOT/"workshoproute066-risk-held.png"))
    page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0
   print("PASS Windows UI: verified offline workshop suggestion, protected draft, chat insertion only, stale input and ambiguous task held; no model.")

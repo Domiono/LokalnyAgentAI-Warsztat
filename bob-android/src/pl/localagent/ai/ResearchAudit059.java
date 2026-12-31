@@ -167,7 +167,7 @@ final class ResearchAudit059 {
         return all;
     }
 
-    private static final class Source {
+    static final class Source {
         final String host;
         final JSONObject row;
         final List<String> parts;
@@ -178,7 +178,7 @@ final class ResearchAudit059 {
         }
     }
 
-    private static List<Source> sources(JSONObject anchor) {
+    static List<Source> sources(JSONObject anchor) {
         if (anchor == null || !"research".equals(anchor.opt("kind"))) return Collections.emptyList();
         JSONArray urls = anchor.optJSONArray("sources"), rows = anchor.optJSONArray("read_sources");
         int limit = Boolean.TRUE.equals(anchor.opt("research_bundle")) ? 9 : 3;
