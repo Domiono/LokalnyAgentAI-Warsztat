@@ -613,6 +613,9 @@ class ChatAgent:
         if json_requirement is not None:
             self.add("user","Wymaganie JSON" if json_requirement[0]=="bad" else text)
             return self.result(json_requirements069.handle(self,json_requirement),anchor={"kind":"project_read","project":self.project_key()})
+        import natural_chart069
+        chart_result=natural_chart069.route(self,text,a)
+        if chart_result is not None:return chart_result
         import goal_flow068
         goal_result=goal_flow068.request(self,text,a,progress)
         if goal_result is not None:return goal_result

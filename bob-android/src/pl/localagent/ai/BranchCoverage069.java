@@ -47,7 +47,12 @@ final class BranchCoverage069{
   JSONArray a=r.marker.getJSONArray("args");double[] args=new double[a.length()+1];for(int i=0;i<a.length();i++)args[i]=a.getDouble(i);args[a.length()]=value;
   int count=r.marker.getInt("count"),mask=(1<<count)-1;
   ExampleMemory059.Result saved=ExampleMemory059.apply(raw,project,new ExampleMemory059.Request("save",path,new double[][]{args}),path,source);
-  if(saved.updated==null||saved.count!=count+1||(saved.mask&mask)!=mask)return new Result(HOLD);
+  if(saved.updated==null||saved.count!=count+1)return new Result(HOLD);
+  // Save-mode Result carries count/passed/lost, not a per-example mask.
+  // Independently observe the candidate memory with the actual read-only
+  // patch evaluator; never rely on a default mask or overwrite the old suite.
+  ExampleMemory059.Result verified=ExampleMemory059.apply(saved.updated,project,new ExampleMemory059.Request("patch",path,null),path,source);
+  if(verified.count!=count+1||(verified.mask&mask)!=mask)return new Result(HOLD);
   Result again=inspect(saved.updated,project,path,source);
   if(again.marker!=null||!again.answer.startsWith("Zapisane testy obejmują 2/2"))return new Result(HOLD);
   return new Result(saved.answer+"\nZapamiętałem Twoje oczekiwanie dla brakującej gałęzi. "+again.answer+" Kod bez zmian.",saved.updated,null);

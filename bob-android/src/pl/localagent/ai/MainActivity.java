@@ -505,6 +505,29 @@ public class MainActivity extends Activity {
         worker.submit(()->{TextWorkshop065.Result result;try{DerivedGoal068.Host host=derivedHost068(folder,stop);result=action.control==null?DerivedGoal068.run(host,text,action):DerivedGoal068.control(host,action,prior,oldHistory);}
             catch(Exception e){result=new TextWorkshop065.Result(DerivedGoal068.UNCERTAIN,null);}final TextWorkshop065.Result done=result;ui(()->{if(activeGoalStop068!=stop)return;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);chatAppendAnchor(done.text,null,done.anchor);status.setText("Lokalny etap zakończony.");showChatStatus("Gotowe.");refreshChatActions();});});
     }
+    private void runNaturalChart069(String text,NaturalChart069.Request request,JSONObject prior){
+        final Uri folder=tree;final JSONArray history;
+        try{history=new JSONArray(chatHistory.toString());}catch(Exception e){chatReply(NaturalChart069.HOLD);return;}
+        hideKeyboard();chatInput.setText("");chatAppend("user",GoalFlow068.validText(text)?text:"[Pominięto prywatny zakres wykresu]");
+        if("hold".equals(request.mode)){chatAppend("assistant",NaturalChart069.HOLD);return;}
+        if("cancel".equals(request.mode)){chatAppend("assistant","Anulowałem przygotowanie wykresu. Plik bez zmian.");return;}
+        if(folder==null){chatAppend("assistant",NaturalChart069.HOLD);return;}
+        job("Sprawdzam rzeczywistą tabelę i wybieram wykres…",()->{
+            try{
+                final String project=hash(folder.toString());
+                GoalFlow068.Host host=new GoalFlow068.Host(project,p->goalResolve068(folder,p),null,()->Objects.equals(folder,tree),new GoalReadRunner068.PrefStore(prefs),goalScopeStore068(),()->closed||appHidden, (i,n)->{});
+                host.workflow=goalWorkflowStore068();
+                NaturalChart069.Result r=NaturalChart069.run(history,prior,text,request,host,path->{
+                    if(!Objects.equals(folder,tree)||!GoalFlow068.lexical(path)||!path.toLowerCase(Locale.ROOT).endsWith(".csv")||!projectAssetExists(path))throw new IOException(NaturalChart069.HOLD);
+                    Uri u=resolveAny(path);if(u==null)throw new IOException(NaturalChart069.HOLD);
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(NaturalChart069.HOLD);return ArtifactPhoto.readBounded(in,80000);}
+                });
+                if(!Objects.equals(folder,tree)){chatReply(NaturalChart069.STALE);return;}
+                String image=r.png==null?null:ChatMedia.save(chatMediaDir(),r.png);
+                ui(()->{if(!Objects.equals(folder,tree)){chatAppend("assistant",NaturalChart069.STALE);return;}chatAppendAnchor(r.answer,image,r.anchor);status.setText(image==null?"Zakres wykresu sprawdzony.":"Wykres gotowy.");});
+            }catch(Exception e){chatReply(NaturalChart069.HOLD);}
+        });
+    }
     private void runGoal068(GoalFlow068.Action action,Uri folder,JSONArray history,String project){
         if(busy)return;if("follow_repair".equals(action.operation)&&(proposal!=null||groupProposal!=null)){chatAppendAnchor(GoalRepairFollow068.PENDING,null,action.keep);return;}busy=true;status.setText("Przygotowuję lokalny plan…");
         final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);activeGoalStop068=stop;
@@ -3297,6 +3320,8 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(JsonRequirements069.BAD);}
             });return;
         }
+        JSONObject chartPrior069=lastChatAnchor();NaturalChart069.Request chart069=NaturalChart069.request(text,chartPrior069);
+        if(chart069!=null){runNaturalChart069(text,chart069,chartPrior069);return;}
         GoalFlow068.Action goalAction068=null;final Uri goalFolder068=tree;
         try{goalAction068=GoalFlow068.request(chatHistory,lastChatAnchor(),text,goalFolder068==null?null:hash(goalFolder068.toString()),goalScopeStore068(),goalWorkflowStore068());}
         catch(Exception e){if(GoalFlow068.interpret(text)!=null||lastChatAnchor()!=null&&lastChatAnchor().optBoolean("goal_flow068"))goalAction068=new GoalFlow068.Action(GoalFlow068.HOLD,null);}
