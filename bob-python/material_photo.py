@@ -23,12 +23,13 @@ def decode_png(path,*,before_pixels=None):
 def decode_png_bytes(raw,*,before_pixels=None):
     if not isinstance(raw,bytes) or not 33<=len(raw)<=20*1024*1024:raise ValueError("Nieprawidłowy rozmiar PNG.")
     if raw[:8]!=b"\x89PNG\r\n\x1a\n":raise ValueError("Nieprawidłowy PNG.")
-    pos=8;w=h=channels=0;blocks=[];end=False
+    pos=8;w=h=channels=0;has_blocks=False;end=False
+    view=memoryview(raw)
     while pos+12<=len(raw):
         length=struct.unpack_from(">I",raw,pos)[0];t=raw[pos+4:pos+8];start=pos+8;stop=start+length
         if stop+4>len(raw):raise ValueError("Uszkodzony PNG.")
-        data=raw[start:stop]
-        if zlib.crc32(t+data)&0xffffffff!=struct.unpack_from(">I",raw,stop)[0]:raise ValueError("Niezgodna suma PNG.")
+        data=view[start:stop]
+        if zlib.crc32(data,zlib.crc32(t))&0xffffffff!=struct.unpack_from(">I",raw,stop)[0]:raise ValueError("Niezgodna suma PNG.")
         pos=stop+4
         if t==b"IHDR":
             if w or length!=13:raise ValueError("Nieprawidłowy nagłówek PNG.")
@@ -37,16 +38,40 @@ def decode_png_bytes(raw,*,before_pixels=None):
             channels={0:1,2:3,4:2,6:4}[ctype]
         elif t==b"IDAT":
             if not w:raise ValueError("Brak nagłówka PNG.")
-            blocks.append(data)
+            has_blocks=True
         elif t==b"IEND":
             end=True;break
         elif t[:1].isupper() and t not in (b"PLTE",):raise ValueError("Nieobsługiwany krytyczny blok PNG.")
-    if not end or not blocks or not channels:raise ValueError("Niepełny PNG.")
+    if not end or not has_blocks or not channels:raise ValueError("Niepełny PNG.")
     if before_pixels is not None:before_pixels(w,h)
     stride=w*channels;expected=(stride+1)*h
-    stream=zlib.decompressobj()
-    scan=stream.decompress(b"".join(blocks),expected+1)
-    if len(scan)!=expected or not stream.eof or stream.unconsumed_tail or stream.unused_data:raise ValueError("Nieprawidłowy rozmiar danych PNG.")
+    # Inflate into one bounded scan buffer. Neither CRC nor zlib needs a
+    # second copy of the complete compressed image or an IDAT join.
+    stream=zlib.decompressobj();scan=bytearray(expected);written=0
+    # All chunks have already passed CRC and bounds validation above.
+    # A second header walk avoids retaining one Python tuple per tiny IDAT.
+    pos=8
+    while pos+12<=len(raw):
+        length=struct.unpack_from(">I",raw,pos)[0];t=raw[pos+4:pos+8];start=pos+8;stop=start+length;pos=stop+4
+        if t==b"IEND":break
+        if t!=b"IDAT":continue
+        for i in range(start,stop,65536):
+            part=view[i:min(stop,i+65536)]
+            while part:
+                data=stream.decompress(part,min(65536,expected-written+1))
+                if written+len(data)>expected or stream.unused_data:raise ValueError("Nieprawidłowy rozmiar danych PNG.")
+                scan[written:written+len(data)]=data;written+=len(data)
+                tail=stream.unconsumed_tail
+                if len(tail)==len(part) and not data:raise ValueError("Nieprawidłowy rozmiar danych PNG.")
+                part=tail
+    # zlib can retain output after consuming all supplied input when max_length
+    # was hit; drain it in bounded pieces without adding input.
+    while not stream.eof:
+        data=stream.decompress(b"",min(65536,expected-written+1))
+        if not data:break
+        if written+len(data)>expected or stream.unused_data:raise ValueError("Nieprawidłowy rozmiar danych PNG.")
+        scan[written:written+len(data)]=data;written+=len(data)
+    if written!=expected or not stream.eof or stream.unconsumed_tail or stream.unused_data:raise ValueError("Nieprawidłowy rozmiar danych PNG.")
     result=bytearray(w*h*3);prev=bytearray(stride)
     for y in range(h):
         f=scan[y*(stride+1)];line=bytearray(scan[y*(stride+1)+1:(y+1)*(stride+1)])

@@ -8,14 +8,20 @@ from goal_contract068 import digest
 KEY="goal_workflow_shape068"
 LIMIT=16
 TTL=30*24*60*60*1000
-MODES={"health","dimensions","metadata","structure","audio"}
+MODES={"health","dimensions","metadata","structure","audio","paired"}
+PAIRED_SCHEMA="paired-role-v1"
 TYPES={".csv",".json",".png",".wav",".zip",".glb"}
 ADAPTERS={".csv":{"csvstructure"},".json":{"json"},".png":{"png"},".wav":{"wav"},".zip":{"zip"},".glb":{"glb","glbmeta"}}
 def roles(spec,paths):
     try:return [[paths.index(path),kind] for kind,path in spec]
     except (ValueError,TypeError):return None
-def valid_roles(rows,signature):
+def valid_roles(rows,signature,mode=None):
     if not isinstance(rows,list) or not 2<=len(rows)<=6:return False
+    if mode=="paired":
+        import paired_goal068
+        if len(rows)!=len(signature):return False
+        if not all(isinstance(row,list) and len(row)==2 and type(row[0]) is int and row[0]==i and isinstance(row[1],str) and paired_goal068.compatible(row[1],"file"+signature[i]) for i,row in enumerate(rows)):return False
+        return len({r[1] for r in rows})>=2
     seen=set();indices=[]
     for row in rows:
         if not isinstance(row,list) or len(row)!=2 or type(row[0])!=int or not 0<=row[0]<len(signature) or row[1] not in ADAPTERS[signature[row[0]]] or tuple(row) in seen:return False
@@ -33,6 +39,19 @@ def tail(t):
     return m[1] if m else None
 def types(paths):return [PurePosixPath(p).suffix.lower() for p in paths]
 def now():return int(time.time()*1000)
+def verified_shape(row):
+    if row.get("mode")!="paired":return set(row)=={"project","types","mode","verified_ms","steps"}
+    if set(row)!={"project","types","mode","verified_ms","steps","schema","proof"} or row.get("schema")!=PAIRED_SCHEMA:return False
+    return row.get("proof")==digest({k:v for k,v in row.items() if k!="proof"})
+def goal_for(row,paths):
+    """Rebind an exact, previously verified role shape to fresh explicit paths."""
+    import goal_flow068 as g
+    if not isinstance(row,dict) or not verified_shape(row) or row.get("types")!=types(paths) or row.get("mode") not in MODES or not valid_roles(row.get("steps"),row["types"],row["mode"]):return None
+    mode=row["mode"];formats=tuple(dict.fromkeys(row["types"]));targets=tuple(paths)
+    goal=g.Goal(mode,targets,formats,paired=tuple(x[1] for x in row["steps"]) if mode=="paired" else ())
+    spec=g.candidates(goal,targets)
+    return goal if spec is not None and roles(spec,targets)==row["steps"] else None
+
 def records(raw,clock):
     try:
         if not isinstance(raw,str) or len(raw)>10000:return []
@@ -40,8 +59,8 @@ def records(raw,clock):
         if not isinstance(obj,dict) or set(obj)!={"version","rows"} or obj["version"]!=1 or not isinstance(obj["rows"],list) or len(obj["rows"])>LIMIT:return []
         rows=[];seen=set()
         for r in obj["rows"]:
-            if not isinstance(r,dict) or set(r)!={"project","types","mode","verified_ms","steps"}:continue
-            if not isinstance(r["project"],str) or not re.fullmatch(r"[a-f0-9]{64}",r["project"]) or not isinstance(r["types"],list) or not 2<=len(r["types"])<=6 or any(t not in TYPES for t in r["types"]) or r["mode"] not in MODES or not valid_roles(r["steps"],r["types"]) or type(r["verified_ms"])!=int or r["verified_ms"]<0 or not 0<=clock-r["verified_ms"]<=TTL:continue
+            if not isinstance(r,dict) or not verified_shape(r):continue
+            if not isinstance(r["project"],str) or not re.fullmatch(r"[a-f0-9]{64}",r["project"]) or not isinstance(r["types"],list) or not 2<=len(r["types"])<=6 or any(t not in TYPES for t in r["types"]) or r["mode"] not in MODES or not valid_roles(r["steps"],r["types"],r["mode"]) or type(r["verified_ms"])!=int or r["verified_ms"]<0 or not 0<=clock-r["verified_ms"]<=TTL:continue
             k=r["project"],tuple(r["types"])
             if k in seen:return []
             seen.add(k);rows.append(r)
@@ -53,9 +72,11 @@ def select(raw,project,paths,clock):
     return next((r for r in records(raw,clock) if r["project"]==project and r["types"]==signature),None)
 def remember(raw,project,paths,mode,spec,clock):
     signature=types(paths);steps=roles(spec,paths)
-    if not isinstance(project,str) or not re.fullmatch(r"[a-f0-9]{64}",project) or not 2<=len(signature)<=6 or any(t not in TYPES for t in signature) or mode not in MODES or not valid_roles(steps,signature):return None
+    if not isinstance(project,str) or not re.fullmatch(r"[a-f0-9]{64}",project) or not 2<=len(signature)<=6 or any(t not in TYPES for t in signature) or mode not in MODES or not valid_roles(steps,signature,mode):return None
     rows=[r for r in records(raw,clock) if not(r["project"]==project and r["types"]==signature)]
-    return encode([{"project":project,"types":signature,"mode":mode,"verified_ms":clock,"steps":steps}]+rows[:LIMIT-1])
+    row={"project":project,"types":signature,"mode":mode,"verified_ms":clock,"steps":steps}
+    if mode=="paired":row["schema"]=PAIRED_SCHEMA;row["proof"]=digest(row)
+    return encode([row]+rows[:LIMIT-1])
 def forget(raw,project,clock):return encode([r for r in records(raw,clock) if r["project"]!=project])
 def load(chat):
     row=chat.db.execute("SELECT value FROM chat_options WHERE name=?",(KEY,)).fetchone()

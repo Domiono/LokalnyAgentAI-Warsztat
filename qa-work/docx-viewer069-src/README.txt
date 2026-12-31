@@ -1,0 +1,4 @@
+Bob DOCX — prosty czytnik Android
+Otwiera plik przez systemowy wybór dokumentu (SAF). Wyświetla tekst głównej części standardowego DOCX: akapity, tabulatory i wiersze. Tekst tabel jest liniowy. Nie odwzorowuje stron, stylów, obrazów, nagłówków, przypisów ani makr. Brak uprawnień sieciowych i zapisu do dokumentu. Bez eksportu prywatnych dokumentów.
+Limity: 16 MiB archiwum, 64 MiB zadeklarowanego rozpakowanego rozmiaru, 2048 wpisów, 4 MiB na wymagany XML, 500 000 znaków tekstu. Nie rozpakowuje archiwum na dysk; kopia tymczasowa w prywatnym cache jest usuwana.
+Źródła Java bez zewnętrznych bibliotek. Wymaga Android SDK platform-35, build-tools 36.0.0 i JDK 17; Bob może zbudować wyłącznie ten sprawdzony projekt lokalnie na komputerze. APK testowo podpisany osobnym kluczem; instalacja jest odrębnym działaniem użytkownika.

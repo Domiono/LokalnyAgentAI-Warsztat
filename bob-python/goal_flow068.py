@@ -336,13 +336,12 @@ def restore(chat,a):
     if g.mode=="reuse":
         record=shape.row_for(chat,g.targets)
         if not record or shape.fingerprint(record)!=a.get("reuse_record068"):return None
-        mode=record["mode"]
-        spec=candidates(Goal(mode,g.targets,g.formats),g.targets)
-        if spec is None or shape.roles(spec,g.targets)!=record["steps"]:return None
+        learned=shape.goal_for(record,g.targets)
+        if learned is None:return None
         approved=a.get("reuse_confirm068")
         if approved:
             if shape.norm(source_text(chat,approved)) not in shape.ACCEPT:return None
-            return Goal(mode,g.targets,g.formats),g.targets
+            return learned,g.targets
         return g,g.targets
     metric=a.get("metric_source068")
     family=sem.infer(raw);family_options=a.get(FAMILY_OPTIONS)
@@ -383,7 +382,8 @@ def family_selection(text):
 def ask(chat,src,goal,targets,fields):
     if goal.mode=="reuse":
         record=shape.row_for(chat,targets)
-        spec=candidates(Goal(record["mode"],goal.targets,goal.formats),targets) if record else None
+        learned=shape.goal_for(record,targets) if record else None
+        spec=candidates(learned,targets) if learned else None
         if not record or not spec or shape.roles(spec,targets)!=record["steps"]:return chat.result("Nie mam sprawdzonego sposobu dla tej kolejności typów plików w tym projekcie. Niczego jeszcze nie odczytałem.")
         fields={**fields,"reuse_record068":shape.fingerprint(record)}
         msg="Proponuję sprawdzony wcześniej sposób dla nowych plików: "+"; ".join(f"{i}. {path} — {LABELS[k]}" for i,(k,path) in enumerate(spec,1))+". Wykonać tę samą kontrolę? Niczego jeszcze nie odczytałem."
@@ -593,6 +593,9 @@ def run_goal(chat,src,goal,targets,fields,progress,resume=False):
             answer="Nie zgaduję pliku "+requested+". Wybierz właściwy numer: "+ "; ".join(f"{i}. {p}" for i,p in enumerate(choices,1))+". Pozostałe kroki planu czekają."
         else:answer="Nie znalazłem dostępnego pliku "+requested+". Podaj właściwą ścieżkę tego pliku w projekcie. Pozostałe kroki planu czekają."
         return chat.result(answer,anchor=anchor_for(chat,src,"resolve",need068=requested,choices068=choices or [],**fields))
+    if "reuse_record068" in fields:
+        record=shape.row_for(chat,targets)
+        if not record or shape.fingerprint(record)!=fields.get("reuse_record068") or shape.goal_for(record,targets)!=goal or shape.norm(source_text(chat,fields.get("reuse_confirm068"))) not in shape.ACCEPT:return chat.result("Nie potwierdziłem aktualnego zapamiętanego sposobu. Niczego jeszcze nie odczytałem.")
     return execute(chat,src,steps,fields,progress,resume)
 
 def start_if_goal(chat,text,progress):
@@ -644,6 +647,9 @@ def resume_existing(chat,text,progress):
         steps=[Step(k,p,overrides.get(p,p),g.expected if k=="hash" else None) for k,p in spec];problem=None
     else:steps,problem=preflight(chat,g,targets,overrides,exact=AUTO_FIELD in fields)
     if problem or typed_plan(chat,a["source068"],steps)["plan_sha"]!=a.get("plan_sha068"):return chat.result(RETRY)
+    if "reuse_record068" in fields:
+        record=shape.row_for(chat,targets)
+        if not record or shape.fingerprint(record)!=fields.get("reuse_record068") or shape.goal_for(record,targets)!=g:return chat.result(RETRY)
     return execute(chat,a["source068"],steps,fields,progress,resume=True)
 
 def orphaned_checkpoint_status(chat,text,scope):
@@ -688,10 +694,11 @@ def learn_shape(chat,a):
         for d,item in zip(plan["steps"],row["reports"]):
             result=item["result"];report=result["message"]
             if not contract.valid_result(d,result) or verified_report(report,d["tool"],d["args"]["path"])[0]!="returned" or not verified_expected(d,report) or result["evidence"]!={"report_sha":contract.digest(report),"step_sha":contract.digest(d),"scope":"bounded_tool_report"} or sensitive(report) or scrub(report)!=report:raise ValueError("evidence")
+        prior=shape.row_for(chat,targets)
         raw=shape.remember(shape.load(chat),chat.project_key(),targets,goal.mode,[(step.kind,step.requested) for step in steps],shape.now())
         if not raw:raise ValueError("shape")
         shape.save(chat,raw)
-        return chat.result("Zapamiętałem sprawdzony sposób dla tej kolejności typów plików: "+", ".join(x[1:].upper() for x in shape.types(targets))+". Nie zapisuję nazw ani wyników. Gdy podasz nowe pliki i napiszesz „Sprawdź tak samo”, zaproponuję tę kontrolę; możesz napisać „Zapomnij sposób sprawdzania”.")
+        return chat.result("Zapamiętałem sprawdzony sposób dla tej kolejności typów plików: "+", ".join(x[1:].upper() for x in shape.types(targets))+". Nie zapisuję nazw ani wyników. Gdy podasz nowe pliki i napiszesz „Sprawdź tak samo”, zaproponuję tę kontrolę; możesz napisać „Zapomnij sposób sprawdzania”."+(" Zastąpiłem wcześniejszy sposób dla tej samej kolejności typów." if prior and (prior.get("mode")!=goal.mode or prior.get("steps")!=shape.roles([(step.kind,step.requested) for step in steps],targets)) else ""))
     except (ValueError,OSError,TypeError,KeyError):return chat.result("Nie zapamiętałem sposobu: nie potwierdziłem kompletnego poprzedniego planu i jego wyników.")
 
 def saved_evidence(chat,a):
@@ -790,7 +797,9 @@ def request(chat,text,a,progress=None):
         g,targets=restored;record=shape.row_for(chat,targets)
         if g.mode!="reuse" or not record or shape.fingerprint(record)!=a.get("reuse_record068"):return chat.result(HOLD)
         fields={"reuse_record068":a["reuse_record068"],"reuse_confirm068":sha(text)}
-        return run_goal(chat,a["source068"],Goal(record["mode"],g.targets,g.formats),targets,fields,progress)
+        learned=shape.goal_for(record,targets)
+        if learned is None:return chat.result(HOLD)
+        return run_goal(chat,a["source068"],learned,targets,fields,progress)
     # Keep one goal active while the user checks progress, instead of
     # sending an unrelated GitHub request or replacing task context.
     from task_status067 import request as status_request

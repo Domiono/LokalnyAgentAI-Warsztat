@@ -1,0 +1,1 @@
+Reviewed exact fixed synthetic DOCX Android viewer, actual offline build with native SAF QA. No user documents.

@@ -600,6 +600,27 @@ function chatRender(rows){
   if(typeof row.conversation_report==="string"&&row.conversation_report.length<=11000){const a=document.createElement("a");a.textContent="Zapisz rozmowę (TXT)";a.download="Bob-rozmowa.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.conversation_report);node.append(a);}
   if(typeof row.research_report==="string"&&row.research_report.length<=12000){const a=document.createElement("a");a.textContent="Zapisz raport źródeł (TXT)";a.download="Bob-zrodla.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.research_report);node.append(a);}
   if(typeof row.goal_report_html==="string"&&row.goal_report_html.length<=48000){const a=document.createElement("a");a.textContent="Zapisz raport lokalny (HTML)";a.download="Bob-raport-lokalny.html";a.href="data:text/html;charset=utf-8,"+encodeURIComponent(row.goal_report_html);node.append(a);}
+  if(row.app_archive069&&Number.isInteger(row.app_archive069.id)&&row.app_archive069.id>0&&["source_ready","apk_ready"].includes(row.app_archive069.state)){
+   const id=row.app_archive069.id,state=row.app_archive069.state;
+   for(const apk of state==="apk_ready"?[true,false]:[false]){
+    const link=document.createElement("a");link.href="#";
+    link.textContent=apk?"Pobierz APK czytnika":state==="apk_ready"?"Zapisz APK, źródła i raport (ZIP)":"Zapisz źródła programu (ZIP)";
+    let downloading=false;link.onclick=async(e)=>{
+     e.preventDefault();if(downloading||!node.isConnected||expired059)return;
+     downloading=true;link.setAttribute("aria-disabled","true");
+     try{
+      const response=await fetch("/api/chat_app_archive069",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify({id,apk}),credentials:"omit",cache:"no-store"});
+      if(response.status===403)throw sessionLost059();
+      if(!response.ok){const error=await response.json();throw Error(error.error||"Plik aplikacji niedostępny.");}
+      const type=apk?"application/vnd.android.package-archive":"application/zip",length=Number(response.headers.get("Content-Length")),limit=apk?2*1024*1024:8*1024*1024;
+      if(response.headers.get("Content-Type")!==type||!Number.isInteger(length)||length<1||length>limit)throw Error("Nieprawidłowy plik aplikacji.");
+      const blob=await response.blob();if(blob.size!==length||blob.type!==type)throw Error("Niepełny plik aplikacji.");
+      if(!node.isConnected)return;
+      const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=apk?"Bob-DOCX.apk":state==="apk_ready"?"Bob-DOCX-build.zip":"Bob-DOCX-source.zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+     }catch(error){if(node.isConnected)status(error.message)}finally{downloading=false;link.removeAttribute("aria-disabled")}
+    };node.append(link);
+   }
+  }
   if(row.media_id)attachChatPreview(node,row,initialIds.has(row.media_id));
   if(row.result_url){const a=document.createElement("a");a.textContent="Pliki wynikowe";a.href=row.result_url;a.target="_blank";a.rel="noopener noreferrer";node.append(a)}
   box.append(node)
@@ -1125,6 +1146,11 @@ class Handler(BaseHTTPRequestHandler):
                     except (BrokenPipeError,ConnectionResetError):return
                 import base64
                 return self.output(200,{"data":base64.b64encode(raw).decode(),"has_archive":has_archive})
+            if name=="chat_app_archive069":
+                apk=body.get("apk")
+                archive=s.chat.download_app069(body.get("id"),apk)
+                try:return self.output(200,archive,"application/vnd.android.package-archive" if apk else "application/zip")
+                except (BrokenPipeError,ConnectionResetError):return
             if name=="chat_archive":
                 archive=s.chat.download_archive066(body.get("id"))
                 try:return self.output(200,archive,"application/zip")

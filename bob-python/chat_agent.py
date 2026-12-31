@@ -130,6 +130,10 @@ class ChatAgent:
                 try:
                     import source_links053
                     a=anchors.get(raw[0],{}); links=source_links053.verified(a)
+                    if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="docx_program069":
+                        import app_intent069
+                        if app_intent069.recognized_anchor(a):
+                            row["app_archive069"]={"id":raw[0],"state":a["build_state"]}
                     if type(a.get("table_export_index")) is int:
                         import web_table_export055
                         data=web_table_export055.data(a,a["table_export_index"])
@@ -212,6 +216,20 @@ class ChatAgent:
         row=self.db.execute("SELECT CASE WHEN typeof(p.archive)='blob' AND length(p.archive) BETWEEN 1 AND 8388608 THEN p.archive END FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) WHERE m.id=?",(mid,)).fetchone()
         if not row or not row[0]:raise ValueError("Archiwum niedostępne.")
         return row[0]
+    def download_app069(self,mid,apk=False):
+        if type(mid) is not int or mid<1 or type(apk) is not bool:raise ValueError("Nieprawidłowy plik aplikacji.")
+        row=self.db.execute("""SELECT a.detail FROM chat_anchors a JOIN chat_messages m ON m.id=a.message_id
+             WHERE m.id=? AND m.role='assistant' AND m.id>(SELECT COALESCE(MAX(id),0) FROM chat_messages WHERE context_reset=1)
+             AND m.id IN (SELECT id FROM chat_messages ORDER BY id DESC LIMIT 40)""",(mid,)).fetchone()
+        if not row:raise ValueError("Archiwum aplikacji niedostępne.")
+        prior=json.loads(row[0]);archive=self.download_archive066(mid)
+        import docx_program069
+        if not docx_program069.valid_archive(archive,prior):raise ValueError("Niepotwierdzone archiwum aplikacji.")
+        if apk:
+            result=docx_program069.verified_apk(archive,prior)
+            if result is None:raise ValueError("Nie ma potwierdzonego APK.")
+            return result
+        return archive
     def _memory_raw(self):
         row = self.db.execute("SELECT CASE WHEN typeof(value)='text' AND length(cast(value AS blob))<=? "
                               "THEN value END FROM chat_options WHERE name='personal_memory'",
@@ -243,14 +261,14 @@ class ChatAgent:
         return bool(row and row[0]=="on")
     def set_auto(self,value):
         self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('auto_workshop',?)",("on" if value else "off",));self.db.commit();return self.auto_enabled()
-    def add(self,role,text,png=None,url=None,archive=None,commit=True,media_ref=None):
+    def add(self,role,text,png=None,url=None,archive=None,commit=True,media_ref=None,archive_only=False):
         cursor=self.db.execute("INSERT INTO chat_messages(role,content) VALUES(?,?)",(role,str(text)[:8000]))
         self.browser_epoch068+=1
         if role=="assistant":
             if not isinstance(png,bytes) or not 24<=len(png)<=6*1024*1024 or not png.startswith(b"\x89PNG\r\n\x1a\n"):png=None
             if not isinstance(url,str) or not re.fullmatch(r"https://github\.com/[A-Za-z0-9._-]{1,100}/[A-Za-z0-9._-]{1,100}/actions/runs/[1-9][0-9]{0,20}",url):url=None
             if not isinstance(archive,bytes) or not 1<=len(archive)<=8*1024*1024:archive=None
-            if png or url:self.db.execute("INSERT INTO chat_media(message_id,png,url,archive) VALUES(?,?,?,?)",(cursor.lastrowid,png,url,archive))
+            if png or url or archive_only is True and archive:self.db.execute("INSERT INTO chat_media(message_id,png,url,archive) VALUES(?,?,?,?)",(cursor.lastrowid,png,url,archive))
             elif type(media_ref) is int and self.db.execute("SELECT 1 FROM chat_media WHERE message_id=? AND png IS NOT NULL",(media_ref,)).fetchone():
                 self.db.execute("INSERT INTO chat_media_refs VALUES(?,?)",(cursor.lastrowid,media_ref))
         self.db.execute("DELETE FROM chat_messages WHERE id NOT IN (SELECT id FROM chat_messages ORDER BY id DESC LIMIT 40)")
@@ -280,8 +298,14 @@ class ChatAgent:
                 archive=out.getvalue()
             except Exception:pass
         if extra.get("artifacts"):url=extra["artifacts"].get("run_url")
+        archive_only=False
+        if isinstance(anchor,dict) and anchor.get("kind")=="docx_program069":
+            import docx_program069
+            archive_only=docx_program069.valid_archive(archive,anchor)
+            if not archive_only:
+                archive=None;anchor=None;text="Nie potwierdziłem przygotowanego archiwum aplikacji. Nie udostępniam wyniku."
         with self.db:
-            mid=self.add("assistant",text,png,url,archive,commit=False)
+            mid=self.add("assistant",text,png,url,archive,commit=False,archive_only=archive_only)
             if anchor:
                 self.db.execute("INSERT INTO chat_anchors VALUES(?,?)",(mid,json.dumps(anchor,ensure_ascii=False)))
                 if anchor.get("kind")=="patch":self.drafts.stash(anchor,self.s.w)
@@ -493,6 +517,9 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import app_intent069
+        app_result=app_intent069.route(self,text,a)
+        if app_result is not None:return app_result
         import wav_trim_follow068
         wav_receipt=wav_trim_follow068.recover(self,text,a)
         if wav_receipt is not None:return wav_receipt
@@ -607,6 +634,10 @@ class ChatAgent:
         world_pbr=world_pbr068.request(text)
         if world_pbr is not None:
             return world_pbr068.handle(self,world_pbr)
+        import constraint_scene069
+        constraint_scene=constraint_scene069.request(text)
+        if constraint_scene is not None:
+            return constraint_scene069.handle(self,text,constraint_scene)
         import scene_host_compiler068
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:

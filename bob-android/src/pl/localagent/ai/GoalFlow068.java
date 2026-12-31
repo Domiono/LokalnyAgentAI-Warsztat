@@ -153,7 +153,7 @@ final class GoalFlow068{
   if(a==null||project==null||!"project_read".equals(a.optString("kind"))||!a.optBoolean("goal_flow068")||!project.equals(a.optString("project")))return null;
   String source=a.optString("source068"),raw=MeasurementFollow067.sourceText(h,source);Goal g=interpret(raw);if(g==null||g.mode.equals("hold"))return null;
   JSONObject f=fields(a);String family=SemanticFileScope068.infer(raw);List<String> options=familyOptions(f);if(f.has(FAMILY_OPTIONS)&&!SemanticFileScope068.validChoices(family,options)||f.has(FAMILY_CHOICE)&&options==null)return null;
-  if(g.mode.equals("reuse")){JSONObject row=GoalWorkflowShape068.row(workflow,project,g.targets);if(row==null||!GoalWorkflowShape068.fingerprint(row).equals(f.optString("reuse_record068")))return null;String m=row.optString("mode");Goal next=new Goal(m,g.targets,g.formats,"");if(!GoalWorkflowShape068.matches(row,skeleton(next,g.targets),g.targets))return null;if(f.has("reuse_confirm068")){if(!GoalWorkflowShape068.ACCEPT.contains(GoalWorkflowShape068.norm(MeasurementFollow067.sourceText(h,f.optString("reuse_confirm068")))))return null;g=next;}return new Action(g,source,g.targets,f,false);}
+  if(g.mode.equals("reuse")){JSONObject row=GoalWorkflowShape068.row(workflow,project,g.targets);if(row==null||!GoalWorkflowShape068.fingerprint(row).equals(f.optString("reuse_record068")))return null;Goal next=GoalWorkflowShape068.goalFor(row,g.targets);if(next==null)return null;if(f.has("reuse_confirm068")){if(!GoalWorkflowShape068.ACCEPT.contains(GoalWorkflowShape068.norm(MeasurementFollow067.sourceText(h,f.optString("reuse_confirm068")))))return null;g=next;}return new Action(g,source,g.targets,f,false);}
   List<String> targets=g.targets;if(f.has("target_source068")){if(f.has(AUTO_FIELD)||options!=null)return null;targets=replyTargets(MeasurementFollow067.sourceText(h,f.optString("target_source068")));if(!g.targets.isEmpty()||targets==null)return null;}
   else if(f.has(AUTO_FIELD)){JSONArray arr=f.optJSONArray(AUTO_FIELD);if(arr==null||arr.length()>MAX_TARGETS||!autoScope(raw,g))return null;targets=new ArrayList<>();for(int i=0;i<arr.length();i++){if(!(arr.get(i) instanceof String))return null;targets.add(arr.getString(i));}if(!autoTargetsValid(targets,g))return null;if(family!=null){if(options==null)return null;Integer index=f.has(FAMILY_CHOICE)?familySelection(MeasurementFollow067.sourceText(h,f.optString(FAMILY_CHOICE))):options.size()==1?Integer.valueOf(1):null;if(index==null||index<1||index>options.size()||targets.size()!=1||!targets.get(0).equals(options.get(index-1)))return null;}}
   if(f.has("metric_source068")){String reply=MeasurementFollow067.sourceText(h,f.optString("metric_source068"));if(g.mode.equals("hash_expected")){String expected=exactExpected(reply);if(expected==null)return null;g=new Goal("hash",g.targets,g.formats,"");g.expected=expected;}else{String m=metricChoice(reply,g,targets);if(m==null)return null;g=new Goal(m,g.targets,g.formats,"");}}
@@ -204,7 +204,7 @@ final class GoalFlow068{
   if(phase.equals("reuse_confirm")&&GoalWorkflowShape068.ACCEPT.contains(t)){
    Action r=restore(h,a,project,workflow);if(r==null||!r.goal.mode.equals("reuse"))return new Action("Nie potwierdziłem aktualnego zapamiętanego sposobu. Niczego nie odczytałem.",null);
    JSONObject row=GoalWorkflowShape068.row(workflow,project,r.targets);if(row==null||!GoalWorkflowShape068.fingerprint(row).equals(r.fields.optString("reuse_record068")))return new Action(HOLD,null);
-   r.goal=new Goal(row.optString("mode"),r.goal.targets,r.goal.formats,"");r.fields.put("reuse_confirm068",TextWorkshop065.digest(text));return r;
+   r.goal=GoalWorkflowShape068.goalFor(row,r.targets);if(r.goal==null)return new Action(HOLD,null);r.fields.put("reuse_confirm068",TextWorkshop065.digest(text));return r;
   }
   if(TaskStatus067.request(text)){
    if(restore(h,a,project,workflow)==null)return new Action(HOLD,null);String answer;
@@ -265,9 +265,9 @@ final class GoalFlow068{
   for(i=0;i<reports.length();i++){JSONObject d=descriptors.getJSONObject(i),r=reports.getJSONObject(i).getJSONObject("result"),e=r.getJSONObject("evidence");String report=r.getString("message");
    if(!GoalContract068.validResult(d,r)||!reportVerified(d.optString("tool"),d.getJSONObject("args").optString("path"),report)||!verifiedExpected(d,report)||e.length()!=3||!GoalContract068.digest(report).equals(e.optString("report_sha"))||!GoalContract068.digest(d).equals(e.optString("step_sha"))||!"bounded_tool_report".equals(e.optString("scope"))||PersonalMemory.sensitive(report)||!ProjectReadPolicy.scrub(report).equals(report))return new TextWorkshop065.Result(bad,null);}
   if(!host.scope.valid())return new TextWorkshop065.Result(bad,null);
-  String raw=GoalWorkflowShape068.remember(host.workflow.load(),host.project,old.targets,old.goal.mode,steps,System.currentTimeMillis());if(raw==null)return new TextWorkshop065.Result(bad,null);host.workflow.save(raw);
+  JSONObject prior=GoalWorkflowShape068.row(host.workflow,host.project,old.targets);String raw=GoalWorkflowShape068.remember(host.workflow.load(),host.project,old.targets,old.goal.mode,steps,System.currentTimeMillis());if(raw==null)return new TextWorkshop065.Result(bad,null);host.workflow.save(raw);
   List<String> labels=new ArrayList<>();for(String tp:GoalWorkflowShape068.types(old.targets))labels.add(tp.substring(1).toUpperCase(Locale.ROOT));
-  return new TextWorkshop065.Result("Zapamiętałem sprawdzony sposób dla tej kolejności typów plików: "+String.join(", ",labels)+". Nie zapisuję nazw ani wyników. Gdy podasz nowe pliki i napiszesz „Sprawdź tak samo”, zaproponuję tę kontrolę; możesz napisać „Zapomnij sposób sprawdzania”.",null);
+  return new TextWorkshop065.Result("Zapamiętałem sprawdzony sposób dla tej kolejności typów plików: "+String.join(", ",labels)+". Nie zapisuję nazw ani wyników. Gdy podasz nowe pliki i napiszesz „Sprawdź tak samo”, zaproponuję tę kontrolę; możesz napisać „Zapomnij sposób sprawdzania”."+(prior!=null&&(!old.goal.mode.equals(prior.optString("mode"))||!GoalWorkflowShape068.matches(prior,steps,old.targets))?" Zastąpiłem wcześniejszy sposób dla tej samej kolejności typów.":""),null);
  }
  static class Evidence{List<Step> steps;List<String> reports;Evidence(List<Step> s,List<String> r){steps=s;reports=r;}}
  static Evidence savedEvidence(JSONArray history,Action a,Host host){
@@ -307,7 +307,7 @@ final class GoalFlow068{
   if(a.direct!=null)return new TextWorkshop065.Result(a.direct,a.keep);
   if(!host.scope.valid())return new TextWorkshop065.Result(HOLD,null);
   if(a.goal.mode.equals("reuse")){
-   JSONObject row=GoalWorkflowShape068.row(host.workflow,host.project,a.targets);List<Step> spec=row==null?null:skeleton(new Goal(row.optString("mode"),a.goal.targets,a.goal.formats,""),a.targets);
+   JSONObject row=GoalWorkflowShape068.row(host.workflow,host.project,a.targets);Goal learned=GoalWorkflowShape068.goalFor(row,a.targets);List<Step> spec=learned==null?null:skeleton(learned,a.targets);
    if(!GoalWorkflowShape068.matches(row,spec,a.targets))return new TextWorkshop065.Result("Nie mam sprawdzonego sposobu dla tej kolejności typów plików w tym projekcie. Niczego jeszcze nie odczytałem.",null);
    a.fields.put("reuse_record068",GoalWorkflowShape068.fingerprint(row));List<String> labels=new ArrayList<>();int n=0;for(Step step:spec)labels.add((++n)+". "+step.path+" — "+ArtifactIntent065.label(step.kind));
    return answer(host,a,"reuse_confirm","Proponuję sprawdzony wcześniej sposób dla nowych plików: "+String.join("; ",labels)+". Wykonać tę samą kontrolę? Niczego jeszcze nie odczytałem.");
@@ -343,6 +343,7 @@ final class GoalFlow068{
    }
    if(!lexical(r.path)||!ext(r.path).equals(ext(target)))return new TextWorkshop065.Result(HOLD,null);resolved.put(target,r.path);
   }
+  if(a.fields.has("reuse_record068")){JSONObject row=GoalWorkflowShape068.row(host.workflow,host.project,a.targets);if(row==null||GoalWorkflowShape068.goalFor(row,a.targets)==null||!GoalWorkflowShape068.fingerprint(row).equals(a.fields.optString("reuse_record068"))||!GoalWorkflowShape068.matches(row,steps,a.targets))return new TextWorkshop065.Result("Nie potwierdziłem aktualnego zapamiętanego sposobu. Niczego jeszcze nie odczytałem.",null);}
   JSONArray descriptors=new JSONArray();int i=0;for(Step step:steps){step.path=resolved.get(step.requested);JSONObject args=new JSONObject().put("path",step.path).put("requested",step.requested);if(step.expected!=null)args.put("expected",step.expected);descriptors.put(new JSONObject().put("id","s"+(++i)).put("tool",step.kind).put("args",args).put("effect","local_read"));}
   JSONObject plan=GoalContract068.build(a.source,host.project,descriptors,"none",MAX_STEPS);
   JSONObject previous=GoalRunner068.load(host.checkpoint),scope;

@@ -1,0 +1,109 @@
+name: Bob 0.69 offline DOCX viewer build workshop
+on:
+  push:
+    branches: [bob/pracus-0.69]
+    paths: ['qa-work/pracus-docx-workshop069.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixed-docx-viewer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Confirm exact selected checkout and available tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          if [ -n "${JAVA_HOME_21_X64:-}" ]; then echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"; fi
+          python3 --version
+      - name: Build exact audited source only, no documents or external task input
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=bob-python python3 - <<'PY'
+          import hashlib,io,json,zipfile
+          from pathlib import Path
+          import docx_program069 as build
+          from docx_source069 import SOURCE_SHA
+          raw=build.source_archive()
+          # Same exact source used by mobile offline generator. No user DOCX input.
+          assert raw==Path('bob-android/assets/docx-viewer069.zip').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()==SOURCE_SHA
+          package=build.build_archive()
+          apk=build.verified_apk(package,build.anchor(package,'apk_ready'))
+          assert apk is not None
+          with zipfile.ZipFile(io.BytesIO(package)) as z:
+            assert z.testzip() is None
+            assert z.read('Bob-DOCX.apk')==apk
+            proof=json.loads(z.read('build-proof.json'))
+          p=Path('result');(p/'Bob-DOCX-package.zip').write_bytes(package)
+          (p/'build-proof.json').write_text(json.dumps(proof,indent=2,sort_keys=True))
+          (p/'package.sha256').write_text(hashlib.sha256(package).hexdigest()+'  Bob-DOCX-package.zip\n')
+          tmp=Path('local-verify.apk');tmp.write_bytes(apk)
+          print('PASS exact offline source + actual locally compiled APK, no DOCX files supplied or installed')
+          PY
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs local-verify.apk > result/apk-signature.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging local-verify.apk > result/apk-badging.txt
+          grep -q "package: name='pl.bob.docxviewer' versionCode='1' versionName='1.0'" result/apk-badging.txt
+          if grep -q 'uses-permission:' result/apk-badging.txt; then exit 1; fi
+          echo 'PASS real verified APK and expected package; ephemeral signature, not installed' | tee result/status.txt
+      - name: Actual disposable emulator reads synthetic DOCX files through SAF
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" native-qa/result
+          export BOB_DISPOSABLE_HISTORY=1
+          export BOB_DOCX_QA_APK="$PWD/local-verify.apk"
+          repo="$PWD"
+          echo 'no' | avdmanager create avd --force -n bobdocxqa -p "$ANDROID_AVD_HOME/bobdocxqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobdocxqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none >/tmp/docx-emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/docx-emulator.log > "$repo/native-qa/result/emulator.log" || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          cd native-qa
+          python3 "$repo/qa-work/android_docxviewer069.py" 2>&1 | tee result/ui.txt
+          echo 'PASS actual signed viewer native SAF' > result/status.txt
+      - name: Retain native synthetic-test observations separately
+        if: always() && github.event_name == 'push'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bob-docx-viewer-native069
+          path: native-qa/result/
+          if-no-files-found: warn
+          retention-days: 2
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bob-docx-viewer-package069
+          path: result/
+          if-no-files-found: error
+          retention-days: 2
