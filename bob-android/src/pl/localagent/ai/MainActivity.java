@@ -1906,6 +1906,21 @@ public class MainActivity extends Activity {
                 chatAppendAnchor(answer,null,new JSONObject().put("kind","local_chat_history"));
             }catch(Exception e){chatAppend("assistant",ProjectTasks062.BAD);}return;
         }
+        final String[] csvLearn=CsvLearning063.request(text);
+        if(csvLearn!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
+            job("Zapamiętuję przykłady testowe z CSV…",()->{
+                try{String project=hash(folder.toString()),raw=prefs.getString(ExampleMemory059.KEY,"{}"),source=strictText(rawFile(csvLearn[0]));Uri u=resolveAny(csvLearn[1]);
+                    if(u==null||!projectAssetExists(csvLearn[1]))throw new IOException(CsvLearning063.BAD);
+                    byte[] data;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(CsvLearning063.BAD);data=ArtifactPhoto.readBounded(in,80000);}
+                    ExampleMemory059.Result r=CsvLearning063.apply(raw,project,csvLearn[0],source,strictText(data));
+                    if(!folder.equals(tree)||!source.equals(strictText(rawFile(csvLearn[0])))||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}"))||!u.equals(resolveAny(csvLearn[1]))){chatReply(ExampleMemory059.STALE);return;}
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null||!Arrays.equals(data,ArtifactPhoto.readBounded(in,80000))){chatReply(ExampleMemory059.STALE);return;}}
+                    if(r.updated!=null&&!prefs.edit().putString(ExampleMemory059.KEY,r.updated).commit()){prefs.edit().putString(ExampleMemory059.KEY,raw).commit();chatReply("Nie potwierdziłem zapisu testów. Sprawdź wolne miejsce.");return;}
+                    chatReply(r.answer+(r.answer.startsWith("Zapamiętałem")?" Przykłady z CSV zapisałem w pamięci tego projektu; to nie trening wag modelu. Pliki bez zmian.":""));
+                }catch(Exception e){chatReply(CsvLearning063.BAD);}
+            });return;
+        }
         ExampleMemory059.Request savedTests=ExampleMemory059.request(text);
         if(savedTests!=null){runSavedExamples(text,savedTests);return;}
         if(Arrays.asList("image","image_real").contains(CreativeIntent.explicit(text))&&PhotoChat059.sensitive(text)){

@@ -467,6 +467,11 @@ class ChatAgent:
         if task_command is not None:
             self.add("user","Dodaj zadanie do projektu" if task_command[0]=="add" else text)
             return self.result(project_tasks062.handle(self,task_command),anchor={"kind":"local_chat_history"})
+        import csv_learning063
+        csv_learn=csv_learning063.request(text)
+        if csv_learn is not None:
+            self.add("user",text)
+            return self.result(csv_learning063.handle(self,csv_learn),anchor={"kind":"project_read","project":self.project_key()})
         import example_memory059
         saved_examples=example_memory059.request(text)
         if saved_examples:
