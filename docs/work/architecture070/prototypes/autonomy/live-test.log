@@ -1,0 +1,8 @@
+test_changed_source_holds_old_diff_and_ready_proposal_revoked (__main__.LiveTest.test_changed_source_holds_old_diff_and_ready_proposal_revoked) ... ok
+test_pending_supersession_and_late_async_completion_restart (__main__.LiveTest.test_pending_supersession_and_late_async_completion_restart) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.739s
+
+OK
+PASS stale callback after actual process restart rejected

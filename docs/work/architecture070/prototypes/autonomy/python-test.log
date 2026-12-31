@@ -1,0 +1,9 @@
+test_actual_complete_and_failed_criterion (__main__.Tests.test_actual_complete_and_failed_criterion) ... ok
+test_bad_path_effect_dependency_never_dispatch (__main__.Tests.test_bad_path_effect_dependency_never_dispatch) ... ok
+test_broken_independent_and_retry_limit (__main__.Tests.test_broken_independent_and_retry_limit) ... ok
+test_tamper_cancel_and_legit_historical_recovery (__main__.Tests.test_tamper_cancel_and_legit_historical_recovery) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.476s
+
+OK

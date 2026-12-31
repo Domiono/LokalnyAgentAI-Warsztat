@@ -1,0 +1,44 @@
+Dec 31, 2026 8:50:06 PM java.util.prefs.FileSystemPreferences$1 run
+WARNING: Couldn't create user preferences directory. User preferences are unusable.
+Dec 31, 2026 8:50:06 PM java.util.prefs.FileSystemPreferences$1 run
+WARNING: java.io.IOException: No such file or directory
+|  Welcome to JShell -- Version 21.0.13.1
+|  For an introduction type: /help intro
+
+jshell>  
+jshell>  
+jshell>  
+jshell>  
+jshell>  
+jshell>  
+jshell>  
+jshell>  
+jshell>  
+jshell>  
+jshell>  |  Warning:
+|  unchecked cast
+|    required: java.util.List<java.lang.String>
+|    found:    java.lang.Object
+|       static Map<String,Object> span(Map<String,Object> s,int si,int row,int start,int end)throws Exception{List<String> r=(List<String>)s.get("rows");require(row>=0&&row<r.size());String t=r.get(row);require(start>=0&&start<end&&end<=t.codePointCount(0,t.length()));String selected=t.substring(t.offsetByCodePoints(0,start),t.offsetByCodePoints(0,end));return Map.of("source",si,"row",row,"start",start,"end",end,"body_sha",digest(Map.of("url",s.get("url"),"row",row,"body",t)),"span_sha",digest(selected),"origin_sha",s.get("origin_sha"));}
+|                                                                                                                                          ^-----------^
+|  Warning:
+|  unchecked cast
+|    required: java.util.List<java.lang.String>
+|    found:    java.lang.Object
+|       static String conflict(Map<String,Object> a,Map<String,Object> b){List<String> out=new ArrayList<>();for(String x:(List<String>)a.get("rows"))for(String y:(List<String>)b.get("rows")){Object[] mx=measure(x),my=measure(y);if(mx!=null&&my!=null&&mx[0].equals(my[0])&&((java.math.BigDecimal)mx[1]).compareTo((java.math.BigDecimal)my[1])!=0)out.add(x+" | "+y);}return String.join(";",out);}
+|                                                                                                                                       ^-----------^
+|  Warning:
+|  unchecked cast
+|    required: java.util.List<java.lang.String>
+|    found:    java.lang.Object
+|       static String conflict(Map<String,Object> a,Map<String,Object> b){List<String> out=new ArrayList<>();for(String x:(List<String>)a.get("rows"))for(String y:(List<String>)b.get("rows")){Object[] mx=measure(x),my=measure(y);if(mx!=null&&my!=null&&mx[0].equals(my[0])&&((java.math.BigDecimal)mx[1]).compareTo((java.math.BigDecimal)my[1])!=0)out.add(x+" | "+y);}return String.join(";",out);}
+|                                                                                                                                                                                ^-----------^
+|  created class Evidence070
+
+jshell>  ALL SIX JAVA PARITY CHECKS VERIFIED
+Dec 31, 2026 8:50:14 PM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Dec 31, 2026 8:50:14 PM java.util.prefs.FileSystemPreferences syncWorld
+WARNING: Couldn't flush user prefs: java.util.prefs.BackingStoreException: Couldn't get file lock.
+Dec 31, 2026 8:50:15 PM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.

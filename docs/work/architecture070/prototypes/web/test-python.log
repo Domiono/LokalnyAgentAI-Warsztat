@@ -1,0 +1,10 @@
+test_authority (__main__.Tests.test_authority) ... ok
+test_capture (__main__.Tests.test_capture) ... ok
+test_context_conflict (__main__.Tests.test_context_conflict) ... ok
+test_reject (__main__.Tests.test_reject) ... ok
+test_tamper (__main__.Tests.test_tamper) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.031s
+
+OK

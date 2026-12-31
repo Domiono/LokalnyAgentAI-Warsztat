@@ -1,0 +1,8 @@
+PASS actual full receipt parity normal  ['verified', 'verified', 'verified', 'verified', 'verified', 'verified'] [1, 1, 1, 1, 1, 1]
+PASS actual full receipt parity normal broken WAV ['inconclusive', 'verified', 'verified', 'blocked', 'verified', 'verified'] [1, 1, 1, 0, 1, 1]
+PASS actual full receipt parity retry  ['verified', 'verified', 'verified', 'verified', 'verified', 'verified'] [1, 1, 2, 1, 1, 1]
+PASS actual full receipt parity retry-limit  ['verified', 'verified', 'blocked', 'verified', 'verified', 'blocked'] [1, 1, 2, 1, 1, 0]
+PASS JVM actual cancel restart; Python same checkpoint identical; unfinished only ['s3', 's4', 's5', 's6']
+PASS JVM actual deadline restart; Python same checkpoint identical; unfinished only ['s2', 's3', 's4', 's5', 's6']
+PASS JVM actual crash restart; Python same checkpoint identical; unfinished only ['s4', 's5', 's6']
+PASS invented source held before dispatch

@@ -1,0 +1,9 @@
+test_incarnation_and_tamper (__main__.T.test_incarnation_and_tamper) ... ok
+test_stale_and_forged_dependency (__main__.T.test_stale_and_forged_dependency) ... ok
+test_typed_manual_candidate (__main__.T.test_typed_manual_candidate) ... ok
+test_unapproved_and_cancel (__main__.T.test_unapproved_and_cancel) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.313s
+
+OK
