@@ -1865,6 +1865,15 @@ public class MainActivity extends Activity {
             proposeByExamples(repairFile,null,null);return;
         }
         if(ProjectRegression059.request(text)){runProjectExamples(text);return;}
+        ProjectTasks062.Command projectTask=ProjectTasks062.request(text);
+        if(projectTask!=null){hideKeyboard();chatInput.setText("");
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            chatAppend("user",projectTask.op.equals("add")?"Dodaj zadanie do projektu":text);
+            try{ProjectTasks062.Result r=ProjectTasks062.apply(prefs.getString(ProjectTasks062.KEY,"{}"),hash(tree.toString()),projectTask);
+                String answer=r.answer;if(r.raw!=null&&!prefs.edit().putString(ProjectTasks062.KEY,r.raw).commit())answer=ProjectTasks062.BAD;
+                chatAppendAnchor(answer,null,new JSONObject().put("kind","local_chat_history"));
+            }catch(Exception e){chatAppend("assistant",ProjectTasks062.BAD);}return;
+        }
         ExampleMemory059.Request savedTests=ExampleMemory059.request(text);
         if(savedTests!=null){runSavedExamples(text,savedTests);return;}
         if(Arrays.asList("image","image_real").contains(CreativeIntent.explicit(text))&&PhotoChat059.sensitive(text)){

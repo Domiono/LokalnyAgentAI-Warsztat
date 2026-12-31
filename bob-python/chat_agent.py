@@ -451,6 +451,11 @@ class ChatAgent:
             self.add("user",text)
             return self.result(project_regression059.run(self),
                                anchor={"kind":"project_read","project":self.project_key()})
+        import project_tasks062
+        task_command=project_tasks062.request(text)
+        if task_command is not None:
+            self.add("user","Dodaj zadanie do projektu" if task_command[0]=="add" else text)
+            return self.result(project_tasks062.handle(self,task_command),anchor={"kind":"local_chat_history"})
         import example_memory059
         saved_examples=example_memory059.request(text)
         if saved_examples:
