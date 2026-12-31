@@ -24,8 +24,22 @@ jobs:
           New-Item -ItemType Directory -Force result | Out-Null
           git rev-parse HEAD | Tee-Object result/source.txt
           if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
-          if ((git rev-parse 'HEAD^') -ne '28158ab41c79069b97938b6628dbee20b57a7364') { throw 'reviewed parent mismatch' }
+          if ((git rev-parse 'HEAD^') -ne 'ecd896ad0f355f3cd0a3770725c35f6413090f10') { throw 'reviewed parent mismatch' }
           git rev-parse 'HEAD^' | Tee-Object result/source-parent.txt
+          # Windows checkout may transform exact audited text via core.autocrlf.
+          # Re-materialize the exact Git index bytes in this disposable runner.
+          $ref="$PWD/qa-work/geometry070/reference/geometry/geometry.mjs"
+          (Get-FileHash -Algorithm SHA256 $ref).Hash.ToLowerInvariant() | Out-File -Encoding utf8 result/reference-before-sha.txt
+          git config --local core.autocrlf false
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git config --local core.eol lf
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git checkout-index --all --force
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (git status --porcelain --untracked-files=no) { throw 'tracked checkout changed' }
+          $actual=(Get-FileHash -Algorithm SHA256 $ref).Hash.ToLowerInvariant()
+          $actual | Out-File -Encoding utf8 result/reference-after-sha.txt
+          if ($actual -ne 'f525bd0c345aa9346268e32586afb85cea4b283594e64883bf4ed634ee21f80a') { throw 'audited reference checkout bytes' }
           $qa="$PWD/qa-work/geometry070"
           $env:PYTHONPATH="$qa;$PWD/bob-python;$PWD/qa-work"
           $archive="$env:RUNNER_TEMP/manifold-3d-4.0.0.tgz"
@@ -65,7 +79,7 @@ jobs:
           mkdir -p result
           git rev-parse HEAD | tee result/source.txt
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 28158ab41c79069b97938b6628dbee20b57a7364
+          test "$(git rev-parse HEAD^)" = ecd896ad0f355f3cd0a3770725c35f6413090f10
           git rev-parse HEAD^ | tee result/source-parent.txt
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm

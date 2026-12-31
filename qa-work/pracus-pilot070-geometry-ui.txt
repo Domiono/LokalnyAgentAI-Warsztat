@@ -1,1 +1,1 @@
-Stage21 exact reviewed geometry form and actual local CSG/export ownership gate. Synthetic fixtures, free public runner, no release.
+Stage22: exact QA-only Windows checkout bytes and native initial preference absence; real geometry gates unchanged.

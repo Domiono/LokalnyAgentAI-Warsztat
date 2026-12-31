@@ -49,10 +49,25 @@ def pick(label,choice,part=None):
  kind='android.widget.Spinner';n=locate(label,kind,part,True)
  tap(n);tap(wait_for(lambda r:next((q for q in r.iter('node') if q.get('text')==choice and visible(q)),None)))
  n=locate(label,kind,part,True);assert any(x.get('text')==choice for x in n.iter('node')),(label,choice)
-def prefs():
- root=ET.fromstring(adb('exec-out','run-as',PKG,'cat','shared_prefs/private_agent.xml'))
+# Read-only probe of this disposable debug app. Missing is allowed only on
+# first launch, explicitly confirmed by a successful run-as shell (not by
+# treating arbitrary cat errors, malformed XML or empty bytes as empty prefs).
+PREF_ABSENT=b'BOB_QA_PREFS_ABSENT'
+PREF_CHECK='set -e; test -r . && test -x . || exit 17; p=shared_prefs/private_agent.xml; if [ -e shared_prefs ] || [ -L shared_prefs ]; then test -d shared_prefs && test ! -L shared_prefs && test -r shared_prefs && test -x shared_prefs || exit 17; fi; if [ -f "$p" ] && [ ! -L "$p" ]; then cat "$p"; elif [ ! -e "$p" ] && [ ! -L "$p" ]; then printf "%s" BOB_QA_PREFS_ABSENT; else exit 17; fi'
+def decode_prefs(raw,allow_absent=False):
+ if raw==PREF_ABSENT:
+  assert allow_absent,'preferences unexpectedly absent after persisted choice'
+  return [],None
+ root=ET.fromstring(raw);assert root.tag=='map'
+ for key in ('chat_history','local_geometry_pilot_opt_in070'):assert len(root.findall("*[@name='"+key+"']"))<=1
  h=root.find("string[@name='chat_history']")
- return ([] if h is None else json.loads(h.text)),root
+ data=[] if h is None else json.loads(h.text);assert isinstance(data,list)
+ return data,root
+def prefs(allow_absent=False):
+ uid=adb('exec-out','run-as',PKG,'id','-u').strip()
+ assert uid.isdigit() and int(uid)>=10000,'run-as debug app identity required'
+ raw=adb('exec-out','run-as',PKG,'sh','-c',shlex.quote(PREF_CHECK))
+ return decode_prefs(raw,allow_absent)
 def menu():
  tap(node('Narzędzia i ustawienia'));tap(node('Warsztat 3D lokalnie (test)'))
 def start_form():
@@ -89,8 +104,14 @@ f=OUT/'original.txt';f.write_bytes(b'untouched');adb('push',str(f),DATA+'/origin
 # Larger disposable screen gives the native visual form a usable viewport.
 adb('shell','wm','size','1080x2400');adb('shell','wm','density','240')
 adb('shell','am','start','-W','-n',ACT);time.sleep(5)
-before,initial=prefs();assert initial.find("boolean[@name='local_geometry_pilot_opt_in070']") is None
-menu();node('Włączyć lokalny warsztat 3D?');tap(button('Włącz'))
+node('Narzędzia i ustawienia') # actual Bob UI ready, not a guessed startup delay
+before,initial=prefs(allow_absent=True)
+flag=None if initial is None else initial.find("boolean[@name='local_geometry_pilot_opt_in070']")
+assert flag is None or flag.get('value')=='false'
+print('Initial preferences genuinely absent' if initial is None else 'Initial preferences XML verified; opt-in false/absent',flush=True)
+menu();node('Włączyć lokalny warsztat 3D?');capture('default-off-dialog');tap(button('Włącz'))
+node('Nowy model');enabled=prefs()[1].find("boolean[@name='local_geometry_pilot_opt_in070']")
+assert enabled is not None and enabled.get('value')=='true' 
 # Opt-in immediately opens the next menu. Explicit draft cancellation must not compute/save.
 tap(locate('Nowy model'));node('Model 3D – lokalny warsztat (test)');tap(button('Anuluj'))
 assert prefs()[0]==before and not names()
