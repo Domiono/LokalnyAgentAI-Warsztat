@@ -2729,6 +2729,20 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(GlbLathe063.BAD);}
             });return;
         }
+        final String[] assemblyRevision=AssemblyRevision063.request(text);
+        if(assemblyRevision!=null){JSONObject prior=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(AssemblyRevision063.BAD);return;}
+            job("Zmieniam położenie drugiej części modelu…",()->{
+                try{String project=hash(folder.toString());String[] paths=AssemblyRevision063.paths(prior,project);
+                    Uri a=resolveAny(paths[0]),b=resolveAny(paths[1]);if(a==null||b==null||a.equals(b)||!projectAssetExists(paths[0])||!projectAssetExists(paths[1]))throw new IOException(AssemblyRevision063.BAD);
+                    byte[] aa,bb;try(InputStream in=getContentResolver().openInputStream(a)){if(in==null)throw new IOException(AssemblyRevision063.BAD);aa=ArtifactPhoto.readBounded(in,GlbFit062.CAP);}
+                    try(InputStream in=getContentResolver().openInputStream(b)){if(in==null)throw new IOException(AssemblyRevision063.BAD);bb=ArtifactPhoto.readBounded(in,GlbFit062.CAP-aa.length);}
+                    double[] shift=AssemblyRevision063.shift(prior,assemblyRevision,aa,bb);GlbFit062.Result r=GlbAssembly063.build(getCacheDir(),aa,bb,shift);if(!folder.equals(tree))throw new IOException(AssemblyRevision063.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=AssemblyRevision063.anchor(project,paths,aa,bb,shift);ui(()->{chatAppendAnchor("Zmieniłem tylko położenie drugiej części; poprzednie złożenie pozostaje w czacie. "+r.answer,image,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(AssemblyRevision063.BAD);}
+            });return;
+        }
         final String[] assemblyGlb=GlbAssembly063.request(text);
         if(assemblyGlb!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatReply("Wybierz folder źródeł projektu.");return;}final Uri folder=tree;
@@ -2738,7 +2752,7 @@ public class MainActivity extends Activity {
                     try(InputStream in=getContentResolver().openInputStream(b)){if(in==null)throw new IOException(GlbAssembly063.BAD);bb=ArtifactPhoto.readBounded(in,GlbFit062.CAP-aa.length);}
                     double[] shift={Integer.parseInt(assemblyGlb[2])/100.,Integer.parseInt(assemblyGlb[3])/100.,Integer.parseInt(assemblyGlb[4])/100.};
                     GlbFit062.Result r=GlbAssembly063.build(getCacheDir(),aa,bb,shift);if(!folder.equals(tree))throw new IOException(GlbAssembly063.BAD);
-                    String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
+                    String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=AssemblyRevision063.anchor(hash(folder.toString()),assemblyGlb,aa,bb,shift);ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(GlbAssembly063.BAD);}
             });return;
         }
@@ -3149,6 +3163,14 @@ public class MainActivity extends Activity {
             job("Sprawdzam nawiasy i napisy w Pythonie…",()->{
                 try{String answer=PythonLexical063.report(strictText(rawFile(lexical)));if(!folder.equals(tree))throw new IOException(PythonLexical063.BAD);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));ui(()->{chatAppendAnchor(answer,null,evidence);status.setText("Odczyt zakończony.");});}
                 catch(Exception e){chatReply(PythonLexical063.BAD);}
+            });return;
+        }
+        final String pythonCycles=PythonCycles063.request(text);
+        if(pythonCycles!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam cykliczne importy lokalne…",()->{
+                try{String answer=PythonCycles063.run(pythonCycles,path->strictText(rawFile(path)),this::projectAssetExists);if(!folder.equals(tree))throw new IOException(PythonCycles063.BAD);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));ui(()->{chatAppendAnchor(answer,null,evidence);status.setText("Odczyt zakończony.");});}
+                catch(Exception e){chatReply(PythonCycles063.BAD);}
             });return;
         }
         final String pyEntry=PythonStartup062.request(readText);

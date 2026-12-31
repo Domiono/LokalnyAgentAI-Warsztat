@@ -82,5 +82,6 @@ def handle(chat,cmd):
   with p.open("rb") as f:x=f.read(CAP+1)
   with q.open("rb") as f:y=f.read(CAP+1)
   raw,png,r=build(x,y,shift)
-  return chat.result(answer(r),anchor={"kind":"project_read","project":chat.project_key()},photo_image=base64.b64encode(png).decode(),model_archive=base64.b64encode(raw).decode())
+  from assembly_revision063 import anchor
+  return chat.result(answer(r),anchor=anchor(chat.project_key(),(a,b),(x,y),shift),photo_image=base64.b64encode(png).decode(),model_archive=base64.b64encode(raw).decode())
  except (OSError,ValueError,TypeError,KeyError,IndexError,OverflowError,UnicodeError,struct.error,RecursionError):return chat.result(BAD)

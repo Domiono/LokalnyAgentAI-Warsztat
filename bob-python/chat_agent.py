@@ -875,6 +875,10 @@ class ChatAgent:
         lathe=glb_lathe063.request(text)
         if lathe is not None:
             return glb_lathe063.handle(self,lathe)
+        import assembly_revision063
+        assembly_revision=assembly_revision063.request(text)
+        if assembly_revision is not None:
+            return assembly_revision063.handle(self,a,assembly_revision)
         import glb_assembly063
         assembly_glb=glb_assembly063.request(text)
         if assembly_glb is not None:
@@ -1072,6 +1076,12 @@ class ChatAgent:
         lexical=python_lexical063.request(text)
         if lexical is not None:
             return self.result(python_lexical063.run(self,lexical),anchor={"kind":"project_read","project":self.project_key()})
+        import python_cycles063
+        cycles=python_cycles063.request(text)
+        if cycles is not None:
+            try:answer=python_cycles063.run(self.s.w,cycles)
+            except (OSError,ValueError,UnicodeError):answer=python_cycles063.BAD
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import python_startup062
         py_entry=python_startup062.request(read_text)
         if py_entry is not None:
