@@ -1,0 +1,68 @@
+{
+  "head": "0cd97e523f9b23588ce8ad0910fbaecd408712bc",
+  "run": 53037604869,
+  "job": 164228968933,
+  "conclusion": "failure",
+  "raw_log_sha256": "2aa693b468306d970788b62c489604953107db44122445df7921e6e568edb7cb",
+  "raw_log_bytes": 98650,
+  "manifest_sha256": "d2ea01717f3861f29823d2d35d6ea1b55cdda9c8be8143c9ec967392154ed257",
+  "manifest_b64": "eyJqb2IiOiJnZW9tZXRyeS1uYXRpdmUiLCJlbnRyaWVzIjpbeyJuYW1lIjoiYWlycGxhbmUudHh0Iiwic2hhMjU2IjoiOWEyNzFmMmE5MTZiMGI2ZWU2Y2VjYjI0MjZmMGIzMjA2ZWYwNzQ1NzhiZTU1ZDliYzk0ZjZmM2ZlM2FiODZhYSIsImJ5dGVzIjoyLCJpbmNsdWRlZCI6dHJ1ZX0seyJuYW1lIjoiYW5kcm9pZC1sb2cudHh0Iiwic2hhMjU2IjoiNmY2NzI5Njc5YjU2YWYyZGY1YzYwOGE5MGNkNzMyNGM2OGM0MDZlNDkxMDcyYzZlZWUxOTNkOWZmZGYxNWVkZCIsImJ5dGVzIjozNTMyLCJpbmNsdWRlZCI6dHJ1ZX0seyJuYW1lIjoiYXBrLWJhZGdpbmcudHh0Iiwic2hhMjU2IjoiYTBjNTJlNjI5OTU5MDI0ZTJmODZhNTdlYzNjMWRkOGViZDFkZWUwY2JlZjBlZWRmYWJhZDA0OTgzNTZkZTdlMyIsImJ5dGVzIjo1NTgsImluY2x1ZGVkIjp0cnVlfSx7Im5hbWUiOiJhcGstc2hhLnR4dCIsInNoYTI1NiI6ImJlYTUyNGQwMjQ3NzA0ZDhjZTZhMmZkMzE0YjRmMDA5MDY1MGQ4Zjc5MmQ3MmJkYzBkNWFmZDdlMTAyZDQ2MzAiLCJieXRlcyI6ODIsImluY2x1ZGVkIjp0cnVlfSx7Im5hbWUiOiJhcGstc2lnbmF0dXJlLnR4dCIsInNoYTI1NiI6IjY0NTgwYjVhNzY5MDBjY2VjNmJkNDg5YTM2Yzg0OTc4ZWU1ZTk3MmYzYzE3YTEzMzBmNDQ3OWQ2NTY3ODA4NTkiLCJieXRlcyI6OTQwLCJpbmNsdWRlZCI6dHJ1ZX0seyJuYW1lIjoiYnVpbGQudHh0Iiwic2hhMjU2IjoiMjA5MTE2ZDViNjU1ZjdhYWM2YmU4MmE2NGE4MWYyN2M4MzM5MGI1YTc2MDQwNWVjY2ZiZTM2MThhZDE0NWU4ZiIsImJ5dGVzIjoyMzU3LCJpbmNsdWRlZCI6dHJ1ZX0seyJuYW1lIjoiY29ubmVjdGl2aXR5LnR4dCIsInNoYTI1NiI6IjJmMzk0NzQ1NWM2ZWM1NTM1OTk4YzBlNmNiMjJlZjM2MzUwZjAxNDI2ZTQ4YTIzYmIyYTBmNWIyZmIyZDc3YjEiLCJieXRlcyI6MjgsImluY2x1ZGVkIjp0cnVlfSx7Im5hbWUiOiJlbXVsYXRvci5sb2ciLCJzaGEyNTYiOiI5MWE5Mjg5NjcwOWZlMzQ3YjEzNjlmOWY1ODQ4YWE3ZjI2YWI5ZGYwM2I1MTU4OTU5ZWNmMzQ0ZTE3NDY2NDc5IiwiYnl0ZXMiOjg1MjEsImluY2x1ZGVkIjp0cnVlfSx7Im5hbWUiOiJpbnN0YWxsLnR4dCIsInNoYTI1NiI6Ijc1ODhmZDYzMTM2ZTkyYTYxNDZkNjMxMTZiY2VlM2U1ZmJlODRkNmZmNjkyZTIyN2MxNGFlZDY1ZjkwM2VkYmQiLCJieXRlcyI6ODUsImluY2x1ZGVkIjp0cnVlfSx7Im5hbWUiOiJuYXRpdmUudHh0Iiwic2hhMjU2IjoiY2NlZWE1NTE2ZmFhZWJkZTBkYzIxNjY4ODNlZjM3YzAzODIzOGZjMGRjYmNhM2Y0NGVmYzEwZGZjZWNlZGQyMiIsImJ5dGVzIjo1MTgsImluY2x1ZGVkIjp0cnVlfSx7Im5hbWUiOiJwcm9jZXNzLWJhc2VsaW5lLnR4dCIsInNoYTI1NiI6IjEzMjhkYzI0MTJmYzU1N2FiNWQ4MDkwMGQ1MDJmOGFhOGRkYzJkZjYyN2FjZTQ1ZjVjZmRhZTAxZWZkYmViMTgiLCJieXRlcyI6OTQ4NCwiaW5jbHVkZWQiOnRydWV9LHsibmFtZSI6InByb2Nlc3Mtc2FtcGxlcy50eHQiLCJzaGEyNTYiOiIzNDU5MDE4ZDIzMjk2MTBhMTZhNTY5ZGZkMjkyZjI4MGFlOWQ1NTQ4ZjhkYTg2ZmQwOWMwYTNhYzlmZGJmNDA4IiwiYnl0ZXMiOjE0MjEsImluY2x1ZGVkIjp0cnVlfSx7Im5hbWUiOiJzb3VyY2UudHh0Iiwic2hhMjU2IjoiNDNiM2NjOTQ5ZDI0ZDM0ZWMxN2VhZWI5YTNlNTMzZWM5YjIyN2Q5ZTI1MWU5Y2IzZjVkNWI3MzJmZjI2MjBiZCIsImJ5dGVzIjo0MSwiaW5jbHVkZWQiOnRydWV9LHsibmFtZSI6IndlYnZpZXcudHh0Iiwic2hhMjU2IjoiOWUzM2M4MGFlNmFhY2YyYWM3MjA1MjAxM2NmODRiNjVhYzA2NmMwZDlkMGEyNTcwNGIzY2I5ZTNjYTAxMzI5ZCIsImJ5dGVzIjo4NTUsImluY2x1ZGVkIjp0cnVlfV19",
+  "proof": {
+    "airplane.txt": {
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2
+    },
+    "android-log.txt": {
+      "sha256": "6f6729679b56af2df5c608a90cd7324c68c406e491072c6eee193d9ffdf15edd",
+      "bytes": 3532
+    },
+    "apk-badging.txt": {
+      "sha256": "a0c52e629959024e2f86a57ec3c1dd8ebd1dee0cbef0eedfabad0498356de7e3",
+      "bytes": 558
+    },
+    "apk-sha.txt": {
+      "sha256": "bea524d0247704d8ce6a2fd314b4f0090650d8f792d72bdc0d5afd7e102d4630",
+      "bytes": 82
+    },
+    "apk-signature.txt": {
+      "sha256": "64580b5a76900ccec6bd489a36c84978ee5e972f3c17a1330f4479d656780859",
+      "bytes": 940
+    },
+    "build.txt": {
+      "sha256": "209116d5b655f7aac6be82a64a81f27c83390b5a760405eccfbe3618ad145e8f",
+      "bytes": 2357
+    },
+    "connectivity.txt": {
+      "sha256": "2f3947455c6ec5535998c0e6cb22ef36350f01426e48a23bb2a0f5b2fb2d77b1",
+      "bytes": 28
+    },
+    "emulator.log": {
+      "sha256": "91a92896709fe347b1369f9f5848aa7f26ab9df03b5158959ecf344e17466479",
+      "bytes": 8521
+    },
+    "install.txt": {
+      "sha256": "7588fd63136e92a6146d63116bcee3e5fbe84d6ff692e227c14aed65f903edbd",
+      "bytes": 85
+    },
+    "native.txt": {
+      "sha256": "cceea5516faaebde0dc2166883ef37c038238fc0dcbca3f44efc10dfcecedd22",
+      "bytes": 518
+    },
+    "process-baseline.txt": {
+      "sha256": "1328dc2412fc557ab5d80900d502f8aa8ddc2df627ace45f5cfdae01efdbeb18",
+      "bytes": 9484
+    },
+    "process-samples.txt": {
+      "sha256": "3459018d2329610a16a569dfd292f280ae9d5548f8da86fd09c0a3ac9fdbf408",
+      "bytes": 1421
+    },
+    "source.txt": {
+      "sha256": "43b3cc949d24d34ec17eaeb9a3e533ec9b227d9e251e9cb3f5d5b732ff2620bd",
+      "bytes": 41
+    },
+    "webview.txt": {
+      "sha256": "9e33c80ae6aacf2ac72052013cf84b65ac066c0d9d0a25704b3cb9e3ca01329d",
+      "bytes": 855
+    }
+  }
+}
