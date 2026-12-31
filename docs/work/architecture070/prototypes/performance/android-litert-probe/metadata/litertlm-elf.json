@@ -1,0 +1,40 @@
+{
+  "jni/arm64-v8a/liblitertlm_jni.so": {
+    "size": 10005600,
+    "sha256": "4180e9a025a2e527d0fa4e3f81a43127e6b3645e4e3f2bd591e0c2efc368d189",
+    "machine": "Machine:                           AArch64",
+    "needed": [
+      "libLiteRt.so",
+      "libGLESv3.so",
+      "libEGL.so",
+      "libGLESv2.so",
+      "libdl.so",
+      "libm.so",
+      "libandroid.so",
+      "liblog.so",
+      "libc.so"
+    ],
+    "soname": [
+      "liblitertlm_jni.so"
+    ]
+  },
+  "jni/x86_64/liblitertlm_jni.so": {
+    "size": 11172000,
+    "sha256": "4c7521e2498a98615cf3719bbf2550ead8cc2f9f3f9bbf6d205fec913a632dd2",
+    "machine": "Machine:                           Advanced Micro Devices X86-64",
+    "needed": [
+      "libLiteRt.so",
+      "libGLESv3.so",
+      "libEGL.so",
+      "libGLESv2.so",
+      "libdl.so",
+      "libm.so",
+      "libandroid.so",
+      "liblog.so",
+      "libc.so"
+    ],
+    "soname": [
+      "liblitertlm_jni.so"
+    ]
+  }
+}

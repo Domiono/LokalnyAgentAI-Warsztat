@@ -1,0 +1,1252 @@
+{
+  "litert-gpu-2.5.0.aar": {
+    "bytes": 6236364,
+    "sha256": "9556fb717c5b250be58ec49ddfc7f8e50b987ebc085ccaa11ee0a05b57a77cd6",
+    "entries": [
+      {
+        "path": "AndroidManifest.xml",
+        "bytes": 822,
+        "sha256": "9f78f2977b42df5789dc2ae369347b7dd3c959e6823b431f471fe73d80fe7790"
+      },
+      {
+        "path": "classes.jar",
+        "bytes": 288,
+        "sha256": "c4ed2e61a0d749743fcd7c647714f0ec3f2c948e2c681bdfe663628e8db09638"
+      },
+      {
+        "path": "R.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "jni/arm64-v8a/libLiteRtClGlAccelerator.so",
+        "bytes": 4218336,
+        "sha256": "3e16a192adf3388686c116f2923e2122d872ca118693e1bab47f52df067d7b4b"
+      },
+      {
+        "path": "jni/armeabi-v7a/libLiteRtClGlAccelerator.so",
+        "bytes": 3133992,
+        "sha256": "84e547f04c7dd6bcb0021f6ebcde4e9dfd2f75da00445d2018cf6fa12c5980d7"
+      },
+      {
+        "path": "jni/x86_64/libLiteRtClGlAccelerator.so",
+        "bytes": 5152408,
+        "sha256": "0d70c4e5cd0aacec053df05c89a293a31137a5771dcfd31977b3cc82f3aa8147"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 13575,
+        "sha256": "71c6915d04265772a0339bed47276942c678b45cc01534210ebe6984fd1aec65"
+      },
+      {
+        "path": "THIRD_PARTY_NOTICE.txt",
+        "bytes": 2005415,
+        "sha256": "388f3d211ac43d7dc4b61f0b95b372d59764a213d6ff04ff90825b5fe766a271"
+      }
+    ],
+    "elf": {
+      "jni/arm64-v8a/libLiteRtClGlAccelerator.so": {
+        "machine": "Machine:                           AArch64",
+        "needed": [
+          "libandroid.so",
+          "libdl.so",
+          "libGLESv3.so",
+          "libEGL.so",
+          "libm.so",
+          "liblog.so",
+          "libc.so"
+        ],
+        "soname": [
+          "libLiteRtClGlAccelerator.so"
+        ]
+      },
+      "jni/armeabi-v7a/libLiteRtClGlAccelerator.so": {
+        "machine": "Machine:                           ARM",
+        "needed": [
+          "libandroid.so",
+          "libdl.so",
+          "libGLESv3.so",
+          "libEGL.so",
+          "libm.so",
+          "liblog.so",
+          "libc.so"
+        ],
+        "soname": [
+          "libLiteRtClGlAccelerator.so"
+        ]
+      },
+      "jni/x86_64/libLiteRtClGlAccelerator.so": {
+        "machine": "Machine:                           Advanced Micro Devices X86-64",
+        "needed": [
+          "libandroid.so",
+          "libdl.so",
+          "libGLESv3.so",
+          "libEGL.so",
+          "libm.so",
+          "liblog.so",
+          "libc.so"
+        ],
+        "soname": [
+          "libLiteRtClGlAccelerator.so"
+        ]
+      }
+    },
+    "classes": {},
+    "manifest": "<?xml version=\"1.0\"?>\n<!--\n  ~ Copyright 2026 Google LLC.\n  ~\n  ~ Licensed under the Apache License, Version 2.0 (the \"License\");\n  ~ you may not use this file except in compliance with the License.\n  ~ You may obtain a copy of the License at\n  ~\n  ~      http://www.apache.org/licenses/LICENSE-2.0\n  ~\n  ~ Unless required by applicable law or agreed to in writing, software\n  ~ distributed under the License is distributed on an \"AS IS\" BASIS,\n  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n  ~ See the License for the specific language governing permissions and\n  ~ limitations under the License.\n  -->\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.google.ai.edge.litert.gpu\">\n\n    <uses-sdk android:minSdkVersion=\"24\"/>\n\n    <application/>\n\n</manifest>\n"
+  },
+  "litert-ynnpack-2.5.0.aar": {
+    "bytes": 12255923,
+    "sha256": "65caeba494f78e7e7181a708eb670a4cd8ac7366b4e136e5f0ffbe1f0ce9aff4",
+    "entries": [
+      {
+        "path": "AndroidManifest.xml",
+        "bytes": 823,
+        "sha256": "192aa9eabe8d96c9924d1f6784f32ccd9a0674a4888704fa7fb066854926b075"
+      },
+      {
+        "path": "classes.jar",
+        "bytes": 25390,
+        "sha256": "0c95900ba8e9c853987b39b10b56d8d232ffbb4a965693e827011f575df8e4d9"
+      },
+      {
+        "path": "R.txt",
+        "bytes": 10855,
+        "sha256": "8a1ed1bd80eebd6ffd40a9f0f2007da8c6311ec69f7389f7f13c14b0330ba332"
+      },
+      {
+        "path": "proguard.txt",
+        "bytes": 214,
+        "sha256": "ddbff224caf6235e27c36c9486058f8adad3bb23451d0ccd4086a29fdce2aa68"
+      },
+      {
+        "path": "jni/arm64-v8a/libLiteRt.so",
+        "bytes": 8660792,
+        "sha256": "266fee9eb93ff340dd92eda0c8f032683653bef89a8c6c47b22b17711ba67e52"
+      },
+      {
+        "path": "jni/armeabi-v7a/libLiteRt.so",
+        "bytes": 5769704,
+        "sha256": "222966b7f8c488ba851ee82e0b18f04d26b2ca84975dc11c1ab2eb792e3b5d00"
+      },
+      {
+        "path": "jni/x86_64/libLiteRt.so",
+        "bytes": 12943296,
+        "sha256": "3e96bf2ffc86788ea123ebecdb00d49c7df96c74342e2b21be7a2a215e2207bf"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 13575,
+        "sha256": "71c6915d04265772a0339bed47276942c678b45cc01534210ebe6984fd1aec65"
+      },
+      {
+        "path": "THIRD_PARTY_NOTICE.txt",
+        "bytes": 2005415,
+        "sha256": "388f3d211ac43d7dc4b61f0b95b372d59764a213d6ff04ff90825b5fe766a271"
+      }
+    ],
+    "elf": {
+      "jni/arm64-v8a/libLiteRt.so": {
+        "machine": "Machine:                           AArch64",
+        "needed": [
+          "libdl.so",
+          "libGLESv3.so",
+          "libEGL.so",
+          "libm.so",
+          "liblog.so",
+          "libc.so"
+        ],
+        "soname": [
+          "libLiteRt.so"
+        ]
+      },
+      "jni/armeabi-v7a/libLiteRt.so": {
+        "machine": "Machine:                           ARM",
+        "needed": [
+          "libdl.so",
+          "libGLESv3.so",
+          "libEGL.so",
+          "libm.so",
+          "liblog.so",
+          "libc.so"
+        ],
+        "soname": [
+          "libLiteRt.so"
+        ]
+      },
+      "jni/x86_64/libLiteRt.so": {
+        "machine": "Machine:                           Advanced Micro Devices X86-64",
+        "needed": [
+          "libdl.so",
+          "libGLESv3.so",
+          "libEGL.so",
+          "libm.so",
+          "liblog.so",
+          "libc.so"
+        ],
+        "soname": [
+          "libLiteRt.so"
+        ]
+      }
+    },
+    "classes": {},
+    "manifest": "<?xml version=\"1.0\"?>\n<!--\n  ~ Copyright 2026 Google LLC.\n  ~\n  ~ Licensed under the Apache License, Version 2.0 (the \"License\");\n  ~ you may not use this file except in compliance with the License.\n  ~ You may obtain a copy of the License at\n  ~\n  ~      http://www.apache.org/licenses/LICENSE-2.0\n  ~\n  ~ Unless required by applicable law or agreed to in writing, software\n  ~ distributed under the License is distributed on an \"AS IS\" BASIS,\n  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n  ~ See the License for the specific language governing permissions and\n  ~ limitations under the License.\n  -->\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.google.ai.edge.litert.impl\">\n\n    <uses-sdk android:minSdkVersion=\"24\"/>\n\n    <application/>\n\n</manifest>\n"
+  },
+  "litertlm-android-0.21.0.aar": {
+    "bytes": 9777517,
+    "sha256": "d1a875b6087d9eacbc9bc08a8e516f3a4165184ab65b0a31cb4dfc22f086650b",
+    "entries": [
+      {
+        "path": "AndroidManifest.xml",
+        "bytes": 243,
+        "sha256": "5c007de9f6123fd372ced98e7c9c6fea1b1510f2dd4379b91ab078ecd5311625"
+      },
+      {
+        "path": "classes.jar",
+        "bytes": 275310,
+        "sha256": "e8a6b30392fd2dd4d4092ceab222a6e683bac3c87d2241a312b95b04f6116808"
+      },
+      {
+        "path": "R.txt",
+        "bytes": 10855,
+        "sha256": "28511a905c48b524eef5a2f5572e52b073275cc04724b1953f23d28c4f38e2c4"
+      },
+      {
+        "path": "jni/arm64-v8a/liblitertlm_jni.so",
+        "bytes": 10005600,
+        "sha256": "4180e9a025a2e527d0fa4e3f81a43127e6b3645e4e3f2bd591e0c2efc368d189"
+      },
+      {
+        "path": "jni/x86_64/liblitertlm_jni.so",
+        "bytes": 11172000,
+        "sha256": "4c7521e2498a98615cf3719bbf2550ead8cc2f9f3f9bbf6d205fec913a632dd2"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 16086,
+        "sha256": "ec40a2da15ab0e8b44a9f787ab210203d3cad32572f5f99744a88eb90ff9ba4e"
+      },
+      {
+        "path": "THIRD_PARTY_NOTICE.txt",
+        "bytes": 2071813,
+        "sha256": "4f80053d5cf256a9bd1093372f2a61fbbae1ac5a496ca800c916848a893b83f4"
+      }
+    ],
+    "elf": {
+      "jni/arm64-v8a/liblitertlm_jni.so": {
+        "machine": "Machine:                           AArch64",
+        "needed": [
+          "libLiteRt.so",
+          "libGLESv3.so",
+          "libEGL.so",
+          "libGLESv2.so",
+          "libdl.so",
+          "libm.so",
+          "libandroid.so",
+          "liblog.so",
+          "libc.so"
+        ],
+        "soname": [
+          "liblitertlm_jni.so"
+        ]
+      },
+      "jni/x86_64/liblitertlm_jni.so": {
+        "machine": "Machine:                           Advanced Micro Devices X86-64",
+        "needed": [
+          "libLiteRt.so",
+          "libGLESv3.so",
+          "libEGL.so",
+          "libGLESv2.so",
+          "libdl.so",
+          "libm.so",
+          "libandroid.so",
+          "liblog.so",
+          "libc.so"
+        ],
+        "soname": [
+          "liblitertlm_jni.so"
+        ]
+      }
+    },
+    "classes": {
+      "Engine": {
+        "class_major": 69,
+        "fields": [
+          [
+            25,
+            "Companion",
+            "Lcom/google/ai/edge/litertlm/Engine$Companion;"
+          ],
+          [
+            18,
+            "engineConfig",
+            "Lcom/google/ai/edge/litertlm/EngineConfig;"
+          ],
+          [
+            18,
+            "lock",
+            "Ljava/lang/Object;"
+          ],
+          [
+            66,
+            "handle",
+            "Ljava/lang/Long;"
+          ],
+          [
+            18,
+            "sessions",
+            "Ljava/util/Set;"
+          ]
+        ],
+        "methods": [
+          [
+            1,
+            "<init>",
+            "(Lcom/google/ai/edge/litertlm/EngineConfig;)V"
+          ],
+          [
+            17,
+            "getEngineConfig",
+            "()Lcom/google/ai/edge/litertlm/EngineConfig;"
+          ],
+          [
+            17,
+            "isInitialized",
+            "()Z"
+          ],
+          [
+            17,
+            "initialize",
+            "()V"
+          ],
+          [
+            1,
+            "close",
+            "()V"
+          ],
+          [
+            17,
+            "createConversation",
+            "(Lcom/google/ai/edge/litertlm/ConversationConfig;)Lcom/google/ai/edge/litertlm/Conversation;"
+          ],
+          [
+            4105,
+            "createConversation$default",
+            "(Lcom/google/ai/edge/litertlm/Engine;Lcom/google/ai/edge/litertlm/ConversationConfig;ILjava/lang/Object;)Lcom/google/ai/edge/litertlm/Conversation;"
+          ],
+          [
+            17,
+            "createSession",
+            "(Lcom/google/ai/edge/litertlm/SessionConfig;)Lcom/google/ai/edge/litertlm/Session;"
+          ],
+          [
+            4105,
+            "createSession$default",
+            "(Lcom/google/ai/edge/litertlm/Engine;Lcom/google/ai/edge/litertlm/SessionConfig;ILjava/lang/Object;)Lcom/google/ai/edge/litertlm/Session;"
+          ],
+          [
+            17,
+            "registerSession$third_party_odml_litert_lm_kotlin_java_com_google_ai_edge_litertlm_litertlm_android",
+            "(Lcom/google/ai/edge/litertlm/Session;)V"
+          ],
+          [
+            17,
+            "unregisterSession$third_party_odml_litert_lm_kotlin_java_com_google_ai_edge_litertlm_litertlm_android",
+            "(Lcom/google/ai/edge/litertlm/Session;)V"
+          ],
+          [
+            18,
+            "checkInitialized",
+            "()V"
+          ],
+          [
+            8,
+            "<clinit>",
+            "()V"
+          ]
+        ]
+      },
+      "Engine$Companion": {
+        "class_major": 69,
+        "fields": [],
+        "methods": [
+          [
+            2,
+            "<init>",
+            "()V"
+          ],
+          [
+            17,
+            "setNativeMinLogSeverity",
+            "(Lcom/google/ai/edge/litertlm/LogSeverity;)V"
+          ],
+          [
+            4097,
+            "<init>",
+            "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
+          ]
+        ]
+      },
+      "LogSeverity": {
+        "class_major": 69,
+        "fields": [
+          [
+            18,
+            "severity",
+            "I"
+          ],
+          [
+            16409,
+            "VERBOSE",
+            "Lcom/google/ai/edge/litertlm/LogSeverity;"
+          ],
+          [
+            16409,
+            "DEBUG",
+            "Lcom/google/ai/edge/litertlm/LogSeverity;"
+          ],
+          [
+            16409,
+            "INFO",
+            "Lcom/google/ai/edge/litertlm/LogSeverity;"
+          ],
+          [
+            16409,
+            "WARNING",
+            "Lcom/google/ai/edge/litertlm/LogSeverity;"
+          ],
+          [
+            16409,
+            "ERROR",
+            "Lcom/google/ai/edge/litertlm/LogSeverity;"
+          ],
+          [
+            16409,
+            "FATAL",
+            "Lcom/google/ai/edge/litertlm/LogSeverity;"
+          ],
+          [
+            16409,
+            "INFINITY",
+            "Lcom/google/ai/edge/litertlm/LogSeverity;"
+          ],
+          [
+            4122,
+            "$VALUES",
+            "[Lcom/google/ai/edge/litertlm/LogSeverity;"
+          ],
+          [
+            4122,
+            "$ENTRIES",
+            "Lkotlin/enums/EnumEntries;"
+          ]
+        ],
+        "methods": [
+          [
+            2,
+            "<init>",
+            "(Ljava/lang/String;II)V"
+          ],
+          [
+            17,
+            "getSeverity",
+            "()I"
+          ],
+          [
+            9,
+            "values",
+            "()[Lcom/google/ai/edge/litertlm/LogSeverity;"
+          ],
+          [
+            9,
+            "valueOf",
+            "(Ljava/lang/String;)Lcom/google/ai/edge/litertlm/LogSeverity;"
+          ],
+          [
+            9,
+            "getEntries",
+            "()Lkotlin/enums/EnumEntries;"
+          ],
+          [
+            4122,
+            "$values",
+            "()[Lcom/google/ai/edge/litertlm/LogSeverity;"
+          ],
+          [
+            8,
+            "<clinit>",
+            "()V"
+          ]
+        ]
+      },
+      "EngineConfig": {
+        "class_major": 69,
+        "fields": [
+          [
+            18,
+            "modelPath",
+            "Ljava/lang/String;"
+          ],
+          [
+            18,
+            "backend",
+            "Lcom/google/ai/edge/litertlm/Backend;"
+          ],
+          [
+            18,
+            "visionBackend",
+            "Lcom/google/ai/edge/litertlm/Backend;"
+          ],
+          [
+            18,
+            "audioBackend",
+            "Lcom/google/ai/edge/litertlm/Backend;"
+          ],
+          [
+            18,
+            "maxNumTokens",
+            "Ljava/lang/Integer;"
+          ],
+          [
+            18,
+            "maxNumImages",
+            "Ljava/lang/Integer;"
+          ],
+          [
+            18,
+            "cacheDir",
+            "Ljava/lang/String;"
+          ],
+          [
+            18,
+            "activationDataType",
+            "Lcom/google/ai/edge/litertlm/ActivationDataType;"
+          ],
+          [
+            18,
+            "speculativeDecodingConfig",
+            "Lcom/google/ai/edge/litertlm/SpeculativeDecodingConfig;"
+          ]
+        ],
+        "methods": [
+          [
+            1,
+            "<init>",
+            "(Ljava/lang/String;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Lcom/google/ai/edge/litertlm/ActivationDataType;Lcom/google/ai/edge/litertlm/SpeculativeDecodingConfig;)V"
+          ],
+          [
+            4097,
+            "<init>",
+            "(Ljava/lang/String;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Lcom/google/ai/edge/litertlm/ActivationDataType;Lcom/google/ai/edge/litertlm/SpeculativeDecodingConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V"
+          ],
+          [
+            17,
+            "getModelPath",
+            "()Ljava/lang/String;"
+          ],
+          [
+            17,
+            "getBackend",
+            "()Lcom/google/ai/edge/litertlm/Backend;"
+          ],
+          [
+            17,
+            "getVisionBackend",
+            "()Lcom/google/ai/edge/litertlm/Backend;"
+          ],
+          [
+            17,
+            "getAudioBackend",
+            "()Lcom/google/ai/edge/litertlm/Backend;"
+          ],
+          [
+            17,
+            "getMaxNumTokens",
+            "()Ljava/lang/Integer;"
+          ],
+          [
+            17,
+            "getMaxNumImages",
+            "()Ljava/lang/Integer;"
+          ],
+          [
+            17,
+            "getCacheDir",
+            "()Ljava/lang/String;"
+          ],
+          [
+            17,
+            "getActivationDataType",
+            "()Lcom/google/ai/edge/litertlm/ActivationDataType;"
+          ],
+          [
+            17,
+            "getSpeculativeDecodingConfig",
+            "()Lcom/google/ai/edge/litertlm/SpeculativeDecodingConfig;"
+          ],
+          [
+            17,
+            "component1",
+            "()Ljava/lang/String;"
+          ],
+          [
+            17,
+            "component2",
+            "()Lcom/google/ai/edge/litertlm/Backend;"
+          ],
+          [
+            17,
+            "component3",
+            "()Lcom/google/ai/edge/litertlm/Backend;"
+          ],
+          [
+            17,
+            "component4",
+            "()Lcom/google/ai/edge/litertlm/Backend;"
+          ],
+          [
+            17,
+            "component5",
+            "()Ljava/lang/Integer;"
+          ],
+          [
+            17,
+            "component6",
+            "()Ljava/lang/Integer;"
+          ],
+          [
+            17,
+            "component7",
+            "()Ljava/lang/String;"
+          ],
+          [
+            17,
+            "component8",
+            "()Lcom/google/ai/edge/litertlm/ActivationDataType;"
+          ],
+          [
+            17,
+            "component9",
+            "()Lcom/google/ai/edge/litertlm/SpeculativeDecodingConfig;"
+          ],
+          [
+            17,
+            "copy",
+            "(Ljava/lang/String;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Lcom/google/ai/edge/litertlm/ActivationDataType;Lcom/google/ai/edge/litertlm/SpeculativeDecodingConfig;)Lcom/google/ai/edge/litertlm/EngineConfig;"
+          ],
+          [
+            4105,
+            "copy$default",
+            "(Lcom/google/ai/edge/litertlm/EngineConfig;Ljava/lang/String;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Lcom/google/ai/edge/litertlm/ActivationDataType;Lcom/google/ai/edge/litertlm/SpeculativeDecodingConfig;ILjava/lang/Object;)Lcom/google/ai/edge/litertlm/EngineConfig;"
+          ],
+          [
+            1,
+            "toString",
+            "()Ljava/lang/String;"
+          ],
+          [
+            1,
+            "hashCode",
+            "()I"
+          ],
+          [
+            1,
+            "equals",
+            "(Ljava/lang/Object;)Z"
+          ],
+          [
+            1,
+            "<init>",
+            "(Ljava/lang/String;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Lcom/google/ai/edge/litertlm/ActivationDataType;)V"
+          ],
+          [
+            1,
+            "<init>",
+            "(Ljava/lang/String;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;)V"
+          ],
+          [
+            1,
+            "<init>",
+            "(Ljava/lang/String;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Ljava/lang/Integer;Ljava/lang/Integer;)V"
+          ],
+          [
+            1,
+            "<init>",
+            "(Ljava/lang/String;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Ljava/lang/Integer;)V"
+          ],
+          [
+            1,
+            "<init>",
+            "(Ljava/lang/String;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;)V"
+          ],
+          [
+            1,
+            "<init>",
+            "(Ljava/lang/String;Lcom/google/ai/edge/litertlm/Backend;Lcom/google/ai/edge/litertlm/Backend;)V"
+          ],
+          [
+            1,
+            "<init>",
+            "(Ljava/lang/String;Lcom/google/ai/edge/litertlm/Backend;)V"
+          ],
+          [
+            1,
+            "<init>",
+            "(Ljava/lang/String;)V"
+          ]
+        ]
+      },
+      "LiteRtLmJni": {
+        "class_major": 69,
+        "fields": [
+          [
+            25,
+            "INSTANCE",
+            "Lcom/google/ai/edge/litertlm/LiteRtLmJni;"
+          ]
+        ],
+        "methods": [
+          [
+            2,
+            "<init>",
+            "()V"
+          ],
+          [
+            273,
+            "nativeCreateEngine",
+            "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;ZLjava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIILjava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Float;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)J"
+          ],
+          [
+            4105,
+            "nativeCreateEngine$default",
+            "(Lcom/google/ai/edge/litertlm/LiteRtLmJni;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;ZLjava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIILjava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Float;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)J"
+          ],
+          [
+            273,
+            "nativeCreateBenchmark",
+            "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Integer;Ljava/lang/Float;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)J"
+          ],
+          [
+            4105,
+            "nativeCreateBenchmark$default",
+            "(Lcom/google/ai/edge/litertlm/LiteRtLmJni;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Integer;Ljava/lang/Float;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)J"
+          ],
+          [
+            273,
+            "nativeDeleteEngine",
+            "(J)V"
+          ],
+          [
+            273,
+            "nativeCreateSession",
+            "(JLcom/google/ai/edge/litertlm/SamplerConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/Boolean;)J"
+          ],
+          [
+            273,
+            "nativeDeleteSession",
+            "(J)V"
+          ],
+          [
+            273,
+            "nativeCloneSession",
+            "(J)J"
+          ],
+          [
+            273,
+            "nativeRunPrefill",
+            "(J[Lcom/google/ai/edge/litertlm/InputData;)V"
+          ],
+          [
+            273,
+            "nativeRunDecode",
+            "(J)Ljava/lang/String;"
+          ],
+          [
+            273,
+            "nativeRunDecodeAsync",
+            "(JLcom/google/ai/edge/litertlm/LiteRtLmJni$JniInferenceCallback;)V"
+          ],
+          [
+            273,
+            "nativeRunTextScoring",
+            "(J[Ljava/lang/String;Z)Lcom/google/ai/edge/litertlm/LiteRtLmJni$TextScoringResult;"
+          ],
+          [
+            273,
+            "nativeSessionGetBenchmarkInfo",
+            "(J)Lcom/google/ai/edge/litertlm/BenchmarkInfo;"
+          ],
+          [
+            273,
+            "nativeGenerateContent",
+            "(J[Lcom/google/ai/edge/litertlm/InputData;)Ljava/lang/String;"
+          ],
+          [
+            273,
+            "nativeGenerateContentStream",
+            "(J[Lcom/google/ai/edge/litertlm/InputData;Lcom/google/ai/edge/litertlm/LiteRtLmJni$JniInferenceCallback;)V"
+          ],
+          [
+            273,
+            "nativeCancelProcess",
+            "(J)V"
+          ],
+          [
+            273,
+            "nativeCreateConversation",
+            "(JLcom/google/ai/edge/litertlm/SamplerConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILcom/google/ai/edge/litertlm/ThinkingConfig;ZLjava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Float;)J"
+          ],
+          [
+            273,
+            "nativeDeleteConversation",
+            "(J)V"
+          ],
+          [
+            273,
+            "nativeCloneConversation",
+            "(J)J"
+          ],
+          [
+            273,
+            "nativeSendMessageAsync",
+            "(JLjava/lang/String;Ljava/lang/String;Lcom/google/ai/edge/litertlm/LiteRtLmJni$JniMessageCallback;Ljava/lang/Integer;Lcom/google/ai/edge/litertlm/RepetitionPenaltyConfig;Lcom/google/ai/edge/litertlm/NoRepeatNgramConfig;[IILcom/google/ai/edge/litertlm/ThinkingConfig;ILjava/lang/String;I[Ljava/lang/String;)V"
+          ],
+          [
+            273,
+            "nativeSendMessage",
+            "(JLjava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lcom/google/ai/edge/litertlm/RepetitionPenaltyConfig;Lcom/google/ai/edge/litertlm/NoRepeatNgramConfig;[IILcom/google/ai/edge/litertlm/ThinkingConfig;ILjava/lang/String;I[Ljava/lang/String;)Ljava/lang/String;"
+          ],
+          [
+            273,
+            "nativeConversationCancelProcess",
+            "(J)V"
+          ],
+          [
+            273,
+            "nativeConversationGetBenchmarkInfo",
+            "(J)Lcom/google/ai/edge/litertlm/BenchmarkInfo;"
+          ],
+          [
+            273,
+            "nativeConversationGetTokenCount",
+            "(J)I"
+          ],
+          [
+            273,
+            "nativeConversationRenderMessageIntoString",
+            "(JLjava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+          ],
+          [
+            273,
+            "nativeConversationRenderPrefaceIntoString",
+            "(J)Ljava/lang/String;"
+          ],
+          [
+            273,
+            "nativeSetMinLogSeverity",
+            "(I)V"
+          ],
+          [
+            273,
+            "nativeCreateModelInfo",
+            "(Ljava/lang/String;)J"
+          ],
+          [
+            273,
+            "nativeDeleteModelInfo",
+            "(J)V"
+          ],
+          [
+            273,
+            "nativeHasSpeculativeDecodingSupport",
+            "(J)Z"
+          ],
+          [
+            273,
+            "nativeSupportsThinking",
+            "(J)Z"
+          ],
+          [
+            273,
+            "nativeSupportsFunctionCalling",
+            "(J)Z"
+          ],
+          [
+            273,
+            "nativeSamplerType",
+            "(J)I"
+          ],
+          [
+            273,
+            "nativeSamplerTemp",
+            "(J)F"
+          ],
+          [
+            273,
+            "nativeSamplerTopK",
+            "(J)I"
+          ],
+          [
+            273,
+            "nativeSamplerTopP",
+            "(J)F"
+          ],
+          [
+            273,
+            "nativeSupportsInputModality",
+            "(JI)Z"
+          ],
+          [
+            273,
+            "nativeMaxVisionTokenBudget",
+            "(J)I"
+          ],
+          [
+            273,
+            "nativeMaxContextTokens",
+            "(J)I"
+          ],
+          [
+            273,
+            "nativeIsDynamicContext",
+            "(J)Z"
+          ],
+          [
+            273,
+            "nativeVisionSignatureSelection",
+            "(J)[I"
+          ],
+          [
+            273,
+            "nativeMinRuntimeVersion",
+            "(J)Ljava/lang/String;"
+          ],
+          [
+            273,
+            "nativeModalitySupportedBackends",
+            "(JI)[I"
+          ],
+          [
+            273,
+            "nativeModalityNpuBrand",
+            "(JI)I"
+          ],
+          [
+            273,
+            "nativeModalitySocName",
+            "(JI)Ljava/lang/String;"
+          ],
+          [
+            273,
+            "nativeModelType",
+            "(J)I"
+          ],
+          [
+            273,
+            "nativeEmbeddingDimension",
+            "(J)I"
+          ],
+          [
+            273,
+            "nativeEmbeddingSignatureSelection",
+            "(J)[I"
+          ],
+          [
+            273,
+            "nativeCreateEmbeddingEngine",
+            "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIIILjava/lang/Integer;)J"
+          ],
+          [
+            4105,
+            "nativeCreateEmbeddingEngine$default",
+            "(Lcom/google/ai/edge/litertlm/LiteRtLmJni;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIIILjava/lang/Integer;ILjava/lang/Object;)J"
+          ],
+          [
+            273,
+            "nativeDeleteEmbeddingEngine",
+            "(J)V"
+          ],
+          [
+            273,
+            "nativeComputeEmbedding",
+            "(J[Lcom/google/ai/edge/litertlm/InputData;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;)Lcom/google/ai/edge/litertlm/EmbeddingResponse;"
+          ],
+          [
+            273,
+            "nativeComputeEmbeddingBatch",
+            "(J[[Lcom/google/ai/edge/litertlm/InputData;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;)[Lcom/google/ai/edge/litertlm/EmbeddingResponse;"
+          ],
+          [
+            273,
+            "nativeModelSyncRangeWriterWrite",
+            "(J[BII)Z"
+          ],
+          [
+            273,
+            "nativeModelSyncRangeWriterSetError",
+            "(JLjava/lang/String;)V"
+          ],
+          [
+            273,
+            "nativeCreateModelSyncPlan",
+            "(Ljava/lang/String;Lcom/google/ai/edge/litertlm/LiteRtLmJni$JniRangeFetcher;Ljava/lang/Double;)Lcom/google/ai/edge/litertlm/SyncPlan;"
+          ],
+          [
+            273,
+            "nativeModelSyncUpdate",
+            "(Ljava/lang/String;Ljava/lang/String;Lcom/google/ai/edge/litertlm/LiteRtLmJni$JniRangeFetcher;Ljava/lang/Double;)V"
+          ],
+          [
+            273,
+            "nativeModelSyncCacheSync",
+            "(Ljava/lang/String;Ljava/lang/String;Lcom/google/ai/edge/litertlm/LiteRtLmJni$JniRangeFetcher;Ljava/lang/Double;)Ljava/lang/String;"
+          ],
+          [
+            8,
+            "<clinit>",
+            "()V"
+          ]
+        ]
+      },
+      "Backend$CPU": {
+        "class_major": 69,
+        "fields": [
+          [
+            18,
+            "threadCount",
+            "Ljava/lang/Integer;"
+          ],
+          [
+            18,
+            "numOfThreads",
+            "Ljava/lang/Integer;"
+          ]
+        ],
+        "methods": [
+          [
+            1,
+            "<init>",
+            "(Ljava/lang/Integer;Ljava/lang/Integer;)V"
+          ],
+          [
+            4097,
+            "<init>",
+            "(Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V"
+          ],
+          [
+            17,
+            "getThreadCount",
+            "()Ljava/lang/Integer;"
+          ],
+          [
+            17,
+            "getNumOfThreads",
+            "()Ljava/lang/Integer;"
+          ],
+          [
+            4105,
+            "getNumOfThreads$annotations",
+            "()V"
+          ],
+          [
+            17,
+            "component1",
+            "()Ljava/lang/Integer;"
+          ],
+          [
+            17,
+            "component2",
+            "()Ljava/lang/Integer;"
+          ],
+          [
+            17,
+            "copy",
+            "(Ljava/lang/Integer;Ljava/lang/Integer;)Lcom/google/ai/edge/litertlm/Backend$CPU;"
+          ],
+          [
+            4105,
+            "copy$default",
+            "(Lcom/google/ai/edge/litertlm/Backend$CPU;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/google/ai/edge/litertlm/Backend$CPU;"
+          ],
+          [
+            1,
+            "toString",
+            "()Ljava/lang/String;"
+          ],
+          [
+            1,
+            "hashCode",
+            "()I"
+          ],
+          [
+            1,
+            "equals",
+            "(Ljava/lang/Object;)Z"
+          ],
+          [
+            1,
+            "<init>",
+            "()V"
+          ]
+        ]
+      },
+      "ModelInfo": {
+        "class_major": 69,
+        "fields": [
+          [
+            25,
+            "Companion",
+            "Lcom/google/ai/edge/litertlm/ModelInfo$Companion;"
+          ],
+          [
+            18,
+            "lock",
+            "Ljava/lang/Object;"
+          ],
+          [
+            66,
+            "handle",
+            "Ljava/lang/Long;"
+          ]
+        ],
+        "methods": [
+          [
+            2,
+            "<init>",
+            "(J)V"
+          ],
+          [
+            17,
+            "getHandle$third_party_odml_litert_lm_kotlin_java_com_google_ai_edge_litertlm_litertlm_android",
+            "()Ljava/lang/Long;"
+          ],
+          [
+            17,
+            "setHandle$third_party_odml_litert_lm_kotlin_java_com_google_ai_edge_litertlm_litertlm_android",
+            "(Ljava/lang/Long;)V"
+          ],
+          [
+            1025,
+            "getModelType",
+            "()Lcom/google/ai/edge/litertlm/ModelType;"
+          ],
+          [
+            17,
+            "inputModalities",
+            "()Lcom/google/ai/edge/litertlm/SupportedModalities;"
+          ],
+          [
+            17,
+            "maxVisionTokenBudget",
+            "()I"
+          ],
+          [
+            17,
+            "maxContextTokens",
+            "()I"
+          ],
+          [
+            1,
+            "isDynamicContext",
+            "()Z"
+          ],
+          [
+            1,
+            "visionSignatureSelection",
+            "()[I"
+          ],
+          [
+            17,
+            "minRuntimeVersion",
+            "()Ljava/lang/String;"
+          ],
+          [
+            17,
+            "supportedBackends",
+            "(Lcom/google/ai/edge/litertlm/Modality;)Ljava/util/List;"
+          ],
+          [
+            17,
+            "npuBrand",
+            "(Lcom/google/ai/edge/litertlm/Modality;)Lcom/google/ai/edge/litertlm/NpuBrand;"
+          ],
+          [
+            17,
+            "socName",
+            "(Lcom/google/ai/edge/litertlm/Modality;)Ljava/lang/String;"
+          ],
+          [
+            1,
+            "close",
+            "()V"
+          ],
+          [
+            17,
+            "withHandle$third_party_odml_litert_lm_kotlin_java_com_google_ai_edge_litertlm_litertlm_android",
+            "(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;"
+          ],
+          [
+            26,
+            "inputModalities$lambda$0",
+            "(J)Lcom/google/ai/edge/litertlm/SupportedModalities;"
+          ],
+          [
+            26,
+            "maxVisionTokenBudget$lambda$0",
+            "(J)I"
+          ],
+          [
+            26,
+            "maxContextTokens$lambda$0",
+            "(J)I"
+          ],
+          [
+            26,
+            "isDynamicContext$lambda$0",
+            "(J)Z"
+          ],
+          [
+            26,
+            "visionSignatureSelection$lambda$0",
+            "(J)[I"
+          ],
+          [
+            26,
+            "minRuntimeVersion$lambda$0",
+            "(J)Ljava/lang/String;"
+          ],
+          [
+            26,
+            "supportedBackends$lambda$0",
+            "(Lcom/google/ai/edge/litertlm/Modality;J)Ljava/util/List;"
+          ],
+          [
+            26,
+            "npuBrand$lambda$0",
+            "(Lcom/google/ai/edge/litertlm/Modality;J)Lcom/google/ai/edge/litertlm/NpuBrand;"
+          ],
+          [
+            26,
+            "socName$lambda$0",
+            "(Lcom/google/ai/edge/litertlm/Modality;J)Ljava/lang/String;"
+          ],
+          [
+            25,
+            "from",
+            "(Ljava/lang/String;)Lcom/google/ai/edge/litertlm/ModelInfo;"
+          ],
+          [
+            4097,
+            "<init>",
+            "(JLkotlin/jvm/internal/DefaultConstructorMarker;)V"
+          ],
+          [
+            8,
+            "<clinit>",
+            "()V"
+          ]
+        ]
+      }
+    },
+    "manifest": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    package=\"com.google.ai.edge.litertlm\">\n    <uses-sdk android:minSdkVersion=\"24\" />\n    <application>\n    </application>\n</manifest>"
+  }
+}

@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pl.bob.probe">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+    <application android:label="Bob native ABI probe" android:debuggable="true" android:extractNativeLibs="true" android:allowBackup="false">
+        <service android:name=".ProbeService" android:process=":worker" android:exported="false"/>
+    </application>
+    <instrumentation android:name=".ProbeTest" android:targetPackage="pl.bob.probe"/>
+</manifest>

@@ -1,0 +1,7 @@
+{
+  "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0",
+  "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.11.0/kotlinx-coroutines-android-1.11.0.jar",
+  "size": "17819",
+  "sha256": "c2cb206d27017c7d1bf5ff179787397543d13748dbabb0d7237e1585e0b29044",
+  "pom_sha256": "224567420d3e0ed5fef40f789fded45dfd51b162319e28d77d3c9a8dec4821b8"
+}
