@@ -1,0 +1,116 @@
+{
+  "cases": 8,
+  "matched": 2,
+  "statuses": {
+    "verified": 2,
+    "held": 6
+  },
+  "rows": [
+    {
+      "id": "explicit_reorder",
+      "goal": "Sprawdź liczbę rekordów Koszty.csv, a w Dzwonek.wav częstotliwość.",
+      "criteria": "Porównaj zapisane wyniki z wymaganiami: Koszty.csv ma co najmniej 4 rekordy oraz Dzwonek.wav ma dokładnie 22050 Hz.",
+      "gold": [
+        2,
+        0
+      ],
+      "status": "verified",
+      "answer": "Wynik lokalnych pomiarów (stan z chwili odczytu). \nCSV: separator średnik; kolumny 3; rekordy danych 4; puste nagłówki 0; powtórzone nagłówki 0; rekordy o innej liczbie kolumn 0.\nPierwszy rekord traktuję jako nagłówek. Nie pokazuję wartości pól, nie wykonuję formuł i nie zmieniam pliku.\nWAV PCM 16-bit: 2 kanał(y), 22050 Hz, 0.000 s; próbki 8; szczyt 0.02%; RMS 0.01%; próbki na granicy zakresu 0.\nTo pomiar cyfrowych próbek, nie ocena głośności odsłuchowej ani dowód przesterowania. Plik bez zmian.\nWedług zapisanych odczytów: spełnione 1, niespełnione 0, niepotwierdzone 0.\n• Koszty.csv — rekordy >= 4: SPEŁNIONE (odczyt: 4).\nOceniłem tylko podane kryteria na podstawie wcześniejszych lokalnych odczytów, nie bieżącą zawartość ani pełną poprawność plików. Niczego nie odczytałem ponownie ani nie zmieniłem.\nWedług zapisanych odczytów: spełnione 1, niespełnione 0, niepotwierdzone 0.\n• Dzwonek.wav — Hz = 22050: SPEŁNIONE (odczyt: 22050).\nOceniłem tylko podane kryteria na podstawie wcześniejszych lokalnych odczytów, nie bieżącą zawartość ani pełną poprawność plików. Niczego nie odczytałem ponownie ani nie zmieniłem.\nWarunki: 2 spełnionych, 0 niespełnionych.",
+      "verified_count": 4,
+      "matched": true,
+      "events": 8
+    },
+    {
+      "id": "explicit_dimensions",
+      "goal": "Podaj rozdzielczość Widok.png i liczbę kolumn Koszty.csv.",
+      "criteria": "Czy te wyniki spełniają warunki: Widok.png ma co najmniej 300 x 200 oraz Koszty.csv ma dokładnie 3 kolumny?",
+      "gold": [
+        1,
+        1
+      ],
+      "status": "verified",
+      "answer": "Wynik lokalnych pomiarów (stan z chwili odczytu). \nPNG: 327 × 193 pikseli; głębia 8 bit; plik 264 B. Szacunek RGBA8: 252444 B (0.24 MiB) przed kompresją GPU.\nOdczytałem tylko nagłówek IHDR z kontrolą CRC; nie dekodowałem obrazu, nie sprawdzałem całego PNG ani rzeczywistej pamięci GPU.\nCSV: separator średnik; kolumny 3; rekordy danych 4; puste nagłówki 0; powtórzone nagłówki 0; rekordy o innej liczbie kolumn 0.\nPierwszy rekord traktuję jako nagłówek. Nie pokazuję wartości pól, nie wykonuję formuł i nie zmieniam pliku.\nWedług zapisanych odczytów: spełnione 0, niespełnione 1, niepotwierdzone 0.\n• Widok.png — wymiary >= 300 × 200: NIESPEŁNIONE (odczyt: 327 × 193).\nOceniłem tylko podane kryteria na podstawie wcześniejszych lokalnych odczytów, nie bieżącą zawartość ani pełną poprawność plików. Niczego nie odczytałem ponownie ani nie zmieniłem.\nWedług zapisanych odczytów: spełnione 1, niespełnione 0, niepotwierdzone 0.\n• Koszty.csv — kolumny = 3: SPEŁNIONE (odczyt: 3).\nOceniłem tylko podane kryteria na podstawie wcześniejszych lokalnych odczytów, nie bieżącą zawartość ani pełną poprawność plików. Niczego nie odczytałem ponownie ani nie zmieniłem.\nWarunki: 1 spełnionych, 1 niespełnionych.",
+      "verified_count": 4,
+      "matched": true,
+      "events": 8
+    },
+    {
+      "id": "explicit_multi_metrics",
+      "goal": "Podaj częstotliwość i liczbę kanałów Dzwonek.wav.",
+      "criteria": "Czy te wyniki spełniają warunki: Dzwonek.wav ma dokładnie 22050 Hz i Dzwonek.wav ma dokładnie 2 kanały?",
+      "gold": [
+        2,
+        0
+      ],
+      "status": "held",
+      "reason": "unresolved actual provider",
+      "matched": false,
+      "events": 0
+    },
+    {
+      "id": "explicit_json",
+      "goal": "Sprawdź powtórzone klucze Ustawienia.json.",
+      "criteria": "Czy te wyniki spełniają warunki: Ustawienia.json nie ma powtórzonych kluczy?",
+      "gold": [
+        1,
+        0
+      ],
+      "status": "held",
+      "reason": "unresolved actual provider",
+      "matched": false,
+      "events": 0
+    },
+    {
+      "id": "ordinary_no_historical_lead",
+      "goal": "Sprawdź rozdzielczość Widok.png i liczbę rekordów Koszty.csv.",
+      "criteria": "Potrzebuję obrazu co najmniej 300 na 190 oraz minimum czterech rekordów w pliku CSV.",
+      "gold": [
+        2,
+        0
+      ],
+      "status": "held",
+      "reason": "Podaj jawne warunki dla nazwanych plików.",
+      "matched": false,
+      "events": 0
+    },
+    {
+      "id": "ordinary_reverse",
+      "goal": "Odczytaj częstotliwość i kanały Dzwonek.wav.",
+      "criteria": "Czy dźwięk jest stereo i próbkuje z częstotliwością 22 050 Hz?",
+      "gold": [
+        2,
+        0
+      ],
+      "status": "held",
+      "reason": "Podaj jawne warunki dla nazwanych plików.",
+      "matched": false,
+      "events": 0
+    },
+    {
+      "id": "unicode_space_name",
+      "goal": "Odczytaj częstotliwość pliku próba 01.wav.",
+      "criteria": "Czy te wyniki spełniają warunki: próba 01.wav ma dokładnie 22050 Hz?",
+      "gold": [
+        1,
+        0
+      ],
+      "status": "held",
+      "reason": "Podaj jawne warunki dla nazwanych plików.",
+      "matched": false,
+      "events": 0
+    },
+    {
+      "id": "natural_named_units",
+      "goal": "Sprawdź wymiary Widok.png.",
+      "criteria": "Sprawdź, czy Widok.png ma szerokość min. 300 pikseli i wysokość min. 190 pikseli.",
+      "gold": [
+        2,
+        0
+      ],
+      "status": "held",
+      "reason": "Podaj jawne warunki dla nazwanych plików.",
+      "matched": false,
+      "events": 0
+    }
+  ]
+}
