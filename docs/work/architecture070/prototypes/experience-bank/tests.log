@@ -1,0 +1,11 @@
+test_current_binding_guards_foreign_and_expiry (test_bank070.Test.test_current_binding_guards_foreign_and_expiry) ... ok
+test_foreign_keys_bank_forgery_and_revocation (test_bank070.Test.test_foreign_keys_bank_forgery_and_revocation) ... ok
+test_forged_and_old_checkpoint_teaching (test_bank070.Test.test_forged_and_old_checkpoint_teaching) ... ok
+test_incomplete_and_exact_checkpoint_replacement (test_bank070.Test.test_incomplete_and_exact_checkpoint_replacement) ... ok
+test_two_fresh_tasks_and_receipt_no_values (test_bank070.Test.test_two_fresh_tasks_and_receipt_no_values) ... ACTUAL start WAV8000 PNG400x220 CSV2; second WAV16000 changed to22050 AFTER preview; fresh WAV22050 PNG600x450 CSV3; no stored paths/results, exact source bytes and restart
+ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.398s
+
+OK

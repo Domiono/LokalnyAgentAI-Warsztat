@@ -1,0 +1,25 @@
+{
+  "status": "HOLD",
+  "rebuilt_not_original": true,
+  "autonomy_audit_commit": "21b9f367899d4a72cf72cf77d83ff85fc6683801",
+  "autonomy_verified_git_blobs": {
+    "auth070.py": "d42b68e83a7206c7ae9584fb480c4e1dfb8e8539",
+    "controller070.py": "62c02a57cdd7008dd3c9bdd44452d774313eaa89",
+    "fixtures070.py": "be952cc938f1a97440d86fcf212c9b3b3e03dfb8",
+    "providers070.py": "2aeca0d18a891dc153d2bed9b78a08edbc824410"
+  },
+  "host_source_ref": "585aa1aca374452701db42b87dd046553fb8e31a",
+  "actual_tests": "5/5 PASS; explicit initial 5 failures retained",
+  "native_android_windows": "unrun",
+  "files": {
+    "bank070.py": "0076866d10fdf55b13f1c2a57fd0f54d8bdce900b5ce0e8cb89397f8033d2449",
+    "test_bank070.py": "33ae09420dd80338a50e39b58e483b31004d0e80845006bad44ea40800a5ac41",
+    "tests.log": "86090977dc9c7ea093070fda0984c27fa4a9a59ccc1f60dc8a22da9bdcbe97d8",
+    "README.md": "e24078212699796bec39af3041aee4e525fd370cd8457dbfc7eed279adc0b159",
+    "initial-tests-public.log": "d7d85b99848f48ab0acaf0f3e08da9cdccf056e76a575e5e31be835ba68b9315"
+  },
+  "initial_log_redaction": {
+    "description": "Only local absolute synthetic test path replaced with isolated fixture label; assertions and outcome unchanged.",
+    "original_sha256": "1e11ec143cd9321c6c50d05ad38ad5d0c0a470b81808a1066255d5243b3dbca5"
+  }
+}

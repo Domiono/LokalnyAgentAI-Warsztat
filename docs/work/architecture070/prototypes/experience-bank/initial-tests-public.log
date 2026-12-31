@@ -1,0 +1,70 @@
+test_current_binding_guards_foreign_and_expiry (test_bank070.Test.test_current_binding_guards_foreign_and_expiry) ... FAIL
+test_foreign_keys_bank_forgery_and_revocation (test_bank070.Test.test_foreign_keys_bank_forgery_and_revocation) ... FAIL
+test_forged_and_old_checkpoint_teaching (test_bank070.Test.test_forged_and_old_checkpoint_teaching) ... FAIL
+test_incomplete_and_exact_checkpoint_replacement (test_bank070.Test.test_incomplete_and_exact_checkpoint_replacement) ... FAIL
+test_two_fresh_tasks_and_receipt_no_values (test_bank070.Test.test_two_fresh_tasks_and_receipt_no_values) ... FAIL
+
+======================================================================
+FAIL: test_current_binding_guards_foreign_and_expiry (test_bank070.Test.test_current_binding_guards_foreign_and_expiry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[isolated synthetic fixture]/test_bank070.py", line 30, in setUp
+    self.assertIsNotNone(self.first);self.assertIsNotNone(self.second);self.assertEqual(role_shape(self.first),role_shape(self.second))
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'd8ef7946de16dc1d291d1092904a32a619b3fbfc121e66d5bf300d2e99be7b40' != '66acfe17b05c15149839f168809fd3cdaa6eea00359189afc4f71c58b87af4e1'
+- d8ef7946de16dc1d291d1092904a32a619b3fbfc121e66d5bf300d2e99be7b40
++ 66acfe17b05c15149839f168809fd3cdaa6eea00359189afc4f71c58b87af4e1
+
+
+======================================================================
+FAIL: test_foreign_keys_bank_forgery_and_revocation (test_bank070.Test.test_foreign_keys_bank_forgery_and_revocation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[isolated synthetic fixture]/test_bank070.py", line 30, in setUp
+    self.assertIsNotNone(self.first);self.assertIsNotNone(self.second);self.assertEqual(role_shape(self.first),role_shape(self.second))
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'd8ef7946de16dc1d291d1092904a32a619b3fbfc121e66d5bf300d2e99be7b40' != '66acfe17b05c15149839f168809fd3cdaa6eea00359189afc4f71c58b87af4e1'
+- d8ef7946de16dc1d291d1092904a32a619b3fbfc121e66d5bf300d2e99be7b40
++ 66acfe17b05c15149839f168809fd3cdaa6eea00359189afc4f71c58b87af4e1
+
+
+======================================================================
+FAIL: test_forged_and_old_checkpoint_teaching (test_bank070.Test.test_forged_and_old_checkpoint_teaching)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[isolated synthetic fixture]/test_bank070.py", line 30, in setUp
+    self.assertIsNotNone(self.first);self.assertIsNotNone(self.second);self.assertEqual(role_shape(self.first),role_shape(self.second))
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'd8ef7946de16dc1d291d1092904a32a619b3fbfc121e66d5bf300d2e99be7b40' != '66acfe17b05c15149839f168809fd3cdaa6eea00359189afc4f71c58b87af4e1'
+- d8ef7946de16dc1d291d1092904a32a619b3fbfc121e66d5bf300d2e99be7b40
++ 66acfe17b05c15149839f168809fd3cdaa6eea00359189afc4f71c58b87af4e1
+
+
+======================================================================
+FAIL: test_incomplete_and_exact_checkpoint_replacement (test_bank070.Test.test_incomplete_and_exact_checkpoint_replacement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[isolated synthetic fixture]/test_bank070.py", line 30, in setUp
+    self.assertIsNotNone(self.first);self.assertIsNotNone(self.second);self.assertEqual(role_shape(self.first),role_shape(self.second))
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'd8ef7946de16dc1d291d1092904a32a619b3fbfc121e66d5bf300d2e99be7b40' != '66acfe17b05c15149839f168809fd3cdaa6eea00359189afc4f71c58b87af4e1'
+- d8ef7946de16dc1d291d1092904a32a619b3fbfc121e66d5bf300d2e99be7b40
++ 66acfe17b05c15149839f168809fd3cdaa6eea00359189afc4f71c58b87af4e1
+
+
+======================================================================
+FAIL: test_two_fresh_tasks_and_receipt_no_values (test_bank070.Test.test_two_fresh_tasks_and_receipt_no_values)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[isolated synthetic fixture]/test_bank070.py", line 30, in setUp
+    self.assertIsNotNone(self.first);self.assertIsNotNone(self.second);self.assertEqual(role_shape(self.first),role_shape(self.second))
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'd8ef7946de16dc1d291d1092904a32a619b3fbfc121e66d5bf300d2e99be7b40' != '66acfe17b05c15149839f168809fd3cdaa6eea00359189afc4f71c58b87af4e1'
+- d8ef7946de16dc1d291d1092904a32a619b3fbfc121e66d5bf300d2e99be7b40
++ 66acfe17b05c15149839f168809fd3cdaa6eea00359189afc4f71c58b87af4e1
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.176s
+
+FAILED (failures=5)
