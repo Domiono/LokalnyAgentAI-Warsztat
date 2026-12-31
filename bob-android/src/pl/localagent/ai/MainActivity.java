@@ -232,7 +232,7 @@ public class MainActivity extends Activity {
         label("7B wymaga więcej RAM i jest wolniejszy. 3B na licencji badawczej Qwen, tylko do badań i ewaluacji. Modele mogą być przechowywane oddzielnie.",13);
         button("Importuj własny model GGUF",v->{if(!busy){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_MODEL);}});
         button("Uruchom lokalny silnik",v->startEngine());
-        button("Zatrzymaj silnik",v->{if(!busy){job("Zatrzymuję silnik…",()->{stopEngineAndWait();ui(()->status.setText("Silnik zatrzymany."));showChatStatus("Rozmowa zatrzymana; uruchomię model przy kolejnej wiadomości.");});}});
+        button("Zatrzymaj silnik",v->{if(!busy){stopEngine();status.setText("Silnik zatrzymany.");showChatStatus("Rozmowa zatrzymana; uruchomię model przy kolejnej wiadomości.");}});
         project=label(projectSelectionText(),15);
         button("Wybierz folder projektu",v->chooseProjectFolder());
         github=new CheckBox(this);github.setText("Włącz publiczny odczyt GitHuba przez Internet");panel.addView(github);
@@ -1153,24 +1153,15 @@ public class MainActivity extends Activity {
     /** Only the already-exclusive local job worker calls this after its own preflight. */
     private void releaseTextForHeavyLocal068(boolean heavy)throws Exception{
         if(!heavy)return;
-        java.lang.Process owner=engine;if(owner==null)return;
-        if(!busy||android.os.Looper.myLooper()==android.os.Looper.getMainLooper()||conversationModelDuringCoding!=null||startupGeneration066!=null)
+        java.lang.Process owner=engine;if(owner==null||!owner.isAlive())return;
+        if(!busy||android.os.Looper.myLooper()==android.os.Looper.getMainLooper()||conversationModelDuringCoding!=null||startupGeneration066!=null||!engineReady)
             throw new IOException("Nie rozpocząłem ciężkiego zadania podczas pracy innego lokalnego modelu.");
-        if(EngineCleanup070.deadOwner(owner,engine)){
-            engineReady=false;apiKey=null;engine=null;return;
-        }
-        if(engine!=owner||!engineReady)throw new IOException("Nie rozpocząłem ciężkiego zadania podczas pracy innego lokalnego modelu.");
         File selected=model;stopEngineAndWait();
         if(owner.isAlive()||engine!=null||!selected.equals(model))throw new IOException("Nie potwierdziłem zwolnienia modelu; nie uruchamiam ciężkiego zadania.");
         showChatStatus("Model tekstowy zwolniony na czas lokalnej grafiki. Uruchomię go przy kolejnym pytaniu.");
     }
 
-    private void stopEngine(){engineReady=false;apiKey=null;java.lang.Process p=engine;if(p!=null){EngineCleanup070.signalForce(p);if(!p.isAlive()&&engine==p)engine=null;}}
-    private void reapFailedEngine070()throws IOException{
-        java.lang.Process owner=engine;engineReady=false;apiKey=null;
-        EngineCleanup070.reap(owner);
-        if(engine==owner)engine=null;
-    }
+    private void stopEngine(){engineReady=false;apiKey=null;java.lang.Process p=engine;if(p!=null){p.destroy();if(!p.isAlive()&&engine==p)engine=null;}}
     private void stopEngineAndWait()throws InterruptedException,IOException{
         java.lang.Process p=engine;engineReady=false;apiKey=null;
         if(p==null)return;
@@ -1611,7 +1602,7 @@ public class MainActivity extends Activity {
             catch(Exception e){status.setText("Nie uzyskano dostępu do folderu.");}
         }else if(request==PICK_MODEL){
             File target=new File(getFilesDir(),"model.gguf");
-            Runnable install=()->job("Importowanie modelu do prywatnego katalogu…",()->{stopEngineAndWait();try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Nie otwarto pliku.");copyModel(in,target,null);selectModel(target);}ensureEngine();});
+            Runnable install=()->job("Importowanie modelu do prywatnego katalogu…",()->{stopEngine();try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Nie otwarto pliku.");copyModel(in,target,null);selectModel(target);}ensureEngine();});
             if(target.isFile())new AlertDialog.Builder(this).setTitle("Zastąpić model domyślny aplikacji?").setMessage("Oryginalny plik pozostanie nienaruszony.").setNegativeButton("Nie",null).setPositiveButton("Tak",(a,b)->install.run()).show();else install.run();
         }
     }
@@ -1802,11 +1793,7 @@ public class MainActivity extends Activity {
             catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(StartupPressure066.UNCERTAIN,e);}
             catch(IOException|RuntimeException e){throw new IOException(StartupPressure066.UNCERTAIN,e);}
             showChatStatus(pressure.getMessage());throw pressure;
-        }catch(Exception e){
-            try{reapFailedEngine070();}
-            catch(IOException|RuntimeException cleanup){throw new IOException("Nie potwierdziłem zwolnienia poprzedniego silnika; nie uruchamiam kolejnego.",cleanup);}
-            showChatStatus("Nie udało się uruchomić rozmowy: "+e.getMessage());throw e;
-        }
+        }catch(Exception e){stopEngine();showChatStatus("Nie udało się uruchomić rozmowy: "+e.getMessage());throw e;}
     }
     private static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte x:b)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
     private static String hash(String s)throws Exception{return hex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));}
