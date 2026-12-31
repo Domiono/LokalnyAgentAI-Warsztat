@@ -1,0 +1,10 @@
+CSV=b"Nazwa;Cena\nA;5\nB;7\n"
+CSV_CHANGED=b"Nazwa;Cena\nA;5\nB;15\n"
+JSON=b'{"a":1,"a":2}'
+JSON_CHANGED=b'{"a":1,"b":2}'
+SAVE="Zapisz rutyne Przeglad: Podsumuj kolumne Cena w pliku Dane.csv; Sprawdz duplikaty kluczy w pliku Config.json"
+RUN="Uruchom rutyne Przeglad"
+LIST="Pokaz rutyny projektu"
+SHOW="Pokaz rutyne Przeglad"
+DROP="Usun rutyne Przeglad"
+INVALID="Zapisz rutyne Bledna: Podsumuj kolumne Cena w pliku Dane.csv; Skasuj plik Config.json"

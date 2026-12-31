@@ -425,6 +425,9 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import result_scope065
+        if result_scope065.request(text):
+            return result_scope065.handle(self,text,a)
         import artifact_intent065
         natural_artifact=artifact_intent065.choice(text,a,self.project_key()) or artifact_intent065.request(text)
         if natural_artifact is not None:
@@ -502,6 +505,11 @@ class ChatAgent:
             self.add("user",text)
             answer,evidence=godot_performance059.run(self,perf,a)
             return self.result(answer,anchor=evidence)
+        import diagnosis_evidence065
+        suspect_query=diagnosis_evidence065.request(text)
+        if suspect_query is not None:
+            self.add("user",text)
+            return self.result(diagnosis_evidence065.run(self,suspect_query))
         import pasted_trace065
         pasted=pasted_trace065.request(text)
         if pasted is not None:
@@ -561,6 +569,11 @@ class ChatAgent:
             self.add("user",label.get(saved_examples[0],text))
             answer=example_memory059.handle(self,saved_examples)
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import project_routines065
+        routine=project_routines065.request(text)
+        if routine is not None:
+            self.add("user","Zapisz lokalną rutynę projektu" if routine[0] in ("save","replace") else text)
+            return self.result(project_routines065.handle(self,routine),anchor={"kind":"local_chat_history"})
         import tool_selfcheck065
         if tool_selfcheck065.request(text):
             self.add("user",text)
@@ -1026,6 +1039,10 @@ class ChatAgent:
         reduced_textures=glb_texture_reduce065.request(text)
         if reduced_textures is not None:
             return glb_texture_reduce065.handle(self,reduced_textures)
+        import glb_index_exact065
+        exact_index=glb_index_exact065.request(text)
+        if exact_index is not None:
+            return glb_index_exact065.handle(self,exact_index)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
@@ -1766,6 +1783,11 @@ class ChatAgent:
         platform=research_platform064.request(text,a)
         if platform is not None:
             answer,evidence=research_platform064.run(platform,progress=progress,preview=preview)
+            return self.result(answer,anchor=evidence if evidence is not None else a)
+        import table_research065
+        tables065=table_research065.request(text)
+        if tables065 is not None:
+            answer,evidence=table_research065.run(tables065,progress=progress,preview=preview)
             return self.result(answer,anchor=evidence if evidence is not None else a)
         import research_investigation065
         investigation065=research_investigation065.request(text)

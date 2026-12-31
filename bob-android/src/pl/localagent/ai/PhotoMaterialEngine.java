@@ -5,6 +5,7 @@ import org.json.*;
 
 /** Pure Java aligned-crop/material projection. Input is decoded opaque RGB bytes. */
 final class PhotoMaterialEngine {
+    private static final int[] OFFSETS={-2,0,2};
     static int[] find(int w,int h,byte[] rgb,int axis,int otherStart,int otherEnd){
         int total=axis==0?w:h,step=Math.max(1,total/100),margin=Math.max(2,total/80),minSpan=(int)(total*.76),maxSpan=total-2*margin-1;
         if(maxSpan<minSpan)return new int[]{0,total-1};
@@ -13,7 +14,7 @@ final class PhotoMaterialEngine {
             for(int end=start+minSpan;end<total-margin;end+=step){
                 double cost=0;int count=0;
                 for(int pos=otherStart+1;pos<otherEnd;pos+=Math.max(1,(otherEnd-otherStart)/72)){
-                    for(int offset:new int[]{-2,0,2}){
+                    for(int offset:OFFSETS){
                         int i=axis==0?(pos*w+start+offset)*3:((start+offset)*w+pos)*3;
                         int j=axis==0?(pos*w+end+offset)*3:((end+offset)*w+pos)*3;
                         for(int z=0;z<3;z++)cost+=Math.abs((rgb[i+z]&255)-(rgb[j+z]&255))/3.0;count++;
@@ -49,24 +50,41 @@ final class PhotoMaterialEngine {
             double v=(double)y/band,weight=.5*(1-v*v*(3-2*v));int a=(y*n+x)*3,b=((period-y)*n+x)*3;
             for(int z=0;z<3;z++){float av=scaled[a+z],bv=scaled[b+z];scaled[a+z]=(float)(av*(1-weight)+bv*weight);scaled[b+z]=(float)(bv*(1-weight)+av*weight);}
         }
-        float[] luminance=new float[n*n],height=new float[n*n];int off=Math.max(2,n/80);
+        float[] luminance=new float[n*n];int off=Math.max(2,n/80);
         for(int i=0;i<luminance.length;i++)luminance[i]=(float)(.2126*scaled[i*3]+.7152*scaled[i*3+1]+.0722*scaled[i*3+2]);
-        for(int y=0;y<n;y++){
-            if(Thread.interrupted())throw new InterruptedIOException("Anulowano.");
-            for(int x=0;x<n;x++){int xx=x%period,yy=y%period,i=y*n+x;double avg=0;
-                for(int dy=-off;dy<=off;dy+=off)for(int dx=-off;dx<=off;dx+=off)avg+=luminance[((yy+dy+period)%period)*n+((xx+dx+period)%period)]/9.0;
-                height[i]=(float)MaterialEngine.clamp(.5+(luminance[i]-avg)*strength);
-            }
-        }
         MaterialEngine.Maps m=new MaterialEngine.Maps(n);
-        for(int y=0;y<n;y++)for(int x=0;x<n;x++){
-            int xx=x%period,yy=y%period,i=y*n+x,j=i*3;
-            double dx=(height[yy*n+(xx+1)%period]-height[yy*n+(xx+period-1)%period])*2,dy=(height[((yy+1)%period)*n+xx]-height[((yy+period-1)%period)*n+xx])*2,mag=Math.sqrt(1+dx*dx+dy*dy);
-            m.normal[j]=(byte)MaterialEngine.byteValue(.5-.5*dx/mag);m.normal[j+1]=(byte)MaterialEngine.byteValue(.5+.5*dy/mag);m.normal[j+2]=(byte)MaterialEngine.byteValue(.5+.5/mag);
-            for(int z=0;z<3;z++)m.color[j+z]=(byte)MaterialEngine.byteValue(scaled[j+z]);m.rough[i]=(byte)MaterialEngine.byteValue(rough-.1*(height[i]-.5));m.height[i]=(byte)MaterialEngine.byteValue(height[i]);
+        // Keep only five height scanlines: the first two for periodic seams,
+        // and three rolling scanlines for the normal's adjacent-height samples.
+        float[][] rows=new float[5][n];
+        float[] previous=null,current=null;
+        for(int y=0;y<period;y++){
+            if(Thread.interrupted())throw new InterruptedIOException("Anulowano.");
+            float[] following=rows[y<2?y:2+(y-2)%3];
+            for(int x=0;x<period;x++){
+                int i=y*n+x,j=i*3;double avg=0;
+                for(int dy=-off;dy<=off;dy+=off)for(int dx=-off;dx<=off;dx+=off)avg+=luminance[((y+dy+period)%period)*n+((x+dx+period)%period)]/9.0;
+                float height=(float)MaterialEngine.clamp(.5+(luminance[i]-avg)*strength);
+                following[x]=height;
+                for(int z=0;z<3;z++)m.color[j+z]=(byte)MaterialEngine.byteValue(scaled[j+z]);
+                m.rough[i]=(byte)MaterialEngine.byteValue(rough-.1*(height-.5));m.height[i]=(byte)MaterialEngine.byteValue(height);
+            }
+            if(y>=2)normalRow(m,y-1,previous,current,following,period);
+            previous=current;current=following;
         }
+        normalRow(m,0,current,rows[0],rows[1],period);
+        normalRow(m,period-1,previous,current,rows[0],period);
         MaterialEngine.edges(m.color,n,3);MaterialEngine.edges(m.normal,n,3);MaterialEngine.edges(m.rough,n,1);MaterialEngine.edges(m.height,n,1);
         return m;
+    }
+    static int heightFloatCapacity(int n){return Math.multiplyExact(5,n);}
+    private static void normalRow(MaterialEngine.Maps m,int y,float[] previous,float[] current,float[] following,int period){
+        for(int x=0;x<period;x++){
+            int j=(y*m.n+x)*3;
+            double dx=(current[(x+1)%period]-current[(x+period-1)%period])*2,dy=(following[x]-previous[x])*2,mag=Math.sqrt(1+dx*dx+dy*dy);
+            m.normal[j]=(byte)MaterialEngine.byteValue(.5-.5*dx/mag);
+            m.normal[j+1]=(byte)MaterialEngine.byteValue(.5+.5*dy/mag);
+            m.normal[j+2]=(byte)MaterialEngine.byteValue(.5+.5/mag);
+        }
     }
     static void write(File dir,int w,int h,byte[] rgb,int n,double rough,double strength,String sourceSha)throws Exception{
         if(w<16||h<16||w>2048||h>2048||rgb.length!=w*h*3)throw new IOException("Nieprawidłowe dane PNG.");

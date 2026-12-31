@@ -72,26 +72,26 @@ final class DiagnosisProtocol {
     List<String> out=new ArrayList<>(found);return out.subList(0,Math.min(32,out.size()));
   }
   static boolean testFile(String path){String t=path.toLowerCase(Locale.ROOT),n=t.substring(t.lastIndexOf('/')+1);return n.startsWith("test_")||n.startsWith("test-")||n.endsWith("_test.py")||n.endsWith(".test.js")||n.endsWith(".spec.ts")||n.endsWith("test.java")||ChatProtocol.has(t,"(^|/)(tests|test|spec|specs)(/|$)");}
-  static int pathScore(String path,List<String> keys){int n=0;String p=ChatProtocol.folded(path);for(String k:keys)if(p.contains(k))n++;return n;}
+  static int pathScore(String path,List<String> keys){return DiagnosisEvidence065.pathScore(path,keys);}
   static final class Candidate{
-    final String path,source;final boolean test;final int score,bytes;final JSONArray hits;
-    Candidate(String p,String s,int x,int b,JSONArray h){path=p;source=s;score=x;bytes=b;test=testFile(p);hits=h;}
-    JSONObject view()throws Exception{return new JSONObject().put("path",path).put("score",score).put("hits",hits);}
+    final String path,source;final boolean test;int score;final int bytes;final JSONArray hits;final DiagnosisEvidence065.Exam exam;
+    Candidate(String p,String s,int b,DiagnosisEvidence065.Exam e){path=p;source=s;score=e.score;bytes=b;test=testFile(p);hits=e.hits;exam=e;}
+    JSONObject view()throws Exception{return new JSONObject().put("path",path).put("score",score).put("hits",hits).put("jawne_wywolywania",exam.dependencies);}
   }
-  static final class Scan{final List<Candidate> candidates,tests;final int scanned,skipped;Scan(List<Candidate> c,List<Candidate> t,int n,int s){candidates=c;tests=t;scanned=n;skipped=s;}}
+  static final class Scan{final List<Candidate> candidates,tests;final int scanned,skipped;final Map<String,String> fingerprints;Scan(List<Candidate> c,List<Candidate> t,int n,int s,Map<String,String> marks){candidates=c;tests=t;scanned=n;skipped=s;fingerprints=marks;}}
   static Scan rank(JSONArray list,Reader reader,String task)throws Exception{
     List<String> keys=keywords(task),paths=new ArrayList<>();int scanned=0,skipped=0,bytes=0;List<Candidate> rows=new ArrayList<>();
     for(int i=0;i<list.length();i++){String p=list.getString(i);if(p.toLowerCase(Locale.ROOT).matches(".*\\.(py|js|ts|java|kt|cpp|h|c|cs|gd|json|html|css|toml|yaml|yml)"))paths.add(p);}
     paths.sort(Comparator.comparingInt((String p)->-pathScore(p,keys)).thenComparing(DiagnosisProtocol::testFile).thenComparing(p->p));
-    for(String path:paths.subList(0,Math.min(100,paths.size()))){try{String s=reader.read(path);int n=s.getBytes(StandardCharsets.UTF_8).length;if(bytes+n>2*1024*1024){skipped++;continue;}scanned++;bytes+=n;if(s.length()>12000){skipped++;continue;}Set<String> seen=new HashSet<>();JSONArray hits=new JSONArray();String[] lines=s.split("\\r?\\n",-1);
-      for(int i=0;i<lines.length;i++){String line=ChatProtocol.folded(lines[i]);boolean hit=false;for(String k:keys)if(line.contains(k)){seen.add(k);hit=true;}
-        if(hit&&hits.length()<6)hits.put(new JSONObject().put("line",i+1).put("text",lines[i].substring(0,Math.min(180,lines[i].length()))));}
-      int score=8*pathScore(path,keys)+3*seen.size()+Math.min(6,hits.length());
-      if(hits.length()==0)for(int i=0;i<Math.min(3,lines.length);i++)hits.put(new JSONObject().put("line",i+1).put("text",lines[i].substring(0,Math.min(120,lines[i].length()))));
-      rows.add(new Candidate(path,s,score,n,hits));}catch(Exception e){skipped++;}}
+    for(String path:paths.subList(0,Math.min(100,paths.size()))){try{
+      String source=reader.read(path);int n=source.getBytes(StandardCharsets.UTF_8).length;
+      if(bytes+n>2*1024*1024){skipped++;continue;}scanned++;bytes+=n;if(source.length()>12000){skipped++;continue;}
+      rows.add(new Candidate(path,source,n,DiagnosisEvidence065.examine(path,source,keys)));
+    }catch(Exception e){skipped++;}}
+    DiagnosisEvidence065.dependencies(rows,keys);
     rows.sort(Comparator.comparing((Candidate c)->c.test).thenComparingInt(c->-c.score).thenComparing(c->c.path));
     List<Candidate> candidates=new ArrayList<>(),tests=new ArrayList<>();for(Candidate c:rows){if(c.test){if(tests.size()<2)tests.add(c);}else if(candidates.size()<8)candidates.add(c);}
-    return new Scan(candidates,tests,scanned,skipped);
+    Map<String,String> marks=new HashMap<>();for(Candidate c:rows)marks.put(c.path,ExampleMemory059.digest(c.source));return new Scan(candidates,tests,scanned,skipped,marks);
   }
   static JSONObject schema(JSONObject props)throws Exception{JSONArray required=new JSONArray();Iterator<String> it=props.keys();while(it.hasNext())required.put(it.next());return new JSONObject().put("type","object").put("properties",props).put("required",required).put("additionalProperties",false);}
   static JSONObject request(String system,String text,JSONObject props,int max)throws Exception{return new JSONObject().put("model","local").put("messages",new JSONArray().put(new JSONObject().put("role","system").put("content",system)).put(new JSONObject().put("role","user").put("content",text))).put("temperature",0).put("max_tokens",max).put("response_format",new JSONObject().put("type","json_object").put("schema",schema(props)));}
