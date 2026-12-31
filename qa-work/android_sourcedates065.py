@@ -20,40 +20,15 @@ def history():
  assert adb("get-serialno").startswith(b"emulator-")
  raw=adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml")
  return json.loads(ET.fromstring(raw).find("string[@name='chat_history']").text)
-def send_text(q):
- # The first run's keyboard transposed letters and the old multi-key-event
- # clearing did not erase the entire field. Use Select All via real Android
- # keyboard events and verify the exact entered text before tapping Send.
- def field(r):return next((n for n in r.iter("node") if n.get("class")=="android.widget.EditText"),None)
- for attempt in range(4):
-  edit=wait_for(field);tap(edit);time.sleep(.8)
-  adb("shell","input","keycombination","113","29")
-  adb("shell","input","keyevent","67");time.sleep(.5)
-  current=wait_for(field).get("text","")
-  if current not in ("","Napisz wiadomość"):
-   # Explicit separate key events, never concatenated Android keyevent list.
-   adb("shell","input","keyevent","123")
-   for _ in range(len(current)+4):adb("shell","input","keyevent","67")
-   time.sleep(.6)
-  try:
-   wait_for(lambda r: field(r) if field(r) is not None and field(r).get("text","") in ("","Napisz wiadomość") else None,timeout=8)
-   # Send each character with injected key delay; this is intentionally slow
-   # but reliable and tests the actual text input, not a bypass of chat.
-   for char in q:
-    adb("shell","input","text",shlex.quote("%s" if char==" " else char))
-    time.sleep(.10)
-   wait_for(lambda r: field(r) if field(r) is not None and field(r).get("text")==q else None,timeout=10)
-   tap(node("↑"));return
-  except Exception:
-   capture("input_retry_"+str(attempt))
- raise RuntimeError("Unable to enter exact request on emulator")
+from android_input065 import send_exact as send_text
+
 def send(q,expected,label):
  send_text(q);reveal(expected);last_turn(expected,submitted=q);capture(label);return history()[-1]
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
 from source_dates_fixture065 import Q,FOLLOW,EXPECTED,URLS
-send(Q,"Źródła odczytane przez Boba","sourcedates065-search")
+send(Q,"Sprawdziłem publiczne strony","sourcedates065-search")
 r=send(FOLLOW,EXPECTED,"sourcedates065-dates")
 assert "niejednoznaczna deklaracja (2026-01-01, 2026-01-02)" in r["content"] and "2030" not in r["content"],r
 assert r["anchor"]["sources"]==URLS,r

@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
 from project_example_repair_fixture065 import FILES,Q,EXPECTED,SAVE1,SAVE2,REPAIRED
+from negative_lesson_fixture065 import FAIL_CSV,PASS_CSV,REJECT
 adb("shell","mkdir","-p","/sdcard/Documents/BobQA")
 for name,body in FILES.items():
  f=OUT/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(body);adb("shell","mkdir","-p","/sdcard/Documents/BobQA/"+str(Path(name).parent));adb("push",str(f),"/sdcard/Documents/BobQA/"+name)
@@ -50,12 +51,31 @@ def saved():
  raw=adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml")
  return ET.fromstring(raw).find("string[@name='saved_math_cases059']").text
 memory=saved()
+def csvdata(data):
+ f=OUT/"Tests.csv";f.write_bytes(data);adb("push",str(f),"/sdcard/Documents/BobQA/Tests.csv")
+csvdata(FAIL_CSV)
+send("Dopasuj wzor w Cost.py do zapisanych testow","po zmianie 3/3","projectexamplerepair065-single",False)
+send(REJECT,"regresje 2","projectexamplerepair065-rejected",False)
+send(Q,"Nie powtarzam propozycji","projectexamplerepair065-negative-held",False)
+adb("shell","rm","/sdcard/Documents/BobQA/Tests.csv")
+send(Q,"nie mogę odczytać tego samego pliku dowodowego","projectexamplerepair065-negative-unavailable",False)
+csvdata(PASS_CSV)
 send(Q,EXPECTED,"projectexamplerepair065-proposal",False)
 for k,v in FILES.items():assert adb("exec-out","cat","/sdcard/Documents/BobQA/"+k)==v
 assert saved()==memory
 def approve():
  tap(reveal("Zapisz poprawkę"))
  modal=wait_for(lambda root:next((v for v in root.iter("node") if v.get("resource-id")=="android:id/button1" and v.get("text","").lower()=="zapisz grupę"),None));tap(modal)
+csvdata(FAIL_CSV)
+turns=len(history());approve()
+for _ in range(90):
+ rows=history()
+ if len(rows)>turns and "Nie powtarzam propozycji" in rows[-1].get("content",""):break
+ time.sleep(1)
+else:raise AssertionError("Group approval did not deliver a fresh negative lesson hold")
+capture("projectexamplerepair065-negative-approval-held")
+for k,v in FILES.items():assert adb("exec-out","cat","/sdcard/Documents/BobQA/"+k)==v
+csvdata(PASS_CSV)
 f=OUT/"Cost-changed.py";f.write_bytes(FILES["Cost.py"]+b"# changed\n");adb("push",str(f),"/sdcard/Documents/BobQA/Cost.py")
 approve();reveal("Projekt, pliki lub zapisane testy zmieniły się");capture("projectexamplerepair065-stale")
 assert adb("exec-out","cat","/sdcard/Documents/BobQA/Average.py")==FILES["Average.py"] and saved()==memory

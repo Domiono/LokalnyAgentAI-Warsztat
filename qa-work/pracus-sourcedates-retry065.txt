@@ -1,0 +1,1 @@
+Source date Android UI fixture correction from actual observed rendered prefix; remaining assertions unchanged.

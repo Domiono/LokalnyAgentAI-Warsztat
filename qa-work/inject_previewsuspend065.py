@@ -54,7 +54,14 @@ new='''    private void showTools(){hideKeyboard();if(browserPage!=null)browserP
         }catch(IOException e){throw new RuntimeException(e);}
     }'''
 assert s.count(old)==1;s=s.replace(old,new)
-add('        refreshChatActions();showLatestReply();','''
+needle='''        renderedHistory065=chatHistory;
+        refreshChatActions();showLatestReply();
+    }
+'''
+new='''        renderedHistory065=chatHistory;
+        refreshChatActions();showLatestReply();
         qaPreviewState065("render");
-''')
+    }
+'''
+assert s.count(needle)==1;s=s.replace(needle,new)
 p.write_text(s,encoding="utf-8")

@@ -178,6 +178,7 @@ def stored(chat):
 
 
 def run(chat,path,detail=None):
+    import negative_lesson065
     if not path:
         return BAD
     w=chat.s.w
@@ -195,9 +196,11 @@ def run(chat,path,detail=None):
             markers.pop("_args",None)
             detail.update(markers)
         if new is not None:
+            if negative_lesson065.blocked(chat,project,path,old,new):return negative_lesson065.BLOCK
             key=w.propose(path,new,expected=digest(old.replace("\r\n","\n")))["proposal"]
             w.pending[key].update(exact_old=digest(old),example_project=project)
         return answer
+    except negative_lesson065.Unavailable:return negative_lesson065.UNAVAILABLE
     except (OSError,ValueError,KeyError,TypeError,ArithmeticError,RecursionError,SyntaxError,sqlite3.Error):
         return BAD
 
@@ -254,5 +257,7 @@ def verify(chat,row):
             probe.require(candidate==row["text"])
         _,new=plan(raw,project,path,old)
         probe.require(new is not None and new==row["text"] and stored(chat)==raw)
+        import negative_lesson065
+        probe.require(not negative_lesson065.blocked(chat,project,path,old,new))
     except (OSError,ValueError,KeyError,TypeError,ArithmeticError,RecursionError,sqlite3.Error):
         raise ValueError(OUTDATED) from None

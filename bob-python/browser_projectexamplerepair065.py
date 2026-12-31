@@ -8,6 +8,7 @@ with tempfile.TemporaryDirectory() as td:
  d=Path(td);env={**os.environ,"HOME":td,"USERPROFILE":td}
  from project_example_repair_fixture065 import FILES,Q,EXPECTED,SAVE1,SAVE2,REPAIRED
  import sqlite3,contextlib
+ from negative_lesson_fixture065 import FAIL_CSV,PASS_CSV,REJECT
  files=FILES
  for name,content in files.items():(d/name).write_bytes(content)
  original={name:(d/name).read_bytes() for name in files}
@@ -24,8 +25,21 @@ with tempfile.TemporaryDirectory() as td:
    def saved():
     with contextlib.closing(sqlite3.connect(d/'memory.sqlite')) as db:return db.execute("SELECT value FROM chat_options WHERE name='saved_math_cases059'").fetchone()[0]
    memory=saved()
+   (d/"Tests.csv").write_bytes(FAIL_CSV)
+   send("Dopasuj wzor w Cost.py do zapisanych testow","po zmianie 3/3","projectexamplerepair065-single.png")
+   send(REJECT,"regresje 2","projectexamplerepair065-rejected.png")
+   send(Q,"Nie powtarzam propozycji","projectexamplerepair065-negative-held.png")
+   assert page.get_by_role("button",name="Zapisz grupę",exact=True).count()==0
+   (d/"Tests.csv").unlink()
+   send(Q,"nie mogę odczytać tego samego pliku dowodowego","projectexamplerepair065-negative-unavailable.png")
+   (d/"Tests.csv").write_bytes(PASS_CSV)
    send(Q,EXPECTED,"projectexamplerepair065-proposal.png")
    assert original=={name:(d/name).read_bytes() for name in files} and saved()==memory
+   (d/"Tests.csv").write_bytes(FAIL_CSV)
+   page.get_by_role("button",name="Zapisz grupę",exact=True).click()
+   expect(page.locator("#status")).to_contain_text("Nie przygotowałem częściowej poprawki")
+   assert original=={name:(d/name).read_bytes() for name in files}
+   (d/"Tests.csv").write_bytes(PASS_CSV)
    (d/"Cost.py").write_bytes(FILES["Cost.py"]+b"# changed\n")
    page.get_by_role("button",name="Zapisz grupę",exact=True).click()
    expect(page.locator("body")).to_contain_text("Projekt, pliki lub zapisane testy zmieniły się")

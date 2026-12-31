@@ -1,0 +1,39 @@
+package pl.localagent.ai;
+import java.net.URI;
+import java.util.*;
+import org.json.*;
+/** Recovery only after successful general results but no actual matching body text. */
+final class ResearchRecovery065{
+ static final String PREFIX="Wyniki wyszukiwania: Publiczne wyniki DuckDuckGo (HTML, bez logowania).";
+ static PublicResearch.Result run(String question,String q,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{
+  Set<String> visited=new LinkedHashSet<>();
+  PublicResearch.Preview observe=(url,title,body)->{if(PublicResearch.resourceKey(url)!=null)visited.add(url);preview.show(url,title,body);};
+  PublicResearch.Result first=PublicResearch.runQuestion(question,q,progress,observe);
+  if(first.links.length()>0||!first.text.startsWith(PREFIX))return first;
+  Set<String> keys=PageEvidence.localKeys(q);if(keys.isEmpty()||keys.size()>PageEvidence.MAX_QUERY_TERMS||ResearchRefine061.safe(q)==null)return first;
+  String scope=PublicSearchPolicy.fallbackScope(q),label=scope.equals("github")?"publicznych repozytoriach GitHub":"polskiej Wikipedii";
+  ResearchStop059.check();progress.report("Brak pasujących stron; sprawdzam w "+label+"…");
+  JSONObject found;try{found=PublicSearch.specialized(scope,q);}
+  catch(ResearchStop059.Cancelled e){throw e;}catch(Exception e){found=new JSONObject();}
+  String host=scope.equals("github")?"github.com":"pl.wikipedia.org";
+  JSONArray selected=new JSONArray(),candidates=found.optJSONArray("links");
+  if(candidates!=null)for(int j=0;j<Math.min(5,candidates.length());j++){
+   JSONObject row=candidates.optJSONObject(j);if(row==null)continue;String u=row.optString("url");
+   try{if(PublicResearch.resourceKey(u)!=null&&host.equals(new URI(u).getHost()))selected.put(row);}catch(Exception e){continue;}
+  }
+  found.put("links",selected);
+  PublicResearch.Result fallback=PublicResearch.readRecovery065(question,q,found,progress,(url,title,body)->observe.show(url,title,body.replace("źródło [S","odczyt [R")),visited);
+  ResearchStop059.check();JSONArray links=new JSONArray(),rows=new JSONArray();
+  StringBuilder out=new StringBuilder("Ogólne wyniki nie dały pasującego tekstu. Sprawdziłem dodatkowo tylko publiczny zakres: "+label+".");
+  for(int j=0;j<Math.min(fallback.links.length(),fallback.readSources.length());j++){
+   JSONObject row=fallback.readSources.optJSONObject(j);if(row==null||!fallback.links.optString(j).equals(row.optString("url")))continue;
+   List<String> matches=new ArrayList<>();for(PageEvidence.Scored hit:PageEvidence.matches(ResearchAudit059.passages(row),keys,true))if(hit.found.equals(keys)&&matches.size()<2)matches.add(hit.text);
+   if(matches.isEmpty())continue;JSONArray ids=new JSONArray();for(int k=0;k<matches.size();k++)ids.put(k);
+   JSONObject saved=new JSONObject().put("kind","web").put("url",row.optString("url")).put("excerpts",new JSONArray(matches)).put("citation_indexes",ids);
+   if(row.has("read_at_epoch_ms"))saved.put("read_at_epoch_ms",row.get("read_at_epoch_ms"));if(row.optJSONObject("source_dates065")!=null)saved.put("source_dates065",row.getJSONObject("source_dates065"));
+   links.put(row.optString("url"));rows.put(saved);out.append("\n[S"+rows.length()+"] "+row.optString("url"));for(String v:matches)out.append("\n• „"+v+"”");
+  }
+  out.append(rows.length()==0?"\nNadal nie potwierdziłem pasującego odczytu. Nie zgaduję odpowiedzi.":"\nTo ograniczony zakres źródeł, nie niezależne potwierdzenie kompletnej odpowiedzi.");
+  return new PublicResearch.Result(out.toString(),links,rows);
+ }
+}

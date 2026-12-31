@@ -9,6 +9,7 @@ from project_regression059 import inventory
 from example_memory059 import checked,key,apply,digest
 from example_repair059 import stored,plan,BUSY
 import hashlib,json
+import negative_lesson065 as negative
 BAD="Nie potwierdziłem kompletnego zestawu zapisanych testów projektu. Nie przygotowałem poprawki."
 STALE="Projekt, pliki lub zapisane testy zmieniły się od przygotowania grupy. Ponów diagnozę."
 def request(text):
@@ -43,12 +44,20 @@ def scan(chat):
     if len(edits)>3 or (len(edits)>1 and sum(len(snapshots[p]) for p in edits)>4000):
         return answer+" Zbyt duża grupa. Nie przygotowałem częściowej poprawki.",{},marker
     return answer+f" Znalazłem jedną poprawkę dla każdego z {len(edits)} plików: "+", ".join(map(safe_label,edits))+". Wszystkie zapisane porównywalne próby po propozycji przechodzą. Przejrzyj i zatwierdź zapis; nie uruchomiłem projektu ani nie zmieniłem plików.",edits,marker
+class NegativeHold(ValueError):pass
+def negative_guard(chat,edits,marker):
+    for path,new in edits.items():
+        old=read_bytes(chat.s.w,path).decode("utf-8")
+        try:
+            if negative.blocked(chat,marker["project"],path,old,new):raise NegativeHold(path+": "+negative.BLOCK+" Nie przygotowałem częściowej poprawki.")
+        except negative.Unavailable:raise NegativeHold(path+": "+negative.UNAVAILABLE+" Nie przygotowałem częściowej poprawki.") from None
 def run(chat):
     w=chat.s.w
     if w.pending or w.groups:return BUSY
     try:
         answer,edits,marker=scan(chat)
         if not edits:return answer
+        negative_guard(chat,edits,marker)
         if w.pending or w.groups:raise RuntimeError(STALE)
         if len(edits)==1:
             path=next(iter(edits));old=read_bytes(w,path)
@@ -64,9 +73,13 @@ def run(chat):
         try:
             _,again,current=scan(chat)
             if again!=edits or current!=marker:raise RuntimeError(STALE)
+            negative_guard(chat,again,current)
+        except NegativeHold as e:
+            w.pending.pop(proposal["proposal"],None);w.groups.pop(proposal["proposal"],None);return str(e)
         except (ValueError,RuntimeError,OSError,TypeError):
             w.pending.pop(proposal["proposal"],None);w.groups.pop(proposal["proposal"],None);return STALE
         return answer
+    except NegativeHold as e:return str(e)
     except RuntimeError:return STALE
     except (ValueError,OSError,TypeError,ArithmeticError,UnicodeError,KeyError,RecursionError):return BAD
 def verify(chat,rows):
@@ -78,3 +91,4 @@ def verify(chat,rows):
     draft={r["path"]:r.get("new_text",r.get("text")) for r in rows}
     # For single proposal, old exact bytes also rechecked by Workspace.apply.
     if marker!=marks[0] or set(edits)!=set(draft) or any(edits[p].replace("\r\n","\n")!=draft[p].replace("\r\n","\n") for p in edits):raise ValueError(STALE)
+    negative_guard(chat,edits,marker)

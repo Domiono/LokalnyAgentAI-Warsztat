@@ -150,6 +150,7 @@ def replace(chat, raw, updated):
 
 
 def handle(chat, cmd):
+    import negative_lesson065
     mode, path = cmd
     w = chat.s.w
     if mode == "bad":
@@ -176,8 +177,10 @@ def handle(chat, cmd):
         if updated is not None:
             replace(chat, raw, updated)
         if candidate is not None:
+            if negative_lesson065.blocked(chat,project,path,source,candidate):return negative_lesson065.BLOCK
             patch = w.propose(path, candidate, expected=digest(source.replace("\r\n", "\n")))["proposal"]
             w.pending[patch].update(exact_old=digest(source), example_project=project, repair_lesson065=True)
         return answer
+    except negative_lesson065.Unavailable:return negative_lesson065.UNAVAILABLE
     except (OSError, ValueError, UnicodeError, KeyError, TypeError, ArithmeticError, sqlite3.Error, RecursionError):
         return BAD

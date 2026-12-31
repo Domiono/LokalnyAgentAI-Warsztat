@@ -52,6 +52,9 @@ final class PublicResearch {
   progress.report("Czytam zapisane wyniki…");
   return readResults(query,query,saved,progress,preview,Collections.emptySet());
  }
+ static Result readRecovery065(String question,String query,JSONObject result,Progress progress,Preview preview,Set<String> exclude)throws Exception{
+  return readResults(question,query,result,progress,preview,exclude);
+ }
  private static Result readResults(String question,String query,JSONObject result,Progress progress,Preview preview,Set<String> exclude)throws Exception{
   return readResults(question,query,result,progress,preview,exclude,PublicWeb::readPage);
  }

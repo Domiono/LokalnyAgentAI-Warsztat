@@ -13,6 +13,14 @@ final class ProjectExampleRepair065 {
   final String answer,marker;final Map<String,String> edits,sources;
   Result(String a,String marker,Map<String,String> e,Map<String,String> s){answer=a;this.marker=marker;edits=e;sources=s;}
  }
+ interface NegativeGuard {boolean blocked(String path,String source,String next)throws Exception;}
+ static final class NegativeHold extends IOException {NegativeHold(String text){super(text);}}
+ static void negativeGuard(Result r,NegativeGuard guard)throws Exception{
+  for(Map.Entry<String,String> e:r.edits.entrySet()){
+   try{if(guard.blocked(e.getKey(),r.sources.get(e.getKey()),e.getValue()))throw new NegativeHold(e.getKey()+": "+NegativeLesson065.BLOCK+" Nie przygotowałem częściowej poprawki.");}
+   catch(NegativeLesson065.Unavailable unavailable){throw new NegativeHold(e.getKey()+": "+NegativeLesson065.UNAVAILABLE+" Nie przygotowałem częściowej poprawki.");}
+  }
+ }
  static Result scan(String raw,String project,ProjectRegression059.Inventory inventory,ProjectAudit052.Reader reader)throws Exception{
   JSONObject data=ExampleMemory059.checked(raw);List<String> files=ProjectRegression059.sorted(inventory.files());if(files==null)throw new IOException(BAD);
   Map<String,String> snapshot=new TreeMap<>(),edits=new TreeMap<>();List<String> failed=new ArrayList<>(),blocked=new ArrayList<>();int tests=0,ok=0;

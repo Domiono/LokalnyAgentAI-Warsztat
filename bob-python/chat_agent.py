@@ -409,11 +409,15 @@ class ChatAgent:
         agent=self.s.agent;manager=agent.model
         network,repo=agent.network,agent.repo_session
         if progress:progress("Przełączam lokalny model tylko na czas programowania…")
+        entered=False
         try:
             with manager.coding() as coder:
+                entered=True
                 agent.model=coder;agent.network=False;agent.repo_session=None
                 return self.code_task(tool,text)
         except (ValueError,OSError) as exc:
+            import diagnosis_fallback065 as fallback
+            if not entered and fallback.eligible(tool,text):return self.result(fallback.run(self,text))
             return self.result("Nie wykonano zadania: "+str(exc)[:400])
         finally:
             agent.model=manager;agent.network=network;agent.repo_session=repo
@@ -425,6 +429,10 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import text_extract065
+        extraction=text_extract065.request(text)
+        if extraction is not None:
+            return text_extract065.handle(self,text,extraction,a)
         import text_workshop065
         draft_command=text_workshop065.request(text)
         if draft_command is not None:
@@ -577,6 +585,11 @@ class ChatAgent:
             self.add("user",label.get(saved_examples[0],text))
             answer=example_memory059.handle(self,saved_examples)
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import negative_lesson065
+        negative=negative_lesson065.request(text)
+        if negative is not None:
+            self.add("user",text)
+            return self.result(negative_lesson065.handle(self,negative),anchor={"kind":"local_chat_history"})
         import routine_baseline065
         baseline=routine_baseline065.request(text)
         if baseline is not None:
@@ -1060,6 +1073,10 @@ class ChatAgent:
         grid_instances=glb_grid_instances065.request(text)
         if grid_instances is not None:
             return glb_grid_instances065.handle(self,grid_instances)
+        import glb_loft065
+        loft=glb_loft065.request(text)
+        if loft is not None:
+            return glb_loft065.handle(self,loft)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
@@ -2071,7 +2088,8 @@ class ChatAgent:
         explicit_research=research.explicit_read_query(text)
         if explicit_research is not None:
             if not explicit_research:return self.result("Podaj publiczny temat bez prywatnych danych i ścieżek plików.")
-            answer,links,sources=research.run(text,explicit_research,progress=progress,preview=preview)
+            import research_recovery065
+            answer,links,sources=research_recovery065.run(text,explicit_research,progress=progress,preview=preview)
             return self.result(answer,anchor=research_more054.anchor(explicit_research,links,sources))
         specialized=web_search.specialized_query(text)
         if specialized:
@@ -2129,7 +2147,8 @@ class ChatAgent:
             return self.grounded(text,a,None)
         research_query=research.query(text) if intent(text)=="chat" and not symptom(text) and not follow and not clarify_local else None
         if research_query is not None and (research.new_topic(text) or not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
-            answer,links,sources=research.run(text,research_query,progress=progress,preview=preview)
+            import research_recovery065
+            answer,links,sources=research_recovery065.run(text,research_query,progress=progress,preview=preview)
             return self.result(answer,anchor=research_more054.anchor(research_query,links,sources))
         if follow=="resume_patch":
             saved=self.drafts.load()
@@ -2188,6 +2207,8 @@ class ChatAgent:
                         if len(diff)<=1200:answer+="\n"+diff
                     return self.result(answer,diagnosis=detail,diagnosis_details=answer,anchor=self.diagnosis_anchor(detail))
         if preview_mode() and tool in ("programming","diagnosis") and getattr(self.s.agent.model,"managed_coder",False):return self.temporary_code(tool,text,progress)
+        import diagnosis_fallback065 as fallback
+        if fallback.eligible(tool,text) and (preview_mode() or getattr(self.s.agent.model,"text_available",True) is False):return self.result(fallback.run(self,text))
         if preview_mode() and tool in ("route","programming","diagnosis","model3d"):
             return self.result("Wybrany profil jest na razie do testowania rozmowy. Do pracy z kodem i modelami 3D wybierz dotychczasowy profil.")
         if tool=="route":
