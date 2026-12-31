@@ -13,9 +13,23 @@ def await_trace(text,timeout=20):
   time.sleep(.2)
  raise AssertionError(traces())
 def profile():
- raw=adb("exec-out","run-as",pkg,"cat","shared_prefs/private_agent.xml")
- r=ET.fromstring(raw);n=r.find("string[@name='selected_model']")
- return n.text if n is not None else None
+ # A fresh app may have no preferences file until the first history write.
+ # Verify explicit absence inside run-as; do not treat malformed XML, generic
+ # read errors or permissions failure as absence.
+ import shlex
+ path="shared_prefs/private_agent.xml"
+ absent=b"QA_PREFS_ABSENT_066"
+ command=f"if [ -f {path} ]; then cat {path}; elif [ ! -e {path} ]; then printf QA_PREFS_ABSENT_066; else exit 3; fi"
+ raw=adb("exec-out","run-as",pkg,"sh","-c",shlex.quote(command))
+ if raw==absent:return (None,None)
+ r=ET.fromstring(raw)
+ assert r.tag=="map"
+ selected=r.findall("./*[@name='selected_model']")
+ legacy=r.findall("./*[@name='use7b']")
+ assert len(selected)<=1 and len(legacy)<=1
+ if selected:assert selected[0].tag=="string"
+ if legacy:assert legacy[0].tag=="boolean" and legacy[0].get("value") in ("true","false")
+ return (("present",selected[0].text or "") if selected else None,("present",legacy[0].get("value")) if legacy else None)
 adb("shell","am","force-stop",pkg)
 private("mkdir","-p","files")
 private("touch","files/qa-coldstart066","files/qa-coldready066","files/qa-pressure-sustained066")

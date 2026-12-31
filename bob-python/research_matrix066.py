@@ -16,9 +16,14 @@ def safe(s):
 def request(text):
  if not isinstance(text,str):return None
  t=text.strip()
- import research_compare053
- if research_compare053.request(text) is not None:return None
+ import research_compare053,pypi_compat063
+ if research_compare053.request(text) is not None or pypi_compat063.request(text) is not None:return None
+ # Preserve specialized package/version comparisons, including future
+ # explicit grammar variants. Bare imperative comparisons are ambiguous;
+ # only route them here when a public criterion is actually specified.
+ if re.match(r"^(?:porownaj|zestaw) (?:publiczn\w* )?(?:wersje|wydania|pakietu)\b",fold(t)):return None
  explicit=pair.PREFIX.match(t);start=START.match(t)
+ if start and fold(start[0]).strip() in ("porownaj","zestaw") and not explicit and not CRITERIA.search(t):return None
  # The old specialized two-criterion route retains its established behavior.
  # Only intercept explicit comparisons it cannot represent, e.g. license + SVG export.
  if explicit:

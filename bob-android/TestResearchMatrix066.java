@@ -10,6 +10,7 @@ final class TestResearchMatrix066{
   check(ResearchMatrix066.request("Porównaj w internecie Inkscape i Krita pod kątem licencji oraz ceny")==null,"established explicit route unaffected");
   check(ResearchMatrix066.request("Porównaj źródła pod kątem licencji")==null,"local evidence review unaffected");
   check(ResearchMatrix066.request("Napisz opis Inkscape i Krita pod kątem licencji")==null,"writing unaffected");
+  for(String q:new String[]{"Porównaj publiczne wersje pakietu DemoLib 1.0.0 i 2.0.0 dla Pythona 3.11 w PyPI","Porównaj wersje pakietu DemoLib 1.0.0 i 2.0.0 dla Pythona 3.11 w PyPI","Porównaj publiczne wydania pakietu DemoLib 1.0.0 i 2.0.0 pod kątem Pythona","Porównaj modele A i B"})check(ResearchMatrix066.request(q)==null,"existing specialized route preserved: "+q);
   check(ResearchMatrix066.request("Czym różni się Inkscape od Krita?").length==2,"general comparison no criterion");
   System.out.println("PASS Java natural comparison planner, arbitrary criteria, hold and preserved routes");
  }

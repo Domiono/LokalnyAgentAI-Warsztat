@@ -46,13 +46,35 @@ tap(wait_for(lambda r:next((n for n in r.iter("node") if n.get("text","").upper(
 node("Projekt: BobQA")
 send(TASK,"Jedyny plik w tym pakiecie","packageimportrepair066-proposal",False)
 for k,v in FILES.items():assert adb("exec-out","cat","/sdcard/Documents/BobQA/"+k)==v
+def approval_result(before,expected,label):
+ # Approval must append a fresh assistant turn. History inspection is strictly
+ # confined to our disposable emulator; never accept an earlier matching bubble.
+ for _ in range(90):
+  rows=history()
+  if len(rows)>before:
+   row=rows[-1]
+   if row.get("role")=="assistant":
+    assert expected in row.get("content",""),f"Unexpected actual approval reply: {row.get('content')}"
+    break
+  time.sleep(1)
+ else:raise AssertionError("Approval did not append a response")
+ for _ in range(12):
+  tree=ET.fromstring(dump())
+  if any(expected in n.get("text","") for n in tree.iter("node")):
+   capture(label);return
+  scroll=next(n for n in tree.iter("node") if n.get("class")=="android.widget.ScrollView")
+  a,b,c,d=map(int,re.findall(r"\d+",scroll.get("bounds","")));x=(a+c)//2
+  adb("shell","input","swipe",str(x),str(d-30),str(x),str(b+30),"450");time.sleep(1)
+ capture(label+"-not-visible");raise AssertionError("Verified latest approval reply not visible in chat")
 def approve():
  tap(reveal("Zapisz poprawkę"))
  modal=wait_for(lambda root:next((v for v in root.iter("node") if v.get("resource-id")=="android:id/button1" and v.get("text","").lower()=="zapisz"),None));tap(modal)
 adb("push",str(OUT/"src/shop/current.py"),"/sdcard/Documents/BobQA/src/shop/another.py")
-approve();reveal("Projekt, import albo pliki zastępcze zmieniły się");capture("packageimportrepair066-stale")
+turns=len(history());approve();approval_result(turns,"Projekt, import albo pliki zastępcze zmieniły się","packageimportrepair066-stale")
 assert adb("exec-out","cat","/sdcard/Documents/BobQA/src/shop/panel.py")==FILES["src/shop/panel.py"]
+assert adb("exec-out","cat","/sdcard/Documents/BobQA/src/shop/current.py")==FILES["src/shop/current.py"]
+assert adb("exec-out","cat","/sdcard/Documents/BobQA/src/shop/another.py")==FILES["src/shop/current.py"]
 adb("shell","rm","/sdcard/Documents/BobQA/src/shop/another.py")
-time.sleep(2);approve();reveal("Zapisano src/shop/panel.py");capture("packageimportrepair066-saved")
+time.sleep(2);turns=len(history());approve();approval_result(turns,"Zapisano src/shop/panel.py","packageimportrepair066-saved")
 assert adb("exec-out","cat","/sdcard/Documents/BobQA/src/shop/panel.py")==EXPECTED and adb("exec-out","cat","/sdcard/Documents/BobQA/src/shop/current.py")==FILES["src/shop/current.py"]
 print("PASS Android UI: natural missing nested package import repaired; new ambiguous candidate held; exact aliased CRLF bytes approved",flush=True)

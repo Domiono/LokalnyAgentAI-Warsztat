@@ -32,7 +32,7 @@ try:
 finally:
  m.stop()
  assert processes and all(p.poll() is not None for p in processes)
- assert model.read_bytes()==b"synthetic model" and m.preferred==model
+ assert model.read_bytes()==b"synthetic model" and m.preferred.samefile(model)
  print("PROCESSES_STOPPED; PROFILE_UNCHANGED",flush=True)
 '''
 with tempfile.TemporaryDirectory() as td:

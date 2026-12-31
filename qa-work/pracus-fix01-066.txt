@@ -1,0 +1,1 @@
+Bob 0.66 correction: actual stale scope and GUI script safety, targeted UI retries. No new count.

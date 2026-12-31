@@ -4,9 +4,19 @@ from android_controls import adb,capture,dump,wait_for,node,tap
 assert os.getenv("BOB_DISPOSABLE_HISTORY")=="1" and adb("get-serialno").startswith(b"emulator-")
 pkg="pl.localagent.ai.bob";activity=pkg+"/pl.localagent.ai.MainActivity"
 def history():
- root=ET.fromstring(adb("exec-out","run-as",pkg,"cat","shared_prefs/private_agent.xml"))
+ # Missing preferences are valid only when explicitly verified via run-as.
+ # Never treat malformed XML, read errors, or run-as denial as empty history.
+ raw=adb("exec-out","run-as",pkg,"sh","-c",
+    'if [ -f shared_prefs/private_agent.xml ]; then cat shared_prefs/private_agent.xml; '
+    'elif [ ! -e shared_prefs/private_agent.xml ]; then printf "%s" "BOB_QA_PREFS_ABSENT"; '
+    'else exit 1; fi')
+ if raw==b"BOB_QA_PREFS_ABSENT":
+  return []
+ root=ET.fromstring(raw);assert root.tag=="map"
  e=root.find("string[@name='chat_history']")
- return json.loads(e.text) if e is not None else []
+ items=json.loads(e.text) if e is not None else []
+ assert isinstance(items,list)
+ return items
 def find(text,root,edit=False):
  return next((n for n in root.iter("node") if (text in n.get("text","") or text in n.get("content-desc","")) and (not edit or n.get("class")=="android.widget.EditText")),None)
 def bring(text,edit=False):
@@ -34,7 +44,8 @@ def fill(old,value):
 def tools():
  tap(node("Narzędzia i ustawienia"));time.sleep(1)
 adb("shell","am","start","-W","-n",activity);time.sleep(8)
-original=history()
+original=history();assert original==[], "Fresh disposable app should have empty chat history"
+wait_for(lambda r:find("Napisz wiadomość",r,True));capture("workshoproute066-initial-empty")
 fill("Napisz wiadomość","Nie wysylaj tego szkicu")
 tools();fill("Np. stwórz teksturę cegły","Pokaz plik probe.py")
 tap(bring("Dobierz narzędzie AI"));bring("Rozpoznano istniejącą regułę: lokalny podgląd")

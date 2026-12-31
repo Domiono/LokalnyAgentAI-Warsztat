@@ -26,7 +26,7 @@ class ColdStop(unittest.TestCase):
     self.assertLess(time.monotonic()-now,3)
     self.assertEqual(len(processes),1);self.assertIsNotNone(processes[0].poll())
     self.assertIsNone(manager.proc);self.assertIsNone(manager.active)
-    self.assertEqual(manager.preferred,model);self.assertEqual(model.read_bytes(),b"synthetic model")
+    self.assertTrue(manager.preferred.samefile(model));self.assertEqual(model.read_bytes(),b"synthetic model")
     self.assertEqual(events,[{"model_active":True,"model_loading":True}])
     # Stop before spawn on the next cancelled ticket, no replacement touched.
     with observe(events.append,cancel.is_set),self.assertRaises(Cancelled):

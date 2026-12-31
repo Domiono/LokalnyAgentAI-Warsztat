@@ -36,11 +36,11 @@ class TestPressure(unittest.TestCase):
     mode[0]="transient";count[0]=0;samples.clear()
     self.assertIs(manager.ensure(),manager.client)
     self.assertEqual(samples,[128*1024**2,2*1024**3])
-    self.assertIsNone(processes[1].poll());self.assertEqual(manager.active,model)
+    self.assertIsNone(processes[1].poll());self.assertTrue(manager.active.samefile(model))
     # Once ready, later low memory does not abort active requests.
     mode[0]="sustained";before=list(samples)
     self.assertIs(manager.ensure(),manager.client)
     self.assertEqual(samples,before);self.assertIsNone(processes[1].poll())
-    self.assertEqual(manager.preferred,model);self.assertEqual(model.read_bytes(),b"synthetic model")
+    self.assertTrue(manager.preferred.samefile(model));self.assertEqual(model.read_bytes(),b"synthetic model")
    finally:manager.stop()
 if __name__=="__main__":unittest.main()

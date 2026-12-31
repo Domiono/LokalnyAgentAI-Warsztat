@@ -51,13 +51,35 @@ def saved():
 memory=saved()
 send(TASK,"Powiązany plik: Camera.py","symptomrepair066-proposal",False)
 for k,v in FILES.items():assert adb("exec-out","cat","/sdcard/Documents/BobQA/"+k)==v
+def approval_result(before,expected,label):
+ # Approval must append a fresh assistant turn. History inspection is strictly
+ # confined to our disposable emulator; never accept an earlier matching bubble.
+ for _ in range(90):
+  rows=history()
+  if len(rows)>before:
+   row=rows[-1]
+   if row.get("role")=="assistant":
+    assert expected in row.get("content",""),f"Unexpected actual approval reply: {row.get('content')}"
+    break
+  time.sleep(1)
+ else:raise AssertionError("Approval did not append a response")
+ for _ in range(12):
+  tree=ET.fromstring(dump())
+  if any(expected in n.get("text","") for n in tree.iter("node")):
+   capture(label);return
+  scroll=next(n for n in tree.iter("node") if n.get("class")=="android.widget.ScrollView")
+  a,b,c,d=map(int,re.findall(r"\d+",scroll.get("bounds","")));x=(a+c)//2
+  adb("shell","input","swipe",str(x),str(d-30),str(x),str(b+30),"450");time.sleep(1)
+ capture(label+"-not-visible");raise AssertionError("Verified latest approval reply not visible in chat")
 def approve():
  tap(reveal("Zapisz poprawkę"))
  modal=wait_for(lambda root:next((v for v in root.iter("node") if v.get("resource-id")=="android:id/button1" and v.get("text","").lower()=="zapisz"),None));tap(modal)
 f=OUT/"Screen-modified.py";f.write_bytes(b"pass");adb("push",str(f),"/sdcard/Documents/BobQA/Screen.py")
-approve();reveal("Projekt, dowody lub zapisane próby zmieniły się");capture("symptomrepair066-stale")
+turns=len(history());approve();approval_result(turns,"Projekt, dowody lub zapisane próby zmieniły się","symptomrepair066-stale")
 assert adb("exec-out","cat","/sdcard/Documents/BobQA/Camera.py")==FILES["Camera.py"]
+assert adb("exec-out","cat","/sdcard/Documents/BobQA/Audio.py")==FILES["Audio.py"] and saved()==memory
+assert adb("exec-out","cat","/sdcard/Documents/BobQA/Screen.py")==b"pass"
 adb("push",str(OUT/"Screen.py"),"/sdcard/Documents/BobQA/Screen.py")
-time.sleep(2);approve();reveal("Zapisano Camera.py");capture("symptomrepair066-saved")
+time.sleep(2);turns=len(history());approve();approval_result(turns,"Zapisano Camera.py","symptomrepair066-saved")
 assert adb("exec-out","cat","/sdcard/Documents/BobQA/Camera.py")==EXPECTED and adb("exec-out","cat","/sdcard/Documents/BobQA/Audio.py")==FILES["Audio.py"] and saved()==memory
 print("PASS Android UI: natural symptom repaired only related source, stale caller evidence held, approved exact bytes",flush=True)

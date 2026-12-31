@@ -6415,17 +6415,38 @@ public class MainActivity extends Activity {
         }
         new AlertDialog.Builder(this).setTitle("Zapisać zmianę?").setMessage(p.path+"\nPrzejrzyj pełną treść i upewnij się, że masz kopię projektu.").setNegativeButton("Anuluj",null).setPositiveButton("Zapisz",(d,w)->job("Sprawdzam i zapisuję…",()->{
             try{verifyProjectExamples065(p,null);}catch(ProjectExampleRepair065.NegativeHold e){chatReply(e.getMessage());return;}catch(Exception e){chatReply(ProjectExampleRepair065.STALE);return;}
+            try{verifySymptomRepair066(p);}catch(NegativeLesson065.Unavailable e){chatReply(NegativeLesson065.UNAVAILABLE);return;}catch(Exception e){chatReply(NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:SymptomRepair066.STALE);return;}
+            try{verifyPackageImport066(p);}catch(Exception e){chatReply(PackageImportRepair066.STALE);return;}
             final ApprovalRegression065.Result check;try{check=approvalRegression065(p,null);}catch(Exception e){chatReply(ApprovalRegression065.STALE);return;}if(check.blocked){chatReply(check.message);return;}
             try{verifyExamples(p);}
             catch(Exception e){chatReply(ExampleRepair059.OUTDATED);throw e;}
             try{verifyAssetRepair061(p);}catch(Exception e){chatReply(AssetRepair061.STALE);throw e;}
-            Undo050.Record undoRecord=null;Uri u=resolve(p.path);if(u!=null){byte[] original=rawFile(p.path);String s=strictText(original);if(p.old==null||!hash(s).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");File backups=new File(getFilesDir(),"backups");if(!backups.exists()&&!backups.mkdirs())throw new IOException("Nie utworzono kopii.");java.nio.file.Files.write(new File(backups,System.currentTimeMillis()+"-"+p.old.substring(0,12)+".txt").toPath(),original);undoRecord=Undo050.prepare(undoStore(),undoProject(),p.path,u.toString(),original,p.text.getBytes(StandardCharsets.UTF_8));
+            final boolean scoped066=p.symptomMarker066!=null||p.packageImport066!=null;
+            final Undo050.Record previousUndo066=scoped066?undoStore().load():null;
+            Undo050.Record undoRecord=null;Uri u=resolve(p.path);
+            if(scoped066&&(u==null||p.old==null)){chatReply(p.packageImport066!=null?PackageImportRepair066.STALE:SymptomRepair066.STALE);return;}
+            if(u!=null){byte[] original=rawFile(p.path);String s=strictText(original);if(p.old==null||!hash(s).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");File backups=new File(getFilesDir(),"backups");if(!backups.exists()&&!backups.mkdirs())throw new IOException("Nie utworzono kopii.");java.nio.file.Files.write(new File(backups,System.currentTimeMillis()+"-"+p.old.substring(0,12)+".txt").toPath(),original);undoRecord=Undo050.prepare(undoStore(),undoProject(),p.path,u.toString(),original,p.text.getBytes(StandardCharsets.UTF_8));
                 if(!u.equals(resolve(p.path))||!Arrays.equals(original,rawFile(p.path)))throw new IOException("Plik zmienił się przed zapisem.");
             }else{
                 undoStore().save(null);if(p.old!=null)throw new IOException("Plik usunięto po odczycie.");String[] parts=p.path.split("/");Uri parent=rootDoc();for(int i=0;i<parts.length-1;i++){parent=child(parent,parts[i]);if(parent==null)throw new IOException("Nie znaleziono katalogu.");}u=DocumentsContract.createDocument(getContentResolver(),parent,p.path.toLowerCase(Locale.ROOT).endsWith(".html")?"text/html":"text/plain",parts[parts.length-1]);if(u==null)throw new IOException("Nie utworzono pliku.");
             }
             final Uri target=u;
             try{verifyAssetRepair061(p);}catch(Exception e){chatReply(AssetRepair061.STALE);throw e;}
+            // The scope may change while the user-approved backup is prepared. Recheck
+            // both special read-only proofs directly before opening the existing target.
+            if(scoped066){
+                String scopeError066=null;
+                try{verifySymptomRepair066(p);}catch(NegativeLesson065.Unavailable e){scopeError066=NegativeLesson065.UNAVAILABLE;}catch(Exception e){scopeError066=NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:SymptomRepair066.STALE;}
+                if(scopeError066==null)try{verifyPackageImport066(p);}catch(Exception e){scopeError066=PackageImportRepair066.STALE;}
+                if(scopeError066==null)try{if(!target.equals(resolve(p.path)))scopeError066=p.packageImport066!=null?PackageImportRepair066.STALE:SymptomRepair066.STALE;}catch(Exception e){scopeError066=p.packageImport066!=null?PackageImportRepair066.STALE:SymptomRepair066.STALE;}
+                if(scopeError066!=null){
+                    // Nothing was written to the project. Restore the previous undo
+                    // record only when our own uncommitted record is still current.
+                    try{Undo050.Record liveUndo066=undoStore().load();if(undoRecord!=null&&liveUndo066!=null&&undoRecord.id.equals(liveUndo066.id)&&!liveUndo066.verified)undoStore().save(previousUndo066);else scopeError066+=" Nie potwierdziłem przywrócenia poprzedniej historii cofania.";}
+                    catch(Exception e){scopeError066+=" Nie potwierdziłem przywrócenia poprzedniej historii cofania.";}
+                    chatReply(scopeError066);return;
+                }
+            }
             boolean verified=VerifiedSave049.writeVerified(p.text.getBytes(StandardCharsets.UTF_8),()->getContentResolver().openOutputStream(target,"wt"),()->rawFile(p.path));
             if(!verified){
                 String warning="Nie potwierdzono zapisu "+p.path+" po ponownym odczycie. Plik mógł się zmienić; sprawdź projekt przed ponownym zapisem.";

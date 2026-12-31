@@ -12,8 +12,21 @@ class Matrix066(unittest.TestCase):
   self.assertIsNone(m.request('Porównaj w internecie Inkscape i Krita pod kątem licencji oraz ceny'))
   self.assertIsNone(m.request('Porównaj źródła pod kątem cennika'))
   self.assertIsNone(m.request('Napisz bajkę'))
+  for query in ('Porównaj publiczne wersje pakietu DemoLib 1.0.0 i 2.0.0 dla Pythona 3.11 w PyPI','Porównaj wersje pakietu DemoLib 1.0.0 i 2.0.0 dla Pythona 3.11 w PyPI','Porównaj publiczne wydania pakietu DemoLib 1.0.0 i 2.0.0 pod kątem Pythona','Porównaj modele A i B'):
+   self.assertIsNone(m.request(query),query)
   self.assertIsNone(m.request('Napisz opis Inkscape i Krita pod kątem licencji'))
   self.assertEqual(m.request('Porównaj plik A i plik B pod kątem rozmiaru'),())
+ def test_existing_package_route_preserved(self):
+  import gui,pypi_compat063
+  from agent import Workspace,Memory
+  class NoModel:
+   def complete(self,*args):raise AssertionError('Unexpected inference')
+  with tempfile.TemporaryDirectory() as d:
+   mem=Memory(':memory:');state=gui.State(Workspace(d),mem,NoModel())
+   q='Porównaj wersje pakietu DemoLib 1.0.0 i 2.0.0 dla Pythona 3.11 w PyPI'
+   with patch.object(pypi_compat063,'read',return_value=('>=3.9',1)) as r,patch.object(web_search,'search',side_effect=AssertionError('unexpected broad search')):
+    result=state.action('chat_send',{'text':q});self.assertIn('potwierdzone wydania 2/2',result['answer']);self.assertEqual(r.call_count,2)
+   mem.db.close()
  def test_actual_matrix(self):
   events=[]
   with patch.object(web_search,'search',side_effect=search) as s,patch.object(public_web,'read_url',side_effect=read) as r:
