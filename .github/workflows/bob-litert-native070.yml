@@ -1,0 +1,68 @@
+name: Bob 070 one-shot LiteRT native ABI smoke
+on:
+  push:
+    branches: [bob/litert-native070-probe]
+    paths: ['.github/workflows/bob-litert-native070.yml']
+permissions:
+  contents: read
+concurrency:
+  group: bob-litert-native070-once
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/litert-native070-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            docs/work/architecture070/prototypes/performance/android-litert-probe
+      - name: Exact one-shot input guard
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-litert-native070.yml')"
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe
+          sha256sum -c manifest.sha256
+          test -c /dev/kvm
+      - name: Prepare official Android toolchain, no model files
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          command -v sdkmanager
+          command -v javac
+          command -v keytool
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe/native-smoke
+          timeout 240 bash build-probe.sh 2>&1 | tee build-proof.log
+      - name: Execute actual x86_64 Native Android ABI smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe/native-smoke
+          timeout 600 bash run-emulator.sh
+      - name: Compact proof only, no binary artifacts
+        if: always()
+        shell: bash
+        run: |
+          cd docs/work/architecture070/prototypes/performance/android-litert-probe/native-smoke
+          for p in build-proof.log build/permissions.log build/d8-vendor-diagnostic.txt build/apk-sha.txt build/logs/api.txt build/logs/instrumentation.txt build/logs/crash.txt; do
+            if [ -f "$p" ]; then
+              sed "s#${RUNNER_TEMP}#<runner-temp>#g;s#${GITHUB_WORKSPACE}#<checkout>#g" "$p" > proof.txt
+              # Keep bounded diagnostic evidence, never binaries.
+              test "$(wc -c < proof.txt)" -le 1048576 || continue
+              printf 'PROOF %s ' "$p"; sha256sum proof.txt | cut -d' ' -f1
+              base64 -w0 proof.txt; printf '\n'
+            fi
+          done
