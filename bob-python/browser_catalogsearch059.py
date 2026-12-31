@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as td:
    browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),headless=True,args=['--no-sandbox'] if os.name!='nt' else [])
    page=browser.new_page(viewport={'width':480,'height':920});page.on('dialog',lambda x:x.accept());page.goto(url);expect.set_options(timeout=60000)
    field=page.locator('#chat-input');send=page.locator('#chat-send');hist=page.locator('#chat-history .bubble')
-   field.fill('Znajdź polecenia do kolizji Godot');send.click();expect(hist.last).to_contain_text('Pasujące przykładowe polecenia: 2');expect(send).to_be_enabled();count=hist.count()
+   field.fill('Znajdź polecenia do kolizji Godot');send.click();expect(hist.last).to_contain_text('Pasujące przykładowe polecenia: 3');expect(hist.last.get_by_role('button',name='Utwórz statyczną kolizję Godot z GLB')).to_have_count(1);expect(send).to_be_enabled();count=hist.count()
    hist.last.get_by_role('button',name='Maski kolizji Godot').click();expected='Sprawdź maski kolizji Player i Prop w scenie masks.tscn';expect(field).to_have_value(expected);expect(hist).to_have_count(count);page.screenshot(path=str(ROOT/'catalogsearch059-filled.png'))
    hist.last.get_by_role('button',name='Kształty kolizji Godot').click();expect(field).to_have_value(expected);expect(hist).to_have_count(count);page.screenshot(path=str(ROOT/'catalogsearch059-draft.png'))
    field.fill('Znajdź polecenia do WebP');send.click();expect(hist.last).to_contain_text('Pasujące przykładowe polecenia: 1');expect(hist.last.get_by_role('button',name='Metadane obrazów WebP')).to_have_count(1);expect(page.get_by_role('button',name='Maski kolizji Godot')).to_have_count(0);page.screenshot(path=str(ROOT/'catalogsearch059-webp.png'))

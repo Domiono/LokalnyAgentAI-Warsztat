@@ -1,0 +1,81 @@
+name: Bob 0.65 integrated Windows regression and direct migrations
+on:
+  push:
+    branches: [bob/pracus-0.65]
+    paths: ['qa-work/pracus-final065.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  regression:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cd bob-python
+          python -m unittest discover -s tests -v 2>&1 | Tee-Object ../result/regression.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bob-final-windows-065-regression
+          path: result/
+          retention-days: 2
+  migration:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: 64
+            ref: 505f9742467712191d7798c60c5fd20faccb6a5f
+          - version: 59
+            ref: b85d27c08964e977de19f735b5fcadf8be6036cf
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ${{ matrix.ref }}
+          path: upgrade-base
+          persist-credentials: false
+      - shell: pwsh
+        env:
+          BASELINE_REF: ${{ matrix.ref }}
+          BOB_BASELINE_VERSION: ${{ matrix.version }}
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          if ((git -C upgrade-base rev-parse HEAD).Trim() -ne $env:BASELINE_REF) { throw 'Incorrect baseline source' }
+          "Baseline $env:BASELINE_REF; current $(git rev-parse HEAD)" | Set-Content result/version-proof.txt
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BOB_BASELINE_PYTHON = (Resolve-Path upgrade-base/bob-python).Path
+          cd bob-python
+          python migration_backend065.py 2>&1 | Tee-Object ../result/migration-backend.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python browser_upgrade065.py 2>&1 | Tee-Object ../result/migration.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item upgrade065*.png ../result/ -ErrorAction Stop
+          python browser_catalog065.py 2>&1 | Tee-Object ../result/catalog.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bob-final-windows-065-from${{ matrix.version }}
+          path: result/
+          retention-days: 2

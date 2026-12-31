@@ -1,0 +1,47 @@
+"""Cross-process authenticated local application API migration check (not UI)."""
+import os,sys,subprocess,tempfile,sqlite3,contextlib,json,urllib.request
+from urllib.parse import urlsplit
+from pathlib import Path
+from migration_fixture065 import *
+ROOT=Path(__file__).parent.resolve()
+BASE=Path(os.environ["BOB_BASELINE_PYTHON"]).resolve()
+VERSION=int(os.environ["BOB_BASELINE_VERSION"])
+assert VERSION in BASELINES and BASE!=ROOT
+script='import gui;gui.public_status=lambda:True;gui.main()'
+with tempfile.TemporaryDirectory() as td:
+ d=Path(td);project=d/'project';project.mkdir();dbfile=d/'memory.sqlite'
+ for name,raw in FILES.items():(project/name).write_bytes(raw)
+ env={**os.environ,"HOME":td,"USERPROFILE":td,"PYTHONDONTWRITEBYTECODE":"1"}
+ def snapshot():
+  with contextlib.closing(sqlite3.connect(dbfile)) as db:
+   assert db.execute("PRAGMA quick_check").fetchone()==("ok",)
+   opts=dict(db.execute("SELECT name,value FROM chat_options"))
+   selected={k:opts[k] for k in keys(VERSION)}
+   assert selected["assistant_name"]=="Orion" and "zielone kubki" in selected["personal_memory"]
+   messages=db.execute("SELECT id,role,content FROM chat_messages ORDER BY id").fetchall()
+   anchors=db.execute("SELECT message_id,detail FROM chat_anchors ORDER BY message_id").fetchall()
+   return selected,messages,anchors
+ def app(root,commands,before=None):
+  p=subprocess.Popen([sys.executable,'-c',script,'--project',str(project),'--port','18087','--memory',str(dbfile),'--no-browser','--photo-only'],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env=env)
+  try:
+   line=p.stdout.readline().strip()
+   if "adres: " not in line:raise RuntimeError("Application failed to open local API")
+   u=urlsplit(line.split("adres: ",1)[1]);base=f"{u.scheme}://{u.netloc}";token=u.fragment
+   assert u.hostname=="127.0.0.1" and token
+   def call(action,data):
+    r=urllib.request.Request(base+"/api/"+action,data=json.dumps(data).encode(),headers={"Content-Type":"application/json","X-Agent-Token":token,"Origin":base})
+    with urllib.request.urlopen(r,timeout=45) as response:return json.load(response)
+   if before is not None:assert snapshot()==before,"Original database changed on startup"
+   for q,expected in commands:
+    result=call("chat_send",{"text":q})
+    assert expected in result["answer"],(q,result["answer"])
+    print("PASS API",q,flush=True)
+   call("close",{})
+   _,err=p.communicate(timeout=20);assert p.returncode==0
+  finally:
+   if p.poll() is None:p.terminate();p.wait(timeout=10)
+ app(BASE,seed(VERSION));old=snapshot();assert len(old[1])>=2*len(seed(VERSION))
+ app(ROOT,verify(VERSION),old)
+ new=snapshot();assert new[1][:len(old[1])]==old[1] and new[2][:len(old[2])]==old[2]
+ assert {n:(project/n).read_bytes() for n in FILES}==FILES
+ print(f"PASS direct 0.{VERSION}->0.65 separate actual application processes, authenticated API and same SQLite. Not UI; no inference.",flush=True)
