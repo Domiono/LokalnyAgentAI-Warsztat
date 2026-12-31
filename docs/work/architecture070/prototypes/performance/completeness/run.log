@@ -1,0 +1,23 @@
+{
+  "cases": 21,
+  "verified": 8,
+  "held_zero_calls": 13,
+  "actual_adapter_calls": 10,
+  "mutations_rejected_zero_calls": [
+    "model_downgrades_comparison",
+    "model_substitutes_path",
+    "model_substitutes_target",
+    "forged_binding_even_rehashed",
+    "dropped_clause_even_rehashed",
+    "missing_receipt",
+    "unverified_receipt",
+    "forged_report_value_even_rehashed",
+    "changed_project",
+    "changed_source_after_receipt",
+    "missing_scope_confirmation"
+  ],
+  "source_unchanged": true,
+  "outside_unchanged": true,
+  "elapsed_s": 0.0370403140000235,
+  "status": "HOLD"
+}

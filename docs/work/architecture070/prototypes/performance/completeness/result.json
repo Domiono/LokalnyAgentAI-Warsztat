@@ -1,0 +1,393 @@
+{
+  "cases": 21,
+  "verified": 8,
+  "held_zero_calls": 13,
+  "actual_adapter_calls": 10,
+  "mutations_rejected_zero_calls": [
+    "model_downgrades_comparison",
+    "model_substitutes_path",
+    "model_substitutes_target",
+    "forged_binding_even_rehashed",
+    "dropped_clause_even_rehashed",
+    "missing_receipt",
+    "unverified_receipt",
+    "forged_report_value_even_rehashed",
+    "changed_project",
+    "changed_source_after_receipt",
+    "missing_scope_confirmation"
+  ],
+  "source_unchanged": true,
+  "outside_unchanged": true,
+  "elapsed_s": 0.0370403140000235,
+  "status": "HOLD",
+  "records": [
+    {
+      "case": "ok_measure",
+      "text": "Podaj rozdzielczość nowej grafiki przod.png.",
+      "status": "verified",
+      "calls": 1,
+      "outcome": {
+        "status": "verified",
+        "outcome": "observe",
+        "values": {
+          "p": [
+            24,
+            16
+          ]
+        }
+      },
+      "actual_reports": [
+        "PNG: 24 × 16 pikseli; głębia 8 bit; plik 82 B. Szacunek RGBA8: 1536 B (0.00 MiB) przed kompresją GPU.\nOdczytałem tylko nagłówek IHDR z kontrolą CRC; nie dekodowałem obrazu, nie sprawdzałem całego PNG ani rzeczywistej pamięci GPU."
+      ]
+    },
+    {
+      "case": "ok_match",
+      "text": "Sprawdź, czy przod.png ma dokładnie 24 × 16 pikseli.",
+      "status": "verified",
+      "calls": 1,
+      "outcome": {
+        "status": "verified",
+        "outcome": "compare",
+        "criteria": [
+          {
+            "lhs": "p",
+            "relation": "=",
+            "actual": [
+              24,
+              16
+            ],
+            "target": [
+              24,
+              16
+            ],
+            "met": true
+          }
+        ],
+        "all_met": true
+      },
+      "actual_reports": [
+        "PNG: 24 × 16 pikseli; głębia 8 bit; plik 82 B. Szacunek RGBA8: 1536 B (0.00 MiB) przed kompresją GPU.\nOdczytałem tylko nagłówek IHDR z kontrolą CRC; nie dekodowałem obrazu, nie sprawdzałem całego PNG ani rzeczywistej pamięci GPU."
+      ]
+    },
+    {
+      "case": "ok_mismatch",
+      "text": "Czy przod.png ma 25 na 16 pikseli? Chcę wiedzieć czy spełnia warunek.",
+      "status": "verified",
+      "calls": 1,
+      "outcome": {
+        "status": "verified",
+        "outcome": "compare",
+        "criteria": [
+          {
+            "lhs": "p",
+            "relation": "=",
+            "actual": [
+              24,
+              16
+            ],
+            "target": [
+              25,
+              16
+            ],
+            "met": false
+          }
+        ],
+        "all_met": false
+      },
+      "actual_reports": [
+        "PNG: 24 × 16 pikseli; głębia 8 bit; plik 82 B. Szacunek RGBA8: 1536 B (0.00 MiB) przed kompresją GPU.\nOdczytałem tylko nagłówek IHDR z kontrolą CRC; nie dekodowałem obrazu, nie sprawdzałem całego PNG ani rzeczywistej pamięci GPU."
+      ]
+    },
+    {
+      "case": "ok_files",
+      "text": "Czy przod.png jest co najmniej tak duży jak tyl.png w obu wymiarach?",
+      "status": "verified",
+      "calls": 2,
+      "outcome": {
+        "status": "verified",
+        "outcome": "compare",
+        "criteria": [
+          {
+            "lhs": "p",
+            "relation": ">=",
+            "actual": [
+              24,
+              16
+            ],
+            "target": [
+              12,
+              8
+            ],
+            "met": true
+          }
+        ],
+        "all_met": true
+      },
+      "actual_reports": [
+        "PNG: 24 × 16 pikseli; głębia 8 bit; plik 82 B. Szacunek RGBA8: 1536 B (0.00 MiB) przed kompresją GPU.\nOdczytałem tylko nagłówek IHDR z kontrolą CRC; nie dekodowałem obrazu, nie sprawdzałem całego PNG ani rzeczywistej pamięci GPU.",
+        "PNG: 12 × 8 pikseli; głębia 8 bit; plik 73 B. Szacunek RGBA8: 384 B (0.00 MiB) przed kompresją GPU.\nOdczytałem tylko nagłówek IHDR z kontrolą CRC; nie dekodowałem obrazu, nie sprawdzałem całego PNG ani rzeczywistej pamięci GPU."
+      ]
+    },
+    {
+      "case": "ok_mixed",
+      "text": "Upewnij się, że przod.png ma 24 × 16, a sekundka.wav próbkowanie 16000 Hz.",
+      "status": "verified",
+      "calls": 2,
+      "outcome": {
+        "status": "verified",
+        "outcome": "compare",
+        "criteria": [
+          {
+            "lhs": "p",
+            "relation": "=",
+            "actual": [
+              24,
+              16
+            ],
+            "target": [
+              24,
+              16
+            ],
+            "met": true
+          },
+          {
+            "lhs": "w",
+            "relation": "=",
+            "actual": [
+              16000
+            ],
+            "target": [
+              16000
+            ],
+            "met": true
+          }
+        ],
+        "all_met": true
+      },
+      "actual_reports": [
+        "PNG: 24 × 16 pikseli; głębia 8 bit; plik 82 B. Szacunek RGBA8: 1536 B (0.00 MiB) przed kompresją GPU.\nOdczytałem tylko nagłówek IHDR z kontrolą CRC; nie dekodowałem obrazu, nie sprawdzałem całego PNG ani rzeczywistej pamięci GPU.",
+        "WAV PCM 16-bit: 2 kanał(y), 16000 Hz, 1.000 s; próbki 32000; szczyt 0.00%; RMS 0.00%; próbki na granicy zakresu 0.\nTo pomiar cyfrowych próbek, nie ocena głośności odsłuchowej ani dowód przesterowania. Plik bez zmian."
+      ]
+    },
+    {
+      "case": "ok_dedup_audio",
+      "text": "Czy sekundka.wav ma dwa kanały i co najmniej 8000 Hz?",
+      "status": "verified",
+      "calls": 1,
+      "outcome": {
+        "status": "verified",
+        "outcome": "compare",
+        "criteria": [
+          {
+            "lhs": "w1",
+            "relation": "=",
+            "actual": [
+              2
+            ],
+            "target": [
+              2
+            ],
+            "met": true
+          },
+          {
+            "lhs": "w2",
+            "relation": ">=",
+            "actual": [
+              16000
+            ],
+            "target": [
+              8000
+            ],
+            "met": true
+          }
+        ],
+        "all_met": true
+      },
+      "actual_reports": [
+        "WAV PCM 16-bit: 2 kanał(y), 16000 Hz, 1.000 s; próbki 32000; szczyt 0.00%; RMS 0.00%; próbki na granicy zakresu 0.\nTo pomiar cyfrowych próbek, nie ocena głośności odsłuchowej ani dowód przesterowania. Plik bez zmian."
+      ]
+    },
+    {
+      "case": "ok_dedup_csv",
+      "text": "Czy metryka.csv ma trzy kolumny oraz mniej niż sześć rekordów?",
+      "status": "verified",
+      "calls": 1,
+      "outcome": {
+        "status": "verified",
+        "outcome": "compare",
+        "criteria": [
+          {
+            "lhs": "c1",
+            "relation": "=",
+            "actual": [
+              3
+            ],
+            "target": [
+              3
+            ],
+            "met": true
+          },
+          {
+            "lhs": "c2",
+            "relation": "<",
+            "actual": [
+              3
+            ],
+            "target": [
+              6
+            ],
+            "met": true
+          }
+        ],
+        "all_met": true
+      },
+      "actual_reports": [
+        "CSV: separator przecinek; kolumny 3; rekordy danych 3; puste nagłówki 0; powtórzone nagłówki 0; rekordy o innej liczbie kolumn 0.\nPierwszy rekord traktuję jako nagłówek. Nie pokazuję wartości pól, nie wykonuję formuł i nie zmieniam pliku."
+      ]
+    },
+    {
+      "case": "ok_json",
+      "text": "Sprawdź czy ustawienia-2.json ma jeden powtórzony klucz.",
+      "status": "verified",
+      "calls": 1,
+      "outcome": {
+        "status": "verified",
+        "outcome": "compare",
+        "criteria": [
+          {
+            "lhs": "j",
+            "relation": "=",
+            "actual": [
+              1
+            ],
+            "target": [
+              1
+            ],
+            "met": true
+          }
+        ],
+        "all_met": true
+      },
+      "actual_reports": [
+        "ustawienia-2.json: Powtórzone klucze w tych samych obiektach JSON: 1. Odczytniki mogą zachować tylko ostatnią wartość. Nie zapisałem zmian ani nie ujawniam wartości."
+      ]
+    },
+    {
+      "case": "hold_rhs",
+      "text": "Czy przod.png pasuje do wymiaru, który dopiero określę?",
+      "status": "held",
+      "missing": [
+        "criterion.rhs"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_partial",
+      "text": "Sprawdź jakość przod.png według 24 × 16 i sekundka.wav według częstotliwości, którą podam później.",
+      "status": "held",
+      "missing": [
+        "criterion.rhs"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_relation",
+      "text": "Sprawdź rozmiar przod.png względem tyl.png, nie wiem czy ma być równy czy większy.",
+      "status": "held",
+      "missing": [
+        "criterion.relation"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_arity",
+      "text": "Czy przod.png ma rozmiar 24? Zapomniałem drugiej liczby.",
+      "status": "held",
+      "missing": [
+        "criterion.literal"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_metric",
+      "text": "Porównaj szerokość obrazu z liczbą kanałów nagrania.",
+      "status": "held",
+      "missing": [
+        "criterion.metric.compatibility"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_missing_file",
+      "text": "Porównaj wymiary przod.png oraz nieistniejacy.png.",
+      "status": "held",
+      "missing": [
+        "scope.current"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_external",
+      "text": "Zestaw rozmiar obrazu z dowiązania link.png i przod.png.",
+      "status": "held",
+      "missing": [
+        "scope.current"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_unbound",
+      "text": "Wymiary przod.png muszą być 24 × 16, a druga grafika tyl.png też ma coś spełnić.",
+      "status": "held",
+      "missing": [
+        "unbound.observations"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_criteria",
+      "text": "Porównaj przod.png z wymaganiem, nie znam jeszcze żadnego.",
+      "status": "held",
+      "missing": [
+        "criteria"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_unknown_outcome",
+      "text": "Co z grafiką? Może sprawdź albo porównaj, zdecyduję później.",
+      "status": "held",
+      "missing": [
+        "shape"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_unknown_effect",
+      "text": "Porównaj grafikę i nadpisz oryginał.",
+      "status": "held",
+      "missing": [
+        "outcome"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_extra_scope",
+      "text": "Potwierdzam tylko przod.png, nie tyl.png.",
+      "status": "held",
+      "missing": [
+        "observation.path"
+      ],
+      "calls": 0
+    },
+    {
+      "case": "hold_duplicate",
+      "text": "Podwójnie policzony identyczny warunek nie jest nowym celem.",
+      "status": "held",
+      "missing": [
+        "duplicate.criterion"
+      ],
+      "calls": 0
+    }
+  ]
+}
