@@ -65,5 +65,6 @@ def answer(r):
 def handle(chat,profile):
  try:
   archive,png,r=build(profile)
-  return chat.result(answer(r),anchor={"kind":"local_chat_history"},photo_image=base64.b64encode(png).decode(),model_archive=base64.b64encode(archive).decode())
+  from profile_revision063 import anchor
+  return chat.result(answer(r),anchor=anchor("lathe",profile),photo_image=base64.b64encode(png).decode(),model_archive=base64.b64encode(archive).decode())
  except (ValueError,TypeError,KeyError,OSError,OverflowError,struct.error):return chat.result(BAD)

@@ -2644,12 +2644,22 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final Double heightRevision=ProfileRevision063.request(text,lastChatAnchor());
+        if(heightRevision!=null){JSONObject prior=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Zmieniam wysokość ostatniej bryły…",()->{
+                try{ProfileRevision063.Result r=ProfileRevision063.revise(getCacheDir(),prior,heightRevision);
+                    String name=ChatMedia.save(chatMediaDir(),r.model.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.model.archive);
+                    String answer="Zmieniłem tylko wysokość bryły; poprzedni model pozostaje w czacie. "+r.model.answer;
+                    ui(()->{chatAppendAnchor(answer,name,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(ProfileRevision063.BAD);}
+            });return;
+        }
         final GlbPolygon063.Cmd polygon=GlbPolygon063.request(text);
         if(polygon!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Wytłaczam podany obrys…",()->{
                 try{GlbFit062.Result r=GlbPolygon063.build(getCacheDir(),polygon);
                     String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
-                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
+                    JSONObject evidence=ProfileRevision063.polygonAnchor(polygon);ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(GlbPolygon063.BAD);}
             });return;
         }
@@ -2658,7 +2668,7 @@ public class MainActivity extends Activity {
             job("Tworzę bryłę obrotową z podanego profilu…",()->{
                 try{GlbFit062.Result r=GlbLathe063.build(getCacheDir(),lathe);
                     String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
-                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
+                    JSONObject evidence=ProfileRevision063.latheAnchor(lathe);ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(GlbLathe063.BAD);}
             });return;
         }
