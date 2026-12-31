@@ -1,0 +1,2 @@
+Actual host ELF PIE {'machine': 62, 'entry': 18576, 'loads': [{'alignment': 16384, 'offset': 0, 'vaddr': 0, 'flags': 4}, {'alignment': 16384, 'offset': 16384, 'vaddr': 16384, 'flags': 5}, {'alignment': 16384, 'offset': 32768, 'vaddr': 32768, 'flags': 4}, {'alignment': 16384, 'offset': 48592, 'vaddr': 64976, 'flags': 6}], 'interp': '/lib64/ld-linux-x86-64.so.2'}
+PASS actual host16KiB ELF, wrong ABI/linker/4KiB LOAD rejected (NDK unexecuted)

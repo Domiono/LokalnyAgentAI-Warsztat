@@ -1,0 +1,13 @@
+START stubborn parent 18 owner 19 child 20 ticks 917893
+START normal parent 18 owner 21 child 22 ticks 917894
+CLOSE term force True elapsed_ms 373 TERM_OWNED child=20 | KILL_OWNED child=20 | REAPED child=20 phase=2 exit=-1 signal=9 | 
+CLOSE eof force False elapsed_ms 32 TERM_OWNED child=22 | REAPED child=22 phase=1 exit=-1 signal=15 | 
+START stubborn parent 18 owner 23 child 24 ticks 917934
+CLOSE eof force True elapsed_ms 366 TERM_OWNED child=24 | KILL_OWNED child=24 | REAPED child=24 phase=2 exit=-1 signal=9 | 
+PARENT_DEATH ['SUPERVISOR parent=25 self=26 child=27', 'WORKER_READY self=27 parent=26 mode=stubborn', 'TERM_OWNED child=27', 'KILL_OWNED child=27', 'REAPED child=27 phase=2 exit=-1 signal=9']
+START stubborn parent 18 owner 28 child 29 ticks 918022
+SUPERVISOR_HARD_DEATH worker SIGKILL verified and adopted by test subreaper
+PARENT_DEATH_PRIVATE_PIPES supervisor exit0, original child gone
+START qa-self-crash parent 18 owner 33 child 34 ticks 918061
+SUPERVISOR_QA_SELF_CRASH exact child PDEATHSIG confirmed
+PASS actual Linux fixed owned-child supervisor: normal, TERM-resistant, EOF, parent crash, supervisor hard death, distinct peer, invalid input held. Android native untested.
