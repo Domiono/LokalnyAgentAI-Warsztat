@@ -1,0 +1,4 @@
+PASS Java actual read-only 3-step comparison, measured false-cancel advisory held, restart choice, Python signed-state parity, stale callback rejected
+PASS direct cancel supersedes inflight advice, no duplicate prompt
+PASS source drift holds old comparison, no output
+PASS tampered challenge fails before active change
