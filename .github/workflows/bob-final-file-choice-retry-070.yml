@@ -1,0 +1,63 @@
+name: Bob 0.70 final single Windows file-choice readiness proof
+on:
+  push:
+    branches: [bob/qa-file-choice-memory070]
+    paths: ['qa-work/pracus-filechoice-retry070.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  filechoice:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-file-choice-memory070' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact reviewed QA-only delta, one fixture
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='fb93a7b38a586c87269f9265ae34af8543622679'
+          $tree='849564cf08f32ed28179dbe982b84a1af54d5106'
+          if ((git rev-parse 'HEAD^').Trim() -ne $parent) { throw 'reviewed parent mismatch' }
+          if ((git rev-parse 'HEAD^{tree}' ).Trim() -eq $tree) { throw 'missing QA-only delta' }
+          if ((git rev-parse ("$parent^{tree}")).Trim() -ne $tree) { throw 'reviewed parent tree mismatch' }
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'head mismatch' }
+          $allowed=@(
+            "A`t.github/workflows/bob-final-file-choice-retry-070.yml",
+            "M`tbob-python/browser_file_choice_memory069.py",
+            "A`tqa-work/pracus-filechoice-retry070.txt"
+          ) | Sort-Object
+          $actual=@(git diff --name-status HEAD^ HEAD) | Sort-Object
+          if (($actual -join "`n") -ne ($allowed -join "`n")) { throw 'unreviewed paths changed' }
+          git rev-parse HEAD | Tee-Object "$proof/source.txt"
+          git rev-parse 'HEAD^' | Tee-Object "$proof/source-parent.txt"
+          $exactRoot="$env:RUNNER_TEMP/bob-filechoice-exact070"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object "$proof/exact-current-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location $exactRoot
+          if ((Get-FileHash bob-python/browser_file_choice_memory069.py).Hash -ne '950b7b6b76a8d0819890f54e46a20e97c78e86d02feea4c2078d96da6fa9e273') { throw 'reviewed fixture mismatch' }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location bob-python
+          python browser_file_choice_memory069.py 2>&1 | Tee-Object "$proof/ui.txt"
+          $rc=$LASTEXITCODE
+          "file_choice_memory069 ui=$rc" | Tee-Object "$proof/status.txt"
+          Copy-Item 'filechoice069-*.png' $proof -ErrorAction SilentlyContinue
+          if ($rc) { exit $rc }
+          $pass=@(Select-String -Path "$proof/ui.txt" -Pattern '^PASS native Windows file-choice memory [0-9]+ ' | ForEach-Object {$_.Line})
+          if ($pass.Count -ne 15) { throw 'not all 15 original exact fixture steps passed' }
+          for ($i=0; $i -lt 15; $i++) {
+            if ($pass[$i] -notmatch "^PASS native Windows file-choice memory $i ") { throw 'step order mismatch' }
+          }
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final070_proof.py result

@@ -1,0 +1,1 @@
+One-shot QA-only readiness fixture on exact final fb93a7b38a586c87269f9265ae34af8543622679; no product changes.
