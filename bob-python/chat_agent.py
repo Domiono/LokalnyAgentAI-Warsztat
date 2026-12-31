@@ -1608,6 +1608,11 @@ class ChatAgent:
             answer,kept=research_bundle054.combine(a)
             return self.result(answer,anchor=kept)
         import research_more054
+        import research_adaptive064
+        adaptive=research_adaptive064.request(text)
+        if adaptive is not None:
+            answer,evidence=research_adaptive064.run(adaptive,progress=progress,preview=preview)
+            return self.result(answer,anchor=evidence if evidence is not None else a)
         import research_multifacet063
         multi063=research_multifacet063.request(text)
         if multi063 is not None:
