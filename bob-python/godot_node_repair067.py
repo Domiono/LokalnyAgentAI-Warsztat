@@ -120,7 +120,11 @@ def handle(chat,text):
 def verify(chat,row):
  m=row.get("node_repair067")
  if m is None:return
- try:r=scan(chat,m["task"])
+ try:
+  if m.get("kind")=="animation_name068":
+   import animation_name_goal068
+   r=animation_name_goal068.scan(chat,m["task"])
+  else:r=scan(chat,m["task"])
  except Exception as e:raise ValueError(STALE) from e
  if r is None or r[3]!=m or r[1]!=row.get("path") or r[2]!=row.get("text"):raise ValueError(STALE)
  if negative.blocked(chat,m["project"],r[1],read_bytes(chat.s.w,r[1]).decode("utf-8"),r[2]):raise ValueError(negative.BLOCK)

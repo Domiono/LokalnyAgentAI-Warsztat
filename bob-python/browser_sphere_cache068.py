@@ -1,5 +1,5 @@
 """Actual desktop UI, repeat exact saved sphere and download both original previews."""
-import os,sys,subprocess,tempfile,shutil,sqlite3
+import os,sys,subprocess,tempfile,shutil,sqlite3,contextlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parent
@@ -35,10 +35,16 @@ with tempfile.TemporaryDirectory() as td:
    page.screenshot(path=str(ROOT/"spherecache068-repeat.png"))
    page.on("dialog",lambda x:x.accept());page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0
-  with sqlite3.connect(d/"memory.sqlite") as db:
+  with contextlib.closing(sqlite3.connect(d/"memory.sqlite")) as db:
    assert db.execute("SELECT COUNT(*) FROM chat_media").fetchone()[0]==2
    assert db.execute("SELECT COUNT(*) FROM chat_media_refs").fetchone()[0]==1
    assert db.execute("SELECT png FROM chat_media WHERE archive IS NULL").fetchone()[0]==(d/"first.png").read_bytes()
   print("PASS actual desktop browser repeated exact PBR sphere download, one saved sphere BLOB and history alias.")
  finally:
-  if p.poll() is None:p.terminate();p.wait(timeout=10)
+  if p.poll() is None:
+   p.terminate()
+   try:p.communicate(timeout=10)
+   except subprocess.TimeoutExpired:p.kill();p.communicate(timeout=10)
+  assert p.poll() is not None
+  if p.stdout is not None and not p.stdout.closed:p.stdout.close()
+  if p.stderr is not None and not p.stderr.closed:p.stderr.close()

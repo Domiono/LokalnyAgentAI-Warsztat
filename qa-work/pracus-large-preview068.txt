@@ -1,1 +1,1 @@
-Confirm native large original download and smaller visible browser thumbnail.
+Retry actual native large preview manifest & byte downloads after exact router restoration.

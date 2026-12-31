@@ -185,12 +185,22 @@ class ChatAgent:
         row=self.db.execute("SELECT p.png,p.archive FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) WHERE m.id=?",(mid,)).fetchone()
         if not row or not row[0]:raise ValueError("Podgląd niedostępny.")
         return {"data":base64.b64encode(row[0]).decode(),**({"archive":base64.b64encode(row[1]).decode()} if row[1] else {})}
-    def preview_media066(self,mid):
+    def _preview_row066(self,mid):
         if type(mid) is not int or mid<1:raise ValueError("Nieprawidłowy podgląd.")
         # Do not materialize the archive BLOB while merely showing a PNG.
         row=self.db.execute("SELECT p.png,p.archive IS NOT NULL FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) WHERE m.id=?",(mid,)).fetchone()
         if not row or not row[0]:raise ValueError("Podgląd niedostępny.")
-        return {"data":base64.b64encode(row[0]).decode(),"has_archive":bool(row[1])}
+        return row[0],bool(row[1])
+    def preview_media066(self,mid):
+        raw,has_archive=self._preview_row066(mid)
+        return {"data":base64.b64encode(raw).decode(),"has_archive":has_archive}
+    def preview_binary068(self,mid):
+        from png_info052 import header
+        raw,has_archive=self._preview_row066(mid)
+        if not isinstance(raw,bytes) or not 33<=len(raw)<=6*1024*1024:raise ValueError("Nieprawidłowy rozmiar podglądu.")
+        width,height,_,_=header(raw[:33])
+        if max(width,height)>2048:raise ValueError("Podgląd przekracza bezpieczny wymiar 2048 px.")
+        return raw,has_archive,width,height
     def download_archive066(self,mid):
         if type(mid) is not int or mid<1:raise ValueError("Nieprawidłowe archiwum.")
         # Only an existing visible history row (or its existing media ref).
@@ -244,7 +254,7 @@ class ChatAgent:
         self.db.execute("DELETE FROM chat_anchors WHERE message_id NOT IN (SELECT id FROM chat_messages)")
         if commit:self.db.commit()
         return cursor.lastrowid
-    def clear(self):self.browser_epoch068+=1;self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068','derived_follow_scope068')");self.drafts.forget();self.db.commit()
+    def clear(self):self._sphere_cache068=None;self.browser_epoch068+=1;self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068','derived_follow_scope068')");self.drafts.forget();self.db.commit()
     def result(self,text,anchor=None,**extra):
         import research_stop059
         research_stop059.before_save()
@@ -478,6 +488,9 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import wav_trim_follow068
+        wav_receipt=wav_trim_follow068.recover(self,text,a)
+        if wav_receipt is not None:return wav_receipt
         import derived_follow068
         follow_result=derived_follow068.handle(self,text,a,progress)
         if follow_result is not None:return follow_result
@@ -1446,6 +1459,10 @@ class ChatAgent:
         wall=glb_wall_open065.request(text)
         if wall is not None:
             return glb_wall_open065.handle(self,wall)
+        import dynamic_collision068
+        dynamic_collision=dynamic_collision068.request(text)
+        if dynamic_collision is not None:
+            return dynamic_collision068.handle(self,dynamic_collision)
         import glb_godot_collision065
         collision_glb=glb_godot_collision065.request(text)
         if collision_glb is not None:
@@ -2237,7 +2254,10 @@ class ChatAgent:
         if research_bundle054.requested(text):
             answer,kept=research_bundle054.combine(a)
             return self.result(answer,anchor=kept)
-        import research_more054
+        import research_more054,research_independent068
+        if research_independent068.requested(text):
+            answer,kept=research_independent068.run(a,progress,preview)
+            return self.result(answer,anchor=kept)
         import research_platform064
         platform=research_platform064.request(text,a)
         if platform is not None:
@@ -2656,8 +2676,8 @@ class ChatAgent:
                 fixed,_=photo_prompt(prior)
                 if self.s.repo is None:return self.result("Do zdjęcia nie potrzebujesz folderu. Połącz GitHub, a potem ponów prośbę.")
                 return self.result("Do zdjęcia nie potrzebujesz folderu projektu. Wpisz ponownie: "+fixed+". Następnie zatwierdź zadanie przyciskiem.")
-        import godot_node_repair067
-        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) else intent(text)
+        import godot_node_repair067,animation_name_goal068
+        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) else intent(text)
         if tool=="photo_clarify":return self.result("Chcesz wygenerować nowy obraz czy pokazać zrzut rzeczywistego błędu?")
         if tool=="confirm_hint":
             if self.flow and self.flow.get("plan_id") and self.s.repo:
@@ -2697,6 +2717,8 @@ class ChatAgent:
         if tool in ("diagnosis","programming"):
             node_repair=godot_node_repair067.handle(self,text)
             if node_repair is not None:return self.result(node_repair)
+            animation_repair=animation_name_goal068.handle(self,text)
+            if animation_repair is not None:return self.result(animation_repair)
         import godot_input_repair067
         if godot_input_repair067.request(text):return self.result(godot_input_repair067.handle(self,text))
         import godot_mask_repair067
