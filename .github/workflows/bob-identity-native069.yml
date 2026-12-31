@@ -28,9 +28,7 @@ jobs:
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cd bob-python
-          $cases = @(
-            @("identitynative069","test_source_identity065.py","browser_identity_native069.py")
-          )
+          $cases = ,@("identitynative069","test_source_identity065.py","browser_identity_native069.py")
           $failed=0
           foreach ($case in $cases) {
             $name=$case[0]

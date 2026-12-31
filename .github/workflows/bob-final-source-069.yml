@@ -2,7 +2,7 @@ name: Bob 0.69 exact public source snapshot
 on:
   push:
     branches: [bob/pracus-0.69]
-    paths: ['qa-work/pracus-release069.txt']
+    paths: ['qa-work/pracus-release069.txt', 'qa-work/pracus-identity-native069.txt']
 permissions:
   contents: read
 jobs:

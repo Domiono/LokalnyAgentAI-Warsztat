@@ -1,1 +1,1 @@
-Final 0.69 identity native regression: provider order, preview ordinal assignment, reserve and preserved source list; two-source legacy case.
+Repeat exact final source-identity UI after correcting only Windows singleton PowerShell case array. Runtime and test source unchanged.
