@@ -231,6 +231,6 @@ final class PageEvidence {
         return new HistoryResult(text.toString(),links);
     }
     static boolean external(String kind,String text){
-        return Arrays.asList("web","search","grounded","history_search","research").contains(kind)||text.startsWith("Odczytałem publiczną stronę:")||text.startsWith("Nie udało się odczytać ")||text.startsWith("Nie udało się wyszukać informacji:")||text.startsWith("Nie udało się wyszukać w tym źródle:")||text.startsWith("Nie udało się otworzyć linku:");
+        return Arrays.asList("web","search","grounded","history_search","research","public_capture070_HOLD").contains(kind)||text.startsWith("Odczytałem publiczną stronę:")||text.startsWith("Nie udało się odczytać ")||text.startsWith("Nie udało się wyszukać informacji:")||text.startsWith("Nie udało się wyszukać w tym źródle:")||text.startsWith("Nie udało się otworzyć linku:");
     }
 }

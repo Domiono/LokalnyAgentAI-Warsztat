@@ -210,8 +210,9 @@ public class MainActivity extends Activity {
         button("Nadaj dostęp do GitHuba",v->{ghToken.requestFocus();ghToken.post(()->toolsScroll.smoothScrollTo(0,ghToken.getTop()));});
         autoSettingsButton=chatButton(prefs.getBoolean("auto_workshop",false)?"Tryb automatyczny: WŁĄCZONY":"Włącz automatyczne zdjęcia i modele",v->{if(prefs.getBoolean("auto_workshop",false)){prefs.edit().putBoolean("auto_workshop",false).apply();updateAutoButton();}else autoConsent();});panel.addView(autoSettingsButton);
         button("Plan lokalny (test)",v->showNativePilot070());
+        button("Plan publiczny (test)",v->showPublicPilot070());
         button("Pamięć metod (test)",v->showNativeMethods070());
-        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();chatPreviews.clear();sphereCache068.clear();resetResearchPreview();renderChat();}).show();});
+        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).remove(PublicUiScope070.KEY).remove(NativePublicState070.CHECKPOINT).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();chatPreviews.clear();sphereCache068.clear();resetResearchPreview();renderChat();}).show();});
         renderChat();refreshChatActions();
         label("Model, projekt i narzędzia zaawansowane",20);
 
@@ -789,6 +790,30 @@ public class MainActivity extends Activity {
                 chatAppendAnchor(done.text,null,done.anchor);status.setText(reviewed[0]!=null?"Poprawka czeka na zapis.":"Lokalny etap zakończony.");showChatStatus("Gotowe.");refreshChatActions();});
         });
     }
+    private ResearchStop059 publicPilotActive070;
+    private void showPublicPilot070(){
+        if(busy)return;checkProjectGrant();showChat();
+        new PublicPilotUi070(this,prefs,new PublicPilotUi070.Host(){
+            public boolean busy(){return busy;}
+            public boolean visible(){return !closed&&!appHidden;}
+            public String scope(){try{return tree==null?hash("public-only"):projectGrantValid()?hash(tree.toString()):"";}catch(Exception e){return "";}}
+            public long epoch(){return methodEpoch070.get();}
+            public JSONArray history(){return chatHistory;}
+            public void replace(JSONArray h){chatHistory=h;chatInput.setText("");renderChat();}
+            public void beforeTurn()throws Exception{if(AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException(NativeReadPilot070.HOLD);resetResearchPreview();}
+            public void status(String s){showChatStatus(s);}
+            public void progress(String s){researchEvent(()->researchProgress(s));}
+            public void preview(String url,String context){researchPreview(url,"Publiczny odczyt",context);}
+            public void open(String url){try{if(browserPage!=null)browserPage.openVisual(VisualWebPolicy.validate(url).toString());}catch(Exception e){showChatStatus(PublicUiScope070.HOLD);}}
+            public void run(java.util.concurrent.Callable<JSONObject> w,java.util.function.Consumer<JSONObject> done){
+                if(busy)return;busy=true;ResearchStop059 run=new ResearchStop059();activeResearch=run;publicPilotActive070=run;
+                researchStopButton.setText("Przerwij odczyt");researchStopButton.setEnabled(true);researchStopButton.setVisibility(View.VISIBLE);
+                worker.submit(()->{JSONObject result=null;try{result=run.execute(w);}catch(Exception ignored){}
+                    final JSONObject r=result;ui(()->{if(activeResearch!=run)return;activeResearch=null;publicPilotActive070=null;busy=false;researchStopButton.setVisibility(View.GONE);
+                        if(run.finish()&&!closed&&!appHidden)done.accept(r);else showChatStatus("Wstrzymano publiczny odczyt. Otwórz zapisany wynik z menu.");});});
+            }
+        }).menu();
+    }
     private ResearchStop059 activeResearch;
     private void researchEvent(Runnable event){
         ResearchStop059.deliver(this::ui,event);
@@ -1033,7 +1058,7 @@ public class MainActivity extends Activity {
         chatTimer.postDelayed(chatTick,returning?0:30000);
     }
     @Override protected void onStop(){
-        super.onStop();appHidden=true;methodEpoch070.incrementAndGet();hiddenSince=idleNow065();
+        super.onStop();appHidden=true;hiddenSince=idleNow065();if(publicPilotActive070!=null)publicPilotActive070.request();
         chatTimer.removeCallbacks(chatTick);
         suspendChatPreviews065();suspendMaterialToolsPreview068();scheduleIdleRelease065();
     }
@@ -1375,7 +1400,7 @@ public class MainActivity extends Activity {
         }
         if(request==PICK_TREE){
             String resume=pendingCodingFolderText;pendingCodingFolderText=null;
-            try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if((flags&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0)throw new IOException("Nie udostępniono odczytu folderu.");getContentResolver().takePersistableUriPermission(uri,flags);if(!Objects.equals(tree,uri)&&AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");tree=uri;previousProjectUnavailable=false;prefs.edit().putString("tree",uri.toString()).apply();proposal=null;groupProposal=null;pending.setText("Brak zmian.");refreshProjectSelection();if(ChatStartup.shouldReplay(resume,chatInput.getText().toString().trim()))chatSend();}
+            try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if((flags&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0)throw new IOException("Nie udostępniono odczytu folderu.");getContentResolver().takePersistableUriPermission(uri,flags);if(!Objects.equals(tree,uri)&&PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);if(!Objects.equals(tree,uri)&&AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");tree=uri;previousProjectUnavailable=false;prefs.edit().putString("tree",uri.toString()).apply();proposal=null;groupProposal=null;pending.setText("Brak zmian.");refreshProjectSelection();if(ChatStartup.shouldReplay(resume,chatInput.getText().toString().trim()))chatSend();}
             catch(Exception e){status.setText("Nie uzyskano dostępu do folderu.");}
         }else if(request==PICK_MODEL){
             File target=new File(getFilesDir(),"model.gguf");
@@ -2697,6 +2722,7 @@ public class MainActivity extends Activity {
     private void chatAppend(String role,String content){chatAppendMedia(role,content,null,null);}
     private void chatAppendMedia(String role,String content,String image,String url){chatAppendMedia(role,content,image,url,null);}
     private void chatAppendMedia(String role,String content,String image,String url,String archive){try{
+        if("user".equals(role)&&PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);
         if("user".equals(role)&&AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");
         JSONArray previous=chatHistory;
         chatHistory=ChatProtocol.append(chatHistory,role,content);if("assistant".equals(role)){JSONObject row=ChatMedia.attach(chatHistory.getJSONObject(chatHistory.length()-1),image,url);if(ChatMedia.validArchiveName(archive))row.put("archive",archive);}
@@ -3711,7 +3737,7 @@ public class MainActivity extends Activity {
             });
         }catch(Exception invalid){chatAppend("assistant",AppIntent069.BAD_PRIOR);}
     }
-    private void chatSend(){if(busy){if(pilotStop070!=null){String next=chatInput.getText().toString().trim();try{ChatProtocol.validateText(next);if(!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");pilotNext070=next;pilotStop070.set(true);showChatStatus("Wstrzymuję plan i przejdę do nowej wiadomości.");}catch(Exception e){showChatStatus(e.getMessage());}return;}showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);if(AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+    private void chatSend(){if(busy){if(pilotStop070!=null){String next=chatInput.getText().toString().trim();try{ChatProtocol.validateText(next);if(!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");pilotNext070=next;pilotStop070.set(true);showChatStatus("Wstrzymuję plan i przejdę do nowej wiadomości.");}catch(Exception e){showChatStatus(e.getMessage());}return;}showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);if(PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);if(AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         String recoveryBoundary070=ConversationFailure070.boundary(chatHistory);
         if("orphan".equals(recoveryBoundary070)){
             publishConversationFailure070(ConversationFailure070.ORPHAN);

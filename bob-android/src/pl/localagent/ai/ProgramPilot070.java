@@ -31,25 +31,27 @@ final class ProgramPilot070{
  synchronized void beforeLegacyTurn(){cancel();}
  private void check(Scope current,long now)throws Exception{need(scope!=null&&scope.same(current)&&now>=issued&&now-issued<=30000);}
  synchronized Advisory prepare(Scope current,JSONObject proposal,boolean explicit,long now)throws Exception{
-  require(explicit);cancel();need(current!=null&&now>=0);FlowProgram070.compile(proposal);
-  graph=new JSONObject(GoalContract068.canonical(proposal));scope=current;issued=now;advisory=token();
-  return new Advisory(advisory,GoalContract068.digest(graph));
+  require(explicit);need(current!=null&&now>=0);JSONObject checked=new JSONObject(GoalContract068.canonical(proposal));FlowProgram070.compile(checked);String digest=GoalContract068.digest(checked);
+  cancel();graph=checked;scope=current;issued=now;advisory=token();
+  return new Advisory(advisory,digest);
  }
+ private boolean ownsAdvisory(String token){return advisory!=null&&advisory.equals(token)&&review==null&&source==null;}
+ private boolean ownsReview(String token){return review!=null&&review.equals(token)&&source!=null&&advisory==null;}
  synchronized Review select(byte[] template,Scope current,String token,JSONObject expected,boolean explicit,long now,Cancel stopped,Progress progress)throws Exception{
-  require(explicit);
+  require(explicit);need(ownsAdvisory(token));
   try{
    check(current,now);need(advisory!=null&&advisory.equals(token)&&review==null&&source==null&&!stopped.stopped()&&GoalContract068.canonical(graph).equals(GoalContract068.canonical(expected)));
-   progress.event("create","program_source070","started");need(!stopped.stopped());byte[] raw=FlowProgram070.source(template,graph);need(!stopped.stopped());check(current,now);progress.event("create","program_source070","verified");
-   progress.event("verify","program_verify070","started");need(!stopped.stopped()&&FlowProgram070.verifySource(template,raw));check(current,now);progress.event("verify","program_verify070","verified");
-   progress.event("review","program_review070","awaiting_approval");need(!stopped.stopped());check(current,now);
+   progress.event("create","program_source070","started");need(ownsAdvisory(token)&&!stopped.stopped());byte[] raw=FlowProgram070.source(template,graph);need(ownsAdvisory(token)&&!stopped.stopped());check(current,now);progress.event("create","program_source070","verified");
+   progress.event("verify","program_verify070","started");need(ownsAdvisory(token)&&!stopped.stopped()&&FlowProgram070.verifySource(template,raw));check(current,now);progress.event("verify","program_verify070","verified");
+   progress.event("review","program_review070","awaiting_approval");need(ownsAdvisory(token)&&!stopped.stopped());check(current,now);
    advisory=null;source=raw.clone();review=token();issued=now;
    return new Review(review,ArtifactPhoto.sha(raw),GoalContract068.digest(graph),raw);
-  }catch(Exception e){cancel();throw e;}
+  }catch(Exception e){if(ownsAdvisory(token))cancel();throw e;}
  }
  synchronized Review select(Context ctx,Scope current,String token,JSONObject expected,boolean explicit,long now,Cancel stopped,Progress progress)throws Exception{return select(FlowProgram070.readTemplate(ctx),current,token,expected,explicit,now,stopped,progress);}
  synchronized Kept keep(byte[] template,Scope current,String token,String sourceSha,boolean explicit,long now)throws Exception{
-  require(explicit);
-  try{check(current,now);need(review!=null&&review.equals(token)&&source!=null&&ArtifactPhoto.sha(source).equals(sourceSha)&&FlowProgram070.verifySource(template,source));return new Kept(source,FlowProgram070.anchor(source));}finally{cancel();}
+  require(explicit);need(ownsReview(token));
+  try{check(current,now);need(ArtifactPhoto.sha(source).equals(sourceSha)&&FlowProgram070.verifySource(template,source));return new Kept(source,FlowProgram070.anchor(source));}finally{if(ownsReview(token))cancel();}
  }
  synchronized Kept keep(Context ctx,Scope current,String token,String sourceSha,boolean explicit,long now)throws Exception{return keep(FlowProgram070.readTemplate(ctx),current,token,sourceSha,explicit,now);}
 }

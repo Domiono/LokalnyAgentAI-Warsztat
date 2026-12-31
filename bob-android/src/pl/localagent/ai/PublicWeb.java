@@ -311,7 +311,9 @@ final class PublicWeb {
     }
     static String extract(String url,String raw)throws IOException{return extractPage(url,raw).text;}
     static String read(String host)throws Exception{return readPage("https://"+host).text;}
-    static Page readPage(String address)throws Exception{
+    interface CaptureHtml070 {void accept(String url,byte[] raw,String contentType,Page page)throws Exception;}
+    static Page readPage(String address)throws Exception{return readPage(address,null);}
+    static Page readPage(String address,CaptureHtml070 capture)throws Exception{
         URI url=new URI(address);validate(url);String origin=url.getHost().replaceFirst("^www\\.","");long deadline=System.nanoTime()+25_000_000_000L;
         for(int i=0;i<4;i++){
             String h=url.getHost(),path=validate(url);
@@ -327,12 +329,16 @@ final class PublicWeb {
                     tls.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+h+"\r\nUser-Agent: LocalAgentAI/0.19 public website reader\r\nAccept: text/html,text/plain,text/csv,text/tab-separated-values"+(JsonDocument069.eligible(url.toString())?",application/json":"")+"\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));tls.getOutputStream().flush();
                     InputStream in=bounded(tls.getInputStream(),deadline);String[] status=PublicHttpHeaders.line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("Nieprawidłowa odpowiedź HTTP.");
                     int code=Integer.parseInt(status[1]);Map<String,String> headers=PublicHttpHeaders.read(in);
-                    if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak adresu przekierowania.");url=url.resolve(loc);continue;}
+                    if(Arrays.asList(301,302,303,307,308).contains(code)){if(capture!=null)throw new IOException("Public capture requires exact URL.");String loc=headers.get("location");if(loc==null)throw new IOException("Brak adresu przekierowania.");url=url.resolve(loc);continue;}
                     if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new HttpError(code);
                     String type=headers.getOrDefault("content-type","");
                     String kind=mime(type); // Reject non-text responses before downloading the body.
+                    if(capture!=null&&!"text/html".equals(kind))throw new IOException("Public capture requires HTML.");
                     if("application/json".equals(kind)&&!JsonDocument069.eligible(url.toString()))throw new IOException("Niepotwierdzony publiczny dokument JSON");
-                    return extractDocument(url.toString(),"application/json".equals(kind)?body(in,headers,JsonDocument069.CAP):Arrays.asList("text/csv","application/csv","text/tab-separated-values").contains(kind)?body(in,headers,80000):body(in,headers),type);
+                    byte[] bytes="application/json".equals(kind)?body(in,headers,JsonDocument069.CAP):Arrays.asList("text/csv","application/csv","text/tab-separated-values").contains(kind)?body(in,headers,80000):body(in,headers);
+                    Page page=extractDocument(url.toString(),bytes,type);
+                    if(capture!=null){ResearchStop059.check();capture.accept(url.toString(),bytes,type,page);}
+                    return page;
                 }
             }
         }

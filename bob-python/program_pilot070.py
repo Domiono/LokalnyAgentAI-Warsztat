@@ -44,25 +44,30 @@ class ProgramPilot070:
   r=latest(self.chat)
   if not r or r[0]!=row["turn"] or r[1]!="user" or sha(r[2])!=row["request_sha"]:raise Hold("stale turn")
  def prepare(self,text,advisory_goal,*,explicit_event=False):
-  self.require(explicit_event);self.cancel()
+  self.require(explicit_event)
   if not isinstance(text,str) or not 1<=len(text)<=1000 or sensitive(text) or scrub(text)!=text:raise Hold("private request")
   goal=json.loads(c.canonical(advisory_goal));spec=program.g.compile_goal(goal)
+  self.cancel()
   self.chat.add("user",text);r=latest(self.chat)
   row={"stage":"advisory","project":self.chat.project_key(),"incarnation":self.incarnation,"epoch":self.chat.browser_epoch068,"turn":r[0],"request_sha":sha(text),"graph_sha":c.digest(goal),"issued":int(self.clock()*1000),"nonce":secrets.token_hex(16)}
   token=self.seal(row);self.pending=(row,goal,token,None)
   return {"status":"advisory_only","token":token,"graph":goal,"graph_sha":row["graph_sha"],"title":spec["title"],"source_created":False,"saved":False}
+ def owned(self,token,stage):
+  slot=self.pending
+  if slot is None or type(token) is not str or slot[0]["stage"]!=stage or not hmac.compare_digest(token,slot[2]):raise Hold("stale callback")
+  return slot
  def select(self,token,host_expected_goal,*,explicit_selection=False,cancelled=lambda:False,progress=lambda _:None):
   self.require(explicit_selection)
+  owned=self.owned(token,"advisory")
   try:
-   if not self.pending:raise Hold("no advisory")
-   row,goal,exact,unused=self.pending
+   row,goal,exact,unused=owned
    self.current(row,token,"advisory")
    if token!=exact or unused is not None or host_expected_goal!=goal or c.digest(goal)!=row["graph_sha"] or cancelled():raise Hold("unconfirmed goal")
    steps=[{"id":"create","tool":"program_source070","args":{"graph_sha":row["graph_sha"]},"effect":"local_candidate"},{"id":"verify","tool":"program_verify070","args":{"graph_sha":row["graph_sha"]},"effect":"local_read"},{"id":"review","tool":"program_review070","args":{"graph_sha":row["graph_sha"]},"effect":"review_proposal"}]
    plan=c.build(row["request_sha"],row["project"],steps)
    def event(i,status):
     s=steps[i];progress({"id":s["id"],"tool":s["tool"],"attempt":1,"event":status,"goal_sha":row["request_sha"]})
-    if cancelled():raise Hold("cancel")
+    if cancelled() or self.pending is not owned:raise Hold("cancel or replaced")
     self.current(row,token,"advisory")
    event(0,"started");raw=program.source_archive(goal);a=program.anchor(raw,"source_ready");event(0,"verified")
    first=c.step_result(steps[0],"verified",{"source_sha":a["source_sha"],"saved":False,"executed":False},"Źródło programu przygotowane w pamięci.")
@@ -74,15 +79,19 @@ class ProgramPilot070:
    review={**row,"stage":"review","source_sha":a["source_sha"],"plan_sha":plan["plan_sha"],"issued":int(self.clock()*1000),"nonce":secrets.token_hex(16)}
    rt=self.seal(review);self.pending=(review,goal,rt,raw)
    return {"status":"awaiting_approval","token":rt,"source_sha":a["source_sha"],"plan":plan,"steps":[first,second,third],"saved":False,"executed":False}
-  except (ValueError,TypeError,KeyError,RecursionError):self.cancel();raise Hold("candidate held")
+  except (ValueError,TypeError,KeyError,RecursionError):
+   if self.pending is owned:self.cancel()
+   raise Hold("candidate held")
  def keep(self,token,source_sha,*,explicit_keep=False):
   self.require(explicit_keep)
+  owned=self.owned(token,"review")
   try:
-   if not self.pending:raise Hold("no review")
-   row,goal,exact,raw=self.pending
+   row,goal,exact,raw=owned
    self.current(row,token,"review")
    if exact!=token or raw is None or source_sha!=row["source_sha"] or sha(raw)!=source_sha or c.digest(goal)!=row["graph_sha"] or program.source_goal(raw)!=goal:raise Hold("changed source")
-   a=program.anchor(raw,"source_ready");self.cancel()
+   a=program.anchor(raw,"source_ready")
+   if self.pending is not owned:raise Hold("replaced review")
+   self.cancel()
    # Actual ChatAgent storage primitives, existing media archive mechanism.
    # Ordinary UI/API must add exact kind allowlist separately; no generic writer.
    with self.chat.db:
@@ -93,7 +102,9 @@ class ProgramPilot070:
     self.chat.db.execute("DELETE FROM chat_options WHERE substr(name,1,?)=? AND name NOT IN (SELECT ? || id FROM chat_messages)",(len("flow_program_receipt070_"),"flow_program_receipt070_","flow_program_receipt070_"))
    if self.saved_source(mid,explicit_event=True)!=raw:raise Hold("storage proof")
    return {"status":"source_ready","id":mid,"anchor":a,"history":self.chat.history(),"project_written":False,"executed":False}
-  except (ValueError,TypeError,KeyError,RecursionError):self.cancel();raise Hold("keep held")
+  except (ValueError,TypeError,KeyError,RecursionError):
+   if self.pending is owned:self.cancel()
+   raise Hold("keep held")
  def saved_source(self,mid,*,explicit_event=False):
   self.require(explicit_event)
   if type(mid) is not int or mid<1:raise Hold("row")

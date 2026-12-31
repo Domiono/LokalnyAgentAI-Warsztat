@@ -1,0 +1,33 @@
+name: Bob 0.70 single actual public capture smoke
+on:
+  push:
+    branches: [bob/pracus-0.70]
+    paths: ['qa-work/pracus-pilot070-public-live.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  live-public-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Fixed two official public websites, exact actual evidence
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/qa-work"
+          python qa-work/test_live_public_capture070.py --live-public-capture-smoke 2>&1 | Tee-Object result/live.log
+          $code=$LASTEXITCODE
+          "actual live public capture exit=$code" | Tee-Object result/status.txt
+          if ($code) { exit $code }
+      - name: Exact bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows

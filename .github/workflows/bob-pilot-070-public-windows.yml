@@ -1,0 +1,50 @@
+name: Bob 0.70 focused Windows public capture review
+on:
+  push:
+    branches: [bob/pracus-0.70]
+    paths: ['qa-work/pracus-pilot070-public-windows.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  flow-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Exact source and pinned browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Authenticated public capture HTTP and native DPAPI browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result/public-pilot | Out-Null
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work"
+          $env:BOB_DISPOSABLE_HISTORY="1"
+          python qa-work/check_public_gui070.py 2>&1 | Tee-Object result/public-pilot/gui.log
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python -m unittest discover -s bob-python/tests -p test_program_pilot070.py -v 2>&1 | Tee-Object result/public-pilot/program-core.log
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python qa-work/test_public070_http.py 2>&1 | Tee-Object result/public-pilot/http.log
+          $http=$LASTEXITCODE
+          python qa-work/test_public070_restart070.py 2>&1 | Tee-Object result/public-pilot/restart.log
+          $restart=$LASTEXITCODE
+          python qa-work/test_public070_windows_browser.py 2>&1 | Tee-Object result/public-pilot/browser.log
+          $browser=$LASTEXITCODE
+          "public-pilot http=$http restart=$restart browser=$browser" | Tee-Object -Append result/status.txt
+          if ($http -or $restart -or $browser) {exit 1}
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows

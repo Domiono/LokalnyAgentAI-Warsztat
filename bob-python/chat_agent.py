@@ -118,7 +118,7 @@ class ChatAgent:
                     row={**row,"content":local_history052.MARKER}
                 elif row["role"]=="assistant" and kinds.get(raw[0]) in ("project_read","silhouette_glb"):
                     row={**row,"content":project_read.MARKER}
-                elif row["role"]=="assistant" and (kinds.get(raw[0]) in ("web","search","grounded","history_search","research") or row["content"].startswith(("Odczytałem publiczną stronę:","Nie udało się odczytać ","Nie udało się wyszukać informacji:","Nie udało się wyszukać w tym źródle:","Nie udało się otworzyć linku:"))):
+                elif row["role"]=="assistant" and (kinds.get(raw[0]) in ("web","search","grounded","history_search","research","public_capture070_HOLD") or row["content"].startswith(("Odczytałem publiczną stronę:","Nie udało się odczytać ","Nie udało się wyszukać informacji:","Nie udało się wyszukać w tym źródle:","Nie udało się otworzyć linku:"))):
                     row={**row,"content":page_evidence.MARKER}
                 safe.append(row)
             return personal_memory.model_history(safe)
@@ -325,6 +325,9 @@ class ChatAgent:
         if commit:self.db.commit()
         return cursor.lastrowid
     def clear(self):
+        if getattr(self,"_public_ui070",None) is not None or self.db.execute("SELECT 1 FROM chat_options WHERE name IN ('public_capture_scope070_HOLD','public_capture_state070_HOLD') LIMIT 1").fetchone():
+            import public_pilot_gui070
+            public_pilot_gui070.before_legacy_turn(self.s,False)
         pilot=getattr(self,"_read_pilot070",None)
         if pilot is not None:pilot.before_legacy_turn()
         elif self.db.execute("SELECT 1 FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'").fetchone():
@@ -634,6 +637,9 @@ class ChatAgent:
             if progress:progress(manager.warning or "Przywrócono profil rozmowy.")
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
+        if getattr(self,"_public_ui070",None) is not None or self.db.execute("SELECT 1 FROM chat_options WHERE name IN ('public_capture_scope070_HOLD','public_capture_state070_HOLD') LIMIT 1").fetchone():
+            import public_pilot_gui070
+            public_pilot_gui070.before_legacy_turn(self.s,True)
         pilot=getattr(self,"_read_pilot070",None)
         if pilot is not None:pilot.before_legacy_turn()
         elif self.db.execute("SELECT 1 FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'").fetchone():

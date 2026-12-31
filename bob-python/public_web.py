@@ -411,7 +411,7 @@ def read_body(response, cap, deadline=None):
 
 
 def read_site(host):return read_url("https://"+host)
-def read_url(url):
+def read_url(url, *, capture_html=None):
     host,_=validate(url);origin=host.lower().removeprefix("www.");deadline=time.monotonic()+25
     for _ in range(4):
         h,path=validate(url)
@@ -420,12 +420,14 @@ def read_url(url):
         if left<=0:raise TimeoutError("Przekroczono czas odczytu strony.")
         check_cooldown(h)
         ip=pinned_ip(h);conn=PinnedHTTPS(h,ip,min(10,left))
+        r=None
         try:
             import json_document069
             accept="text/html,text/plain,text/csv,text/tab-separated-values"+(",application/json" if json_document069.eligible(url) else "")
             conn.request("GET",path,headers={"User-Agent":"LocalAgentAI/0.19 public website reader","Accept":accept,"Accept-Encoding":"identity","Connection":"close"})
             r=conn.getresponse()
             if r.status in (301,302,303,307,308):
+                if capture_html is not None:raise ValueError("Public capture requires exact URL.")
                 location=r.getheader("Location")
                 if not location:raise ValueError("Brak adresu przekierowania.")
                 url=_resolve(url,location);continue
@@ -434,10 +436,19 @@ def read_url(url):
             if r.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Strona używa nieobsługiwanej kompresji.")
             content_type = r.getheader("Content-Type", "")
             mime=_mime(content_type)  # Reject non-text responses before downloading the body.
+            if capture_html is not None and mime!="text/html":raise ValueError("Public capture requires HTML.")
             if mime=="application/json" and not json_document069.eligible(url):raise ValueError("Niepotwierdzony publiczny dokument JSON")
             cap=json_document069.CAP if mime=="application/json" else 80000 if mime in ("text/csv","application/csv","text/tab-separated-values") else MAX_BYTES
-            return extract(read_body(r,cap,deadline),url,content_type)
-        finally:conn.close()
+            raw=read_body(r,cap,deadline)
+            result=extract(raw,url,content_type)
+            if capture_html is not None:
+                research_stop059.check()
+                capture_html(url,raw,content_type,result)
+            return result
+        finally:
+            try:
+                if capture_html is not None and r is not None:r.close()
+            finally:conn.close()
     raise ValueError("Za dużo przekierowań.")
 def format_result(r):
     lines=["Odczytałem publiczną stronę: "+r["url"]]

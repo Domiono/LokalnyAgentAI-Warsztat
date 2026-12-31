@@ -76,4 +76,27 @@ class T(unittest.TestCase):
    self.state.w.root=old
   self.mem.db.close();self.key=os.urandom(32);self.open()
   with self.assertRaises(p.Hold):self.p.saved_source(k["id"],explicit_event=True)
+ def test_foreign_callbacks_do_not_cancel_newer_owned_slot(self):
+  old=self.p.prepare(TEXT,TRIP,explicit_event=True)
+  prior=self.p.pending
+  with self.assertRaises((ValueError,TypeError,KeyError)):self.p.prepare(TEXT,{},explicit_event=True)
+  self.assertIs(self.p.pending,prior)
+  review=self.p.select(old["token"],TRIP,explicit_selection=True)
+  a=self.p.prepare(TEXT,TRIP,explicit_event=True);active=self.p.pending
+  with self.assertRaises(p.Hold):self.p.select(old["token"],TRIP,explicit_selection=True)
+  with self.assertRaises(p.Hold):self.p.keep(review["token"],review["source_sha"],explicit_keep=True)
+  self.assertIs(self.p.pending,active)
+  r=self.p.select(a["token"],TRIP,explicit_selection=True);active=self.p.pending
+  with self.assertRaises(p.Hold):self.p.keep(review["token"],review["source_sha"],explicit_keep=True)
+  self.assertIs(self.p.pending,active)
+  k=self.p.keep(r["token"],r["source_sha"],explicit_keep=True);self.assertEqual(self.p.saved_source(k["id"],explicit_event=True),f.source_archive(TRIP))
+  a=self.p.prepare(TEXT,TRIP,explicit_event=True);r=self.p.select(a["token"],TRIP,explicit_selection=True)
+  with self.assertRaises(p.Hold):self.p.keep(r["token"],"0"*64,explicit_keep=True)
+  self.assertIsNone(self.p.pending)
+  old=self.p.prepare(TEXT,TRIP,explicit_event=True);new=[None]
+  def replace_slot(event):
+   if new[0] is None:new[0]=self.p.prepare(TEXT,TRIP,explicit_event=True)
+  with self.assertRaises(p.Hold):self.p.select(old["token"],TRIP,explicit_selection=True,progress=replace_slot)
+  self.assertEqual(self.p.pending[2],new[0]["token"])
+  fresh=self.p.select(new[0]["token"],TRIP,explicit_selection=True);self.assertFalse(fresh["saved"])
 if __name__=="__main__":unittest.main(verbosity=2)
