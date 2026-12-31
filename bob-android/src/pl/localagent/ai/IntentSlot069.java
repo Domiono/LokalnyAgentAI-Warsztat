@@ -18,10 +18,12 @@ final class IntentSlot069{
  }
  static class Match {String key,path,error;JSONArray row;Match(String k,String p,JSONArray r){key=k;path=p;row=r;}Match(String e){error=e;}}
  static Match match(String raw,String project,String text)throws Exception{
-  String[] q=parse(text);if(q==null)return null;
+  String[] q=parse(text);return q==null?null:matchBody(raw,project,q[0],q[1]);
+ }
+ static Match matchBody(String raw,String project,String body,String path)throws Exception{
   JSONObject rows=IntentCorrections066.load(raw).optJSONObject(project);if(rows==null)return null;
   Match result=null;
-  for(Iterator<String> it=rows.keys();it.hasNext();){String key=it.next();JSONArray row=rows.getJSONArray(key);if(!q[0].equals(learnedBody(row.getString(0)))||!IntentCorrections066.phraseOk(row.getString(0)))continue;if(result!=null)return new Match(AMBIG);result=new Match(key,q[1],row);}
+  for(Iterator<String> it=rows.keys();it.hasNext();){String key=it.next();JSONArray row=rows.getJSONArray(key);if(!body.equals(learnedBody(row.getString(0)))||!IntentCorrections066.phraseOk(row.getString(0)))continue;if(result!=null)return new Match(AMBIG);result=new Match(key,path,row);}
   return result;
  }
  static class Prepared {String key,error;IntentCorrections066.Transfer transfer;Prepared(String k,IntentCorrections066.Transfer t){key=k;transfer=t;}Prepared(String e){error=e;}}

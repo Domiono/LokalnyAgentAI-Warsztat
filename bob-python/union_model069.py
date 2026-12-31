@@ -31,8 +31,10 @@ def prepare(r):
    if sum(abs(v)<=EPS for v in overlap)==1 and sum(v>EPS for v in overlap)==2:
     area-=2*math.prod(v for v in overlap if v>EPS);contacts+=1
  need(contacts>=1 and area>0);return r,ops,vol,area,contacts
-def convert(source):
- r,ops,expected,area,contacts=prepare(source);archive,png,report=build(ops)
+def convert(source,modifier=None):
+ r,ops,expected,area,contacts=prepare(source);source_volume,source_area=expected,area;cut=None
+ if modifier is not None:ops,expected,area,cut=modifier(r,ops,expected,area)
+ archive,png,report=build(ops)
  with zipfile.ZipFile(io.BytesIO(archive)) as z:raw=z.read("model.glb")
  doc,bc=parse(raw);buf=bytearray(bc[8:]);v=doc["bufferViews"][0];count=doc["accessors"][0]["count"];need(v["byteLength"]==len(buf)==count*32 and count%3==0)
  m=r["materials"][0];period=_PERIOD[m["texture"]];surface=0;volume=0
@@ -49,7 +51,8 @@ def convert(source):
   image=texture(m);offset=len(buf);buf.extend(image);doc["bufferViews"].append({"buffer":0,"byteOffset":offset,"byteLength":len(image)});doc["images"]=[{"bufferView":1,"mimeType":"image/png"}];doc["textures"]=[{"source":0}];pbr.update(baseColorFactor=[1,1,1,1],baseColorTexture={"index":0})
  doc["materials"]=[{"name":m["id"],"pbrMetallicRoughness":pbr}];doc["nodes"][0]["name"]="polaczona_bryla";doc["buffers"][0]["byteLength"]=len(buf);buf.extend(b"\0"*((-len(buf))%4));glb=pack_raw(doc,buf)
  metrics={};inspect(lambda i,n:glb[i:i+n],len(glb),metrics=metrics);need(metrics["triangles"]==report["triangles"] and metrics["dims"]==report["dimensions_m"])
- report.update(source_parts=len(r["parts"]),source_triangles=12*len(r["parts"]),source_contact_pairs=contacts,source_volume_m3=expected,exterior_area_m2=surface,source_expected_area_m2=area,material=m["id"],texture_sha256=hashlib.sha256(image).hexdigest() if image else None,uv="world_planar",preview="geometry_only",geometric_watertight=True,source_recipe_sha256=hashlib.sha256(json.dumps(r,sort_keys=True,separators=(",",":")).encode()).hexdigest())
+ report.update(source_parts=len(r["parts"]),source_triangles=12*len(r["parts"]),source_contact_pairs=contacts,source_volume_m3=source_volume,exterior_area_m2=surface,source_expected_area_m2=source_area,material=m["id"],texture_sha256=hashlib.sha256(image).hexdigest() if image else None,uv="world_planar",preview="geometry_only",geometric_watertight=True,source_recipe_sha256=hashlib.sha256(json.dumps(r,sort_keys=True,separators=(",",":")).encode()).hexdigest())
+ if cut is not None:report.update(cut=cut,expected_volume_m3=expected,expected_exterior_area_m2=area)
  out=io.BytesIO()
  with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED) as z:
   z.writestr("model.glb",glb);z.writestr("preview.png",png);z.writestr("report.json",json.dumps(report))

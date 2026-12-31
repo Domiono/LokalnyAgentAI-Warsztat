@@ -9,7 +9,7 @@ import java.util.*;
 final class GroupChanges {
     static final class Change {
         final String path;
-        String assetFrom063,assetTo063,projectExamples065,codingGroupGoal068,codingGroupMarker068,codingGroupAfter068;
+        String assetFrom063,assetTo063,projectExamples065,codingGroupGoal068,codingGroupMarker068,codingGroupAfter068,javaImportGoal069,javaImportMarker069,javaImportAfter069;
         final byte[] original,replacement;
         Change(String path,String original,String replacement)throws IOException{
             if(path==null||path.isEmpty()||replacement==null||replacement.trim().isEmpty()||original.trim().equals(replacement.trim()))throw new IOException("Nieprawidłowa lub pusta zmiana.");

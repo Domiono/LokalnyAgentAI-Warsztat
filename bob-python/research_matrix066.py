@@ -5,7 +5,8 @@ No model verdict, snippet evidence, or unsourced ranking.
 import re
 import source_links053,page_evidence,public_web,research,research_audit059,research_numbers066,research_pair062 as pair,research_stop059,web_terms059
 from natural_chat import fold
-HOLD="Podaj dwa publiczne tematy oraz najwyżej dwa kryteria, np. „Czym różnią się Silnik Alfa i Silnik Beta pod względem renderowania i animacji?”. Nie wysyłam prywatnego kontekstu."
+HOLD="Podaj dwa publiczne tematy i najwyżej dwa kryteria albo trzy tematy i jedno wspólne kryterium. Nie wysyłam prywatnego kontekstu."
+THREE="#matrix3_069"
 PREFIXES=(r"czym różnią się",r"czym roznia sie",r"jakie są różnice między",r"jakie sa roznice miedzy",r"czym różni się",r"czym rozni sie",r"jak wypada",r"co jest lepsze",r"który jest lepszy",r"ktory jest lepszy",r"porównaj",r"porownaj",r"zestaw")
 START=re.compile(r"(?iu)^(?:"+"|".join(PREFIXES)+r")\s+")
 SEP=re.compile(r"(?iu)\s+(?:i|oraz|czy|od|a|na tle)\s+")
@@ -35,6 +36,16 @@ def request(text):
  bits=CRITERIA.split(rest)
  if len(bits)>2:return ()
  subjects=SEP.split(bits[0]);facets=re.split(r"(?iu)\s+(?:i|oraz)\s+|\s*;\s*",bits[1]) if len(bits)==2 else []
+ # A bounded three-subject plan shares the established per-cell executor,
+ # keeping a single explicit criterion and no more than three searches.
+ three=re.split(r"(?iu)\s*,\s*(?:(?:i|oraz)\s+)?|\s+(?:i|oraz)\s+",bits[0])
+ if len(three)>=3 and facets:
+  if len(three)!=3 or len(facets)!=1:return ()
+  topics=[safe(" ".join(x.split())) for x in three];f=safe(" ".join(facets[0].split()))
+  if not all(topics) or not f or len(set(map(fold,[*topics,f])))!=4:return ()
+  if any(re.search(r"\b(?:plik\w*|projekt\w*|folder\w*|repozytori\w*)\b",fold(t)) for t in topics):return ()
+  if any(not page_evidence.local_keys(t) or len(page_evidence.local_keys(t+" "+f))>page_evidence.MAX_QUERY_TERMS for t in topics) or not page_evidence.local_keys(f):return ()
+  return (THREE,*topics,f)
  if explicit:
   from research_multifacet063 import FACETS
   if len(facets)<2 or len(facets)==2 and all(fold(x) in FACETS for x in facets):return None
@@ -65,13 +76,18 @@ def follow(text,anchor):
  if f is None:return None
  topics=list(dict.fromkeys(c.get("topic") for c in anchor["natural_matrix066"] if isinstance(c,dict) and isinstance(c.get("topic"),str)))
  f=safe(f)
- if len(topics)!=2 or not f or any(not safe(t) or len(page_evidence.local_keys(t+" "+f))>page_evidence.MAX_QUERY_TERMS for t in topics):return ()
+ if len(topics) not in (2,3) or not f or any(not safe(t) or len(page_evidence.local_keys(t+" "+f))>page_evidence.MAX_QUERY_TERMS for t in topics):return ()
+ if len(topics)==3:return (THREE,*topics,f)
  return (*topics,f)
 
 def run(spec,progress=None,preview=None,prior=None):
  if not spec:return HOLD,None
- topics=list(spec[:2]);facets=list(spec[2:]) or [""]
- out=[f"Porównuję publiczne tematy: {topics[0]} i {topics[1]}. Nie wybieram zwycięzcy bez dowodów."]
+ if spec[0]==THREE:
+  if len(spec)!=5:return HOLD,None
+  topics=list(spec[1:4]);facets=[spec[4]]
+ else:
+  topics=list(spec[:2]);facets=list(spec[2:]) or [""]
+ out=["Porównuję publiczne tematy: "+", ".join(topics[:-1])+" i "+topics[-1]+". Nie wybieram zwycięzcy bez dowodów."]
  cache={};rows={};order=[];seen=[];covered=searches=0;cells=[]
  if prior is not None:
   old=research_audit059._sources(prior)

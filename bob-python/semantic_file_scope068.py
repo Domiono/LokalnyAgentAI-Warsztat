@@ -39,8 +39,10 @@ def eligible_name(path):
 def valid_choices(family,paths):
  return family in FAMILIES and isinstance(paths,(tuple,list)) and 1<=len(paths)<=10 and all(eligible_name(p) and Path(p).suffix.lower() in FAMILIES[family][1] for p in paths) and list(paths)==sorted(set(paths),key=lambda p:(p.casefold(),p))
 def inventory(chat,family,cancelled):
+ return inventory_exts(chat,FAMILIES[family][1],cancelled)
+def inventory_exts(chat,exts,cancelled):
  """scandir iteration bounded before accumulating names; zero content reads."""
- root=chat.s.w.root;exts=FAMILIES[family][1];out=[];stack=[(Path(root),0)];dirs=entries=0;limited=False
+ root=chat.s.w.root;out=[];stack=[(Path(root),0)];dirs=entries=0;limited=False
  try:
   while stack:
    if cancelled():raise InterruptedError('metadata cancelled')

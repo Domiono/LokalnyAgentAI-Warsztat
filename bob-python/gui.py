@@ -919,7 +919,14 @@ class State:
                 blocked,check=approval_regression065.guard(self.chat,self.w.groups[key],True)
                 if blocked:return self.chat.result(check,blocked=True)
                 rows=self.w.groups[key]
-                if any(r.get("coding_group068") for r in rows):
+                if any(r.get("java_import_group069") for r in rows):
+                    import java_import_group069
+                    java_import_group069.verify(self.chat,rows)
+                    result=[]
+                    self.w.apply_group(key,final_check=lambda:java_import_group069.verify(self.chat,rows),post_check=lambda:result.append(java_import_group069.verify_applied(self.chat,rows)))
+                    self.undo.invalidate()
+                    check=result[0]
+                elif any(r.get("coding_group068") for r in rows):
                     import coding_group_goal068
                     coding_group_goal068.verify(self.chat,rows)
                     result=[]
@@ -1011,7 +1018,7 @@ class State:
                 if data["id"] in self.w.groups:
                     from project_group import verify
                     rows=self.w.groups[data["id"]]
-                    if any(r.get("project_examples065") or r.get("coding_group068") for r in rows):raise ValueError("Ta grupa z lokalnych testów wymaga lokalnej weryfikacji.")
+                    if any(r.get("project_examples065") or r.get("coding_group068") or r.get("java_import_group069") for r in rows):raise ValueError("Ta grupa z lokalnych testów wymaga lokalnej weryfikacji.")
                     if any(r.get("asset_group063") for r in rows):raise ValueError("Ta grupa lokalnych ścieżek wymaga lokalnej weryfikacji.")
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))

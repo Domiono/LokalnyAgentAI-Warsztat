@@ -591,6 +591,9 @@ class ChatAgent:
         import goal_flow068
         goal_result=goal_flow068.request(self,text,a,progress)
         if goal_result is not None:return goal_result
+        import intent_scope069
+        learned_scope=intent_scope069.confirm(self,text,a)
+        if learned_scope is not None:return learned_scope
         import intent_slot069
         learned_slot=intent_slot069.confirm(self,text,a)
         if learned_slot is not None:return learned_slot
@@ -704,6 +707,10 @@ class ChatAgent:
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
             return scene_host_compiler068.handle(self,text,scene_goal)
+        import cut_model069
+        cut_model=cut_model069.request(text)
+        if cut_model is not None:
+            return cut_model069.handle(self,text,cut_model,a)
         import union_model069
         if union_model069.request(text):
             return union_model069.handle(self,text,a)
@@ -2772,6 +2779,8 @@ class ChatAgent:
                 return self.result(public_web.format_result(web),anchor=page_evidence.anchor(web))
             except (ValueError,OSError,TimeoutError,http.client.HTTPException) as e:
                 return self.result("Nie udało się odczytać "+host+": "+str(e)[:250]+". Nie będę zgadywać treści.",anchor={"kind":"web","host":host})
+        learned_scope=intent_scope069.suggest(self,text)
+        if learned_scope is not None:return learned_scope
         learned_slot=intent_slot069.suggest(self,text)
         if learned_slot is not None:return learned_slot
         learned_intent=intent_corrections066.lookup(self,text)
@@ -2815,8 +2824,8 @@ class ChatAgent:
                 if self.s.repo is None:return self.result("Do zdjęcia nie potrzebujesz folderu. Połącz GitHub, a potem ponów prośbę.")
                 return self.result("Do zdjęcia nie potrzebujesz folderu projektu. Wpisz ponownie: "+fixed+". Następnie zatwierdź zadanie przyciskiem.")
         import godot_node_repair067,animation_name_goal068
-        import mouse_filter_goal069,android_theme_goal069,android_id_goal069
-        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) else intent(text)
+        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069
+        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) else intent(text)
         if tool=="photo_clarify":return self.result("Chcesz wygenerować nowy obraz czy pokazać zrzut rzeczywistego błędu?")
         if tool=="confirm_hint":
             if self.flow and self.flow.get("plan_id") and self.s.repo:
@@ -2858,6 +2867,9 @@ class ChatAgent:
             if node_repair is not None:return self.result(node_repair)
             animation_repair=animation_name_goal068.handle(self,text)
             if animation_repair is not None:return self.result(animation_repair)
+        if java_import_group069.request(text):
+            java_repair=java_import_group069.handle(self,text)
+            if java_repair is not None:return self.result(java_repair)
         if android_id_goal069.request(text):
             id_repair=android_id_goal069.handle(self,text)
             if id_repair is not None:return self.result(id_repair)

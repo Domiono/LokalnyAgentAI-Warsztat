@@ -1,0 +1,8 @@
+[
+ ["Oblicz SHA-256 pliku Stare.zip","Zweryfikuj odcisk archiwalnej kopii","Czy mogłabyś pokazać odcisk archiwalnej kopii w innym pliku tego projektu?","Odczytaj plik 1","SHA-256 ("],
+ ["Oblicz SHA-256 pliku Stare.zip","Zweryfikuj odcisk archiwalnej kopii","Poproszę o odcisk archiwalnej kopii dla nowego pliku z bieżącego projektu","Odczytaj plik 2","SHA-256 ("],
+ ["Oblicz SHA-256 pliku Stare.zip","Zweryfikuj odcisk archiwalnej kopii","Chciałabym zobaczyć odcisk archiwalnej kopii dla innego pliku","Odczytaj plik 1","SHA-256 ("],
+ ["Sprawdź wymiary siatek GLB w pliku ModelA.glb","Pokaż zasięg bryły obiektu","Proszę pokaż zasięg bryły obiektu w nowym pliku tego projektu","Tak, odczytaj","GLB: potwierdzone wymiary"],
+ ["Sprawdź wymiary siatek GLB w pliku ModelA.glb","Pokaż zasięg bryły obiektu","Czy możesz pokazać zasięg bryły obiektu dla innego pliku z tego projektu?","Tak, odczytaj","GLB: potwierdzone wymiary"],
+ ["Sprawdź wymiary siatek GLB w pliku ModelA.glb","Pokaż zasięg bryły obiektu","Odczytaj zasięg bryły obiektu w innym pliku","Tak, odczytaj","GLB: potwierdzone wymiary"]
+]

@@ -1,0 +1,22 @@
+package pl.localagent.ai; import java.util.*; import java.nio.charset.StandardCharsets; public class ProbeJavaGraph069 { static String d(String s){return new String(Base64.getDecoder().decode(s),StandardCharsets.UTF_8);} static void ck(boolean ok){if(!ok)throw new AssertionError();} public static void main(String[] args)throws Exception {
+Map<String,String> s0=new TreeMap<>();
+s0.put("src/pl/checkout/pricing/Rate.java",d("cGFja2FnZSBwbC5jaGVja291dC5wcmljaW5nOwpwdWJsaWMgY2xhc3MgUmF0ZSB7IHB1YmxpYyBpbnQgdmFsdWUoKXsgcmV0dXJuIDc7IH0gfQo="));
+s0.put("src/pl/checkout/view/Bill.java",d("cGFja2FnZSBwbC5jaGVja291dC52aWV3OwppbXBvcnQgcGwuY2hlY2tvdXQub2xkLlJhdGU7CnB1YmxpYyBjbGFzcyBCaWxsIHsgcHVibGljIGludCByZWFkKCl7IHJldHVybiBuZXcgUmF0ZSgpLnZhbHVlKCk7IH0gfQo="));
+s0.put("src/pl/checkout/view/Basket.java",d("cGFja2FnZSBwbC5jaGVja291dC52aWV3OwppbXBvcnQgcGwuY2hlY2tvdXQub2xkLlJhdGU7CnB1YmxpYyBjbGFzcyBCYXNrZXQgeyBwdWJsaWMgaW50IHJlYWQoKXsgcmV0dXJuIG5ldyBSYXRlKCkudmFsdWUoKTsgfSB9Cg=="));
+JavaImportGroup069.Result r0=JavaImportGroup069.inspect(s0,"project","goal");ck(r0!=null&&r0.edits!=null&&r0.edits.size()==2);
+ck(r0.edits.get("src/pl/checkout/view/Bill.java").equals(d("cGFja2FnZSBwbC5jaGVja291dC52aWV3OwppbXBvcnQgcGwuY2hlY2tvdXQucHJpY2luZy5SYXRlOwpwdWJsaWMgY2xhc3MgQmlsbCB7IHB1YmxpYyBpbnQgcmVhZCgpeyByZXR1cm4gbmV3IFJhdGUoKS52YWx1ZSgpOyB9IH0K")));
+ck(r0.edits.get("src/pl/checkout/view/Basket.java").equals(d("cGFja2FnZSBwbC5jaGVja291dC52aWV3OwppbXBvcnQgcGwuY2hlY2tvdXQucHJpY2luZy5SYXRlOwpwdWJsaWMgY2xhc3MgQmFza2V0IHsgcHVibGljIGludCByZWFkKCl7IHJldHVybiBuZXcgUmF0ZSgpLnZhbHVlKCk7IH0gfQo=")));
+Map<String,String> a0=new TreeMap<>(s0);a0.putAll(r0.edits);ck(JavaImportGroup069.inspect(a0,"project","goal")==null);ck(r0.after.equals(JavaImportGroup069.stamp("project",a0)));
+Map<String,String> ambiguous0=new TreeMap<>(s0);String t0="src/pl/checkout/pricing/Rate.java"; String alt0=t0.replace("/pricing/","/other/").replace("/core/","/other/");ambiguous0.put(alt0,s0.get(t0).replace(".pricing;",".other;").replace(".core;",".other;"));ck(JavaImportGroup069.inspect(ambiguous0,"project","goal").edits==null);
+Map<String,String> s1=new TreeMap<>();
+s1.put("src/main/java/org/rent/core/Duration.java",d("cGFja2FnZSBvcmcucmVudC5jb3JlOwpwdWJsaWMgY2xhc3MgRHVyYXRpb24geyBwdWJsaWMgaW50IHZhbHVlKCl7IHJldHVybiA3OyB9IH0K"));
+s1.put("src/main/java/org/rent/view/Booking.java",d("cGFja2FnZSBvcmcucmVudC52aWV3OwppbXBvcnQgb3JnLnJlbnQubGVnYWN5LkR1cmF0aW9uOwpwdWJsaWMgY2xhc3MgQm9va2luZyB7IHB1YmxpYyBpbnQgcmVhZCgpeyByZXR1cm4gbmV3IER1cmF0aW9uKCkudmFsdWUoKTsgfSB9Cg=="));
+s1.put("src/main/java/org/rent/view/Receipt.java",d("cGFja2FnZSBvcmcucmVudC52aWV3OwppbXBvcnQgb3JnLnJlbnQubGVnYWN5LkR1cmF0aW9uOwpwdWJsaWMgY2xhc3MgUmVjZWlwdCB7IHB1YmxpYyBpbnQgcmVhZCgpeyByZXR1cm4gbmV3IER1cmF0aW9uKCkudmFsdWUoKTsgfSB9Cg=="));
+s1.put("src/main/java/org/rent/view/Schedule.java",d("cGFja2FnZSBvcmcucmVudC52aWV3OwppbXBvcnQgb3JnLnJlbnQubGVnYWN5LkR1cmF0aW9uOwpwdWJsaWMgY2xhc3MgU2NoZWR1bGUgeyBwdWJsaWMgaW50IHJlYWQoKXsgcmV0dXJuIG5ldyBEdXJhdGlvbigpLnZhbHVlKCk7IH0gfQo="));
+JavaImportGroup069.Result r1=JavaImportGroup069.inspect(s1,"project","goal");ck(r1!=null&&r1.edits!=null&&r1.edits.size()==3);
+ck(r1.edits.get("src/main/java/org/rent/view/Booking.java").equals(d("cGFja2FnZSBvcmcucmVudC52aWV3OwppbXBvcnQgb3JnLnJlbnQuY29yZS5EdXJhdGlvbjsKcHVibGljIGNsYXNzIEJvb2tpbmcgeyBwdWJsaWMgaW50IHJlYWQoKXsgcmV0dXJuIG5ldyBEdXJhdGlvbigpLnZhbHVlKCk7IH0gfQo=")));
+ck(r1.edits.get("src/main/java/org/rent/view/Receipt.java").equals(d("cGFja2FnZSBvcmcucmVudC52aWV3OwppbXBvcnQgb3JnLnJlbnQuY29yZS5EdXJhdGlvbjsKcHVibGljIGNsYXNzIFJlY2VpcHQgeyBwdWJsaWMgaW50IHJlYWQoKXsgcmV0dXJuIG5ldyBEdXJhdGlvbigpLnZhbHVlKCk7IH0gfQo=")));
+ck(r1.edits.get("src/main/java/org/rent/view/Schedule.java").equals(d("cGFja2FnZSBvcmcucmVudC52aWV3OwppbXBvcnQgb3JnLnJlbnQuY29yZS5EdXJhdGlvbjsKcHVibGljIGNsYXNzIFNjaGVkdWxlIHsgcHVibGljIGludCByZWFkKCl7IHJldHVybiBuZXcgRHVyYXRpb24oKS52YWx1ZSgpOyB9IH0K")));
+Map<String,String> a1=new TreeMap<>(s1);a1.putAll(r1.edits);ck(JavaImportGroup069.inspect(a1,"project","goal")==null);ck(r1.after.equals(JavaImportGroup069.stamp("project",a1)));
+Map<String,String> ambiguous1=new TreeMap<>(s1);String t1="src/main/java/org/rent/core/Duration.java"; String alt1=t1.replace("/pricing/","/other/").replace("/core/","/other/");ambiguous1.put(alt1,s1.get(t1).replace(".pricing;",".other;").replace(".core;",".other;"));ck(JavaImportGroup069.inspect(ambiguous1,"project","goal").edits==null);
+System.out.println("PASS JVM exact 2- and 3-caller repairs, full graph after, ambiguity held"); }}

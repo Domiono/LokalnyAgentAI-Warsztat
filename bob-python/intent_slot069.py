@@ -38,12 +38,14 @@ def parse(text):
     if not b:return None
     return b,m[2]
 def norm(text):return " ".join(fold(text).split()).rstrip(" .!?")
+def matching(raw,project,b):
+    return [(k,row) for k,row in lessons.load(raw).get(project,{}).items() if learned_body(row[0])==b and lessons.phrase_ok(row[0])]
 def prepare(chat,text,raw,hr,project):
     q=parse(text)
     if not q:return None,None
     b,path=q
     try:
-        candidates=[(k,row) for k,row in lessons.load(raw).get(project,{}).items() if learned_body(row[0])==b and lessons.phrase_ok(row[0])]
+        candidates=matching(raw,project,b)
         if not candidates:return None,None
         if len(candidates)!=1:return AMBIG,None
         key,row=candidates[0]
