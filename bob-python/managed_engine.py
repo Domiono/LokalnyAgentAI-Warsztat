@@ -163,6 +163,36 @@ class ManagedEngine:
         except BaseException:
             self.stop()
             raise
+    def preflight_warm_pressure069(self,cancelled=None):
+        """Exclusive ordinary turn, before health/tokenization/completion.
+        Never called on an active request, temporary coder or external model.
+        Do not reapply full cold-start estimate to already resident weights.
+        """
+        from startup_pressure066 import StartupPressure,Pressure
+        from warm_pressure069 import WarmPressure,MESSAGE,UNCERTAIN,CANCELLED
+        if not self.is_ready() or self.active!=self.preferred:return
+        owner=self.proc;selected=self.preferred
+        def checkpoint():
+            if cancelled is not None and cancelled():raise InterruptedError(CANCELLED)
+        def sample():
+            try:return self.ram()
+            except (ValueError,OSError):return None
+        pressure=StartupPressure()
+        checkpoint()
+        if not pressure.observe(sample()):return  # no delay normally
+        # Same hysteresis as cold startup. Check cancellation while waiting.
+        deadline=time.monotonic()+.8
+        while True:
+            checkpoint();remaining=deadline-time.monotonic()
+            if remaining<=0:break
+            time.sleep(min(.1,remaining))
+        if self.proc is not owner or self.preferred!=selected or self.active!=selected or not self.is_ready():return
+        try:pressure.observe(sample())
+        except Pressure:
+            try:self.stop()
+            except (OSError,ValueError,RuntimeError) as failure:raise WarmPressure(UNCERTAIN) from failure
+            if owner.poll() is None or self.proc is not None or self.preferred!=selected:raise WarmPressure(UNCERTAIN)
+            raise WarmPressure(MESSAGE)
     def probe_ready067(self):
         """New ordinary turn only, before any inference starts."""
         if not self.is_ready():return False

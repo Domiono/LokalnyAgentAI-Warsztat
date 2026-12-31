@@ -1155,8 +1155,34 @@ public class MainActivity extends Activity {
         }
         return false;
     }
+    private boolean admitWarmConversation069()throws Exception{
+        final Process owner=engine;final File selected=model;
+        if(!textRunning()||conversationModelDuringCoding!=null)return true;
+        StartupPressure066 pressure=new StartupPressure066();
+        if(!startupPressure066(pressure))return true; // no wait normally or when telemetry unavailable
+        long deadline=android.os.SystemClock.elapsedRealtime()+800L;
+        while(true){
+            if(closed||Thread.currentThread().isInterrupted())throw new InterruptedException("Przerwano sprawdzanie pamięci przed wysłaniem pytania.");
+            long remaining=deadline-android.os.SystemClock.elapsedRealtime();if(remaining<=0)break;
+            Thread.sleep(Math.min(100L,remaining));
+        }
+        if(engine!=owner||!textRunning()||!model.equals(selected))return true;
+        try{startupPressure066(pressure);}
+        catch(StartupPressure066.Pressure sustained){
+            String reason="Nie wysłałem pytania do modelu: dwa kolejne pomiary wykazały bardzo mało wolnego RAM-u. Zwolniłem model z pamięci. Zamknij inne aplikacje i wyślij pytanie ponownie. Nie zmieniam wybranego modelu.";
+            String uncertain="Nie wysłałem pytania przy bardzo małej pamięci. Nie potwierdziłem zwolnienia procesu modelu. Sprawdź stan RAM-u przed ponowną próbą; wybrany model pozostaje bez zmian.";
+            try{stopEngineAndWait();if(owner.isAlive()||engine!=null||!model.equals(selected))reason=uncertain;}
+            catch(InterruptedException e){Thread.currentThread().interrupt();reason=uncertain;}
+            catch(IOException|RuntimeException e){reason=uncertain;}
+            final String message=reason;final JSONObject marker=new JSONObject().put("kind",ModelStop059.KIND);
+            ui(()->{chatAppendAnchor(message,null,marker);status.setText("Nie wysłano pytania – mało RAM-u.");showChatStatus(message);});
+            return false;
+        }
+        return true;
+    }
     private boolean ensureConversationEngine066()throws Exception{
         if(textRunning()){
+            if(!admitWarmConversation069())return false;
             if(warmReady067()){ensureEngine();return true;}
             // Existing startup ticket/cancellation and stopEngineAndWait below
             // restore the SAME selected model, never replay a started request.
@@ -3350,6 +3376,15 @@ public class MainActivity extends Activity {
                     String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
                     ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(SceneHostCompiler068.BAD);}
+            });return;
+        }
+        final ArchCurve069.Cmd archCurve=ArchCurve069.request(text);
+        if(archCurve!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Tworzę łuk i sprawdzam prześwit…",()->{
+                try{GlbFit062.Result r=ArchCurve069.build(getCacheDir(),archCurve);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(ArchCurve069.BAD);}
             });return;
         }
         final CutModel069.Cmd cutModel=CutModel069.request(text);

@@ -32,6 +32,13 @@ def generation(manager):
     The observer never touches SQLite, the manager or the browser response.
     """
     stream = _stream.get()
+    # Ordinary warm admission runs before any model request, including the
+    # non-stream entrypoint; the existing observer owns active cancellation.
+    if manager.is_ready() and hasattr(manager,"preflight_warm_pressure069"):
+        try:manager.preflight_warm_pressure069(stream[1] if stream is not None else None)
+        except InterruptedError:
+            from warm_pressure069 import CANCELLED
+            raise Cancelled(CANCELLED) from None
     if stream is None:
         yield manager
         return

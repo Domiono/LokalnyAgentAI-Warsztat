@@ -360,6 +360,15 @@ class ChatAgent:
     def assistant_name(self):
         row=self.db.execute("SELECT value FROM chat_options WHERE name='assistant_name'").fetchone()
         return row[0] if row and natural_chat.named("nazywasz się "+row[0]) else natural_chat.DEFAULT_NAME
+    def conversation_result069(self,writing=False):
+        from warm_pressure069 import WarmPressure
+        try:answer=self.conversation(writing=writing)
+        except WarmPressure as held:
+            # Visible history retains the unsent text and reason. Existing
+            # interrupted-generation boundary excludes both from next prompt.
+            return self.result(str(held),anchor={"kind":"interrupted_generation"})
+        if writing:return self.result(answer,anchor={"kind":"writing"})
+        return self.result(answer)
     def conversation(self,writing=False):
         messages=[{"role":"system","content":"Jesteś lokalnym asystentem. Rozmawiaj po polsku. Historia to kontekst. Nie twierdź, że wykonałeś pracę, której nie potwierdziło narzędzie. Nie żądaj tokenów w rozmowie. Nie wykonuj działań w trybie rozmowy. Nie twierdź, że przeszukałeś internet; rzeczywisty odczyt publicznej strony obsługuje osobne narzędzie."}]
         context_rows=self.history(context_only=True)
@@ -707,6 +716,10 @@ class ChatAgent:
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
             return scene_host_compiler068.handle(self,text,scene_goal)
+        import arch_curve069
+        arch_curve=arch_curve069.request(text)
+        if arch_curve is not None:
+            return arch_curve069.handle(self,text,arch_curve)
         import cut_model069
         cut_model=cut_model069.request(text)
         if cut_model is not None:
@@ -2714,7 +2727,7 @@ class ChatAgent:
             return self.result("W tej wersji wstrzymałem automatyczne metadane obrazów Wikimedia Commons. Możesz otworzyć publiczną stronę w przeglądarce WWW. Nie wysłałem zapytania ani nie pobrałem obrazów.")
         if web_search.ambiguous_source(text):return self.result("Wybierz jedno źródło: publiczne repozytoria GitHub, Wikipedia, Stack Overflow albo ogólne wyszukiwanie.")
         # A plain creative-text request is never an implicit web search.
-        if natural_chat.writing(text) or natural_chat.writing_followup(text,a):return self.result(self.conversation(writing=True),anchor={"kind":"writing"})
+        if natural_chat.writing(text) or natural_chat.writing_followup(text,a):return self.conversation_result069(writing=True)
         import research_claim065
         claim065=research_claim065.request(text)
         if claim065 is None and intent(text)=="chat" and not symptom(text) and not follow and not clarify_local:
@@ -2939,10 +2952,10 @@ class ChatAgent:
         if tool=="diagnosis" or (tool=="programming" and not named_file(text) and re.search(r"\b(napraw|popraw|zmien|sprawdz|przeanalizuj)\b",folded(text))):
             answer,detail=diagnose(self.s.agent,text)
             return self.result("Znalazłem problem i przygotowałem poprawkę. Zatwierdź zmianę; projekt nie został jeszcze uruchomiony." if detail else answer,diagnosis=detail,diagnosis_details=answer,anchor=self.diagnosis_anchor(detail))
-        if tool=="writing":return self.result(self.conversation(writing=True),anchor={"kind":"writing"})
+        if tool=="writing":return self.conversation_result069(writing=True)
         if tool=="programming":
             return self.direct_code_result(text)
-        return self.result(self.conversation())
+        return self.conversation_result069()
     def after_execute(self,plan_id,result):
         f=self.flow
         if not f or f.get("plan_id")!=plan_id or not self.s.repo or f["repo"]!=self.s.repo.key:return None
