@@ -1,5 +1,5 @@
 """Actual disposable Android chat, inspect only synthetic saved job state."""
-import time,os,json,re,xml.etree.ElementTree as ET
+import time,os,json,re,subprocess,xml.etree.ElementTree as ET
 from android_controls import adb,capture,dump,wait_for,node,tap,last_turn,OUT
 import shlex
 assert os.getenv("BOB_DISPOSABLE_HISTORY")=="1"
@@ -21,12 +21,24 @@ def reveal(text):
  capture("unrevealed");raise RuntimeError("Missing actual chat text")
 def history():
  assert adb("get-serialno").startswith(b"emulator-")
- raw=adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml")
- return json.loads(ET.fromstring(raw).find("string[@name='chat_history']").text)
+ result=subprocess.run(["adb","exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml"],capture_output=True,timeout=40)
+ if result.returncode:
+  assert b"No such file" in result.stderr+result.stdout,result.stderr
+  return []
+ raw=result.stdout
+ entry=ET.fromstring(raw).find("string[@name='chat_history']")
+ return [] if entry is None else json.loads(entry.text or "[]")
 from android_input065 import send_exact as send_text
 
 def send(q,expected,label,submitted=None):
- send_text(q);reveal(expected);last_turn(expected,submitted=submitted or q);capture(label);return history()[-1]
+ before=history();send_text(q);deadline=time.monotonic()+60
+ while time.monotonic()<deadline:
+  rows=history()
+  if len(rows)>=2 and rows!=before and rows[-2].get("role")=="user" and rows[-2].get("content")== (submitted or q) and rows[-1].get("role")=="assistant" and expected in rows[-1].get("content",""):break
+  time.sleep(.5)
+ else:
+  (OUT/"reject069-unexpected-history.json").write_text(json.dumps(history()[-4:],ensure_ascii=False,indent=2));capture("reject069-unexpected-history");raise RuntimeError("Missing new exact saved reply")
+ reveal(expected);last_turn(expected,submitted=submitted or q);capture(label);return history()[-1]
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
@@ -36,16 +48,20 @@ def log():
 def raw():
  root=ET.fromstring(adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml"))
  return root.findtext("string[@name='source_rejection069']")
-assert URLS[0] in send(SEARCH,URLS[1],"reject069-start")["content"]
-seen=log();send(REJECT,"Zapamiętałem odrzucenie","reject069-save");assert log()==seen
+def sources(row,expected):
+ a=row.get("anchor",{});assert a.get("sources")==expected and [x["url"] for x in a.get("read_sources",[])]==expected
+ assert all("citation_indexes" in x and x["citation_indexes"] for x in a["read_sources"])
+sources(send(SEARCH,"Sprawdziłem publiczne strony","reject069-start"),URLS)
+seen=log();assert seen==["search "+Q,"read "+URLS[0],"read "+URLS[1]];send(REJECT,"Zapamiętałem odrzucenie","reject069-save");assert log()==seen
 assert URLS[0] in raw() and Q not in raw() and "obsluguje format" not in raw()
-assert URLS[0] not in send(REPEAT,URLS[1],"reject069-repeat")["content"]
+sources(send(REPEAT,"Powtórne publiczne wyszukiwanie z Twoim wyłączeniem","reject069-repeat"),[URLS[1]])
 assert log()[len(seen):]==["search "+Q,"read "+URLS[1]]
 adb("shell","am","force-stop","pl.localagent.ai.bob")
 adb("shell","am","start","-W","-n","pl.localagent.ai.bob/pl.localagent.ai.MainActivity");time.sleep(8)
 seen=log();send(OTHER_REPEAT,"Nie mam aktywnych odrzuconych","reject069-other");assert log()==seen
-assert URLS[0] not in send(EXPLICIT,URLS[1],"reject069-explicit")["content"];assert log()[len(seen):]==["search "+Q,"read "+URLS[1]]
+sources(send(EXPLICIT,"Powtórne publiczne wyszukiwanie z Twoim wyłączeniem","reject069-explicit"),[URLS[1]]);assert log()[len(seen):]==["search "+Q,"read "+URLS[1]]
 send(CLEAR,"Usunąłem odrzucenia","reject069-clear");assert json.loads(raw())=={}
 seen=log();send(EXPLICIT,"Nie mam aktywnych odrzuconych","reject069-missing");assert log()==seen
-assert URLS[0] in send(SEARCH,URLS[1],"reject069-normal")["content"]
+sources(send(SEARCH,"Sprawdziłem publiczne strony","reject069-normal"),URLS)
+assert log()[len(seen):]==["search "+Q,"read "+URLS[0],"read "+URLS[1]]
 print("PASS Android public source rejection saved exact question, fresh exclusion, other topic holds, clear",flush=True)

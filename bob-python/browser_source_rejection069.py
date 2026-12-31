@@ -1,5 +1,5 @@
 """Actual Windows UI, deterministic public web boundary, no live external traffic."""
-import os,sys,subprocess,tempfile,shutil,json,sqlite3
+import os,sys,subprocess,tempfile,shutil,json,sqlite3,re
 from pathlib import Path
 from contextlib import closing
 from playwright.sync_api import sync_playwright,expect
@@ -26,16 +26,26 @@ web_search.search=search;public_web.read_url=read;gui.main()
    page=browser.new_page(viewport={'width':480,'height':920});page.on("dialog",lambda x:x.accept());page.goto(url);expect.set_options(timeout=60000)
    def send(q,e):
     before=page.locator('#chat-history .bubble').count();page.locator('#chat-input').fill(q);expect(page.locator('#chat-input')).to_have_value(q);page.locator('#chat-send').click();expect(page.locator('#chat-history .bubble')).to_have_count(before+2);expect(page.locator('#chat-history .bubble').nth(-2)).to_have_text(q);last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(e);expect(page.locator('#chat-send')).to_be_enabled();return last.inner_text()
-   assert URLS[0] in send(SEARCH,URLS[1])
-   seen=log.read_text().splitlines();send(REJECT,'Zapamiętałem odrzucenie');assert log.read_text().splitlines()==seen
+   def sources(expected):
+    # The desktop strips raw URL prose and renders actual clickable links.
+    last=page.locator('#chat-history .bubble').last
+    links=last.get_by_role('link',name=re.compile(r'Zobacz stronę S[1-9]'))
+    expect(links).to_have_count(len(expected))
+    assert [links.nth(i).get_attribute('href') for i in range(len(expected))]==expected
+    with closing(sqlite3.connect(memory)) as db:
+     row=db.execute("SELECT a.detail FROM chat_messages m JOIN chat_anchors a ON m.id=a.message_id WHERE m.id=(SELECT MAX(id) FROM chat_messages) AND m.role='assistant'").fetchone()
+    assert row is not None
+    anchor=json.loads(row[0]);assert anchor['sources']==expected and [x['url'] for x in anchor['read_sources']]==expected
+   send(SEARCH,"Sprawdziłem publiczne strony");sources(URLS)
+   seen=log.read_text().splitlines();assert seen==["search "+Q,"read "+URLS[0],"read "+URLS[1]];send(REJECT,'Zapamiętałem odrzucenie');assert log.read_text().splitlines()==seen
    with closing(sqlite3.connect(memory)) as db:raw=db.execute("SELECT value FROM chat_options WHERE name='source_rejection069'").fetchone()[0]
    assert URLS[0] in raw and Q not in raw and 'obsluguje format' not in raw
-   assert URLS[0] not in send(REPEAT,URLS[1]);assert log.read_text().splitlines()[len(seen):]==['search '+Q,'read '+URLS[1]]
+   send(REPEAT,'Powtórne publiczne wyszukiwanie z Twoim wyłączeniem');sources([URLS[1]]);assert log.read_text().splitlines()[len(seen):]==['search '+Q,'read '+URLS[1]]
    page.goto("about:blank");page.goto(url)
    seen=log.read_text().splitlines();send(OTHER_REPEAT,'Nie mam aktywnych odrzuconych');assert log.read_text().splitlines()==seen
-   assert URLS[0] not in send(EXPLICIT,URLS[1]);assert log.read_text().splitlines()[len(seen):]==['search '+Q,'read '+URLS[1]]
+   send(EXPLICIT,'Powtórne publiczne wyszukiwanie z Twoim wyłączeniem');sources([URLS[1]]);assert log.read_text().splitlines()[len(seen):]==['search '+Q,'read '+URLS[1]]
    send(CLEAR,'Usunąłem odrzucenia');seen=log.read_text().splitlines();send(EXPLICIT,'Nie mam aktywnych odrzuconych');assert log.read_text().splitlines()==seen
-   assert URLS[0] in send(SEARCH,URLS[1]);page.screenshot(path=str(ROOT/'source-rejection069.png'))
+   send(SEARCH,'Sprawdziłem publiczne strony');sources(URLS);assert log.read_text().splitlines()[len(seen):]==['search '+Q,'read '+URLS[0],'read '+URLS[1]];page.screenshot(path=str(ROOT/'source-rejection069.png'))
    page.locator('#tools-toggle').click();page.locator('#close').click();expect(page.locator('body')).to_contain_text('Agent zakończony');p.communicate(timeout=20);assert p.returncode==0;browser.close()
  finally:
   if p.poll() is None:p.terminate();p.wait(timeout=10)

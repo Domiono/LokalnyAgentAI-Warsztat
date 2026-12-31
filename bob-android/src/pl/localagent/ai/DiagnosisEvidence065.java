@@ -14,7 +14,12 @@ final class DiagnosisEvidence065 {
   while(m.find()){String word=m.group();result.add(word.toLowerCase(Locale.ROOT));for(String sub:word.split("_"))for(String p:CAMEL.split(sub))if(p.length()>=2)result.add(p.toLowerCase(Locale.ROOT));}
   return result;
  }
- static Set<String> match(String text,Set<String> keys){Set<String> result=tokens(text);result.retainAll(keys);return result;}
+ static Set<String> match(String text,Set<String> keys){
+  Set<String> result=new HashSet<>();Matcher m=WORD.matcher(text);
+  while(m.find()){String word=m.group(),lower=word.toLowerCase(Locale.ROOT);if(keys.contains(lower))result.add(lower);
+   for(String sub:word.split("_"))for(String p:CAMEL.split(sub))if(p.length()>=2){lower=p.toLowerCase(Locale.ROOT);if(keys.contains(lower))result.add(lower);}}
+  return result;
+ }
  static int pathScore(String path,List<String> keys){return match(path,new HashSet<>(keys)).size();}
  static List<String> masked(String[] lines,String ext){
   List<String> out=new ArrayList<>();String quote=null;boolean block=false,hash=ext.equals(".py")||ext.equals(".gd");
@@ -44,15 +49,16 @@ final class DiagnosisEvidence065 {
   if(raw.length>0&&raw[raw.length-1].isEmpty())raw=Arrays.copyOf(raw,raw.length-1);
   List<String> clean=masked(raw,ext);Exam e=new Exam();
   for(int i=0;i<raw.length;i++){
-   String original=raw[i],code=clean.get(i);Matcher from=PY_FROM.matcher(original),imp=PY_IMPORT.matcher(original),gd=GD_IMPORT.matcher(original);
-   Link link=null;
-   if(ext.equals(".py")&&from.matches()&&code.trim().startsWith("from "))link=new Link(from.group(1).replace('.','/')+".py",from.group(3)==null?from.group(2):from.group(3),from.group(2),i+1);
-   else if(ext.equals(".py")&&imp.matches()&&code.trim().startsWith("import "))link=new Link(imp.group(1).replace('.','/')+".py",imp.group(2)==null?imp.group(1).split("\\.")[0]:imp.group(2),null,i+1);
-   else if(ext.equals(".gd")&&gd.matches()&&Pattern.compile("\\s*(?:const|var)\\s+").matcher(code).lookingAt())link=new Link(gd.group(2),gd.group(1),null,i+1);
+   String original=raw[i],code=clean.get(i);
+   Matcher from,imp,gd;Link link=null;
+   if(ext.equals(".py")&&original.startsWith("from ")&&code.trim().startsWith("from ")&&(from=PY_FROM.matcher(original)).matches())link=new Link(from.group(1).replace('.','/')+".py",from.group(3)==null?from.group(2):from.group(3),from.group(2),i+1);
+   else if(ext.equals(".py")&&original.startsWith("import ")&&code.trim().startsWith("import ")&&(imp=PY_IMPORT.matcher(original)).matches())link=new Link(imp.group(1).replace('.','/')+".py",imp.group(2)==null?imp.group(1).split("\\.")[0]:imp.group(2),null,i+1);
+   else if(ext.equals(".gd")&&(gd=GD_IMPORT.matcher(original)).matches()&&Pattern.compile("\\s*(?:const|var)\\s+").matcher(code).lookingAt())link=new Link(gd.group(2),gd.group(1),null,i+1);
    if(link!=null){if(e.links.size()<20)e.links.add(link);continue;}
    Set<String> relevant=match(code,keyset);
    if(!relevant.isEmpty()){seen.addAll(relevant);if(e.hits.length()<6){String value=ProjectReadPolicy.scrub(original);e.hits.put(new JSONObject().put("line",i+1).put("text",value.substring(0,Math.min(180,value.length()))));}}
-   if(!code.trim().isEmpty())e.writes.add(new Code(i+1,code,relevant));
+   // Calls/shadow checks require a literal alias after its import.
+   for(Link candidate:e.links)if(code.contains(candidate.alias)){e.writes.add(new Code(i+1,code,relevant));break;}
   }
   e.score=(seen.isEmpty()?1:4)*pathScore(path,keys)+5*seen.size()+Math.min(6,e.hits.length());
   if(e.hits.length()==0)for(int i=0;i<Math.min(3,raw.length);i++){String value=ProjectReadPolicy.scrub(raw[i]);e.hits.put(new JSONObject().put("line",i+1).put("text",value.substring(0,Math.min(120,value.length()))));}

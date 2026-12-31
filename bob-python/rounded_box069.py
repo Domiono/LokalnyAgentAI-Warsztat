@@ -69,5 +69,6 @@ def answer(r):return f"Utworzyłem otwarty pojemnik z zaokrąglonymi narożnikam
 def handle(chat,text,cmd):
  chat.add("user",text)
  try:
-  archive,png,r=build(cmd);return chat.result(answer(r),anchor={"kind":"local_chat_history"},photo_image=base64.b64encode(png).decode(),model_archive=base64.b64encode(archive).decode())
+  archive,png,r=build(cmd);from parametric_revision069 import anchor
+  return chat.result(answer(r),anchor=anchor("box",archive),photo_image=base64.b64encode(png).decode(),model_archive=base64.b64encode(archive).decode())
  except (ValueError,TypeError,KeyError,OSError,OverflowError,IndexError,struct.error,zipfile.BadZipFile):return chat.result(BAD)

@@ -17,6 +17,18 @@ def tokens(s):
         out.add(word.lower())
         out.update(p.lower() for sub in word.split("_") for p in CAMEL.split(sub) if len(p)>=2)
     return out
+def matching(s,keys):
+    """Same exact identifier and camel/snake tokens, retain only wanted ones."""
+    out=set()
+    for word in re.finditer(r"[A-Za-z0-9_]{2,100}",s):
+        value=word[0];lower=value.lower()
+        if lower in keys:out.add(lower)
+        for sub in value.split("_"):
+            for part in CAMEL.split(sub):
+                if len(part)>=2:
+                    lower=part.lower()
+                    if lower in keys:out.add(lower)
+    return out
 def masked(source,extension):
     """Mask quoted material and comments, preserving line count. Partial lexical view."""
     lines=[];quote=None;block=False
@@ -48,7 +60,7 @@ def masked(source,extension):
         lines.append("".join(chars))
         if quote and len(quote)==1 and quote!="\x60":quote=None
     return lines
-def path_score(path,keys):return len(tokens(path)&set(keys))
+def path_score(path,keys):return len(matching(path,set(keys)))
 def examine(path,source,keys):
     ext="."+path.rsplit(".",1)[-1].lower();keyset=set(keys)
     raw=source.splitlines();clean=masked(source,ext)
@@ -59,16 +71,22 @@ def examine(path,source,keys):
         gd=GD_IMPORT.fullmatch(original) if ext==".gd" else None
         # Reject lines that were wholly comments or literals; don't infer imports from them.
         if m and code.strip().startswith("from "):
-            links.append((m[1].replace(".","/")+".py",m[3] or m[2],m[2],i));continue
+            if len(links)<20:links.append((m[1].replace(".","/")+".py",m[3] or m[2],m[2],i))
+            continue
         if imp and code.strip().startswith("import "):
-            links.append((imp[1].replace(".","/")+".py",imp[2] or imp[1].split(".")[0],None,i));continue
+            if len(links)<20:links.append((imp[1].replace(".","/")+".py",imp[2] or imp[1].split(".")[0],None,i))
+            continue
         if gd and re.match(r"\s*(?:const|var)\s+",code):
-            links.append((gd[2],gd[1],None,i));continue
-        relevant=tokens(code)&keyset
+            if len(links)<20:links.append((gd[2],gd[1],None,i))
+            continue
+        relevant=matching(code,keyset)
         if relevant:
             seen.update(relevant)
             if len(hits)<6:hits.append({"line":i,"text":scrub(original)[:180]})
-        if code.strip():writes.append((i,code,relevant))
+        # Dependency call/shadow regexes require an exact alias after its
+        # import line; discard other rows, never substitute substring evidence.
+        if links and any(alias in code for _,alias,_,_ in links):
+            writes.append((i,code,relevant))
     # Path name contributes only once executable evidence exists; weak fallback otherwise.
     score=(4 if seen else 1)*path_score(path,keys)+5*len(seen)+min(6,len(hits))
     if not hits:
@@ -88,7 +106,7 @@ def dependencies(rows,keys):
             if any(line>import_line and shadow.search(code) for line,code,_ in r["_writes"]):continue
             for line,code,rel in r["_writes"]:
                 if line<=import_line or not call.search(code):continue
-                matched=set(rel)|(tokens(symbol or alias)&keyset)
+                matched=set(rel)|matching(symbol or alias,keyset)
                 if not matched:continue
                 evidence={"caller":r["path"],"line":line,"import_line":import_line,"reference":symbol or alias}
                 if evidence not in t.setdefault("dependencies",[]) and len(t["dependencies"])<4:

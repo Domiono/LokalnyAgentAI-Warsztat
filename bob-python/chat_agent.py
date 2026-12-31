@@ -616,6 +616,11 @@ class ChatAgent:
         import natural_chart069
         chart_result=natural_chart069.route(self,text,a)
         if chart_result is not None:return chart_result
+        import model_budget069
+        model_budget=model_budget069.request(text)
+        if model_budget is not None:
+            self.add("user",text)
+            return self.result(model_budget069.handle(self,model_budget),anchor={"kind":"project_read","project":self.project_key()})
         import goal_flow068
         goal_result=goal_flow068.request(self,text,a,progress)
         if goal_result is not None:return goal_result
@@ -740,6 +745,10 @@ class ChatAgent:
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
             return scene_host_compiler068.handle(self,text,scene_goal)
+        import parametric_revision069
+        parametric_revision=parametric_revision069.request(text,a)
+        if parametric_revision is not None:
+            return parametric_revision069.handle(self,text,parametric_revision,a)
         import perforated_panel069
         perforated_panel=perforated_panel069.request(text)
         if perforated_panel is not None:
@@ -2872,6 +2881,11 @@ class ChatAgent:
         if explicit is not None:return self.grounded(text,a,explicit)
         if isinstance(a,dict) and a.get("kind") in ("web","grounded") and re.match(r"^(?:ile|czy|a bez|co wynika|jak\s+to)\b",folded(text)):
             return self.grounded(text,a,None)
+        import research_twoquestions069
+        twoquestions=research_twoquestions069.request(text) if intent(text)=="chat" and not symptom(text) and not follow and not clarify_local else None
+        if twoquestions is not None and (research.new_topic(text) or not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
+            answer,kept=research_twoquestions069.run(twoquestions,progress,preview)
+            return self.result(answer,anchor=kept if kept is not None else a)
         research_query=research.query(text) if intent(text)=="chat" and not symptom(text) and not follow and not clarify_local else None
         if research_query is not None and (research.new_topic(text) or not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
             import goal_public_research068
@@ -2900,8 +2914,8 @@ class ChatAgent:
                 if self.s.repo is None:return self.result("Do zdjęcia nie potrzebujesz folderu. Połącz GitHub, a potem ponów prośbę.")
                 return self.result("Do zdjęcia nie potrzebujesz folderu projektu. Wpisz ponownie: "+fixed+". Następnie zatwierdź zadanie przyciskiem.")
         import godot_node_repair067,animation_name_goal068
-        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069,esm_link_goal069,js_numeric_goal069,mutable_default_goal069
-        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) or js_numeric_goal069.request(text) or mutable_default_goal069.request(text) else intent(text)
+        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069,esm_link_goal069,js_numeric_goal069,mutable_default_goal069,cwd_path_goal069
+        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) or js_numeric_goal069.request(text) or mutable_default_goal069.request(text) or cwd_path_goal069.request(text) else intent(text)
         if tool=="photo_clarify":return self.result("Chcesz wygenerować nowy obraz czy pokazać zrzut rzeczywistego błędu?")
         if tool=="confirm_hint":
             if self.flow and self.flow.get("plan_id") and self.s.repo:
@@ -2943,6 +2957,9 @@ class ChatAgent:
             if node_repair is not None:return self.result(node_repair)
             animation_repair=animation_name_goal068.handle(self,text)
             if animation_repair is not None:return self.result(animation_repair)
+        if cwd_path_goal069.request(text):
+            cwd_repair=cwd_path_goal069.handle(self,text)
+            if cwd_repair is not None:return self.result(cwd_repair)
         if mutable_default_goal069.request(text):
             mutable_repair=mutable_default_goal069.handle(self,text)
             if mutable_repair is not None:return self.result(mutable_repair)
