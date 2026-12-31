@@ -2397,6 +2397,13 @@ public class MainActivity extends Activity {
             TextWorkshop065.Result extraction;try{extraction=TextExtract065.apply(chatHistory,lastChatAnchor(),textExtraction065);}catch(Exception e){extraction=new TextWorkshop065.Result(TextExtract065.BAD,null);}
             hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(extraction.text,null,extraction.anchor);return;
         }
+        final Integer draftVersions067=TextVersions067.request(text);
+        if(draftVersions067!=null){
+            TextWorkshop065.Result result;
+            try{result=TextVersions067.apply(chatHistory,lastChatAnchor(),draftVersions067);}
+            catch(Exception e){result=new TextWorkshop065.Result(TextVersions067.MISSING,null);}
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(result.text,null,result.anchor);return;
+        }
         final TextWorkshop065.Cmd draftCommand065=TextWorkshop065.request(text);
         if(draftCommand065!=null){
             TextWorkshop065.Result revision;try{revision=TextWorkshop065.apply(chatHistory,lastChatAnchor(),draftCommand065);}catch(Exception e){revision=new TextWorkshop065.Result(TextWorkshop065.BAD,null);}
@@ -3020,6 +3027,27 @@ public class MainActivity extends Activity {
                 }catch(java.nio.file.FileAlreadyExistsException e){chatReply(PortableLessons066.EXISTS);}
                 catch(Exception e){chatReply(PortableLessons066.BAD);}
             });return;
+        }
+        final SourceMemory067.Command bookmark=SourceMemory067.request(text);
+        if(bookmark!=null){
+            final JSONObject beforeSource=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user","Zapamiętane publiczne źródła");
+            final String before=prefs.getString(SourceMemory067.KEY,"{}");
+            java.util.concurrent.Callable<Runnable> evaluateBookmark=()->{
+                SourceMemory067.Result result;
+                try{result=SourceMemory067.apply(before,bookmark,beforeSource,PublicWeb::readPage,CaptureTime053::now);}
+                catch(ResearchStop059.Cancelled stop){throw stop;}catch(Exception e){result=new SourceMemory067.Result(SourceMemory067.BAD);}
+                final SourceMemory067.Result completed=result;
+                return ()->{try{
+                    if(!before.equals(prefs.getString(SourceMemory067.KEY,"{}"))){chatAppendAnchor(SourceMemory067.STALE,null,new JSONObject().put("kind","local_chat_history"));return;}
+                    if(completed.updated!=null&&!prefs.edit().putString(SourceMemory067.KEY,completed.updated).commit()){
+                        prefs.edit().putString(SourceMemory067.KEY,before).commit();chatAppendAnchor(SourceMemory067.BAD,null,new JSONObject().put("kind","local_chat_history"));return;
+                    }
+                    chatAppendAnchor(completed.answer,null,new JSONObject().put("kind","local_chat_history"));status.setText("Sprawdzono pamięć źródeł.");
+                }catch(Exception e){chatReply(SourceMemory067.BAD);}};
+            };
+            if(bookmark.mode.equals("refresh"))researchJob("Sprawdzam ponownie zapamiętane źródło…",evaluateBookmark);
+            else job("Sprawdzam lokalną pamięć źródeł…",()->{Runnable publish=evaluateBookmark.call();ui(publish);});
+            return;
         }
         final IntentCorrections066.Command requestedCorrection=IntentCorrections066.request(text);
         if(requestedCorrection!=null){
@@ -5660,6 +5688,8 @@ public class MainActivity extends Activity {
                 return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Porównanie źródeł zakończone.");};
             });return;
         }
+        final String[] measure067=ResearchMeasure067.request(text,anchor);
+        if(measure067!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchMeasure067.answer(anchor,measure067),null,anchor);return;}
         if(ResearchPairRam063.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchPairRam063.answer(anchor),null,anchor);return;}
         final String pairFacet062=ResearchPairFollow062.request(text,anchor);
         if(pairFacet062!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
@@ -5980,7 +6010,8 @@ public class MainActivity extends Activity {
         }
         final String[] specialized=PublicSearchPolicy.specializedQuery(text);
         if(specialized!=null){chatInput.setText("");chatAppend("user",text);job("Wyszukuję w wybranym publicznym źródle…",()->{String answer;JSONObject searchAnchor=null;try{JSONObject found=PublicSearch.specialized(specialized[0],specialized[1]);answer=PublicSearch.format(found);searchAnchor=new JSONObject().put("kind","search").put("query",found.getString("query")).put("links",found.getJSONArray("links")).put("scope",specialized[0]);}catch(Exception e){answer="Nie udało się wyszukać w tym źródle: "+e.getMessage()+". Nie będę zgadywać.";}final String result=answer;final JSONObject evidence=searchAnchor;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Wyszukiwanie zakończone.");});});return;}
-        final String[] claim065=writingIntent?null:ResearchClaim065.request(text);
+        final String[] explicitClaim065=writingIntent?null:ResearchClaim065.request(text);
+        final String[] claim065=explicitClaim065!=null?explicitClaim065:writingIntent||clarifyLocal||!"chat".equals(ChatProtocol.intent(text))||DiagnosisProtocol.symptom(text)||Followup.resumePatch(text)||Followup.repairCheck(text)?null:ResearchClaimNatural067.request(text);
         if(claim065!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(claim065.length!=2){chatAppendAnchor(ResearchClaim065.HOLD,null,anchor);return;}
             researchJob("Weryfikuję publiczne stwierdzenie…",()->{

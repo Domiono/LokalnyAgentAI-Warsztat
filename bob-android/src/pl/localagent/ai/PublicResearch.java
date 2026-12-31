@@ -71,7 +71,7 @@ final class PublicResearch {
   provider=provider.substring(0,Math.min(180,provider.length()));
   List<String> quotes=new ArrayList<>(),lines=new ArrayList<>();
   class Partial066 {final int score;final JSONObject source;final List<String> evidence;Partial066(int s,JSONObject a,List<String> e){score=s;source=a;evidence=e;}}
-  List<Partial066> partial=new ArrayList<>();
+  List<Partial066> partial=new ArrayList<>(),mirrors067=new ArrayList<>();
   JSONArray rows=result.optJSONArray("links"),links=new JSONArray(),sources=new JSONArray();
   Set<String> actual=new HashSet<>(),blockedHosts=new HashSet<>();
   int attempts=0,definitionIndex=0;
@@ -171,8 +171,10 @@ final class PublicResearch {
    ResearchStop059.check();
    int matched=ResearchPolicy.matchedTerms066(query,evidence.get(0)),total=ResearchPolicy.termCount066(query);
    boolean weak=preferFull&&!official&&multi==null&&precise.isEmpty()&&total>1&&matched<total;
+   boolean mirrored067=false;
+   if(preferFull&&!official&&multi==null&&precise.isEmpty()&&!weak)for(String old:quotes)if(normalizeQuote067(old).equals(normalizeQuote067(evidence.get(0)))){mirrored067=true;break;}
    String reason=ResearchPolicy.reason(query,evidence.get(0),!precise.isEmpty());
-   preview.show(page.url,title,prefix+(weak?(context066!=null?"częściowy kandydat z kontekstem sekcji (bez numeru źródła)":"częściowy kandydat (bez numeru źródła)"):"źródło [S"+(links.length()+1)+"]")+"\n"+reason+"\n"+(context066==null?"":"Nagłówek sekcji: „"+context066[0]+"”\n")+evidence.get(0));
+   preview.show(page.url,title,prefix+(weak?(context066!=null?"częściowy kandydat z kontekstem sekcji (bez numeru źródła)":"częściowy kandydat (bez numeru źródła)"):(mirrored067?"powtórzony cytat, kandydat rezerwowy (bez numeru źródła)":"źródło [S"+(links.length()+1)+"]"))+"\n"+reason+"\n"+(context066==null?"":"Nagłówek sekcji: „"+context066[0]+"”\n")+evidence.get(0));
    // Keep the exact sentences associated with the recommendation available
    // to the numbered-source and citation-verification follow-ups.
    LinkedHashSet<String> all=new LinkedHashSet<>(evidence);
@@ -199,20 +201,26 @@ final class PublicResearch {
    if(positions.length()>cited.length())source.put("body_indexes",positions);
    progress.report("Odczytano: "+host(page.url));
    if(weak){partial.add(new Partial066(matched+(context066!=null?total:0),source,evidence));continue;}
+   if(mirrored067){mirrors067.add(new Partial066(total,source,evidence));continue;}
    sources.put(source);quotes.add(evidence.get(0));satisfied.add(host(page.url));links.put(page.url);if(!precise.isEmpty()&&definitionIndex==0){definitionIndex=links.length();definition=precise;}StringBuilder line=new StringBuilder("[S"+links.length()+"] ");for(int j=0;j<evidence.size();j++){if(j>0)line.append(" • ");line.append("„").append(evidence.get(j)).append("”");}lines.add(line.toString());
   }
   ResearchStop059.check();
+  int retainedMirrors067=Math.min(mirrors067.size(),Math.max(0,3-links.length()));
+  for(int z=0;z<retainedMirrors067;z++){Partial066 item=mirrors067.get(z);sources.put(item.source);links.put(item.source.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");lines.add("[S"+links.length()+"] "+String.join(" • ",decorated));}
   int fullCount=links.length();
   partial.sort((a,b)->Integer.compare(b.score,a.score));
   for(Partial066 item:partial){if(links.length()>=3)break;sources.put(item.source);links.put(item.source.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");String label=SectionEvidence066.label(item.source);lines.add("[S"+links.length()+"] "+(label.isEmpty()?"":label+"\nCytat z treści: ")+String.join(" • ",decorated));}
   String coverage=ResearchCoverage054.summary(candidates,attempts,links.length(),limited,failed,irrelevant,duplicate);
   if(!failures.isEmpty())coverage+=String.join("\n",failures)+"\n";
+  if(!mirrors067.isEmpty())coverage+="Powtórzone dosłowne cytaty: "+mirrors067.size()+"; zachowane rezerwowo: "+retainedMirrors067+". Pierwszeństwo mają różne fragmenty. Różny tekst nie dowodzi niezależności źródeł.\n";
+
   if(strictNumbers)coverage+="Wymagam dokładnego zapisu liczb, wersji lub dat z pytania; odrzucono "+numericSkipped+" stron bez takiego fragmentu. Nie utożsamiam innych wersji ani jednostek.\n";
   if(links.length()==0)return new Result("Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(coverage.isEmpty()?"":"\n"+coverage.trim())+ResearchResume054.HINT,links,sources);
   if(!partial.isEmpty()){coverage+="Pierwszeństwo pełnych dopasowań: "+fullCount+"; częściowe fragmenty w odpowiedzi: "+(links.length()-fullCount)+". Dopasowanie haseł nie dowodzi prawdziwości.\n";int contextual=0;for(int z=0;z<sources.length();z++)if(!SectionEvidence066.label(sources.getJSONObject(z)).isEmpty())contextual++;if(contextual>0)coverage+="Kontekst sekcji: "+contextual+" spośród częściowych odczytów. Nagłówek i cytat pokazuję osobno.\n";if(links.length()>fullCount)coverage+="Częściowe źródła [S"+(fullCount+1)+"]–[S"+links.length()+"] nie rozstrzygają całego pytania.\n";}
   Set<String> hosts=new HashSet<>();for(int i=0;i<links.length();i++)hosts.add(host(links.getString(i)));String scope=hosts.size()==1?"Jedna witryna — bez niezależnego porównania.":"Odczytane różne domeny: "+hosts.size()+". Niezależność wydawców niepotwierdzona.";String comparison=official?formatComparison(query,links,formatRows):"";StringBuilder text=new StringBuilder("Sprawdziłem publiczne strony ("+links.length()+" ze znalezionych wyników).\nZakres: "+provider+".\n"+scope+"\n"+coverage+ResearchChecks059.summary(partial.isEmpty()?quotes:quotes.subList(0,fullCount))+comparison);if(comparison.isEmpty()&&definitionIndex>0){text.append("Krótka definicja z odczytanej strony [S").append(definitionIndex).append("]: „").append(definition).append("”\n");}else if(comparison.isEmpty()){text.append("Znalezione fragmenty, nie pełne potwierdzenie:\n");for(String line:lines)text.append(line).append("\n");}else text.append("\nŹródła i odczytane fragmenty są dostępne poniżej.\n");text.append("Źródła odczytane przez Boba:");for(int i=0;i<links.length();i++)text.append("\n[S").append(i+1).append("] ").append(links.getString(i));
   return new Result(text.toString(),links,sources);
  }
+ static String normalizeQuote067(String text){return text.replaceAll("(?U)\\s+"," ").trim();}
  static boolean formatQuery(String q){Set<String> words=new HashSet<>(Arrays.asList(ResearchPolicy.fold(q).split("[^a-z0-9]+")));return words.containsAll(Arrays.asList("glb","gltf","texture"));}
  static String formatComparison(String q,JSONArray links,Map<String,List<String>> rows)throws Exception{
   if(!formatQuery(q))return "";

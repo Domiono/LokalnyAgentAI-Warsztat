@@ -1,0 +1,1 @@
+Reviewed 0.67 exact dual-platform QA cases: measure067, mirrors067, naturalclaim067, sourcememory067, text_versions067

@@ -70,7 +70,7 @@ final class ResearchAudit059 {
         "Wpisz np. „Sprawdź cytat S1: Program wymaga co najmniej 4 GB”. "
         + "Podaj 12–350 znaków z jednego fragmentu. Zachowaj wielkość liter, polskie znaki i interpunkcję.";
 
-    private static String literal(Object raw) {
+    static String literal(Object raw) {
         if (!(raw instanceof String) || ((String)raw).length() > 2048) return "";
         String text = SPACE.matcher(Normalizer.normalize((String)raw, Normalizer.Form.NFC))
             .replaceAll(" ").trim();

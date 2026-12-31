@@ -22,13 +22,13 @@ final class ConversationSwitch065 {
   return new Cmd(m.group(1)==null?"select":"latest",k,m.group(3));
  }
  static Found select(JSONArray history,String project,Cmd c)throws Exception{
-  LinkedHashMap<String,JSONObject> programs=new LinkedHashMap<>();String writing=null;
+  LinkedHashMap<String,JSONObject> programs=new LinkedHashMap<>();String writing=null;JSONObject writingAnchor=null;
   if(c.mode.equals("invalid"))return new Found(HELP,null,null);
   for(int i=history.length()-1;i>=Math.max(0,history.length()-40);i--){
    JSONObject row=history.optJSONObject(i);if(row==null)continue;if(row.optBoolean("context_reset",false))break;if(!"assistant".equals(row.optString("role")))continue;
    JSONObject a=row.optJSONObject("anchor");if(a==null)continue;
    if("writing".equals(a.optString("kind"))&&writing==null){
-    Object value=row.opt("content");if(value instanceof String){String s=(String)value;if(s.length()>0&&s.length()<=8000&&s.indexOf(0)<0)writing=s;}
+    Object value=row.opt("content");if(value instanceof String){String s=(String)value;if(s.length()>0&&s.length()<=8000&&s.indexOf(0)<0){writing=s;writingAnchor=a;}}
    }
    String n=a.optString("name"),app=a.optString("app");
    if("local_app064".equals(a.optString("kind"))&&project!=null&&project.equals(a.optString("project"))&&
@@ -43,7 +43,7 @@ final class ConversationSwitch065 {
    if(labels.isEmpty()&&writing==null)return new Found(MISSING,null,null);
    return new Found("Konteksty zachowane w rozmowie (programy sprawdzę przed wznowieniem): "+(labels.isEmpty()?"brak programów":String.join("; ",labels)+(valid>8?"; …":""))+(writing!=null?". Możesz też wrócić do ostatniego tekstu.":"."),null,null);
   }
-  if(c.mode.equals("writing"))return writing==null?new Found(MISSING,null,null):new Found("Wróciłem do ostatniego tekstu.",new JSONObject().put("kind","writing"),writing);
+  if(c.mode.equals("writing"))return writing==null?new Found(MISSING,null,null):new Found("Wróciłem do ostatniego tekstu.",writingAnchor,writing);
   JSONObject a=c.name!=null?programs.get(c.name):((c.mode.equals("latest")||programs.size()==1)&&!programs.isEmpty()?programs.values().iterator().next():null);
   if(a!=null){JSONObject copy=new JSONObject(a.toString());copy.remove("preview");return new Found("",copy,null);}
   if(c.name!=null||c.mode.equals("latest")||labels.isEmpty())return new Found(MISSING,null,null);

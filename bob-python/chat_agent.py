@@ -486,6 +486,12 @@ class ChatAgent:
         import review_propose066
         review_path=review_propose066.request(text)
         if review_path is not None:return review_propose066.handle(self,text,review_path)
+        import source_memory067
+        source_memory=source_memory067.request(text)
+        if source_memory is not None:
+            self.add("user","Zapamiętane publiczne źródła")
+            if source_memory[0]=="refresh" and progress:progress("Sprawdzam ponownie zapamiętane źródło…")
+            return self.result(source_memory067.handle(self,source_memory,a),anchor={"kind":"local_chat_history"})
         import plan_step067
         replay_step=plan_step067.request(text)
         if replay_step is not None:return plan_step067.handle(self,text,replay_step,a)
@@ -532,6 +538,9 @@ class ChatAgent:
         extraction=text_extract065.request(text)
         if extraction is not None:
             return text_extract065.handle(self,text,extraction,a)
+        import text_versions067
+        draft_versions=text_versions067.request(text)
+        if draft_versions is not None:return text_versions067.handle(self,text,draft_versions,a)
         import text_workshop065
         draft_command=text_workshop065.request(text)
         if draft_command is not None:
@@ -2071,6 +2080,9 @@ class ChatAgent:
         if pair062 is not None:
             answer,evidence=research_pair062.run(pair062,progress=progress,preview=preview)
             return self.result(answer,anchor=evidence if evidence is not None else a)
+        import research_measure067
+        measure067=research_measure067.request(text,a)
+        if measure067 is not None:return self.result(research_measure067.answer(a,measure067),anchor=a)
         import research_pair_ram063
         if research_pair_ram063.request(text,a):
             return self.result(research_pair_ram063.answer(a),anchor=a)
@@ -2320,6 +2332,9 @@ class ChatAgent:
         if natural_chat.writing(text) or natural_chat.writing_followup(text,a):return self.result(self.conversation(writing=True),anchor={"kind":"writing"})
         import research_claim065
         claim065=research_claim065.request(text)
+        if claim065 is None and intent(text)=="chat" and not symptom(text) and not follow and not clarify_local:
+            import research_claim_natural067
+            claim065=research_claim_natural067.request(text)
         if claim065 is not None:
             answer,evidence=research_claim065.run(claim065,progress=progress,preview=preview)
             return self.result(answer,anchor=evidence if evidence is not None else a)

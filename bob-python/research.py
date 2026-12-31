@@ -192,7 +192,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     failures=[]
     candidates=len(ordered);limited=failed=irrelevant=duplicate=0
     wanted_hosts={_host(url) for url,_ in ordered} if official else set()
-    quotes=[];partial=[]
+    quotes=[];partial=[];mirrors067=[]
     # Weak one-word matches must not monopolize all three retained slots.
     # Only ordinary single-facet requests are affected; specific docs and
     # definition/comparison heuristics retain their established behavior.
@@ -273,7 +273,11 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             progress(reason+": "+_host(a["url"]))
             continue
         weak=prefer_full and not official and multi is None and not precise and len(keys)>1 and sum(_match(excerpts[0],keys)[1:])<len(keys)
-        caption=("częściowy kandydat z kontekstem sekcji (bez numeru źródła)" if context else "częściowy kandydat (bez numeru źródła)") if weak else f"źródło [S{len(sources)+1}]"
+        # A copied passage is not new evidence. Reserve slots for a genuinely
+        # different full body passage and only fall back to mirrors at the end.
+        mirrored=prefer_full and not official and multi is None and not precise and not weak and any(
+            public_web.clean(excerpts[0],350)==public_web.clean(v,350) for v in quotes)
+        caption=("częściowy kandydat z kontekstem sekcji (bez numeru źródła)" if context else "częściowy kandydat (bez numeru źródła)") if weak else ("powtórzony cytat, kandydat rezerwowy (bez numeru źródła)" if mirrored else f"źródło [S{len(sources)+1}]")
         preview({"url":a["url"],"title":title,
                  "text":prefix+caption+"\n"+_reason(q,excerpts[0],precise)
                         +"\n"+(("Nagłówek sekcji: „"+context[0]+"”\n") if context else "")+public_web.clean(excerpts[0],350)})
@@ -294,8 +298,11 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             # Keep candidate evidence bounded and use only if all stronger
             # candidates have been considered. Search order breaks ties.
             partial.append(((len(keys) if context else 0)+sum(_match(excerpts[0],keys)[1:]),a,excerpts,precise))
+        elif mirrored:mirrors067.append((a,excerpts,precise))
         else:retain(a,excerpts,precise)
     research_stop059.check()
+    retained_mirrors=min(len(mirrors067),max(0,3-len(sources)))
+    for a,excerpts,precise in mirrors067[:retained_mirrors]:retain(a,excerpts,precise)
     full_count=len(sources)
     for _,a,excerpts,precise in sorted(partial,key=lambda x:-x[0])[:max(0,3-full_count)]:retain(a,excerpts,precise)
     coverage=research_coverage054.summary(candidates,attempts,len(sources),limited,failed,irrelevant,duplicate)
@@ -309,6 +316,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     if len(hosts)==1:text+="Jedna witryna — bez niezależnego porównania.\n"
     else:text+="Odczytane różne domeny: "+str(len(hosts))+". Niezależność wydawców niepotwierdzona.\n"
     text+=coverage
+    if mirrors067:text+=f"Powtórzone dosłowne cytaty: {len(mirrors067)}; zachowane rezerwowo: {retained_mirrors}. Pierwszeństwo mają różne fragmenty. Różny tekst nie dowodzi niezależności źródeł.\n"
     if partial:
         text+=f"Pierwszeństwo pełnych dopasowań: {full_count}; częściowe fragmenty w odpowiedzi: {len(sources)-full_count}. Dopasowanie haseł nie dowodzi prawdziwości.\n"
         contextual=sum(bool(section_evidence066.saved_label(a)) for a in sources)

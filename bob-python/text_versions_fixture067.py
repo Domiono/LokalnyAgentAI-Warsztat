@@ -1,0 +1,16 @@
+STEPS=[
+ ("Tekst do redakcji: Ala ma kota.","Ala ma kota."),
+ ('W tekscie zamien "kota" na "psa"',"Ala ma psa."),
+ ('Dodaj na koncu tekstu "Koniec."',"Ala ma psa.\n\nKoniec."),
+ ("Mozesz przeszukiwac internet","Mogę odczytywać"),
+ ("Wroc do ostatniego tekstu","Ala ma psa.\n\nKoniec."),
+ ("Pokaz wersje tego tekstu","3. Ala ma psa. Koniec."),
+ ("Wroc do wersji tekstu 1","Ala ma kota."),
+ ("Pokaz historie wersji tekstu","3. Ala ma psa. Koniec."),
+ ("Przywroc wersje tekstu 3","Ala ma psa.\n\nKoniec."),
+ ("Cofnij zmiane tekstu","Ala ma psa."),
+ ("Cofnij zmiane tekstu","Ala ma kota."),
+ ("Tekst do redakcji: Ala ma kota.","Ala ma kota."),
+ ("Pokaz wersje tekstu","1. Ala ma kota."),
+ ("Wroc do wersji tekstu 3","Wybierz numer"),
+]

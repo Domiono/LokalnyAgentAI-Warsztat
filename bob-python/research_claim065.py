@@ -34,14 +34,16 @@ def run(spec,progress=None,preview=None):
  if not spec:return HOLD,None
  claim,idx=spec;words=claim.split()
  queries=[claim, " ".join(words[:idx]+words[idx+1:])]
- seen=[];rows=[];hosts=set();polarities=set();out=["Sprawdzam publiczne stwierdzenie: "+claim+". Nie rozstrzygam na podstawie samych wyników wyszukiwarki."]
+ seen=[];rows=[];weak067=[];hosts=set();polarities=set();out=["Sprawdzam publiczne stwierdzenie: "+claim+". Nie rozstrzygam na podstawie samych wyników wyszukiwarki."]
  keys=page_evidence.local_keys(claim)
  for n,q in enumerate(queries):
   if len(hosts)>=2:break
   research_stop059.check()
   if not research_refine061.safe(q):continue
   if progress:progress("Szukam pełnych deklaracji." if n==0 else "Szukam po temacie i przedmiocie stwierdzenia.")
-  _,urls,read=research.run(claim,q,progress=progress,preview=preview,exclude=seen)
+  def observed(e):
+   if preview:preview({**e,"text":e.get("text","").replace("źródło [S","odczyt [R")})
+  _,urls,read=research.run(claim,q,progress=progress,preview=observed,exclude=seen)
   for url,row in zip(urls,read):
    research_stop059.check()
    try:public_web.validate(url)
@@ -50,7 +52,8 @@ def run(spec,progress=None,preview=None):
    seen.append(url);host=(urlsplit(url).hostname or "").lower().removeprefix("www.")
    if host in hosts:continue
    passages=research_audit059.passages(row)
-   direct=[(classify(v,claim,idx),v) for v in passages if classify(v,claim,idx)]
+   from research_conflicts066 import polarity
+   direct=[(polarity(v,claim,idx),v) for v in passages if polarity(v,claim,idx)]
    if direct:
     # Preserve both contradictory claims in one page, not cherry-pick.
     unique=dict(direct);chosen=list(unique.values());status=set(unique)
@@ -60,10 +63,18 @@ def run(spec,progress=None,preview=None):
    if not chosen:continue
    saved={k:row[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","source_identity065") if k in row}
    saved.update(excerpts=chosen,citation_indexes=list(range(len(chosen))))
+   if not status:
+    weak067.append((host,saved,chosen));continue
    rows.append(saved);hosts.add(host);polarities.update(status)
    label="sprzeczne deklaracje w jednym odczycie" if len(status)>1 else "dosłownie zgodne stwierdzenie" if "yes" in status else "dosłownie przeciwne stwierdzenie" if "no" in status else "pasujące słowa, bez rozstrzygnięcia"
    out.append(f"[S{len(rows)}] {url} — {label}\n"+"\n".join("• „"+v+"”" for v in chosen))
    if len(hosts)>=2:break
+ for host,saved,chosen in weak067:
+  if len(hosts)>=2:break
+  if host in hosts:continue
+  rows.append(saved);hosts.add(host)
+  out.append(f"[S{len(rows)}] {saved['url']} — pasujące słowa, bez rozstrzygnięcia\n"+"\n".join("• „"+v+"”" for v in chosen))
+ if weak067:out.append("Pełne deklaracje mają pierwszeństwo przed fragmentami zawierającymi tylko pasujące słowa.")
  if len(polarities)>1:out.append("Odczytane deklaracje są sprzeczne. Nie rozstrzygam, która jest prawdziwa.")
  elif polarities:out.append("Znalazłem dosłowną deklarację "+("zgodną" if "yes" in polarities else "przeciwną")+", ale nie jest to dowód prawdziwości ani kompletnej aktualności.")
  else:out.append("Nie znalazłem jednoznacznej dosłownej deklaracji. Nie zgaduję odpowiedzi tak/nie.")

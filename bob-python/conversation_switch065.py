@@ -30,7 +30,7 @@ def select(entries,project,cmd):
     if mode=="invalid":return HELP,None,None
     for content,a in entries:
         if a.get("kind")=="writing" and writing is None and isinstance(content,str) and 1<=len(content)<=8000 and "\0" not in content:
-            writing=content
+            writing=(content,a)
         n=a.get("name")
         if (a.get("kind")=="local_app064" and a.get("project")==project and a.get("app") in ("calculator","form") and
                 isinstance(n,str) and NAME.fullmatch(n) and (kind is None or a["app"]==kind)):
@@ -45,7 +45,7 @@ def select(entries,project,cmd):
                 ("; ".join(labels[:8])+("; …" if len(labels)>8 else "") if labels else "brak programów")+
                 (". Możesz też wrócić do ostatniego tekstu." if writing is not None else ".")),None,None
     if mode=="writing":
-        return ("Wróciłem do ostatniego tekstu.",{"kind":"writing"},writing) if writing is not None else (MISSING,None,None)
+        return ("Wróciłem do ostatniego tekstu.",writing[1],writing[0]) if writing is not None else (MISSING,None,None)
     if name:
         a=programs.get(name)
         return ("",a,None) if a is not None else (MISSING,None,None)
@@ -60,7 +60,7 @@ def handle(chat,text,cmd):
     if a is None:return chat.result(answer)
     if writing is not None:
         # exact last authorial result; do not extend/rewrite it without a request
-        return chat.result(writing,anchor={"kind":"writing"})
+        return chat.result(writing,anchor=a)
     try:
         verified(chat,a)
     except ValueError:return chat.result(STALE)
