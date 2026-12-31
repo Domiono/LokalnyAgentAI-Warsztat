@@ -6,3 +6,7 @@ Actual Python 5/5 PASS; JShell Java test on pinned existing jsoup1.24.1 confirme
 Run from repository workspace with recovered exact source at recovery069/exact-source:
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=recovery070/web:recovery069/exact-source/bob-python python recovery070/web/test_public_evidence070.py
 jar="$PWD/recovery069/exact-source/bob-android/vendor/jsoup-1.24.1.jar"; timeout 25s java -cp "$jar" -m jdk.jshell/jdk.internal.jshell.tool.JShellToolProvider --execution local --class-path "$jar" < recovery070/web/evidence070.jsh
+
+## Optional capture-only coordinator
+coordinator070.py is a feature-off scaffold requiring immutable independently host-accepted question/scope/topic/typed criteria and approved URLs. No downloader or route; the supplied synthetic body captures are strictly parsed and intersected with existing production evidence. Each criterion produces observed context/conflicting declarations/unknown/unknown_limited, never truth_verified. Earlier query echoes, title and hidden content are rejected. Current goal digest and authenticated source receipt spans are bound; saved reuse recomputes criteria statuses. Actual 8/8 Python tests passed on restored 0.69 parser plus rebuilt controller, including disabled registry public_read. No model authority or actual public internet use. Independent Android parity and UI integration pending. Run:
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=recovery070/web:recovery070/autonomy:recovery069/exact-source/bob-python python recovery070/web/test_coordinator070.py

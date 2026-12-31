@@ -1,0 +1,13 @@
+test_actual_body_conflict (__main__.Tests.test_actual_body_conflict) ... ok
+test_featureoff (__main__.Tests.test_featureoff) ... ok
+test_no_scope_growth (__main__.Tests.test_no_scope_growth) ... ok
+test_only_decoy (__main__.Tests.test_only_decoy) ... ok
+test_overflow_holds (__main__.Tests.test_overflow_holds) ... ok
+test_recomputed_completeness (__main__.Tests.test_recomputed_completeness) ... ok
+test_registry_denies_public_effect (__main__.Tests.test_registry_denies_public_effect) ... ok
+test_tamper_and_goal (__main__.Tests.test_tamper_and_goal) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.024s
+
+OK

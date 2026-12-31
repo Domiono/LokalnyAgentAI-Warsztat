@@ -1,0 +1,10 @@
+test_actual_chat_structure_and_preview (__main__.T.test_actual_chat_structure_and_preview) ... ok
+test_disable_after_grant (__main__.T.test_disable_after_grant) ... ok
+test_feature_off_and_legacy (__main__.T.test_feature_off_and_legacy) ... ok
+test_reopen_persistent_history_no_reactivation (__main__.T.test_reopen_persistent_history_no_reactivation) ... ok
+test_wrong_selection_stale_and_cancel (__main__.T.test_wrong_selection_stale_and_cancel) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.433s
+
+OK
