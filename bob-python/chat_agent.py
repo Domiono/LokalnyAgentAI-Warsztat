@@ -437,6 +437,10 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import pending_control066
+        pending_control=pending_control066.request(text)
+        if pending_control is not None:
+            return pending_control066.handle(self,text,pending_control,a)
         import polite_read066
         read_text,hold_read=polite_read066.normalize(text)
         if hold_read:
@@ -1535,6 +1539,10 @@ class ChatAgent:
             try:png,w,h=pbr_pack057.run(self.s.w,*packed)
             except (OSError,ValueError,TypeError,zlib.error):return self.result("Nie spakowałem map PBR. Wymagane trzy różne PNG w skali szarości 8-bit, bez przeplotu, o tych samych wymiarach, maks. 1 megapiksel każda.")
             return self.result(f"Spakowałem mapy PBR do osobnego RGB PNG {w} × {h}: R = AO, G = roughness, B = metallic. Próbki zachowane dokładnie; metadane PNG pominięte. Oryginały bez zmian. W silniku ustaw teksturę jako dane liniowe i odczyt kanałów zgodnie z mapowaniem. Zapisz kopię poniżej.",anchor={"kind":"resized_png"},photo_image=base64.b64encode(png).decode())
+        import texture_quilt066
+        quilt=texture_quilt066.request(text)
+        if quilt is not None:
+            return texture_quilt066.handle(self,quilt)
         import texture_edges_repair062
         edge_fix=texture_edges_repair062.request(text)
         if edge_fix is not None:
@@ -1914,6 +1922,11 @@ class ChatAgent:
         if investigation065 is not None:
             answer,evidence=research_investigation065.run(investigation065,progress=progress,preview=preview)
             return self.result(answer,anchor=evidence if evidence is not None else a)
+        import research_matrix066
+        naturalmatrix066=research_matrix066.request(text)
+        if naturalmatrix066 is not None:
+            answer,evidence=research_matrix066.run(naturalmatrix066,progress=progress,preview=preview)
+            return self.result(answer,anchor=evidence if evidence is not None else a)
         import research_adaptive064
         adaptive=research_adaptive064.request(text)
         if adaptive is not None:
@@ -2155,6 +2168,10 @@ class ChatAgent:
             try:answer,url=package_registry056.run(*pkg)
             except (OSError,ValueError,TypeError,TimeoutError,http.client.HTTPException):return self.result("Nie potwierdziłem danych pakietu w publicznym rejestrze. Niczego nie instalowałem.")
             return self.result(answer,anchor={"kind":"search","query":pkg[1],"links":[{"url":url,"label":pkg[1],"snippet":""}],"scope":"package_registry"})
+        import ambient_pbr066
+        ambient=ambient_pbr066.request(text)
+        if ambient is not None:
+            return ambient_pbr066.handle(self,ambient)
         import commons_images059
         commons=commons_images059.request(text)
         if commons is not None:

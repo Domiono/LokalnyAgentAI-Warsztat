@@ -176,7 +176,7 @@ def apply(raw,project,mode,path,examples,source,*,metrics=None):
                 continue
             result=probe.fmt(got)
         except probe.ZeroDivisor:
-            probe.require(len(f.params)==2 and f.expr.tokens==[f.params[0][0],"/",f.params[1][0]])
+            probe.require(f.branch is not None or len(f.params)==2 and f.expr.tokens==[f.params[0][0],"/",f.params[1][0]])
             result="dzielenie przez zero"
         failures.append(f"Próba {i+1}. Wynik {result}, oczekiwano {probe.fmt(values[-1])}.")
     label={"save":"Zapamiętałem testy dla","run":"Plik","patch":"Propozycja","change":"Poprawiłem wynik jednego testu w"}[mode]

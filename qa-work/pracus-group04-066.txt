@@ -1,0 +1,1 @@
+Bob 0.66 group04 — five substantial candidates + separate live provider test, QA retries, no release.

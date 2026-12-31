@@ -156,25 +156,35 @@ final class ExampleRepair059 {
             require(tests[k].length==f.params.size()+1);
         }
         if(!diverse(tests))return new Result(MORE);
-        String[] lines=source.split("\n",-1);
-        int index=-1;
-        Matcher match=null;
-        for(int i=0;i<lines.length;i++){
-            Matcher part=LINE.matcher(lines[i]);
-            if(part.matches()){require(index<0);index=i;match=part;}
-        }
-        require(index>=0);
-        List<String> choices=candidates(match.group(2));
-        int before=FunctionProbe059.check(path,source,tests).ok;
-        if(before==tests.length)return new Result(OK);
-        List<String> winners=new ArrayList<>();
-        for(String changed:choices){
-            lines[index]=match.group(1)+changed+match.group(3);
-            String candidate=String.join("\n",lines);
-            try {
-                if(FunctionProbe059.check(path,candidate,tests).ok!=tests.length)continue;
-            }catch(IOException|ArithmeticException e){continue;}
-            winners.add(candidate);
+        List<String> choices,winners=new ArrayList<>();int before,index=-1;
+        if(f.branchOp!=null){
+            choices=BranchGuard066.candidates(source);before=FunctionProbe059.check(path,source,tests).ok;if(before==tests.length)return new Result(OK);
+            String[] rowsText=source.split("\n",-1);for(int i=0;i<rowsText.length;i++)if(BranchGuard066.COND.matcher(rowsText[i].replaceFirst("\r$","")).matches()){index=i;break;}
+            boolean uncovered=false;for(String candidate:choices)try{
+                FunctionProbe059.Function trial=new FunctionProbe059.Function(candidate,path.toLowerCase(Locale.ROOT).endsWith(".gd"));boolean yes=false,no=false;
+                for(double[] row:tests){if(trial.branchTaken(row))yes=true;else no=true;}
+                if(FunctionProbe059.check(path,candidate,tests).ok==tests.length){if(yes&&no)winners.add(candidate);else uncovered=true;}
+            }catch(IOException|ArithmeticException ignored){}
+            if(winners.isEmpty()&&uncovered)return new Result("Potrzebuję zapisanych prób obejmujących obie gałęzie warunku. Nie przygotowałem poprawki.");
+        }else{
+            String[] lines=source.split("\n",-1);
+            Matcher match=null;
+            for(int i=0;i<lines.length;i++){
+                Matcher part=LINE.matcher(lines[i]);
+                if(part.matches()){require(index<0);index=i;match=part;}
+            }
+            require(index>=0);
+            choices=candidates(match.group(2));
+            before=FunctionProbe059.check(path,source,tests).ok;
+            if(before==tests.length)return new Result(OK);
+            for(String changed:choices){
+                lines[index]=match.group(1)+changed+match.group(3);
+                String candidate=String.join("\n",lines);
+                try {
+                    if(FunctionProbe059.check(path,candidate,tests).ok!=tests.length)continue;
+                }catch(IOException|ArithmeticException e){continue;}
+                winners.add(candidate);
+            }
         }
         if(winners.isEmpty())return new Result(NONE);
         if(winners.size()>1)return distinguish(path,winners,tests);

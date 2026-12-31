@@ -948,7 +948,7 @@ class Handler(BaseHTTPRequestHandler):
             if disconnected:return
             try:self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode("utf-8"));self.wfile.flush()
             except (BrokenPipeError,ConnectionResetError):disconnected=True
-        import research_stop059, model_stop059
+        import research_stop059, model_stop059, startup_pressure066
         def update(event):
             research_stop059.check()
             emit(event)
@@ -960,6 +960,9 @@ class Handler(BaseHTTPRequestHandler):
             emit({"result":result})
         except model_stop059.Cancelled as cancelled:
             s.chat.result(str(cancelled),anchor={"kind":"interrupted_generation"})
+        except startup_pressure066.Pressure as pressure:
+            result=s.chat.result(str(pressure),anchor={"kind":"interrupted_generation"})
+            emit({"result":result})
         except research_stop059.Cancelled:
             s.chat.result(research_stop059.MESSAGE)
         except Exception as exc:emit({"error":str(exc)[:400]})

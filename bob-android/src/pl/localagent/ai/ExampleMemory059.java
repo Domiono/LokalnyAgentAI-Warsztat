@@ -229,7 +229,7 @@ final class ExampleMemory059 {
                 if(Math.abs(got-expected)<=1e-8){success|=1<<i;continue;}
                 result=FunctionProbe059.fmt(got);
             } catch(FunctionProbe059.ZeroDivisor e){
-                require(f.params.size()==2&&f.expression.tokens.equals(Arrays.asList(f.params.get(0),"/",f.params.get(1))));
+                require(f.branchOp!=null||f.params.size()==2&&f.expression.tokens.equals(Arrays.asList(f.params.get(0),"/",f.params.get(1))));
                 result="dzielenie przez zero";
             }
             problems.add("Próba "+(i+1)+". Wynik "+result+", oczekiwano "+FunctionProbe059.fmt(expected)+".");

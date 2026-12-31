@@ -136,26 +136,43 @@ def plan(raw,project,path,source,detail=None):
     if not diverse(tests):
         return MORE,None
     cases=[(t[:-1],t[-1]) for t in tests]
-    lines=source.split("\n")
-    found=[(i,LINE.fullmatch(s)) for i,s in enumerate(lines) if LINE.fullmatch(s)]
-    probe.require(len(found)==1)
-    i,match=found[0]
-    expr=match[2]
-    choices=list(candidates(expr))
-    before,_=probe.check(path,source,cases)
-    if before==len(cases):
-        return OK,None
-    winners=[]
-    for changed in choices:
-        lines[i]=match[1]+changed+match[3]
-        candidate="\n".join(lines)
-        try:
-            after,_=probe.check(path,candidate,cases)
-        except (ValueError,ArithmeticError):
-            continue
-        if after!=len(cases):
-            continue
-        winners.append(candidate)
+    if f.branch is not None:
+        import branch_guard066
+        choices=branch_guard066.candidates(source)
+        before,_=probe.check(path,source,cases)
+        if before==len(cases):return OK,None
+        winners=[];uncovered=False
+        for candidate in choices:
+            try:
+                trial=probe.Function(candidate,path.lower().endswith(".gd"))
+                coverage={trial.branch_taken(args) for args,_ in cases}
+                after,_=probe.check(path,candidate,cases)
+                if after==len(cases) and coverage!={True,False}:uncovered=True;continue
+            except (ValueError,ArithmeticError):continue
+            if after==len(cases):winners.append(candidate)
+        if not winners and uncovered:return "Potrzebuję zapisanych prób obejmujących obie gałęzie warunku. Nie przygotowałem poprawki.",None
+        i=next((k for k,line in enumerate(source.splitlines()) if branch_guard066.COND.fullmatch(line)),0)
+    else:
+        lines=source.split("\n")
+        found=[(i,LINE.fullmatch(s)) for i,s in enumerate(lines) if LINE.fullmatch(s)]
+        probe.require(len(found)==1)
+        i,match=found[0]
+        expr=match[2]
+        choices=list(candidates(expr))
+        before,_=probe.check(path,source,cases)
+        if before==len(cases):
+            return OK,None
+        winners=[]
+        for changed in choices:
+            lines[i]=match[1]+changed+match[3]
+            candidate="\n".join(lines)
+            try:
+                after,_=probe.check(path,candidate,cases)
+            except (ValueError,ArithmeticError):
+                continue
+            if after!=len(cases):
+                continue
+            winners.append(candidate)
     if not winners:
         return NONE,None
     if len(winners)>1:

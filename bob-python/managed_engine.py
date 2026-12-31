@@ -85,12 +85,26 @@ class ManagedEngine:
             checkpoint()
             with (self.logdir/"local-agent-engine.log").open("w",encoding="utf-8") as log:
                 self.proc=self.spawn(command,stdout=log,stderr=subprocess.STDOUT)
+            from startup_pressure066 import StartupPressure
+            pressure=StartupPressure()
+            def sample_pressure():
+                try:available=self.ram()
+                except (ValueError,OSError):available=None
+                return pressure.observe(available)
             for _ in range(120):
                 checkpoint()
                 if self.proc.poll() is not None:
                     hint=engine_diagnostic059.hint(self.logdir/"local-agent-engine.log")
                     raise ValueError("Silnik zakończył działanie. "+hint)
-                if self.health(port,key):break
+                low=sample_pressure()
+                if self.health(port,key):
+                    if low:
+                        # If ready coincides with the first low reading, wait
+                        # briefly for corroboration before exposing inference.
+                        for _ in range(8):checkpoint();time.sleep(.1)
+                        checkpoint();sample_pressure()
+                    if self.proc.poll() is not None:raise ValueError("Silnik zakończył działanie podczas ładowania.")
+                    break
                 # Preserve the old health poll cadence but react during its wait.
                 if cancelled is None:time.sleep(1)
                 else:

@@ -1,0 +1,1 @@
+Live ambientCG provider material import. Fail closed on network/rate limit; fixture tests only for offline transport and archive validation.

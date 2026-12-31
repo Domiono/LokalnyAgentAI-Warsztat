@@ -6,9 +6,10 @@ from decimal import Decimal, ROUND_HALF_UP
 from agent import digest
 from project_audit052 import read_bytes
 from natural_chat import fold
+import branch_guard066
 
 LIMIT=1_000_000_000_000
-UNSUPPORTED=("Nie mogę sprawdzić tego przykładu. Obsługuję jeden prosty return z obliczeniami "
+UNSUPPORTED=("Nie mogę sprawdzić tego przykładu. Obsługuję proste obliczenia oraz jedno porównanie i dwie gałęzie return "
              "w pliku .py lub .gd. Nie uruchomiłem projektu.")
 HELP=("Podaj od 1 do 12 prób. Przykład „Przetestuj funkcję w pliku cena.py dla 100 i 20 "
       "wynik 80 oraz 50 i 10 wynik 45”.")
@@ -178,11 +179,12 @@ class Function:
         rows=[s.rstrip(" \t\r") for s in lines if s.strip(" \t\r") and not s.lstrip(" \t").startswith("#")]
         if gd:
             require(rows and rows.pop(0)=="extends RefCounted")
-        require(len(rows)==2)
+        branch=branch_guard066.parse(rows)
+        require(len(rows)==2 or branch is not None)
         header=re.fullmatch(("func" if gd else "def")+r"[ \t]+("+NAME+r")\(([^()]{1,180})\)"
                             r"(?:[ \t]*->[ \t]*(int|float))?[ \t]*:",rows[0],re.ASCII)
         body=re.fullmatch(r"[ \t]+return[ \t]+(.+)",rows[1],re.ASCII)
-        require(header and body and (not gd or header[3]))
+        require(header and (body or branch is not None) and (not gd or header[3]))
         self.ret=header[3]
         self.gd=gd
         self.name=header[1]
@@ -195,6 +197,19 @@ class Function:
             used.add(m[1])
             self.params.append((m[1],m[2]))
         require(1<=len(self.params)<=2)
+        self.branch=None
+        if branch is not None:
+            if not gd:
+                import ast
+                try:ast.parse(source)
+                except SyntaxError as exc:raise ValueError("outside supported numeric subset") from exc
+            left,op,right,yes,no=branch
+            self.branch=(Expression(left,gd),op,Expression(right,gd),Expression(yes,gd),Expression(no,gd))
+            allowed={key for key,_ in self.params}
+            for expr in (self.branch[0],self.branch[2],self.branch[3],self.branch[4]):
+                require(branch_guard066.valid_tokens(expr.tokens,allowed,gd))
+            self.fallback=None;self.expr=self.branch[4]
+            return
         # The only supported conditional is a literal fallback on a zero divisor.
         guard=re.fullmatch(r"(-?(?:0|[1-9][0-9]{0,5})) if ("+NAME+r") == 0 else ("+NAME+r") / ("+NAME+r")",body[1])
         self.fallback=None
@@ -204,12 +219,18 @@ class Function:
             self.fallback=int(guard[1])
         self.expr=Expression(guard[3]+" / "+guard[4] if guard else body[1],gd)
 
+    def branch_taken(self,args):
+        require(self.branch is not None and len(args)==len(self.params))
+        scope={key:Numeric(value,self.gd and typ=="int") for (key,typ),value in zip(self.params,args)}
+        left,op,right,_,_=self.branch
+        return branch_guard066.compare(left.evaluate(scope).v,op,right.evaluate(scope).v)
+
     def call(self,args):
         require(len(args)==len(self.params))
         scope={key:Numeric(value,self.gd and typ=="int") for (key,typ),value in zip(self.params,args)}
         if self.fallback is not None and args[1]==0:
             return self.fallback
-        answer=self.expr.evaluate(scope)
+        answer=(self.branch[3] if self.branch_taken(args) else self.branch[4]).evaluate(scope) if self.branch is not None else self.expr.evaluate(scope)
         require(not self.gd or self.ret!="int" or answer.whole)
         return answer.v
 
@@ -224,7 +245,10 @@ def check(path,source,cases):
     f=Function(source,path.lower().endswith(".gd"))
     errors=[]
     for args,expected in cases:
-        got=f.call(args)
+        try:got=f.call(args)
+        except ZeroDivisor:
+            if f.branch is None:raise
+            errors.append("Dzielenie przez zero w wybranej gałęzi.");continue
         if not math.isclose(got,expected,rel_tol=0,abs_tol=1e-8):
             errors.append(f"Dla {' i '.join(map(fmt,args))} wynik {fmt(got)}, oczekiwano {fmt(expected)}.")
     return len(cases)-len(errors),errors

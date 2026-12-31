@@ -892,7 +892,19 @@ public class MainActivity extends Activity {
             ui(()->{chatAppendAnchor(message,null,marker);status.setText("Ładowanie modelu przerwane.");showChatStatus("Ładowanie modelu przerwane.");});
             return false;
         }
+        if(failure instanceof StartupPressure066.Pressure){
+            final String message=failure.getMessage();final JSONObject marker=new JSONObject().put("kind",ModelStop059.KIND);
+            ui(()->{chatAppendAnchor(message,null,marker);status.setText("Ładowanie zatrzymane z powodu RAM-u.");showChatStatus(message);});
+            return false;
+        }
         if(failure!=null)throw failure;return true;
+    }
+    private boolean startupPressure066(StartupPressure066 pressure)throws StartupPressure066.Pressure{
+        android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
+        android.app.ActivityManager.MemoryInfo info=new android.app.ActivityManager.MemoryInfo();
+        if(am==null)return pressure.observe(android.os.SystemClock.elapsedRealtime(),-1,false);
+        try{am.getMemoryInfo(info);}catch(RuntimeException unavailable){return pressure.observe(android.os.SystemClock.elapsedRealtime(),-1,false);}
+        return pressure.observe(android.os.SystemClock.elapsedRealtime(),info.availMem,info.lowMemory);
     }
     private void ensureEngine()throws Exception{
         if(textRunning()){showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");return;}
@@ -925,12 +937,32 @@ public class MainActivity extends Activity {
             if(startup!=null)startup.check();
             java.lang.Process launched=p.start();
             engine=launched;if(startup!=null)startup.bind(launched);
+            StartupPressure066 pressure=new StartupPressure066();
             for(int i=0;i<120;i++){
                 if(startup!=null)startup.check();
                 if(closed||Thread.currentThread().isInterrupted())throw new InterruptedException("Przerwano uruchamianie.");
                 if(!launched.isAlive())throw new IOException("Silnik zakończył działanie. "+EngineDiagnostic059.hint(new File(getCacheDir(),"engine.log")));
-                try{request("http://127.0.0.1:"+port+"/health",null,true);if(startup!=null)startup.check();engineReady=true;noteModelUse065();showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");ui(()->status.setText("Model działa lokalnie."));return;}catch(Exception ignored){Thread.sleep(1000);}}
+                boolean low=startupPressure066(pressure);
+                boolean healthy=false;
+                try{request("http://127.0.0.1:"+port+"/health",null,true);healthy=true;}
+                catch(Exception ignored){Thread.sleep(1000);}
+                if(!healthy)continue;
+                if(low){
+                    // Ready and a first low sample can race. Confirm while still
+                    // loading, before opening any inference request.
+                    for(int check=0;check<8;check++){if(startup!=null)startup.check();Thread.sleep(100);}
+                    startupPressure066(pressure);
+                }
+                if(startup!=null)startup.check();
+                if(!launched.isAlive())throw new IOException("Silnik zakończył działanie podczas ładowania.");
+                engineReady=true;noteModelUse065();showChatStatus(conversationModelDuringCoding!=null?"Profil programistyczny gotowy.":"Rozmowa gotowa. Napisz wiadomość.");ui(()->status.setText("Model działa lokalnie."));return;
+            }
             throw new IOException("Model nie uruchomił się w czasie.");
+        }catch(StartupPressure066.Pressure pressure){
+            try{stopEngineAndWait();}
+            catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(StartupPressure066.UNCERTAIN,e);}
+            catch(IOException|RuntimeException e){throw new IOException(StartupPressure066.UNCERTAIN,e);}
+            showChatStatus(pressure.getMessage());throw pressure;
         }catch(Exception e){stopEngine();showChatStatus("Nie udało się uruchomić rozmowy: "+e.getMessage());throw e;}
     }
     private static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte x:b)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
@@ -2109,7 +2141,62 @@ public class MainActivity extends Activity {
             if(kind.equals("hash"))return FileHash055.report(in,args[1]);
         }throw new IOException(ReadonlyBatch065.FAIL);
     }
+    private PendingControl066.Snapshot pendingSnapshot066()throws Exception{
+        PendingControl066.Snapshot s=new PendingControl066.Snapshot();
+        String project=tree==null?"":hash(tree.toString());
+        if(proposal!=null){
+            String typ=proposal.undoId==null?"patch":"undo";
+            String path=proposal.path.replaceAll("[\\p{Cntrl}]","?");if(path.length()>160)path=path.substring(0,160);
+            String key=TextWorkshop065.digest(new JSONArray().put(project).put(proposal.path).put(proposal.old).put(proposal.text).put(proposal.undoId).toString());
+            s.entries.add(new PendingControl066.Entry(typ,key,(typ.equals("patch")?"Poprawka: ":"Cofnięcie: ")+path));
+        }
+        if(groupProposal!=null){
+            JSONArray rows=new JSONArray().put(project);for(GroupChanges.Change c:groupProposal)rows.put(new JSONArray().put(c.path).put(ArtifactPhoto.sha(c.original)).put(ArtifactPhoto.sha(c.replacement)));
+            s.entries.add(new PendingControl066.Entry("group",TextWorkshop065.digest(rows.toString()),"Grupa poprawek: "+groupProposal.size()+" plików"));
+        }
+        s.running=chatFlow.hasRun()||(ghSession!=null&&ghSession.hasPendingDispatch());
+        if(!s.running&&ghSession!=null&&ghPlan!=null&&chatFlow.matchesPlan(ghPlan.optString("id"))&&Arrays.asList("file","dispatch").contains(ghPlan.optString("kind"))){
+            String key=TextWorkshop065.digest(ghPlan.toString());
+            s.entries.add(new PendingControl066.Entry("remote",key,"GitHub: "+("dispatch".equals(ghPlan.optString("kind"))?"oczekujące uruchomienie generatora; wcześniejszy zapis recepty nie zostanie cofnięty":"oczekujący zapis recepty")));
+        }
+        JSONObject stored=loadPatchDraft(),saved=stored==null?null:stored.optJSONObject("anchor");
+        if(saved!=null&&project.equals(saved.optString("project"))){
+            s.dormant=proposal==null||proposal.undoId!=null||!proposal.path.equals(saved.optString("path"))||!Objects.equals(proposal.old,saved.optString("old"))||!hash(proposal.text).equals(saved.optString("new"));
+        }
+        return s;
+    }
+    private boolean contextualPendingPatch066(JSONObject a,PendingControl066.Entry entry)throws Exception{
+        return a!=null&&"patch".equals(a.optString("kind"))&&"patch".equals(entry.type)&&tree!=null&&proposal!=null&&proposal.undoId==null&&hash(tree.toString()).equals(a.optString("project"))&&proposal.path.equals(a.optString("path"))&&Objects.equals(proposal.old,a.optString("old"))&&hash(proposal.text).equals(a.optString("new"));
+    }
+    private void pendingControl066(String text,String cmd){
+        hideKeyboard();chatInput.setText("");
+        try{
+            JSONObject prior=lastChatAnchor();PendingControl066.Snapshot s=pendingSnapshot066();JSONObject evidence=s.anchor();chatAppend("user",text);
+            if(cmd.equals("status")){chatAppendAnchor(s.report(),null,evidence);return;}
+            if(cmd.equals("hold")){chatAppendAnchor(PendingControl066.HOLD+(s.running?"\n"+PendingControl066.RUN:"")+"\n"+s.report(),null,evidence);return;}
+            ArrayList<PendingControl066.Entry> picks=new ArrayList<>();
+            if(cmd.equals("this")){
+                for(PendingControl066.Entry e:s.entries)if(contextualPendingPatch066(prior,e))picks.add(e);
+                if(picks.isEmpty()&&s.matches(prior)&&s.entries.size()==1&&!s.running&&!s.dormant)picks.addAll(s.entries);
+                if(picks.isEmpty()){chatAppendAnchor(PendingControl066.UNCLEAR,null,evidence);return;}
+            }else for(PendingControl066.Entry e:s.entries)if(cmd.equals(e.type))picks.add(e);
+            if(picks.size()!=1){chatAppendAnchor(cmd.equals("remote")&&s.running?PendingControl066.RUN:picks.size()>1?PendingControl066.UNCLEAR:PendingControl066.NONE,null,evidence);return;}
+            if(!pendingSnapshot066().matches(evidence)){chatAppend("assistant",PendingControl066.UNCLEAR);return;}
+            PendingControl066.Entry picked=picks.get(0);
+            if("remote".equals(picked.type)){
+                if(ghPlan==null||ghSession==null||!chatFlow.matchesPlan(ghPlan.optString("id"))){chatAppend("assistant",PendingControl066.UNCLEAR);return;}
+                String id=ghPlan.optString("id");ghSession.discard(id);chatFlow.discard(id);ghPlan=null;
+                chatAction.setText("Odrzucono propozycję.");chatAppend("assistant","Odrzuciłem tylko oczekującą operację GitHub. Nie uruchomiłem jej. Nie cofnięto wcześniejszego zapisu recepty ani gałęzi.");refreshChatActions();return;
+            }
+            if("group".equals(picked.type))groupProposal=null;
+            else{removeMatchingDraft(proposal);proposal=null;}
+            if(proposal==null&&groupProposal==null)pending.setText("Brak zmian.");
+            chatAppend("assistant","Odrzuciłem oczekującą propozycję: "+picked.label+". Nie zapisano żadnych plików.");refreshChatActions();
+        }catch(Exception e){chatReply("Nie potwierdziłem odrzucenia ani zmiany stanu propozycji.");}
+    }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        final String pendingCommand066=PendingControl066.request(text);
+        if(pendingCommand066!=null){pendingControl066(text,pendingCommand066);return;}
         final String creativeKind066=CreativeIntent.explicit(text);
         if("creative_hold".equals(creativeKind066)||"creative_multi".equals(creativeKind066)){
             hideKeyboard();chatInput.setText("");
@@ -4615,6 +4702,18 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply("Nie spakowałem map PBR. Wymagane trzy różne PNG w skali szarości 8-bit, bez przeplotu, o tych samych wymiarach, maks. 1 megapiksel każda.");}
             });return;
         }
+        final String[] quilt=TextureQuilt066.request(text);
+        if(quilt!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(TextureQuilt066.BAD);return;}
+            job("Składam większą teksturę z wycinków próbki…",()->{
+                try{Uri uri=resolveAny(quilt[0]);if(uri==null||!projectAssetExists(quilt[0]))throw new IOException(TextureQuilt066.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(TextureQuilt066.BAD);raw=ArtifactPhoto.readBounded(in,8*1024*1024);}
+                    TextureQuilt066.Result r=TextureQuilt066.build(raw,Integer.parseInt(quilt[1]));if(!folder.equals(tree))throw new IOException(TextureQuilt066.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Tekstura gotowa.");});
+                }catch(Exception e){chatReply(TextureQuilt066.BAD);}
+            });return;
+        }
         final String[] edgeFix=TextureEdgesRepair062.request(text);
         if(edgeFix!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
@@ -5179,6 +5278,14 @@ public class MainActivity extends Activity {
                 return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
+        final String[] naturalmatrix066=ResearchMatrix066.request(text);
+        if(naturalmatrix066!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(naturalmatrix066.length<2){chatAppendAnchor(ResearchMatrix066.HOLD,null,anchor);return;}
+            researchJob("Porównuję publiczne źródła według kryteriów…",()->{
+                ResearchPair062.Result result=ResearchMatrix066.run(naturalmatrix066,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Porównanie źródeł zakończone.");};
+            });return;
+        }
         final String[] adaptive064=ResearchAdaptive064.request(text);
         if(adaptive064!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(adaptive064.length!=2){chatAppendAnchor(ResearchAdaptive064.HOLD,null,anchor);return;}
@@ -5483,6 +5590,16 @@ public class MainActivity extends Activity {
                 try{PackageRegistry056.Result result=PackageRegistry056.run(pkg[0],pkg[1]);answer=result.text;found=new JSONObject().put("kind","search").put("query",pkg[1]).put("links",new JSONArray().put(new JSONObject().put("url",result.url).put("label",pkg[1]).put("snippet",""))).put("scope","package_registry");}
                 catch(Exception e){answer="Nie potwierdziłem danych pakietu w publicznym rejestrze. Niczego nie instalowałem.";}
                 final String result=answer;final JSONObject evidence=found;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        final String ambient=AmbientPbr066.request(text);
+        if(ambient!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Pobieram publiczne mapy PBR ambientCG…",()->{
+                try{AmbientPbr066.Result r=AmbientPbr066.run(ambient);ResearchStop059.check();
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Materiał gotowy.");});
+                }catch(Exception e){chatReply(AmbientPbr066.BAD);}
             });return;
         }
         final String commons=CommonsImages059.request(text);

@@ -29,7 +29,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
 from research_priority_fixture066 import Q,EXPECTED,SELECTED,QUERY,URLS
-r=send(Q,EXPECTED,"priority066-results")
+from web_search import fold
+r=send(fold(Q),EXPECTED,"priority066-results")
 assert r["anchor"]["sources"]==SELECTED and "UNVERIFIED" not in r["content"],r
 log=adb("logcat","-d","-s","BobPriority066QA:I").decode()
 assert log.count("search "+QUERY)==1,log

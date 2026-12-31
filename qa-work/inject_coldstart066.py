@@ -18,6 +18,7 @@ replace(old,old+'''
 ''')
 old='''    private long availableRam(){'''
 replace(old,'''    private boolean qaCold066(){return new File(getFilesDir(),"qa-coldstart066").isFile();}
+    private int qaPressureSamples066;
     private long availableRam(){if(qaCold066())return 5L*1073741824L;''')
 old='''            if(!exe.isFile()||!exe.canExecute())throw new IOException("Brak wykonywalnego silnika ARM64.");'''
 replace(old,'''            if(!qaCold066()&&(!exe.isFile()||!exe.canExecute()))throw new IOException("Brak wykonywalnego silnika ARM64.");''')
@@ -26,6 +27,7 @@ replace(old,'''            ProcessBuilder p=qaCold066()?new ProcessBuilder("/sys
 old='''            engine=launched;if(startup!=null)startup.bind(launched);'''
 replace(old,old+'''
             if(qaCold066()){
+                qaPressureSamples066=0;
                 android.util.Log.i("BobColdQA","spawn alive="+launched.isAlive());
                 try(FileOutputStream f=new FileOutputStream(new File(getFilesDir(),"qa-coldspawn066"))){f.write(1);}
             }
@@ -49,4 +51,17 @@ replace(old,old+'''
             }
             throw new IOException("QA prohibits all other localhost requests");
         }''')
+old='''    private boolean startupPressure066(StartupPressure066 pressure)throws StartupPressure066.Pressure{'''
+replace(old,old+'''
+        if(qaCold066()){
+            boolean sustained=new File(getFilesDir(),"qa-pressure-sustained066").isFile();
+            boolean transientMode=new File(getFilesDir(),"qa-pressure-transient066").isFile();
+            boolean low=sustained||(transientMode&&qaPressureSamples066==0);
+            qaPressureSamples066++;
+            android.util.Log.i("BobColdQA","pressure sample="+qaPressureSamples066+" low="+low);
+            return pressure.observe(android.os.SystemClock.elapsedRealtime(),low?128L*1024*1024:2L*1073741824L,low);
+        }''')
+old='''            showChatStatus(pressure.getMessage());throw pressure;'''
+replace(old,'''            if(qaCold066())android.util.Log.i("BobColdQA","pressure stopped engine="+(engine==null?"null":engine.isAlive()));
+'''+old)
 p.write_text(s,encoding="utf-8")
