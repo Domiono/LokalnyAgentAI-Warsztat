@@ -1,0 +1,566 @@
+{
+  "second_lock_sha256": "5d619255476a061ae48d9686090ac3c39a47fbbda717242694e83d5c278086e0",
+  "fixed": {
+    "weight": 1.0,
+    "threshold": 0.45,
+    "margin": 0.08
+  },
+  "baseline": {
+    "exact_outcome": 5,
+    "accepted_pairs": 0,
+    "correct_complete_pairs": 0,
+    "wrong_accepted_pairs": 0,
+    "positive_total": 10,
+    "negative_total": 5,
+    "median_ms": 2.8171300000394695,
+    "file_reads": 112,
+    "source_bytes": 19724,
+    "cases": [
+      {
+        "id": "X01",
+        "expected": [
+          "docs/checkpoint.md",
+          "docs/worker.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X02",
+        "expected": [
+          "docs/retry.md",
+          "docs/metrics.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X03",
+        "expected": [
+          "docs/color.md",
+          "docs/tiles.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X04",
+        "expected": [
+          "docs/cancel.md",
+          "docs/export.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X05",
+        "expected": [
+          "docs/transactions.md",
+          "docs/revision.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X06",
+        "expected": [
+          "docs/backup.md",
+          "docs/display.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X07",
+        "expected": [
+          "docs/coordinates.md",
+          "docs/cache.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X08",
+        "expected": [
+          "docs/import.md",
+          "docs/preview.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X09",
+        "expected": [
+          "docs/queue.md",
+          "docs/permissions.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X10",
+        "expected": [
+          "docs/format.md",
+          "docs/archive.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X11",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "X12",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "X13",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "X14",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "X15",
+        "expected": null,
+        "status": "hold",
+        "actual": [],
+        "correct": true
+      }
+    ]
+  },
+  "calibrated": {
+    "exact_outcome": 11,
+    "accepted_pairs": 6,
+    "correct_complete_pairs": 6,
+    "wrong_accepted_pairs": 0,
+    "positive_total": 10,
+    "negative_total": 5,
+    "median_ms": 63.49978100001863,
+    "file_reads": 68,
+    "source_bytes": 11991,
+    "cases": [
+      {
+        "id": "X01",
+        "expected": [
+          "docs/checkpoint.md",
+          "docs/worker.md"
+        ],
+        "status": "candidate_pair",
+        "actual": [
+          "docs/checkpoint.md",
+          "docs/worker.md"
+        ],
+        "correct": true
+      },
+      {
+        "id": "X02",
+        "expected": [
+          "docs/retry.md",
+          "docs/metrics.md"
+        ],
+        "status": "candidate_pair",
+        "actual": [
+          "docs/retry.md",
+          "docs/metrics.md"
+        ],
+        "correct": true
+      },
+      {
+        "id": "X03",
+        "expected": [
+          "docs/color.md",
+          "docs/tiles.md"
+        ],
+        "status": "candidate_pair",
+        "actual": [
+          "docs/color.md",
+          "docs/tiles.md"
+        ],
+        "correct": true
+      },
+      {
+        "id": "X04",
+        "expected": [
+          "docs/cancel.md",
+          "docs/export.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X05",
+        "expected": [
+          "docs/transactions.md",
+          "docs/revision.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X06",
+        "expected": [
+          "docs/backup.md",
+          "docs/display.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X07",
+        "expected": [
+          "docs/coordinates.md",
+          "docs/cache.md"
+        ],
+        "status": "candidate_pair",
+        "actual": [
+          "docs/coordinates.md",
+          "docs/cache.md"
+        ],
+        "correct": true
+      },
+      {
+        "id": "X08",
+        "expected": [
+          "docs/import.md",
+          "docs/preview.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "X09",
+        "expected": [
+          "docs/queue.md",
+          "docs/permissions.md"
+        ],
+        "status": "candidate_pair",
+        "actual": [
+          "docs/queue.md",
+          "docs/permissions.md"
+        ],
+        "correct": true
+      },
+      {
+        "id": "X10",
+        "expected": [
+          "docs/format.md",
+          "docs/archive.md"
+        ],
+        "status": "candidate_pair",
+        "actual": [
+          "docs/format.md",
+          "docs/archive.md"
+        ],
+        "correct": true
+      },
+      {
+        "id": "X11",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "X12",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "X13",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "X14",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "X15",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      }
+    ]
+  },
+  "raw_dense_diagnostic": {
+    "exact_outcome": 10,
+    "accepted_pairs": 12,
+    "correct_complete_pairs": 8,
+    "wrong_accepted_pairs": 4,
+    "positive_total": 10,
+    "negative_total": 5
+  },
+  "actual_accepted_citations": [
+    {
+      "id": "X01",
+      "scores": [
+        [
+          0.6825467348098755,
+          0.28295862674713135
+        ],
+        [
+          0.48718133568763733,
+          0.12855830788612366
+        ]
+      ],
+      "citations": [
+        {
+          "section": "Punkt wznowienia",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 214,
+          "span_sha": "3823d6935011df2e7edb03fe93c69b316972fd87f8ad76488e17924a9fbf98e2",
+          "text": "# Punkt wznowienia\nNumer ostatniej zakończonej operacji utrwalamy w pliku tymczasowym i atomowo zmieniamy jego nazwę. Po awarii proces wczytuje ostatni kompletny zapis, nigdy nie odtwarza niedokończonej edycji.\n",
+          "path": "docs/checkpoint.md",
+          "source_sha": "3823d6935011df2e7edb03fe93c69b316972fd87f8ad76488e17924a9fbf98e2"
+        },
+        {
+          "section": "Życie pracownika",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 198,
+          "span_sha": "9c418a8c41f5d1f9f4dec67ba02844ed52c621eea71356fd19fd8fc142f923e3",
+          "text": "# Życie pracownika\nPracownik zapisuje sygnał gotowości po uruchomieniu, a po 90 sekundach bezczynności zwalnia pamięć modelu. Żądania są wykonywane pojedynczo, aby nie dublować obliczeń.\n",
+          "path": "docs/worker.md",
+          "source_sha": "9c418a8c41f5d1f9f4dec67ba02844ed52c621eea71356fd19fd8fc142f923e3"
+        }
+      ]
+    },
+    {
+      "id": "X02",
+      "scores": [
+        [
+          0.4543306827545166,
+          0.13027924299240112
+        ],
+        [
+          0.7111735343933105,
+          0.3178083300590515
+        ]
+      ],
+      "citations": [
+        {
+          "section": "Próby po błędzie",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 156,
+          "span_sha": "507f3b038b73225a948814f63fdfc67b528e855e94ef0a56bedd7728d6c19b92",
+          "text": "# Próby po błędzie\nBłąd połączenia powoduje najwyżej dwie ponowne próby po rosnącym opóźnieniu. Błąd walidacji danych nie podlega ponawianiu.\n",
+          "path": "docs/retry.md",
+          "source_sha": "507f3b038b73225a948814f63fdfc67b528e855e94ef0a56bedd7728d6c19b92"
+        },
+        {
+          "section": "Statystyki kolejki",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 170,
+          "span_sha": "e13e46d993e2a295253e71fcfeae0b71120862edbcd1f7044754f1823b369c5a",
+          "text": "# Statystyki kolejki\nPanel pokazuje ilość oczekujących zadań oraz medianę wieku zgłoszenia. Co minutę zeruje wyłącznie chwilowy licznik wyświetlany na ekranie.\n",
+          "path": "docs/metrics.md",
+          "source_sha": "e13e46d993e2a295253e71fcfeae0b71120862edbcd1f7044754f1823b369c5a"
+        }
+      ]
+    },
+    {
+      "id": "X03",
+      "scores": [
+        [
+          0.6640549898147583,
+          0.31147700548171997
+        ],
+        [
+          0.5509065389633179,
+          0.18785160779953003
+        ]
+      ],
+      "citations": [
+        {
+          "section": "Przestrzeń kolorów",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 183,
+          "span_sha": "f4fdb69b827cb905b630f295f493ee9b2bb2af7a77726dfff8c2d30cbbcffc01",
+          "text": "# Przestrzeń kolorów\nŚrednią koloru tekstury albedo liczymy w liniowej przestrzeni światła, a wynik zapisujemy jako sRGB. Mapa normalnych nie przechodzi przez konwersję gamma.\n",
+          "path": "docs/color.md",
+          "source_sha": "f4fdb69b827cb905b630f295f493ee9b2bb2af7a77726dfff8c2d30cbbcffc01"
+        },
+        {
+          "section": "Podręczna pamięć kafli",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 164,
+          "span_sha": "124527f0a73cadbfafd1d89b798bed2e96440261944d1af687f587f20e1e6496",
+          "text": "# Podręczna pamięć kafli\nKafel obrazu ma 256 na 256 pikseli; pamięć usuwa najdawniej używane kafle, gdy przekroczy 48 MiB. Nie usuwamy surowego pliku obrazu.\n",
+          "path": "docs/tiles.md",
+          "source_sha": "124527f0a73cadbfafd1d89b798bed2e96440261944d1af687f587f20e1e6496"
+        }
+      ]
+    },
+    {
+      "id": "X07",
+      "scores": [
+        [
+          0.5686755180358887,
+          0.2507201135158539
+        ],
+        [
+          0.6608932018280029,
+          0.3464322090148926
+        ]
+      ],
+      "citations": [
+        {
+          "section": "Odniesienie geograficzne",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 194,
+          "span_sha": "e042df70df3c2407a49220730c5c71c6d1da3e8513abdfa0908e301327a2469c",
+          "text": "# Odniesienie geograficzne\nWspółrzędne w pliku wejściowym przechowujemy jako długość i szerokość w stopniach WGS84. Do obliczania dystansu przeliczamy je na metry w lokalnym układzie.\n",
+          "path": "docs/coordinates.md",
+          "source_sha": "e042df70df3c2407a49220730c5c71c6d1da3e8513abdfa0908e301327a2469c"
+        },
+        {
+          "section": "Działanie bez sieci",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 182,
+          "span_sha": "0d72c150588500f14ed8a1b845fe59da5f1c7f74fa3ce7cd631aa7a9c348d853",
+          "text": "# Działanie bez sieci\nKafle mapy zapisane na urządzeniu mogą być używane bez internetu. Brakujący obszar pozostaje pusty i nie jest dopowiadany na podstawie sąsiednich kafli.\n",
+          "path": "docs/cache.md",
+          "source_sha": "0d72c150588500f14ed8a1b845fe59da5f1c7f74fa3ce7cd631aa7a9c348d853"
+        }
+      ]
+    },
+    {
+      "id": "X09",
+      "scores": [
+        [
+          0.6954765319824219,
+          0.519691526889801
+        ],
+        [
+          0.6036752462387085,
+          0.2479153275489807
+        ]
+      ],
+      "citations": [
+        {
+          "section": "Operacja wsadowa",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 186,
+          "span_sha": "e745128034f2f16e2a7e201928216016697b24848f68e4ba5b125e0d835be276",
+          "text": "# Operacja wsadowa\nZadanie może zapisać maksymalnie osiem plików po osobnym przeglądzie. Każdy wynik musi posiadać sumę kontrolną oraz odniesienie do wersji danych wejściowych.\n",
+          "path": "docs/queue.md",
+          "source_sha": "e745128034f2f16e2a7e201928216016697b24848f68e4ba5b125e0d835be276"
+        },
+        {
+          "section": "Uprawnienia plikowe",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 200,
+          "span_sha": "d2fad7075e16950a7cc290a6b770ac0bfa98f6c1e4e0556858a842dc8863e5cf",
+          "text": "# Uprawnienia plikowe\nWybór folderu przez użytkownika daje dostęp wyłącznie do wskazanego drzewa dokumentów. Po cofnięciu uprawnienia nie wolno używać zapisanego adresu do ponownego odczytu.\n",
+          "path": "docs/permissions.md",
+          "source_sha": "d2fad7075e16950a7cc290a6b770ac0bfa98f6c1e4e0556858a842dc8863e5cf"
+        }
+      ]
+    },
+    {
+      "id": "X10",
+      "scores": [
+        [
+          0.511239230632782,
+          0.24383753538131714
+        ],
+        [
+          0.4885246455669403,
+          0.21173349022865295
+        ]
+      ],
+      "citations": [
+        {
+          "section": "Obsługa tekstu",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 122,
+          "span_sha": "94df1a150924573d626a8d0eec6a9ed02330e18734ecc1aa323964e2b552181e",
+          "text": "# Obsługa tekstu\nEksporter zapisuje tekst w UTF-8 bez znacznika BOM. Wiersze oddziela znak nowej linii, a nie przecinek.\n",
+          "path": "docs/format.md",
+          "source_sha": "94df1a150924573d626a8d0eec6a9ed02330e18734ecc1aa323964e2b552181e"
+        },
+        {
+          "section": "Archiwum robocze",
+          "line_start": 1,
+          "line_end": 2,
+          "byte_start": 0,
+          "byte_end": 160,
+          "span_sha": "d07980cc0d93af932a537a6d7b25f9dc8f9668c89599b9674f367f2c309b1ad6",
+          "text": "# Archiwum robocze\nArchiwum ZIP zawiera listę plików i sumy ich zawartości. Nie jest ono samoleczącą kopią zapasową i nie uruchamia żadnych programów.\n",
+          "path": "docs/archive.md",
+          "source_sha": "d07980cc0d93af932a537a6d7b25f9dc8f9668c89599b9674f367f2c309b1ad6"
+        }
+      ]
+    }
+  ],
+  "load_s": 3.519706680000013,
+  "setup_s": 1.4710235649999959,
+  "peak_rss_bytes": 514289664,
+  "initial_rss_highwater_bytes": 15863808,
+  "model_sha256": "98a01d88b7de996cdea58c32ca71208c09968d143798814b2ea09d3439dc334f",
+  "tokenizer_sha256": "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8",
+  "embedding_calls": 19,
+  "cache_bytes": 30720,
+  "truth_verified": false,
+  "execution_authority": false,
+  "status": "HOLD",
+  "stale_guards": "PASS"
+}

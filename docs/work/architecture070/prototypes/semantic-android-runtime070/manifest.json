@@ -1,0 +1,45 @@
+{
+  "status": "HOLD",
+  "files": {
+    "AndroidManifest.xml": {
+      "bytes": 427,
+      "sha256": "3e6645ee03fbdc5b2adda64e9e8b40be781a93a5ba6077032c06383cd8e2701d"
+    },
+    "README.md": {
+      "bytes": 2522,
+      "sha256": "472a7f5aed6c904b36e47322fc626b4aa18854a760a7fb156c22f8ccdb79b830"
+    },
+    "RuntimeProbe070.java": {
+      "bytes": 7710,
+      "sha256": "450b374a78350e73207af0cb3cc9ecb13472be927265f089fcb554bb71990f77"
+    },
+    "abi-proof.log": {
+      "bytes": 2205,
+      "sha256": "98cfa66f1744e73bb40406a1af6f4f9f37164a796795992af5b9ebc516e8b8a5"
+    },
+    "compile.log": {
+      "bytes": 130,
+      "sha256": "43244d6554e0ffdcfd2fe97fd3bc54da2aa9f639beb3705c33b83ecbc5fbee0b"
+    },
+    "emulator-proposal.sh": {
+      "bytes": 3487,
+      "sha256": "1d5103f1ee2c09519884bbc89f418cfbdb921f4b093fa01eafe1d0aaeadf7ac7"
+    },
+    "host-reference.json": {
+      "bytes": 82894,
+      "sha256": "9acc3912b8b80280ec5c46b40f939deaadfb22d562cd1ba161dfdf554498850a"
+    },
+    "host.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host_reference070.py": {
+      "bytes": 2284,
+      "sha256": "59f499ff82e0b60d93bb610041b4bd8314836d11818befbb2d115e6b2ad0bba9"
+    },
+    "preregister.json": {
+      "bytes": 861,
+      "sha256": "c496ac2ca07e0bbf921fb86e56521df372f3adc899b91af86efe2a5eb24b8cb3"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2  runtime.aar
+32eaa4b185ab1935dc80ae034c8fbf8a140633268a7eaed98fc65fb25f337835  classes.jar
+999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e  jni/arm64-v8a/libonnxruntime.so
+  Class:                             ELF64
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x10f7230 0x10f7230 R E 0x4000
+  LOAD           0x10f7230 0x00000000010fb230 0x00000000010fb230 0x0656b8 0x065dd0 RW  0x4000
+  LOAD           0x115c8e8 0x00000000011648e8 0x00000000011648e8 0x001a88 0x00d338 RW  0x4000
+5614bd018cca9031c4dbcfc2a3bece42fae52861a92ff09c4bd2491bd93ac758  jni/arm64-v8a/libonnxruntime4j_jni.so
+  Class:                             ELF64
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x011d60 0x011d60 R E 0x4000
+  LOAD           0x011d60 0x0000000000015d60 0x0000000000015d60 0x000330 0x0012a0 RW  0x4000
+e3e67500ac56271802355bad3a46dcfcb90ce6392d9c4793b5a2c48da0d2a4e9  jni/x86_64/libonnxruntime.so
+  Class:                             ELF64
+  Machine:                           Advanced Micro Devices X86-64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x1477c20 0x1477c20 R E 0x4000
+  LOAD           0x1477c20 0x000000000147bc20 0x000000000147bc20 0x063bc0 0x0643e0 RW  0x4000
+  LOAD           0x14db7e0 0x00000000014e37e0 0x00000000014e37e0 0x001b10 0x00aec0 RW  0x4000
+bc96f7f9245dbf66110dccab9394c9283188ce28c4ad6d8ba3dc1ded842b9324  jni/x86_64/libonnxruntime4j_jni.so
+  Class:                             ELF64
+  Machine:                           Advanced Micro Devices X86-64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x0114c0 0x0114c0 R E 0x4000
+  LOAD           0x0114c0 0x00000000000154c0 0x00000000000154c0 0x0002e0 0x000b40 RW  0x4000
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="ai.onnxruntime" >
+
+    <uses-sdk android:minSdkVersion="24" />
+
+</manifest>aarFormatVersion=1.0
+aarMetadataVersion=1.0
+minCompileSdk=1
+minCompileSdkExtension=0
+minAndroidGradlePluginVersion=1.0.0

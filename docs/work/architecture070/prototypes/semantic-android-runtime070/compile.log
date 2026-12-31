@@ -1,0 +1,1 @@
+PASS Android SDK35 Java compile only against exact official Android1.22.0 classes.jar; bash -n review-only emulator proposal PASS

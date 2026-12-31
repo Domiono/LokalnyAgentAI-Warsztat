@@ -1,0 +1,38 @@
+{
+  "status": "HOLD",
+  "raw_private_path_error_log_not_public_sha256": "0703f84af066d1cd8ab1e2c29be6d59c4f5770fc20f35d334c5381771813bf9b",
+  "files": {
+    "README.md": {
+      "bytes": 2148,
+      "sha256": "2d45c9134bb76c372707fabe718a0718120fa15d7dda8a5b7e3ba0c8fa1e2231"
+    },
+    "fixed_eval070.py": {
+      "bytes": 5020,
+      "sha256": "e7d103c3ccf917908312ca8218ae4cff669da28c0cd67123c964cde23fda20cb"
+    },
+    "fixed_eval070_max5.py": {
+      "bytes": 5020,
+      "sha256": "94eee639e26e1d1441cab78ad7a40978d3db2048a180e5a4f28d79b0451ea076"
+    },
+    "run070.py": {
+      "bytes": 12560,
+      "sha256": "4ff78094e0a87be6688563a2ad50b39657448b20b72badf0452421cd39f556ad"
+    },
+    "second-result.json": {
+      "bytes": 15925,
+      "sha256": "bd70811c94e91b3a6187306ebe46f2a5444953d1e2bee2272b64b72240c55783"
+    },
+    "second-run.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "semantic-second-locked.json": {
+      "bytes": 8537,
+      "sha256": "5d619255476a061ae48d9686090ac3c39a47fbbda717242694e83d5c278086e0"
+    },
+    "token-vectors.json": {
+      "bytes": 19339,
+      "sha256": "38ca2353041c551f577f370fb02b410931204c69698823d98c38704ee65e2be2"
+    }
+  }
+}
