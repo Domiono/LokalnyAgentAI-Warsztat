@@ -1,0 +1,6 @@
+[
+ {"name":"smaller threshold","path":"held.py","source":"def rule(x):\n if x < -800:\n  return x-1\n return 0\n","rows":[[1,0],[2,0]],"expected":-802},
+ {"name":"equality branch","path":"held.py","source":"def rule(x):\n if x == 77:\n  return 3\n return 0\n","rows":[[1,0],[2,0]],"expected":3},
+ {"name":"two arguments","path":"held.py","source":"def rule(x,y):\n if x < y:\n  return y-x\n return 0\n","rows":[[2,1,0],[3,2,0]],"expected":1},
+ {"name":"reversed GDScript","path":"held.gd","source":"extends RefCounted\nfunc rule(x: int) -> int:\n if x >= 0:\n  return x\n return 9\n","rows":[[1,1],[2,2]],"expected":9}
+]

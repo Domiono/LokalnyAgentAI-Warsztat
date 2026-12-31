@@ -29,6 +29,9 @@ final class PublicResearch {
   return runMore(question,q,progress,preview,exclude,false);
  }
  static Result runMore(String question,String q,Progress progress,Preview preview,Set<String> exclude,boolean preferFull)throws Exception{
+  return runMore(question,q,progress,preview,exclude,preferFull,PublicWeb::readPage);
+ }
+ static Result runMore(String question,String q,Progress progress,Preview preview,Set<String> exclude,boolean preferFull,Reader reader)throws Exception{
   String query=PublicSearchPolicy.check(q);
   JSONObject result;
   progress.report("Szukam publicznych informacji…");
@@ -41,7 +44,7 @@ final class PublicResearch {
    ResearchStop059.check();
    return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać."+(e instanceof SearchFailure068?"\n"+((SearchFailure068)e).report:"")+ResearchResume054.HINT,new JSONArray(),new JSONArray());
   }
-  return readResults(question,query,result,progress,preview,exclude,PublicWeb::readPage,preferFull);
+  return readResults(question,query,result,progress,preview,exclude,reader,preferFull);
  }
  static Result runSite(String site,String q,Progress progress,Preview preview,Set<String> exclude)throws Exception{
   String domain=SiteResearch055.host(site);String query=SiteResearch055.query(q);JSONObject result;

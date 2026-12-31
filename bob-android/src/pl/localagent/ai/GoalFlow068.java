@@ -69,6 +69,7 @@ final class GoalFlow068{
   boolean comparison=HASH_CUE.matcher(t).find()&&COMPARISON_REF.matcher(t).find();String family=ps.isEmpty()?SemanticFileScope068.infer(text):null;
   if((READ.matcher(t).find()||comparison)&&INSPECT.matcher(t).find())for(String path:ps)if(PRIVATE_PATH.matcher(NaturalChat.fold(path)).find())return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"scope");
   if(IntentCorrections066.request(text)!=null)return null;
+  Goal grouped=ObservationGroups069.interpret(text);if(grouped!=null)return grouped;
   Goal compound=PairedGoal068.interpret(text);if(compound!=null)return compound;
   if(ADVICE.matcher(t).find()||!(family!=null||(READ.matcher(t).find()||comparison)&&INSPECT.matcher(t).find()&&(ps.size()>=2||comparison&&ps.size()==1||ps.isEmpty()&&LOCAL.matcher(t).find()&&(PLURAL.matcher(t).find()||AUTO_SCOPE.matcher(t).find()))))return null;
   if(NONREAD.matcher(t).find()||text.trim().matches("(?s)^[\"„«`].*"))return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"scope");
@@ -104,7 +105,7 @@ final class GoalFlow068{
  }
  static List<Step> skeleton(Goal g,List<String> targets){
   if(targets.isEmpty()||targets.size()>MAX_TARGETS)return null;Set<String> types=new HashSet<>();List<Step> out=new ArrayList<>();
-  if(g.mode.equals("paired")){if(!targets.equals(g.targets)||g.paired.size()!=targets.size()||g.expected!=null||new HashSet<>(g.paired).size()<2)return null;for(int i=0;i<targets.size();i++){String p=targets.get(i),k=g.paired.get(i);if(!PairedGoal068.compatible(k,p))return null;out.add(new Step(k,p,p));}return out;} 
+  if(g.mode.equals("paired")){if(!targets.equals(g.targets)||g.paired.size()!=targets.size()||g.expected!=null||new HashSet<>(g.paired).size()<2)return null;Set<String> pairs=new HashSet<>();for(int i=0;i<targets.size();i++){String p=targets.get(i),k=g.paired.get(i);if(!PairedGoal068.compatible(k,p)||!pairs.add(k+"\u0000"+p))return null;out.add(new Step(k,p,p));}return out;} 
   for(String p:targets){if(!lexical(p)||!g.formats.isEmpty()&&!g.formats.contains(ext(p)))return null;types.add(ext(p));List<String> ks=kinds(g.mode,p);if(ks.isEmpty())return null;for(String k:ks){Step step=new Step(k,p,p);if(k.equals("hash"))step.expected=g.expected;out.add(step);}}
   if(g.targets.isEmpty()&&!g.formats.isEmpty()&&!types.equals(new HashSet<>(g.formats)))return null;
   return out.size()<=MAX_STEPS?out:null;
@@ -164,9 +165,9 @@ final class GoalFlow068{
  }
  static Action start(String text,String project)throws Exception{
   Goal g=interpret(text);
-  try{List<String> existing=NaturalReadPlan066.request(text);if(existing!=null){if(g==null||!(g.mode.equals("paired")||g.mode.equals("hold")&&g.reason.equals("paired_scope")))return null;NaturalReadPlan066.Plan parsed=NaturalReadPlan066.prepare(existing);if(parsed!=null&&parsed.steps!=null&&parsed.error==null)return null;}}catch(Exception ignored){}
+  try{List<String> existing=NaturalReadPlan066.request(text);if(existing!=null){if(g==null||!(g.mode.equals("paired")||g.mode.equals("hold")&&Arrays.asList("paired_scope","grouped_scope","grouped_limit").contains(g.reason)))return null;if(!Arrays.asList("grouped_observations","grouped_scope","grouped_limit").contains(g.reason)){NaturalReadPlan066.Plan parsed=NaturalReadPlan066.prepare(existing);if(parsed!=null&&parsed.steps!=null&&parsed.error==null)return null;}}}catch(Exception ignored){}
   if(g==null)return null;
-  if(g.mode.equals("hold"))return new Action(g.reason.equals("paired_scope")?"Nie potwierdziłem każdego żądanego wyniku osobno. Podaj konkretne parametry tych plików; niczego jeszcze nie odczytałem.":g.reason.equals("mixed")?MIXED:g.reason.equals("limit")?LIMIT:g.reason.equals("hash_scope")?"Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem.":HOLD,null);
+  if(g.mode.equals("hold"))return new Action(Arrays.asList("paired_scope","grouped_scope").contains(g.reason)?"Nie potwierdziłem każdego żądanego wyniku osobno. Podaj konkretne parametry tych plików; niczego jeszcze nie odczytałem.":g.reason.equals("mixed")?MIXED:Arrays.asList("limit","grouped_limit").contains(g.reason)?LIMIT:g.reason.equals("hash_scope")?"Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem.":HOLD,null);
   if(project==null)return new Action("Wybierz folder źródeł projektu. "+HOLD,null);
   return new Action(g,TextWorkshop065.digest(text),g.targets,new JSONObject(),false);
  }
@@ -369,6 +370,7 @@ final class GoalFlow068{
   }
   Map<String,String> resolved=new LinkedHashMap<>();
   for(String target:a.targets){
+   if(resolved.containsKey(target))continue;
    String p=overrides.containsKey(target)?overrides.get(target):target;
    if(a.fields.has(GoalRevision068.KEY)){if(!lexical(p)||!ext(p).equals(ext(target)))return new TextWorkshop065.Result(HOLD,null);resolved.put(target,p);continue;}
    Resolution r=host.resolver.locate(p);

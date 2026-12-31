@@ -129,6 +129,9 @@ def interpret(text):
     if (READ_CUE.search(t) or comparison) and INSPECT_CUE.search(t) and any(PRIVATE_PATH.search(fold(p)) for p in ps):return Goal("hold",(),(),"scope")
     import intent_corrections066
     if intent_corrections066.request(text) is not None:return None
+    import observation_groups069
+    grouped=observation_groups069.interpret(text)
+    if grouped is not None:return grouped
     import paired_goal068
     compound=paired_goal068.interpret(text)
     if compound is not None:
@@ -182,7 +185,7 @@ def candidates(goal,targets):
     if goal.mode=="paired":
         import paired_goal068
         if tuple(targets)!=goal.targets or len(goal.paired)!=len(targets) or goal.expected or any(not paired_goal068.compatible(k,p) for k,p in zip(goal.paired,targets)):return None
-        return list(zip(goal.paired,targets)) if len(set(goal.paired))>=2 else None
+        return list(zip(goal.paired,targets)) if len(set(goal.paired))>=2 and len(set(zip(goal.paired,targets)))==len(targets) else None
     out=[]
     for p in targets:
         kinds=kinds_for(goal.mode,p)
@@ -439,6 +442,7 @@ def preflight(chat,goal,targets,overrides,exact=False):
     if spec is None:return None,("metric",None,None)
     resolved={}
     for requested in targets:
+        if requested in resolved:continue
         # Override must come from exact prior user clarification, validated
         # by caller. Never treat a stored model-generated path as authority.
         path=overrides.get(requested,requested)
@@ -647,9 +651,13 @@ def start_if_goal(chat,text,progress):
     try:
         existing=legacy_plan.request(text)
         if existing is not None:
-            if not new or not (new.mode=="paired" or new.mode=="hold" and new.reason=="paired_scope"):return None
-            prepared,error=legacy_plan.prepare(existing)
-            if prepared is not None and error is None:return None
+            if not new or not (new.mode=="paired" or new.mode=="hold" and new.reason in ("paired_scope","grouped_scope","grouped_limit")):return None
+            # A recognized shared-artifact scope is complete only through its
+            # strict binder. A permissive old matcher might omit an unsupported
+            # second observation or reverse requested order.
+            if new.reason not in ("grouped_observations","grouped_scope","grouped_limit"):
+                prepared,error=legacy_plan.prepare(existing)
+                if prepared is not None and error is None:return None
     except (ValueError,TypeError,ArithmeticError,RecursionError):pass
     import config_key_goal068
     if new is None:
@@ -662,7 +670,7 @@ def start_if_goal(chat,text,progress):
             result=config_key_goal068.request(chat,text,"diagnosis",progress,semantic=True)
             if result is not None:return result
     chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
-    if new.mode=="hold":return chat.result("Nie potwierdziłem każdego żądanego wyniku osobno. Podaj konkretne parametry tych plików; niczego jeszcze nie odczytałem." if new.reason=="paired_scope" else MIXED if new.reason=="mixed" else LIMIT if new.reason=="limit" else "Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem." if new.reason=="hash_scope" else HOLD)
+    if new.mode=="hold":return chat.result("Nie potwierdziłem każdego żądanego wyniku osobno. Podaj konkretne parametry tych plików; niczego jeszcze nie odczytałem." if new.reason in ("paired_scope","grouped_scope") else MIXED if new.reason=="mixed" else LIMIT if new.reason in ("limit","grouped_limit") else "Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem." if new.reason=="hash_scope" else HOLD)
     return run_goal(chat,sha(text),new,new.targets,{},progress)
 
 def resume_existing(chat,text,progress):

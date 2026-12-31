@@ -2557,6 +2557,26 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void runBranchCoverage069(String text,BranchCoverage069.Request request,JSONObject prior){
+        hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri selected=tree;
+        if(selected==null||proposal!=null||groupProposal!=null){chatReply(BranchCoverage069.HOLD);return;}
+        job("Sprawdzam pokrycie zapisanych testów…",()->{
+            try{
+                String project=hash(selected.toString());
+                JSONObject marker=prior!=null&&"project_read".equals(prior.optString("kind"))&&project.equals(prior.optString("project"))?prior.optJSONObject(BranchCoverage069.KEY):null;
+                String path=request.path!=null?request.path:marker!=null?marker.optString("path"):null;
+                if(!FunctionProbe059.safe(path)||!selected.equals(tree)){chatReply(BranchCoverage069.HOLD);return;}
+                String raw=prefs.getString(ExampleMemory059.KEY,"{}"),source=strictText(rawFile(path));
+                BranchCoverage069.Result result=request.value==null?BranchCoverage069.inspect(raw,project,path,source):BranchCoverage069.propose(raw,project,path,source,marker,request.value);
+                if(!selected.equals(tree)||proposal!=null||groupProposal!=null||!source.equals(strictText(rawFile(path)))||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}"))){chatReply(BranchCoverage069.HOLD);return;}
+                if(result.updated!=null&&!prefs.edit().putString(ExampleMemory059.KEY,result.updated).commit()){prefs.edit().putString(ExampleMemory059.KEY,raw).commit();chatReply(BranchCoverage069.HOLD);return;}
+                JSONObject anchor=new JSONObject().put("kind","project_read").put("project",project);
+                if(result.marker!=null)anchor.put(BranchCoverage069.KEY,result.marker);
+                ui(()->{chatAppendAnchor(result.answer,null,anchor);status.setText("Sprawdzanie zakończone.");});
+            }catch(Exception e){chatReply(BranchCoverage069.HOLD);}
+        });
+    }
+
     private void runExampleFeedback069(String text,ExampleFeedback069.Request request,JSONObject prior){
         hideKeyboard();chatInput.setText("");chatAppend("user",text);
         final Uri selected=tree;
@@ -4138,6 +4158,8 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(CopyTests067.BAD);}
             });return;
         }
+        BranchCoverage069.Request coverage069=BranchCoverage069.request(text);
+        if(coverage069!=null){runBranchCoverage069(text,coverage069,lastChatAnchor());return;}
         ExampleFeedback069.Request correction069=ExampleFeedback069.request(text);
         if(correction069!=null){runExampleFeedback069(text,correction069,lastChatAnchor());return;}
         ExampleMemory059.Request savedTests=ExampleMemory059.request(text);
@@ -7336,6 +7358,13 @@ public class MainActivity extends Activity {
             if(ResearchMoreScope069.requested(anchor)){
                 researchJob("Kontynuuję w wybranym publicznym źródle…",()->{
                     ResearchPair062.Result r=ResearchMoreScope069.run(anchor,prior,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                    return ()->{chatAppendAnchor(r.text,null,r.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+                });return;
+            }
+            if(ResearchMoreVerified069.requested(anchor)){
+                if(prior.round>=ResearchMore054.MAX_ROUNDS){chatAppendAnchor(ResearchMoreVerified069.LIMIT,null,anchor);return;}
+                researchJob("Szukam kolejnych publicznych źródeł…",()->{
+                    ResearchPair062.Result r=ResearchMoreVerified069.run(anchor,prior,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
                     return ()->{chatAppendAnchor(r.text,null,r.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
                 });return;
             }

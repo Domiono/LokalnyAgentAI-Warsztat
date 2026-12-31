@@ -1008,6 +1008,11 @@ class ChatAgent:
         if composed is not None:
             self.add("user",text)
             return self.result(helper_composition066.command(self,composed),anchor={"kind":"project_read","project":self.project_key()})
+        import branch_coverage069
+        coverage=branch_coverage069.request(text)
+        if coverage is not None:
+            self.add("user",text);answer,detail=branch_coverage069.handle(self,a,coverage)
+            return self.result(answer,anchor=detail)
         import example_feedback069
         correction=example_feedback069.request(text)
         if correction is not None:
@@ -2511,6 +2516,10 @@ class ChatAgent:
             import research_more_scope069
             if research_more_scope069.requested(a):
                 answer,kept=research_more_scope069.run(a,prior,progress,preview)
+                return self.result(answer,anchor=kept)
+            import research_more_verified069
+            if research_more_verified069.requested(a):
+                answer,kept=research_more_verified069.run(a,prior,progress,preview)
                 return self.result(answer,anchor=kept)
             if rounds>=research_more054.MAX_ROUNDS:return self.result("Wykonałem już trzy ograniczone rundy tego researchu. Zadaj nowe, dokładniejsze pytanie.",anchor=research_refine061.carry(a,research_more054.anchor(q,[],[],known,rounds,a.get("research_all",[]))))
             answer,links,sources=research.run(q,q,progress=progress,preview=preview,exclude=known)
