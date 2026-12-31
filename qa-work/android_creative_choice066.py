@@ -6,7 +6,7 @@ assert os.getenv("BOB_DISPOSABLE_HISTORY")=="1"
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
-from creative_choice_fixture066 import SHARED,IMAGE,MATERIAL,UNKNOWN,INDEPENDENT,FILENAME,AMBIGUOUS_SHARED
+from creative_choice_fixture066 import SHARED,IMAGE,MATERIAL,UNKNOWN,INDEPENDENT,FILENAME
 from creative_choice066 import UNSUPPORTED
 from creative_request066 import MULTI
 import unicodedata

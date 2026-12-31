@@ -440,6 +440,17 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import web_capability066 as webcap
+        webcap_cmd=webcap.request(text)
+        if webcap_cmd and (webcap_cmd!="dissent" or webcap.relevant(self,a)):
+            return webcap.handle(self,text,webcap_cmd,a)
+        import read_correction066
+        correction=read_correction066.request(text)
+        if correction is not None:
+            prior_read=read_correction066.previous(self,a)
+            if prior_read:return read_correction066.handle(self,text,correction,prior_read)
+            if isinstance(a,dict) and a.get("kind") in ("project_read","artifact_intent065","read_correction066"):
+                self.add("user",text);return self.result(read_correction066.MISSING)
         import model_context_metrics066 as model_metrics
         metric_cmd=model_metrics.request(text)
         if metric_cmd:
@@ -2338,6 +2349,9 @@ class ChatAgent:
             from template_preset import parse, size_note, needs_size_help, SIZE_HELP
             preset=parse(text)
             if preset is not None:
+                import preset_local066
+                if not preset_local066.explicit_render(text):
+                    return preset_local066.present(self,preset,"Prosty model 3D "+size_note(text)+".")
                 from creative_intent import local_only
                 if self.s.repo is None or local_only(text):
                     import local_blender059

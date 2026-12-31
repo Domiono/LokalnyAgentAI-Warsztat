@@ -5,9 +5,23 @@ import os,re,subprocess,time,xml.etree.ElementTree as ET
 from pathlib import Path
 OUT=Path('result');OUT.mkdir(exist_ok=True)
 def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
-def dump():
+def _dump_once():
  adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
  return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+def dump():
+ # Recover accidental notification/quick settings shade ONLY on disposable QA
+ # emulator; always re-read actual app UI before observing any test outcome.
+ xml=_dump_once()
+ try:
+  root=ET.fromstring(xml)
+  rows=list(root.iter('node'))
+  shade=any(n.get('package')=='com.android.systemui' and n.get('resource-id')=='com.android.systemui:id/legacy_window_root' for n in rows) and any(n.get('text')=='Display brightness' or n.get('content-desc','').startswith('Display brightness') for n in rows)
+  if shade and os.getenv('BOB_DISPOSABLE_HISTORY')=='1' and adb('get-serialno').startswith(b'emulator-'):
+   (OUT/'qa-shade-recovered.xml').write_text(xml)
+   adb('shell','cmd','statusbar','collapse');time.sleep(2)
+   xml=_dump_once()
+ except (ET.ParseError,subprocess.CalledProcessError,subprocess.TimeoutExpired):pass
+ return xml
 launcher_dialog_dismissed=False
 def wait_for(predicate,timeout=120):
  global launcher_dialog_dismissed

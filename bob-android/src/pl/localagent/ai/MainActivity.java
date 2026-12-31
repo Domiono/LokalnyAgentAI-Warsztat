@@ -2228,6 +2228,30 @@ public class MainActivity extends Activity {
         }catch(Exception e){chatReply(CreativeChoice066.HOLD);}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        final String webCapability066=WebCapability066.request(text);
+        if(webCapability066!=null&&(!webCapability066.equals("dissent")||WebCapability066.relevant(chatHistory,lastChatAnchor()))){
+            String evidence=WebCapability066.evidence(chatHistory,lastChatAnchor());hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            try{chatAppendAnchor(WebCapability066.answer(webCapability066,evidence),null,new JSONObject().put("kind","web_capability066").put("web_evidence066",evidence));}
+            catch(Exception e){chatAppend("assistant",WebCapability066.answer(webCapability066,evidence));}return;
+        }
+        final String readCorrection066=ReadCorrection066.request(text);
+        if(readCorrection066!=null){
+            final JSONObject prior=lastChatAnchor();final Uri folder=tree;
+            ReadCorrection066.Context chosen=null;try{chosen=ReadCorrection066.previous(chatHistory,prior,folder==null?null:hash(folder.toString()));}catch(Exception ignored){}
+            if(chosen!=null||prior!=null&&Arrays.asList("project_read","artifact_intent065","read_correction066").contains(prior.optString("kind"))){
+                final ReadCorrection066.Context context=chosen;hideKeyboard();chatInput.setText("");chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatną korektę]":text);
+                if(context==null||folder==null){chatAppend("assistant",ReadCorrection066.MISSING);return;}
+                try{
+                    final String project=hash(folder.toString());final JSONObject oldEvidence=ReadCorrection066.evidence(context,context.prior,project);
+                    if(readCorrection066.isEmpty()){chatAppendAnchor("Rozumiem, poprzedni odczyt dotyczył pliku "+context.prior.ops.get(0).args[0]+". Napisz, jaki wynik miałeś na myśli, np. inną kolumnę, inny pomiar albo inny plik.",null,oldEvidence);return;}
+                    final ReadCorrection066.Step next=ReadCorrection066.rewrite(context.prior,readCorrection066);
+                    if(next==null||next.ambiguous){chatAppendAnchor(ReadCorrection066.HOLD,null,oldEvidence);return;}
+                    for(NaturalReadPlan066.Read op:next.ops){String[] parts=op.args[0].split("/",-1);if(parts.length>8){chatAppendAnchor(ReadCorrection066.HOLD,null,oldEvidence);return;}for(String part:parts)if(!allowedName(part)){chatAppendAnchor(ReadCorrection066.HOLD,null,oldEvidence);return;}}
+                    final JSONObject nextEvidence=ReadCorrection066.evidence(context,next,project);
+                    job("Sprawdzam poprawiony zakres odczytu…",()->{String answer=ReadCorrection066.answer(next,(kind,args)->readLocalTool065(folder,kind,args));ui(()->{if(!Objects.equals(folder,tree)){chatReply(ReadCorrection066.MISSING);return;}chatAppendAnchor(answer,null,nextEvidence);});});return;
+                }catch(Exception e){chatAppend("assistant",ReadCorrection066.HOLD);return;}
+            }
+        }
         final String modelMetric066=ModelContextMetrics066.request(text);
         if(modelMetric066!=null){
             final JSONObject prior=lastChatAnchor();final String localArchive=ModelContextMetrics066.previous(chatHistory,prior);
@@ -5876,6 +5900,13 @@ public class MainActivity extends Activity {
                 final String message="Przygotowałem prosty model 3D "+TemplatePreset.sizeNote(text)+".";
                 hideKeyboard();chatInput.setText("");chatAppend("user",text);creativeRecipe=preset;
                 job("Przygotowuję prosty model 3D…",()->{
+                    if(!PresetLocal066.explicitRender(text)){
+                        try{AbsoluteModel064.Result r=PresetLocal066.build(getCacheDir(),preset,message);
+                            String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                            ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");}); 
+                        }catch(Exception e){chatReply(PresetLocal066.BAD);}
+                        return;
+                    }
                     if(ghSession==null||CreativeIntent.localOnly(text)){
                         if("chair".equals(preset.optString("name"))){
                             SketchPreview059.Result rendered=SketchPreview059.present(chatMediaDir(),preset,"studio","Krzesło 3D z oparciem. To lokalny szkic, nie fotorealistyczny render. Możesz zapisać receptę do Blendera na komputerze.");
