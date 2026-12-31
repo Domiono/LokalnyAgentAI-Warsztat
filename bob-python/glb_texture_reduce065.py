@@ -101,16 +101,22 @@ def optimize(raw,limit):
   if "sparse" in a:raise ValueError(BAD)
   if "bufferView" in a:accessviews.add(integer(a["bufferView"]))
  imageviews=set();mods={};rows=[];before=after=0;skips=0
- usage=roles(doc)
+ usage=roles(doc);shared={}
+ for i,img in enumerate(images):
+  if not isinstance(img,dict) or "uri" in img:raise ValueError(BAD)
+  v=integer(img["bufferView"]);mime=img.get("mimeType")
+  if v in shared and shared[v][0]!=mime:raise ValueError(BAD)
+  shared.setdefault(v,(mime,set()))[1].update(usage[i])
  for i,img in enumerate(images):
   if not isinstance(img,dict) or "uri" in img:raise ValueError(BAD)
   v=integer(img["bufferView"])
-  if v>=len(views) or v in imageviews or v in accessviews or "byteStride" in views[v] or "target" in views[v]:raise ValueError(BAD)
-  imageviews.add(v);start,end,_=segments[v]
-  if img.get("mimeType")!="image/png" or not usage[i]:
+  if v>=len(views) or v in accessviews or "byteStride" in views[v] or "target" in views[v]:raise ValueError(BAD)
+  if v in imageviews:continue
+  imageviews.add(v);start,end,_=segments[v];kinds=shared[v][1]
+  if img.get("mimeType")!="image/png" or not kinds:
    skips+=1;continue
-  if len(usage[i])!=1:raise ValueError(BAD)
-  kind=next(iter(usage[i]));blob,old,new=reduce_image(oldbin[start:end],limit,kind)
+  if len(kinds)!=1:raise ValueError(BAD)
+  kind=next(iter(kinds));blob,old,new=reduce_image(oldbin[start:end],limit,kind)
   before+=old[0]*old[1]*4;after+=new[0]*new[1]*4
   rows.append({"image":i,"role":kind,"old_size":old,"new_size":new})
   if old!=new:mods[v]=blob

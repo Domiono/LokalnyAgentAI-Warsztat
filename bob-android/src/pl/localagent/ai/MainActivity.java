@@ -4911,6 +4911,18 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(GlbPbrBind065.BAD);}
             });return;
         }
+        final String dedupMaps=GlbMapDedup068.request(text);
+        if(dedupMaps!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(GlbMapDedup068.BAD);return;}
+            job("Łączę identyczne dane obrazów bezstratnie…",()->{
+                try{Uri uri=resolveAny(dedupMaps);if(uri==null||!projectAssetExists(dedupMaps))throw new IOException(GlbMapDedup068.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(GlbMapDedup068.BAD);raw=ArtifactPhoto.readBounded(in,GlbMapDedup068.CAP);}
+                    GlbFit062.Result r=GlbMapDedup068.optimize(getCacheDir(),raw);if(!folder.equals(tree))throw new IOException(GlbMapDedup068.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Kopia bez duplikatów gotowa.");});
+                }catch(Exception e){chatReply(GlbMapDedup068.SAME.equals(e.getMessage())?GlbMapDedup068.SAME:GlbMapDedup068.BAD);}
+            });return;
+        }
         final String[] reducedTextures=GlbTextureReduce065.request(text);
         if(reducedTextures!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null){chatReply(GlbTextureReduce065.BAD);return;}
@@ -6389,13 +6401,19 @@ public class MainActivity extends Activity {
                 return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
+        if(DirectProof068.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(DirectProof068.missing(anchor)<0){chatAppendAnchor(DirectProof068.HOLD,null,anchor);return;}
+            researchJob("Ponawiam tylko brakujące źródło…",()->{
+                ResearchPair062.Result r=DirectProof068.retry(anchor,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(r.text,null,r.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+            });return;
+        }
         final String[] directCompare=DirectCompare055.requested(text);
         if(directCompare!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(directCompare[0].isEmpty()){chatAppend("assistant","Podaj dwa różne publiczne adresy HTTPS i temat porównania.");return;}
             researchJob("Czytam dwa wskazane źródła…",()->{
-                PublicResearch.Result r=DirectCompare055.run(directCompare[0],directCompare[1],directCompare[2],msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
-                JSONObject evidence=DirectCompare055.anchor(directCompare[0],directCompare[1],directCompare[2],r);
-                return ()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+                ResearchPair062.Result r=DirectProof068.run(directCompare[0],directCompare[1],directCompare[2],msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(r.text,null,r.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         final Integer tableExport=WebTableExport055.requested(text);

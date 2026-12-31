@@ -1413,6 +1413,10 @@ class ChatAgent:
         bound_pbr=glb_pbr_bind065.request(text)
         if bound_pbr is not None:
             return glb_pbr_bind065.handle(self,bound_pbr)
+        import glb_map_dedup068
+        dedup_maps=glb_map_dedup068.request(text)
+        if dedup_maps is not None:
+            return glb_map_dedup068.handle(self,dedup_maps)
         import glb_texture_reduce065
         reduced_textures=glb_texture_reduce065.request(text)
         if reduced_textures is not None:
@@ -2174,13 +2178,16 @@ class ChatAgent:
         if addsource067 is not None:
             answer,kept=research_addsource067.run(a,addsource067,progress,preview)
             return self.result(answer,anchor=kept)
-        import direct_compare055
+        import direct_compare055,direct_proof068
+        if direct_proof068.requested(text):
+            answer,kept=direct_proof068.retry(a,progress,preview)
+            return self.result(answer,anchor=kept)
         direct=direct_compare055.requested(text)
         if direct is not None:
             u,v,q=direct
             if not u:return self.result("Podaj dwa różne publiczne adresy HTTPS i temat porównania.")
-            answer,links,sources=direct_compare055.run(u,v,q,progress=progress,preview=preview)
-            return self.result(answer,anchor=direct_compare055.anchor(u,v,q,links,sources))
+            answer,kept=direct_proof068.run(u,v,q,progress,preview)
+            return self.result(answer,anchor=kept)
         import web_table_export055
         table_index=web_table_export055.requested(text)
         if table_index is not None:

@@ -88,12 +88,13 @@ final class GlbTextureReduce065{
   for(int i=1;i<sorted.size();i++)if(sorted.get(i-1)[1]>sorted.get(i)[0])throw new IOException(BAD);
   Set<Integer> accessviews=new HashSet<>();for(int i=0;i<access.length();i++){JSONObject a=access.getJSONObject(i);if(a.has("sparse"))throw new IOException(BAD);if(a.has("bufferView"))accessviews.add(GlbScene060.idx(a.get("bufferView")));}
   Set<Integer> iviews=new HashSet<>();Map<Integer,byte[]> mods=new HashMap<>();JSONArray rows=new JSONArray();long before=0,after=0;int skips=0;
-  List<Set<String>> usage=roles(doc);
+  List<Set<String>> usage=roles(doc);Map<Integer,Set<String>> shared=new HashMap<>();Map<Integer,String> types=new HashMap<>();
+  for(int i=0;i<images.length();i++){JSONObject img=images.getJSONObject(i);if(img.has("uri"))throw new IOException(BAD);int view=GlbScene060.idx(img.get("bufferView"));String mime=img.optString("mimeType");if(types.containsKey(view)&&!types.get(view).equals(mime))throw new IOException(BAD);types.put(view,mime);shared.computeIfAbsent(view,k->new HashSet<>()).addAll(usage.get(i));}
   for(int i=0;i<images.length();i++){
    JSONObject img=images.getJSONObject(i);if(img.has("uri"))throw new IOException(BAD);
-   int view=GlbScene060.idx(img.get("bufferView"));if(view>=views.length()||!iviews.add(view)||accessviews.contains(view)||views.getJSONObject(view).has("byteStride")||views.getJSONObject(view).has("target"))throw new IOException(BAD);
-   int[] range=segments.get(view);
-   Set<String> kinds=usage.get(i);if(!"image/png".equals(img.optString("mimeType"))||kinds.isEmpty()){skips++;continue;}
+   int view=GlbScene060.idx(img.get("bufferView"));if(view>=views.length()||accessviews.contains(view)||views.getJSONObject(view).has("byteStride")||views.getJSONObject(view).has("target"))throw new IOException(BAD);
+   if(!iviews.add(view))continue;int[] range=segments.get(view);
+   Set<String> kinds=shared.get(view);if(!"image/png".equals(img.optString("mimeType"))||kinds.isEmpty()){skips++;continue;}
    if(kinds.size()!=1)throw new IOException(BAD);String kind=kinds.iterator().next();
    Img r=reduce(Arrays.copyOfRange(oldbin,range[0],range[1]),limit,kind);
    before+=(long)r.w*r.h*4;after+=(long)r.W*r.H*4;

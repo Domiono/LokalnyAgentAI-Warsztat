@@ -13,11 +13,8 @@ def requested(text):
   return u,v,q
  except (ValueError,TypeError):return ("","","")
 def run(u,v,q,progress=None,preview=None):
- if public_web.validate(u)==public_web.validate(v):raise ValueError("Dwa adresy")
- result={"query":q,"provider":"Dwa wskazane adresy (bez wyszukiwania)","links":[{"url":u,"label":"S1","snippet":""},{"url":v,"label":"S2","snippet":""}]}
- answer,links,sources=research.run(q,q,search=lambda _:result,progress=progress,preview=preview)
- intro="Porównuję wyłącznie dwa wskazane adresy; nie rozstrzygam zgodności bez pasujących odczytów."
- if len(links)<2:intro+=" Nie uzyskałem dwóch pasujących odczytów, więc porównanie jest niepełne."
- return intro+"\n"+answer,links,sources
+ import direct_proof068
+ answer,a=direct_proof068.run(u,v,q,progress,preview)
+ return answer,a["sources"],a["read_sources"]
 def anchor(u,v,q,links,sources):
  return {**research_more054.anchor(q,links,sources),"research_direct":[u,v]}

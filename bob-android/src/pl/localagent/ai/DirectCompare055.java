@@ -15,13 +15,8 @@ final class DirectCompare055{
   catch(Exception e){return new String[]{"","",""};}
  }
  static PublicResearch.Result run(String u,String v,String q,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{
-  validatePair(u,v);
-  JSONArray links=new JSONArray();for(String url:new String[]{u,v})links.put(new JSONObject().put("url",url).put("label","Wskazany adres").put("snippet",""));
-  JSONObject saved=new JSONObject().put("query",q).put("links",links).put("provider","Dwa wskazane adresy (bez wyszukiwania)");
-  PublicResearch.Result result=PublicResearch.readSaved(saved,progress,preview);
-  String intro="Porównuję wyłącznie dwa wskazane adresy; nie rozstrzygam zgodności bez pasujących odczytów.";
-  if(result.links.length()<2)intro+=" Nie uzyskałem dwóch pasujących odczytów, więc porównanie jest niepełne.";
-  return new PublicResearch.Result(intro+"\n"+result.text,result.links,result.readSources);
+  ResearchPair062.Result r=DirectProof068.run(u,v,q,progress,preview);
+  return new PublicResearch.Result(r.text,r.evidence.getJSONArray("sources"),r.evidence.getJSONArray("read_sources"));
  }
  static JSONObject anchor(String u,String v,String q,PublicResearch.Result r)throws Exception{
   return ResearchMore054.anchor(q,r,Collections.emptySet(),1).put("research_direct",new JSONArray(Arrays.asList(u,v)));
