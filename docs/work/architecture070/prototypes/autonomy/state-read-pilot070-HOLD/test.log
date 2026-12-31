@@ -1,0 +1,15 @@
+test_01_actual (__main__.PilotTests.test_01_actual) ... ok
+test_02_cancel_restart (__main__.PilotTests.test_02_cancel_restart) ... ok
+test_03_stale_new_turn (__main__.PilotTests.test_03_stale_new_turn) ... ok
+test_04_featureoff_wrongkey_tamper (__main__.PilotTests.test_04_featureoff_wrongkey_tamper) ... ok
+test_05_unapproved_and_scope (__main__.PilotTests.test_05_unapproved_and_scope) ... ok
+test_06_fresh_ordinary_new_turn (__main__.PilotTests.test_06_fresh_ordinary_new_turn) ... ok
+test_07_partial_failure (__main__.PilotTests.test_07_partial_failure) ... ok
+test_08_actual_process_exit (__main__.PilotTests.test_08_actual_process_exit) ... ok
+test_09_receipt_presentation_tamper (__main__.PilotTests.test_09_receipt_presentation_tamper) ... ok
+test_10_unseen_actual_goal (__main__.PilotTests.test_10_unseen_actual_goal) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 1.793s
+
+OK
