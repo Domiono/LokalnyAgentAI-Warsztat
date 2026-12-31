@@ -17,7 +17,7 @@ final class GoalFlow068{
  static final Pattern WRITE=Pattern.compile("\\b(?:usun\\w*|skasuj\\w*|nadpisz\\w*|zapisz\\w*|uruchom\\w*|wyslij\\w*|opublikuj\\w*|zainstaluj\\w*|pobierz\\w*|przenies\\w*|edytuj\\w*|napraw\\w*|zmien\\w*|generuj\\w*|wygeneruj\\w*|stworz\\w*|utworz\\w*|rozpakuj\\w*|wyeksportuj\\w*|wykonaj\\w*)\\b");
  static final Pattern EXTERNAL=Pattern.compile("https?://|\\b(?:github|internet|online|przegladark\\w*)\\b"),COMPARE=Pattern.compile("\\b(?:porown\\w*|czy sa takie same|taka sama|ten sam rozmiar|roznic\\w*|identyczn\\w*)\\b"),UNSUPPORTED=Pattern.compile("\\b(?:podsumuj|sum\\w* kolumn\\w*|sredni\\w*|minimum|maksimum|najwieksz\\w*|najmniejsz\\w*|oblicz|policz|statystyk\\w*)\\b"),NEGATED=Pattern.compile("\\b(?:niczego nie zmieniaj|nic nie zmieniaj|nie zmieniaj(?: plikow)?|nie zapisuj(?: plikow)?|bez (?:zmian|zapisu|modyfikacji|uruchamiania)|tylko odczyt|bez (?:rozpakowywania|wysylania|publikowania))\\b");
  static final Pattern COMPARISON_REF=Pattern.compile("\\b(?:porown\\w*|zgodn\\w*|oczekiwan\\w*|referencyjn\\w*|wzorcow\\w*|taka\\s+sama)\\b"),HASH_CUE=Pattern.compile("\\b(?:sha-?256|sum\\w*\\s+kontroln\\w*)\\b"),NONREAD=Pattern.compile("\\b(?:gdyby\\w*|jesli|jezeli|czy\\s+mozna|w\\s+przyszlosci|jak\\s+(?:moge|mozna|powinienem)|projektowanie|projektuj|tworze|stworzyc|wygenerowac|narysowac|fotorealist\\w*|poradz|doradz|inspiracj\\w*)\\b"),PRIVATE_PATH=Pattern.compile("(?:hasl[oa]|kod(?:y)?[_ .-]*dostep|klucz[_ .-]*prywatn|dane[_ .-]*logowania)"),HEX_LITERAL=Pattern.compile("(?<![a-fA-F0-9])[a-fA-F0-9]{64}(?![a-fA-F0-9])");
- static class Goal{String mode,reason,expected;List<String> targets,formats;Goal(String m,List<String> t,List<String> f,String r){mode=m;targets=t;formats=f;reason=r;}}
+ static class Goal{String mode,reason,expected;List<String> targets,formats;List<String> paired=Collections.emptyList();Goal(String m,List<String> t,List<String> f,String r){mode=m;targets=t;formats=f;reason=r;}}
  static class Step{String kind,requested,path,expected;Step(String k,String r,String p){kind=k;requested=r;path=p;}}
  static class Resolution{String path;List<String> choices;Resolution(String p,List<String> c){path=p;choices=c;}}
  static final String AUTO_FIELD="auto_targets068",FAMILY_OPTIONS="family_options068",FAMILY_CHOICE="family_choice_source068";
@@ -68,6 +68,7 @@ final class GoalFlow068{
   boolean comparison=HASH_CUE.matcher(t).find()&&COMPARISON_REF.matcher(t).find();String family=ps.isEmpty()?SemanticFileScope068.infer(text):null;
   if((READ.matcher(t).find()||comparison)&&INSPECT.matcher(t).find())for(String path:ps)if(PRIVATE_PATH.matcher(NaturalChat.fold(path)).find())return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"scope");
   if(IntentCorrections066.request(text)!=null)return null;
+  Goal compound=PairedGoal068.interpret(text);if(compound!=null)return compound;
   if(ADVICE.matcher(t).find()||!(family!=null||(READ.matcher(t).find()||comparison)&&INSPECT.matcher(t).find()&&(ps.size()>=2||comparison&&ps.size()==1||ps.isEmpty()&&LOCAL.matcher(t).find()&&(PLURAL.matcher(t).find()||AUTO_SCOPE.matcher(t).find()))))return null;
   if(NONREAD.matcher(t).find()||text.trim().matches("(?s)^[\"„«`].*"))return new Goal("hold",Collections.emptyList(),Collections.emptyList(),"scope");
   if(ps.isEmpty()&&AUTO_SCOPE.matcher(t).find()&&AUTO_NONREAD.matcher(t).find())return null;
@@ -102,6 +103,7 @@ final class GoalFlow068{
  }
  static List<Step> skeleton(Goal g,List<String> targets){
   if(targets.isEmpty()||targets.size()>MAX_TARGETS)return null;Set<String> types=new HashSet<>();List<Step> out=new ArrayList<>();
+  if(g.mode.equals("paired")){if(!targets.equals(g.targets)||g.paired.size()!=targets.size()||g.expected!=null||new HashSet<>(g.paired).size()<2)return null;for(int i=0;i<targets.size();i++){String p=targets.get(i),k=g.paired.get(i);if(!PairedGoal068.compatible(k,p))return null;out.add(new Step(k,p,p));}return out;} 
   for(String p:targets){if(!lexical(p)||!g.formats.isEmpty()&&!g.formats.contains(ext(p)))return null;types.add(ext(p));List<String> ks=kinds(g.mode,p);if(ks.isEmpty())return null;for(String k:ks){Step step=new Step(k,p,p);if(k.equals("hash"))step.expected=g.expected;out.add(step);}}
   if(g.targets.isEmpty()&&!g.formats.isEmpty()&&!types.equals(new HashSet<>(g.formats)))return null;
   return out.size()<=MAX_STEPS?out:null;
@@ -158,9 +160,10 @@ final class GoalFlow068{
   return new Action(g,source,targets,f,false);
  }
  static Action start(String text,String project)throws Exception{
-  try{List<String> existing=NaturalReadPlan066.request(text);if(existing!=null)return null;}catch(Exception ignored){}
-  Goal g=interpret(text);if(g==null)return null;
-  if(g.mode.equals("hold"))return new Action(g.reason.equals("mixed")?MIXED:g.reason.equals("limit")?LIMIT:g.reason.equals("hash_scope")?"Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem.":HOLD,null);
+  Goal g=interpret(text);
+  try{List<String> existing=NaturalReadPlan066.request(text);if(existing!=null){if(g==null||!(g.mode.equals("paired")||g.mode.equals("hold")&&g.reason.equals("paired_scope")))return null;NaturalReadPlan066.Plan parsed=NaturalReadPlan066.prepare(existing);if(parsed!=null&&parsed.steps!=null&&parsed.error==null)return null;}}catch(Exception ignored){}
+  if(g==null)return null;
+  if(g.mode.equals("hold"))return new Action(g.reason.equals("paired_scope")?"Nie potwierdziłem każdego żądanego wyniku osobno. Podaj konkretne parametry tych plików; niczego jeszcze nie odczytałem.":g.reason.equals("mixed")?MIXED:g.reason.equals("limit")?LIMIT:g.reason.equals("hash_scope")?"Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem.":HOLD,null);
   if(project==null)return new Action("Wybierz folder źródeł projektu. "+HOLD,null);
   return new Action(g,TextWorkshop065.digest(text),g.targets,new JSONObject(),false);
  }

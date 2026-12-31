@@ -72,6 +72,7 @@ class Goal:
     formats:tuple[str,...]
     reason:str=""
     expected:str|None=None
+    paired:tuple[str,...]=()
 
 @dataclass(frozen=True)
 class Step:
@@ -120,6 +121,12 @@ def interpret(text):
     if (READ_CUE.search(t) or comparison) and INSPECT_CUE.search(t) and any(PRIVATE_PATH.search(fold(p)) for p in ps):return Goal("hold",(),(),"scope")
     import intent_corrections066
     if intent_corrections066.request(text) is not None:return None
+    import paired_goal068
+    compound=paired_goal068.interpret(text)
+    if compound is not None:
+        mode,targets,kinds=compound
+        if mode=="hold":return Goal("hold",(),(),"paired_scope")
+        return Goal("paired",targets,tuple(dict.fromkeys(Path(p).suffix.lower() for p in targets)),paired=kinds)
     if ADVICE.search(t) or not (family or (READ_CUE.search(t) or comparison) and INSPECT_CUE.search(t) and (len(ps)>=2 or comparison and len(ps)==1 or not ps and LOCAL_CUE.search(t) and (PLURAL_CUE.search(t) or AUTO_SCOPE.search(t)))):return None
     if NONREAD.search(t) or re.match(r'^\s*["„«`]',text):return Goal("hold",(),(),"scope")
     if not ps and AUTO_SCOPE.search(t) and AUTO_NONREAD.search(t):return None
@@ -164,6 +171,10 @@ def candidates(goal,targets):
     # If requested formats were explicit but files missing, all requested
     # formats must be represented before executing.
     if not goal.targets and goal.formats and set(Path(p).suffix.lower() for p in targets)!=set(goal.formats):return None
+    if goal.mode=="paired":
+        import paired_goal068
+        if tuple(targets)!=goal.targets or len(goal.paired)!=len(targets) or goal.expected or any(not paired_goal068.compatible(k,p) for k,p in zip(goal.paired,targets)):return None
+        return list(zip(goal.paired,targets)) if len(set(goal.paired))>=2 else None
     out=[]
     for p in targets:
         kinds=kinds_for(goal.mode,p)
@@ -587,11 +598,14 @@ def run_goal(chat,src,goal,targets,fields,progress,resume=False):
 def start_if_goal(chat,text,progress):
     # Existing typed explicit plan has stronger semantics than this fallback;
     # never override a known recipe with a generic default.
+    new=interpret(text)
     try:
         existing=legacy_plan.request(text)
-        if existing is not None:return None
+        if existing is not None:
+            if not new or not (new.mode=="paired" or new.mode=="hold" and new.reason=="paired_scope"):return None
+            prepared,error=legacy_plan.prepare(existing)
+            if prepared is not None and error is None:return None
     except (ValueError,TypeError,ArithmeticError,RecursionError):pass
-    new=interpret(text)
     import config_key_goal068
     if new is None:
         if config_key_goal068.semantic_mixed(text):
@@ -603,7 +617,7 @@ def start_if_goal(chat,text,progress):
             result=config_key_goal068.request(chat,text,"diagnosis",progress,semantic=True)
             if result is not None:return result
     chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
-    if new.mode=="hold":return chat.result(MIXED if new.reason=="mixed" else LIMIT if new.reason=="limit" else "Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem." if new.reason=="hash_scope" else HOLD)
+    if new.mode=="hold":return chat.result("Nie potwierdziłem każdego żądanego wyniku osobno. Podaj konkretne parametry tych plików; niczego jeszcze nie odczytałem." if new.reason=="paired_scope" else MIXED if new.reason=="mixed" else LIMIT if new.reason=="limit" else "Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem." if new.reason=="hash_scope" else HOLD)
     return run_goal(chat,sha(text),new,new.targets,{},progress)
 
 def resume_existing(chat,text,progress):

@@ -66,10 +66,16 @@ def run(question,q,progress=None,preview=None):
  kept=[];out=["Ogólne wyniki nie dały pasującego tekstu. Sprawdziłem dodatkowo tylko publiczny zakres: "+label+"."]
  for url,row in zip(fallback,rows):
   if not isinstance(row,dict) or row.get("url")!=url:continue
-  matches=[v for matched,_,v in page_evidence.matches(research_audit059.passages(row),keys) if matched==keys and research_numbers066.permits(v,research_numbers066.constraints(q))][:2]
+  body=research_audit059.passages(row)
+  matches=[v for matched,_,v in page_evidence.matches(body,keys) if matched==keys and research_numbers066.permits(v,research_numbers066.constraints(q))][:2]
   if not matches:continue
-  saved={k:row[k] for k in ("kind","url","read_at_epoch_ms","source_dates065","source_identity065") if k in row}
-  saved.update(excerpts=matches,citation_indexes=list(range(len(matches))));kept.append(saved)
+  # The restricted fallback must keep the actual indexed body, not just
+  # displayed citations. This permits later local refinement and explicit
+  # follow-up of observed references without another general search.
+  saved={k:row[k] for k in ("kind","url","host","read_at_epoch_ms","source_dates065","source_identity065","links","external_refs068") if k in row}
+  passages=list(dict.fromkeys(matches+body))[:32]
+  saved.update(excerpts=passages,citation_indexes=list(range(len(matches))),body_indexes=list(range(len(passages))))
+  kept.append(saved)
   out.append(f"[S{len(kept)}] {url}\n"+"\n".join("• „"+v+"”" for v in matches))
  if not kept:out.append("Nadal nie potwierdziłem pasującego odczytu. Nie zgaduję odpowiedzi.")
  else:out.append("To ograniczony zakres źródeł, nie niezależne potwierdzenie kompletnej odpowiedzi.")

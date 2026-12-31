@@ -56,10 +56,13 @@ final class ResearchRecovery065{
   StringBuilder out=new StringBuilder("Ogólne wyniki nie dały pasującego tekstu. Sprawdziłem dodatkowo tylko publiczny zakres: "+label+".");
   for(int j=0;j<Math.min(fallback.links.length(),fallback.readSources.length());j++){
    JSONObject row=fallback.readSources.optJSONObject(j);if(row==null||!fallback.links.optString(j).equals(row.optString("url")))continue;
-   List<String> matches=new ArrayList<>();for(PageEvidence.Scored hit:PageEvidence.matches(ResearchAudit059.passages(row),keys,true))if(hit.found.equals(keys)&&new ResearchNumbers066(q).permits(hit.text)&&matches.size()<2)matches.add(hit.text);
+   List<String> body=ResearchAudit059.passages(row),matches=new ArrayList<>();for(PageEvidence.Scored hit:PageEvidence.matches(body,keys,true))if(hit.found.equals(keys)&&new ResearchNumbers066(q).permits(hit.text)&&matches.size()<2)matches.add(hit.text);
    if(matches.isEmpty())continue;JSONArray ids=new JSONArray();for(int k=0;k<matches.size();k++)ids.put(k);
-   JSONObject saved=new JSONObject().put("kind","web").put("url",row.optString("url")).put("excerpts",new JSONArray(matches)).put("citation_indexes",ids);
-   if(row.has("read_at_epoch_ms"))saved.put("read_at_epoch_ms",row.get("read_at_epoch_ms"));if(row.optJSONObject("source_dates065")!=null)saved.put("source_dates065",row.getJSONObject("source_dates065"));if(row.optJSONObject("source_identity065")!=null)saved.put("source_identity065",row.getJSONObject("source_identity065"));
+   // Preserve only verified indexed body passages; keep original observed
+   // link metadata for the separately authorized follow-up, not a new GET.
+   Set<String> unique=new LinkedHashSet<>(matches);unique.addAll(body);JSONArray passages=new JSONArray(),positions=new JSONArray();for(String v:unique){if(passages.length()>=32)break;positions.put(passages.length());passages.put(v);}
+   JSONObject saved=new JSONObject().put("kind","web").put("url",row.optString("url")).put("excerpts",passages).put("citation_indexes",ids).put("body_indexes",positions);
+   for(String k:new String[]{"host","read_at_epoch_ms","source_dates065","source_identity065","links",PublicReferences068.KEY})if(row.has(k))saved.put(k,row.get(k));
    links.put(row.optString("url"));rows.put(saved);out.append("\n[S"+rows.length()+"] "+row.optString("url"));for(String v:matches)out.append("\n• „"+v+"”");
   }
   out.append(rows.length()==0?"\nNadal nie potwierdziłem pasującego odczytu. Nie zgaduję odpowiedzi.":"\nTo ograniczony zakres źródeł, nie niezależne potwierdzenie kompletnej odpowiedzi.");
