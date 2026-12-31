@@ -1,0 +1,1 @@
+PASS SDK35 Java compile against exact official ORT classes; JNI/Android runtime not executed

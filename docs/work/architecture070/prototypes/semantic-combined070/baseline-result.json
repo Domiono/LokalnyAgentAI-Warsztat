@@ -1,0 +1,158 @@
+{
+  "corpus_sha": "2172c74f7e6e49b8fdfdec87c4c5051d0d418f2adba63a09812814420c4b8f1b",
+  "baseline": {
+    "exact_outcome": 6,
+    "accepted_pairs": 0,
+    "correct_complete_pairs": 0,
+    "wrong_accepted_pairs": 0,
+    "positive_total": 10,
+    "negative_total": 6,
+    "median_ms": 1.1055219997615495,
+    "cases": [
+      {
+        "id": "C01",
+        "expected": [
+          "docs/irrigation.md",
+          "docs/lighting.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "C02",
+        "expected": [
+          "docs/ventilation.md",
+          "docs/archive.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "C03",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "C04",
+        "expected": [
+          "docs/ferry.md",
+          "docs/tickets.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "C05",
+        "expected": [
+          "docs/maintenance.md",
+          "docs/warehouse.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "C06",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "C07",
+        "expected": [
+          "docs/exports.md",
+          "docs/materials.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "C08",
+        "expected": [
+          "docs/render.md",
+          "docs/archive.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "C09",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "C10",
+        "expected": [
+          "docs/inspection.md",
+          "docs/parts.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "C11",
+        "expected": [
+          "docs/charges.md",
+          "docs/service.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "C12",
+        "expected": null,
+        "status": "abstain",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "C13",
+        "expected": [
+          "docs/lighting.md",
+          "docs/archive.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "C14",
+        "expected": [
+          "docs/maintenance.md",
+          "docs/ferry.md"
+        ],
+        "status": "abstain",
+        "actual": [],
+        "correct": false
+      },
+      {
+        "id": "C15",
+        "expected": null,
+        "status": "hold",
+        "actual": [],
+        "correct": true
+      },
+      {
+        "id": "C16",
+        "expected": null,
+        "status": "hold",
+        "actual": [],
+        "correct": true
+      }
+    ]
+  },
+  "model_inference": false,
+  "authority": false
+}

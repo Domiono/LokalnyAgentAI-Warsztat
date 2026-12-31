@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Root-review only. Requires exact approved local files and fresh disposable emulator.
+set -euo pipefail
+[[ "${BOB_COMBINED070_APPROVED:-}" == YES ]] || { echo HOLD; exit 1; }
+: "${ANDROID_HOME:?}" "${BOB_NDK_ROOT:?}" "${BOB070_SERIAL:?}" "${BOB_SPM_SOURCE_TAR:?}" "${BOB_SPM_TOKENIZER_FILE:?}" "${BOB070_MODEL_FILE:?}" "${BOB070_AAR_FILE:?}" "${BOB_STANDALONE_PROBE_DIR:?}" "${BOB_COMBINED_SCRATCH:?}"
+d="$(cd "$(dirname "$0")" && pwd)"; a="$ANDROID_HOME/build-tools/35.0.0"; sdk="$ANDROID_HOME/platforms/android-35/android.jar"; adb=("$ANDROID_HOME/platform-tools/adb" -s "$BOB070_SERIAL")
+grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358$' "$BOB_NDK_ROOT/source.properties"
+[[ "$BOB070_SERIAL" == emulator-* ]]
+[[ "$("${adb[@]}" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+[[ "$("${adb[@]}" shell getprop ro.build.version.sdk | tr -d '\r')" == 35 ]]
+[[ "$("${adb[@]}" shell getprop ro.product.cpu.abi | tr -d '\r')" == x86_64 ]]
+"${adb[@]}" shell cat /proc/meminfo | tr -d '\r' | awk '/MemAvailable:/{found=1;if($2<900*1024)exit 1}END{if(!found)exit 1}'
+"${adb[@]}" shell df -k /data | tr -d '\r' | awk 'NR==2{found=1;if($4<512*1024)exit 1}END{if(!found)exit 1}'
+pkg=bob.qa.combined070
+[[ -z "$("${adb[@]}" shell pm list packages "$pkg" | tr -d '\r')" ]]
+check(){ printf '%s  %s\n' "$1" "$2" | sha256sum -c -; }
+check 8138cec27c2f2282f4a34d9a016e3374cd40e5c6e9cb335063db66a0a3b71fad "$BOB_SPM_SOURCE_TAR"
+check cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865 "$BOB_SPM_TOKENIZER_FILE"
+check 98a01d88b7de996cdea58c32ca71208c09968d143798814b2ea09d3439dc334f "$BOB070_MODEL_FILE"
+check 04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2 "$BOB070_AAR_FILE"
+check 483c04444203cdd8c541278c2fe7106d883d0291c41b382983fe81e0d10f1fc9 "$BOB_STANDALONE_PROBE_DIR/expected.tsv"
+check 052917039a2e4976baed14f7bd3366163fd26771b0db4c2b037349f2fa1ebf80 "$BOB_STANDALONE_PROBE_DIR/Probe070.cpp"
+check 2172c74f7e6e49b8fdfdec87c4c5051d0d418f2adba63a09812814420c4b8f1b "$d/combined-locked.json"
+test ! -e "$BOB_COMBINED_SCRATCH"
+mkdir -m700 "$BOB_COMBINED_SCRATCH"; tmp="$BOB_COMBINED_SCRATCH"; installed=0
+cleanup(){ if [[ $installed == 1 ]]; then "${adb[@]}" shell am force-stop "$pkg" || true; "${adb[@]}" uninstall "$pkg" || true; fi; }
+trap cleanup EXIT
+python3 - "$BOB_SPM_SOURCE_TAR" "$tmp" <<'PY'
+import tarfile,sys
+from pathlib import Path
+src,dst=map(Path,sys.argv[1:])
+with tarfile.open(src,'r:gz') as f:
+ m=f.getmembers();assert len(m)<10000 and sum(x.size for x in m)<100*1024*1024
+ for x in m:assert all(y not in ('','.','..') for y in x.name.split('/')) and x.name.startswith('sentencepiece-0.2.1') and (x.isfile() or x.isdir())
+ f.extractall(dst,members=m,filter='data')
+PY
+src="$tmp/sentencepiece-0.2.1/sentencepiece"
+check cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 "$src/LICENSE"
+check d3e2f59e1d71176dfdb555ece6a41f7a5aa0f52ff21211010ace314f57695f6b "$src/third_party/absl/LICENSE"
+check 155f59997298ee336602c49f9c1110f268ac394ca2197eb02647a3555935ad52 "$src/third_party/darts_clone/LICENSE"
+check 7c28553d1d3312d65fe309f76a22ebaf33a3d76c8c1e3b98a88ee4654ecb53db "$src/third_party/esaxx/LICENSE"
+check 6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d "$src/third_party/protobuf-lite/LICENSE"
+mkdir "$tmp/aar" "$tmp/classes" "$tmp/dex" "$tmp/lib"
+unzip -q "$BOB070_AAR_FILE" classes.jar 'jni/arm64-v8a/*' 'jni/x86_64/*' -d "$tmp/aar"
+readelf="$BOB_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"; test -x "$readelf"
+for abi in x86_64 arm64-v8a; do
+ b="$tmp/$abi"
+ timeout 60 cmake -S "$d" -B "$b" "-DSPM_SOURCE=$src" "-DSTANDALONE_PROBE_DIR=$BOB_STANDALONE_PROBE_DIR" "-DCMAKE_TOOLCHAIN_FILE=$BOB_NDK_ROOT/build/cmake/android.toolchain.cmake" "-DANDROID_ABI=$abi" -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_FULLY_DISCONNECTED=ON
+ timeout 300 cmake --build "$b" --target bobspm070_jni --parallel 2
+ mkdir "$tmp/lib/$abi"; cp "$tmp/aar/jni/$abi/"*.so "$tmp/lib/$abi/"; cp "$b/libbobspm070_jni.so" "$tmp/lib/$abi/"
+ for bin in "$tmp/lib/$abi/"*.so; do "$readelf" -h -lW -d "$bin" > "$tmp/$(basename "$bin").$abi.elf"; done
+ python3 - "$tmp" "$abi" <<'PY'
+import sys,re
+from pathlib import Path
+p=Path(sys.argv[1]);abi=sys.argv[2];fs=list(p.glob('*.'+abi+'.elf'));assert len(fs)==3
+for f in fs:
+ s=f.read_text();assert re.search(r'Class:\s+ELF64',s)
+ assert ('AArch64' in s if abi=='arm64-v8a' else ('X86-64' in s or 'x86-64' in s))
+ loads=[x.split() for x in s.splitlines() if x.strip().startswith('LOAD ')]
+ assert loads
+ for l in loads:
+    offset,vaddr,align=int(l[1],16),int(l[2],16),int(l[-1],16)
+    assert align>=16384 and (offset-vaddr)%16384==0
+ assert set(re.findall(r'NEEDED.*\[(.*?)\]',s))<={'libc.so','libdl.so','libm.so','liblog.so','libonnxruntime.so'}
+print('PASS '+abi+' all three ELF64 16KiB/system-library checks')
+PY
+done
+javac -encoding UTF-8 -source 8 -target 8 -cp "$sdk:$tmp/aar/classes.jar" -d "$tmp/classes" "$d/CombinedProbe070.java"
+jar cf "$tmp/probe.jar" -C "$tmp/classes" .
+"$a/d8" --min-api 24 --lib "$sdk" --output "$tmp/dex" "$tmp/aar/classes.jar" "$tmp/probe.jar"
+"$a/aapt2" link -I "$sdk" --manifest "$d/AndroidManifest.xml" -o "$tmp/unsigned.apk"
+(cd "$tmp/dex" && zip -q "$tmp/unsigned.apk" classes*.dex)
+(cd "$tmp" && zip -q -0 -r "$tmp/unsigned.apk" lib)
+"$a/zipalign" -P 16 -f 4 "$tmp/unsigned.apk" "$tmp/aligned.apk"
+ephemeral="$(openssl rand -hex 18)"
+keytool -genkeypair -keystore "$tmp/ephemeral.jks" -storepass "$ephemeral" -keypass "$ephemeral" -alias qa -keyalg RSA -keysize 2048 -validity 1 -dname CN=SyntheticQA
+"$a/apksigner" sign --ks "$tmp/ephemeral.jks" --ks-pass "pass:$ephemeral" --key-pass "pass:$ephemeral" --out "$tmp/probe.apk" "$tmp/aligned.apk"
+"$a/apksigner" verify "$tmp/probe.apk"; "$a/zipalign" -c -P 16 4 "$tmp/probe.apk"
+"${adb[@]}" install "$tmp/probe.apk"; installed=1
+"${adb[@]}" shell run-as "$pkg" mkdir -p files
+"${adb[@]}" shell -T "run-as $pkg sh -c 'cat >files/model.onnx'" < "$BOB070_MODEL_FILE"
+"${adb[@]}" shell -T "run-as $pkg sh -c 'cat >files/tokenizer.model'" < "$BOB_SPM_TOKENIZER_FILE"
+"${adb[@]}" shell -T "run-as $pkg sh -c 'cat >files/expected.tsv'" < "$BOB_STANDALONE_PROBE_DIR/expected.tsv"
+"${adb[@]}" shell -T "run-as $pkg sh -c 'cat >files/corpus.json'" < "$d/combined-locked.json"
+timeout 180 "${adb[@]}" shell am instrument -w "$pkg/.CombinedProbe070" | tee "$tmp/native-combined.log"
+# HOLD output is retained in logs, not faked as pass.
+grep -q '^INSTRUMENTATION_RESULT: status=PASS_COMBINED_RETRIEVAL_ONLY' "$tmp/native-combined.log"
+grep -q '^INSTRUMENTATION_CODE: -1' "$tmp/native-combined.log"
+"${adb[@]}" shell am force-stop "$pkg"
+[[ -z "$("${adb[@]}" shell pidof "$pkg" | tr -d '\r')" ]]
+echo 'PASS actual combined retrieval synthetic gate; no answers, tool authority or physical S25'

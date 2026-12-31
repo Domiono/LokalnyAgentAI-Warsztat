@@ -1,0 +1,49 @@
+{
+  "status": "HOLD_UNBUILT_COMBINED_ONLY",
+  "files": {
+    "AndroidManifest.xml": {
+      "bytes": 430,
+      "sha256": "6399c9c0fdf514810446ec466d46535d0383e962c2b756013d24c5eed78fe9fb"
+    },
+    "CMakeLists.txt": {
+      "bytes": 1087,
+      "sha256": "0487878380ebaef2a5e725c79059199fdffda5744925cdba85d511c9cd46d204"
+    },
+    "CombinedProbe070.java": {
+      "bytes": 19004,
+      "sha256": "31bccc803eec133b2158352178fe0ff76e84c349e72cd0368863fd6874d30c63"
+    },
+    "README.md": {
+      "bytes": 2807,
+      "sha256": "a488579556446103df57eacca9f9bfce87995e2c05cb0c211955333f3e2dd7ae"
+    },
+    "TokenizerBridge070.cpp": {
+      "bytes": 2877,
+      "sha256": "f40ae04ae19985b4a43d7e2b958dc8e4307b424d348637f0ef67369daa112d8d"
+    },
+    "baseline-result.json": {
+      "bytes": 3264,
+      "sha256": "5b34a664979cd2affa345ee58918e6c0dbe4f09b8a1e72ac48e45d1abf013f4c"
+    },
+    "baseline070.py": {
+      "bytes": 1377,
+      "sha256": "db0f21f6c58c7148def6207e643b10b22da52cc135072dc76a4d95b330fc0e8c"
+    },
+    "combined-locked.json": {
+      "bytes": 4967,
+      "sha256": "2172c74f7e6e49b8fdfdec87c4c5051d0d418f2adba63a09812814420c4b8f1b"
+    },
+    "java-compile.log": {
+      "bytes": 93,
+      "sha256": "6b81a6f2a85b486d87b54ff3eb660a31d2c67c269a7f76f1c3839bc0c3690c0b"
+    },
+    "native-combined-probe.sh.inert": {
+      "bytes": 6871,
+      "sha256": "eeff2703e761c5e00d8bffa28672e22789653b9f39865f2b83577809596aa15b"
+    },
+    "preregister.json": {
+      "bytes": 793,
+      "sha256": "bdca2024e33f2fd805e207607affc2ec743f40fc437f291af95da0d4d8de4c0d"
+    }
+  }
+}
