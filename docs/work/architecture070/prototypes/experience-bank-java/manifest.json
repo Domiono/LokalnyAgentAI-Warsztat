@@ -1,0 +1,28 @@
+{
+  "status": "HOLD",
+  "audit_upstream_ref": "b6f8d0e63556944377e7c3c201e57a5b4670b76c",
+  "upstream_verified_git_blobs": {
+    "Portable070.java": "597c2181dd50acd4a4aba9ac84442d10e145b237",
+    "Runner070.java": "a4660cb2b88a33524864ae630af7f4b1864eea3e",
+    "TestRunner070.java": "bf742b125752b05e6c8eb8f01fa5074e034f56f5"
+  },
+  "python_experience_manifest_sha256": "856e91ffc5916e9745d295e4e4bf9281056836ae9ba3bdb9d48deec52023a934",
+  "host_ref": "585aa1aca374452701db42b87dd046553fb8e31a",
+  "actual_adapter_sha256": {
+    "PngInfo052.java": "4cf03685c8e7b785f7e3d4c0add44de2f1e0820c733146351759d405753dd834",
+    "WavCheck055.java": "c929f8446fa17542dd30b3957a78e619e9a9c056b2ad5951f0d6bbbd7208ca11",
+    "CsvCheck053.java": "724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405"
+  },
+  "jvm": "PASS actual Python/Java complete authenticated role/checkpoint/bank/preview/fresh receipt parity and guards",
+  "android_sdk35_compile": "PASS portable core and SQLite atomic-text CAS adapter; native unrun",
+  "files": {
+    "java/pl/localagent/ai/ExperienceBank070.java": "a2cbee41224e901fb8eed4d83b3f3b847495c2e840c79e410c2e0cd32b5ae0cb",
+    "java/pl/localagent/ai/AndroidExperienceStore070.java": "214d786a45e8087c6e84de81e2fd650fe98d95db3e0288f2a609819024dfe752",
+    "java/pl/localagent/ai/TestExperienceBank070.java": "b4568b69c0306fc0d3a80ef11272e60b735431613c578d28df547de24f3660e1",
+    "parity070.py": "f892f648fcaa2dab8623b813406397596baa53d6a14224bb37fe4a2a8bce085e",
+    "javac.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "parity.log": "8f7672905d6ded2a2faec56a4552bed93e1cb5ddf38a0d166cea65db2f3a2a4e",
+    "android-compile.log": "074f5e93e7fda53d40fa4a8719f79510981bb28c4694ad37b8f306c3f3ce68df",
+    "README.md": "78c224f8b2129fc7d460652044b8f807842a403da4a9e04c74d907a3bc0df6b8"
+  }
+}
