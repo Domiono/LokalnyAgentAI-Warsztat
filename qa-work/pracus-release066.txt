@@ -1,1 +1,1 @@
-52 actual dual-platform improvements. Retry migration visible scroll QA only; exact production unchanged. All final gates rerun.
+Final QA-only retry: preserve exact submitted draft; verify explicitly redacted history label and actual restored private task. All production unchanged.

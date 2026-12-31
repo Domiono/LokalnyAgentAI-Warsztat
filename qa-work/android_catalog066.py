@@ -19,6 +19,29 @@ def reveal_button(label):
  raise AssertionError("catalog button not found: "+label)
 def field(value):
  return wait_for(lambda r:next((n for n in r.iter("node") if n.get("class")=="android.widget.EditText" and n.get("text")==value),None),timeout=30)
+def clear_prefilled_draft():
+ # Catalog selection focuses the real EditText. Tapping the already-focused
+ # Polish text can open Android's native spelling-suggestion popup and make
+ # the shared input helper wait forever for a chat field hidden behind it.
+ r=ET.fromstring(dump())
+ if any(n.get("resource-id")=="android:id/suggestionWindowContainer" for n in r.iter("node")):
+  adb("shell","input","keyevent","4");time.sleep(.4)
+ def focused_edit(root):
+  return next((n for n in root.iter("node") if n.get("class")=="android.widget.EditText" and n.get("focused")=="true"),None)
+ edit=wait_for(focused_edit,timeout=20)
+ if edit.get("text","") not in ("","Napisz wiadomość"):
+  # No tap on populated text; use ordinary hardware keyboard selection/delete.
+  adb("shell","input","keycombination","113","29")
+  adb("shell","input","keyevent","67");time.sleep(.4)
+  def empty(root):
+   n=focused_edit(root)
+   return n if n is not None and n.get("text","") in ("","Napisz wiadomość") else None
+  try:wait_for(empty,timeout=8)
+  except RuntimeError:
+   current=wait_for(focused_edit,timeout=10).get("text","")
+   adb("shell","input","keyevent","123")
+   adb("shell","input","keyevent",*(["67"]*(len(current)+4)))
+   wait_for(empty,timeout=10)
 def ask(q,expected,cat):
  send_exact(q);last_turn(expected,submitted=q)
  assert history()[-1]["anchor"]["category"]==cat
@@ -30,9 +53,13 @@ assert history()[-1]["anchor"]["category"]=="batch66:rozmowa"
 n=len(history());tap(reveal_button("Zapytaj o rzeczywiste funkcje internetu"));field("Możesz przeszukiwać internet");assert len(history())==n
 capture("catalog066-editable")
 # Next exact request deliberately replaces the unsent draft through the UI.
+clear_prefilled_draft()
+assert len(history())==n
 ask("Znajdz polecenia do doboru narzedzi","Pasujące przykładowe polecenia: 2","search:doboru narzedzi")
 n=len(history());tap(reveal_button("Przetestuj dobór narzędzi modelu"));field("Przetestuj dobór narzędzi modelu");assert len(history())==n
 capture("catalog066-search")
+clear_prefilled_draft()
+assert len(history())==n
 ask("Pokaz polecenia 0.65","Wybierz temat nowych poleceń Boba 0.65.","batch65:menu")
 reveal_button("Rozmowa i tekst")
 ask("Pokaz polecenia 0.64","Wybierz temat 20 nowych funkcji i poprawek Boba 0.64.","batch64:menu")

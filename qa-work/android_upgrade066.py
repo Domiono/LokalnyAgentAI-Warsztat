@@ -1,5 +1,5 @@
 """Actual disposable Android emulator migration, no intermediate install."""
-import os,time,re,shlex,json,sys,xml.etree.ElementTree as ET
+import os,time,re,shlex,json,sys,hashlib,xml.etree.ElementTree as ET
 from pathlib import Path
 from android_controls import adb,capture,dump,wait_for,node,tap,OUT,verify_project
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
@@ -51,15 +51,26 @@ def reveal(text,older=False):
    margin=min(90,max(25,(d-b)//5));start,end=(b+margin,d-margin) if direction else (d-margin,b+margin)
    adb("shell","input","swipe",str(x),str(start),str(x),str(end),"450");time.sleep(1)
  capture("unrevealed");raise RuntimeError("Missing visible response: "+text)
+# ProjectTasks062 intentionally omits the private task body from chat history
+# in both released 0.65 and 0.66. Only this exact synthetic seed is redacted;
+# send_text still asserts the entire original input before submission.
+REDACTED_TASK_INPUT="Dodaj zadanie do projektu: Popraw model drzewa"
+def persisted_request(q):
+ return "Dodaj zadanie do projektu" if q==REDACTED_TASK_INPUT else q
+def assert_seed_task():
+ data=prefs()
+ project=hashlib.sha256(data["tree"].encode("utf-8")).hexdigest()
+ assert json.loads(data["project_tasks062"])=={project:{"next":2,"rows":[[1,"Popraw model drzewa",False]]}},"Exact synthetic task body missing from private project state"
 def send(q,expected,label):
  before=history()
  send_text(q)
  # Latest real persisted answer must be new; never accept an earlier repeated phrase.
  for _ in range(120):
   rows=history()
-  if len(rows)>len(before) and len(rows)>=2 and rows[-2].get("role")=="user" and rows[-2].get("content")==q and rows[-1].get("role")=="assistant" and expected in rows[-1].get("content",""):break
+  if len(rows)>len(before) and len(rows)>=2 and rows[-2].get("role")=="user" and rows[-2].get("content")==persisted_request(q) and rows[-1].get("role")=="assistant" and expected in rows[-1].get("content",""):break
   time.sleep(1)
  else:capture("missing-new-answer-"+label);raise RuntimeError("No matching new persisted answer: "+q)
+ if q==REDACTED_TASK_INPUT:assert_seed_task()
  # Explicit legacy catalogs render their long response above action buttons.
  reveal(expected,older=q.casefold().startswith("pokaz polecenia 0."));capture(label)
 adb("shell","mkdir","-p","/sdcard/Documents/BobQA")
@@ -91,6 +102,9 @@ assert snapshot()==old,"Original private preferences/history/SAF scope changed o
 capture("upgrade-history")
 for i,(q,expected) in enumerate(verify(version)):send(q,expected,f"new-verify-{i}")
 after_keys,after_history=snapshot()
+if version==65:
+ assert_seed_task()
+ assert after_keys["project_tasks062"]==old[0]["project_tasks062"] and after_keys["project_checkpoint062"]==old[0]["project_checkpoint062"]
 assert after_history[:len(old[1])]==old[1]
 assert after_keys["tree"]==old[0]["tree"] and after_keys["assistant_name"]==old[0]["assistant_name"] and after_keys["personal_memory"]==old[0]["personal_memory"]
 for name,raw in FILES.items():assert adb("exec-out","cat","/sdcard/Documents/BobQA/"+name)==raw
