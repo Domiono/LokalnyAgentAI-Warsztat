@@ -5,6 +5,7 @@ No source changes or program execution here. Source snippets are data, not instr
 import json,re,os,unicodedata,hashlib
 from pathlib import Path
 from agent import request_json
+from conversation_failure070 import request_local,choice,TextEngineUnavailable,TextResponseInvalid,INVALID
 # Symptom-oriented bilingual hints. Generic words alone do not identify a cause.
 DOMAIN={
     "dodaw":("add","sum","total","plus","subtotal","addition"),
@@ -102,8 +103,11 @@ def rank_sources(list_files,read,text,max_bytes=2*1024*1024):
 def ask(model,system,user,schema,max_tokens=220):
     if hasattr(model,"diagnose_json"):return model.diagnose_json(system,user,schema)
     key=os.environ.get("LOCAL_AGENT_API_KEY")
-    result=request_json(model.url,{"model":model.model,"messages":[{"role":"system","content":system},{"role":"user","content":user}],"temperature":0.0,"max_tokens":max_tokens,"response_format":{"type":"json_object","schema":schema}},headers={"Authorization":"Bearer "+key} if key else None,timeout=180)
-    return json.loads(result["choices"][0]["message"]["content"])
+    result=request_local(request_json,model.url,{"model":model.model,"messages":[{"role":"system","content":system},{"role":"user","content":user}],"temperature":0.0,"max_tokens":max_tokens,"response_format":{"type":"json_object","schema":schema}},headers={"Authorization":"Bearer "+key} if key else None,timeout=180)
+    selected,message=choice(result)
+    if selected.get("finish_reason")=="length":raise TextResponseInvalid(INVALID)
+    try:return json.loads(message["content"])
+    except (json.JSONDecodeError,UnicodeDecodeError) as err:raise TextResponseInvalid(INVALID) from err
 def select(model,facts,task):
     candidates=facts["candidates"]
     if not candidates:return None
@@ -177,6 +181,7 @@ def diagnose(agent,task):
         finding={"action":"repair","line":line,"evidence":source.splitlines()[line-1].strip(),"cause":("Podczas chodzenia kąt kubka wynosi "+format(case["actual"],".9g")+"° zamiast 0°." if case.get("kind")=="cup" else "Dla podanych danych "+str(case["args"])+" proste wyrażenie daje "+format(case["actual"],".9g")+", a oczekiwana wartość to "+format(case["expected"],".9g")+"."),"fix":"Popraw to wyrażenie tak, aby dla podanych danych wynik był "+format(case["expected"],".9g")+". Zachowaj pozostałe funkcje."}
     for _ in range(0 if finding else 2):
         try:finding=evidence(agent.model,source,path,task);break
+        except (TextEngineUnavailable,TextResponseInvalid):raise
         except (ValueError,TypeError):continue
     if not finding or finding["action"]!="repair":return intro+" Odczytałem "+path+", ale nie mam potwierdzonej przyczyny. Nie zmieniam nic.",None
     if not hasattr(agent.model,"edit_file"):return intro+" Możliwa przyczyna: "+finding["cause"]+". Nie mam adaptera edycji.",None
@@ -185,7 +190,7 @@ def diagnose(agent,task):
     err=""
     for _ in range(2):
         try:
-            next_text=arithmetic_edit(agent.model,path,source,case,task,err) if case else agent.model.edit_file(path,source,task+"\nDiagnoza (zweryfikowany fragment): "+finding["evidence"]+"\nProponowana korekta: "+(coast_guidance(coast) if coast else finding["fix"]),[],err)
+            next_text=arithmetic_edit(agent.model,path,source,case,task,err) if case else request_local(agent.model.edit_file,path,source,task+"\nDiagnoza (zweryfikowany fragment): "+finding["evidence"]+"\nProponowana korekta: "+(coast_guidance(coast) if coast else finding["fix"]),[],err)
             if agent.w.read(path)!=source:raise ValueError("Źródło zmieniło się po analizie.")
             if re.sub(r"\s+","",source)==re.sub(r"\s+","",next_text):raise ValueError("Model zmienił jedynie odstępy; nie naprawił opisanego zachowania.")
             if coast and not coast_verify(source,next_text,coast):raise ValueError("Zmiana nie przybliza predkosci do zera w obu kierunkach lub narusza pozostale wiersze. "+coast_guidance(coast))
@@ -208,5 +213,6 @@ def diagnose(agent,task):
             check=("Sprawdziłem ograniczony przypadek zwalniania w obu kierunkach bez uruchamiania kodu. " if coast else "")+("Sprawdziłem arytmetykę bez uruchamiania kodu: "+format(case["actual"],".9g")+" → "+format(case["expected"],".9g")+". " if case else "")+("Sprawdziłem składnię proponowanej zmiany." if suffix in (".py",".json") else "Sprawdziłem różnicę źródła; bez testu działania w silniku.")
             msg=intro+(" Sam znalazłem "+path+". Przyczyna: " if case else " Znalazłem podejrzany plik "+path+". Możliwa przyczyna: ")+finding["cause"].rstrip(".")+".\nFragment: "+finding["evidence"]+"\nPrzygotowałem poprawkę do przeglądu. "+check+" Nie uruchamiałem projektu ani nie zapisałem zmian."
             return msg,{"path":path,"line":finding["line"],"evidence":finding["evidence"],"cause":finding["cause"],"fix":coast_guidance(coast) if coast else finding["fix"],"scanned":facts["scanned"],"proposal":proposal["proposal"],"static_checked":suffix in (".py",".json"),"arithmetic_case":({k:v for k,v in case.items() if k!="original"} if case else None)}
+        except (TextEngineUnavailable,TextResponseInvalid):raise
         except (ValueError,SyntaxError,TypeError) as exc:err=str(exc)
     return intro+" Znalazłem możliwe miejsce "+path+", ale model nie przygotował sprawdzonej poprawki. "+err[:200]+". Niczego nie zapisałem.",None

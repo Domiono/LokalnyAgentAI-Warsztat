@@ -583,9 +583,27 @@ class ChatAgent:
                 answer="Przygotowałem poprawkę w "+anchor["path"]+". Zatwierdź ją po przeglądzie. Nie zapisałem pliku. Możesz do niej wrócić po ponownym uruchomieniu."
                 return self.result(answer,anchor=anchor)
         return self.result(answer)
+    @staticmethod
+    def diagnostic_route070(tool,text):
+        return tool=="diagnosis" or (tool=="programming" and not named_file(text) and re.search(r"\b(napraw|popraw|zmien|sprawdz|przeanalizuj)\b",folded(text)))
+    def diagnostic_failure070(self,text,error=None):
+        import conversation_failure070 as failure
+        import diagnosis_fallback065 as fallback
+        if isinstance(error,failure.TextResponseInvalid):
+            answer=failure.INVALID+" Nie przygotowałem poprawki ani nie zapisałem plików."
+        else:answer=fallback.run(self,text)
+        return self.result(answer,anchor={"kind":"interrupted_generation"})
+    def diagnostic_attempt070(self,text):
+        # Catch only transport/response failures explicitly classified by the
+        # model adapter. Preserve unrelated project/test/validation errors.
+        from conversation_failure070 import TextEngineUnavailable,TextResponseInvalid
+        try:return diagnose(self.s.agent,text),None
+        except (TextEngineUnavailable,TextResponseInvalid) as exc:return None,self.diagnostic_failure070(text,exc)
     def code_task(self,tool,text):
-        if tool=="diagnosis" or (tool=="programming" and not named_file(text) and re.search(r"\b(napraw|popraw|zmien|sprawdz|przeanalizuj)\b",folded(text))):
-            answer,detail=diagnose(self.s.agent,text)
+        if self.diagnostic_route070(tool,text):
+            r,failure=self.diagnostic_attempt070(text)
+            if failure is not None:return failure
+            answer,detail=r
             shown=answer
             if detail and "pokaz popraw" in folded(text):
                 p=self.s.w.pending.get(detail["proposal"]);old=self.s.w.read(p["path"]) if p else ""
@@ -3115,6 +3133,8 @@ class ChatAgent:
         if preview_mode() and tool in ("programming","diagnosis") and getattr(self.s.agent.model,"managed_coder",False):return self.temporary_code(tool,text,progress)
         import diagnosis_fallback065 as fallback
         if fallback.eligible(tool,text) and (preview_mode() or getattr(self.s.agent.model,"text_available",True) is False):return self.result(fallback.run(self,text))
+        # Match the actual late diagnosis route, not only older symptom hints.
+        if self.diagnostic_route070(tool,text) and getattr(self.s.agent.model,"text_available",True) is False:return self.diagnostic_failure070(text)
         if preview_mode() and tool in ("route","programming","diagnosis","model3d"):
             return self.result("Wybrany profil jest na razie do testowania rozmowy. Do pracy z kodem i modelami 3D wybierz dotychczasowy profil.")
         if tool=="route":
@@ -3142,8 +3162,10 @@ class ChatAgent:
                 return local_blender059.plan(self, recipe, "Przygotowałem receptę modelu 3D.")
             job=self.s.creative.prepare(recipe)
             return self.stage(tool,recipe)
-        if tool=="diagnosis" or (tool=="programming" and not named_file(text) and re.search(r"\b(napraw|popraw|zmien|sprawdz|przeanalizuj)\b",folded(text))):
-            answer,detail=diagnose(self.s.agent,text)
+        if self.diagnostic_route070(tool,text):
+            r,failure=self.diagnostic_attempt070(text)
+            if failure is not None:return failure
+            answer,detail=r
             return self.result("Znalazłem problem i przygotowałem poprawkę. Zatwierdź zmianę; projekt nie został jeszcze uruchomiony." if detail else answer,diagnosis=detail,diagnosis_details=answer,anchor=self.diagnosis_anchor(detail))
         if tool=="writing":return self.conversation_result069(writing=True)
         if tool=="programming":

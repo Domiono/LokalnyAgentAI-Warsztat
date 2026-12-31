@@ -1,0 +1,34 @@
+name: Bob 0.70 actual Windows coding transport recovery
+on:
+  push:
+    branches: [bob/pracus-0.70]
+    paths: ['qa-work/pracus-diagnostic-transport070.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  diagnostic-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Actual synthetic coding transport and diagnostic regressions
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work"
+          python -m unittest -v test_diagnostic_transport070 test_diagnosis_fallback065 test_diagnosis_ranking065 test_diagnosis_compact069 2>&1 | Tee-Object result/diagnostic.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path result/diagnostic.log -Pattern '^Ran 14 tests in ')) { throw 'missing fourteen tests' }
+          if (-not (Select-String -Path result/diagnostic.log -Pattern '^OK$')) { throw 'missing unqualified pass' }
+          'PASS actual Windows local diagnostic transport recovery; no edits or stale context' | Tee-Object result/status.txt
+      - name: Exact bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result conversation-windows
