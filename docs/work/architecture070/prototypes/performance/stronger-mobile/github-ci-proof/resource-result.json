@@ -1,0 +1,11 @@
+{
+  "init_time_in_second": 8.015969908,
+  "time_to_first_token_in_second": 9.2281559625,
+  "last_prefill_token_count": 1024,
+  "last_prefill_tokens_per_second": 111.8633507667446,
+  "last_decode_token_count": 256,
+  "last_decode_tokens_per_second": 13.489787225843761,
+  "init_to_first_token_time_in_second": 17.30263757,
+  "elapsed_s": 40.868151028999996,
+  "child_ru_maxrss_bytes": 3180421120
+}

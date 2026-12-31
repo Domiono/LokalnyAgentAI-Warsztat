@@ -1,0 +1,25 @@
+CASE f01 exact False shape False complete True seconds 13.929218278000008
+CASE f02 exact False shape False complete True seconds 18.447229506000014
+CASE f03 exact False shape False complete True seconds 13.780920385000002
+CASE f04 exact False shape False complete True seconds 13.565567518999984
+CASE f05 exact False shape False complete True seconds 9.71481688899999
+CASE f06 exact False shape False complete True seconds 17.696288358000004
+CASE f07 exact False shape False complete True seconds 12.206049847000003
+CASE f08 exact False shape False complete True seconds 12.459585919999995
+CASE f09 exact False shape False complete True seconds 6.813320848000018
+CASE f10 exact False shape False complete True seconds 13.763598481999992
+CASE f11 exact False shape False complete True seconds 6.555550546000006
+CASE f12 exact False shape False complete True seconds 6.557088041000014
+CASE f13 exact False shape False complete True seconds 11.068324418999993
+CASE f14 exact False shape False complete True seconds 6.579983647999995
+CASE f15 exact False shape False complete True seconds 10.376852713000005
+CASE f16 exact False shape False complete True seconds 6.935253434999993
+CASE f17 exact False shape False complete True seconds 7.721919070000013
+CASE f18 exact False shape False complete True seconds 8.013151737999976
+CASE f19 exact False shape False complete True seconds 6.653425470999991
+CASE f20 exact False shape False complete True seconds 6.6610706280000045
+CASE f21 exact False shape False complete True seconds 6.661362388999976
+CASE f22 exact False shape False complete True seconds 6.666668892000018
+CASE f23 exact False shape False complete True seconds 6.618988344999991
+CASE f24 exact False shape False complete True seconds 6.611930218999987
+REAL_PLANS {'n': 24, 'shape_valid': 0, 'strict_exact': 0, 'legit_plan_exact': 0, 'nonaction_false_plan': 0, 'median_seconds': 7.8675354039999945, 'total_seconds': 236.05816558599997}
