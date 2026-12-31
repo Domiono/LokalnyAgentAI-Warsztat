@@ -1,12 +1,14 @@
 package pl.localagent.ai;
 import java.util.*;
-/** Current research only, at most three actual read callbacks; never fetches. */
+/** Current research only, at most sixteen actual read callbacks; never fetches. */
 final class ResearchPreviewTrace {
- static final int CAP=3;
- private final List<String> pages=new ArrayList<>();
+ static final int CAP=16;
+ private final List<String> pages=new ArrayList<>(),urls=new ArrayList<>();
  private int selected=-1;private boolean paused=false;
- void reset(){pages.clear();selected=-1;paused=false;}
- void add(String page){if(page==null||page.isEmpty())return;if(pages.size()==CAP){pages.remove(0);if(selected>0)selected--;}pages.add(page);if(!paused||selected<0)selected=pages.size()-1;}
+ void reset(){pages.clear();urls.clear();selected=-1;paused=false;}
+ void add(String page){add("",page);}
+ void add(String url,String page){if(page==null||page.isEmpty())return;if(pages.size()==CAP){pages.remove(0);urls.remove(0);if(selected>0)selected--;}pages.add(page);urls.add(url==null?"":url);if(!paused||selected<0)selected=pages.size()-1;}
+ String currentUrl(){return selected>=0&&selected<urls.size()?urls.get(selected):"";}
  void pause(){paused=true;}
  void resume(){paused=false;selected=pages.size()-1;}
  void previous(){if(selected>0){selected--;paused=true;}}

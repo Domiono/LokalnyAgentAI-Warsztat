@@ -74,7 +74,7 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 <p>Jeśli tamto okno jest zamknięte, uruchom Boba ponownie. Wybierz ten sam projekt i tę samą bazę pamięci, aby wrócić do zapisanej rozmowy.</p>
 <p class="muted">Pełny adres daje dostęp do sesji. Zachowaj go dla siebie.</p>
 </section>
-<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div><div id="chat-recall"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><button id="model-stop" class="secondary" type="button" title="Zatrzymaj tę odpowiedź i zwolnij model z pamięci" hidden>Przerwij odpowiedź</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
+<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><a id="work-preview-open" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Zobacz odczytaną stronę (nowa karta)</a><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div><div id="chat-recall"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><button id="model-stop" class="secondary" type="button" title="Zatrzymaj tę odpowiedź i zwolnij model z pamięci" hidden>Przerwij odpowiedź</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
 <label for="task">Co chcesz zrobić?</label><textarea id="task" placeholder="Np. znajdź błąd w calculator.py i zaproponuj poprawkę"></textarea>
 <div class="row"><button id="send">Wyślij zadanie</button><button class="secondary" id="route-task">Dobierz narzędzie AI</button><pre id="route-result">Nie wybrano narzędzia.</pre><button id="route-use" class="secondary" disabled>Otwórz proponowane narzędzie</button><button class="secondary" id="list">Pokaż pliki</button>
 <label for="search-query">Szukaj w kodzie projektu</label><input id="search-query" placeholder="np. nazwa funkcji"/><label for="search-directory">Podkatalog (opcjonalnie)</label><input id="search-directory" placeholder="np. scripts/"/><button class="secondary" id="search-project">Szukaj fragmentu</button>
@@ -196,6 +196,9 @@ function drawPreview(){
  const current=previewPages[previewIndex]||null;
  el("work-preview-title").textContent=current?(current.title||"Odczytana strona"):"";
  el("work-preview-address").textContent=current?current.url:"";
+ const visual=el("work-preview-open");visual.hidden=true;visual.removeAttribute("href");
+ if(current&&typeof current.url==="string"){try{const u=new URL(current.url);if(u.protocol==="https:"&&!u.username&&!u.password&&!u.search&&!u.hash&&(u.port===""||u.port==="443")&&/^[a-z0-9.-]+[.][a-z]{2,}$/i.test(u.hostname)){visual.href=current.url;visual.hidden=false}}catch(e){}}
+
  el("work-preview-body").textContent=current?current.text:"";
  el("work-preview-pause").textContent=previewPaused?"Wznów podgląd":"Wstrzymaj podgląd";
  el("work-preview-prev").disabled=previewIndex<=0;
@@ -207,7 +210,7 @@ el("work-preview-pause").onclick=()=>{previewPaused=!previewPaused;if(!previewPa
 el("work-preview-prev").onclick=()=>{if(previewIndex>0){previewIndex--;previewPaused=true;drawPreview()}};
 el("work-preview-next").onclick=()=>{if(previewIndex+1<previewPages.length){previewIndex++;previewPaused=true;drawPreview()}};
 function previewProgress(msg){latestPreviewStatus=msg;el("work-preview").hidden=false;drawPreview()}
-function previewPage(page){if(previewPages.length===3){previewPages.shift();previewIndex=Math.max(0,previewIndex-1)}previewPages.push(page);if(!previewPaused||previewIndex<0)previewIndex=previewPages.length-1;el("work-preview").hidden=false;drawPreview()}
+function previewPage(page){if(previewPages.length===16){previewPages.shift();previewIndex=Math.max(0,previewIndex-1)}previewPages.push(page);if(!previewPaused||previewIndex<0)previewIndex=previewPages.length-1;el("work-preview").hidden=false;drawPreview()}
 let activeResearch=null;
 function researchButton(control){
  activeResearch=control;
@@ -264,7 +267,7 @@ function answer(s){el("answer").textContent=s;el("answer").classList.remove("mut
 function render(items){
  currentProposals=items;
  const local=el("chat-local");local.replaceChildren();
- for(const item of items){const card=document.createElement("div");card.className="proposal";const title=document.createElement("p");title.textContent=item.undo?"Cofnięcie gotowe do zatwierdzenia":"Poprawka gotowa do zapisania";card.append(title);const detail=document.createElement("details");const summary=document.createElement("summary");summary.textContent="Szczegóły: "+item.path;detail.append(summary);const diff=document.createElement("pre");diff.textContent=item.diff;detail.append(diff);card.append(detail);const yes=document.createElement("button");yes.textContent=item.undo?"Cofnij poprawkę":item.group?"Zapisz grupę":"Zapisz poprawkę";yes.onclick=async()=>{if(busy||!confirm((item.undo?"Przywrócić oryginalną treść w ":"Zapisać zmianę w ")+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history)chatRender(r.history);status(item.undo?"Cofnięto poprawkę.":"Zapisano poprawkę.")}catch(e){status(e.message)}};card.append(yes);const no=document.createElement("button");no.textContent="Odrzuć";no.className="secondary";no.onclick=async()=>{if(busy)return;try{render((await api("discard",{id:item.id})).proposals);status("Odrzucono.")}catch(e){status(e.message)}};card.append(no);local.append(card)}
+ for(const item of items){const card=document.createElement("div");card.className="proposal";const title=document.createElement("p");title.textContent=item.undo?"Cofnięcie gotowe do zatwierdzenia":"Poprawka gotowa do zapisania";card.append(title);const detail=document.createElement("details");const summary=document.createElement("summary");summary.textContent="Szczegóły: "+item.path;detail.append(summary);const diff=document.createElement("pre");diff.textContent=item.diff;detail.append(diff);card.append(detail);const yes=document.createElement("button");yes.textContent=item.undo?"Cofnij poprawkę":item.group?"Zapisz grupę":"Zapisz poprawkę";yes.onclick=async()=>{if(busy||!confirm((item.undo?"Przywrócić oryginalną treść w ":"Zapisać zmianę w ")+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history)chatRender(r.history);status(r.blocked?"Zapis zatrzymany.":item.undo?"Cofnięto poprawkę.":"Zapisano poprawkę.")}catch(e){status(e.message)}};card.append(yes);const no=document.createElement("button");no.textContent="Odrzuć";no.className="secondary";no.onclick=async()=>{if(busy)return;try{render((await api("discard",{id:item.id})).proposals);status("Odrzucono.")}catch(e){status(e.message)}};card.append(no);local.append(card)}
  const box=el("proposals");box.replaceChildren();
  if(!items.length){box.textContent="Brak zmian do zatwierdzenia.";return;}
  for(const item of items){
@@ -272,7 +275,7 @@ function render(items){
   const title=document.createElement("strong");title.textContent=item.path;block.append(title);
   const pre=document.createElement("pre");pre.textContent=item.diff;block.append(pre);
   const approve=document.createElement("button");approve.textContent=item.undo?"Zatwierdź cofnięcie":item.group?"Zatwierdź całą grupę":"Zatwierdź zapis";
-  approve.addEventListener("click",async()=>{if(busy||!confirm((item.undo?"Przywrócić oryginalną treść w ":"Zapisać zmianę w ")+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history)chatRender(r.history);status(item.group?"Zapisano całą grupę.":"Zapisano plik.");}catch(e){status(e.message)}});block.append(approve);
+  approve.addEventListener("click",async()=>{if(busy||!confirm((item.undo?"Przywrócić oryginalną treść w ":"Zapisać zmianę w ")+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history)chatRender(r.history);status(r.blocked?"Zapis zatrzymany.":item.group?"Zapisano całą grupę.":"Zapisano plik.");}catch(e){status(e.message)}});block.append(approve);
   const reject=document.createElement("button");reject.textContent="Odrzuć";reject.className="secondary";
   reject.addEventListener("click",async()=>{if(busy)return;try{render((await api("discard",{id:item.id})).proposals);status("Odrzucono propozycję.");}catch(e){status(e.message)}});block.append(reject);
   if(ghConnected&&!item.undo){const stage=document.createElement("button");stage.className="secondary";stage.textContent=item.group?"Przygotuj wspólny commit GitHub":"Przygotuj nową gałąź GitHub";stage.addEventListener("click",async()=>{if(busy)return;try{showPlan(await api("gh_plan_file",{id:item.id}));}catch(e){el("ghstatus").textContent=e.message;}});block.append(stage)}
@@ -739,24 +742,28 @@ class State:
             return {"answer":self.agent.run(text).replace("Sprawdź /zmiany.","Sprawdź sekcję Propozycje zmian."),"proposals":self.proposals()}
         if name=="apply":
             key=data["id"]
-            import project_example_repair065
+            import project_example_repair065,approval_regression065
             if key in self.w.groups:
                 project_example_repair065.verify(self.chat,self.w.groups[key])
+                blocked,check=approval_regression065.guard(self.chat,self.w.groups[key],True)
+                if blocked:return self.chat.result(check,blocked=True)
                 self.undo.invalidate()
                 self.w.apply_group(key)
                 with self.m.db:self.chat.drafts.forget(key)
-                return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu.")
+                return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu."+check)
             anchor=self.chat.last_anchor()
             import example_repair059
             project_example_repair065.verify(self.chat,[self.w.pending[key]])
             example_repair059.verify(self.chat,self.w.pending[key])
+            blocked,check=approval_regression065.guard(self.chat,[self.w.pending[key]])
+            if blocked:return self.chat.result(check,blocked=True)
             receipt=self.w.apply(key,self.undo)
             history_warning=""
             try:self.edit_history.record(self.undo.scope(self.w),receipt["path"],"undo" if receipt.get("undo") else "save")
             except (ValueError,OSError,sqlite3.Error):history_warning=" Nie potwierdzono zapisu historii zmian."
             if receipt.get("undo"):return self.chat.result("Cofnięto poprawkę w "+receipt["path"]+". Ponownie odczytałem plik i potwierdziłem oryginalną treść. Nie uruchamiałem projektu."+history_warning)
             with self.m.db:self.chat.drafts.forget(key)
-            return self.chat.result("Zapisano "+receipt["path"]+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu."+history_warning,anchor=anchor if isinstance(anchor,dict) and anchor.get("kind")=="patch" and anchor.get("proposal")==key else None)
+            return self.chat.result("Zapisano "+receipt["path"]+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu."+history_warning+check,anchor=anchor if isinstance(anchor,dict) and anchor.get("kind")=="patch" and anchor.get("proposal")==key else None)
         if name=="discard":
             key=data["id"]
             if key not in self.w.groups and key not in self.w.pending:raise ValueError("Brak bieżącej propozycji.")

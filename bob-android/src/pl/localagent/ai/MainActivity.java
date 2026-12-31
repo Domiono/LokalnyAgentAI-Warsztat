@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
     private File materialOutput;
     private ImageView materialPreviewView; private TextView materialInfoView; private int sourceMaterialSize=512;private double sourceMaterialRough=.8,sourceMaterialStrength=1.5;
     private SharedPreferences prefs;
-    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private LinearLayout starterPanel; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private String pendingImageSourceUri,pendingImageSecondUri,pendingImageThirdUri;private boolean pendingImageBoard;private byte[] pendingRecoveryCopy;private byte[] pendingResearchExport;private byte[] pendingTableExport;private byte[] pendingConversationExport;private String recoverySourceUri; private volatile boolean engineReady=false;
+    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private LinearLayout starterPanel; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext,previewVisual065;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private String pendingImageSourceUri,pendingImageSecondUri,pendingImageThirdUri;private boolean pendingImageBoard;private byte[] pendingRecoveryCopy;private byte[] pendingResearchExport;private byte[] pendingTableExport;private byte[] pendingConversationExport;private String recoverySourceUri; private volatile boolean engineReady=false;
     private BrowserPanel browserPage;
     private Button resumePatchButton;private JSONArray chatHistory=new JSONArray();private final ChatFlow chatFlow=new ChatFlow();
     private String chatLastUrl;private final android.os.Handler chatTimer=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -91,6 +91,7 @@ public class MainActivity extends Activity {
         previewPanel.addView(previewToggle);
         previewContents=new LinearLayout(this);previewContents.setOrientation(LinearLayout.VERTICAL);previewPanel.addView(previewContents);previewContents.setVisibility(View.GONE);panel=previewContents;
         previewStatus=label("",12);previewText=label("",14);previewText.setTextIsSelectable(true);previewPause=chatButton("Wstrzymaj podgląd",v->{if(previewTrace.paused())previewTrace.resume();else previewTrace.pause();drawResearchPreview();});previewContents.addView(previewPause);
+        previewVisual065=chatButton("Zobacz odczytaną stronę",v->{String address=previewTrace.currentUrl();if(address.isEmpty())return;try{PublicWeb.validate(new java.net.URI(address));if(browserPage!=null)browserPage.openVisual(VisualWebPolicy.validate(address).toString());}catch(Exception e){showChatStatus("Adres niedostępny w publicznym podglądzie.");}});previewContents.addView(previewVisual065);previewVisual065.setVisibility(View.GONE);
         LinearLayout previewNav=new LinearLayout(this);previewContents.addView(previewNav);previewPrev=chatButton("Poprzednia",v->{previewTrace.previous();drawResearchPreview();});previewNext=chatButton("Następna",v->{previewTrace.next();drawResearchPreview();});previewNav.addView(previewPrev,new LinearLayout.LayoutParams(0,-2,1));previewNav.addView(previewNext,new LinearLayout.LayoutParams(0,-2,1));previewCount=label("",12);
         label("Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.",12);panel=stream;
         chatAction=label("",14);chatAction.setTextIsSelectable(true);chatAction.setVisibility(View.GONE);
@@ -434,9 +435,9 @@ public class MainActivity extends Activity {
     private void resetResearchPreview(){previewOpen=false;previewTrace.reset();previewLatestStatus="";if(previewStatus!=null)previewStatus.setText("");if(previewPanel!=null){previewPanel.setVisibility(View.GONE);drawResearchPreview();}}
     private void drawResearchPreview(){if(previewContents==null)return;
         previewToggle.setText(previewTrace.caption(previewOpen,previewLatestStatus));
-        previewContents.setVisibility(previewOpen?View.VISIBLE:View.GONE);previewPause.setText(previewTrace.paused()?"Wznów podgląd":"Wstrzymaj podgląd");previewText.setText(previewTrace.current());if(!previewTrace.paused())previewStatus.setText(previewLatestStatus);previewPrev.setEnabled(previewTrace.hasPrevious());previewNext.setEnabled(previewTrace.hasNext());previewCount.setText(previewTrace.count()==0?"Nie odczytano jeszcze strony.":"Odczyt "+(previewTrace.index()+1)+" z "+previewTrace.count()+(previewTrace.paused()?" · podgląd wstrzymany":""));}
+        previewContents.setVisibility(previewOpen?View.VISIBLE:View.GONE);previewPause.setText(previewTrace.paused()?"Wznów podgląd":"Wstrzymaj podgląd");previewText.setText(previewTrace.current());if(previewVisual065!=null){String address=previewTrace.currentUrl();previewVisual065.setVisibility(address.isEmpty()?View.GONE:View.VISIBLE);previewVisual065.setContentDescription("Zobacz odczytaną stronę "+address);}if(!previewTrace.paused())previewStatus.setText(previewLatestStatus);previewPrev.setEnabled(previewTrace.hasPrevious());previewNext.setEnabled(previewTrace.hasNext());previewCount.setText(previewTrace.count()==0?"Nie odczytano jeszcze strony.":"Odczyt "+(previewTrace.index()+1)+" z "+previewTrace.count()+(previewTrace.paused()?" · podgląd wstrzymany":""));}
     private void researchProgress(String message){status.setText(message);if(chatModelStatus!=null)chatModelStatus.setText(message);previewLatestStatus=message;if(previewPanel!=null){previewPanel.setVisibility(View.VISIBLE);drawResearchPreview();if(previewOpen)scrollChatBottom();}}
-    private void researchPreview(String url,String title,String text){previewTrace.add(title+"\n"+url+"\n\n"+text);if(previewPanel!=null){previewPanel.setVisibility(View.VISIBLE);drawResearchPreview();if(previewOpen)scrollChatBottom();}}
+    private void researchPreview(String url,String title,String text){String address="";try{PublicWeb.validate(new java.net.URI(url));address=url;}catch(Exception ignored){}previewTrace.add(address,title+"\n"+url+"\n\n"+text);if(previewPanel!=null){previewPanel.setVisibility(View.VISIBLE);drawResearchPreview();if(previewOpen)scrollChatBottom();}}
     private void scrollChatBottom(){if(chatScroll!=null)chatScroll.post(()->{if(chatScroll.getChildCount()>0)chatScroll.scrollTo(0,chatScroll.getChildAt(0).getHeight());});}
     private void hideKeyboard(){try{android.view.inputmethod.InputMethodManager manager=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);View focus=getCurrentFocus();if(focus!=null)manager.hideSoftInputFromWindow(focus.getWindowToken(),0);}catch(Exception ignored){}}
     private boolean chatPreviewVisible065(){return !appHidden&&chatPage!=null&&chatPage.getVisibility()==View.VISIBLE;}
@@ -2047,6 +2048,11 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
+        final ChatCalculator065.Cmd calc065=ChatCalculator065.request(text,lastChatAnchor());
+        if(calc065!=null){
+            TextWorkshop065.Result result;try{result=ChatCalculator065.run(calc065,lastChatAnchor());}catch(Exception e){result=new TextWorkshop065.Result(ChatCalculator065.BAD,null);}
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(result.text,null,result.anchor);return;
+        }
         final TopicRecall065.Cmd topicReference065=TopicRecall065.request(text,lastChatAnchor());
         if(topicReference065!=null){
             TextWorkshop065.Result recalled;try{recalled=TopicRecall065.apply(chatHistory,lastChatAnchor(),topicReference065);}catch(Exception e){recalled=new TextWorkshop065.Result(TopicRecall065.HOLD,null);}
@@ -3619,6 +3625,18 @@ public class MainActivity extends Activity {
                     String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
                     JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(GlbWallOpen065.BAD);}
+            });return;
+        }
+        final String collisionGlb=GlbGodotCollision065.request(text);
+        if(collisionGlb!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(GlbGodotCollision065.BAD);return;}
+            job("Tworzę statyczną siatkę kolizji…",()->{
+                try{Uri uri=resolveAny(collisionGlb);if(uri==null||!projectAssetExists(collisionGlb))throw new IOException(GlbGodotCollision065.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(GlbGodotCollision065.BAD);raw=ArtifactPhoto.readBounded(in,GlbGodotCollision065.CAP);}
+                    GlbFit062.Result r=GlbGodotCollision065.build(getCacheDir(),raw);if(!folder.equals(tree))throw new IOException(GlbGodotCollision065.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Kolizja gotowa.");});
+                }catch(Exception e){chatReply(GlbGodotCollision065.BAD);}
             });return;
         }
         final String[] fitGlb=GlbFit062.request(text);
@@ -6006,13 +6024,34 @@ public class MainActivity extends Activity {
         if(!folder.equals(tree)||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}"))||!marker.equals(r.marker)||!prepared.equals(r.edits))throw new IOException(ProjectExampleRepair065.STALE);
         ProjectExampleRepair065.negativeGuard(r,(p,source,next)->negativeBlocked065(project,p,source,next,raw));
     }
+    private ApprovalRegression065.Result approvalRegression065(Proposal single,List<GroupChanges.Change> batch)throws Exception{
+        final Uri folder=tree;if(folder==null)throw new IOException(ApprovalRegression065.STALE);
+        String project=hash(folder.toString()),raw=prefs.getString(ExampleMemory059.KEY,"{}");JSONObject data;
+        try{data=ExampleMemory059.checked(raw);}catch(Exception e){return new ApprovalRegression065.Result(false,ApprovalRegression065.UNAVAILABLE);}
+        Map<String,String> before=new TreeMap<>(),after=new TreeMap<>();Map<String,byte[]> marks=new TreeMap<>();
+        if(single!=null)after.put(single.path,single.text);
+        else for(GroupChanges.Change change:batch)after.put(change.path,strictText(change.replacement));
+        for(String path:after.keySet())if(FunctionProbe059.safe(path)&&data.has(ExampleMemory059.digest(project+"\n"+path))){
+            if(single!=null&&single.old==null)continue;
+            byte[] current=rawFile(path);marks.put(path,current);
+            if(single!=null){if(!hash(strictText(current)).equals(single.old))throw new IOException(ApprovalRegression065.STALE);}
+            else for(GroupChanges.Change c:batch)if(c.path.equals(path)&&!Arrays.equals(c.original,current))throw new IOException(ApprovalRegression065.STALE);
+            try{before.put(path,strictText(current));}catch(Exception ignored){}
+        }
+        ApprovalRegression065.Result result=ApprovalRegression065.evaluate(raw,project,before,after);
+        if(!folder.equals(tree)||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}"))||(single!=null?proposal!=single||!single.text.equals(after.get(single.path)):groupProposal!=batch))throw new IOException(ApprovalRegression065.STALE);
+        if(batch!=null){Map<String,String> live=new TreeMap<>();for(GroupChanges.Change change:batch)live.put(change.path,strictText(change.replacement));if(!live.equals(after))throw new IOException(ApprovalRegression065.STALE);}
+        for(Map.Entry<String,byte[]> e:marks.entrySet())if(!Arrays.equals(e.getValue(),rawFile(e.getKey())))throw new IOException(ApprovalRegression065.STALE);
+        return result;
+    }
     private void approve(){
         if(!busy&&groupProposal!=null){
             List<GroupChanges.Change> batch=groupProposal;
             new AlertDialog.Builder(this).setTitle("Zapisać całą grupę?").setMessage(groupPreview(batch)+"\n\nSprawdzimy wszystkie oryginały, zachowamy kopię i spróbujemy cofnąć zapis przy błędzie. To nie jest atomowa transakcja Androida.").setNegativeButton("Anuluj",null).setPositiveButton("Zapisz grupę",(d,w)->job("Sprawdzam i zapisuję grupę…",()->{
                 try{verifyProjectExamples065(null,batch);}catch(ProjectExampleRepair065.NegativeHold e){chatReply(e.getMessage());return;}catch(Exception e){chatReply(ProjectExampleRepair065.STALE);return;}
                 if(batch.get(0).assetFrom063!=null){try{if(groupProposal!=batch)throw new IOException(AssetRepair061.STALE);AssetGroupRepair063.verify(batch,assetGroupScan063(batch.get(0).assetFrom063));}catch(Exception e){chatReply(AssetRepair061.STALE);return;}}
-                undoStore().save(null);String id=GroupChanges.apply(groupStore(),batch);groupProposal=null;ui(()->{pending.setText("Brak zmian.");chatAppend("assistant","Zapisano sprawdzoną grupę zmian.");status.setText("Zapisano grupę. Kopia "+id);refreshChatActions();});
+                final ApprovalRegression065.Result check;try{check=approvalRegression065(null,batch);}catch(Exception e){chatReply(ApprovalRegression065.STALE);return;}if(check.blocked){chatReply(check.message);return;}
+                undoStore().save(null);String id=GroupChanges.apply(groupStore(),batch);groupProposal=null;ui(()->{pending.setText("Brak zmian.");chatAppend("assistant","Zapisano sprawdzoną grupę zmian."+check.message);status.setText("Zapisano grupę. Kopia "+id);refreshChatActions();});
             })).show();return;
         }
         if(busy||proposal==null){status.setText("Brak propozycji do zapisania.");return;}Proposal p=proposal;
@@ -6025,6 +6064,7 @@ public class MainActivity extends Activity {
         }
         new AlertDialog.Builder(this).setTitle("Zapisać zmianę?").setMessage(p.path+"\nPrzejrzyj pełną treść i upewnij się, że masz kopię projektu.").setNegativeButton("Anuluj",null).setPositiveButton("Zapisz",(d,w)->job("Sprawdzam i zapisuję…",()->{
             try{verifyProjectExamples065(p,null);}catch(ProjectExampleRepair065.NegativeHold e){chatReply(e.getMessage());return;}catch(Exception e){chatReply(ProjectExampleRepair065.STALE);return;}
+            final ApprovalRegression065.Result check;try{check=approvalRegression065(p,null);}catch(Exception e){chatReply(ApprovalRegression065.STALE);return;}if(check.blocked){chatReply(check.message);return;}
             try{verifyExamples(p);}
             catch(Exception e){chatReply(ExampleRepair059.OUTDATED);throw e;}
             try{verifyAssetRepair061(p);}catch(Exception e){chatReply(AssetRepair061.STALE);throw e;}
@@ -6043,7 +6083,7 @@ public class MainActivity extends Activity {
             if(undoRecord!=null)Undo050.verify(undoStore(),undoTarget(),undoRecord);
             JSONObject savedAnchor=p.old==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",p.path).put("old",p.old).put("new",hash(p.text));
             final String historyWarning=recordEditHistory(p.path,"save");removeMatchingDraft(p);proposal=null;
-            ui(()->{pending.setText("Brak zmian.");chatAppendAnchor("Zapisano "+p.path+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu."+historyWarning,null,savedAnchor);status.setText("Zapisano "+p.path);showChatStatus(textRunning()?"Rozmowa gotowa.":"Zapis potwierdzony. Model rozmowy nieuruchomiony.");refreshChatActions();});
+            ui(()->{pending.setText("Brak zmian.");chatAppendAnchor("Zapisano "+p.path+". Ponownie odczytałem plik i potwierdziłem treść. Nie uruchamiałem projektu."+historyWarning+check.message,null,savedAnchor);status.setText("Zapisano "+p.path);showChatStatus(textRunning()?"Rozmowa gotowa.":"Zapis potwierdzony. Model rozmowy nieuruchomiony.");refreshChatActions();});
         })).show();
     }
     private GitHubControl.Store makeStore(){return new GitHubControl.Store(){

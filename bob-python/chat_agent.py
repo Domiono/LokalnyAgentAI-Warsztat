@@ -429,6 +429,10 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import chat_calculator065
+        calculation=chat_calculator065.request(text,a)
+        if calculation is not None:
+            return chat_calculator065.handle(self,text,calculation,a)
         import topic_recall065
         topic_reference=topic_recall065.request(text,a)
         if topic_reference is not None:
@@ -1095,6 +1099,10 @@ class ChatAgent:
         wall=glb_wall_open065.request(text)
         if wall is not None:
             return glb_wall_open065.handle(self,wall)
+        import glb_godot_collision065
+        collision_glb=glb_godot_collision065.request(text)
+        if collision_glb is not None:
+            return glb_godot_collision065.handle(self,collision_glb)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
