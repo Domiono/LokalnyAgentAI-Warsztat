@@ -1,0 +1,2 @@
+PASS direct standalone DOCX reader graph preserves actual Unicode/text/paragraph breaks and exact TXT bytes; no fixed task aliases
+PASS unfamiliar CSV quoted separators, escaped quotes, multiline cell and exact projected CSV output

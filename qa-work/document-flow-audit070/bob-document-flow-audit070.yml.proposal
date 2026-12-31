@@ -1,0 +1,139 @@
+name: Bob document dataflow independent audit 070
+on:
+  push:
+    branches: [bob/audit-document-flow070]
+    paths: ['qa-work/pracus-document-flow-audit070.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  document-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Exact audit source and isolated pinned SDK
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if (-not $env:JAVA_HOME_21_X64) { throw 'JDK21 required' }
+          $env:JAVA_HOME=$env:JAVA_HOME_21_X64
+          $env:PATH="$env:JAVA_HOME/bin;$env:PATH"
+          Add-Content $env:GITHUB_ENV "JAVA_HOME=$env:JAVA_HOME"
+          Add-Content $env:GITHUB_PATH "$env:JAVA_HOME/bin"
+          $audit=(Resolve-Path qa-work/document-flow-audit070).Path
+          if ((Get-FileHash ".github/workflows/bob-document-flow-audit070.yml").Hash -ne (Get-FileHash "$audit/bob-document-flow-audit070.yml.proposal").Hash) { throw "workflow differs from reviewed proposal" }
+          $sdk="$env:RUNNER_TEMP/document-flow-audit-sdk"
+          python "$audit/prepare_audit070.py" 2>&1 | Tee-Object result/source-lock.log
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          python "$audit/prepare_sdk070.py" "$sdk" 2>&1 | Tee-Object result/sdk.log
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          Add-Content $env:GITHUB_ENV "ANDROID_HOME=$sdk"
+          Add-Content $env:GITHUB_ENV "ANDROID_SDK_ROOT=$sdk"
+          Add-Content $env:GITHUB_ENV "BOB_DOC_TEST_JSON_JAR=$sdk/json-20240303.jar"
+      - name: Actual locked JVM dataflow, native source parity and fresh Windows SDK signatures
+        shell: pwsh
+        run: |
+          $audit=(Resolve-Path qa-work/document-flow-audit070).Path
+          $env:PYTHONPATH="$audit/build-overlay;$audit;$PWD/bob-python;$PWD/qa-work"
+          python "$audit/tests/proof_portable.py" 2>&1 | Tee-Object result/jvm.log
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          python "$audit/tests/verify_vectors070.py" 2>&1 | Tee-Object result/vectors.log
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          python "$audit/native_source_parity_gate070.py" 2>&1 | Tee-Object result/native-source.log
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          python "$audit/tests/build_proof.py" --fresh 2>&1 | Tee-Object result/windows-build.log
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          python "$audit/tests/forged_build_proof.py" 2>&1 | Tee-Object result/forged-proof.log
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          python "$audit/tests/native_handoff_build.py" 2>&1 | Tee-Object result/native-handoff.log
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          'PASS actual Windows JVM locked output, five fresh SDK-signed generated apps, native source parity and handoff, forged proof held; no installation' | Tee-Object result/status.txt
+      - name: Emit bounded synthetic text proof only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows
+  document-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Exact audit source and isolated pinned SDK, disposable emulator tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          test -n "${JAVA_HOME_21_X64:-}"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          system="$ANDROID_HOME"
+          echo "BOB_DOC_SYSTEM_SDK=$system" >> "$GITHUB_ENV"
+          tool="$(find "$system" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          "$tool" --sdk_root="$system" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          audit="$PWD/qa-work/document-flow-audit070"
+          cmp .github/workflows/bob-document-flow-audit070.yml "$audit/bob-document-flow-audit070.yml.proposal"
+          sdk="$RUNNER_TEMP/document-flow-audit-sdk"
+          python3 "$audit/prepare_audit070.py" 2>&1 | tee result/source-lock.log
+          python3 "$audit/prepare_sdk070.py" "$sdk" 2>&1 | tee result/sdk.log
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "BOB_DOC_TEST_JSON_JAR=$sdk/json-20240303.jar" >> "$GITHUB_ENV"
+      - name: Actual locked JVM dataflow and five exact fresh source-derived APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          audit="$PWD/qa-work/document-flow-audit070"
+          export PYTHONPATH="$audit/build-overlay:$audit:$PWD/bob-python:$PWD/qa-work"
+          python3 "$audit/tests/proof_portable.py" 2>&1 | tee result/jvm.log
+          python3 "$audit/tests/verify_vectors070.py" 2>&1 | tee result/vectors.log
+          python3 "$audit/tests/build_proof.py" --fresh 2>&1 | tee result/android-build.log
+          python3 "$audit/tests/forged_build_proof.py" 2>&1 | tee result/forged-proof.log
+      - name: Actual disposable Android five app UI and real system file picker/export
+        shell: bash
+        run: |
+          set -euo pipefail
+          audit="$PWD/qa-work/document-flow-audit070"
+          export PYTHONPATH="$audit/build-overlay:$audit:$PWD/bob-python:$PWD/qa-work"
+          export ANDROID_HOME="$BOB_DOC_SYSTEM_SDK"
+          export ANDROID_SDK_ROOT="$BOB_DOC_SYSTEM_SDK"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-document-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-document-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          echo 'no' | avdmanager create avd --force -n bobdocumentqa -p "$ANDROID_AVD_HOME/bobdocumentqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobdocumentqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          python3 "$audit/tests/android_document_flow070.py" 2>&1 | tee result/android-ui.log
+          test "$(find result -name 'app[1-5]-apk.sha256' -type f | wc -l)" = 5
+          echo 'PASS actual Android five generated app UI, real SAF outputs/originals/collision/cancel/invalid; no release signer' > result/status.txt
+      - name: Emit bounded synthetic text proof only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-android

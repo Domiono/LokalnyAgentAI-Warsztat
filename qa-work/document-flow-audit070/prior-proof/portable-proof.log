@@ -1,0 +1,18 @@
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+4 warnings
+PASS unseen plaintext task filter/count/local TXT export, exact source and original bytes
+PASS unseen CSV filter/projection/count, exact preview and formula-neutralized CSV export
+PASS actual audited DOCX OPC parse, filter/take/join/count and exact TXT output
+PASS multi-input mixed DOCX/CSV composition, independent verified results
+PASS 10 actual malformed/adversarial data holds (including compressed XML beyond bound), originals unchanged
+PASS 6 exact invalid graph holds in Python compiler + Java runtime
+PASS source Java-byte tamper/extra archive member holds
+Source 1 4d9ebad910e87bb621cbb1fba5804df6e89b4cd9295ac6875617db760ae982c9
+Source 2 a565dfcd7a4a4333c9900aef48d5398a1916fbb2e50b8b96636703d885091c7c
+Source 3 138b1c83d422b361f85f972b9274e39fff500649af60e0df174a95e59d9598dc
+Source 4 81e6de519b5d22adeb7ee724364cfa95bc2953c9becc1342ae2850f505fb03b5
+PASS direct standalone DOCX reader graph preserves actual Unicode/text/paragraph breaks and exact TXT bytes; no fixed task aliases
+PASS unfamiliar CSV quoted separators, escaped quotes, multiline cell and exact projected CSV output

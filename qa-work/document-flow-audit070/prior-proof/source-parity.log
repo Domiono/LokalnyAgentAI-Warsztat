@@ -1,0 +1,5 @@
+PASS Python independently validates native generated source exact members app1-native-source.zip
+PASS Python independently validates native generated source exact members app2-native-source.zip
+PASS Python independently validates native generated source exact members app3-native-source.zip
+PASS Python independently validates native generated source exact members app4-native-source.zip
+PASS Python independently validates native generated source exact members app5-native-source.zip

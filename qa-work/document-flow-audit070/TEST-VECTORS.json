@@ -1,0 +1,148 @@
+{
+  "apps": [
+    {
+      "inputs": {
+        "notes": "bobdoc070-notes.txt"
+      },
+      "number": 1,
+      "outputs": [
+        {
+          "export": {
+            "base64": "UElMTkU6IGZpbHRyClBpbG5lOiB3xIXFvA==",
+            "bytes": 25,
+            "sha256": "22e05b6fae0167b0909f036e1544449682fbf23a09d878e5eb300589883bc2de"
+          },
+          "format": "txt",
+          "label": "Pilne zadania",
+          "preview": "PILNE: filtr\nPilne: wąż"
+        },
+        {
+          "export": null,
+          "format": "none",
+          "label": "Liczba",
+          "preview": "2"
+        }
+      ]
+    },
+    {
+      "inputs": {
+        "data": "bobdoc070-stock.csv"
+      },
+      "number": 2,
+      "outputs": [
+        {
+          "export": {
+            "base64": "Ik5hendhIiwiQ2VuYSINCiLFu3lyYWZhIiwiNTAiDQoiJz0yKzIiLCInKzEwIg0K",
+            "bytes": 48,
+            "sha256": "323c5e3bee9f276961b2addce2c251ab92e704c262937b0957df8851bd0307f1"
+          },
+          "format": "csv",
+          "label": "Zwroty",
+          "preview": "Nazwa | Cena\nŻyrafa | 50\n=2+2 | +10\n"
+        },
+        {
+          "export": null,
+          "format": "none",
+          "label": "Ile zwrotów",
+          "preview": "2"
+        }
+      ]
+    },
+    {
+      "inputs": {
+        "report": "bobdoc070-inspection.docx"
+      },
+      "number": 3,
+      "outputs": [
+        {
+          "export": {
+            "base64": "VVNURVJLQToga2FiZWwgdXN0ZXJrYTogb2J1ZG93YQ==",
+            "bytes": 31,
+            "sha256": "f2ed9f7843007a7ea359d4bb3a12c5d93c7d2d28312dd3e66297cfe9fcefd3db"
+          },
+          "format": "txt",
+          "label": "Pierwsze dwie",
+          "preview": "USTERKA: kabel usterka: obudowa"
+        },
+        {
+          "export": null,
+          "format": "none",
+          "label": "Wszystkie usterki",
+          "preview": "3"
+        }
+      ]
+    },
+    {
+      "inputs": {
+        "data": "bobdoc070-stock.csv",
+        "report": "bobdoc070-inspection.docx"
+      },
+      "number": 4,
+      "outputs": [
+        {
+          "export": null,
+          "format": "none",
+          "label": "Usterki",
+          "preview": "2"
+        },
+        {
+          "export": null,
+          "format": "none",
+          "label": "Zwroty",
+          "preview": "2"
+        }
+      ]
+    },
+    {
+      "inputs": {
+        "document": "bobdoc070-reader.docx"
+      },
+      "number": 5,
+      "outputs": [
+        {
+          "export": {
+            "base64": "UHJvdG9rw7PFgjogxYHDs2TFuiDigJMgMjHCsEMKTm93eSBha2FwaXQgJiBrb250cm9sYSA8b2s+CkR3YSDFm3J1Ynk7IGdvdG93ZS4K",
+            "bytes": 78,
+            "sha256": "d841981672d835fbc05cb8082adaa099558e63a4b08281f53371fc1727b00ccf"
+          },
+          "format": "txt",
+          "label": "Treść dokumentu",
+          "preview": "Protokół: Łódź – 21°C\nNowy akapit & kontrola <ok>\nDwa śruby; gotowe.\n"
+        }
+      ]
+    }
+  ],
+  "files": {
+    "bobdoc070-inspection.docx": {
+      "base64": "UEsDBBQAAAAIAC+5n12sbhJangAAANwAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbF2PsQ7CMBBDf6XKitqrGBhQ24UdGPiBU3JtI5pLlBwF/p4EpA6Mlu1nubu9A6Xq5RZOvZpFwhEg6ZkcpsYH4uyMPjqULOMEAfUdJ4J92x5AexZiqaUw1NBdVorRGqquGOWMjnoFTx8NGK8fLiebTFPV6Vcry73CEBarUaxnWNn8bdZ+HK2mrV9oIXpNKVme3NJsjkPLu4KHoYPvqeEDUEsDBBQAAAAIAC+5n11LHr73hwAAAPAAAAALAAAAX3JlbHMvLnJlbHONzzsOAiEQBuCrEA6ws1pYGKCysTV7AQLDIy6PDBj19lJYrMbCcuaffH9GXHDVPZbcQqyNPdKam+Sh93oEaCZg0m0qFfNIXKGk+xjJQ9Xmqj3Cfp4PQFuDK7E12dlKTjvOlmfFf+TiXDR4KuaWMPcfBV8XQ9bksUt+L2TBvtfTYDkoAR8PqhdQSwMEFAAAAAgAL7mfXVOkipayAAAAXAEAABEAAAB3b3JkL2RvY3VtZW50LnhtbJWQTQrCMBCFrxJ6AFNcuAi14MKVG7F6gKSJtTTJhElCdOuVPIJ4LxtBBBGKm2+Yn/eYmSoxCW00ygZyNtp6lpbFKQTHKPXtSRnuZ+CUHXtHQMPDmGJHE6B0CK3yvred0XRelgtqeG+LukpMgLzk6DIwI9RbhADD/fa4EpCiB4wVzfVMfNF9Sw7Nfr3brBgZuFB6cjz6oHDgjICIEhKfFDQOebLqjz00N/jLl75vpp9/1k9QSwECFAMUAAAACAAvuZ9drG4SWp4AAADcAAAAEwAAAAAAAAAAAAAAgAEAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQIUAxQAAAAIAC+5n11LHr73hwAAAPAAAAALAAAAAAAAAAAAAACAAc8AAABfcmVscy8ucmVsc1BLAQIUAxQAAAAIAC+5n11TpIqWsgAAAFwBAAARAAAAAAAAAAAAAACAAX8BAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAAAwADALkAAABgAgAAAAA=",
+      "bytes": 815,
+      "sha256": "09bf68c1205fe69311df6f7b5ba0eef9a86b4e3583538e0f03f7efe65bb61e4e"
+    },
+    "bobdoc070-invalid.docx": {
+      "base64": "UEsDBBQAAAAIAC+5n12sbhJangAAANwAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbF2PsQ7CMBBDf6XKitqrGBhQ24UdGPiBU3JtI5pLlBwF/p4EpA6Mlu1nubu9A6Xq5RZOvZpFwhEg6ZkcpsYH4uyMPjqULOMEAfUdJ4J92x5AexZiqaUw1NBdVorRGqquGOWMjnoFTx8NGK8fLiebTFPV6Vcry73CEBarUaxnWNn8bdZ+HK2mrV9oIXpNKVme3NJsjkPLu4KHoYPvqeEDUEsDBBQAAAAIAC+5n11LHr73hwAAAPAAAAALAAAAX3JlbHMvLnJlbHONzzsOAiEQBuCrEA6ws1pYGKCysTV7AQLDIy6PDBj19lJYrMbCcuaffH9GXHDVPZbcQqyNPdKam+Sh93oEaCZg0m0qFfNIXKGk+xjJQ9Xmqj3Cfp4PQFuDK7E12dlKTjvOlmfFf+TiXDR4KuaWMPcfBV8XQ9bksUt+L2TBvtfTYDkoAR8PqhdQSwMEFAAAAAgAL7mfXXfqSWOnAAAA2gAAABEAAAB3b3JkL2RvY3VtZW50LnhtbE2OuQ7CMBBEf8VxQQeOKCiCcQMpKDikuIkQhYk3iaX4kG0I/D0xFNC82dXOjoZmu9OW1+cSjYW0zV2DiehCs/LI97xGWhlAVV3x8oBwqwYoCCEGHuDnHoTE7Mro3+NTDyYU4wb3MbrJGpoetAgL68BMt9Z6LeK0+o6M1kvnbQMhKNPpgSzzfEW0UAanyJuVr6QuwSdENktt1pSkOdF/6D78+smvC3sDUEsBAhQDFAAAAAgAL7mfXaxuElqeAAAA3AAAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAAvuZ9dSx6+94cAAADwAAAACwAAAAAAAAAAAAAAgAHPAAAAX3JlbHMvLnJlbHNQSwECFAMUAAAACAAvuZ9dd+pJY6cAAADaAAAAEQAAAAAAAAAAAAAAgAF/AQAAd29yZC9kb2N1bWVudC54bWxQSwUGAAAAAAMAAwC5AAAAVQIAAAAA",
+      "bytes": 804,
+      "sha256": "74df93e5f0eee28efb1452996ca71d2c818576b13b1e7d62e74d33a603c6b3b2"
+    },
+    "bobdoc070-notes.txt": {
+      "base64": "end5a8WCZQpQSUxORTogZmlsdHIKUGlsbmU6IHfEhcW8CmtvbmllYwo=",
+      "bytes": 41,
+      "sha256": "744503822f53e05bd162c910bcf8c9efbecbb70b2ccef2c00f2e9aecad82d518"
+    },
+    "bobdoc070-reader.docx": {
+      "base64": "UEsDBBQAAAAIAC+5n12sbhJangAAANwAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbF2PsQ7CMBBDf6XKitqrGBhQ24UdGPiBU3JtI5pLlBwF/p4EpA6Mlu1nubu9A6Xq5RZOvZpFwhEg6ZkcpsYH4uyMPjqULOMEAfUdJ4J92x5AexZiqaUw1NBdVorRGqquGOWMjnoFTx8NGK8fLiebTFPV6Vcry73CEBarUaxnWNn8bdZ+HK2mrV9oIXpNKVme3NJsjkPLu4KHoYPvqeEDUEsDBBQAAAAIAC+5n11LHr73hwAAAPAAAAALAAAAX3JlbHMvLnJlbHONzzsOAiEQBuCrEA6ws1pYGKCysTV7AQLDIy6PDBj19lJYrMbCcuaffH9GXHDVPZbcQqyNPdKam+Sh93oEaCZg0m0qFfNIXKGk+xjJQ9Xmqj3Cfp4PQFuDK7E12dlKTjvOlmfFf+TiXDR4KuaWMPcfBV8XQ9bksUt+L2TBvtfTYDkoAR8PqhdQSwMEFAAAAAgAL7mfXTygKbjMAAAAKQEAABEAAAB3b3JkL2RvY3VtZW50LnhtbIWQMW7DMAxFr0J48GilGTrIrpdmDnIF2VYdw5YoUAxUb22ukDGXCOAtYwJfpCepVaAoUBTo8j4I8hOfLIJssD4YbRlezWC9DE/JntlJIXy910b5DJ22S+8FySheSmpFQGocYa2972xrBrFerR6FUZ1NyiLICpsxqougCC53hIz9fZqPEub3+9TMV/h4O8H64XZ5LkQciaQvut/uLYYRVK9cx5Aq43Lo0TLhoCAdOMc+bTn/d8smKJjPdKjGHNolTtDZHx7xfYD4eU75CVBLAQIUAxQAAAAIAC+5n12sbhJangAAANwAAAATAAAAAAAAAAAAAACAAQAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQDFAAAAAgAL7mfXUsevveHAAAA8AAAAAsAAAAAAAAAAAAAAIABzwAAAF9yZWxzLy5yZWxzUEsBAhQDFAAAAAgAL7mfXTygKbjMAAAAKQEAABEAAAAAAAAAAAAAAIABfwEAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAADAAMAuQAAAHoCAAAAAA==",
+      "bytes": 841,
+      "sha256": "6687147f899bda06fc9636c2a09985b0231959025ab602f978b37e22b52e98f5"
+    },
+    "bobdoc070-stock.csv": {
+      "base64": "TmF6d2E7U3RhbjtDZW5hCsW7eXJhZmE7Wndyb3Q7NTAKV2llcnRhcmthO1d5ZGFueTs4MAoiPTIrMiI7Wndyb3Q7IisxMCIK",
+      "bytes": 72,
+      "sha256": "77431aa8b769951396f8ebb1a8c1da172c4f8e129df66cd133f36ad94087176b"
+    }
+  },
+  "negative": {
+    "app": 5,
+    "expected": "Nie potwierdziłem danych lub formatu (limit/kolumny/plik).",
+    "input": "bobdoc070-invalid.docx",
+    "retained_output": false
+  }
+}

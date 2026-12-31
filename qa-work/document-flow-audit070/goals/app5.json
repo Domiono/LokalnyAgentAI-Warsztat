@@ -1,0 +1,1 @@
+{"network":"none","nodes":[{"format":"docx","id":"document","label":"Dokument Word","op":"file"}],"outputs":[{"export":"txt","label":"Treść dokumentu","ref":"document"}],"platform":"android","title":"Czytnik protokołów"}

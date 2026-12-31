@@ -1,0 +1,7 @@
+{
+  "audit-native-parity.log": {
+    "raw_sha256": "89b3095ffa5caf3f28b527d000146e74c0d25ace313afd6f6104dde6ee6cb347",
+    "public_text_sha256": "5381ff080424a4aca70e62a75f515b052dd85b5fda8a29178a0e5a5d0ccc46c0",
+    "redaction": "absolute private executor scratch path only; compiler warning and all PASS lines unchanged"
+  }
+}

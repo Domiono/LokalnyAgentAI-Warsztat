@@ -1,0 +1,67 @@
+{
+  "build_extension_sha256": "5c4ee53adae62958647f37b52bf945ad88b9241510a2d60b141c6ebcaa75cad6",
+  "goals": {
+    "1": {
+      "goal_sha256": "6d1b6b37a81713d13ebfec94eebed65cfb6fcacc2bf131de5e7d2a342f78d557",
+      "source_member_sha256": {
+        "AndroidManifest.xml": "f9beec68dc8cd12b9855ab8fc36db52b88749fdab481f539cad304b282345e36",
+        "README.txt": "7e5da1dbecb3a86163b4ce6f7fc1e1a47bd477e2dc16788aec6a17a8c63edee2",
+        "assets/goal.json": "6d1b6b37a81713d13ebfec94eebed65cfb6fcacc2bf131de5e7d2a342f78d557",
+        "src/pl/bob/docxviewer/DocxReader.java": "c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669",
+        "src/pl/localagent/ai/CsvCheck053.java": "724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405",
+        "src/pl/localagent/ai/DocumentFlow.java": "6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357",
+        "src/pl/localagent/ai/DocumentFlowActivity.java": "291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad"
+      }
+    },
+    "2": {
+      "goal_sha256": "9ac9bfd43f535a7b873a0550ea6d3c9918e2d62e98e6a9cd84af6aef3a3da1e7",
+      "source_member_sha256": {
+        "AndroidManifest.xml": "6d2aa07ead1c351d4fe2a21d990cc2dba2b90ee2ea064c98bfe381a3c9a9d459",
+        "README.txt": "f88375817a6f68a29556164feaa9f58628fc202ebee6660ffecaa8015900e9ea",
+        "assets/goal.json": "9ac9bfd43f535a7b873a0550ea6d3c9918e2d62e98e6a9cd84af6aef3a3da1e7",
+        "src/pl/bob/docxviewer/DocxReader.java": "c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669",
+        "src/pl/localagent/ai/CsvCheck053.java": "724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405",
+        "src/pl/localagent/ai/DocumentFlow.java": "6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357",
+        "src/pl/localagent/ai/DocumentFlowActivity.java": "291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad"
+      }
+    },
+    "3": {
+      "goal_sha256": "97d9dda347eb54bd5064d9142fa283db425eb341749068b84b3ec834a65263e4",
+      "source_member_sha256": {
+        "AndroidManifest.xml": "45a356378c43eb62dcf16eed8a854d23cd8445c9f43e444320b207995490991b",
+        "README.txt": "eda5cfd9aa689f3313d96facfbddf104df673378f74d913c9fc31ee468b38f2c",
+        "assets/goal.json": "97d9dda347eb54bd5064d9142fa283db425eb341749068b84b3ec834a65263e4",
+        "src/pl/bob/docxviewer/DocxReader.java": "c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669",
+        "src/pl/localagent/ai/CsvCheck053.java": "724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405",
+        "src/pl/localagent/ai/DocumentFlow.java": "6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357",
+        "src/pl/localagent/ai/DocumentFlowActivity.java": "291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad"
+      }
+    },
+    "4": {
+      "goal_sha256": "651c35a91072daaf3a38e94b5c35f828b260a702a46ee9dcf3b018eeb0a4bb61",
+      "source_member_sha256": {
+        "AndroidManifest.xml": "730c319369f415258b4abb3a5d1195a82880c96d3151c3c60682fd71b014c381",
+        "README.txt": "6ab4c1dc28f578f435c422aeabab2886c813872a3a9aebb4dfaff90553bf9fbc",
+        "assets/goal.json": "651c35a91072daaf3a38e94b5c35f828b260a702a46ee9dcf3b018eeb0a4bb61",
+        "src/pl/bob/docxviewer/DocxReader.java": "c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669",
+        "src/pl/localagent/ai/CsvCheck053.java": "724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405",
+        "src/pl/localagent/ai/DocumentFlow.java": "6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357",
+        "src/pl/localagent/ai/DocumentFlowActivity.java": "291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad"
+      }
+    },
+    "5": {
+      "goal_sha256": "a556e8b75d04af2de8e8bca98aecb3ac74fd6297e3868f89ecaada7a6e4f170d",
+      "source_member_sha256": {
+        "AndroidManifest.xml": "5e758982c119bb8fb2e1f818adb5093cec0db9746841f263ed128adfc7e3cd3a",
+        "README.txt": "6cd65f99f8e49f55f73ce6206ebcf966badc128664163da733ece69548f57d2f",
+        "assets/goal.json": "a556e8b75d04af2de8e8bca98aecb3ac74fd6297e3868f89ecaada7a6e4f170d",
+        "src/pl/bob/docxviewer/DocxReader.java": "c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669",
+        "src/pl/localagent/ai/CsvCheck053.java": "724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405",
+        "src/pl/localagent/ai/DocumentFlow.java": "6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357",
+        "src/pl/localagent/ai/DocumentFlowActivity.java": "291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad"
+      }
+    }
+  },
+  "native_template_sha256": "a904edbb4a1a50ff48ed765f968474013b687d6b2518314ff8ee676aea205e46",
+  "previous_manifest_sha256": "c75835c4024ca2057c3ad3593d5c4de0dbcd07ddbb503da2ac9154354db33e01"
+}

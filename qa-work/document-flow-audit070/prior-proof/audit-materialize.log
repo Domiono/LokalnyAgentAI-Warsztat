@@ -1,0 +1,7 @@
+PASS exact base dependency files 654
+PASS reconstructed exact source members 1 4d9ebad910e87bb621cbb1fba5804df6e89b4cd9295ac6875617db760ae982c9
+PASS reconstructed exact source members 2 a565dfcd7a4a4333c9900aef48d5398a1916fbb2e50b8b96636703d885091c7c
+PASS reconstructed exact source members 3 138b1c83d422b361f85f972b9274e39fff500649af60e0df174a95e59d9598dc
+PASS reconstructed exact source members 4 81e6de519b5d22adeb7ee724364cfa95bc2953c9becc1342ae2850f505fb03b5
+PASS reconstructed exact source members 5 98cba0a83a64cdb62b864884125075df0e7ba5f44caf1d95fa3a6ff770c9d5b1
+PASS all locked synthetic file/output SHA and bytes; source-only templates

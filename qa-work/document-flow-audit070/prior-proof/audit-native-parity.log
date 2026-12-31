@@ -1,0 +1,16 @@
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: [audit base]/bob-android/src/pl/localagent/ai/MainActivity.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+4 warnings
+PASS JVM native source generation pl.bob.document.f6d1b6b37a817 cd3af6d0dd3dc226428414d25f40dc3fe7a5cea5a215a95db3f076d0e259b66d
+PASS JVM native source generation pl.bob.document.f9ac9bfd43f53 5fff6533cf068f84090fd400a791ca1caad582c7489bc8990ecab2a01558b562
+PASS JVM native source generation pl.bob.document.f97d9dda347eb c797d27839be075e9f556e80f08992e6a1d3e15c4aba61d8479d9b1912bbe5dc
+PASS JVM native source generation pl.bob.document.f651c35a91072 b05156fd0929f84c53e928b110e1789b9b00c8f31404bcb651666f6bb37d9438
+PASS JVM native source generation pl.bob.document.fa556e8b75d04 a4d6d02ba87793f5690b3fe7fd220a13cd51673f22ff7a4eb0cf1419f1d9ff2e
+PASS pinned native template tamper hold
+PASS actual Android generator five JVM source outputs and Python exact member parity, including direct reader

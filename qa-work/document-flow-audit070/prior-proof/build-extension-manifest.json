@@ -1,0 +1,188 @@
+{
+  "SDK_archive_sha256": "5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b",
+  "base_app_build_sha256": "8151214e271c3d76fff7fe723e2216c960996bc34a721b354c6105fee62783b5",
+  "files": {
+    "BUILD-EXTENSION.md": {
+      "bytes": 6804,
+      "sha256": "1b1e9892c2ab803e00cabffa50443fee67825124fe2f537fcd434268804f749c"
+    },
+    "artifacts/app1-built.zip": {
+      "bytes": 36263,
+      "sha256": "ef7f84fa2262dd9dfbcfc86472daebf36ab7bf546c1cfd3fc540febb2c6118f4"
+    },
+    "artifacts/app1-goal.json": {
+      "bytes": 457,
+      "sha256": "6d1b6b37a81713d13ebfec94eebed65cfb6fcacc2bf131de5e7d2a342f78d557"
+    },
+    "artifacts/app1-native-source.zip": {
+      "bytes": 13059,
+      "sha256": "cd3af6d0dd3dc226428414d25f40dc3fe7a5cea5a215a95db3f076d0e259b66d"
+    },
+    "artifacts/app1-source.zip": {
+      "bytes": 12947,
+      "sha256": "4d9ebad910e87bb621cbb1fba5804df6e89b4cd9295ac6875617db760ae982c9"
+    },
+    "artifacts/app2-built.zip": {
+      "bytes": 36340,
+      "sha256": "212b07294df5ffb5c3f7cd9050538b89f227d4674a2c70723f45d05a371ffdf7"
+    },
+    "artifacts/app2-goal.json": {
+      "bytes": 511,
+      "sha256": "9ac9bfd43f535a7b873a0550ea6d3c9918e2d62e98e6a9cd84af6aef3a3da1e7"
+    },
+    "artifacts/app2-native-source.zip": {
+      "bytes": 13097,
+      "sha256": "5fff6533cf068f84090fd400a791ca1caad582c7489bc8990ecab2a01558b562"
+    },
+    "artifacts/app2-source.zip": {
+      "bytes": 12985,
+      "sha256": "a565dfcd7a4a4333c9900aef48d5398a1916fbb2e50b8b96636703d885091c7c"
+    },
+    "artifacts/app3-built.zip": {
+      "bytes": 36397,
+      "sha256": "efd658589b5f49934d88ae8c20b4ae7f5165eec80d56dc0fd7c3103cd7f66398"
+    },
+    "artifacts/app3-goal.json": {
+      "bytes": 587,
+      "sha256": "97d9dda347eb54bd5064d9142fa283db425eb341749068b84b3ec834a65263e4"
+    },
+    "artifacts/app3-native-source.zip": {
+      "bytes": 13132,
+      "sha256": "c797d27839be075e9f556e80f08992e6a1d3e15c4aba61d8479d9b1912bbe5dc"
+    },
+    "artifacts/app3-source.zip": {
+      "bytes": 13020,
+      "sha256": "138b1c83d422b361f85f972b9274e39fff500649af60e0df174a95e59d9598dc"
+    },
+    "artifacts/app4-built.zip": {
+      "bytes": 36458,
+      "sha256": "de999419032dbaaf2585fe84d79cd88acfbac2f71de87f9d450be041f91b1c04"
+    },
+    "artifacts/app4-goal.json": {
+      "bytes": 682,
+      "sha256": "651c35a91072daaf3a38e94b5c35f828b260a702a46ee9dcf3b018eeb0a4bb61"
+    },
+    "artifacts/app4-native-source.zip": {
+      "bytes": 13165,
+      "sha256": "b05156fd0929f84c53e928b110e1789b9b00c8f31404bcb651666f6bb37d9438"
+    },
+    "artifacts/app4-source.zip": {
+      "bytes": 13053,
+      "sha256": "81e6de519b5d22adeb7ee724364cfa95bc2953c9becc1342ae2850f505fb03b5"
+    },
+    "artifacts/app5-built.zip": {
+      "bytes": 36026,
+      "sha256": "43a5c720d60845e8f810eacde1788b162bbcf7d47791b2b9c95573612472b6b9"
+    },
+    "artifacts/app5-goal.json": {
+      "bytes": 224,
+      "sha256": "a556e8b75d04af2de8e8bca98aecb3ac74fd6297e3868f89ecaada7a6e4f170d"
+    },
+    "artifacts/app5-native-built.zip": {
+      "bytes": 36053,
+      "sha256": "4458d46afbedd0efdedacce31e4f784f0a56acedfe2e91440a9251e0ecd389a1"
+    },
+    "artifacts/app5-native-source.zip": {
+      "bytes": 12900,
+      "sha256": "a4d6d02ba87793f5690b3fe7fd220a13cd51673f22ff7a4eb0cf1419f1d9ff2e"
+    },
+    "artifacts/app5-source.zip": {
+      "bytes": 12788,
+      "sha256": "98cba0a83a64cdb62b864884125075df0e7ba5f44caf1d95fa3a6ff770c9d5b1"
+    },
+    "build-all.log": {
+      "bytes": 1602,
+      "sha256": "ec4680f0aab4e312a8c7ca19757b6f93c961542215321022a8e95e28f85a12a9"
+    },
+    "build-allowlist.patch": {
+      "bytes": 2071,
+      "sha256": "cd238bf0e70e9eac470798414e067d65ec035a2bd64914459d2e1a99fd7a10f0"
+    },
+    "build-overlay/app_build069.py": {
+      "bytes": 5734,
+      "sha256": "1284db696553806c440532be631ff92bc618f3db6f2599d9cb08578364318623"
+    },
+    "build-overlay/document_program070.py": {
+      "bytes": 3824,
+      "sha256": "78968d0a4c28eeb54bd73d47ced5afe6d922b102cadce4df8c186e27890f3ffe"
+    },
+    "direct-reader.log": {
+      "bytes": 232,
+      "sha256": "1b7f3ffd01498b2ad7f96e1f9f2a0316f2771bcee766be9ecf0369c9b670c96e"
+    },
+    "first-build.log": {
+      "bytes": 601,
+      "sha256": "60a5d39e0d63d189142e425c3577edff7ce02c42fce9a1c3ca5ca5c9d1410c67"
+    },
+    "forged-proof-rerun.log": {
+      "bytes": 155,
+      "sha256": "67f783f39af34365e2016c8026192880832f22968bdf443178832aa42f4b9699"
+    },
+    "forged-proof.log": {
+      "bytes": 155,
+      "sha256": "67f783f39af34365e2016c8026192880832f22968bdf443178832aa42f4b9699"
+    },
+    "native-generator-compile.log": {
+      "bytes": 346,
+      "sha256": "06379e2ae52eb01fa43f911cb1b8c6e73022716b5626b6ce32026167ead29658"
+    },
+    "native-generator-proof.log": {
+      "bytes": 685,
+      "sha256": "4d4c768b7e227a11752cb537dae2f55cbad1699e33bc7771367ae2d22c6fb1c2"
+    },
+    "native-generator/DocumentFlowSource070.java": {
+      "bytes": 5483,
+      "sha256": "1b1bc66aa0b5ba39cf91a1f791730ec135774937cf7c8b2d5ea7a4ab058e32de"
+    },
+    "native-generator/DocumentFlowSourceProbe070.java": {
+      "bytes": 1273,
+      "sha256": "fbb6276582bdd6a89ddc78ec4d0916ea2087f3a4faeed791a428edc8db6324b7"
+    },
+    "native-generator/document-flow-template070.zip": {
+      "bytes": 11592,
+      "sha256": "a904edbb4a1a50ff48ed765f968474013b687d6b2518314ff8ee676aea205e46"
+    },
+    "native-handoff-build.log": {
+      "bytes": 281,
+      "sha256": "3db6479e6040ed0b507990f68cbf7a1a2d96cc00104f83bdeccdbd04c6cba94e"
+    },
+    "portable-proof.log": {
+      "bytes": 1440,
+      "sha256": "53e6f44f4556ee06128f3d9be262584b2006e63288d5bcccd97e84108e68584f"
+    },
+    "source-parity.log": {
+      "bytes": 485,
+      "sha256": "46d0afcf092c9bc57edcce7346267f9b63c37d1dab00535a7b4b48074859f28f"
+    },
+    "tests/android_document_flow070.py": {
+      "bytes": 5974,
+      "sha256": "219c8f4ccb3ae3d7ca5e53bb2d196030cc1f662d523f14e806fabf231d0f4904"
+    },
+    "tests/build_proof.py": {
+      "bytes": 2136,
+      "sha256": "6fe86477a3854587e70fef75ef1d42b94e38cb72308eb0314f96769331a255ce"
+    },
+    "tests/direct_reader_proof.py": {
+      "bytes": 1561,
+      "sha256": "be4dddcc1b8a3ec592107c4790f13b1c5701545d89f5c89d2998c7575f144fc5"
+    },
+    "tests/forged_build_proof.py": {
+      "bytes": 1136,
+      "sha256": "c263482a33faa20917bd6908e0a093e0fd7e78694323c995be66a3807e43e97b"
+    },
+    "tests/native_handoff_build.py": {
+      "bytes": 604,
+      "sha256": "57de7303cfef0657a05af7ab187cee3a0082279a5d257728b08036e94cd36e8e"
+    },
+    "tests/proof.py": {
+      "bytes": 8141,
+      "sha256": "d9a8663fb1bbe29fade8e1adb4c5badf0b4b31216667aa95f8c1987ddedac883"
+    },
+    "tests/proof_portable.py": {
+      "bytes": 982,
+      "sha256": "287b308669e5880f29a92213c9799d63b57fffaf6c1a7ed253e7739511f5d757"
+    }
+  },
+  "previous_manifest_sha256": "c75835c4024ca2057c3ad3593d5c4de0dbcd07ddbb503da2ac9154354db33e01",
+  "status": "HOLD-independent-real-local-SDK-build-not-device-tested"
+}
