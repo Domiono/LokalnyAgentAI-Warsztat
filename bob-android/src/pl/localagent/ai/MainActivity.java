@@ -1210,6 +1210,9 @@ public class MainActivity extends Activity {
             if(!exe.isFile()||!exe.canExecute())throw new IOException("Brak wykonywalnego silnika ARM64.");
             boolean compact=ModelProfiles.compact(model.getName());
             List<String> command=new ArrayList<>(Arrays.asList(exe.getAbsolutePath(),"-m",model.getAbsolutePath(),"--host","127.0.0.1","--port",Integer.toString(port),"-c",compact?"2048":"3072","-t","4","--parallel","1","--jinja","--no-ui","--api-key",apiKey));
+            // Keep active-slot prefix caching; only disable the optional
+            // unrelated-prompt archive (up to 8192 MiB by default).
+            command.addAll(Arrays.asList("--cache-ram","0"));
             if(previewModel()||ModelProfiles.CODE_FOUR.filename.equals(model.getName())){command.add("--reasoning");command.add("off");}
             if(ModelProfiles.SEVEN.filename.equals(model.getName())||ModelProfiles.CODE_FOUR.filename.equals(model.getName())||
                     conversationModelDuringCoding!=null&&ModelProfiles.THREE.filename.equals(model.getName()))command.addAll(Arrays.asList("-b","128","-ub","128","-ngl","0"));

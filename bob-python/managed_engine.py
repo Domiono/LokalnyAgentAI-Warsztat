@@ -9,12 +9,13 @@ import engine_diagnostic059
 class ManagedEngine:
     text_available=True
     managed_coder=True
-    def __init__(self,engine,preferred,threads=4,*,ram=available_windows_ram,spawn=subprocess.Popen,health=None,client=LocalModel,logdir=None,startup_deadline=None):
+    def __init__(self,engine,preferred,threads=4,*,ram=available_windows_ram,spawn=subprocess.Popen,health=None,client=LocalModel,logdir=None,startup_deadline=None,bounded_prompt_archive=False):
         self.engine=Path(engine).resolve(strict=True)
         self.preferred=Path(preferred).resolve(strict=True)
         self.coder=self.preferred.parent/PROFILES["7"].filename
         self.compact_coder=self.preferred.parent/PROFILES["code4"].filename
         self.light_coder=self.preferred.parent/PROFILES["3"].filename
+        self.bounded_prompt_archive=bounded_prompt_archive is True
         self.threads=max(1,min(8,threads));self.ram=ram;self.spawn=spawn;self.client_factory=client
         self.health=health or self._health
         self._native_health=health is None
@@ -111,6 +112,10 @@ class ManagedEngine:
         compact=path.name=="bielik-45b-q4-chat.gguf"
         light=temporary_coding and path.name==PROFILES["3"].filename
         command=[str(self.engine),"-m",str(path),"--host","127.0.0.1","--port",str(port),"-c","2048" if compact else "3072" if light or path.name in (PROFILES["7"].filename,PROFILES["code4"].filename) else "4096","-t",str(self.threads),"--parallel","1","--jinja","--no-ui","--api-key",key]
+        # The current slot keeps normal prefix caching. Disable only the
+        # optional archive of unrelated earlier prompts (default 8192 MiB).
+        # Bob owns this single-slot engine; no change to context or KV precision.
+        if self.bounded_prompt_archive:command.extend(["--cache-ram","0"])
         if self._mode(path) or path.name==PROFILES["code4"].filename:command.extend(["--reasoning","off"])
         if light or path.name in (PROFILES["7"].filename,PROFILES["code4"].filename):command.extend(["-b","128","-ub","128","-ngl","0"])
         if compact:command.extend(["-b","128","-ub","128","-ngl","0","--chat-template-file",str(Path(__file__).with_name("bielik-chatml.jinja"))])

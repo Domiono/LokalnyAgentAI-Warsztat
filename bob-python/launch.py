@@ -15,11 +15,17 @@ def main():
     engine=Path(a.engine).resolve(strict=True); model=Path(a.model).resolve(strict=True)
     project=Path(a.project).resolve(strict=True)
     if not engine.is_file() or not model.is_file() or not project.is_dir():raise SystemExit("Sprawdź ścieżki.")
+    # Only the distributed, pinned llama.cpp binary and known profiles.
+    # Manual launch with an external engine or unknown model is unchanged.
+    from model_profiles import PROFILES
+    bundled_engine=Path(__file__).resolve().parent/"llama"/"llama-server.exe"
+    bounded_prompt_archive=engine==bundled_engine and model.name in {p.filename for p in PROFILES.values()}
+
     if a.gui and model.name in ("qwen3-4b-chat.gguf","bielik-15b-chat.gguf","bielik-45b-chat.gguf","bielik-45b-q4-chat.gguf"):
         from managed_engine import ManagedEngine
         from gui import serve,State
         from agent import Workspace,Memory
-        manager=ManagedEngine(engine,model,a.threads)
+        manager=ManagedEngine(engine,model,a.threads,bounded_prompt_archive=bounded_prompt_archive)
         try:
             print("Bob gotowy do zadań lokalnych. Model rozmowy uruchomi się na żądanie.",flush=True)
             # Do not block opening the UI on a multi-gigabyte model. Project
@@ -41,6 +47,9 @@ def main():
     elif qwen3:env["LOCAL_AGENT_MODEL_MODE"]="qwen3_chat_preview"
     # The key authenticates only the temporary local listener; no cloud API.
     command=[str(engine),"-m",str(model),"--host","127.0.0.1","--port",str(port),"-c","2048" if compact else "3072" if model.name=="qwen-coder-7b.gguf" else "4096","-t",str(max(1,min(8,a.threads))),"--parallel","1","--jinja","--no-ui","--api-key",key]
+    # Same memory-safe one-slot policy for known bundled profiles.
+    # An explicitly supplied unrecognized external engine/model keeps its options.
+    if bounded_prompt_archive:command.extend(["--cache-ram","0"])
     if preview:command.extend(["--reasoning","off"])
     if model.name=="qwen-coder-7b.gguf":command.extend(["-b","128","-ub","128","-ngl","0"])
     if compact:command.extend(["-b","128","-ub","128","-ngl","0","--chat-template-file",str(Path(__file__).with_name("bielik-chatml.jinja"))])
