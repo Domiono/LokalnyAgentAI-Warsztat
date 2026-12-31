@@ -41,8 +41,23 @@ final class ConfigKeyGoal068{
   return new Edit(old,next);
  }
  static class Fault{final String source,path,spec,key;final int line;final Edit edit;Fault(String s,ReaderFact r,String q,Edit e){source=s;path=r.path;spec=q;key=r.key;line=r.line;edit=e;}}
+ static Boolean semanticAuthority(String goal){
+  if(!"audio".equals(SemanticFileScope068.infer(goal))||!DiagnosisProtocol.symptom(goal))return null;
+  Boolean allow=CodingGoalHost068.authority(goal,"diagnosis");
+  String clean=CodingGoalHost068.REPAIR.matcher(CodingGoalHost068.NEGATED.matcher(NaturalChat.fold(goal)).replaceAll(" ")).replaceAll("");
+  return allow==null||SemanticFileScope068.mixed(clean)?null:allow;
+ }
+ static boolean semanticMixed(String goal){
+  String t=NaturalChat.fold(goal);
+  return !ArtifactIntent065.PATH.matcher(goal).find()&&SemanticFileScope068.SCOPE.matcher(t).find()&&SemanticFileScope068.F.get("audio").noun.matcher(t).find()&&DiagnosisProtocol.symptom(goal)&&SemanticFileScope068.mixed(CodingGoalHost068.REPAIR.matcher(CodingGoalHost068.NEGATED.matcher(t).replaceAll(" ")).replaceAll(""));
+ }
+ static boolean semanticInventory(String goal,Collection<String> paths){
+  if(!"audio".equals(SemanticFileScope068.infer(goal)))return true;
+  for(String p:paths)if(SemanticFileScope068.extensions("audio").contains(GoalFlow068.ext(p)))return false;
+  return true;
+ }
  static SchemaDefaultsRepair067.Result scan(String goal,boolean allow,List<String>listing,String project,ProjectAudit052.Reader read)throws Exception{
-  Set<String> paths=new TreeSet<>(listing);if(paths.stream().noneMatch(p->!p.contains("/")&&p.endsWith(".schema.json")&&paths.contains(p.substring(0,p.length()-12)+".json")))return null;Map<String,String> sources=new TreeMap<>(),configs=new TreeMap<>();Map<String,byte[]> marks=new TreeMap<>();long total=0;
+  Set<String> paths=new TreeSet<>(listing);if(!semanticInventory(goal,paths))return null;if(paths.stream().noneMatch(p->!p.contains("/")&&p.endsWith(".schema.json")&&paths.contains(p.substring(0,p.length()-12)+".json")))return null;Map<String,String> sources=new TreeMap<>(),configs=new TreeMap<>();Map<String,byte[]> marks=new TreeMap<>();long total=0;
   for(String p:paths)if(p.endsWith(".py")){
    if(!FunctionProbe059.safe(p)||sources.size()>=48)return null;byte[] b=ProjectAudit052.read(read,p);total+=b.length;if(total>2000000)return null;
    sources.put(p,TraceAudit052.text(b));marks.put(p,b);

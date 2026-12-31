@@ -28,7 +28,8 @@ def history():
 from android_input065 import send_exact as send_text
 
 def send(q,expected,label,preview=True):
- send_text(q);reveal(expected);last_turn(expected,submitted=q);capture(label)
+ typed=ascii_text(q);assert typed and typed.isascii()
+ send_text(typed);reveal(expected);last_turn(expected,submitted=typed);capture(label)
  row=history()[-1]
  if preview:
   assert row.get("anchor",{}).get("kind")=="local_blender",row

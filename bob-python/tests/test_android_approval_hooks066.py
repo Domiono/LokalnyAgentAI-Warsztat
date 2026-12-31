@@ -14,7 +14,7 @@ class AndroidApprovalWiring(unittest.TestCase):
   write=single.index("Undo050.Record undoRecord=null")
   final_write=single.index("VerifiedSave049.writeVerified")
   names=["verifySymptomRepair066","verifyPackageImport066","verifyComposition066"]
-  for extra in ("verifyGodotSignal066","verifyTraceName066","verifyGodotNode067","verifyTraceKeyword067","verifyTraceAttribute067","verifySchemaDefaults067","verifyTraceFile067","verifyMaskRepair067","verifyInputRepair067","verifyConditionRepair067","verifyCodingWorkflow068","verifyReviewChecks068"):
+  for extra in ("verifyGodotSignal066","verifyTraceName066","verifyGodotNode067","verifyTraceKeyword067","verifyTraceAttribute067","verifySchemaDefaults067","verifyTraceFile067","verifyMaskRepair067","verifyInputRepair067","verifyConditionRepair067","verifyCodingWorkflow068","verifyReviewChecks068","verifyGoalRepairFollow068"):
    if ("private void "+extra+"(") in source:names.append(extra)
   for name in names:
    matches=[m for m in re.finditer(r"try\{"+name+r"\(p\);\}",single)]
@@ -42,4 +42,9 @@ class AndroidApprovalWiring(unittest.TestCase):
   for marker in ("signalMarker066","traceNameMarker066","nodeMarker067","traceKeywordMarker067","traceAttributeMarker067","schemaMarker067","traceFileMarker067","maskMarker067","inputMarker067","conditionMarker067","workflowMarker068"):
    if "next."+marker+"=r.marker" in source:required.add(marker)
   if "draft.reviewMarker068=cross.marker" in source:required.add("reviewMarker068")
+  if "change.goalRepairProject068=project" in source:
+   required.add("goalRepairProject068")
+   self.assertIn("change.goalRepairSource068=ArtifactPhoto.sha(raw)",source)
+   self.assertIn("change.goalRepairCount068=count",source)
+   self.assertIn("GoalRepairFollow068.snapshot(strictText(raw),p.goalRepairCount068)",source)
   self.assertEqual(guards,required)

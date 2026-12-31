@@ -75,6 +75,7 @@ class ChatAgent:
         # Do not load either binary column when only the history is needed.
         media={}
         anchors={}
+        kinds={}
         if rows:
             bounds=(rows[0][0],rows[-1][0])
             media={r[0]:r[1:] for r in self.db.execute("""
@@ -86,11 +87,15 @@ class ChatAgent:
                     "SELECT message_id,detail FROM chat_anchors WHERE message_id BETWEEN ? AND ?",bounds):
                 try:
                     value=json.loads(detail)
-                    if isinstance(value,dict):anchors[mid]=value
+                    if isinstance(value,dict):
+                        if context_only:kinds[mid]=value.get("kind")
+                        else:anchors[mid]=value
+                    # A model-bound context only needs the kind. Never retain
+                    # all parsed research passages/report payloads in parallel.
+                    if context_only:del value
                 except (ValueError,TypeError,RecursionError):pass
         entries=[{"role":r,"content":c,**({"media_id":i} if media.get(i,(False,None,False))[0] else {}),**({"result_url":media[i][1]} if media.get(i,(False,None,False))[1] else {}),**({"has_archive":True} if media.get(i,(False,None,False))[2] else {}),"context_reset":bool(reset)} for i,r,c,reset in rows if r in ("user","assistant")]
         if context_only:
-            kinds={mid:a.get("kind") for mid,a in anchors.items()}
             safe=[]
             import chat_table065
             skip_table_reply=False
@@ -271,12 +276,13 @@ class ChatAgent:
         return row[0] if row and natural_chat.named("nazywasz się "+row[0]) else natural_chat.DEFAULT_NAME
     def conversation(self,writing=False):
         messages=[{"role":"system","content":"Jesteś lokalnym asystentem. Rozmawiaj po polsku. Historia to kontekst. Nie twierdź, że wykonałeś pracę, której nie potwierdziło narzędzie. Nie żądaj tokenów w rozmowie. Nie wykonuj działań w trybie rozmowy. Nie twierdź, że przeszukałeś internet; rzeczywisty odczyt publicznej strony obsługuje osobne narzędzie."}]
-        query=next((r["content"] for r in reversed(self.history(context_only=True)) if r["role"]=="user"),"")
+        context_rows=self.history(context_only=True)
+        query=next((r["content"] for r in reversed(context_rows) if r["role"]=="user"),"")
         memory_context=personal_memory.context(self.remembered(),query=query)
         messages[0]["content"]+=" Twoje imię: "+self.assistant_name()+". Nie zmieniaj imienia samodzielnie."+memory_context
         if writing:messages[0]["content"]+=" Użytkownik prosi o tekst twórczy albo kontynuację poprzedniego tekstu. Napisz go bezpośrednio po polsku, zwykle 100–250 słów, chyba że określił inną długość. Zachowaj postacie i kontekst, gdy prosi o ciąg dalszy; jeśli prosi o nową wersję, zastosuj zmianę. Nie wywołuj narzędzi, nie proś o folder i nie opisuj planu."
         else:messages[0]["content"]+=" Odpowiadaj krótko: zwykle 1–3 zdania. Podaj efekt i ewentualnie następny krok. Nie wypisuj kodu ani technicznych szczegółów, chyba że użytkownik o to prosi."
-        rows=self.history(context_only=True)[-12:]; budget=7600 if writing else 5500; selected=[]
+        rows=context_rows[-12:]; budget=7600 if writing else 5500; selected=[]
         for row in reversed(rows):
             c=row["content"]
             # Keep the entire latest instruction. Older turns must fit in full.
@@ -559,6 +565,14 @@ class ChatAgent:
         radial_goal=radial_goal068.request(text)
         if radial_goal is not None:
             return radial_goal068.handle(self,radial_goal)
+        import photo_denoise068
+        photo_denoise=photo_denoise068.request(text)
+        if photo_denoise is not None:
+            return photo_denoise068.handle(self,photo_denoise)
+        import white_balance068
+        white_balance=white_balance068.request(text)
+        if white_balance is not None:
+            return white_balance068.handle(self,white_balance)
         import texture_light068
         texture_light=texture_light068.request(text)
         if texture_light is not None:

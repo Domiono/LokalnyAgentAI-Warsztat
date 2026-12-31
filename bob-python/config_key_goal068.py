@@ -53,8 +53,36 @@ def prepare(source,spec,wanted):
     expected=dict(doc);expected[wanted]=expected.pop(old)
     if check_source(next)!=expected or not schema.report(next,spec).startswith("Kontrola JSON według schematu: brak wymaganych pól 0, błędne typy 0, niedozwolone dodatkowe pola 0."):return None
     return old,next
+def semantic_authority(goal):
+    # A reported broken audio subsystem is not necessarily a broken audio file.
+    # Only ordinary local diagnosis/repair authority, never a second mixed action.
+    import semantic_file_scope068 as sem
+    from coding_goal_host068 import REPAIR,NEGATED
+    from natural_chat import fold
+    if sem.infer(goal)!="audio" or not diagnosis.symptom(goal):return None
+    allow=authority(goal,"diagnosis")
+    clean=REPAIR.sub("",NEGATED.sub(" ",fold(goal)))
+    if allow is None or sem.mixed(clean):return None
+    return allow
+def semantic_mixed(goal):
+    import semantic_file_scope068 as sem
+    from artifact_intent065 import PATH
+    from coding_goal_host068 import REPAIR,NEGATED
+    from natural_chat import fold
+    # Multiple families can otherwise evade the single-family mixed guard.
+    t=fold(goal)
+    return bool(not PATH.search(goal) and sem.SCOPE.search(t) and
+                re.search(sem.FAMILIES["audio"][2],t) and diagnosis.symptom(goal) and
+                sem.mixed(REPAIR.sub("",NEGATED.sub(" ",t))))
+def semantic_inventory(chat,goal,cancelled=lambda:False):
+    import semantic_file_scope068 as sem
+    if sem.infer(goal)!="audio":return True
+    # The code inventory intentionally excludes media; use the existing bounded
+    # family metadata reader instead. Incomplete/ambiguous inventory holds.
+    return sem.inventory(chat,"audio",cancelled)==[]
 def scan(chat,goal,allow):
     w=chat.s.w;project=chat.project_key();inv=w.list_inventory();paths=set(inv["files"])
+    if not semantic_inventory(chat,goal):return None
     if not any("/" not in p and p.endswith(".schema.json") and p[:-12]+".json" in paths for p in paths):return None
     names=sorted(p for p in paths if p.endswith(".py"))
     if inv["truncated"] or not names or len(names)>48:return None
@@ -87,7 +115,7 @@ def scan(chat,goal,allow):
         except (ValueError,TypeError,KeyError,RecursionError,OverflowError):edit=None
         faults.append((p,line,path,spec,key,edit))
     if not faults:return None
-    if chat.project_key()!=project or w.list_inventory()!=inv or any(sha(read_bytes(w,p))!=v for p,v in marks.items()):raise RuntimeError(STALE)
+    if chat.project_key()!=project or w.list_inventory()!=inv or not semantic_inventory(chat,goal) or any(sha(read_bytes(w,p))!=v for p,v in marks.items()):raise RuntimeError(STALE)
     out=[f"{safe_label(p)}:{line} odczytuje ustawienie {key} z {safe_label(path)}. Istniejący schemat {safe_label(spec)} wymaga tego pola, lecz plik go nie zawiera." for p,line,path,spec,key,edit in faults[:6]]
     if len(faults)!=1 or not faults[0][-1]:return "\n".join(out+[HOLD]),None,None,None
     p,line,path,spec,key,(old,new)=faults[0]
@@ -97,11 +125,15 @@ def scan(chat,goal,allow):
     if not allow:return "\n".join(out+["Można zmienić samą nazwę, zachowując obecną wartość. Zgodnie z prośbą tylko sprawdziłem."]),None,None,None
     marker={"kind":"config_key068","project":project,"task":goal,"inventory":sha(str(inv)),"files":marks,"path":path,"new":sha(new)}
     return "\n".join(out+[f"Przygotowałem zmianę wyłącznie nazwy {old} → {key}; obecna wartość i reszta pliku bez zmian. Zatwierdź zapis. Nie uruchamiałem projektu."]),path,new,marker
-def request(chat,goal,tool,progress=None):
-    allow=authority(goal,tool);w=chat.s.w
+def request(chat,goal,tool,progress=None,semantic=False):
+    allow=semantic_authority(goal) if semantic else authority(goal,tool);w=chat.s.w
+    def reply(message,**kwargs):
+        if semantic:chat.add("user",goal)
+        return chat.result(message,**kwargs)
     if allow is None or w.pending or w.groups:return None
     try:
-        paths=set(w.list_inventory()["files"])
+        inventory=w.list_inventory();paths=set(inventory["files"])
+        if semantic and inventory["truncated"]:return None
         if not any("/" not in p and p.endswith(".schema.json") and p[:-12]+".json" in paths for p in paths):return None
     except (ValueError,OSError,TypeError,KeyError):return None
     import research_stop059
@@ -112,25 +144,37 @@ def request(chat,goal,tool,progress=None):
             steps=[{"id":"inspect","tool":"config_schema_evidence","args":{"candidate":allow},"effect":"local_candidate" if allow else "local_read"}]
             if allow:steps.append({"id":"review","tool":"coding_review","args":{},"effect":"review_proposal"})
             plan=contract.build(sha(goal),chat.project_key(),steps,network="none",max_steps=2)
-            if stopped():return chat.result(STOP)
-            r=scan(chat,goal,allow)
-            if stopped():return chat.result(STOP)
+            if stopped():return reply(STOP)
+            if semantic:
+                if not semantic_inventory(chat,goal,stopped):return reply(STOP) if stopped() else None
+                proof=scan(chat,goal,True)
+                if stopped():return reply(STOP)
+                # Prove a single repair in memory, even for read-only; never stage it
+                # unless the original goal independently authorizes repair.
+                if proof is None or proof[2] is None:return None
+                r=proof if allow else scan(chat,goal,False)
+                if r is None or (not allow and scan(chat,goal,True)!=proof):raise RuntimeError(STALE)
+            else:r=scan(chat,goal,allow)
+            if stopped():return reply(STOP)
             if r is None:return None
             observed=True;answer,path,new,mark=r
             contract.step_result(steps[0],"verified" if new is not None else "inconclusive",{"candidate":new is not None},answer[:1800])
             if new is not None:
                 old=read_bytes(w,path).decode("utf8")
                 if scan(chat,goal,allow)!=r:raise RuntimeError(STALE)
-                if stopped():return chat.result(STOP)
+                if stopped():return reply(STOP)
                 k=w.propose(path,new,expected=sha(old.replace("\r\n","\n").replace("\r","\n")))["proposal"]
                 if scan(chat,goal,allow)!=r:raise RuntimeError(STALE)
-                if stopped():w.pending.pop(k,None);return chat.result(STOP)
+                if stopped():w.pending.pop(k,None);return reply(STOP)
                 w.pending[k].update(exact_old=sha(old),schema_defaults067=mark)
                 contract.step_result(steps[1],"awaiting_approval",{"path":path,"candidate_sha":sha(new)},"Plik bez zmian; propozycja wymaga zatwierdzenia.")
-            return chat.result(answer,anchor={"kind":"project_read","project":chat.project_key(),"plan_sha":plan["plan_sha"]})
+            return reply(answer,anchor={"kind":"project_read","project":chat.project_key(),"plan_sha":plan["plan_sha"]})
+    except InterruptedError:
+        if k:w.pending.pop(k,None)
+        return reply(STOP)
     except RuntimeError:
         if k:w.pending.pop(k,None)
-        return chat.result(STALE)
+        return reply(STALE)
     except (ValueError,OSError,TypeError,KeyError,UnicodeError,ArithmeticError,RecursionError):
         if k:w.pending.pop(k,None)
-        return chat.result(HOLD) if observed else None
+        return reply(HOLD) if observed else None

@@ -1,0 +1,1 @@
+Confirm exact context payload and preserved original media across both native UI gates.

@@ -1,0 +1,6 @@
+from measurement_follow_fixture067 import FILES as FIX
+FILES={"Dane.csv":FIX["Dane.csv"],"Config.json":b'{"limit": 1, "limit": 1, "size": 8}\r\n',"Bad.json":b'{"limit": 1, "limit": 2}',"Second.json":b'{"count": 7,"count": 7}',"Third.json":b'{"count": 8,"count": 8}'}
+EXPECTED=b'{ "limit": 1, "size": 8}\r\n'
+DRIFT=b'{"limit": 9, "limit": 9, "size": 8}\r\n'
+PRE=[("Sprawdź Dane.csv i Config.json","2/2 ma odczyt"),("Co z tego wynika?","powtórzone klucze JSON: 1"),("Co możesz zrobić z tym błędem?","Mogę sprawdzić"),("No to popraw","Przygotowałem lokalną propozycję")]
+POST=[("Sprawdź Dane.csv i Bad.json","2/2 ma odczyt"),("Spróbuj to naprawić","Nie wiem, którą wartość zachować"),("Sprawdź Second.json i Third.json","2/2 ma odczyt"),("Popraw to","Który wynik masz na myśli?"),("2","Sprawdziłem aktualny Third.json"),("Odrzuć poprawkę","Odrzuciłem oczekującą propozycję"),("Sprawdź Dane.csv i Bad.json","2/2 ma odczyt"),("No to popraw i wyślij na GitHub","Nie wykonuję połączonej"),("No to popraw, wyślij na GitHub","Nie wykonuję połączonej"),("Napraw to; potem zapisz","Nie wykonuję połączonej"),("Sprawdź Dane.csv i Third.json","2/2 ma odczyt"),("Przygotuj propozycję poprawki bez zapisu","Sprawdziłem aktualny Third.json"),("Odrzuć poprawkę","Odrzuciłem oczekującą propozycję")]

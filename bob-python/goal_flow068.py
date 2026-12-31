@@ -592,7 +592,16 @@ def start_if_goal(chat,text,progress):
         if existing is not None:return None
     except (ValueError,TypeError,ArithmeticError,RecursionError):pass
     new=interpret(text)
-    if new is None:return None
+    import config_key_goal068
+    if new is None:
+        if config_key_goal068.semantic_mixed(text):
+            chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
+            return chat.result(MIXED)
+        return None
+    if new.mode!="hold" or new.reason=="mixed":
+        if config_key_goal068.semantic_authority(text) is not None:
+            result=config_key_goal068.request(chat,text,"diagnosis",progress,semantic=True)
+            if result is not None:return result
     chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
     if new.mode=="hold":return chat.result(MIXED if new.reason=="mixed" else LIMIT if new.reason=="limit" else "Podaj jeden plik i oczekiwaną sumę SHA-256 do porównania. Niczego jeszcze nie odczytałem." if new.reason=="hash_scope" else HOLD)
     return run_goal(chat,sha(text),new,new.targets,{},progress)
@@ -671,8 +680,7 @@ def learn_shape(chat,a):
         return chat.result("Zapamiętałem sprawdzony sposób dla tej kolejności typów plików: "+", ".join(x[1:].upper() for x in shape.types(targets))+". Nie zapisuję nazw ani wyników. Gdy podasz nowe pliki i napiszesz „Sprawdź tak samo”, zaproponuję tę kontrolę; możesz napisać „Zapomnij sposób sprawdzania”.")
     except (ValueError,OSError,TypeError,KeyError):return chat.result("Nie zapamiętałem sposobu: nie potwierdziłem kompletnego poprzedniego planu i jego wyników.")
 
-def explain_previous(chat,a):
-    import goal_conclusion068 as conclusion
+def saved_evidence(chat,a):
     try:
         sc=stored_scope(chat)
         if not sc or not isinstance(a,dict) or a.get("phase068") not in ("paused","done") or any(a.get(k)!=v for k,v in sc.items()) or a.get("project")!=chat.project_key():raise ValueError("scope")
@@ -689,8 +697,13 @@ def explain_previous(chat,a):
             result=item["result"];report=result["message"]
             if not contract.valid_result(d,result) or verified_report(report,d["tool"],d["args"]["path"])[0]!="returned" or not verified_expected(d,report) or result["evidence"]!={"report_sha":contract.digest(report),"step_sha":contract.digest(d),"scope":"bounded_tool_report"} or sensitive(report) or scrub(report)!=report:raise ValueError("evidence")
             reports.append(report)
-        return chat.result(conclusion.render(steps,reports),anchor=a)
-    except (ValueError,TypeError,KeyError,OSError,AttributeError,RecursionError):return chat.result(conclusion.HOLD)
+        return steps,reports
+    except (ValueError,TypeError,KeyError,OSError,AttributeError,RecursionError):return None
+
+def explain_previous(chat,a):
+    import goal_conclusion068 as conclusion
+    evidence=saved_evidence(chat,a)
+    return chat.result(conclusion.render(*evidence),anchor=a) if evidence else chat.result(conclusion.HOLD)
 
 def request(chat,text,a,progress=None):
     if not isinstance(text,str):return None
@@ -720,6 +733,15 @@ def request(chat,text,a,progress=None):
     if recovered_status is not None:return recovered_status
     if not isinstance(a,dict) or a.get("goal_flow068") is not True:return start_if_goal(chat,text,progress)
     phase=a.get("phase068")
+    import goal_repair_follow068 as repair_follow
+    follow=repair_follow.request(text,a)
+    if phase in ("done","paused") and follow:
+        chat.add("user",text)
+        if chat.s.w.pending or chat.s.w.groups:return chat.result(repair_follow.PENDING,anchor=a)
+        evidence=saved_evidence(chat,a)
+        if not evidence:return chat.result(repair_follow.HOLD)
+        return repair_follow.handle(chat,a,follow,*evidence)
+
     if phase=="revision_confirm" and t in revision.DECLINE:
         chat.add("user",text)
         back={k:v for k,v in a.items() if k!=revision.CANDIDATE};back["phase068"]="paused"
