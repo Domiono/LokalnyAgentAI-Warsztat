@@ -77,11 +77,29 @@ except Exception:
  capture("report068-list-failure")
  (OUT/"report068-list-history.json").write_text(json.dumps(history()[-4:],ensure_ascii=False),encoding="utf-8")
  raise
-# Only the newest report button; do not accidentally open the previous evidence export.
-def latest_button(root):
- return next((n for n in reversed(list(root.iter("node"))) if n.get("text")=="Zapisz raport źródeł (TXT)" and n.get("package")=="pl.localagent.ai.bob"),None)
-# At the bottom after verified actual turn, latest button must be visible.
-tap(wait_for(latest_button,timeout=30))
+# Locate the exact LIST user bubble first, then scroll only toward newer rows.
+# The assistant's bubble contains several source buttons before its export button;
+# a matching old evidence export button above LIST must never be selected.
+reveal(LIST)
+def list_button():
+ seen_list=False
+ for _ in range(12):
+  root=ET.fromstring(dump())
+  rows=list(root.iter("node"))
+  for n in rows:
+   if n.get("package")!="pl.localagent.ai.bob":continue
+   if n.get("text")==LIST:seen_list=True
+   if seen_list and n.get("class")=="android.widget.Button" and n.get("text")=="Zapisz raport źródeł (TXT)":
+    # The visible button follows LIST, and persisted LIST is still latest.
+    h=history()
+    assert h[-2].get("content")==LIST and h[-1].get("anchor",{}).get("research_export_mode068")=="list",h[-2:]
+    return n
+  assert seen_list,"LIST user bubble not observed before advancing"
+  sv=next(n for n in rows if n.get("class")=="android.widget.ScrollView" and n.get("package")=="pl.localagent.ai.bob")
+  a,b,c,d=map(int,re.findall(r"\d+",sv.get("bounds","")));x=(a+c)//2
+  adb("shell","input","swipe",str(x),str(d-40),str(x),str(b+40),"450");time.sleep(1)
+ capture("report068-list-button-missing");raise RuntimeError("New LIST export button not revealed")
+tap(list_button())
 filename=wait_for(namefield,timeout=30);name="Bob-list068.txt" if filename.get("text","").endswith(".txt") else "Bob-list068"
 tap(filename);adb("shell","input","keycombination","113","29");adb("shell","input","text",name)
 wait_for(lambda root:namefield(root) if namefield(root) is not None and namefield(root).get("text","")==name else None,timeout=15)
