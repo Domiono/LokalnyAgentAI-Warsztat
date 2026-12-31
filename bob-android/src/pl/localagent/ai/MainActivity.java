@@ -1857,6 +1857,17 @@ public class MainActivity extends Activity {
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
         if(LocalAppPreview064.request(text)){final JSONObject previous=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);openLocalApp064(previous,true);return;}
+        if(GodotFrameWork064.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(GodotFrameWork064.HOLD);return;}
+            job("Sprawdzam rzeczywiste funkcje klatkowe w kodzie…",()->{
+                String answer;JSONObject evidence=null;
+                try{if(resolveAny("project.godot")==null||!projectAssetExists("project.godot"))throw new IOException(GodotFrameWork064.HOLD);
+                    FileListing f=new FileListing();walkGdClasses(rootDoc(),"",0,f);List<String> paths=new ArrayList<>();for(int i=0;i<f.paths.length();i++)paths.add(f.paths.getString(i));
+                    answer=GodotFrameWork064.run(paths,this::rawFile,f.limited);if(!folder.equals(tree))throw new IOException(GodotFrameWork064.HOLD);evidence=new JSONObject().put("kind","project_read").put("scope","frame_work064").put("project",hash(folder.toString()));
+                }catch(Exception e){answer=GodotFrameWork064.HOLD;}
+                final String result=answer;final JSONObject a=evidence;ui(()->{chatAppendAnchor(result,null,a);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String[] form=FormApp064.request(text);
         if(form!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null||!allowedName(form[1])){chatReply(FormApp064.BAD);return;}

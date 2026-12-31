@@ -1,0 +1,1 @@
+0.64 actual natural game lag diagnosis: static direct frame callback resource and file calls

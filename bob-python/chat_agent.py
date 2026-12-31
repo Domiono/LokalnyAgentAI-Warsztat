@@ -459,6 +459,12 @@ class ChatAgent:
         if triage_repair064.request(text,a):
             self.add("user",text)
             return triage_repair064.handle(self,a)
+        import godot_frame_work064
+        if godot_frame_work064.request(text):
+            self.add("user",text)
+            try:answer=godot_frame_work064.run(self.s.w)
+            except (ValueError,OSError,TypeError):answer=godot_frame_work064.HOLD
+            return self.result(answer,anchor={"kind":"project_read","scope":"frame_work064","project":self.project_key()} if not answer.startswith(godot_frame_work064.HOLD) else None)
         import startup_triage064
         triage=startup_triage064.request(text,a)
         if triage:
