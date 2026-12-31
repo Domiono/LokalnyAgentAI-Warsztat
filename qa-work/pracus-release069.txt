@@ -1,1 +1,1 @@
-Final exact regression and direct migrations after correction of PBR packing ownership; retain all ZIP safety and 103 verified features.
+Exact full final regression after QA-only chat viewport freshness correction; production source unchanged from da685d7a, all checks required.

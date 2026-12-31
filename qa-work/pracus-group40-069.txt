@@ -1,1 +1,1 @@
-Exact final PBR RGB pack/ZIP scope mixed-hold regression, actual Android and Windows UI and ART, plus Android Activity actual fixture.
+Exact full final regression after QA-only chat viewport freshness correction; production source unchanged from da685d7a, all checks required.

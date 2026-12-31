@@ -1,1 +1,1 @@
-Recheck exact final Android full 90k+90k crash-log scan and genuine ART after PBR route correction.
+Exact full final regression after QA-only chat viewport freshness correction; production source unchanged from da685d7a, all checks required.

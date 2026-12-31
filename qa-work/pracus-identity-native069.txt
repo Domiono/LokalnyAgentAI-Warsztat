@@ -1,1 +1,1 @@
-Final exact source-identity actual UI Windows and Android after PBR route correction.
+Exact full final regression after QA-only chat viewport freshness correction; production source unchanged from da685d7a, all checks required.
