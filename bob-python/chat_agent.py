@@ -733,6 +733,12 @@ class ChatAgent:
             self.add("user",text)
             answer,detail=project_vocabulary065.handle(self,vocabulary)
             return self.result(answer,anchor=detail or {"kind":"project_read","project":self.project_key()})
+        import read_feedback067
+        feedback_choice=read_feedback067.request(text)
+        if feedback_choice is not None:
+            prior_feedback=read_feedback067.before(self,feedback_choice,a)
+            self.add("user","Wybory zapamiętanych odczytów")
+            return self.result(read_feedback067.handle(self,feedback_choice,prior_feedback),anchor={"kind":"local_chat_history"})
         import intent_retrieve066
         intent_retrieval=intent_retrieve066.request(text)
         if intent_retrieval is not None:
@@ -1220,6 +1226,10 @@ class ChatAgent:
         tube=glb_tube064.request(text)
         if tube is not None:
             return glb_tube064.handle(self,tube)
+        import glb_hollow_outline067
+        hollow_outline=glb_hollow_outline067.request(text)
+        if hollow_outline is not None:
+            return glb_hollow_outline067.handle(self,hollow_outline)
         import glb_polygon063
         polygon=glb_polygon063.request(text)
         if polygon is not None:
@@ -1284,6 +1294,10 @@ class ChatAgent:
         relative_place=glb_relative_place066.request(text)
         if relative_place is not None:
             return glb_relative_place066.handle(self,relative_place)
+        import glb_mirror067
+        mirror=glb_mirror067.request(text)
+        if mirror is not None:
+            return glb_mirror067.handle(self,mirror)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
@@ -1819,12 +1833,16 @@ class ChatAgent:
             try:answer=text_encoding056.run(self.s.w,encoding)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem kodowania; wymagany dostępny plik tekstowy do 80 kB."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import file_selection067
+        file_selection=file_selection067.request(text)
+        if file_selection is not None:return file_selection067.handle(self,a,file_selection)
         import file_locator056
         locate=file_locator056.request(read_text)
         if locate is not None:
-            try:answer,located=file_locator056.run(self.s.w,locate)
-            except (OSError,ValueError,TypeError):answer,located="Nie udało się potwierdzić położenia pliku.",None
-            return self.result(answer,anchor={"kind":"project_read","project":self.project_key(),"located_path":located})
+            details=[]
+            try:answer,located=file_locator056.run(self.s.w,locate,details)
+            except (OSError,ValueError,TypeError):answer,located="Nie udało się potwierdzić położenia pliku.",None;details=[]
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key(),"located_path":located,**({"locator_name067":locate,"locator_candidates067":details} if details else {})})
         if file_locator056.follow(text):
             located=file_locator056.selected(a,self.project_key())
             if located is None:return self.result("Najpierw znajdź jeden plik w bieżącym projekcie; nie zgaduję, który plik sprawdzić.")

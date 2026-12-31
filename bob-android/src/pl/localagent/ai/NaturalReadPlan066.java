@@ -41,7 +41,7 @@ final class NaturalReadPlan066{
    if(a!=null){ArrayList<Read> candidate=new ArrayList<>();for(String k:a.kinds)candidate.add(new Read(k,k.equals("hash")?new String[]{a.path,null}:new String[]{a.path}));if(!ops.isEmpty()&&!same(ops,candidate))return new Plan(null,hold(z+1));ops=candidate;}
    if(!ops.isEmpty()){Set<String> seen=new HashSet<>();for(Read r:ops)if(!seen.add(r.kind))return new Plan(null,hold(z+1));out.add(new Step(ops,null));previous=direct;unit=null;calculator=null;continue;}
    previous=null;ChatCalculator065.Cmd c=ChatCalculator065.request(text,calculator);if(c==null&&calculator!=null)c=ChatCalculator065.request("A "+text,calculator);
-   if(c!=null){TextWorkshop065.Result r=ChatCalculator065.run(c,calculator);out.add(new Step(new ArrayList<>(),r.text));calculator=r.anchor;unit=null;continue;}
+   if(c!=null){if(c.m.equals("chain_bad"))return new Plan(null,hold(z+1));TextWorkshop065.Result r=ChatCalculator065.run(c,calculator);out.add(new Step(new ArrayList<>(),r.text));calculator=r.anchor;unit=null;continue;}
    Everyday059.Result e=Everyday059.run(text,unit);if(e==null&&unit!=null)e=Everyday059.run("A "+text,unit);
    if(e!=null){out.add(new Step(new ArrayList<>(),e.answer));unit=e.context;calculator=null;continue;}
    return new Plan(null,hold(z+1));

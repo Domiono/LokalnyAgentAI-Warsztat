@@ -5,6 +5,8 @@ from agent import digest
 from personal_memory import sensitive
 from project_read import scrub
 import intent_corrections066 as lessons
+import read_feedback067 as feedback
+from capture_time053 import now_ms
 
 BAD="Nie znalazłem bezpiecznego podobnego odczytu. Podaj krótkie pytanie o lokalny odczyt; nie zgaduję ani nie uruchamiam narzędzi."
 STALE="Lista podobnych odczytów nie jest już aktualna. Ponownie poproś o podobny odczyt w tym projekcie."
@@ -40,7 +42,7 @@ def similarity(query,phrase):
     if len(same)<2 or same!=a or 3*len(same)<2*len(union):return None
     return (len(same)*100//len(union),len(same))
 
-def candidates(raw,project,query,exists):
+def candidates(raw,project,query,exists,limit=3):
     if not lessons.SHA.fullmatch(project) or not tokens(query):return []
     rows=lessons.load(raw).get(project,{})
     out=[]
@@ -53,15 +55,24 @@ def candidates(raw,project,query,exists):
             if fp!=row[2] or not exists(path):continue
             out.append((key,row[0],LABELS[plan[0][0]],score))
         except (ValueError,OSError,TypeError,KeyError,UnicodeError):continue
-    return sorted(out,key=lambda r:(-r[3][0],-r[3][1],r[0]))[:3]
+    return sorted(out,key=lambda r:(-r[3][0],-r[3][1],r[0]))[:limit]
 
-def search(raw,project,query,exists):
-    rows=candidates(raw,project,query,exists)
+def search(raw,project,query,exists,feedback_raw="{}",clock=now_ms):
+    rows=candidates(raw,project,query,exists,limit=12)
     if not rows:return BAD,None
+    ctx=feedback.context(tokens(query));known=lessons.load(raw).get(project,{})
+    stamp=clock()
+    prefs={r[0]:feedback.preference(feedback_raw,project,ctx,feedback.definition(known[r[0]]),stamp) for r in rows}
+    omitted=sum(p=="reject" for p in prefs.values())
+    rows=[r for r in rows if prefs[r[0]]!="reject"]
+    rows=sorted(rows,key=lambda r:prefs[r[0]]!="accept")[:3]
+    if not rows:return "W tym samym kontekście wcześniej odrzuciłeś wszystkie pasujące propozycje. Napisz „Usuń wybory zapamiętanych odczytów”, aby ponownie je rozważyć.",None
     answer=["Podobne zapamiętane odczyty tego projektu. To propozycje na podstawie wspólnych słów, nie pewność intencji."]
-    for i,(_,label,kind,_) in enumerate(rows,1):answer.append(f"{i}. {label} ({kind})")
+    for i,(k,label,kind,_) in enumerate(rows,1):
+        answer.append(f"{i}. {label} ({kind})"+(" — Twój wcześniej potwierdzony wybór" if prefs[k]=="accept" else ""))
+    if omitted:answer.append(f"Pominąłem {omitted} propozycji wcześniej przez Ciebie odrzuconych dla tego samego zestawu słów.")
     answer.append("Napisz „Wybierz zapamiętany odczyt 1” (lub numer innej propozycji). Dopiero wtedy pokażę polecenie; nie wykonuję odczytu.")
-    return "\n".join(answer),{"kind":"local_chat_history","scope":"intent_candidates066","project":project,"version":digest(raw),"keys":[r[0] for r in rows]}
+    return "\n".join(answer),{"kind":"local_chat_history","scope":"intent_candidates066","project":project,"version":digest(raw),"keys":[r[0] for r in rows],"context":ctx,"feedback_version":digest(feedback_raw)}
 
 def select(raw,project,number,anchor,exists):
     if (not isinstance(anchor,dict) or anchor.get("kind")!="local_chat_history" or anchor.get("scope")!="intent_candidates066"
@@ -81,10 +92,16 @@ def handle(chat,command,anchor):
     mode,q=command
     if mode=="bad":return BAD,None
     try:
-        raw=lessons.stored(chat);project=chat.project_key()
+        raw=lessons.stored(chat);project=chat.project_key();fr=feedback.stored(chat)
         exists=lambda p:lessons.existing_path(chat.s.w,p)
-        if mode=="search":answer,detail=search(raw,project,q,exists)
-        else:answer,detail=select(raw,project,q,anchor,exists),None
-        if project!=chat.project_key() or raw!=lessons.stored(chat):return STALE,None
+        if mode=="search":answer,detail=search(raw,project,q,exists,fr)
+        else:
+            if isinstance(anchor,dict) and "feedback_version" in anchor and anchor["feedback_version"]!=digest(fr):return STALE,None
+            answer,detail=select(raw,project,q,anchor,exists),None
+            if answer!=STALE and isinstance(anchor,dict) and feedback.sha(anchor.get("context")):
+                k=anchor["keys"][q-1];row=lessons.load(raw)[project][k]
+                detail={"kind":"local_chat_history","scope":"intent_selected067","project":project,"version":digest(raw),"context":anchor["context"],"key":k,"definition":feedback.definition(row)}
+                answer+="\nJeśli to zły wybór, napisz „Odrzuć tę zapamiętaną propozycję”. Po wykonaniu odczytu możesz napisać „Ten zapamiętany odczyt był trafny”."
+        if project!=chat.project_key() or raw!=lessons.stored(chat) or fr!=feedback.stored(chat):return STALE,None
         return answer,detail
     except (ValueError,OSError,TypeError,KeyError,UnicodeError,RecursionError):return BAD,None

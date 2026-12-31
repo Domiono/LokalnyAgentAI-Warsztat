@@ -1,0 +1,1 @@
+Reviewed 0.67 exact dual-platform QA cases: calculator_chain067, file_selection067, glbmirror067, hollowoutline067, readfeedback067

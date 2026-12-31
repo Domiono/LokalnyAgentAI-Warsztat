@@ -64,6 +64,7 @@ def prepare(rows):
             previous_text=None
             cc=calc.request(text,calc_ctx) or (calc.request("A "+text,calc_ctx) if calc_ctx else None)
             if cc:
+                if cc[0]=="chain_bad":return None,HOLD.format(i=i)
                 answer,ctx=calc.run(cc,calc_ctx);out.append((text,[],answer));calc_ctx=ctx;unit_ctx=None;continue
             cc=everyday059.run(text,unit_ctx) or (everyday059.run("A "+text,unit_ctx) if unit_ctx else None)
             if cc:

@@ -6,6 +6,8 @@ from natural_chat import fold
 NUM=r"-?[0-9]{1,12}(?:[.,][0-9]{1,8})?"
 BAD="Nie obliczyłem wyniku: nieprawidłowe działanie, dzielenie przez zero lub przekroczony bezpieczny zakres."
 MISSING="Nie mam bezpośrednio poprzedniego obliczenia procentu. Podaj procent i kwotę."
+CHAIN_MISSING="Nie mam bezpośrednio poprzedniego dokładnego wyniku. Najpierw wykonaj obliczenie."
+CHAIN_BAD="Nie zmieniłem wyniku. Wskaż jedno działanie z liczbą, np. „Dodaj do wyniku 10”."
 def request(text,a):
     if not isinstance(text,str) or len(text)>160:return None
     t=" ".join(fold(text).split()).rstrip("?!")
@@ -18,6 +20,21 @@ def request(text,a):
     if m and isinstance(a,dict) and a.get("kind")=="calc065" and a.get("mode")=="percent":return ("rate",m[1],None,"")
     m=re.fullmatch(r"(?:ile (?:to|wynosi)|oblicz|policz)\s+([0-9.,+*/() x×÷−-]{1,100})",t)
     if m and re.search(r"[+*/x×÷−-]",m[1]):return ("expr",m[1],None,"")
+    body=re.sub(r"^(?:(?:a teraz|a|teraz|i teraz|prosze) )", "", t).rstrip(" .")
+    specs=[
+        ("add",r"dodaj (?:do (?:wyniku|tego|niego) )?"),
+        ("sub",r"odejmij (?:od (?:wyniku|tego|niego) )?"),
+        ("add",r"zwieksz (?:wynik|go|to) o "),
+        ("sub",r"zmniejsz (?:wynik|go|to) o "),
+        ("mul",r"pomnoz (?:wynik|go|to) (?:przez|razy) "),
+        ("div",r"podziel (?:wynik|go|to) przez ")]
+    active=isinstance(a,dict) and a.get("kind")=="calc065"
+    for op,head in specs:
+        m=re.fullmatch(head+rf"({NUM})(?:\s*(%|procent|zl|pln))?",body)
+        if m and (active or re.search(r"\bwynik(?:u)?\b",body)):
+            return ("chain_"+op,m[1],None,m[2] or "")
+    if re.match(r"^(?:dodaj do wyniku|odejmij od wyniku|zwieksz wynik|zmniejsz wynik|pomnoz wynik|podziel wynik)\b",body):
+        return ("chain_bad",None,None,"")
     return None
 def number(x):
     if not isinstance(x,str) or not re.fullmatch(NUM,x):raise ValueError
@@ -61,9 +78,37 @@ def fmt(v):
         if not exact:d=d.quantize(Decimal("0.0000000001"),rounding=ROUND_HALF_UP)
         s=format(d,"f");s=s.rstrip("0").rstrip(".") if "." in s else s
         return s.replace(".",",")+("" if exact else f" (w przybliżeniu; dokładnie {v.numerator}/{v.denominator})")
+def result_anchor(mode,v,unit="",**fields):
+    return {"kind":"calc065","mode":mode,"exact_n067":str(v.numerator),"exact_d067":str(v.denominator),"unit":unit,**fields}
+def prior_exact(a):
+    if not isinstance(a,dict) or a.get("kind")!="calc065":return None
+    n,d=a.get("exact_n067"),a.get("exact_d067")
+    if not isinstance(n,str) or not isinstance(d,str) or not re.fullmatch(r"-?[0-9]{1,78}",n) or not re.fullmatch(r"[1-9][0-9]{0,77}",d):return None
+    return check(Fraction(int(n),int(d)))
 def run(cmd,a):
     mode,x,y,unit=cmd
-    if mode=="expr":return "Obliczenie lokalne: "+x+" = "+fmt(expression(x)),{"kind":"calc065","mode":"expr"}
+    if mode=="expr":
+        v=expression(x);return "Obliczenie lokalne: "+x+" = "+fmt(v),result_anchor("expr",v)
+    if mode.startswith("chain_"):
+        old=prior_exact(a)
+        if old is None:return CHAIN_MISSING,None
+        if mode=="chain_bad":return CHAIN_BAD,a
+        operand=number(x);op=mode[6:];prior_unit=a.get("unit","")
+        if prior_unit not in ("","zl","pln"):raise ValueError
+        if unit in ("zl","pln") and (not prior_unit or op not in ("add","sub")):return CHAIN_BAD,a
+        if unit in ("%","procent"):
+            if op not in ("add","sub") or operand<0:return CHAIN_BAD,a
+            delta=check(old*operand/100);change=delta if op=="add" else -delta
+            v=check(old+change);operation=(" + " if op=="add" else " - ")+fmt(operand)+"% wartości"
+        else:
+            if op=="add":v=check(old+operand);symbol="+"
+            elif op=="sub":v=check(old-operand);symbol="-"
+            elif op=="mul":v=check(old*operand);symbol="×"
+            elif op=="div":v=check(old/operand);symbol="÷"
+            else:raise ValueError
+            operation=" "+symbol+" "+fmt(operand)
+        label=" zł" if prior_unit else ""
+        return "Poprzedni dokładny wynik: "+fmt(old)+label+operation+" = "+fmt(v)+label+". Obliczenie lokalne.",result_anchor("chain",v,prior_unit)
     if mode in ("base","rate"):
         if not isinstance(a,dict) or a.get("kind")!="calc065" or a.get("mode")!="percent":return MISSING,None
         prior_unit=a.get("unit","")
@@ -75,9 +120,10 @@ def run(cmd,a):
     rate,base=number(x),number(y)
     if rate<0 or rate>100000 or base<0:raise ValueError
     label=" zł" if unit else ""
-    return f"{fmt(rate)}% z {fmt(base)}{label} = {fmt(check(rate*base/100))}{label}. Obliczenie matematyczne, bez innych opłat.",{"kind":"calc065","mode":"percent","rate":x,"base":y,"unit":unit}
+    v=check(rate*base/100)
+    return f"{fmt(rate)}% z {fmt(base)}{label} = {fmt(v)}{label}. Obliczenie matematyczne, bez innych opłat.",result_anchor("percent",v,unit,rate=x,base=y)
 def handle(chat,text,cmd,a):
     chat.add("user",text)
     try:result,anchor=run(cmd,a)
-    except (ValueError,TypeError,ArithmeticError):result,anchor=BAD,None
+    except (ValueError,TypeError,ArithmeticError):result,anchor=BAD,a if cmd[0].startswith("chain_") and isinstance(a,dict) and a.get("kind")=="calc065" else None
     return chat.result(result,anchor=anchor)
