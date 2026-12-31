@@ -16,28 +16,31 @@ final class ModelMaterial067 {
  static final String[] ROLE_WORD={"nogami","stelazem","blatem","siedziskiem","oparciem","uchwytami"},ROLE={"legs","frame","top","seat","back","handles"},ROLE_LABEL={"nogi","stelaż","blat","siedzisko","oparcie","uchwyty"};
  static final Set<String> ALLOWED=new HashSet<>(Arrays.asList("mi","model","modelu","3d","caly","cala","cale","calego","calej","calosci","w","z","kolor","kolorze","prosty","prosta","proste","je","go","ja","ten","ta","to","na"));
  static final Pattern MIX=Pattern.compile("\\s+z\\s+(\\w+)\\s+("+String.join("|",ROLE_WORD)+")$");
+ static final Pattern CHANGE=Pattern.compile("^(?:(?:to|a|prosze|teraz)[, ]+)*(?:zmien|przerob)\\b\\s*"),KEEP_SIZE=Pattern.compile("[, ]+bez\\s+zmiany\\s+wymiarow[.!?]*$");
  static String material(String word){for(int i=0;i<MAT.length;i++)if(MAT[i].matcher(word).matches())return SURF[i];return null;}
  static int surfaceIndex(String s){return Arrays.asList(SURF).indexOf(s);}
- static class Cmd{String kind,noun,surface,alt,role,size;JSONArray color;boolean bad;}
+ static class Cmd{String kind,noun,surface,alt,role,size;JSONArray color;boolean bad,change;}
  static Cmd bad(){Cmd c=new Cmd();c.bad=true;return c;}
  static Cmd request(String text){
   if(text==null||text.length()>350||PresetLocal066.explicitRender(text))return null;
   String k=CreativeIntent.explicit(text);if(k!=null&&!Arrays.asList("model3d","diagnosis").contains(k))return null;
-  String body=CreativeIntent.creationTail(TemplatePreset.normalized(text));if(body==null)return null;
+  String t=TemplatePreset.normalized(text),body=CreativeIntent.creationTail(t);boolean change=false;
+  if(body==null){Matcher edit=CHANGE.matcher(t);if(!edit.find())return null;change=true;body=KEEP_SIZE.matcher(t.substring(edit.end())).replaceFirst("");}
   boolean anyMat=false,anyNoun=false;Matcher words=Pattern.compile("\\b\\w+\\b").matcher(body);
   while(words.find()){String w=words.group();anyMat|=material(w)!=null;anyNoun|=TemplatePreset.nounKind(w)!=null||Arrays.asList("je","go","ja","model","modelu").contains(w);}
   if(!anyMat||!anyNoun)return null;
-  Cmd c=new Cmd();c.size=TemplatePreset.sizeSuffix(body);if(c.size==null)return bad();if(!c.size.isEmpty())body=body.substring(0,body.length()-c.size.length());
+  Cmd c=new Cmd();c.change=change;c.size=TemplatePreset.sizeSuffix(body);if(c.size==null||change&&!c.size.isEmpty())return bad();if(!c.size.isEmpty())body=body.substring(0,body.length()-c.size.length());
   body=body.replaceAll("[,.?!]+"," ").trim();Matcher mix=MIX.matcher(body);
   if(mix.find()){c.alt=material(mix.group(1));if(c.alt==null)return bad();c.role=ROLE[Arrays.asList(ROLE_WORD).indexOf(mix.group(2))];body=body.substring(0,mix.start()).trim();}
   Set<String> kinds=new HashSet<>(),materials=new HashSet<>(),colors=new HashSet<>();boolean pronoun=false;List<String> bodyWords=Arrays.asList(body.split("\\s+"));
-  for(String word:bodyWords){boolean known=ALLOWED.contains(word);if(Arrays.asList("je","go","ja").contains(word))pronoun=true;
+  for(String word:bodyWords){boolean known=ALLOWED.contains(word)||change&&Arrays.asList("material","materialu").contains(word);if(Arrays.asList("je","go","ja").contains(word))pronoun=true;
    String kind=TemplatePreset.nounKind(word);if(kind!=null){kinds.add(kind);if(c.noun==null)c.noun=word;known=true;}
    String mat=material(word);if(mat!=null){materials.add(mat);known=true;}
    JSONArray color=TemplatePreset.namedColor(word);if(color!=null){colors.add(color.toString());c.color=color;known=true;}
    if(!known)return bad();
   }
   if(kinds.isEmpty()&&bodyWords.contains("model")&&(bodyWords.contains("caly")||bodyWords.contains("cale")||bodyWords.contains("cala")||bodyWords.contains("calosci")))pronoun=true;
+  if(change&&kinds.isEmpty()&&(bodyWords.contains("material")||bodyWords.contains("model")))pronoun=true;
   if(materials.size()!=1||kinds.size()>1||colors.size()>1||kinds.isEmpty()&&!pronoun)return bad();
   c.surface=materials.iterator().next();if(c.surface.equals(c.alt))return bad();c.kind=kinds.isEmpty()?null:kinds.iterator().next();return c;
  }
@@ -93,7 +96,7 @@ final class ModelMaterial067 {
    LocalBlender059.bytes(before);JSONObject old=before.getJSONObject("recipe");
    if(c.kind==null||c.kind.equals(old.optString("name"))){source=old;previous=LocalBlender059.revision(before);}
   }
-  if(source==null){if(c.noun==null)throw new IOException(HOLD);source=TemplatePreset.parse("zrob model 3d "+c.noun+c.size);if(source==null)throw new IOException(BAD);}
+  if(source==null){if(c.change||c.noun==null)throw new IOException(HOLD);source=TemplatePreset.parse("zrob model 3d "+c.noun+c.size);if(source==null)throw new IOException(BAD);}
   Converted cv=convert(source,c);JSONObject r=cv.recipe;int parts=r.getJSONArray("parts").length();
   String desc=c.alt==null?"Materiał: "+LABEL[surfaceIndex(c.surface)]+" we wszystkich "+parts+" częściach.":"Materiał główny: "+LABEL[surfaceIndex(c.surface)]+"; "+ROLE_LABEL[Arrays.asList(ROLE).indexOf(c.role)]+" ("+cv.selected+" części): "+LABEL[surfaceIndex(c.alt)]+".";
   if(previous!=null)desc+=" Zachowałem dokładne wymiary, kształty i położenie poprzedniego modelu.";

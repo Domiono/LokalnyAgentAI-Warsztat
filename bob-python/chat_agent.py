@@ -680,6 +680,11 @@ class ChatAgent:
         if trace_attribute is not None:
             self.add("user",trace_attribute_repair067.LABEL)
             return self.result(trace_attribute_repair067.handle(self,trace_attribute))
+        import trace_file_repair067
+        trace_file=trace_file_repair067.request(text)
+        if trace_file is not None:
+            self.add("user",trace_file_repair067.LABEL)
+            return self.result(trace_file_repair067.handle(self,trace_file))
         import trace_name_repair066
         trace_name=trace_name_repair066.request(text)
         if trace_name is not None:
@@ -765,6 +770,11 @@ class ChatAgent:
             self.add("user",text)
             answer,detail=project_vocabulary065.handle(self,vocabulary)
             return self.result(answer,anchor=detail or {"kind":"project_read","project":self.project_key()})
+        import intent_health067
+        health_audit=intent_health067.request(text)
+        if health_audit is not None:
+            self.add("user",text)
+            return self.result(intent_health067.handle(self,health_audit),anchor={"kind":"local_chat_history"})
         import read_feedback067
         feedback_choice=read_feedback067.request(text)
         if feedback_choice is not None:
@@ -1135,6 +1145,8 @@ class ChatAgent:
             except (OSError,ValueError,UnicodeError):return self.result("Nie przygotowałem formatowania: plik brakujący, niepoprawny, zawiera duplikaty lub przekracza limit.")
             if proposal is None:return self.result("Plik ma już ten format. Niczego nie zapisałem.")
             return self.result("Przygotowałem formatowanie "+fmt[0]+". Potwierdziłem, że wszystkie znaki danych i wartości zostały zachowane. Zatwierdź zapis; plik nadal niezmieniony.")
+        import schema_defaults_repair067
+        if schema_defaults_repair067.request(text) is not None:return self.result(schema_defaults_repair067.handle(self,text))
         import json_schema056
         schema=json_schema056.request(text)
         if schema is not None:
@@ -2537,6 +2549,8 @@ class ChatAgent:
         if tool in ("diagnosis","programming"):
             node_repair=godot_node_repair067.handle(self,text)
             if node_repair is not None:return self.result(node_repair)
+        import godot_mask_repair067
+        if godot_mask_repair067.request(text):return self.result(godot_mask_repair067.handle(self,text))
         import godot_signal_repair066
         if tool in ("diagnosis","programming"):
             signal_repair=godot_signal_repair066.handle(self,text)

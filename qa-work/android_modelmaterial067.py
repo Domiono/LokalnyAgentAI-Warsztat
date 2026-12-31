@@ -6,7 +6,7 @@ from android_input065 import send_exact
 assert os.getenv("BOB_DISPOSABLE_HISTORY")=="1"
 assert adb("get-serialno").startswith(b"emulator-")
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
-from model_material_fixture067 import BASE,ASCII,ASCII2,TABLE,TABLE2,BAD,verify
+from model_material_fixture067 import BASE,ASCII,ASCII2,TABLE,TABLE2,BAD,EDIT_METAL,ASCII_EDIT_WOOD,STALE,verify
 adb("shell","am","start","-W","-n","pl.localagent.ai.bob/pl.localagent.ai.MainActivity");time.sleep(8)
 def reveal(text):
  for _ in range(12):
@@ -30,6 +30,11 @@ base=archive(send(BASE,"Utworzyłem rzeczywisty GLB lokalnie","original"),"origi
 for i,q in enumerate((ASCII,ASCII2),1):
  row=send(q,"drewno we wszystkich 8 częściach",f"chair{i}");assert "Zachowałem dokładne wymiary" in row["content"]
  new=archive(row,f"chair{i}");verify(new,"chair",base);base=new
+mid=archive(send(EDIT_METAL,"metal we wszystkich 8 częściach","chair-metal"),"chair-metal");verify(mid,"chair_metal",base)
+new=archive(send(ASCII_EDIT_WOOD,"drewno we wszystkich 8 częściach","chair-edit-wood"),"chair-edit-wood");verify(new,"chair",mid)
+send("Ile to 2+2?","4","unrelated")
+for q in (STALE,"Zmien krzeslo na drewniane"):
+ row=send(q,"Nie potwierdziłem aktualnego modelu","stale");assert not row.get("archive") and not row.get("image")
 base=archive(send(TABLE,"Materiał główny: metal","table1"),"table1");verify(base,"table_metal")
 new=archive(send(TABLE2,"Materiał główny: drewno","table2"),"table2");verify(new,"table_wood",base)
 row=send(BAD,"Nie zmieniłem materiału modelu","held");assert not row.get("archive") and not row.get("image")

@@ -178,7 +178,7 @@ class Workspace:
         from program_adapters import safe_path
         return safe_path(self.root,rel,{".tscn"})
     def proposal_path(self,row):
-        if row.get("signal_repair066") or row.get("undo") and row["path"].endswith(".tscn"):
+        if (row.get("signal_repair066") or row.get("mask_repair067")) or row.get("undo") and row["path"].endswith(".tscn"):
             return self.scene_signal_path(row["path"])
         return self.path(row["path"])
     def proposal_read(self,row):
@@ -198,7 +198,7 @@ class Workspace:
             return journal.restore(self,key)
         p=self.proposal_path(row)
         def checked_bytes():
-            if row.get("signal_repair066"):
+            if (row.get("signal_repair066") or row.get("mask_repair067")):
                 from godot_signal_repair066 import read_bytes
             else:
                 from project_audit052 import read_bytes
@@ -225,7 +225,7 @@ class Workspace:
         nonce=None
         original=None
         undo_before=None
-        if journal is not None and (row.get("signal_repair066") or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067")):
+        if journal is not None and ((row.get("signal_repair066") or row.get("mask_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067")):
             undo_before=journal.db.execute("SELECT * FROM last_local_edit WHERE id=1").fetchone()
         if journal is not None:
             if old is not None:
@@ -238,33 +238,33 @@ class Workspace:
         with tempfile.NamedTemporaryFile(mode="w",encoding="utf-8",newline="",dir=p.parent,delete=False) as handle:
             handle.write(row["text"]); handle.flush();os.fsync(handle.fileno());name=handle.name
         try:
-            if original is not None:
-                _,live,live_id=exact(self,row["path"])
-                if live!=original or live_id!=original_id:raise ValueError("Plik zmienił się przed zapisem.")
-            elif "exact_old" in row and hashlib.sha256(checked_bytes()).hexdigest()!=row["exact_old"]:raise ValueError("Plik zmienił się przed zapisem.")
-            elif old is None and p.exists():raise ValueError("Plik powstał przed zapisem.")
-            if "asset_repair061" in row:
-                validate_target(self.root,*row["asset_repair061"])
-                if row.get("asset_autolocate061"):
-                    from asset_autolocate061 import recheck
-                    recheck(self,row["path"],row["asset_repair061"][0])
-                if row.get("asset_autoaudit061"):
-                    from asset_autoaudit061 import recheck as audit_recheck
-                    audit_recheck(self,row["path"],row["asset_repair061"][0])
-                if row.get("triage_repair064"):
-                    from triage_repair064 import recheck as triage_recheck
-                    triage_recheck(self,row["triage_repair064"])
-            if final_check is not None:
-                try:final_check()
-                except Exception:
-                    if (row.get("signal_repair066") or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067")) and journal is not None and nonce:
-                        # Restore previous undo only if our own uncommitted record is current.
-                        with journal.db:
-                            current=journal.db.execute("SELECT nonce,state FROM last_local_edit WHERE id=1").fetchone()
-                            if current==(nonce,"prepared"):
-                                journal.db.execute("DELETE FROM last_local_edit WHERE id=1")
-                                if undo_before is not None:journal.db.execute("INSERT INTO last_local_edit VALUES(?,?,?,?,?,?,?,?)",undo_before)
-                    raise
+            try:
+                if original is not None:
+                    _,live,live_id=exact(self,row["path"])
+                    if live!=original or live_id!=original_id:raise ValueError("Plik zmienił się przed zapisem.")
+                elif "exact_old" in row and hashlib.sha256(checked_bytes()).hexdigest()!=row["exact_old"]:raise ValueError("Plik zmienił się przed zapisem.")
+                elif old is None and p.exists():raise ValueError("Plik powstał przed zapisem.")
+                if "asset_repair061" in row:
+                    validate_target(self.root,*row["asset_repair061"])
+                    if row.get("asset_autolocate061"):
+                        from asset_autolocate061 import recheck
+                        recheck(self,row["path"],row["asset_repair061"][0])
+                    if row.get("asset_autoaudit061"):
+                        from asset_autoaudit061 import recheck as audit_recheck
+                        audit_recheck(self,row["path"],row["asset_repair061"][0])
+                    if row.get("triage_repair064"):
+                        from triage_repair064 import recheck as triage_recheck
+                        triage_recheck(self,row["triage_repair064"])
+                if final_check is not None:final_check()
+            except Exception:
+                if ((row.get("signal_repair066") or row.get("mask_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067")) and journal is not None and nonce:
+                    # Restore previous undo only if our own uncommitted record is current.
+                    with journal.db:
+                        current=journal.db.execute("SELECT nonce,state FROM last_local_edit WHERE id=1").fetchone()
+                        if current==(nonce,"prepared"):
+                            journal.db.execute("DELETE FROM last_local_edit WHERE id=1")
+                            if undo_before is not None:journal.db.execute("INSERT INTO last_local_edit VALUES(?,?,?,?,?,?,?,?)",undo_before)
+                raise
             os.replace(name,p)
 
         finally:

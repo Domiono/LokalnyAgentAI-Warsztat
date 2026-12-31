@@ -28,7 +28,7 @@ final class IntentCorrections066 {
   if(!shape(text)||!IntentAudit066.route(text).kind.equals("F"))return false;
   if(ProjectVocabulary065.request(text)!=null||ProjectRoutines065.request(text)!=null||ToolCatalog058.request(text)!=null||ToolSelfcheck065.request(text)
    ||ModelEvaluation065.request(text)!=null||IntentBenchmark066.request(text)!=null||ArtifactIntent065.request(text)!=null||ProjectRegression059.request(text)
-   ||PersonalMemory.command(text)!=null)return false;
+   ||PersonalMemory.command(text)!=null||IntentHealth067.request(text)!=null)return false;
   return ReadonlyBatch065.plan(Collections.singletonList(text)).steps==null;
  }
  static final class Command {final String mode,phrase,target,expected;Command(String m,String p,String t){this(m,p,t,null);}Command(String m,String p,String t,String e){mode=m;phrase=p;target=t;expected=e;}}
@@ -141,9 +141,11 @@ final class IntentCorrections066 {
  static boolean has(String raw,String project,String text){
   try{if(!shape(text))return false;JSONObject rows=load(raw).optJSONObject(project);return rows!=null&&rows.has(key(text))&&phraseOk(text);}catch(Exception e){return false;}
  }
- static String lookup(String raw,String project,String text,Exists exists)throws Exception{
+ static String lookup(String raw,String project,String text,Exists exists)throws Exception{return lookup(raw,project,text,exists,"{}");}
+ static String lookup(String raw,String project,String text,Exists exists,String healthRaw)throws Exception{
   JSONObject rows=load(raw).optJSONObject(project);JSONArray old=rows==null?null:rows.optJSONArray(key(text));
   if(old==null||!phraseOk(text))return null;
+  try{if(IntentHealth067.blocked(healthRaw,project,old))return IntentHealth067.HELD;}catch(Exception e){return IntentHealth067.BAD;}
   try{
    Target t=target(old.getString(1));if(!t.fingerprint.equals(old.getString(2))||!exists.check(t.path))return STALE;
   }catch(Exception e){return STALE;}

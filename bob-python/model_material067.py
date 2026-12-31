@@ -15,20 +15,26 @@ POLISH={"wood":"drewno","metal":"metal","stone":"kamień","fabric":"tkanina"}
 ROLES={"nogami":"legs","stelazem":"frame","blatem":"top","siedziskiem":"seat","oparciem":"back","uchwytami":"handles"}
 ROLE_LABEL={"legs":"nogi","frame":"stelaż","top":"blat","seat":"siedzisko","back":"oparcie","handles":"uchwyty"}
 ALLOWED={"mi","model","modelu","3d","caly","cala","cale","calego","calej","calosci","w","z","kolor","kolorze","prosty","prosta","proste","je","go","ja","ten","ta","to","na"}
+CHANGE=re.compile(r"^(?:(?:to|a|prosze|teraz)[, ]+)*(?:zmien|przerob)\b\s*")
+KEEP_SIZE=re.compile(r"[, ]+bez\s+zmiany\s+wymiarow[.!?]*$")
 def material(word):
  return next((v for p,v in MATS if p.fullmatch(word)),None)
 def request(text):
  if not isinstance(text,str) or len(text)>350 or explicit_render(text):return None
  kind=explicit_creative(text)
  if kind not in (None,"model3d","diagnosis"):return None
- t=tp._normalized(text);m=CREATE.match(t)
+ t=tp._normalized(text);m=CREATE.match(t);change=False
+ if not m:
+  m=CHANGE.match(t);change=True
  if not m:return None
- body=t[m.end():];words=re.findall(r"\b\w+\b",body)
+ body=t[m.end():]
+ if change:body=KEEP_SIZE.sub("",body)
+ words=re.findall(r"\b\w+\b",body)
  if not any(material(w) for w in words):return None
  if not any(any(re.fullmatch(p,w) for p in tp.NOUN) or w in ("je","go","ja","model","modelu") for w in words):return None
  size=tp._SIZE.search(body);suffix=""
  if size:
-  if not tp._dimensions(size):return ()
+  if change or not tp._dimensions(size):return ()
   suffix=body[size.start():];body=body[:size.start()]
  body=re.sub(r"[,.?!]+"," ",body).strip()
  alt=None;role=None
@@ -39,7 +45,7 @@ def request(text):
   body=body[:mix.start()].strip()
  kinds=set();nouns=[];materials=set();colors=set();pronoun=False
  for word in body.split():
-  known=word in ALLOWED
+  known=word in ALLOWED or change and word in ("material","materialu")
   if word in ("je","go","ja"):pronoun=True
   for i,p in enumerate(tp.NOUN):
    if re.fullmatch(p,word):kinds.add(tp.KINDS[i]);nouns.append(word);known=True
@@ -49,10 +55,11 @@ def request(text):
    if re.fullmatch(p,word):colors.add(i);known=True
   if not known:return ()
  if not kinds and "model" in body.split() and any(x in body.split() for x in ("caly","cale","cala","calosci")):pronoun=True
+ if change and not kinds and any(w in body.split() for w in ("material","model")):pronoun=True
  if len(materials)!=1 or len(kinds)>1 or len(colors)>1 or not kinds and not pronoun:return ()
  primary=next(iter(materials))
  if alt==primary:return ()
- return {"kind":next(iter(kinds)) if kinds else None,"noun":nouns[0] if nouns else None,"surface":primary,"alt":alt,"role":role,"color":list(tp.RGB[next(iter(colors))]) if colors else None,"size":suffix}
+ return {"kind":next(iter(kinds)) if kinds else None,"noun":nouns[0] if nouns else None,"surface":primary,"alt":alt,"role":role,"color":list(tp.RGB[next(iter(colors))]) if colors else None,"size":suffix,"change":change}
 def role_match(kind,name,role):
  if role=="legs":return kind in ("chair","table","stool","bench") and (name.startswith(("leg_","center_leg_","front_leg_","rear_upright_")))
  if role=="frame":return kind in ("chair","table","stool","bench") and name.startswith(("leg_","center_leg_","front_leg_","rear_upright_","side_apron_","apron_","footrest_","support_","back_support_"))
@@ -99,6 +106,7 @@ def handle(chat,text,cmd,a):
   if not cmd["size"] and draft and (cmd["kind"] is None or draft["recipe"]["name"]==cmd["kind"]):
    source=draft["recipe"];previous=revision(a)
    if not previous:return chat.result(HOLD)
+  elif cmd["change"]:return chat.result(HOLD)
   elif cmd["noun"] is not None:
    source=tp.parse("zrob model 3d "+cmd["noun"]+cmd["size"])
    if source is None:return chat.result(BAD)

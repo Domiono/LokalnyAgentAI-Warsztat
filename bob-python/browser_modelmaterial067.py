@@ -2,7 +2,7 @@
 import os,sys,subprocess,tempfile,shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
-from model_material_fixture067 import BASE,Q,Q2,TABLE,TABLE2,BAD,verify
+from model_material_fixture067 import BASE,Q,Q2,TABLE,TABLE2,BAD,EDIT_METAL,EDIT_WOOD,STALE,verify
 ROOT=Path(__file__).parent.resolve()
 with tempfile.TemporaryDirectory() as td:
  d=Path(td);env={**os.environ,"HOME":td,"USERPROFILE":td}
@@ -21,6 +21,11 @@ with tempfile.TemporaryDirectory() as td:
    base=save(send(BASE,"Utworzyłem rzeczywisty GLB lokalnie","original"),"original")
    for i,q in enumerate((Q,Q2),1):
     last=send(q,"drewno we wszystkich 8 częściach",f"chair{i}");expect(last).to_contain_text("Zachowałem dokładne wymiary");new=save(last,f"chair{i}");verify(new,"chair",base);base=new
+   mid=save(send(EDIT_METAL,"metal we wszystkich 8 częściach","chair-metal"),"chair-metal");verify(mid,"chair_metal",base)
+   new=save(send(EDIT_WOOD,"drewno we wszystkich 8 częściach","chair-edit-wood"),"chair-edit-wood");verify(new,"chair",mid)
+   send("Ile to 2+2?","4","unrelated")
+   for q in (STALE,"Zmien krzeslo na drewniane"):
+    held=send(q,"Nie potwierdziłem aktualnego modelu","stale");expect(held.locator("img")).to_have_count(0)
    base=save(send(TABLE,"Materiał główny: metal","table1"),"table1");verify(base,"table_metal")
    new=save(send(TABLE2,"Materiał główny: drewno","table2"),"table2");verify(new,"table_wood",base)
    held=send(BAD,"Nie zmieniłem materiału modelu","held");expect(held.locator("img")).to_have_count(0)

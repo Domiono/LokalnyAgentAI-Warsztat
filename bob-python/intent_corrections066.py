@@ -31,12 +31,12 @@ def phrase_shape(text):
     return bool(PHRASE.fullmatch(s) and 2<=len(s.split())<=10 and LEAD.match(f) and not MUTATION.search(f) and not sensitive(s) and scrub(s)==s)
 def phrase_ok(text):
     if not phrase_shape(text) or intent_audit066.route(text)[0]!="F":return False
-    import tool_catalog058,tool_selfcheck065,model_evaluation065,intent_benchmark066,artifact_intent065,project_regression059,personal_memory
+    import tool_catalog058,tool_selfcheck065,model_evaluation065,intent_benchmark066,artifact_intent065,project_regression059,personal_memory,intent_health067
     if (project_vocabulary065.request(text) is not None or project_routines065.request(text) is not None
         or tool_catalog058.request(text) is not None or tool_selfcheck065.request(text)
         or model_evaluation065.request(text) is not None or intent_benchmark066.request(text) is not None
         or artifact_intent065.request(text) is not None or project_regression059.request(text)
-        or personal_memory.command(text) is not None):return False
+        or personal_memory.command(text) is not None or intent_health067.request(text) is not None):return False
     return batch.plan([text])[0] is None
 def target(text):
     if not isinstance(text,str) or not 1<=len(text)<=200 or not text==text.strip() or any(ord(c)<32 or ord(c)==127 for c in text) or ";" in text or sensitive(text) or scrub(text)!=text:raise ValueError(BAD)
@@ -183,11 +183,16 @@ def lookup(chat,text):
         if old is None:return None
         # If a newer built-in parser now understands the phrase, don't replace it.
         if not phrase_ok(text):return None
+        import intent_health067 as health
+        try:
+            hr=health.stored(chat)
+            if health.blocked(hr,project,old):return health.HELD
+        except (ValueError,TypeError,KeyError,sqlite3.Error):return health.BAD
         try:
             _,fingerprint,path=target(old[1])
             if fingerprint!=old[2] or not existing_path(chat.s.w,path):return STALE
         except (ValueError,OSError,TypeError,UnicodeError):return STALE
-        if project!=chat.project_key() or raw!=stored(chat):return STALE
+        if project!=chat.project_key() or raw!=stored(chat) or hr!=health.stored(chat):return STALE
         return ("Rozpoznałem Twoją wcześniejszą poprawkę intencji w tym projekcie. "
                 "Ponownie potwierdziłem rozpoznanie polecenia i dostępność pliku. Zalecany odczyt:\n"+old[1]+
                 "\nMożesz wysłać to dokładne polecenie. Jeszcze nie odczytuję zawartości ani nie zmieniam pliku.")

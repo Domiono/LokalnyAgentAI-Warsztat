@@ -1,0 +1,1 @@
+Reviewed 0.67 exact dual-platform QA cases: schemadefaults067, tracefile067, godotmask067, bilingual067, intenthealth067, modelmaterial067

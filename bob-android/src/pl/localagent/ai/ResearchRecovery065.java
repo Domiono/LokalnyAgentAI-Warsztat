@@ -9,6 +9,22 @@ final class ResearchRecovery065{
   Set<String> visited=new LinkedHashSet<>();
   PublicResearch.Preview observe=(url,title,body)->{if(PublicResearch.resourceKey(url)!=null)visited.add(url);preview.show(url,title,body);};
   PublicResearch.Result first=PublicResearch.runMore(question,q,progress,observe,Collections.emptySet(),true);
+  boolean providerOk=(first.text.startsWith(PREFIX)||first.text.contains("Zakres: "+PREFIX.substring("Wyniki wyszukiwania: ".length())))&&(!first.text.contains("Nieudane: limit")||first.text.contains("Nieudane: limit 0, błąd odczytu 0,"));
+  boolean contextual=false;for(int z=0;z<first.readSources.length();z++){JSONObject row=first.readSources.optJSONObject(z);if(row!=null&&row.has("section_context066"))contextual=true;}
+  if(providerOk&&!contextual&&(first.links.length()==0||first.text.contains("Pierwszeństwo pełnych dopasowań: 0;"))){
+   ResearchBilingual067.Plan bilingual=ResearchBilingual067.plan(q);
+   if(bilingual!=null){
+    ResearchStop059.check();progress.report("Sprawdzam także angielskie odpowiedniki techniczne…");
+    String heading="Druga próba w języku angielskim, wyłącznie znane odpowiedniki: "+String.join(", ",bilingual.changes)+". ";
+    try{
+     JSONObject result=PublicSearch.general(bilingual.target);
+     PublicResearch.Result second=PublicResearch.readRecovery065(bilingual.target,bilingual.target,result,progress,(u,t,b)->observe.show(u,t,b.replace("źródło [S","odczyt [R")),visited);
+     ResearchStop059.check();
+     if(second.links.length()>0&&!second.text.contains("Pierwszeństwo pełnych dopasowań: 0;"))return new PublicResearch.Result(heading+"Cytuję rzeczywiste fragmenty w języku źródła.\n"+second.text,second.links,second.readSources);
+    }catch(ResearchStop059.Cancelled e){throw e;}catch(Exception e){ResearchStop059.check();}
+    return new PublicResearch.Result(heading+"Nie potwierdziłem mocniejszego odczytu. Zachowuję wynik pierwszej próby.\n"+first.text,first.links,first.readSources);
+   }
+  }
   if(first.links.length()>0&&first.text.contains("Zakres: "+PREFIX.substring("Wyniki wyszukiwania: ".length()))&&(!first.text.contains("Nieudane: limit")||first.text.contains("Nieudane: limit 0, błąd odczytu 0,"))){
    String focused=ResearchFocus066.plan(q,first.readSources);
    if(focused!=null){

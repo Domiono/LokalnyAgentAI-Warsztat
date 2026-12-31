@@ -4,7 +4,7 @@ from unittest.mock import patch,MagicMock
 from agent import Workspace,Memory
 from creative_recipe import CreativeJobs
 import gui,model_material067 as m
-from model_material_fixture067 import BASE,Q,Q2,ASCII,ASCII2,TABLE,TABLE2,BAD,verify
+from model_material_fixture067 import BASE,Q,Q2,ASCII,ASCII2,TABLE,TABLE2,BAD,EDIT_METAL,EDIT_WOOD,STALE,verify
 class NoModel:
  def complete(self,*arg):raise AssertionError
 class Material(unittest.TestCase):
@@ -16,6 +16,11 @@ class Material(unittest.TestCase):
      base=base64.b64decode(s.action("chat_send",{"text":BASE})["model_archive"])
      for q in (Q,Q2):
       res=s.action("chat_send",{"text":q});self.assertIn("drewno we wszystkich 8 częściach",res["answer"]);self.assertIn("Zachowałem dokładne wymiary",res["answer"]);new=base64.b64decode(res["model_archive"]);verify(new,"chair",base);base=new
+     res=s.action("chat_send",{"text":EDIT_METAL});mid=base64.b64decode(res["model_archive"]);verify(mid,"chair_metal",base)
+     res=s.action("chat_send",{"text":EDIT_WOOD});new=base64.b64decode(res["model_archive"]);verify(new,"chair",mid)
+     s.action("chat_send",{"text":"Ile to 2+2?"})
+     for stale in (STALE,"Zmien krzeslo na drewniane"):
+      res=s.action("chat_send",{"text":stale});self.assertIn(m.HOLD,res["answer"]);self.assertNotIn("model_archive",res)
      res=s.action("chat_send",{"text":TABLE});self.assertIn("Materiał główny: metal",res["answer"]);new=base64.b64decode(res["model_archive"]);verify(new,"table_metal")
      res=s.action("chat_send",{"text":TABLE2});self.assertIn("Materiał główny: drewno",res["answer"]);verify(base64.b64decode(res["model_archive"]),"table_wood",new)
      res=s.action("chat_send",{"text":BAD});self.assertIn("Nie zmieniłem materiału modelu",res["answer"]);self.assertNotIn("model_archive",res)

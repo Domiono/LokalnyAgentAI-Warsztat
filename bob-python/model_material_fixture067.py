@@ -8,6 +8,10 @@ Q="zrób całe drewniane krzesło"
 Q2="zrób model krzesła drewnianego 3d"
 ASCII=Q.translate(str.maketrans({"ó":"o","ł":"l"}))
 ASCII2=Q2.translate(str.maketrans({"ó":"o","ł":"l"}))
+EDIT_WOOD="Zmień je na całe z drewna, bez zmiany wymiarów."
+ASCII_EDIT_WOOD="Zmien je na cale z drewna, bez zmiany wymiarow."
+EDIT_METAL="Zmien krzeslo na metalowe"
+STALE="Zmien je na cale z drewna"
 TABLE="Zrob metalowy stol z drewnianym blatem 100x60x75 cm"
 TABLE2="Zrob drewniany stol z metalowymi nogami"
 BAD="Zrob drewniana szafke z metalowymi nogami"
@@ -39,9 +43,9 @@ def verify(blob,which,prior=None):
   assert hashlib.sha256(blob).hexdigest()==audit[name]["texture_sha256"] and audit[name]["surface"]==expected["texture"]
   seen[name]=expected["texture"]
   assert pr["metallicFactor"]==(.65 if expected["texture"]=="metal" else 0)
- if which in ("chair","chair_default"):
-  assert r["name"]=="chair" and len(parts)==8 and set(seen.values())=={"wood"} and len(doc["images"])==1
-  assert all(abs(a-b)<1e-6 for a,b in zip(report["dimensions_m"],(.5,.92,.55) if which=="chair" else (.46,.85,.52)))
+ if which in ("chair","chair_default","chair_metal"):
+  assert r["name"]=="chair" and len(parts)==8 and set(seen.values())==({"metal"} if which=="chair_metal" else {"wood"}) and len(doc["images"])==1
+  assert all(abs(a-b)<1e-6 for a,b in zip(report["dimensions_m"],(.5,.92,.55) if which!="chair_default" else (.46,.85,.52)))
  elif which=="table_metal":
   assert r["name"]=="table" and seen["top"]=="wood" and all(v=="metal" for k,v in seen.items() if k!="top") and len(doc["images"])==2
  else:

@@ -13,6 +13,21 @@ def run(question,q,progress=None,preview=None):
   except (ValueError,TypeError,KeyError):pass
   if preview:preview(event)
  answer,links,sources=research.run(question,q,progress=progress,preview=observe,prefer_full=True)
+ # One bounded second attempt using exact established technical equivalents
+ # when ordinary DDG returned no full body evidence. Never retry a blocked
+ # provider; do not spend a third search after this route.
+ import research_bilingual067
+ provider_ok=(answer.startswith(PREFIX) or ("Zakres: "+PREFIX.removeprefix("Wyniki wyszukiwania: ")) in answer) and ("Nieudane: limit" not in answer or "Nieudane: limit 0, błąd odczytu 0," in answer)
+ if provider_ok and (not links or "Pierwszeństwo pełnych dopasowań: 0;" in answer) and not any(r.get("section_context066") for r in sources):
+  bilingual=research_bilingual067.plan(q)
+  if bilingual:
+   target,changes=bilingual;research_stop059.check()
+   if progress:progress("Sprawdzam także angielskie odpowiedniki techniczne…")
+   second,new_links,new_sources=research.run(target,target,search=lambda _:web_search.general_html(target),progress=progress,preview=lambda e:observe({**e,"text":e.get("text","").replace("źródło [S","odczyt [R")}),exclude=visited,prefer_full=True)
+   research_stop059.check()
+   heading="Druga próba w języku angielskim, wyłącznie znane odpowiedniki: "+", ".join(a+" → "+b for a,b in changes)+". "
+   if new_links and "Pierwszeństwo pełnych dopasowań: 0;" not in second:return heading+"Cytuję rzeczywiste fragmenty w języku źródła.\n"+second,new_links,new_sources
+   return heading+"Nie potwierdziłem mocniejszego odczytu. Zachowuję wynik pierwszej próby.\n"+answer,links,sources
  # Retry only after an actual successful general-provider read with weak
  # evidence. Never retry a blocked or unavailable provider.
  if links and ("Zakres: "+PREFIX.removeprefix("Wyniki wyszukiwania: ")) in answer and ("Nieudane: limit" not in answer or "Nieudane: limit 0, błąd odczytu 0," in answer):

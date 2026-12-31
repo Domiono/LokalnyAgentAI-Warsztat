@@ -6,6 +6,7 @@ from personal_memory import sensitive
 from project_read import scrub
 import intent_corrections066 as lessons
 import read_feedback067 as feedback
+import intent_health067 as health
 from capture_time053 import now_ms
 
 BAD="Nie znalazłem bezpiecznego podobnego odczytu. Podaj krótkie pytanie o lokalny odczyt; nie zgaduję ani nie uruchamiam narzędzi."
@@ -57,10 +58,13 @@ def candidates(raw,project,query,exists,limit=3):
         except (ValueError,OSError,TypeError,KeyError,UnicodeError):continue
     return sorted(out,key=lambda r:(-r[3][0],-r[3][1],r[0]))[:limit]
 
-def search(raw,project,query,exists,feedback_raw="{}",clock=now_ms):
+def search(raw,project,query,exists,feedback_raw="{}",clock=now_ms,health_raw="{}"):
     rows=candidates(raw,project,query,exists,limit=12)
     if not rows:return BAD,None
     ctx=feedback.context(tokens(query));known=lessons.load(raw).get(project,{})
+    health_omitted=sum(health.blocked(health_raw,project,known[r[0]]) for r in rows)
+    rows=[r for r in rows if not health.blocked(health_raw,project,known[r[0]])]
+    if not rows:return health.HELD,None
     stamp=clock()
     prefs={r[0]:feedback.preference(feedback_raw,project,ctx,feedback.definition(known[r[0]]),stamp) for r in rows}
     omitted=sum(p=="reject" for p in prefs.values())
@@ -70,11 +74,12 @@ def search(raw,project,query,exists,feedback_raw="{}",clock=now_ms):
     answer=["Podobne zapamiętane odczyty tego projektu. To propozycje na podstawie wspólnych słów, nie pewność intencji."]
     for i,(k,label,kind,_) in enumerate(rows,1):
         answer.append(f"{i}. {label} ({kind})"+(" — Twój wcześniej potwierdzony wybór" if prefs[k]=="accept" else ""))
+    if health_omitted:answer.append(f"Pominąłem {health_omitted} odczytów niepotwierdzonych w ostatnim audycie tej definicji.")
     if omitted:answer.append(f"Pominąłem {omitted} propozycji wcześniej przez Ciebie odrzuconych dla tego samego zestawu słów.")
     answer.append("Napisz „Wybierz zapamiętany odczyt 1” (lub numer innej propozycji). Dopiero wtedy pokażę polecenie; nie wykonuję odczytu.")
-    return "\n".join(answer),{"kind":"local_chat_history","scope":"intent_candidates066","project":project,"version":digest(raw),"keys":[r[0] for r in rows],"context":ctx,"feedback_version":digest(feedback_raw)}
+    return "\n".join(answer),{"kind":"local_chat_history","scope":"intent_candidates066","project":project,"version":digest(raw),"keys":[r[0] for r in rows],"context":ctx,"feedback_version":digest(feedback_raw),"health_version":digest(health_raw)}
 
-def select(raw,project,number,anchor,exists):
+def select(raw,project,number,anchor,exists,health_raw="{}"):
     if (not isinstance(anchor,dict) or anchor.get("kind")!="local_chat_history" or anchor.get("scope")!="intent_candidates066"
         or anchor.get("project")!=project or anchor.get("version")!=digest(raw)):return STALE
     keys=anchor.get("keys")
@@ -82,6 +87,7 @@ def select(raw,project,number,anchor,exists):
     key=keys[number-1];rows=lessons.load(raw).get(project,{})
     row=rows.get(key) if isinstance(key,str) else None
     if not row or not lessons.phrase_ok(row[0]):return STALE
+    if health.blocked(health_raw,project,row):return health.HELD
     try:
         _,fp,path=lessons.target(row[1])
         if fp!=row[2] or not exists(path):return STALE
@@ -92,16 +98,17 @@ def handle(chat,command,anchor):
     mode,q=command
     if mode=="bad":return BAD,None
     try:
-        raw=lessons.stored(chat);project=chat.project_key();fr=feedback.stored(chat)
+        raw=lessons.stored(chat);project=chat.project_key();fr=feedback.stored(chat);hr=health.stored(chat)
         exists=lambda p:lessons.existing_path(chat.s.w,p)
-        if mode=="search":answer,detail=search(raw,project,q,exists,fr)
+        if mode=="search":answer,detail=search(raw,project,q,exists,fr,health_raw=hr)
         else:
             if isinstance(anchor,dict) and "feedback_version" in anchor and anchor["feedback_version"]!=digest(fr):return STALE,None
-            answer,detail=select(raw,project,q,anchor,exists),None
-            if answer!=STALE and isinstance(anchor,dict) and feedback.sha(anchor.get("context")):
+            if isinstance(anchor,dict) and "health_version" in anchor and anchor["health_version"]!=digest(hr):return STALE,None
+            answer,detail=select(raw,project,q,anchor,exists,hr),None
+            if answer not in (STALE,health.HELD) and isinstance(anchor,dict) and feedback.sha(anchor.get("context")):
                 k=anchor["keys"][q-1];row=lessons.load(raw)[project][k]
                 detail={"kind":"local_chat_history","scope":"intent_selected067","project":project,"version":digest(raw),"context":anchor["context"],"key":k,"definition":feedback.definition(row)}
                 answer+="\nJeśli to zły wybór, napisz „Odrzuć tę zapamiętaną propozycję”. Po wykonaniu odczytu możesz napisać „Ten zapamiętany odczyt był trafny”."
-        if project!=chat.project_key() or raw!=lessons.stored(chat) or fr!=feedback.stored(chat):return STALE,None
+        if project!=chat.project_key() or raw!=lessons.stored(chat) or fr!=feedback.stored(chat) or hr!=health.stored(chat):return STALE,None
         return answer,detail
     except (ValueError,OSError,TypeError,KeyError,UnicodeError,RecursionError):return BAD,None
