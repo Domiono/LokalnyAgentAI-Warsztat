@@ -53,21 +53,35 @@ with tempfile.TemporaryDirectory() as td:
   end=time.monotonic()+15
   while reads()<n and time.monotonic()<end:time.sleep(.1)
   assert reads()==n,traces()
+ def visibility(page,hidden,timeout=10):
+  # Read the browser's real document state via a function, not a string
+  # predicate evaluated inside the document's CSP-constrained JS.
+  deadline=time.monotonic()+timeout
+  while time.monotonic()<deadline:
+   observed=page.evaluate("() => document.hidden")
+   if observed is hidden:return
+   time.sleep(.1)
+  raise AssertionError(f"Native browser visibility did not become hidden={hidden}; actual={observed}")
  try:
   url=p.stdout.readline().strip().split("adres: ",1)[1]
   with sync_playwright() as pw:
    browser=pw.chromium.launch(executable_path=shutil.which("chromium") or shutil.which("google-chrome"),headless=True,args=["--no-sandbox"] if os.name!="nt" else [])
    ctx=browser.new_context();page=ctx.new_page();page.goto(url)
-   page.wait_for_function("ghConnected === true")
+   expect(page.locator("#workshop-status")).to_contain_text("GitHub połączony:",timeout=15000)
    other=ctx.new_page();other.goto("about:blank");other.bring_to_front()
-   page.wait_for_function("document.hidden === true",timeout=10000)
-   before=reads();time.sleep(32);assert reads()==before,(before,traces())
+   visibility(page,True)
+   before=reads();until=time.monotonic()+32
+   while time.monotonic()<until:
+    assert page.evaluate("() => document.hidden") is True
+    assert reads()==before,(before,traces())
+    time.sleep(.5)
+   assert reads()==before,(before,traces())
    (d/"mode").write_text("offline")
-   page.bring_to_front();page.wait_for_function("document.hidden === false")
+   page.bring_to_front();visibility(page,False)
    wait_reads(before+1)
-   other.bring_to_front();page.wait_for_function("document.hidden === true")
+   other.bring_to_front();visibility(page,True)
    time.sleep(2);(d/"mode").write_text("failed")
-   page.bring_to_front();page.wait_for_function("document.hidden === false")
+   page.bring_to_front();visibility(page,False)
    wait_reads(before+2)
    expect(page.locator("#chat-history .bubble").last).to_contain_text("Zadanie nie zakończyło się sukcesem")
    page.screenshot(path=str(ROOT/"pollvisibility066-result.png"))
