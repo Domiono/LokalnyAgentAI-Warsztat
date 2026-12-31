@@ -1,0 +1,71 @@
+name: Bob 0.70 direct Windows in-place migrations
+on:
+  push:
+    branches: [bob/pracus-0.70]
+    paths: ['qa-work/pracus-release070.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  migration:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/pracus-0.70' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: 69
+            ref: 585aa1aca374452701db42b87dd046553fb8e31a
+          - version: 59
+            ref: b85d27c08964e977de19f735b5fcadf8be6036cf
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ${{ matrix.ref }}
+          path: upgrade-base
+          persist-credentials: false
+          fetch-depth: 2
+      - shell: pwsh
+        env:
+          BASELINE_REF: ${{ matrix.ref }}
+          BOB_BASELINE_VERSION: ${{ matrix.version }}
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='c50ee5d8ef1f4696b1254410d04f82aee88bcf3f'
+          if ($parent -notmatch '^[a-f0-9]{40}$' -or (git rev-parse 'HEAD^').Trim() -ne $parent) { throw 'reviewed parent mismatch' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-release070.txt).Trim() -ne "A`tqa-work/pracus-release070.txt") { throw 'release marker must be newly added' }
+          git rev-parse 'HEAD^' | Tee-Object "$proof/source-parent.txt"
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'current source mismatch' }
+          if ((git -C upgrade-base rev-parse HEAD).Trim() -ne $env:BASELINE_REF) { throw 'Incorrect baseline source' }
+          "Baseline $env:BASELINE_REF; current $(git rev-parse HEAD)" | Set-Content result/version-proof.txt
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $checkout="$PWD"
+          $exactRoot="$env:RUNNER_TEMP/bob-current-exact"
+          $exactBase="$env:RUNNER_TEMP/bob-baseline-exact"
+          $materialize="import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))"
+          python -c $materialize $checkout $exactRoot $env:GITHUB_SHA | Tee-Object "$proof/exact-current-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c $materialize "$checkout/upgrade-base" $exactBase $env:BASELINE_REF | Tee-Object "$proof/exact-baseline-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BOB_BASELINE_PYTHON = "$exactBase/bob-python"
+          cd "$exactRoot/bob-python"
+          python migration_backend070.py 2>&1 | Tee-Object "$proof/migration-backend.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python browser_upgrade070.py 2>&1 | Tee-Object "$proof/migration.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item upgrade070*.png "$proof/" -ErrorAction Stop
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final070_proof.py result

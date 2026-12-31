@@ -1,0 +1,1 @@
+Final test-only regression and in-place migration of reviewed Bob 0.70, no release/signing. Exact parent c50ee5d8ef1f4696b1254410d04f82aee88bcf3f; stage27 verified stable scope manifest 1c119832dd0d3ad901d781c2c8ef483926ef7f0e78ef6f5221de9b14413a2a75. Experimental Android process cleanup withheld; Android product exact stage24.
