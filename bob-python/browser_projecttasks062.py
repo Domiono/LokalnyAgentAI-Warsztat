@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as td:
    send("Pokaż zadania projektu","[otwarte] Popraw model drzewa","projecttasks062-list.png")
    send("Oznacz zadanie projektu 1 jako zrobione","zrobione (oznaczenie użytkownika)","projecttasks062-done.png")
    send("Co zostało do zrobienia w projekcie?","1 zakończone","projecttasks062-status.png")
-   send("Dodaj zadanie do projektu: token: test","Nie zapisuję danych dostępowych","projecttasks062-private.png")
+   send("Dodaj zadanie do projektu: adres example@example.invalid","Nie zapisuję danych dostępowych","projecttasks062-private.png")
    send("Wznów zadanie projektu 1","otwarte","projecttasks062-reopen.png")
    send("Pokaż zadania projektu","1 otwarte, 0 zakończone","projecttasks062-reopened.png")
    assert original=={name:(d/name).read_bytes() for name in files}

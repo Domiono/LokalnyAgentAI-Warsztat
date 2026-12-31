@@ -72,10 +72,10 @@ send("Oznacz zadanie projektu 1 jako zrobione","zrobione (oznaczenie użytkownik
 adb("shell","am","force-stop","pl.localagent.ai.bob")
 adb("shell","am","start","-W","-n","pl.localagent.ai.bob/pl.localagent.ai.MainActivity");time.sleep(8)
 send("Co zostalo do zrobienia w projekcie?","1 zakończone","projecttasks062-restored",False)
-send("Dodaj zadanie do projektu: token: test","Nie zapisuję danych dostępowych","projecttasks062-private",False)
+send("Dodaj zadanie do projektu: adres example@example.invalid","Nie zapisuję danych dostępowych","projecttasks062-private",False)
 send("Wznow zadanie projektu 1","otwarte","projecttasks062-reopen",False)
 row=send("Pokaz zadania projektu","1 otwarte, 0 zakończone","projecttasks062-reopened",False)
-assert "Popraw model drzewa" in row["content"] and "token: test" not in row["content"]
+assert "Popraw model drzewa" in row["content"] and "adres example@example.invalid" not in row["content"]
 raw=adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml")
 stored=json.loads(ET.fromstring(raw).find("string[@name='project_tasks062']").text)
 assert len(stored)==1 and list(stored.values())[0]["rows"]==[[1,"Popraw model drzewa",False]]
