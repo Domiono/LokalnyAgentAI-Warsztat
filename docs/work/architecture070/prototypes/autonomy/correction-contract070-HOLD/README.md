@@ -1,0 +1,25 @@
+# Typed live correction contract, wording-independent reduction — 0.70 HOLD
+Separate isolated research package; no production or group45 change, no release. Builds on rebuilt authenticated live_goal070 state. Earlier acceptance supersede used one exact phrase; this reducer does not add phrase aliases or new language rules. It operates on an independently accepted typed host decision. No arbitrary writer and no model grants.
+
+## Contract
+Advisory shape is exactly version bob-live-correction/1, intent revoke_output_show_verified, retained_effects [local_read], presentation chat_only. No paths, output destination, new tool, network/remote effect, install or consent. Model can suggest this role only; it has no signer access. The trusted HostCorrectionAuthority receives actual user event (id, text) and current authenticated activity ticket, requires independent accepted intent callback to return exact reduction role. This can later be a real explicit user UI selection or independently verified semantic intent binder; not a hardcoded phrase test. Unknown/ambiguous/mixed goals must hold or clarify. User text is privacy/length checked and hashed, raw instructions are not persisted in signed decision.
+Host-only signed decision (separate HMAC domain/key strategy) binds exact current incarnation/generation/project/goal/plan ticket, user event ID and message SHA, pending proposal ID, authenticated existing comparison receipt SHA and reduced capability role. Decision cannot be reused for a different event, source scope, phase/activity or old ticket; apply authenticates authority signature and exact original event/receipt. Model JSON, forged effect, additional fields, wrong key and stale/replayed decision cannot grant authority. The production host must additionally couple the accepted event to current conversation ingress epoch (if another user turn supersedes it, rotate/cancel before apply); this prototype models one active task incarnation, not full chat ingress.
+
+Apply rotates generation and random incarnation plus goal/plan SHA in authenticated CAS state, explicitly revokes old pending/ready export proposal and never authorizes output writes. It rechecks current exact already selected source SHAs before showing retained verified comparison. Exact unchanged source shows previous bounded comparison; actual drift yields needs_fresh, old report not presented as current. CAS retry is bounded (2) and only while same original ticket, pending ID and receipt remain current; if old asynchronous preview-only completion commits first, fresh authenticated row is re-read and superseded. If correction wins first, stale preview callback rejected. Revoked ticket remains invalid after restart. App integration must check same incarnation immediately before actual UI publication and outside potential writer; no writer exists in this pilot. For real side effects in future, atomic authorization/receipt with current epoch and no replay is separate prerequisite.
+
+## Actual tests, explicit semantic limitation
+blind_cases070.py froze 8 distinct Polish natural correction phrases and 8 negative/negation/mixed/advice/escalation phrases; each's expected role is an **independent synthetic host acceptance oracle**, not measured model ability. The reducer is deliberately wording-independent: for positives the test host accepts exact user-event hash; for negatives it denies even though adversarial model advisory asks same reduction. This tests typed authority and semantic handoff boundary, not language-understanding accuracy. No new aliases and no classifier promotion.
+test_correction070.py actual 6/6 PASS:
+- 8 distinct host-accepted positive phrases trigger same typed reduction, new incarnation, existing real two-file text-diff receipt same, zero file writes; replays rejected;
+- 8 negation/mixed/unrelated/advice negatives denied by host, even with reduction suggestion; extra fields/effects/write intention denied even with positive host acceptance;
+- forged signed decision, wrong user message/event and wrong key rejected without mutation;
+- actual changed source retains revocation but no old report current claim;
+- concurrent separate SQLite callback wins first CAS (preview-only), bounded retry succeeds on same authenticated ticket, prior proposal revoked, later stale callback denied;
+- actual separate subprocess after process restart refuses old completion and any write, original bytes unchanged.
+Underlying comparison uses existing exact recovered textdiff053 report and actual bounded local snapshots; no pure mock result. No TXT output ever created.
+
+Reproduce from this directory:
+    base=<recovered-exact-source>/bob-python
+    autonomy=<autonomy>
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$autonomy:$base:$base/tests" python test_correction070.py
+Current signed-store HMAC trust constraints inherited: host process and key providers trusted, no defense against compromised host/key and no anti-rollback; read-only/proposal pilot, no effectful release. Host acceptance callback is an actual integration work item, not present in deployed Bob. No public CI, real device secrets or model inference.

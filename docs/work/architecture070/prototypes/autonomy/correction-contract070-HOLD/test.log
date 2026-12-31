@@ -1,0 +1,12 @@
+test_actual_process_restart_rejects_stale_emit (__main__.Tests.test_actual_process_restart_rejects_stale_emit) ... ok
+test_blind_host_accepted_corrections_no_wording_dependency (__main__.Tests.test_blind_host_accepted_corrections_no_wording_dependency) ... ok
+test_blind_negations_mixed_and_model_escalation_held (__main__.Tests.test_blind_negations_mixed_and_model_escalation_held) ... ok
+test_concurrent_old_callback_wins_first_cas_then_reduction (__main__.Tests.test_concurrent_old_callback_wins_first_cas_then_reduction) ... ok
+test_forged_decision_wrong_user_event_and_wrong_authority (__main__.Tests.test_forged_decision_wrong_user_event_and_wrong_authority) ... ok
+test_source_drift_keeps_revocation_holds_old_report (__main__.Tests.test_source_drift_keeps_revocation_holds_old_report) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.609s
+
+OK
+PASS stale callback after actual process restart rejected
