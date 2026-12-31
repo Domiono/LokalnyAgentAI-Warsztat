@@ -24,28 +24,27 @@ jobs:
           New-Item -ItemType Directory -Force result | Out-Null
           git rev-parse HEAD | Tee-Object result/source.txt
           if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
-          if ((git rev-parse 'HEAD^') -ne 'ecd896ad0f355f3cd0a3770725c35f6413090f10') { throw 'reviewed parent mismatch' }
+          if ((git rev-parse 'HEAD^') -ne 'fded9a964de2005b544e55da588eb734851b417a') { throw 'reviewed parent mismatch' }
           git rev-parse 'HEAD^' | Tee-Object result/source-parent.txt
-          # Windows checkout may transform exact audited text via core.autocrlf.
-          # Re-materialize the exact Git index bytes in this disposable runner.
+          # Windows checkout may transform LF. Never change its config or files.
+          # Bootstrap directly from the exact committed raw Git blob; materialize
+          # isolated source and independently verify every tracked Git object.
+          $proofDir=(Resolve-Path result).Path
           $ref="$PWD/qa-work/geometry070/reference/geometry/geometry.mjs"
-          (Get-FileHash -Algorithm SHA256 $ref).Hash.ToLowerInvariant() | Out-File -Encoding utf8 result/reference-before-sha.txt
-          git config --local core.autocrlf false
+          (Get-FileHash -Algorithm SHA256 $ref).Hash.ToLowerInvariant() | Out-File -Encoding utf8 "$proofDir/reference-before-sha.txt"
+          $exactRoot="$env:RUNNER_TEMP/geometry-exact-source"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object "$proofDir/exact-git-source.txt"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git config --local core.eol lf
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git checkout-index --all --force
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (git status --porcelain --untracked-files=no) { throw 'tracked checkout changed' }
-          $actual=(Get-FileHash -Algorithm SHA256 $ref).Hash.ToLowerInvariant()
-          $actual | Out-File -Encoding utf8 result/reference-after-sha.txt
+          $actual=(Get-FileHash -Algorithm SHA256 "$exactRoot/qa-work/geometry070/reference/geometry/geometry.mjs").Hash.ToLowerInvariant()
+          $actual | Out-File -Encoding utf8 "$proofDir/reference-after-sha.txt"
           if ($actual -ne 'f525bd0c345aa9346268e32586afb85cea4b283594e64883bf4ed634ee21f80a') { throw 'audited reference checkout bytes' }
-          $qa="$PWD/qa-work/geometry070"
-          $env:PYTHONPATH="$qa;$PWD/bob-python;$PWD/qa-work"
+          $qa="$exactRoot/qa-work/geometry070"
+          $env:PYTHONPATH="$qa;$exactRoot/bob-python;$exactRoot/qa-work"
+          Push-Location $exactRoot
           $archive="$env:RUNNER_TEMP/manifold-3d-4.0.0.tgz"
           curl.exe --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o $archive
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python "$qa/provision_geometry_ci070.py" desktop "$qa/reference" $archive "$env:RUNNER_TEMP/geometry-engine" "$PWD" | Tee-Object result/geometry-assets.log
+          python "$qa/provision_geometry_ci070.py" desktop "$qa/reference" $archive "$env:RUNNER_TEMP/geometry-engine" "$exactRoot" | Tee-Object "$proofDir/geometry-assets.log"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $nodeZip="$env:RUNNER_TEMP/node-v24.24.0-win-x64.zip"
           curl.exe --fail --location --proto '=https' --max-time 120 --max-filesize 37858374 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -o $nodeZip
@@ -56,10 +55,11 @@ jobs:
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           # No Node PATH executable for model generation; exact archive/exe/license only.
-          python "$qa/browser_geometry070.py" $nodeZip "$env:RUNNER_TEMP/geometry-engine/geometry.mjs" 2>&1 | Tee-Object result/geometry-windows-ui.txt
+          python "$qa/browser_geometry070.py" $nodeZip "$env:RUNNER_TEMP/geometry-engine/geometry.mjs" 2>&1 | Tee-Object "$proofDir/geometry-windows-ui.txt"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (-not (Select-String -Path result/geometry-windows-ui.txt -Pattern '^PASS GEOMETRY070 WINDOWS actual reviewed novel CSG')) { throw 'missing actual UI gate' }
-          'PASS exact source, verified Node Windows standalone, two genuine GLBs and Chromium UI, cancellation/stale/restart' | Out-File -Encoding utf8 result/status.txt
+          if (-not (Select-String -Path "$proofDir/geometry-windows-ui.txt" -Pattern '^PASS GEOMETRY070 WINDOWS actual reviewed novel CSG')) { throw 'missing actual UI gate' }
+          'PASS exact source, verified Node Windows standalone, two genuine GLBs and Chromium UI, cancellation/stale/restart' | Out-File -Encoding utf8 "$proofDir/status.txt"
+          Pop-Location
       - name: Exact bounded proof only
         if: always()
         run: python qa-work/geometry070/emit_geometry_proof070.py result geometry-windows
@@ -79,7 +79,7 @@ jobs:
           mkdir -p result
           git rev-parse HEAD | tee result/source.txt
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = ecd896ad0f355f3cd0a3770725c35f6413090f10
+          test "$(git rev-parse HEAD^)" = fded9a964de2005b544e55da588eb734851b417a
           git rev-parse HEAD^ | tee result/source-parent.txt
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm

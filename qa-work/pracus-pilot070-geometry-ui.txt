@@ -1,1 +1,1 @@
-Stage22: exact QA-only Windows checkout bytes and native initial preference absence; real geometry gates unchanged.
+Stage24 exact QA-only disposable Git raw bytes and direct adb first-start prefs; real geometry gates unchanged.

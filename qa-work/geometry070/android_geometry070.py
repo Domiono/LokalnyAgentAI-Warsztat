@@ -1,5 +1,5 @@
 """Actual disposable Bob emulator visual forms and SAF; no private data/model."""
-import json,os,re,shlex,time,xml.etree.ElementTree as ET
+import json,os,re,shlex,time,hashlib,subprocess,xml.etree.ElementTree as ET
 from pathlib import Path
 from android_controls import adb,capture,dump,wait_for,node,tap,OUT
 from geometry_ui_cases070 import CASES
@@ -49,25 +49,53 @@ def pick(label,choice,part=None):
  kind='android.widget.Spinner';n=locate(label,kind,part,True)
  tap(n);tap(wait_for(lambda r:next((q for q in r.iter('node') if q.get('text')==choice and visible(q)),None)))
  n=locate(label,kind,part,True);assert any(x.get('text')==choice for x in n.iter('node')),(label,choice)
-# Read-only probe of this disposable debug app. Missing is allowed only on
-# first launch, explicitly confirmed by a successful run-as shell (not by
-# treating arbitrary cat errors, malformed XML or empty bytes as empty prefs).
+# Read-only probe of disposable QA app by direct run-as test commands.
+# No quoted compound remote shell command. Only status 0/1 with no diagnostic
+# proves a Boolean file predicate; all other responses fail closed.
+PREF_PATH='shared_prefs/private_agent.xml'
 PREF_ABSENT=b'BOB_QA_PREFS_ABSENT'
-PREF_CHECK='set -e; test -r . && test -x . || exit 17; p=shared_prefs/private_agent.xml; if [ -e shared_prefs ] || [ -L shared_prefs ]; then test -d shared_prefs && test ! -L shared_prefs && test -r shared_prefs && test -x shared_prefs || exit 17; fi; if [ -f "$p" ] && [ ! -L "$p" ]; then cat "$p"; elif [ ! -e "$p" ] && [ ! -L "$p" ]; then printf "%s" BOB_QA_PREFS_ABSENT; else exit 17; fi'
+def diagnostic(label,raw):
+ # Synthetic QA only; no full preferences payload or arbitrary credentials.
+ print(label, 'bytes='+str(len(raw)), 'sha256='+hashlib.sha256(raw).hexdigest(),
+       'prefix_hex='+raw[:16].hex(),flush=True)
+def probe_result(r):
+ if r.returncode not in (0,1) or r.stdout!=b'' or r.stderr!=b'':
+  diagnostic('run-as test stdout',r.stdout);diagnostic('run-as test stderr',r.stderr)
+  raise AssertionError('run-as test not a confirmed Boolean; status='+str(r.returncode))
+ return r.returncode==0
+def probe(flag,path):
+ assert flag in ('-e','-L','-d','-r','-x','-f') and path in ('.','shared_prefs',PREF_PATH)
+ r=subprocess.run(['adb','shell','run-as',PKG,'test',flag,path],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=40)
+ return probe_result(r)
 def decode_prefs(raw,allow_absent=False):
  if raw==PREF_ABSENT:
   assert allow_absent,'preferences unexpectedly absent after persisted choice'
   return [],None
- root=ET.fromstring(raw);assert root.tag=='map'
- for key in ('chat_history','local_geometry_pilot_opt_in070'):assert len(root.findall("*[@name='"+key+"']"))<=1
- h=root.find("string[@name='chat_history']")
- data=[] if h is None else json.loads(h.text);assert isinstance(data,list)
+ try:
+  root=ET.fromstring(raw);assert root.tag=='map'
+  for key in ('chat_history','local_geometry_pilot_opt_in070'):assert len(root.findall("*[@name='"+key+"']"))<=1
+  h=root.find("string[@name='chat_history']")
+  data=[] if h is None else json.loads(h.text);assert isinstance(data,list)
+ except (ET.ParseError,AssertionError,ValueError,TypeError):
+  diagnostic('malformed synthetic prefs',raw);raise
  return data,root
 def prefs(allow_absent=False):
  uid=adb('exec-out','run-as',PKG,'id','-u').strip()
  assert uid.isdigit() and int(uid)>=10000,'run-as debug app identity required'
- raw=adb('exec-out','run-as',PKG,'sh','-c',shlex.quote(PREF_CHECK))
- return decode_prefs(raw,allow_absent)
+ assert probe('-d','.') and not probe('-f','.') and probe('-r','.') and probe('-x','.'),'debug app private directory/Boolean probe unconfirmed'
+ if probe('-e','shared_prefs') or probe('-L','shared_prefs'):
+  assert probe('-d','shared_prefs') and not probe('-L','shared_prefs') and probe('-r','shared_prefs') and probe('-x','shared_prefs'),'invalid prefs directory'
+ if not probe('-e',PREF_PATH) and not probe('-L',PREF_PATH):
+  return decode_prefs(PREF_ABSENT,allow_absent)
+ assert probe('-f',PREF_PATH) and not probe('-L',PREF_PATH) and probe('-r',PREF_PATH),'prefs not regular readable file'
+ r=subprocess.run(['adb','exec-out','run-as',PKG,'cat',PREF_PATH],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=40)
+ if r.returncode!=0 or r.stderr:
+  diagnostic('run-as cat stdout',r.stdout);diagnostic('run-as cat stderr',r.stderr)
+  raise AssertionError('prefs read failed')
+ # Sentinel can only originate from the verified missing-file branch above;
+ # a file containing these bytes is malformed, never absence.
+ assert r.stdout!=PREF_ABSENT
+ return decode_prefs(r.stdout,False)
 def menu():
  tap(node('Narzędzia i ustawienia'));tap(node('Warsztat 3D lokalnie (test)'))
 def start_form():
