@@ -1,6 +1,7 @@
 """QA only: remove synthetic saved tests after undo prep but before late evidence gate."""
-import pathlib,sys
-p=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "bob-android/src/pl/localagent/ai/MainActivity.java")
+import os,pathlib,sys
+assert os.environ.get("BOB_TEST_ONLY")=="1" and sys.argv[1:]==["--test-only"]
+p=pathlib.Path(__file__).resolve().parents[1]/"bob-android/src/pl/localagent/ai/MainActivity.java"
 s=p.read_text()
 needle="            final Uri target=u;\n            try{verifyAssetRepair061(p);}"
 assert s.count(needle)==1

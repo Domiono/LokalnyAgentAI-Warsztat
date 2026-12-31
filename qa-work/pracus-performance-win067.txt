@@ -1,0 +1,1 @@
+Retry exact test fixtures: close sqlite DB handle and compare canonical Windows file identity.

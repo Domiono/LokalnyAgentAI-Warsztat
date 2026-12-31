@@ -24,10 +24,10 @@ def spawn(cmd,**kwargs):
  processes.append(p);record({"start":Path(cmd[cmd.index("-m")+1]).name,"cmd":[c for c in cmd if c in ("3072","128")]});return p
 class Client:
  def write_text(self,messages,**kwargs):
-  assert m.active==m.preferred and os.environ["LOCAL_AGENT_MODEL_MODE"]=="bielik_chat_preview"
+  assert m.active.samefile(m.preferred) and os.environ["LOCAL_AGENT_MODEL_MODE"]=="bielik_chat_preview"
   return "QA gotowa odpowiedź rozmowy."
  def edit_file(self,path,original,task,lessons,error=""):
-  assert m.active==light and "LOCAL_AGENT_MODEL_MODE" not in os.environ
+  assert m.active.samefile(light) and "LOCAL_AGENT_MODEL_MODE" not in os.environ
   assert path=="example.py" and original==file.read_text()
   record({"edit":path});return "def label(name):\n    return name.lower()\n"
 m=ManagedEngine(exe,model,ram=lambda:5*1024**3,spawn=spawn,health=lambda p,k:True,client=lambda p:Client(),logdir=root)
@@ -66,5 +66,10 @@ with tempfile.TemporaryDirectory() as td:
   assert starts==["bielik-15b-chat.gguf","qwen-coder-3b.gguf","bielik-15b-chat.gguf"],entries
   assert sum("edit" in e for e in entries)==1
   print("PASS actual Windows UI: 5 GiB synthetic free→installed exact hash 3B only for explicit coding; proposal requires approval; same conversation profile restored, real child processes no overlap")
+ except BaseException:
+  if (d/"trace.jsonl").exists():print((d/"trace.jsonl").read_text(),flush=True)
+  if p.poll() is None:p.terminate()
+  out,err=p.communicate(timeout=10);print(out,err,flush=True)
+  raise
  finally:
   if p.poll() is None:p.terminate();p.wait(timeout=10)

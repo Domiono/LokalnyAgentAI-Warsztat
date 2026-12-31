@@ -1,5 +1,6 @@
 """Actual GUI NDJSON endpoint: failed startup stays visible, not in next model context."""
 import ast,os,sys,json,tempfile,subprocess,unittest,urllib.request,sqlite3
+from contextlib import closing
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 class DeadlineStream(unittest.TestCase):
@@ -21,7 +22,7 @@ class DeadlineStream(unittest.TestCase):
      return next(row["result"] for row in rows if "result" in row)
     first=stream("Napisz opis: Pierwszy tekst testowy.")
     self.assertIn("nie potwierdził gotowości w wyznaczonym czasie",first["answer"])
-    with sqlite3.connect(str(d/"memory.sqlite")) as db:
+    with closing(sqlite3.connect(str(d/"memory.sqlite"))) as db:
      detail=db.execute("SELECT detail FROM chat_anchors ORDER BY message_id DESC LIMIT 1").fetchone()[0]
      self.assertEqual(json.loads(detail)["kind"],"interrupted_generation")
     second=stream("Napisz opis: Drugi tekst testowy.")

@@ -26,35 +26,35 @@ class Lightweight(unittest.TestCase):
  def install(self,k):
   p=self.root/PROFILES[k].filename;p.write_bytes(self.data[k]);return p
  def test_5gib_uses_preinstalled_3b_and_restores_exact_profile(self):
-  light=self.install("3");self.m.ensure();self.assertEqual(self.m.active,self.chat)
+  light=self.install("3");self.m.ensure();self.assertTrue(self.m.active.samefile(self.chat))
   with self.m.coding():
-   self.assertEqual(self.m.active,light)
+   self.assertTrue(self.m.active.samefile(light))
    cmd=self.cmds[-1];self.assertEqual(cmd[cmd.index("-c")+1],"3072");self.assertEqual(cmd[cmd.index("-b")+1],"128")
    self.assertEqual(cmd[cmd.index("-ub")+1],"128")
    self.assertNotIn("LOCAL_AGENT_MODEL_MODE",os.environ)
   self.assertIsNone(self.m.proc);self.assertEqual(os.environ["LOCAL_AGENT_MODEL_MODE"],"bielik_chat_preview")
-  self.m.ensure();self.assertEqual(self.m.active,self.chat);self.assertEqual(light.read_bytes(),self.data["3"])
+  self.m.ensure();self.assertTrue(self.m.active.samefile(self.chat));self.assertEqual(light.read_bytes(),self.data["3"])
  def test_stronger_first_when_fit_and_3b_only_after_real_release_ram_check(self):
   stronger=self.install("code4");light=self.install("3")
   self.m.ensure()
-  with self.m.coding():self.assertEqual(self.m.active,light)
+  with self.m.coding():self.assertTrue(self.m.active.samefile(light))
   self.free=9*1024**3
   self.m.ensure()
-  with self.m.coding():self.assertEqual(self.m.active,stronger)
+  with self.m.coding():self.assertTrue(self.m.active.samefile(stronger))
  def test_too_little_ram_and_corrupt_file_hold_no_extra_engine(self):
   light=self.install("3");self.m.ensure();before=len(self.procs)
   light.write_bytes(b"WRONG")
   with self.assertRaisesRegex(ValueError,"SHA-256"):
    with self.m.coding():self.fail("wrong hash")
-  self.assertEqual(self.m.active,self.chat);self.assertEqual(len(self.procs),before)
+  self.assertTrue(self.m.active.samefile(self.chat));self.assertEqual(len(self.procs),before)
   light.write_bytes(self.data["3"]);self.free=4*1024**3-1
   with self.assertRaisesRegex(ValueError,"4 GiB"):
    with self.m.coding():self.fail("insufficient free")
   self.assertIsNone(self.m.proc);self.assertEqual(len(self.procs),before)
-  self.assertEqual(self.m.preferred,self.chat);self.assertEqual(os.environ["LOCAL_AGENT_MODEL_MODE"],"bielik_chat_preview")
+  self.assertTrue(self.m.preferred.samefile(self.chat));self.assertEqual(os.environ["LOCAL_AGENT_MODEL_MODE"],"bielik_chat_preview")
  def test_missing_installed_models_does_not_stop_existing_chat(self):
   self.m.ensure()
   with self.assertRaisesRegex(ValueError,"Brakuje zainstalowanego"):
    with self.m.coding():self.fail("not installed")
-  self.assertEqual(self.m.active,self.chat);self.assertEqual(len(self.procs),1)
+  self.assertTrue(self.m.active.samefile(self.chat));self.assertEqual(len(self.procs),1)
 if __name__=="__main__":unittest.main()
