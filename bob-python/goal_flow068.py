@@ -17,6 +17,7 @@ import file_selection067 as selection
 import natural_read_plan066 as legacy_plan
 import goal_contract068 as contract
 import goal_metric_preference068 as pref
+import goal_workflow_shape068 as shape
 import goal_runner068 as lifecycle
 from goal_read_runner068 import ChatStore
 from readonly_batch065 import FAIL
@@ -103,6 +104,14 @@ def expected_formats(text,targets):
 def interpret(text):
     if not isinstance(text,str) or not text.strip():return None
     t=" ".join(fold(text).split());ps=paths(text)
+    reuse=shape.tail(text)
+    if reuse is not None:
+        import measurement_follow067 as existing_follow
+        if existing_follow.request(text) is not None:return None
+        targets=target_reply(reuse)
+        if targets and len(targets)==1:return None
+        if not valid_text(text) or not targets or not 2<=len(targets)<=MAX_TARGETS:return Goal("hold",(),(),"reuse_scope")
+        return Goal("reuse",targets,tuple(dict.fromkeys(Path(p).suffix.lower() for p in targets)))
     # Detect a local multi-artifact goal or a request with unresolved plural
     # targets. Single exact file operations use existing 0.67 tool routes.
     comparison=bool(HASH_CUE.search(t) and COMPARISON_REF.search(t))
@@ -306,6 +315,17 @@ def restore(chat,a):
     if not isinstance(a,dict) or a.get("kind")!="project_read" or a.get("goal_flow068") is not True or a.get("project")!=chat.project_key():return None
     raw=source_text(chat,a.get("source068"));g=interpret(raw)
     if not g or g.mode=="hold":return None
+    if g.mode=="reuse":
+        record=shape.row_for(chat,g.targets)
+        if not record or shape.fingerprint(record)!=a.get("reuse_record068"):return None
+        mode=record["mode"]
+        spec=candidates(Goal(mode,g.targets,g.formats),g.targets)
+        if spec is None or shape.roles(spec,g.targets)!=record["steps"]:return None
+        approved=a.get("reuse_confirm068")
+        if approved:
+            if shape.norm(source_text(chat,approved)) not in shape.ACCEPT:return None
+            return Goal(mode,g.targets,g.formats),g.targets
+        return g,g.targets
     metric=a.get("metric_source068")
     target_hash=a.get("target_source068")
     if target_hash:
@@ -329,6 +349,13 @@ def restore(chat,a):
     return g,targets
 
 def ask(chat,src,goal,targets,fields):
+    if goal.mode=="reuse":
+        record=shape.row_for(chat,targets)
+        spec=candidates(Goal(record["mode"],goal.targets,goal.formats),targets) if record else None
+        if not record or not spec or shape.roles(spec,targets)!=record["steps"]:return chat.result("Nie mam sprawdzonego sposobu dla tej kolejności typów plików w tym projekcie. Niczego jeszcze nie odczytałem.")
+        fields={**fields,"reuse_record068":shape.fingerprint(record)}
+        msg="Proponuję sprawdzony wcześniej sposób dla nowych plików: "+"; ".join(f"{i}. {path} — {LABELS[k]}" for i,(k,path) in enumerate(spec,1))+". Wykonać tę samą kontrolę? Niczego jeszcze nie odczytałem."
+        return chat.result(msg,anchor=anchor_for(chat,src,"reuse_confirm",**fields))
     if goal.mode=="hash_expected":
         return chat.result("Do porównania SHA-256 pliku "+targets[0]+" potrzebuję oczekiwanej sumy (64 znaki szesnastkowe). Podaj ją; niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"hash_expected",**fields))
     if goal.mode=="clarify":
@@ -405,7 +432,7 @@ def scope_record(chat,src,plan,fields):
 def stored_scope(chat):
     row=chat.db.execute("SELECT value FROM chat_options WHERE name=?",(SCOPE_KEY,)).fetchone()
     if not row or not isinstance(row[0],str) or len(row[0].encode())>16000:return None
-    try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD} else None
+    try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD,"reuse_record068","reuse_confirm068"} else None
     except (ValueError,TypeError,RecursionError):return None
 
 def execute(chat,src,steps,fields,progress=None,resume=False):
@@ -536,7 +563,7 @@ def resume_existing(chat,text,progress):
     recovered=restore(chat,a)
     chat.add("user",text)
     if not recovered:return chat.result(RETRY)
-    g,targets=recovered;fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD) if k in a}
+    g,targets=recovered;fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,"reuse_record068","reuse_confirm068") if k in a}
     if AUTO_FIELD in fields:
         try:current=auto_inventory(chat,g.formats)
         except InterruptedError:return chat.result("Przerwałem ponowne sprawdzenie zakresu. Zapis poprzedniego planu bez zmian.")
@@ -557,7 +584,7 @@ def orphaned_checkpoint_status(chat,text,scope):
         if not restore(chat,scope):return None
     except (ValueError,TypeError,KeyError,OSError):return None
     last=chat.db.execute("SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 1").fetchone()
-    sources={scope[k] for k in ("source068","metric_source068","target_source068") if isinstance(scope.get(k),str)}
+    sources={scope[k] for k in ("source068","metric_source068","target_source068","reuse_confirm068") if isinstance(scope.get(k),str)}
     pairs=scope.get("overrides068",[])
     if not isinstance(pairs,list):return None
     for item in pairs:
@@ -571,6 +598,28 @@ def orphaned_checkpoint_status(chat,text,scope):
     chat.add("user",text)
     return chat.result(answer,anchor={**scope,"phase068":phase,"verified_count068":good,"step_count068":total})
 
+def learn_shape(chat,a):
+    try:
+        if not isinstance(a,dict) or a.get("phase068")!="done" or a.get("project")!=chat.project_key() or not a.get("goal_flow068"):return chat.result("Nie zapamiętałem sposobu: najpierw zakończ pełną lokalną kontrolę kilku plików.")
+        sc=stored_scope(chat)
+        if not sc or a.get("plan_sha068")!=sc.get("plan_sha068") or a.get("source068")!=sc.get("source068") or any(k in sc for k in ("reuse_record068",AUTO_FIELD,"overrides068")):raise ValueError("scope")
+        recovered=restore(chat,sc)
+        if not recovered:raise ValueError("scope")
+        goal,targets=recovered
+        if goal.mode not in shape.MODES or not goal.targets or targets!=goal.targets or len(targets)<2:raise ValueError("scope")
+        steps,problem=preflight(chat,goal,targets,{},exact=True)
+        if problem:raise ValueError("scope")
+        plan=typed_plan(chat,sc["source068"],steps);row=lifecycle.load(ChatStore(chat))
+        if not row or row["phase"]!="done" or row["plan_sha"]!=plan["plan_sha"] or row["plan_sha"]!=sc["plan_sha068"] or row["goal_sha"]!=sc["source068"] or row["project"]!=chat.project_key() or len(row["reports"])!=len(steps):raise ValueError("checkpoint")
+        for d,item in zip(plan["steps"],row["reports"]):
+            result=item["result"];report=result["message"]
+            if not contract.valid_result(d,result) or verified_report(report,d["tool"],d["args"]["path"])[0]!="returned" or not verified_expected(d,report) or result["evidence"]!={"report_sha":contract.digest(report),"step_sha":contract.digest(d),"scope":"bounded_tool_report"} or sensitive(report) or scrub(report)!=report:raise ValueError("evidence")
+        raw=shape.remember(shape.load(chat),chat.project_key(),targets,goal.mode,[(step.kind,step.requested) for step in steps],shape.now())
+        if not raw:raise ValueError("shape")
+        shape.save(chat,raw)
+        return chat.result("Zapamiętałem sprawdzony sposób dla tej kolejności typów plików: "+", ".join(x[1:].upper() for x in shape.types(targets))+". Nie zapisuję nazw ani wyników. Gdy podasz nowe pliki i napiszesz „Sprawdź tak samo”, zaproponuję tę kontrolę; możesz napisać „Zapomnij sposób sprawdzania”.")
+    except (ValueError,OSError,TypeError,KeyError):return chat.result("Nie zapamiętałem sposobu: nie potwierdziłem kompletnego poprzedniego planu i jego wyników.")
+
 def request(chat,text,a,progress=None):
     if not isinstance(text,str):return None
     t=" ".join(fold(text).split()).rstrip(" .!?")
@@ -579,6 +628,13 @@ def request(chat,text,a,progress=None):
         try:pref.save(chat,pref.forget(pref.load(chat),chat.project_key(),pref.now()))
         except (ValueError,OSError,TypeError):return chat.result("Nie potwierdziłem usunięcia wyboru pomiaru.")
         return chat.result("Zapomniałem wybory pomiaru dla tego projektu. Nie zmieniłem żadnego pliku.")
+    if t in shape.LEARN:
+        chat.add("user",text);return learn_shape(chat,a)
+    if t in shape.FORGET:
+        chat.add("user",text)
+        try:shape.save(chat,shape.forget(shape.load(chat),chat.project_key(),shape.now()))
+        except (ValueError,OSError,TypeError):return chat.result("Nie potwierdziłem usunięcia sposobu sprawdzania.")
+        return chat.result("Zapomniałem zapamiętane sposoby sprawdzania w tym projekcie. Nie zmieniłem żadnego pliku.")
     explicit_resume=t in ("wznow plan","wznow lokalny plan","ponow nieudane kroki","powtorz niepotwierdzone kroki")
     explicit_discard=t in ("odrzuc lokalny plan","odrzuc przerwany plan")
     known=stored_scope(chat)
@@ -592,6 +648,15 @@ def request(chat,text,a,progress=None):
     if recovered_status is not None:return recovered_status
     if not isinstance(a,dict) or a.get("goal_flow068") is not True:return start_if_goal(chat,text,progress)
     phase=a.get("phase068")
+    if phase=="reuse_confirm" and t in shape.DECLINE:
+        chat.add("user",text);return chat.result("Anulowałem proponowaną kontrolę. Niczego nie odczytałem.")
+    if phase=="reuse_confirm" and t in shape.ACCEPT:
+        restored=restore(chat,a);chat.add("user",text)
+        if not restored:return chat.result("Nie potwierdziłem aktualnego zapamiętanego sposobu. Niczego nie odczytałem.")
+        g,targets=restored;record=shape.row_for(chat,targets)
+        if g.mode!="reuse" or not record or shape.fingerprint(record)!=a.get("reuse_record068"):return chat.result(HOLD)
+        fields={"reuse_record068":a["reuse_record068"],"reuse_confirm068":sha(text)}
+        return run_goal(chat,a["source068"],Goal(record["mode"],g.targets,g.formats),targets,fields,progress)
     # Keep one goal active while the user checks progress, instead of
     # sending an unrelated GitHub request or replacing task context.
     from task_status067 import request as status_request
@@ -599,6 +664,7 @@ def request(chat,text,a,progress=None):
         recovered=restore(chat,a);chat.add("user",text)
         if recovered is None:return chat.result(HOLD)
         if phase=="targets":answer="Czekam na nazwy plików do tego lokalnego celu. Żaden odczyt jeszcze się nie rozpoczął."
+        elif phase=="reuse_confirm":answer="Czekam na Twój wybór, czy wykonać zapamiętaną kontrolę. Żaden odczyt jeszcze się nie rozpoczął."
         elif phase=="hash_expected":answer="Czekam na oczekiwaną sumę SHA-256. Niczego jeszcze nie odczytałem."
         elif phase=="metric":answer="Czekam na doprecyzowanie rodzaju pomiaru. Żaden odczyt jeszcze się nie rozpoczął."
         elif phase=="resolve":answer="Czekam na wskazanie pliku "+str(a.get("need068",""))+". Żaden krok nie został jeszcze odczytany."
@@ -621,7 +687,7 @@ def request(chat,text,a,progress=None):
     chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
     if not recovered:return chat.result(HOLD)
     g,targets=recovered;src=a["source068"]
-    fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD) if k in a}
+    fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,"reuse_record068","reuse_confirm068") if k in a}
     if phase=="targets":
         targets=reply_paths
         if g.formats and set(Path(p).suffix.lower() for p in targets)!=set(g.formats):

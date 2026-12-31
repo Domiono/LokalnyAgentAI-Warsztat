@@ -238,7 +238,7 @@ class ChatAgent:
         self.db.execute("DELETE FROM chat_anchors WHERE message_id NOT IN (SELECT id FROM chat_messages)")
         if commit:self.db.commit()
         return cursor.lastrowid
-    def clear(self):self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068')");self.drafts.forget();self.db.commit()
+    def clear(self):self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068','derived_follow_scope068')");self.drafts.forget();self.db.commit()
     def result(self,text,anchor=None,**extra):
         import research_stop059
         research_stop059.before_save()
@@ -471,6 +471,9 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import derived_follow068
+        follow_result=derived_follow068.handle(self,text,a,progress)
+        if follow_result is not None:return follow_result
         import derived_goal068
         derived_result=derived_goal068.handle(self,text,a,progress)
         if derived_result is not None:return derived_result
@@ -2351,7 +2354,7 @@ class ChatAgent:
             answer,kept=source_document066.run(a,doc_request,progress,preview)
             return self.result(answer,anchor=kept)
         doc_query=source_document066.follow(text)
-        if doc_query is not None:return self.result(source_document066.lines(a,doc_query),anchor=a if isinstance(a,dict) and a.get("plain_document066") else None)
+        if doc_query is not None:return self.result(source_document066.lines(a,doc_query),anchor=a if isinstance(a,dict) and (a.get("plain_document066") or a.get("html_document068")) else None)
         import research_source052
         source_request=research_source052.request(text)
         if source_request is not None:

@@ -89,22 +89,27 @@ def active(chat,a,row):
  spec=row['spec'];same=spec['project']==chat.project_key()
  if not same:return None
  from measurement_follow067 import source_text
- raw=source_text(chat,spec['goal_sha']);g=request(raw)
- if not isinstance(g,Goal) or plan_for(chat,raw,g)['plan_sha']!=spec['plan_sha'] or g.source!=spec['source'] or g.output!=spec['output']:return None
+ raw=source_text(chat,spec['goal_sha']);g=request(raw);proof=None
+ if not isinstance(g,Goal):
+  from derived_follow068 import proof_for
+  proof=proof_for(chat,spec)
+  if proof is None:return None
+ elif plan_for(chat,raw,g)['plan_sha']!=spec['plan_sha'] or g.source!=spec['source'] or g.output!=spec['output']:return None
  if isinstance(a,dict) and a.get('derived_goal068') is True and a.get('goal_sha')==spec['goal_sha'] and a.get('plan_sha')==spec['plan_sha'] and a.get('project')==spec['project']:return spec
  # Only recover an orphaned exact user goal if it is still the latest
  # unanswered turn. An unrelated conversation never authorizes receipt use.
  last=chat.db.execute('SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 1').fetchone()
- if last and last[0]=='user' and not last[2] and digest(last[1])==spec['goal_sha']:
-  g=request(last[1]);
+ if last and last[0]=='user' and not last[2] and digest(last[1]) in (spec['goal_sha'],proof.get('approval_sha') if proof else None):
+  if proof is not None:return spec
+  g=request(last[1])
   if isinstance(g,Goal) and plan_for(chat,last[1],g)['plan_sha']==spec['plan_sha']:return spec
  return None
 def report(spec,source_dims=None,recovery=False):
  text=(f"Sprawdziłem istniejącą kopię {spec['output']}: " if recovery else f"Zapisano nową kopię PNG {spec['output']}: ")+f"{spec['width']} × {spec['height']}, {spec['size']} B. SHA-256: {spec['output_sha']}."
  if source_dims:text=f"1. Odczyt PNG {spec['source']}: {source_dims[0]} × {source_dims[1]}, SHA-256: {spec['source_sha']}.\n2. "+text
  return text+" Oryginał ma tę samą sumę SHA-256. "+("Odczyt potwierdza zgodność istniejących danych, nie dowodzi kto utworzył plik. Nie wykonywałem zapisu ponownie." if recovery else "Zachowałem proporcje po zaokrągleniu; zweryfikowałem zapisane bajty i dekodowane wymiary. Nie nadpisałem żadnego pliku.")
-def run(chat,text,g,progress):
- store=receipt.ChatStore(chat);spec=None;prior=None;begun=False;inspected=None;plan=plan_for(chat,text,g)
+def run(chat,text,g,progress,expected_source_sha=None,before_prepare=None,fallback_anchor=None):
+ store=receipt.ChatStore(chat);spec=None;prior=None;begun=False;prepared=False;inspected=None;plan=plan_for(chat,text,g)
  import research_stop059
  try:
   prior=receipt.load(store)
@@ -113,20 +118,23 @@ def run(chat,text,g,progress):
   with research_stop059.local_goal_window068() as cancelled:
    root=chat.s.w.root;src=safe_path(root,g.source,{'.png'});dst=safe_path(root,g.output,{'.png'},must_exist=False)
    absent(dst)
-   if cancelled():return chat.result("Przerwałem plan przed odczytem; nie zapisałem kopii.")
+   if cancelled():return chat.result("Przerwałem plan przed odczytem; nie zapisałem kopii.",anchor=fallback_anchor)
    if progress:progress("1/2 Sprawdzam rzeczywiste wymiary i bajty źródła PNG…")
    raw=read(src);w,h,_,_=png_info052.header(raw[:33]);source_sha=digest(raw);inspected=(w,h,source_sha)
+   if expected_source_sha is not None and source_sha!=expected_source_sha:raise ValueError("verified parent output changed")
    observation=contract.step_result(plan['steps'][0],'verified',{'path':g.source,'source_sha':source_sha,'width':w,'height':h},f'PNG {w} × {h}, {len(raw)} B')
    if not contract.valid_result(plan['steps'][0],observation):raise ValueError('bad inspection')
-   if cancelled():return chat.result(f"Odczytano {w} × {h}. Przerwałem przed tworzeniem kopii; oryginał bez zmian.")
+   if cancelled():return chat.result(f"Odczytano {w} × {h}. Przerwałem przed tworzeniem kopii; oryginał bez zmian.",anchor=fallback_anchor)
    if progress:progress("2/2 Tworzę i sprawdzam w pamięci nową kopię PNG…")
    data,sw,sh,tw,th=resize_png055.resize(raw,g.size)
    if (sw,sh)!=(w,h) or len(data)>CAP or decode_opaque(data)[:2]!=(tw,th):raise ValueError('bad derivative')
    spec=receipt.spec(plan['goal_sha'],plan['project'],plan['plan_sha'],g.source,source_sha,g.output,digest(data),len(data),tw,th)
    if progress:progress("Sprawdzam zgodność źródła i czy nazwa kopii nadal jest wolna…")
-   if cancelled():return chat.result(f"Odczytano {w} × {h}; przerwałem przed zapisem. Nie utworzyłem kopii.")
+   if cancelled():return chat.result(f"Odczytano {w} × {h}; przerwałem przed zapisem. Nie utworzyłem kopii.",anchor=fallback_anchor)
    if chat.project_key()!=plan['project'] or digest(read(safe_path(root,g.source,{'.png'})))!=source_sha:raise ValueError('source changed')
-   absent(dst);receipt.prepare(store,spec)
+   absent(dst)
+   if before_prepare is not None:before_prepare()
+   receipt.prepare(store,spec);prepared=True
    if cancelled():receipt.cancel(store,spec);return chat.result("Przerwałem przed zapisem. Nie utworzyłem kopii.",anchor=anchor(spec))
    receipt.begin_write(store,spec);begun=True
    if cancelled():return chat.result(UNCERTAIN,anchor=anchor(spec))
@@ -137,11 +145,11 @@ def run(chat,text,g,progress):
    if not contract.valid_result(plan['steps'][1],result):raise ValueError('bad evidence')
    return chat.result(result['message'],anchor=anchor(spec))
  except FileExistsError:
-  return chat.result(UNCERTAIN,anchor=anchor(spec)) if begun and spec else chat.result(COLLISION,anchor=anchor(prior["spec"]) if prior and prior["phase"]=="verified" and prior["spec"]["plan_sha"]==plan["plan_sha"] else None)
+  return chat.result(UNCERTAIN,anchor=anchor(spec)) if begun and spec else chat.result(COLLISION,anchor=anchor(prior["spec"]) if prior and prior["phase"]=="verified" and prior["spec"]["plan_sha"]==plan["plan_sha"] else fallback_anchor)
  except (ValueError,OSError,TypeError,KeyError,RuntimeError):
   if begun and spec:return chat.result(UNCERTAIN,anchor=anchor(spec))
   partial=f"Wcześniejszy potwierdzony odczyt {g.source}: {inspected[0]} × {inspected[1]}, SHA-256: {inspected[2]}. " if inspected else ""
-  return chat.result(partial+"Nie przygotowałem kopii PNG. Sprawdź dostępność i format źródła (nieprzezroczysty PNG 8-bit, do 1 megapiksela) oraz nazwę nowej kopii. Jeśli istnieje niepotwierdzony zapis, sprawdź go przed nowym zadaniem. Nie nadpisałem pliku.",anchor=anchor(spec) if spec else None)
+  return chat.result(partial+"Nie przygotowałem kopii PNG. Sprawdź dostępność i format źródła (nieprzezroczysty PNG 8-bit, do 1 megapiksela) oraz nazwę nowej kopii. Jeśli istnieje niepotwierdzony zapis, sprawdź go przed nowym zadaniem. Nie nadpisałem pliku.",anchor=anchor(spec) if spec and prepared else fallback_anchor)
 def handle(chat,text,a,progress=None):
  t=' '.join(fold(text).split()).rstrip(' .!?');verify=t in ('sprawdz zapis kopii','zweryfikuj zapis kopii','wznow zapis kopii');discard=t=='odrzuc zapis kopii'
  from task_status067 import request as is_status

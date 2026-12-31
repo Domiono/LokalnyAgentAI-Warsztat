@@ -37,6 +37,7 @@ final class SourceDocument066 {
   }catch(Exception e){return new NamedLink055.Result(null,HOLD);}
  }
  static String lines(JSONObject a,String q){
+  if(a!=null&&a.has(HtmlDocument068.KEY))return HtmlDocument068.answer(a,q);
   JSONObject cap=a==null?null:a.optJSONObject("plain_document066");
   if(cap==null||!"web".equals(a.optString("kind")))return "Najpierw przeczytaj wskazany dokument tekstowy.";
   String url=a.optString("url");if(PublicResearch.resourceKey(url)==null)return "Nie potwierdziłem źródła dokumentu.";
@@ -57,7 +58,13 @@ final class SourceDocument066 {
   ResearchStop059.check();progress.report("Odczytuję wskazany dokument tekstowy…");
   try{
    PublicWeb.Page page=PublicWeb.readPage(target.address);ResearchStop059.check();
-   if(page.plainDocument066==null||PublicResearch.resourceKey(page.url)==null||!PublicResearch.host(target.address).equals(PublicResearch.host(page.url)))throw new java.io.IOException("Niepotwierdzony tekst");
+   if(PublicResearch.resourceKey(page.url)==null||!PublicResearch.host(target.address).equals(PublicResearch.host(page.url)))throw new java.io.IOException("Niepotwierdzony tekst");
+   if(page.plainDocument066==null){
+    JSONObject html=HtmlDocument068.eligible(target.address)?HtmlDocument068.capture(page):null;
+    if(html==null)throw new java.io.IOException("Niepotwierdzony tekst");
+    preview.show(page.url,"Dokument HTML","Odczytano rzeczywiste widoczne sekcje HTML.");
+    return new ResearchPair062.Result("Dokument wskazany w źródle S"+spec.index+".\n"+lines(html,null),html);
+   }
    JSONObject kept=new JSONObject().put("kind","web").put("url",page.url).put("host",new URI(page.url).getHost()).put("links",new JSONArray()).put("excerpts",new JSONArray(page.excerpts)).put("read_at_epoch_ms",CaptureTime053.now()).put("plain_document066",page.plainDocument066);
    preview.show(page.url,"Dokument tekstowy","Odczytano rzeczywisty dokument tekstowy.");
    return new ResearchPair062.Result("Dokument wskazany w źródle S"+spec.index+".\n"+lines(kept,null),kept);

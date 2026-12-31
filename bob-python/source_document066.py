@@ -35,6 +35,8 @@ def choose(anchor,spec):
  if urlsplit(url).path.lower().endswith(".pdf"):return None,"Widoczny dokument PDF: "+url+". Nie mam bezpiecznego odczytu tekstu PDF na obu platformach; nie pobieram ani nie zgaduję jego treści."
  return url,None
 def lines(anchor,query=None):
+ import html_document068
+ if isinstance(anchor,dict) and html_document068.KEY in anchor:return html_document068.answer(anchor,query)
  if not isinstance(anchor,dict) or anchor.get("kind")!="web" or not isinstance(anchor.get("plain_document066"),dict):return "Najpierw przeczytaj wskazany dokument tekstowy."
  try:public_web.validate(anchor["url"])
  except (KeyError,ValueError,TypeError):return "Nie potwierdziłem źródła dokumentu."
@@ -54,7 +56,13 @@ def run(anchor,spec,progress=None,preview=None):
  if progress:progress("Odczytuję wskazany dokument tekstowy…")
  try:
   result=public_web.read_url(target);research_stop059.check()
-  if public_web.validate(target)[0].removeprefix("www.")!=public_web.validate(result["url"])[0].removeprefix("www.") or not result.get("plain_document066"):raise ValueError("Niepotwierdzony tekst")
+  if public_web.validate(target)[0].removeprefix("www.")!=public_web.validate(result["url"])[0].removeprefix("www."):raise ValueError("Niepotwierdzony tekst")
+  if not result.get("plain_document066"):
+   import html_document068
+   kept=html_document068.capture(result) if html_document068.eligible(target) else None
+   if kept is None:raise ValueError("Niepotwierdzony tekst")
+   if preview:preview({"url":kept["url"],"title":"Dokument HTML","text":"Odczytano rzeczywiste widoczne sekcje HTML."})
+   return f"Dokument wskazany w źródle S{spec[0]}.\n"+lines(kept),kept
   kept=page_evidence.anchor(result);kept["plain_document066"]=result["plain_document066"]
   answer=lines(kept)
   if preview:preview({"url":kept["url"],"title":"Dokument tekstowy","text":"Odczytano rzeczywisty dokument tekstowy."})

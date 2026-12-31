@@ -208,7 +208,7 @@ public class MainActivity extends Activity {
         workshopStatus=label("Warsztat GitHub: "+WorkshopSetup.KEY,14);
         button("Nadaj dostęp do GitHuba",v->{ghToken.requestFocus();ghToken.post(()->toolsScroll.smoothScrollTo(0,ghToken.getTop()));});
         autoSettingsButton=chatButton(prefs.getBoolean("auto_workshop",false)?"Tryb automatyczny: WŁĄCZONY":"Włącz automatyczne zdjęcia i modele",v->{if(prefs.getBoolean("auto_workshop",false)){prefs.edit().putBoolean("auto_workshop",false).apply();updateAutoButton();}else autoConsent();});panel.addView(autoSettingsButton);
-        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();chatPreviews.clear();resetResearchPreview();renderChat();}).show();});
+        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();chatPreviews.clear();resetResearchPreview();renderChat();}).show();});
         renderChat();refreshChatActions();
         label("Model, projekt i narzędzia zaawansowane",20);
 
@@ -421,6 +421,11 @@ public class MainActivity extends Activity {
         public void save(String raw)throws IOException{if(!prefs.edit().putString(GoalFlow068.SCOPE_KEY,raw).commit())throw new IOException("Nie zapisano zakresu celu");}
         public void clear()throws IOException{if(!prefs.edit().remove(GoalFlow068.SCOPE_KEY).commit())throw new IOException("Nie usunięto zakresu celu");}
     };}
+    private GoalFlow068.ScopeStore goalWorkflowStore068(){return new GoalFlow068.ScopeStore(){
+        public String load(){return prefs.getString(GoalWorkflowShape068.KEY,null);}
+        public void save(String raw)throws IOException{if(!prefs.edit().putString(GoalWorkflowShape068.KEY,raw).commit())throw new IOException("Nie zapisano sposobu sprawdzania");}
+        public void clear()throws IOException{if(!prefs.edit().remove(GoalWorkflowShape068.KEY).commit())throw new IOException("Nie usunięto sposobu sprawdzania");}
+    };}
     private GoalFlow068.Resolution goalResolve068(Uri folder,String path)throws Exception{
         if(!Objects.equals(folder,tree)||!GoalFlow068.lexical(path))return new GoalFlow068.Resolution(null,null);
         if(projectAssetExists(path))return new GoalFlow068.Resolution(path,null);
@@ -464,10 +469,14 @@ public class MainActivity extends Activity {
         Uri selected=resolveAny(output);if(selected==null||!DocumentsContract.getDocumentId(selected).equals(DocumentsContract.getDocumentId(dest)))throw new IOException("Dokument zmienił się");
         if(!VerifiedSave049.writeVerified(data,()->getContentResolver().openOutputStream(dest,"wt"),()->derivedRead068(folder,output)))throw new IOException("Zapis niepotwierdzony");
     }
+    private DerivedGoal068.Host derivedHost068(Uri folder,java.util.concurrent.atomic.AtomicBoolean stop)throws Exception{String project=hash(folder.toString());DerivedGoal068.Host host=new DerivedGoal068.Host(project,path->derivedRead068(folder,path),out->{derivedAbsent068(folder,out);},(src,out,data)->derivedPublish068(folder,src,out,data),(src,out)->derivedDistinct068(folder,src,out),()->Objects.equals(folder,tree),()->closed||appHidden||stop.get()||Thread.currentThread().isInterrupted(),msg->ui(()->{status.setText(msg);showChatStatus(msg);}),new ArtifactReceipt068.PrefStore(prefs));host.proofs=new DerivedFollow068.PrefStore(prefs);return host;}
+    private void runDerivedFollow068(DerivedFollow068.Action action,String text,Uri folder,JSONObject prior,JSONArray history){if(busy)return;if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
+        busy=true;status.setText("Sprawdzam ostatnią lokalną kopię…");final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);activeGoalStop068=stop;researchStopButton.setText("Przerwij plan przed zapisem");researchStopButton.setEnabled(true);researchStopButton.setVisibility(View.VISIBLE);
+        worker.submit(()->{TextWorkshop065.Result result;try{result=DerivedFollow068.handle(derivedHost068(folder,stop),action,text,prior,history);}catch(Exception e){result=new TextWorkshop065.Result(DerivedFollow068.HOLD,null);}final TextWorkshop065.Result done=result;ui(()->{if(activeGoalStop068!=stop)return;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);chatAppendAnchor(done.text,null,done.anchor);status.setText("Lokalny etap zakończony.");showChatStatus("Gotowe.");refreshChatActions();});});}
     private void runDerivedGoal068(DerivedGoal068.Goal action,String text,Uri folder,JSONObject prior,JSONArray oldHistory){
         if(busy)return;if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
         busy=true;status.setText("Przygotowuję lokalny plan PNG…");final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);activeGoalStop068=stop;researchStopButton.setText("Przerwij plan przed zapisem");researchStopButton.setEnabled(true);researchStopButton.setVisibility(View.VISIBLE);
-        worker.submit(()->{TextWorkshop065.Result result;try{String project=hash(folder.toString());DerivedGoal068.Host host=new DerivedGoal068.Host(project,path->derivedRead068(folder,path),out->{derivedAbsent068(folder,out);},(src,out,data)->derivedPublish068(folder,src,out,data),(src,out)->derivedDistinct068(folder,src,out),()->Objects.equals(folder,tree),()->closed||appHidden||stop.get()||Thread.currentThread().isInterrupted(),msg->ui(()->{status.setText(msg);showChatStatus(msg);}),new ArtifactReceipt068.PrefStore(prefs));result=action.control==null?DerivedGoal068.run(host,text,action):DerivedGoal068.control(host,action,prior,oldHistory);}
+        worker.submit(()->{TextWorkshop065.Result result;try{DerivedGoal068.Host host=derivedHost068(folder,stop);result=action.control==null?DerivedGoal068.run(host,text,action):DerivedGoal068.control(host,action,prior,oldHistory);}
             catch(Exception e){result=new TextWorkshop065.Result(DerivedGoal068.UNCERTAIN,null);}final TextWorkshop065.Result done=result;ui(()->{if(activeGoalStop068!=stop)return;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);chatAppendAnchor(done.text,null,done.anchor);status.setText("Lokalny etap zakończony.");showChatStatus("Gotowe.");refreshChatActions();});});
     }
     private void runGoal068(GoalFlow068.Action action,Uri folder,JSONArray history,String project){
@@ -484,6 +493,7 @@ public class MainActivity extends Activity {
                     public void save(String raw)throws IOException{if(!prefs.edit().putString(GoalMetricPreference068.KEY,raw).commit())throw new IOException("Nie zapisano wyboru pomiaru");}
                     public void clear()throws IOException{if(!prefs.edit().remove(GoalMetricPreference068.KEY).commit())throw new IOException("Nie usunięto wyboru pomiaru");}
                 };
+                host.workflow=goalWorkflowStore068();
                 result=GoalFlow068.run(history,action,host);
             }catch(Exception e){result=new TextWorkshop065.Result("Nie potwierdziłem lokalnego planu. Jeśli jest przerwany zapis, napisz „Wznów plan”. Niczego nie uruchamiam ponownie sam.",null);}
             final TextWorkshop065.Result done=result;
@@ -2439,10 +2449,11 @@ public class MainActivity extends Activity {
         }catch(Exception e){showChatStatus(WritingRevision066.HOLD);}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        DerivedFollow068.Action followDerived=DerivedFollow068.request(text,lastChatAnchor());if(followDerived!=null){JSONObject prior=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);try{runDerivedFollow068(followDerived,text,tree,prior,new JSONArray(chatHistory.toString()));}catch(Exception e){chatReply(DerivedFollow068.HOLD);}return;}
         DerivedGoal068.Goal derived=DerivedGoal068.request(text);if(derived==null&&lastChatAnchor()!=null&&lastChatAnchor().optBoolean("derived_goal068")&&TaskStatus067.request(text))derived=new DerivedGoal068.Goal("status");
         if(derived!=null){JSONObject prior=lastChatAnchor();JSONArray before=chatHistory;try{before=new JSONArray(chatHistory.toString());}catch(Exception ignored){}hideKeyboard();chatInput.setText("");chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatny cel]":text);if(derived.hold){chatReply(DerivedGoal068.HOLD);return;}runDerivedGoal068(derived,text,tree,prior,before);return;}
         GoalFlow068.Action goalAction068=null;final Uri goalFolder068=tree;
-        try{goalAction068=GoalFlow068.request(chatHistory,lastChatAnchor(),text,goalFolder068==null?null:hash(goalFolder068.toString()),goalScopeStore068());}
+        try{goalAction068=GoalFlow068.request(chatHistory,lastChatAnchor(),text,goalFolder068==null?null:hash(goalFolder068.toString()),goalScopeStore068(),goalWorkflowStore068());}
         catch(Exception e){if(GoalFlow068.interpret(text)!=null||lastChatAnchor()!=null&&lastChatAnchor().optBoolean("goal_flow068"))goalAction068=new GoalFlow068.Action(GoalFlow068.HOLD,null);}
         if(goalAction068!=null){
             final GoalFlow068.Action active=goalAction068;hideKeyboard();chatInput.setText("");chatAppend("user",GoalFlow068.validText(text)?text:"[Pominięto prywatny cel]");
@@ -6470,7 +6481,7 @@ public class MainActivity extends Activity {
             });return;
         }
         final String docQuery066=SourceDocument066.follow(text);
-        if(docQuery066!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(SourceDocument066.lines(anchor,docQuery066),null,anchor!=null&&anchor.has("plain_document066")?anchor:null);return;}
+        if(docQuery066!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(SourceDocument066.lines(anchor,docQuery066),null,anchor!=null&&(anchor.has("plain_document066")||anchor.has(HtmlDocument068.KEY))?anchor:null);return;}
         ResearchSource052.Request sourceRequest=ResearchSource052.request(text);
         if(sourceRequest!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchSource052.result(anchor,sourceRequest),null,anchor!=null&&"research".equals(anchor.optString("kind"))?anchor:null);return;}
         String historyQuery=PageEvidence.historyCommand(text);
