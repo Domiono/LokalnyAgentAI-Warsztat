@@ -1,1 +1,2 @@
 0.62 static GLB fit and grounding actual cross-platform QA
+Fix test-only archive regex; production unchanged.

@@ -72,7 +72,7 @@ tap(wait_for(lambda r:next((n for n in r.iter("node") if n.get("text","").upper(
 node("Projekt: BobQA")
 row=send("Dopasuj model GLB model.glb do wysokosci 180 cm i ustaw na ziemi","Model ustawiony na Y=0","glbfit062-board",False)
 assert row.get("anchor",{}).get("kind")=="project_read",row
-archive=row["archive"];assert re.fullmatch(r"[a-f0-9]{64}\\.zip",archive),row
+archive=row["archive"];assert re.fullmatch(r"[a-f0-9]{64}\.zip",archive),row
 data=adb("exec-out","run-as","pl.localagent.ai.bob","cat","files/chat-previews/"+archive)
 verify(data);(OUT/"glbfit062-actual.zip").write_bytes(data)
 reveal("Zapisz model 3D (ZIP)");capture("glbfit062-export")
