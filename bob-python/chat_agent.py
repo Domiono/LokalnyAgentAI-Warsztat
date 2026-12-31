@@ -1077,6 +1077,12 @@ class ChatAgent:
             try:answer=dependencies055.run(self.s.w,deps)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji zależności w pliku "+deps+"."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import python_local_import064
+        import_fix=python_local_import064.request(text)
+        if import_fix is not None:
+            try:answer=python_local_import064.prepare(self.s.w,*import_fix)
+            except (OSError,ValueError,TypeError,UnicodeError,SyntaxError,RecursionError):answer=python_local_import064.BAD
+            return self.result(answer)
         import requirements_repair062
         req_entry=requirements_repair062.request(text)
         if req_entry is not None:
