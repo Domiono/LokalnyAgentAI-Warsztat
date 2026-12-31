@@ -1217,9 +1217,18 @@ class ChatAgent:
         import crash_compare062
         logs=crash_compare062.request(text)
         if logs is not None:
-            try:answer=crash_compare062.run(self.s.w,*logs) if logs else crash_compare062.BAD
+            evidence={"kind":"project_read","project":self.project_key()}
+            try:
+                if not logs:raise ValueError()
+                answer,ids=crash_compare062.run_evidence(self.s.w,*logs)
+                evidence.update(scope="crashcompare062",crash_categories062=ids)
             except (OSError,ValueError,TypeError,UnicodeError):answer=crash_compare062.BAD
-            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+            return self.result(answer,anchor=evidence)
+        import crash_research062
+        if crash_research062.request(text):
+            ids=crash_research062.plan(a,self.project_key())
+            answer,evidence=crash_research062.run(ids,progress=progress,preview=preview)
+            return self.result(answer,anchor=evidence or a)
         import trace_audit052
         trace_log=trace_audit052.requested(text)
         if trace_log is not None:

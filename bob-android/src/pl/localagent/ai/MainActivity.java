@@ -3397,12 +3397,21 @@ public class MainActivity extends Activity {
         if(crashLogs!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Porównuję markery awarii w logach…",()->{
-                String answer;
+                String answer;JSONArray ids=null;
                 try{if(crashLogs.length!=2)throw new IOException(CrashCompare062.BAD);String[] bodies=new String[2];
                     for(int i=0;i<2;i++){Uri u=resolveAny(crashLogs[i]);if(u==null||!projectAssetExists(crashLogs[i]))throw new IOException(CrashCompare062.BAD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(CrashCompare062.BAD);bodies[i]=strictText(ArtifactPhoto.readBounded(in,2*1024*1024));}}
-                    answer=CrashCompare062.report(bodies[0],bodies[1]);}
+                    answer=CrashCompare062.report(bodies[0],bodies[1]);ids=new JSONArray();int[] counts=CrashCompare062.scan(bodies[1]).counts;for(int i=0;i<counts.length;i++)if(counts[i]>0)ids.put(i);}
                 catch(Exception e){answer=CrashCompare062.BAD;}
-                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));if(ids!=null)anchorRead.put("scope","crashcompare062").put("crash_categories062",ids);ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
+        if(CrashResearch062.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            List<Integer> planned=null;try{if(tree!=null)planned=CrashResearch062.plan(anchor,hash(tree.toString()));}catch(Exception ignored){}
+            final List<Integer> categories=planned;
+            if(categories==null){chatAppendAnchor(CrashResearch062.HOLD,null,anchor);return;}
+            researchJob("Szukam ogólnych wskazówek do awarii…",()->{
+                ResearchPair062.Result result=CrashResearch062.run(categories,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         final String tracePath=TraceAudit052.requested(text);

@@ -45,3 +45,8 @@ def report(a,b):
  out.append("To liczba wierszy z markerami, nie liczba awarii. Logi mogą mieć różny zakres i powtórzenia; brak markera nie dowodzi naprawy. Nie pokazuję surowych danych ani nie zmieniam plików.")
  return "\n".join(out)
 def run(w,a,b):return report(read(w.root,a),read(w.root,b))
+
+def run_evidence(w,a,b):
+ first,second=read(w.root,a),read(w.root,b)
+ answer=report(first,second)
+ return answer,[i for i,(count,_) in enumerate(scan(second)[1]) if count]
