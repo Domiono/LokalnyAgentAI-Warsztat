@@ -52,7 +52,7 @@ final class IntentRetrieve066{
  static Result search(String raw,String project,String query,IntentCorrections066.Exists exists,String feedbackRaw,long now)throws Exception{return search(raw,project,query,exists,feedbackRaw,now,"{}");}
  static Result search(String raw,String project,String query,IntentCorrections066.Exists exists,String feedbackRaw,long now,String healthRaw)throws Exception{
   List<Row> rows=candidates(raw,project,query,exists,12);if(rows.isEmpty())return new Result(BAD);
-  String ctx=ReadFeedback067.context(tokens(query));JSONObject known=IntentCorrections066.load(raw).getJSONObject(project);Map<String,String> prefs=new HashMap<>();
+  String ctx=ReadFeedback067.context(query);JSONObject known=IntentCorrections066.load(raw).getJSONObject(project);Map<String,String> prefs=new HashMap<>();
   int healthOmitted=0;List<Row> healthy=new ArrayList<>();
   for(Row row:rows){if(IntentHealth067.blocked(healthRaw,project,known.getJSONArray(row.key)))healthOmitted++;else healthy.add(row);}
   rows=healthy;if(rows.isEmpty())return new Result(IntentHealth067.HELD);
@@ -65,13 +65,13 @@ final class IntentRetrieve066{
   JSONArray keys=new JSONArray();int i=0;
   for(Row row:rows){keys.put(row.key);out.append("\n").append(++i).append(". ").append(row.label).append(" (").append(row.category).append(")");if("accept".equals(prefs.get(row.key)))out.append(" — Twój wcześniej potwierdzony wybór");}
   if(healthOmitted>0)out.append("\nPominąłem ").append(healthOmitted).append(" odczytów niepotwierdzonych w ostatnim audycie tej definicji.");
-  if(omitted>0)out.append("\nPominąłem ").append(omitted).append(" propozycji wcześniej przez Ciebie odrzuconych dla tego samego zestawu słów.");
+  if(omitted>0)out.append("\nPominąłem ").append(omitted).append(" propozycji wcześniej przez Ciebie odrzuconych dla tego samego sformułowania.");
   out.append("\nNapisz „Wybierz zapamiętany odczyt 1” (lub numer innej propozycji). Dopiero wtedy pokażę polecenie; nie wykonuję odczytu.");
-  return new Result(out.toString(),new JSONObject().put("kind","local_chat_history").put("scope","intent_candidates066").put("project",project).put("version",ExampleMemory059.digest(raw)).put("keys",keys).put("context",ctx).put("feedback_version",ExampleMemory059.digest(feedbackRaw)).put("health_version",ExampleMemory059.digest(healthRaw)));
+  return new Result(out.toString(),new JSONObject().put("kind","local_chat_history").put("scope","intent_candidates066").put("project",project).put("version",ExampleMemory059.digest(raw)).put("keys",keys).put("context",ctx).put("context_version",ReadFeedback067.ORDERED).put("feedback_version",ExampleMemory059.digest(feedbackRaw)).put("health_version",ExampleMemory059.digest(healthRaw)));
  }
  static Result select(String raw,String project,int number,JSONObject anchor,IntentCorrections066.Exists exists)throws Exception{return select(raw,project,number,anchor,exists,"{}");}
  static Result select(String raw,String project,int number,JSONObject anchor,IntentCorrections066.Exists exists,String healthRaw)throws Exception{
-  if(anchor==null||!anchor.optString("kind").equals("local_chat_history")||!anchor.optString("scope").equals("intent_candidates066")||!anchor.optString("project").equals(project)||!anchor.optString("version").equals(ExampleMemory059.digest(raw)))return new Result(STALE);
+  if(anchor==null||!anchor.optString("kind").equals("local_chat_history")||!anchor.optString("scope").equals("intent_candidates066")||!ReadFeedback067.ORDERED.equals(anchor.optString("context_version"))||!anchor.optString("project").equals(project)||!anchor.optString("version").equals(ExampleMemory059.digest(raw)))return new Result(STALE);
   JSONArray keys=anchor.optJSONArray("keys");if(keys==null||keys.length()<1||keys.length()>3||number<1||number>keys.length()||!(keys.opt(number-1) instanceof String))return new Result(STALE);
   JSONObject rows=IntentCorrections066.load(raw).optJSONObject(project);JSONArray row=rows==null?null:rows.optJSONArray(keys.getString(number-1));
   if(row==null||!IntentCorrections066.phraseOk(row.getString(0)))return new Result(STALE);
@@ -89,7 +89,7 @@ final class IntentRetrieve066{
    Result result=select(raw,project,c.index,before,exists,healthRaw);
    if(!result.answer.equals(STALE)&&!result.answer.equals(IntentHealth067.HELD)&&before!=null&&ReadFeedback067.sha(before.opt("context"))){
     String key=before.getJSONArray("keys").getString(c.index-1);JSONArray row=IntentCorrections066.load(raw).getJSONObject(project).getJSONArray(key);
-    JSONObject chosen=new JSONObject().put("kind","local_chat_history").put("scope","intent_selected067").put("project",project).put("version",ExampleMemory059.digest(raw)).put("context",before.getString("context")).put("key",key).put("definition",ReadFeedback067.definition(row));
+    JSONObject chosen=new JSONObject().put("kind","local_chat_history").put("scope","intent_selected067").put("project",project).put("version",ExampleMemory059.digest(raw)).put("context",before.getString("context")).put("context_version",ReadFeedback067.ORDERED).put("key",key).put("definition",ReadFeedback067.definition(row));
     return new Result(result.answer+"\nJeśli to zły wybór, napisz „Odrzuć tę zapamiętaną propozycję”. Po wykonaniu odczytu możesz napisać „Ten zapamiętany odczyt był trafny”.",chosen);
    }return result;
   }return new Result(BAD);

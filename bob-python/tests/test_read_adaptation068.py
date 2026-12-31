@@ -28,10 +28,14 @@ class AdaptationTests(unittest.TestCase):
     if i in (12,15,17):self.assertIn("1. "+NORTH,a);self.assertIn("2. "+SOUTH,a)
     if i==14:
      learned=f.stored(self.state.chat);rows=f.load(learned)
-     self.assertEqual(len(rows),3);self.assertTrue(all(len(v)==6 for v in rows.values()))
+     self.assertEqual(len(rows),3);self.assertTrue(all(len(v)==7 and v[6]==f.ORDERED for v in rows.values()))
      self.assertNotIn("magazynu",learned);self.assertNotIn("Poludnie.csv",learned);self.assertNotIn("Suma:",learned)
     if i in (15,16,17):self.assertEqual(f.stored(self.state.chat),learned)
-    if i>=22:self.assertEqual(f.stored(self.state.chat),"{}")
+    if i in (22,23,34):self.assertEqual(f.stored(self.state.chat),"{}")
+    if i==30:self.assertNotIn("wcześniej potwierdzony wybór",a);self.assertIn("2. "+IMPORT,a)
+    if i==33:
+     self.assertIn("wcześniej potwierdzony wybór",a);self.assertNotIn("Pominąłem",a)
+     rows=f.load(f.stored(self.state.chat));self.assertEqual(len({v[1] for v in rows.values()}),2);self.assertTrue(all(f.ordered(v) for v in rows.values()))
   self.assertEqual({n:(self.root/n).read_bytes() for n in FILES},FILES)
  def test_legacy_and_invalid_cluster_metadata(self):
   for q,e,_ in STEPS[:8]:self.assertIn(e,self.send(q))
@@ -58,3 +62,22 @@ class AdaptationTests(unittest.TestCase):
   self.assertIn("1. "+SOUTH,self.send(SEARCH+Q1));self.send(SEL+"1");self.send(SOUTH_CMD);self.send(YES)
   self.assertEqual(len(f.load(f.stored(self.state.chat))),1)
   a=self.send(SEARCH+U1);self.assertIn("1. "+NORTH,a);self.assertNotIn("sugeruję",a)
+ def test_ordered_context_unicode_whitespace_and_legacy_no_rank(self):
+  from agent import digest
+  self.assertEqual(f.context("Pokaż  wynik obrotów"),f.context("POKAŻ wynik obrotów?"))
+  self.assertNotEqual(f.context("Pokaż koszt sądu"),f.context("Pokaż koszt sadu"))
+  self.assertNotEqual(f.context(QUERY_EXPORT),f.context(QUERY_IMPORT))
+  self.assertEqual(r.tokens(QUERY_EXPORT),r.tokens(QUERY_IMPORT))
+  for q,e,_ in STEPS[:8]:self.assertIn(e,self.send(q))
+  raw=f.stored(self.state.chat);row=next(iter(f.load(raw).values()))
+  legacy_ctx=digest("\n".join(sorted(r.tokens(Q1))));legacy=row[:6];legacy[1]=legacy_ctx
+  legacy_key=f.rowkey(*legacy[:3]);value=json.dumps({legacy_key:legacy})
+  self.state.chat.db.execute("UPDATE chat_options SET value=? WHERE name=?",(value,f.KEY));self.state.chat.db.commit()
+  a=self.send(SEARCH+Q1);self.assertIn("1. "+NORTH,a);self.assertNotIn("wcześniej potwierdzony wybór",a)
+  self.assertIn("Starsze wybory (1)",self.send("Pokaz wybory zapamietanych odczytow"));self.assertEqual(f.stored(self.state.chat),value)
+  self.send(SEARCH+Q1);anchor=self.state.chat.last_anchor();anchor.pop("context_version")
+  self.assertEqual(r.handle(self.state.chat,("select",2),anchor)[0],r.STALE)
+  self.send(SEARCH+Q1);self.send(SEL+"2");self.send(SOUTH_CMD);self.send(YES)
+  self.assertEqual(len(f.load(f.stored(self.state.chat))),2)
+  self.assertIn("1. "+SOUTH,self.send(SEARCH+Q1))
+  self.send("Usun wybory zapamietanych odczytow");self.assertEqual(f.stored(self.state.chat),"{}")

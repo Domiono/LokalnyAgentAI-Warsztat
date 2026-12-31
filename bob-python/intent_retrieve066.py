@@ -61,7 +61,7 @@ def candidates(raw,project,query,exists,limit=3):
 def search(raw,project,query,exists,feedback_raw="{}",clock=now_ms,health_raw="{}"):
     rows=candidates(raw,project,query,exists,limit=12)
     if not rows:return BAD,None
-    ctx=feedback.context(tokens(query));known=lessons.load(raw).get(project,{})
+    ctx=feedback.context(query);known=lessons.load(raw).get(project,{})
     health_omitted=sum(health.blocked(health_raw,project,known[r[0]]) for r in rows)
     rows=[r for r in rows if not health.blocked(health_raw,project,known[r[0]])]
     if not rows:return health.HELD,None
@@ -75,13 +75,13 @@ def search(raw,project,query,exists,feedback_raw="{}",clock=now_ms,health_raw="{
     for i,(k,label,kind,_) in enumerate(rows,1):
         answer.append(f"{i}. {label} ({kind})"+(" — Twój wcześniej potwierdzony wybór" if prefs[k]=="accept" else ""))
     if health_omitted:answer.append(f"Pominąłem {health_omitted} odczytów niepotwierdzonych w ostatnim audycie tej definicji.")
-    if omitted:answer.append(f"Pominąłem {omitted} propozycji wcześniej przez Ciebie odrzuconych dla tego samego zestawu słów.")
+    if omitted:answer.append(f"Pominąłem {omitted} propozycji wcześniej przez Ciebie odrzuconych dla tego samego sformułowania.")
     answer.append("Napisz „Wybierz zapamiętany odczyt 1” (lub numer innej propozycji). Dopiero wtedy pokażę polecenie; nie wykonuję odczytu.")
-    return "\n".join(answer),{"kind":"local_chat_history","scope":"intent_candidates066","project":project,"version":digest(raw),"keys":[r[0] for r in rows],"context":ctx,"feedback_version":digest(feedback_raw),"health_version":digest(health_raw)}
+    return "\n".join(answer),{"kind":"local_chat_history","scope":"intent_candidates066","project":project,"version":digest(raw),"keys":[r[0] for r in rows],"context":ctx,"context_version":feedback.ORDERED,"feedback_version":digest(feedback_raw),"health_version":digest(health_raw)}
 
 def select(raw,project,number,anchor,exists,health_raw="{}"):
     if (not isinstance(anchor,dict) or anchor.get("kind")!="local_chat_history" or anchor.get("scope")!="intent_candidates066"
-        or anchor.get("project")!=project or anchor.get("version")!=digest(raw)):return STALE
+        or anchor.get("context_version")!=feedback.ORDERED or anchor.get("project")!=project or anchor.get("version")!=digest(raw)):return STALE
     keys=anchor.get("keys")
     if type(keys) is not list or not 1<=len(keys)<=3 or type(number) is not int or not 1<=number<=len(keys):return STALE
     key=keys[number-1];rows=lessons.load(raw).get(project,{})
@@ -107,7 +107,7 @@ def handle(chat,command,anchor):
             answer,detail=select(raw,project,q,anchor,exists,hr),None
             if answer not in (STALE,health.HELD) and isinstance(anchor,dict) and feedback.sha(anchor.get("context")):
                 k=anchor["keys"][q-1];row=lessons.load(raw)[project][k]
-                detail={"kind":"local_chat_history","scope":"intent_selected067","project":project,"version":digest(raw),"context":anchor["context"],"key":k,"definition":feedback.definition(row)}
+                detail={"kind":"local_chat_history","scope":"intent_selected067","project":project,"version":digest(raw),"context":anchor["context"],"context_version":feedback.ORDERED,"key":k,"definition":feedback.definition(row)}
                 answer+="\nJeśli to zły wybór, napisz „Odrzuć tę zapamiętaną propozycję”. Po wykonaniu odczytu możesz napisać „Ten zapamiętany odczyt był trafny”."
         if project!=chat.project_key() or raw!=lessons.stored(chat) or fr!=feedback.stored(chat) or hr!=health.stored(chat):return STALE,None
         return answer,detail

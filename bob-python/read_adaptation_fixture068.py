@@ -20,6 +20,10 @@ Q3="Sprawdz zestawienie miesiecznych obrotow handlowego magazynu"
 U1="Pokaz zestawienie miesiecznych obrotow sezonowych handlowego magazynu"
 U2="Sprawdz zestawienie miesiecznych sezonowych handlowego magazynu"
 SPEC="Sprawdz zestawienie miesiecznych obrotow sezonowych magazynu polnocnego"
+EXPORT="Sprawdz zestawienie kwartalne obrotow eksportu nie importu"
+IMPORT="Sprawdz zestawienie kwartalne obrotow importu nie eksportu"
+QUERY_EXPORT="Pokaz zestawienie kwartalne obrotow eksportu nie importu"
+QUERY_IMPORT="Pokaz zestawienie kwartalne obrotow importu nie eksportu"
 STEPS=[
  (LEARN+NORTH+" => "+NORTH_CMD,"Zapamiętałem poprawkę intencji",TEACH),
  (LEARN+SOUTH+" => "+SOUTH_CMD,"Zapamiętałem poprawkę intencji",TEACH),
@@ -45,4 +49,17 @@ STEPS=[
  (SEARCH+U2,"1. "+NORTH,GEN),
  ("Usun wybory zapamietanych odczytow","Usunąłem wybory",FB),
  (SEARCH+U1,"1. "+NORTH,GEN),
+]
+STEPS += [
+ (LEARN+EXPORT+" => "+NORTH_CMD,"Zapamiętałem poprawkę intencji",TEACH),
+ (LEARN+IMPORT+" => "+SOUTH_CMD,"Zapamiętałem poprawkę intencji",TEACH),
+ (SEARCH+QUERY_IMPORT,"1. "+EXPORT,GEN),
+ (SEL+"2","Wybrany zapamiętany odczyt",GEN),
+ (SOUTH_CMD,"Suma: 12",SOUTH_CMD),
+ (YES,"Zapamiętałem trafny wybór",FB),
+ (SEARCH+QUERY_EXPORT,"1. "+EXPORT,GEN),
+ (SEL+"2","Wybrany zapamiętany odczyt",GEN),
+ (NO,"Zapamiętałem odrzucenie",FB),
+ (SEARCH+QUERY_IMPORT,"1. "+IMPORT,GEN),
+ ("Usun wybory zapamietanych odczytow","Usunąłem wybory",FB),
 ]

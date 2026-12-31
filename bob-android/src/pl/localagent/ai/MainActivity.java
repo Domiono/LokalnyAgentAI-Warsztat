@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     private byte[] pendingChatRecipe;
     private JSONObject creativeRecipe,photoRecipe,materialRecipe,routeSuggestion;
     private File materialOutput;
+    private File materialToolsSource068;private boolean materialToolsSuppressed068=true;
     private ImageView materialPreviewView; private TextView materialInfoView; private int sourceMaterialSize=512;private double sourceMaterialRough=.8,sourceMaterialStrength=1.5;
     private SharedPreferences prefs;
     private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private LinearLayout starterPanel; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext,previewVisual065;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private String pendingImageSourceUri,pendingImageSecondUri,pendingImageThirdUri;private boolean pendingImageBoard;private byte[] pendingRecoveryCopy;private byte[] pendingResearchExport;private byte[] pendingTableExport;private byte[] pendingConversationExport;private String recoverySourceUri; private volatile boolean engineReady=false;
@@ -332,15 +333,15 @@ public class MainActivity extends Activity {
         Spinner matResolution=new Spinner(this);matResolution.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"256","512","1024"}));matResolution.setSelection(1);panel.addView(matResolution);
         EditText matSeed=input("Ziarno, domyślnie 1234",false);matSeed.setText("1234");
         TextView matResult=label(materialOutput==null?"Brak recepty.":"Ostatni materiał jest dostępny do podglądu/eksportu.",14);matResult.setTextIsSelectable(true);
-        ImageView matPreview=new ImageView(this);matPreview.setAdjustViewBounds(true);panel.addView(matPreview);materialPreviewView=matPreview;materialInfoView=matResult;
-        button("Przygotuj materiał",v->{if(busy)return;try{materialRecipe=MaterialProtocol.preset(matKind.getSelectedItem().toString(),Integer.parseInt(matResolution.getSelectedItem().toString()),Integer.parseInt(matSeed.getText().toString().trim()));materialOutput=null;matPreview.setImageDrawable(null);matResult.setText(materialRecipe.toString(2));status.setText("Recepta do przeglądu.");}catch(Exception e){status.setText(String.valueOf(e.getMessage()));}});
+        ImageView matPreview=new ImageView(this);matPreview.setAdjustViewBounds(true);matPreview.setContentDescription("Podgląd mapy materiału");panel.addView(matPreview);materialPreviewView=matPreview;materialInfoView=matResult;
+        button("Przygotuj materiał",v->{if(busy)return;try{materialRecipe=MaterialProtocol.preset(matKind.getSelectedItem().toString(),Integer.parseInt(matResolution.getSelectedItem().toString()),Integer.parseInt(matSeed.getText().toString().trim()));materialOutput=null;clearMaterialToolsPreview068();matResult.setText(materialRecipe.toString(2));status.setText("Recepta do przeglądu.");}catch(Exception e){status.setText(String.valueOf(e.getMessage()));}});
         EditText matTask=input("Opcjonalny opis materiału dla AI",false);
         button("Niech AI dobierze parametry",v->{if(engine==null||!engine.isAlive()){status.setText("Uruchom model tekstowy lub wybierz preset.");return;}
             String desc=matTask.getText().toString().trim();try{int n=Integer.parseInt(matResolution.getSelectedItem().toString()),seed=Integer.parseInt(matSeed.getText().toString().trim());
                 job("AI dobiera materiał…",()->{materialRecipe=null;materialOutput=null;JSONObject requestBody=MaterialProtocol.request(desc);
                     JSONObject value=new JSONObject(request("http://127.0.0.1:"+port+"/v1/chat/completions",requestBody,true).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content"));
                     CreativeProtocol.keys(value,"kind","color","roughness","scale");value.put("resolution",n).put("seed",seed);JSONObject recipe=MaterialProtocol.validate(value);materialRecipe=recipe;
-                    ui(()->{matPreview.setImageDrawable(null);matResult.setText(recipe.toString());status.setText("Recepta do przeglądu.");});
+                    ui(()->{clearMaterialToolsPreview068();matResult.setText(recipe.toString());status.setText("Recepta do przeglądu.");});
                 });
             }catch(Exception e){status.setText(String.valueOf(e.getMessage()));}
         });
@@ -349,12 +350,12 @@ public class MainActivity extends Activity {
                 MaterialProtocol.validate(recipe);releaseTextForHeavyLocal068(HeavyLocalWork068.largeMaterial(recipe.getInt("resolution")));
                 File root=new File(getFilesDir(),"material-jobs");if(!root.exists()&&!root.mkdirs())throw new IOException("Nie utworzono katalogu.");
                 File target=new File(root,UUID.randomUUID().toString());MaterialEngine.write(target,recipe);materialOutput=target;prefs.edit().putString("last_material_id",target.getName()).apply();
-                android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeFile(new File(target,"basecolor.png").getAbsolutePath());if(image==null)throw new IOException("Nie odczytano podglądu.");
-                ui(()->{matPreview.setImageBitmap(image);matResult.setText("Gotowe: basecolor, normal, roughness, height. "+recipe.toString());status.setText("Materiał gotowy.");});
+                File previewFile=new File(target,"basecolor.png");android.graphics.Bitmap image=MaterialToolsPreview068.decode(previewFile);
+                ui(()->{selectMaterialToolsPreview068(previewFile,image);matResult.setText("Gotowe: basecolor, normal, roughness, height. "+recipe.toString());status.setText("Materiał gotowy.");});
             })).show();
         });
         Spinner matMap=new Spinner(this);matMap.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"basecolor.png","normal.png","roughness.png","height.png"}));panel.addView(matMap);
-        button("Pokaż wybraną mapę",v->{if(busy||materialOutput==null)return;File dir=materialOutput;String name=matMap.getSelectedItem().toString();job("Odczyt mapy…",()->{android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeFile(new File(dir,name).getAbsolutePath());if(image==null)throw new IOException("Mapa niedostępna.");ui(()->{matPreview.setImageBitmap(image);status.setText("Mapa: "+name);});});});
+        button("Pokaż wybraną mapę",v->{if(busy||materialOutput==null)return;if(previewMemoryLow065()){status.setText("Za mało wolnej pamięci na podgląd mapy; oryginalny plik pozostaje dostępny.");return;}File dir=materialOutput;String name=matMap.getSelectedItem().toString();materialToolsSuppressed068=false;job("Odczyt mapy…",()->{File previewFile=new File(dir,name);android.graphics.Bitmap image=MaterialToolsPreview068.decode(previewFile);ui(()->{selectMaterialToolsPreview068(previewFile,image);status.setText("Mapa: "+name);});});});
         button("Eksportuj cztery mapy PBR (ZIP)",v->{if(!busy&&materialOutput!=null){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/zip");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"Material-PBR.zip");startActivityForResult(i,PICK_MATERIAL);}else status.setText("Najpierw wygeneruj materiał.");});
         button("Przygotuj receptę materiału w GitHub",v->{if(!ghReady()||materialRecipe==null){status.setText("Połącz repozytorium i przygotuj receptę.");return;}JSONObject proposed=materialRecipe;
             job("Sprawdzam istniejący materiał…",()->{String old=ghSession.read("creative/material.json");ghShow(ghSession.planFile("creative/material.json",proposed.toString(2),old));});});
@@ -605,9 +606,36 @@ public class MainActivity extends Activity {
     }
     private void suspendChatPreviews065(){chatPreviews.suspendViews();}
     private void resumeChatPreviews065(){if(chatPreviewVisible065()&&!previewMemoryLow065())chatPreviews.resumeViews();}
-    private void showTools(){hideKeyboard();if(browserPage!=null)browserPage.setVisibility(View.GONE);chatPage.setVisibility(View.GONE);suspendChatPreviews065();toolsScroll.setVisibility(View.VISIBLE);}
-    private void showChat(){hideKeyboard();if(browserPage!=null)browserPage.setVisibility(View.GONE);toolsScroll.setVisibility(View.GONE);chatPage.setVisibility(View.VISIBLE);resumeChatPreviews065();scrollChatBottom();}
-    private void showBrowser(){hideKeyboard();if(browserPage==null)return;chatPage.setVisibility(View.GONE);suspendChatPreviews065();toolsScroll.setVisibility(View.GONE);browserPage.setVisibility(View.VISIBLE);}
+    private boolean materialToolsVisible068(){return !closed&&!appHidden&&!materialToolsSuppressed068&&toolsScroll!=null&&toolsScroll.getVisibility()==View.VISIBLE&&!previewMemoryLow065();}
+    private void suspendMaterialToolsPreview068(){
+        materialToolsSuppressed068=true;
+        if(materialPreviewView!=null)materialPreviewView.setImageDrawable(null);
+    }
+    private void clearMaterialToolsPreview068(){
+        materialToolsSource068=null;
+        if(materialPreviewView!=null)materialPreviewView.setImageDrawable(null);
+    }
+    private void selectMaterialToolsPreview068(File source,android.graphics.Bitmap image){
+        if(materialOutput==null||!source.getParentFile().equals(materialOutput)){
+            image.recycle();return;
+        }
+        materialToolsSource068=source;
+        if(materialPreviewView!=null&&materialToolsVisible068())materialPreviewView.setImageBitmap(image);
+        else{image.recycle();if(materialPreviewView!=null)materialPreviewView.setImageDrawable(null);}
+    }
+    private void resumeMaterialToolsPreview068(){
+        materialToolsSuppressed068=false;
+        if(!materialToolsVisible068()||busy||materialPreviewView==null||materialOutput==null)return;
+        if(materialToolsSource068==null||!materialToolsSource068.getParentFile().equals(materialOutput)){
+            clearMaterialToolsPreview068();materialToolsSource068=new File(materialOutput,"basecolor.png");
+        }
+        if(materialPreviewView.getDrawable()!=null)return;
+        final File source=materialToolsSource068;
+        job("Odtwarzam podgląd mapy…",()->{android.graphics.Bitmap image=MaterialToolsPreview068.decode(source);ui(()->{selectMaterialToolsPreview068(source,image);status.setText("Mapa: "+source.getName());});});
+    }
+    private void showTools(){hideKeyboard();if(browserPage!=null)browserPage.setVisibility(View.GONE);chatPage.setVisibility(View.GONE);suspendChatPreviews065();toolsScroll.setVisibility(View.VISIBLE);resumeMaterialToolsPreview068();}
+    private void showChat(){hideKeyboard();if(browserPage!=null)browserPage.setVisibility(View.GONE);toolsScroll.setVisibility(View.GONE);suspendMaterialToolsPreview068();chatPage.setVisibility(View.VISIBLE);resumeChatPreviews065();scrollChatBottom();}
+    private void showBrowser(){hideKeyboard();if(browserPage==null)return;chatPage.setVisibility(View.GONE);suspendChatPreviews065();toolsScroll.setVisibility(View.GONE);suspendMaterialToolsPreview068();browserPage.setVisibility(View.VISIBLE);}
     @Override public void onBackPressed(){if(browserPage!=null&&browserPage.getVisibility()==View.VISIBLE){if(!browserPage.goBack())showChat();return;}if(toolsScroll!=null&&toolsScroll.getVisibility()==View.VISIBLE)showChat();else super.onBackPressed();}
     private void refreshChatActions(){
         if(chatActions==null)return;boolean remote=ghPlan!=null,local=proposal!=null||groupProposal!=null,running=chatFlow.hasRun();
@@ -754,7 +782,7 @@ public class MainActivity extends Activity {
     @Override protected void onStart(){
         super.onStart();
         boolean returning=appHidden;appHidden=false;criticalMemory=false;
-        resumeChatPreviews065();scheduleIdleRelease065();
+        resumeChatPreviews065();if(toolsScroll!=null&&toolsScroll.getVisibility()==View.VISIBLE)resumeMaterialToolsPreview068();scheduleIdleRelease065();
         // An existing GitHub run continues remotely even with Bob hidden.
         // On return, one read-only poll resumes; any already running job completes.
         chatTimer.removeCallbacks(chatTick);
@@ -763,7 +791,7 @@ public class MainActivity extends Activity {
     @Override protected void onStop(){
         super.onStop();appHidden=true;hiddenSince=idleNow065();
         chatTimer.removeCallbacks(chatTick);
-        suspendChatPreviews065();scheduleIdleRelease065();
+        suspendChatPreviews065();suspendMaterialToolsPreview068();scheduleIdleRelease065();
     }
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
@@ -771,7 +799,7 @@ public class MainActivity extends Activity {
             // UI_HIDDEN can precede onStop: drop bitmaps, not the current
             // rows' reopen callbacks. Real memory pressure also permits
             // later recovery on foreground/tab resume or explicit open.
-            suspendChatPreviews065();
+            suspendChatPreviews065();suspendMaterialToolsPreview068();
         }
         if(level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL||level>=android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE){
             criticalMemory=true;scheduleIdleRelease065();
@@ -807,7 +835,7 @@ public class MainActivity extends Activity {
             });
         }else if(delay>0){scheduleIdleRelease065();}
     }
-    @Override protected void onDestroy(){chatPreviews.clear();closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
+    @Override protected void onDestroy(){chatPreviews.clear();suspendMaterialToolsPreview068();closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
     private long profileBytes(ModelProfiles p){File f=new File(getFilesDir(),p.filename);return f.isFile()?f.length():-1;}
     private long availableRam(){
         android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
@@ -1009,8 +1037,8 @@ public class MainActivity extends Activity {
                 try{rgb=BitmapRgb065.opaque(bitmap);}finally{bitmap.recycle();}
                 File root=new File(getFilesDir(),"material-jobs");if(!root.exists()&&!root.mkdirs())throw new IOException("Nie utworzono katalogu.");
                 File target=new File(root,UUID.randomUUID().toString());PhotoMaterialEngine.write(target,width,height,rgb,size,rough,strength,hex(MessageDigest.getInstance("SHA-256").digest(raw)));materialRecipe=null;materialOutput=target;prefs.edit().putString("last_material_id",target.getName()).apply();
-                android.graphics.Bitmap preview=android.graphics.BitmapFactory.decodeFile(new File(target,"basecolor.png").getAbsolutePath());if(preview==null)throw new IOException("Nie odczytano podglądu.");
-                ui(()->{materialPreviewView.setImageBitmap(preview);materialInfoView.setText("Materiał z PNG: cztery mapy "+size+"×"+size+". Oryginał zachowany.");status.setText("Materiał gotowy.");});
+                File previewFile=new File(target,"basecolor.png");android.graphics.Bitmap preview=MaterialToolsPreview068.decode(previewFile);
+                ui(()->{selectMaterialToolsPreview068(previewFile,preview);materialInfoView.setText("Materiał z PNG: cztery mapy "+size+"×"+size+". Oryginał zachowany.");status.setText("Materiał gotowy.");});
             })).show();return;
         }
         if(request==PICK_MATERIAL){File dir=materialOutput;if(dir==null)return;job("Eksportowanie map PBR…",()->{
@@ -1871,8 +1899,10 @@ public class MainActivity extends Activity {
         File target=new File(root,UUID.randomUUID().toString());
         MaterialEngine.write(target,recipe);
         byte[] base=PbrVerify054.read(target,"basecolor.png",PbrVerify054.CAP);
-        android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeByteArray(base,0,base.length);
-        if(image==null)throw new IOException("Brak podglądu materiału.");
+        // Confirm the same PNG decodes, but retain only screen-sized data.
+        android.graphics.Bitmap image=MaterialToolsPreview068.decode(base);
+        boolean handedOff=false;
+        try{
         String mediaName=ChatMedia.save(chatMediaDir(),base);
         if(!prefs.edit().putString("last_material_id",target.getName()).commit())
             throw new IOException("Nie potwierdziłem zapisu identyfikatora materiału.");
@@ -1881,14 +1911,17 @@ public class MainActivity extends Activity {
         JSONObject materialAnchor=new JSONObject().put("kind","material").put("material",kind)
                 .put("size",n).put("job",target.getName());
         String answer=MaterialChat059.describe(recipe)+note;
-        ui(()->{
+        runOnUiThread(()->{
+            if(closed){image.recycle();return;}
             materialRecipe=recipe;
             materialOutput=target;
-            materialPreviewView.setImageBitmap(image);
+            selectMaterialToolsPreview068(new File(target,"basecolor.png"),image);
             materialInfoView.setText("Gotowe: "+recipe.toString());
             chatAppendAnchor(answer,mediaName,materialAnchor);
             status.setText("Materiał gotowy.");
         });
+        handedOff=true;
+        }finally{if(!handedOff&&!image.isRecycled())image.recycle();}
     }
     private void chatRememberVerified(String taskText,String lessonText,JSONObject evidence)throws Exception{
         JSONArray old=new JSONArray(prefs.getString("lessons","[]")),recent=new JSONArray();

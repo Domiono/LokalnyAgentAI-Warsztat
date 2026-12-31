@@ -51,8 +51,12 @@ for i,(q,e,submitted) in enumerate(STEPS):
  assert "sugeruję na podstawie podobnych" not in a
  if i in (12,15,17):assert "1. "+NORTH in a and "2. "+SOUTH in a
  if i==14:
-  learned=raw;rows=json.loads(raw);assert len(rows)==3 and all(len(v)==6 for v in rows.values());assert "magazynu" not in raw and "Poludnie.csv" not in raw and "Suma:" not in raw
+  learned=raw;rows=json.loads(raw);assert len(rows)==3 and all(len(v)==7 and v[6]=="ordered068" for v in rows.values());assert "magazynu" not in raw and "Poludnie.csv" not in raw and "Suma:" not in raw
  if i in (15,16,17):assert raw==learned
- if i>=22:assert json.loads(raw)=={}
+ if i in (22,23,34):assert json.loads(raw)=={}
+ if i==30:assert "wcześniej potwierdzony wybór" not in a and "2. "+IMPORT in a
+ if i==33:
+  assert "wcześniej potwierdzony wybór" in a and "Pominąłem" not in a
+  rows=json.loads(raw);assert len(rows)==2 and len({v[1] for v in rows.values()})==2 and all(v[6]=="ordered068" for v in rows.values())
 assert {n:adb("exec-out","cat","/sdcard/Documents/BobQA/"+n) for n in FILES}==FILES
 print("PASS Android actual exact-context feedback; unseen promotion HOLD; restart and clear",flush=True)

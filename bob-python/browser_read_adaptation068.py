@@ -41,11 +41,15 @@ with tempfile.TemporaryDirectory() as td:
     assert "sugeruję na podstawie podobnych" not in a
     if i in (12,15,17):assert "1. "+NORTH in a and "2. "+SOUTH in a
     if i==14:
-     learned=raw;rows=validated;assert len(rows)==3 and all(len(v)==6 for v in rows.values());assert "magazynu" not in raw and "Poludnie.csv" not in raw and "Suma:" not in raw
+     learned=raw;rows=validated;assert len(rows)==3 and all(len(v)==7 and v[6]=="ordered068" for v in rows.values());assert "magazynu" not in raw and "Poludnie.csv" not in raw and "Suma:" not in raw
     if i==14:assert sum(v[3]=="accept" and isinstance(v[5],str) for v in validated.values())==2 and sum(v[3]=="reject" and v[5] is None for v in validated.values())==1
     if i in (15,16,17):assert raw==learned
     if i==20:assert len(validated)==4 and sum(v[3]=="accept" and isinstance(v[5],str) for v in validated.values())==3
-    if i>=22:assert json.loads(raw)=={}
+    if i in (22,23,34):assert json.loads(raw)=={}
+    if i==30:assert "wcześniej potwierdzony wybór" not in a and "2. "+IMPORT in a
+    if i==33:
+     assert "wcześniej potwierdzony wybór" in a and "Pominąłem" not in a
+     rows=json.loads(raw);assert len(rows)==2 and len({v[1] for v in rows.values()})==2 and all(v[6]=="ordered068" for v in rows.values())
     page.screenshot(path=str(ROOT/("adaptation068-"+str(i)+".png")));print("PASS latest UI",i,e,flush=True)
    assert {n:(d/n).read_bytes() for n in FILES}==FILES
    close(child,page)

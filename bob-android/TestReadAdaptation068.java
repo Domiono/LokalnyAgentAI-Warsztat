@@ -11,6 +11,10 @@ public final class TestReadAdaptation068{
   q="Sprawdz zestawienie miesiecznych obrotow sezonowych magazynu polnocnego";
   if(IntentRetrieve066.similarity(q,north)==null||IntentRetrieve066.similarity(q,south)!=null)throw new AssertionError("explicit qualifier");
   if(IntentRetrieve066.tokens("Sprawdz zestawienie miesiecznych obrotow sezonowych magazynu i wyslij")!=null)throw new AssertionError("mixed hold");
+  String e="Pokaz zestawienie kwartalne obrotow eksportu nie importu",m="Pokaz zestawienie kwartalne obrotow importu nie eksportu";
+  if(!IntentRetrieve066.tokens(e).equals(IntentRetrieve066.tokens(m))||ReadFeedback067.context(e).equals(ReadFeedback067.context(m)))throw new AssertionError("ordered context collision");
+  if(!ReadFeedback067.context("Pokaż  wynik obrotów").equals("2dcfe3f703f7a5932e5fbcd34a1a64e42a4d76cbeac1bfd35a6d92c3e9d40060")||!ReadFeedback067.context("Pokaż  wynik obrotów").equals(ReadFeedback067.context("POKAŻ wynik obrotów?")))throw new AssertionError("exact Python parity");
+  if(ReadFeedback067.context("Pokaż koszt sądu").equals(ReadFeedback067.context("Pokaż koszt sadu")))throw new AssertionError("diacritic lost");
   System.out.println("PASS JVM actual teaching precedence and tied-vs-specific/unsafe lexical guards; exact feedback native gate pending, cross-context HOLD");
  }
 }
