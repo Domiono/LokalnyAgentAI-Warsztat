@@ -73,6 +73,11 @@ public final class GitHubControl {
     public boolean matches(String o,String r){return (o+"/"+r).toLowerCase(Locale.ROOT).equals(key);}
     private JSONObject call(String method,String endpoint,JSONObject body)throws Exception{return http.call(method,prefix+endpoint,body);}
     public JSONObject info()throws Exception{return new JSONObject().put("repo",key).put("base",base).put("private",priv).put("branches",store.branches(key)).put("runs",store.runs(key));}
+    /** Dedicated read-only availability check. Never enters plan/dispatch maps. */
+    String docxReadiness069(){return DocxTransfer069.readiness(key,priv,base,new DocxTransfer069.ReadOnly(){
+        public JSONObject get(String suffix)throws Exception{return call("GET",suffix,null);}
+        public String head(String branch)throws Exception{return GitHubControl.this.head(branch);}
+    });}
     public JSONObject checkReadiness()throws Exception{
         JSONObject meta=call("GET","",null);if(!key.equalsIgnoreCase(meta.optString("full_name")))throw new IOException("Nie potwierdzono repozytorium.");
         JSONObject read=new JSONObject().put("repo",key);

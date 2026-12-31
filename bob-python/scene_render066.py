@@ -115,7 +115,7 @@ def handle(chat,cmd):
   else:raw,r,env=imported_full(raw)
   blob,png=prepare_archive(raw,r,env);anchor={"kind":"local_scene_render066","job_id":secrets.token_hex(12),"recipe":r,"archive_sha256":sha(blob)}
   message=PREPARED+(" Dołączyłem sprawdzoną mapę HDRI; rzeczywiste oświetlenie zostanie obliczone przez Blender." if env is not None else "")
-  return chat.result(message,anchor=anchor,photo_image=base64.b64encode(png).decode(),model_archive=base64.b64encode(blob).decode())
+  return chat.result(message,anchor=anchor,media_bytes069=(png,blob))
  except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError,OverflowError,UnicodeError,zipfile.BadZipFile,struct.error,zlib.error,RecursionError):return chat.result(hdri.BAD if cmd[0]=="prepare_hdri" else BAD if cmd[0]=="prepare" else INVALID)
 def current(a):
  if not isinstance(a,dict) or a.get("kind")!="local_scene_render066" or not re.fullmatch("[a-f0-9]{24}",str(a.get("job_id",""))) or not re.fullmatch("[a-f0-9]{64}",str(a.get("archive_sha256",""))):return None
@@ -178,4 +178,4 @@ def render(state,request):
   png,blob,report=render_job(raw,r,engine,hdri_raw,before_compute=lambda:release_owned(state.agent.model))
  else:png,blob,report=render_job(raw,r,engine,hdri_raw) if hdri_raw is not None else render_job(raw,r,engine)
  if current(chat.last_anchor())!=p:raise ValueError("Zadanie zmieniło się podczas renderowania.")
- return chat.result("Blender wyrenderował rzeczywisty obraz sceny 3D 512 × 512 (Cycles CPU, "+str(report["triangles"])+" trójkątów). "+("Oświetlenie HDRI obliczone z Twojej mapy. " if hdri_raw is not None else "")+"Zachowano oryginalny model i jego materiały; to render 3D, nie zdjęcie z aparatu. ZIP zawiera obraz i raport.",anchor={"kind":"local_chat_history"},photo_image=base64.b64encode(png).decode(),model_archive=base64.b64encode(blob).decode())
+ return chat.result("Blender wyrenderował rzeczywisty obraz sceny 3D 512 × 512 (Cycles CPU, "+str(report["triangles"])+" trójkątów). "+("Oświetlenie HDRI obliczone z Twojej mapy. " if hdri_raw is not None else "")+"Zachowano oryginalny model i jego materiały; to render 3D, nie zdjęcie z aparatu. ZIP zawiera obraz i raport.",anchor={"kind":"local_chat_history"},media_bytes069=(png,blob))

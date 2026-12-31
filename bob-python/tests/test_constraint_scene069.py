@@ -1,4 +1,5 @@
 import base64,tempfile,unittest,os
+from pathlib import Path
 from unittest.mock import patch
 from agent import Workspace,Memory
 import gui,constraint_scene069 as c
@@ -28,4 +29,21 @@ class ConstraintScene(unittest.TestCase):
    if want:self.assertFalse(old(q));self.assertTrue(c.request(q))
   q=Q1;cmd=c.request(q);rows=cmd[0];rows[0]=tuple([*rows[0][:3],"100",*rows[0][4:]])
   with self.assertRaises((ValueError,TypeError,KeyError)):c.check_constraints(c.request(q)[0],c.assembly(rows)[0])
+ def test_actual_android_dispatch_registration_and_scope(self):
+  p=Path(__file__).resolve().parents[2]/"bob-android/src/pl/localagent/ai/MainActivity.java"
+  text=p.read_text(encoding="utf-8")
+  # Guard against the exact integrated route disappearing while helper/parser tests pass.
+  route="final ConstraintScene069.Plan constraintScene=ConstraintScene069.request(text);"
+  self.assertEqual(text.count(route),1)
+  a=text.index(route);b=text.index("final SceneHostCompiler068.Plan sceneGoal=SceneHostCompiler068.request(text);")
+  self.assertLess(a,b);self.assertLess(b,text.index("final ModelMaterial067.Cmd modelMaterial=ModelMaterial067.request(text);"))
+  self.assertIn("ConstraintScene069.execute(getCacheDir(),constraintScene)",text[a:b])
+  self.assertIn("chatReply(ConstraintScene069.BAD);return",text[a:b])
+  self.assertIn("chatAppendAnchor(r.answer,image,r.anchor,archive)",text[a:b])
+  from app_intent_fixture069 import FIRST,ASK,BUILD
+  from model_material_fixture067 import Q,Q2,EDIT_WOOD,TABLE
+  from composition_model_fixture066 import Q as EXACT
+  from natural_composition_fixture066 import Q as PROSE
+  for q in (FIRST,ASK,BUILD,Q,Q2,EDIT_WOOD,TABLE,EXACT,PROSE):
+   self.assertIsNone(c.request(q),q)
 if __name__=="__main__":unittest.main()

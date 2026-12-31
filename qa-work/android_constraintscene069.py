@@ -42,3 +42,23 @@ for name,q,want in CASES:
   capture(f"constraintscene069-{name}-export")
  else:assert not row.get("archive") and not row.get("image")
 print("PASS Android 4 locally derived geometry constraint models and 5 held, actual GLB/dimensions/materials, no model/GitHub",flush=True)
+# True UI precedence guards against the previously observed material fallback.
+# The same APK must still route old exact layout, prose, source-goal and material-only.
+from composition_model_fixture066 import Q as EXACT,verify as verify_exact
+from natural_composition_fixture066 import Q2 as PROSE,verify as verify_prose
+from scene_goal_fixture068 import CASES as LEGACY,verify as verify_legacy
+from model_material_fixture067 import Q as WOOD,verify as verify_material
+def legacy_archive(q,expected,label):
+ row=send(fold(q),expected,label)
+ assert row.get("image") and row["anchor"]["kind"] in ("local_blender","local_chat_history")
+ assert "constraint_scene069" not in row["anchor"]
+ archive=row["archive"];assert re.fullmatch(r"[a-f0-9]{64}\.zip",archive)
+ data=adb("exec-out","run-as","pl.localagent.ai.bob","cat","files/chat-previews/"+archive)
+ (OUT/f"{label}.zip").write_bytes(data);return data
+verify_exact(legacy_archive(EXACT,"Utworzyłem własny model z układu","constraintscene069-legacy-exact"),EXACT)
+verify_prose(legacy_archive(PROSE,"Zbudowałem model z opisu","constraintscene069-legacy-prose"),2)
+name,q,want=LEGACY[0];assert want
+verify_legacy(legacy_archive(q,"Utworzyłem zweryfikowany lokalny model 3D z celu","constraintscene069-legacy-goal"),name)
+verify_material(legacy_archive(WOOD,"drewno we wszystkich 8 częściach","constraintscene069-legacy-material"),"chair_default")
+print("PASS Android existing exact assembly, prose, source goal and material-only routes preserved",flush=True)
+

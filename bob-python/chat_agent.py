@@ -130,6 +130,9 @@ class ChatAgent:
                 try:
                     import source_links053
                     a=anchors.get(raw[0],{}); links=source_links053.verified(a)
+                    if raw[0]==rows[-1][0] and raw[0]>reset_floor and a.get("kind")=="docx_transfer069":
+                        import docx_transfer069
+                        if docx_transfer069.valid_plan(a):row["docx_import069"]={"id":raw[0],"mode":a["mode"]}
                     if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="docx_program069":
                         import app_intent069
                         if app_intent069.recognized_anchor(a):
@@ -278,10 +281,21 @@ class ChatAgent:
         if commit:self.db.commit()
         return cursor.lastrowid
     def clear(self):self._sphere_cache068=None;self.browser_epoch068+=1;self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068','derived_follow_scope068')");self.drafts.forget();self.db.commit()
-    def result(self,text,anchor=None,**extra):
+    def result(self,text,anchor=None,*,media_bytes069=None,**extra):
         import research_stop059
         research_stop059.before_save()
         png=None;url=None;archive=None
+        if media_bytes069 is not None:
+            # Only trusted local producer calls this binary argument; no
+            # external API parameter. Preserve validation in add().
+            if (not isinstance(media_bytes069,tuple) or len(media_bytes069)!=2 or
+                not all(type(v) is bytes for v in media_bytes069) or
+                "model_archive" in extra or "photo_image" in extra or "material_job" in extra):
+                raise ValueError("Nieprawidłowy lokalny wynik binarny.")
+            png,archive=media_bytes069
+            if (not 24<=len(png)<=6*1024*1024 or not png.startswith(b"\x89PNG\r\n\x1a\n") or
+                not 1<=len(archive)<=8*1024*1024):
+                raise ValueError("Nieprawidłowy lokalny wynik binarny.")
         if extra.get("model_archive"):
             try:archive=base64.b64decode(extra["model_archive"],validate=True)
             except Exception:pass
@@ -309,6 +323,13 @@ class ChatAgent:
             if anchor:
                 self.db.execute("INSERT INTO chat_anchors VALUES(?,?)",(mid,json.dumps(anchor,ensure_ascii=False)))
                 if anchor.get("kind")=="patch":self.drafts.stash(anchor,self.s.w)
+        if media_bytes069 is not None:
+            import media_result069
+            if media_result069.wants_inline():
+                # Legacy direct State.action callers still receive exactly
+                # their former representation; the browser never needs it.
+                extra["photo_image"]=base64.b64encode(png).decode()
+                extra["model_archive"]=base64.b64encode(archive).decode()
         return {"answer":str(text),"history":self.history(),"proposals":self.s.proposals(),**extra}
     def assistant_name(self):
         row=self.db.execute("SELECT value FROM chat_options WHERE name='assistant_name'").fetchone()
@@ -517,6 +538,9 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import docx_transfer069
+        transfer_result=docx_transfer069.route(self,text,a)
+        if transfer_result is not None:return transfer_result
         import app_intent069
         app_result=app_intent069.route(self,text,a)
         if app_result is not None:return app_result

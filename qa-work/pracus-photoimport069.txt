@@ -1,1 +1,2 @@
 Reviewed Android SAF snapshot and desktop incremental PNG decode allocation QA.
+Retry exact casefold native positive control; previous actual ART passed, preserve all SAF and exact source/map assertions.

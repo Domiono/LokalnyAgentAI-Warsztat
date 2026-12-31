@@ -600,6 +600,25 @@ function chatRender(rows){
   if(typeof row.conversation_report==="string"&&row.conversation_report.length<=11000){const a=document.createElement("a");a.textContent="Zapisz rozmowę (TXT)";a.download="Bob-rozmowa.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.conversation_report);node.append(a);}
   if(typeof row.research_report==="string"&&row.research_report.length<=12000){const a=document.createElement("a");a.textContent="Zapisz raport źródeł (TXT)";a.download="Bob-zrodla.txt";a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(row.research_report);node.append(a);}
   if(typeof row.goal_report_html==="string"&&row.goal_report_html.length<=48000){const a=document.createElement("a");a.textContent="Zapisz raport lokalny (HTML)";a.download="Bob-raport-lokalny.html";a.href="data:text/html;charset=utf-8,"+encodeURIComponent(row.goal_report_html);node.append(a);}
+  if(row.docx_import069&&Number.isInteger(row.docx_import069.id)&&row.docx_import069.id>0&&["import","import_build"].includes(row.docx_import069.mode)){
+   const id=row.docx_import069.id,mode=row.docx_import069.mode,button=document.createElement("button"),picker=document.createElement("input"),note=document.createElement("div");
+   button.type="button";button.textContent=mode==="import_build"?"Wybierz ZIP źródeł i przygotuj APK":"Wybierz ZIP źródeł czytnika";
+   picker.type="file";picker.accept=".zip,application/zip";picker.hidden=true;picker.setAttribute("aria-label","ZIP źródeł czytnika DOCX");note.setAttribute("role","status");
+   button.onclick=()=>{if(!busy&&node.isConnected&&node===box.lastElementChild&&!expired059)picker.click()};
+   picker.onchange=async()=>{
+    const file=picker.files?.[0];picker.value="";
+    if(!file||busy||!node.isConnected||node!==box.lastElementChild||expired059)return;
+    if(file.size<1||file.size>65536){note.textContent="Wybierz oryginalny ZIP źródeł Boba (maks. 64 KiB).";return;}
+    const epoch=chatEpoch068;busy=true;button.disabled=true;el("chat-send").disabled=true;
+    try{
+     const bytes=new Uint8Array(await file.arrayBuffer());if(bytes.length!==file.size||!node.isConnected||node!==box.lastElementChild)throw Error("Wybór nie jest już aktualny.");
+     let binary="";for(const v of bytes)binary+=String.fromCharCode(v);
+     status("Sprawdzam lokalny ZIP źródeł…");
+     const r=await api("chat_docx_import069",{id,data:btoa(binary),turn_epoch068:epoch});
+     await chatResult(r);status("Gotowe.");
+    }catch(error){note.textContent=error.message;}finally{busy=false;button.disabled=false;el("chat-send").disabled=false;}
+   };node.append(button,picker,note);
+  }
   if(row.app_archive069&&Number.isInteger(row.app_archive069.id)&&row.app_archive069.id>0&&["source_ready","apk_ready"].includes(row.app_archive069.state)){
    const id=row.app_archive069.id,state=row.app_archive069.state;
    for(const apk of state==="apk_ready"?[true,false]:[false]){
@@ -880,6 +899,9 @@ class State:
             return self.chat.preview_media066(data.get("id")) if data.get("preview_only") is True else self.chat.media(data.get("id"))
         if name=="chat_auto":return {"auto_workshop":self.chat.set_auto(data.get("enabled") is True)}
         if name=="chat_clear":self.chat.clear();return {"cleared":True}
+        if name=="chat_docx_import069":
+            import docx_transfer069
+            return docx_transfer069.import_choice(self.chat,data)
         if name=="chat_send":return self.chat.send(data.get("text",""))
         if name=="chat_poll":return self.chat.poll(explicit=data.get("explicit") is True)
         if name=="chat_recovery_choose":return self.chat.recovery_choose(data.get("id"),data.get("confirmation"))
@@ -1155,7 +1177,8 @@ class Handler(BaseHTTPRequestHandler):
                 archive=s.chat.download_archive066(body.get("id"))
                 try:return self.output(200,archive,"application/zip")
                 except (BrokenPipeError,ConnectionResetError):return
-            result=s.action(name,body)
+            import media_result069
+            with media_result069.browser():result=s.action(name,body)
             # Browser obtains persisted media via chat_media, never inline
             # result ZIP/PNG copies. Keep direct State.action callers intact.
             if name=="chat_clear":result={**result,"chat_epoch068":s.chat.browser_epoch068}
@@ -1172,14 +1195,14 @@ class Handler(BaseHTTPRequestHandler):
             if disconnected:return
             try:self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode("utf-8"));self.wfile.flush()
             except (BrokenPipeError,ConnectionResetError):disconnected=True
-        import research_stop059, model_stop059, startup_pressure066, startup_deadline067
+        import research_stop059, model_stop059, startup_pressure066, startup_deadline067, media_result069
         def update(event):
             research_stop059.check()
             emit(event)
         try:
             def closed():
                 return disconnected or research_stop059.closed(self.connection)
-            with research_stop059.observe(emit,closed), model_stop059.observe(emit,closed):
+            with research_stop059.observe(emit,closed), model_stop059.observe(emit,closed), media_result069.browser():
                 result=s.chat.send(body.get("text",""),progress=lambda msg:update({"progress":msg}),preview=lambda page:update({"preview":page}))
             emit({"result":browser_media_result066(result,s.chat.browser_epoch068)})
         except model_stop059.Cancelled as cancelled:

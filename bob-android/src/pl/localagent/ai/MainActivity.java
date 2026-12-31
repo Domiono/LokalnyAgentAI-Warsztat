@@ -2673,6 +2673,23 @@ public class MainActivity extends Activity {
             chatAppendAnchor(next,null,WritingRevision066.anchor(old,next));return;
         }catch(Exception e){showChatStatus(WritingRevision066.HOLD);}
     }
+    private void runDocxTransfer069(String text,String action,JSONObject prior,JSONObject previous){
+        hideKeyboard();chatInput.setText("");chatAppend("user",AppIntent069.safeText(text));
+        boolean active=AppIntent069.active(prior);
+        if(!active){chatAppend("assistant",action.startsWith("import")?DocxTransfer069.SRC_INFO:"hold".equals(action)?DocxTransfer069.MIXED:"no_run".equals(action)?DocxTransfer069.NO_RUN:DocxTransfer069.MISSING);return;}
+        final String archive=previous==null?"":previous.optString("archive");
+        if(previous==null||!"assistant".equals(previous.optString("role"))||!ChatMedia.validArchiveName(archive)){chatAppend("assistant",AppIntent069.BAD_PRIOR);return;}
+        final GitHubControl session=ghSession;
+        job("Sprawdzam zapisane źródła i zakres przeniesienia…",()->{
+            try{
+                readAppSource069(new File(chatMediaDir(),archive),prior);
+                String answer;
+                if("remote".equals(action))answer=(session==null?DocxTransfer069.NO_REPO:session.docxReadiness069())+" "+DocxTransfer069.TOP;
+                else answer="hold".equals(action)?DocxTransfer069.MIXED:"no_run".equals(action)?DocxTransfer069.NO_RUN:action.startsWith("import")?DocxTransfer069.SRC_INFO:DocxTransfer069.TOP;
+                ui(()->{chatAppendAnchor(answer,null,prior,archive);status.setText("Źródła zachowane.");showChatStatus("Źródła zachowane.");});
+            }catch(Exception e){ui(()->chatAppend("assistant",AppIntent069.BAD_PRIOR));}
+        });
+    }
     private static String appCapability069(){
         return "Potrafię przygotować źródła prostego czytnika DOCX na Androida. APK wymaga osobnej kompilacji: na telefonie nie mam potwierdzonego zestawu Android SDK i JDK. Instalacja to osobne działanie. Nie uruchomiłem kompilacji ani instalacji.";
     }
@@ -2714,7 +2731,9 @@ public class MainActivity extends Activity {
         }catch(Exception invalid){chatAppend("assistant",AppIntent069.BAD_PRIOR);}
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
-        JSONObject previousApp069=chatHistory.optJSONObject(chatHistory.length()-1);JSONObject appPrior069=previousApp069!=null&&previousApp069.optBoolean("context_reset",false)?null:lastChatAnchor();String appIntent069=AppIntent069.classify(text,appPrior069);
+        JSONObject previousApp069=chatHistory.optJSONObject(chatHistory.length()-1);JSONObject appPrior069=previousApp069!=null&&previousApp069.optBoolean("context_reset",false)?null:lastChatAnchor();
+        String transfer069=DocxTransfer069.request(text,appPrior069);if(transfer069!=null){runDocxTransfer069(text,transfer069,appPrior069,previousApp069);return;}
+        String appIntent069=AppIntent069.classify(text,appPrior069);
         if(appIntent069!=null){handleAppIntent069(text,appIntent069,appPrior069,previousApp069);return;}
         String wavControl068=null;try{wavControl068=WavTrimFollow068.controlRequest(text,lastChatAnchor(),chatHistory,new ArtifactReceipt068.PrefStore(prefs,ArtifactReceipt068.WAV_KEY),tree==null?null:hash(tree.toString()));}catch(Exception ignored){}
         if(wavControl068!=null){JSONObject prior=lastChatAnchor();JSONArray before=chatHistory;try{before=new JSONArray(chatHistory.toString());}catch(Exception ignored){}hideKeyboard();chatInput.setText("");chatAppend("user",text);runWavTrimControl068(wavControl068,tree,prior,before);return;}
@@ -2938,6 +2957,16 @@ public class MainActivity extends Activity {
                     JSONObject evidence=new JSONObject().put("kind","local_chat_history");
                     ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Materiał gotowy.");});
                 }catch(Exception e){chatReply(WorldPbr068.BAD);}
+            });return;
+        }
+        final ConstraintScene069.Plan constraintScene=ConstraintScene069.request(text);
+        if(constraintScene!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(constraintScene.bad){chatReply(ConstraintScene069.BAD);return;}
+            job("Wyliczam wymiary z relacji, buduję model i sprawdzam geometrię…",()->{
+                try{AbsoluteModel064.Result r=ConstraintScene069.execute(getCacheDir(),constraintScene);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(ConstraintScene069.BAD);}
             });return;
         }
         final SceneHostCompiler068.Plan sceneGoal=SceneHostCompiler068.request(text);

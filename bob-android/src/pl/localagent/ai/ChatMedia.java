@@ -36,11 +36,25 @@ final class ChatMedia {
         int w=ByteBuffer.wrap(png,16,4).getInt(),h=ByteBuffer.wrap(png,20,4).getInt();if(w<1||h<1||w>2048||h>2048)throw new IOException("Nieprawidłowe wymiary podglądu.");
         if(!directory.isDirectory()&&!directory.mkdirs())throw new IOException("Nie utworzono folderu podglądów.");
         String name=ArtifactPhoto.sha(png)+".png";File file=new File(directory,name);
+        if(Files.isSymbolicLink(file.toPath()))throw new IOException("Niezgodny podgląd.");
         if(!file.isFile()){
             File tmp=File.createTempFile("preview-",".tmp",directory);
             try{try(FileOutputStream out=new FileOutputStream(tmp)){out.write(png);out.getFD().sync();}Files.move(tmp.toPath(),file.toPath(),StandardCopyOption.REPLACE_EXISTING);}finally{tmp.delete();}
         }
-        byte[] cached=Files.readAllBytes(file.toPath());if(!java.util.Arrays.equals(cached,png))throw new IOException("Niezgodny podgląd.");
+        // Exact comparison, not a size/mtime or hash-only shortcut. Keep
+        // only a bounded block instead of copying the complete saved PNG.
+        if(!file.isFile()||Files.isSymbolicLink(file.toPath())||file.length()!=png.length)
+            throw new IOException("Niezgodny podgląd.");
+        try(InputStream in=new FileInputStream(file)){
+            byte[] chunk=new byte[8192];int offset=0;
+            while(offset<png.length){
+                int n=in.read(chunk,0,Math.min(chunk.length,png.length-offset));
+                if(n<=0)throw new IOException("Niezgodny podgląd.");
+                for(int i=0;i<n;i++)if(chunk[i]!=png[offset+i])throw new IOException("Niezgodny podgląd.");
+                offset+=n;
+            }
+            if(in.read()!=-1)throw new IOException("Niezgodny podgląd.");
+        }
         return name;
     }
     /** The verified downloaded bytes stay binary, owned by a single poll.

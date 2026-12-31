@@ -27,7 +27,10 @@ with tempfile.TemporaryDirectory() as td:
   root=ET.fromstring(dump());matches=[x for x in root.iter("node") if name in x.get("text","")]
   if not matches:
    tap(wait_for(lambda r:next((n for n in r.iter("node") if n.get("content-desc") in ("Show roots","Open navigation drawer")),None)));tap(node("Downloads"))
-  tap(node(name));node("Przetworzyć wybrany PNG?");tap(node("Generuj"))
+  tap(node(name));node("Przetworzyć wybrany PNG?")
+  # Native AlertDialog applies all-caps to its positive button. Identify the
+  # actual enabled button of Bob's displayed modal, not a generic match.
+  tap(wait_for(lambda r:next((n for n in r.iter("node") if n.get("package")==pkg and n.get("resource-id")=="android:id/button1" and n.get("text","").casefold()=="generuj" and n.get("enabled")=="true" and n.get("clickable")=="true"),None)))
   until=time.monotonic()+120
   while time.monotonic()<until:
    try:
