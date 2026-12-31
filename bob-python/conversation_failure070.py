@@ -47,7 +47,11 @@ def final_text(reply):
     try:value=json.loads(reply["content"])
     except (json.JSONDecodeError,UnicodeDecodeError) as err:raise TextResponseInvalid(INVALID) from err
     if not isinstance(value,dict) or value.get("name")!="final" or not isinstance(value.get("arguments"),dict) or not isinstance(value["arguments"].get("text"),str) or not value["arguments"]["text"].strip():raise TextResponseInvalid(INVALID)
-    return value["arguments"]["text"]
+    text=value["arguments"]["text"]
+    try:
+        if len(text)>8000 or len(text.encode("utf-8","strict"))>32000:raise TextResponseInvalid(INVALID)
+    except UnicodeEncodeError as err:raise TextResponseInvalid(INVALID) from err
+    return text
 
 # Grammatical references, not a catalog of tasks. Apply only at a known
 # interrupted/unanswered boundary, never on a valid completed conversation.

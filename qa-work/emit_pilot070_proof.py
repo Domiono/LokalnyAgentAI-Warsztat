@@ -3,7 +3,7 @@ import base64, hashlib, json
 from pathlib import Path
 from sys import argv
 root=Path(argv[1]);job=argv[2]
-assert root.is_dir() and job in {'flow-windows','flow-android','read-android'}
+assert root.is_dir() and job in {'flow-windows','flow-android','read-android','conversation-windows','conversation-android'}
 entries=[];payloads=[];total=0
 for f in sorted(root.rglob('*')):
  if not f.is_file() or f.is_symlink():continue
