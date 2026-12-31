@@ -74,7 +74,7 @@ def description(g):
  for o in g['outputs']:lines.append(o['label']+': '+labels[o['ref']]+ ('; osobny zapis '+o['export'].upper() if o['export']!='none' else ''))
  return '\n'.join(lines)
 # Exact template bytes are pinned after source review. No caller path or code.
-PINNED={'CsvCheck053.java': '724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405', 'DocumentFlow.java': '6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357', 'DocumentFlowActivity.java': '291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad', 'DocxReader.java': 'c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669'}
+PINNED={'CsvCheck053.java': '724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405', 'DocumentFlow.java': '6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357', 'DocumentFlowActivity.java': '61b19b5518ae5de19d44112da283753742508d41a0ffa95c0aaee444f2c02f9c', 'DocxReader.java': 'c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669'}
 def template():
  data={}
  for n,expected in PINNED.items():

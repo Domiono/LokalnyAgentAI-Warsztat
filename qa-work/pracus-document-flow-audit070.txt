@@ -1,1 +1,2 @@
-RUN_ONCE_CORRECTED_EXACT_TWO_TREE_DOCUMENT_FLOW070
+One-shot public free isolated audit: exact CSV MIME aliases and UTF8 QA transport; no publication of APK or private data.
+Parent cb0a0135abb536ced5a820c6ec9b33906b9f91ae; manifest 6ce74d750b34dcf4a109435248214a7c2e8af6de336faffd78b1cdca19f7821b.

@@ -10,7 +10,7 @@
         "src/pl/bob/docxviewer/DocxReader.java": "c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669",
         "src/pl/localagent/ai/CsvCheck053.java": "724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405",
         "src/pl/localagent/ai/DocumentFlow.java": "6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357",
-        "src/pl/localagent/ai/DocumentFlowActivity.java": "291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad"
+        "src/pl/localagent/ai/DocumentFlowActivity.java": "61b19b5518ae5de19d44112da283753742508d41a0ffa95c0aaee444f2c02f9c"
       }
     },
     "2": {
@@ -22,7 +22,7 @@
         "src/pl/bob/docxviewer/DocxReader.java": "c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669",
         "src/pl/localagent/ai/CsvCheck053.java": "724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405",
         "src/pl/localagent/ai/DocumentFlow.java": "6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357",
-        "src/pl/localagent/ai/DocumentFlowActivity.java": "291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad"
+        "src/pl/localagent/ai/DocumentFlowActivity.java": "61b19b5518ae5de19d44112da283753742508d41a0ffa95c0aaee444f2c02f9c"
       }
     },
     "3": {
@@ -34,7 +34,7 @@
         "src/pl/bob/docxviewer/DocxReader.java": "c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669",
         "src/pl/localagent/ai/CsvCheck053.java": "724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405",
         "src/pl/localagent/ai/DocumentFlow.java": "6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357",
-        "src/pl/localagent/ai/DocumentFlowActivity.java": "291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad"
+        "src/pl/localagent/ai/DocumentFlowActivity.java": "61b19b5518ae5de19d44112da283753742508d41a0ffa95c0aaee444f2c02f9c"
       }
     },
     "4": {
@@ -46,7 +46,7 @@
         "src/pl/bob/docxviewer/DocxReader.java": "c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669",
         "src/pl/localagent/ai/CsvCheck053.java": "724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405",
         "src/pl/localagent/ai/DocumentFlow.java": "6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357",
-        "src/pl/localagent/ai/DocumentFlowActivity.java": "291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad"
+        "src/pl/localagent/ai/DocumentFlowActivity.java": "61b19b5518ae5de19d44112da283753742508d41a0ffa95c0aaee444f2c02f9c"
       }
     },
     "5": {
@@ -58,10 +58,17 @@
         "src/pl/bob/docxviewer/DocxReader.java": "c7dff454498f03fb26b5ef552f07e8c3e3a85d4ae4af298cb272296b67d87669",
         "src/pl/localagent/ai/CsvCheck053.java": "724b153715cca177edea7ad5d54eb588393659845af856403b8ae572285b6405",
         "src/pl/localagent/ai/DocumentFlow.java": "6eadb0921f482880756c1cec2e24f399a4278e91c16cf5547bd95e6d188da357",
-        "src/pl/localagent/ai/DocumentFlowActivity.java": "291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad"
+        "src/pl/localagent/ai/DocumentFlowActivity.java": "61b19b5518ae5de19d44112da283753742508d41a0ffa95c0aaee444f2c02f9c"
       }
     }
   },
-  "native_template_sha256": "a904edbb4a1a50ff48ed765f968474013b687d6b2518314ff8ee676aea205e46",
-  "previous_manifest_sha256": "c75835c4024ca2057c3ad3593d5c4de0dbcd07ddbb503da2ac9154354db33e01"
+  "native_template_sha256": "f96bb1d4b7b01f692e9c4fd43c889f153f14e405caca2e9bb631f087ec6f113f",
+  "previous_manifest_sha256": "c75835c4024ca2057c3ad3593d5c4de0dbcd07ddbb503da2ac9154354db33e01",
+  "source_revision": {
+    "kind": "csv-picker-alias correction",
+    "original_activity_sha256": "291ccb22bcb76fcfb151264b17caba7e6736967cb979469adebab5bfad958aad",
+    "original_native_template_sha256": "a904edbb4a1a50ff48ed765f968474013b687d6b2518314ff8ee676aea205e46",
+    "prior_historical_proofs_unchanged": true,
+    "revised_activity_sha256": "61b19b5518ae5de19d44112da283753742508d41a0ffa95c0aaee444f2c02f9c"
+  }
 }

@@ -37,13 +37,20 @@ def swipe(n,direction):
  x1,y1,x2,y2=bounds(n);x=(x1+x2)//2;low=y1+(y2-y1)//4;high=y2-(y2-y1)//4
  start,end=(high,low) if direction==1 else (low,high)
  adb('shell','input','swipe',str(x),str(start),str(x),str(end),'450');time.sleep(.7)
+def selectable_file(tree,filename):
+ target=one(tree,lambda n:title(n,filename))
+ if target is None:return None
+ row=unique(n for n in tree.iter('node') if docs(n) and n.get('resource-id','').endswith('/item_root') and any(c is target for c in n.iter('node')))
+ if row is None or row.get('enabled')!='true' or row.get('clickable')!='true' or target.get('enabled')!='true':
+  raise AssertionError('Exact filename visible but disabled/not selectable: '+filename)
+ return target
 def choose_file(filename):
  picker_primary();wait_for(listing)
  view=one(ET.fromstring(dump()),lambda n:docs(n) and n.get('content-desc')=='List view')
  if view is not None:tap(view);time.sleep(1)
  for direction in (1,-1):
   for _ in range(8):
-   tree=ET.fromstring(dump());target=one(tree,lambda n:title(n,filename))
+   tree=ET.fromstring(dump());target=selectable_file(tree,filename)
    if target is not None:tap(target);return
    grid=listing(tree)
    if grid is None or grid.get('scrollable')!='true':break

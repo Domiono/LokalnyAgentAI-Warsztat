@@ -9,7 +9,8 @@ public class DocumentFlowProbe{
   try{
    DocumentFlow.Spec spec=DocumentFlow.compile(g);List<DocumentFlow.Result> out=DocumentFlow.run(spec,n->{File file=f.get(n.getString("id"));if(file==null)throw new IOException();if("docx".equals(n.getString("format")))return DocxReader.extract(file);try(InputStream in=new FileInputStream(file)){return DocumentFlow.decode(in);}});
    JSONArray a=new JSONArray();for(DocumentFlow.Result r:out)a.put(new JSONObject().put("label",r.label).put("preview",r.preview).put("format",r.format).put("export",r.output==null?JSONObject.NULL:Base64.getEncoder().encodeToString(r.output)));
-   System.out.println(a.toString());
+   // The test transport is UTF-8 bytes, not the host console code page.
+   System.out.write((a.toString()+"\n").getBytes(StandardCharsets.UTF_8));System.out.flush();
   }catch(Exception e){System.out.println("HOLD");System.exit(2);}
  }
 }

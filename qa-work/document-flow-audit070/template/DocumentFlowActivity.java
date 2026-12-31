@@ -26,8 +26,14 @@ public final class DocumentFlowActivity extends Activity{
  private void clear(){revision++;current=Collections.emptyList();pendingExport=-1;exportRevision=-1;results.removeAllViews();}
  private void choose(int i){
   if(busy)return;
-  String fmt=spec.inputs.get(i).optString("format");String mime="docx".equals(fmt)?"application/vnd.openxmlformats-officedocument.wordprocessingml.document":"csv".equals(fmt)?"text/csv":"text/plain";
-  Intent request=new Intent(Intent.ACTION_OPEN_DOCUMENT);request.setType(mime);request.addCategory(Intent.CATEGORY_OPENABLE);request.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(request,100+i);
+  String fmt=spec.inputs.get(i).optString("format");
+  Intent request=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+  // Android's local provider historically labels CSV text/comma-separated-values.
+  // Multiple precise MIME types require */* plus EXTRA_MIME_TYPES; neither a
+  // general file-selector fallback nor new grants are introduced.
+  if("csv".equals(fmt)){request.setType("*/*");request.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/csv","text/comma-separated-values"});}
+  else request.setType("docx".equals(fmt)?"application/vnd.openxmlformats-officedocument.wordprocessingml.document":"text/plain");
+  request.addCategory(Intent.CATEGORY_OPENABLE);request.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(request,100+i);
  }
  private String selectedInput(JSONObject f,Map<String,Uri> files)throws Exception{
   Uri u=files.get(f.getString("id"));DocumentFlow.need(local(u));

@@ -2,7 +2,7 @@ package pl.localagent.ai;
 import android.content.Context;import java.io.*;import java.nio.charset.StandardCharsets;import java.util.*;import java.util.zip.*;import org.json.*;
 /** HOLD Android host source parity for typed document apps; no model dispatch/build/install. */
 final class DocumentFlowSource070 {
- static final String KIND="document_flow070",SHA="a904edbb4a1a50ff48ed765f968474013b687d6b2518314ff8ee676aea205e46";
+ static final String KIND="document_flow070",SHA="f96bb1d4b7b01f692e9c4fd43c889f153f14e405caca2e9bb631f087ec6f113f";
  static final Set<String> TEMPLATE=new TreeSet<>(Arrays.asList("src/pl/bob/docxviewer/DocxReader.java","src/pl/localagent/ai/CsvCheck053.java","src/pl/localagent/ai/DocumentFlow.java","src/pl/localagent/ai/DocumentFlowActivity.java"));
  static final Set<String> NAMES=new TreeSet<>();static{NAMES.addAll(TEMPLATE);NAMES.addAll(Arrays.asList("AndroidManifest.xml","assets/goal.json","README.txt"));}
  static byte[] text(String s){return s.getBytes(StandardCharsets.UTF_8);}
