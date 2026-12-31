@@ -1868,6 +1868,21 @@ public class MainActivity extends Activity {
             proposeByExamples(repairFile,null,null);return;
         }
         if(ProjectRegression059.request(text)){runProjectExamples(text);return;}
+        if(StartupImpact063.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatReply("Wybierz folder źródeł projektu.");return;}
+            final Uri folder=tree;
+            job("Sprawdzam wpływ zmian na start Godot…",()->{
+                try{String key=hash(folder.toString()),raw=prefs.getString(ProjectCheckpoint062.KEY,"{}");
+                    if(!ProjectCheckpoint062.load(raw).has(key)){chatReply(ProjectCheckpoint062.MISSING);return;}
+                    FileListing listing=fileListing("");List<String> paths=new ArrayList<>();for(int i=0;i<listing.paths.length();i++)paths.add(listing.paths.getString(i));
+                    JSONObject now=ProjectCheckpoint062.snapshot(this::rawFile,paths,listing.limited);
+                    GodotStartup062.Details details=new GodotStartup062.Details();
+                    GodotStartup062.run(path->{Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException(StartupImpact063.BAD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(StartupImpact063.BAD);String body=strictText(ArtifactPhoto.readBounded(in,80000));if(body.contains("-----BEGIN ")&&body.contains("PRIVATE KEY-----"))throw new IOException(StartupImpact063.BAD);return body;}}, this::projectAssetExists,details);
+                    if(!folder.equals(tree))throw new IOException(StartupImpact063.BAD);
+                    String result=StartupImpact063.report(raw,key,now,details);JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+                }catch(Exception e){chatReply(StartupImpact063.BAD);}
+            });return;
+        }
         final String checkpoint=ProjectCheckpoint062.request(text);
         if(checkpoint!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatReply("Wybierz folder źródeł projektu.");return;}
