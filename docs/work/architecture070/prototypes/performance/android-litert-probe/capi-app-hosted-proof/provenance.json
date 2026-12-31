@@ -1,0 +1,64 @@
+{
+  "run_id": 53042172575,
+  "job_id": 164243985611,
+  "head": "d63506f7e5a8ab66f047b8288cadac99f52f9643",
+  "raw_sha256": "88d627752b94cfd0e5e89a34e318a2c75b853bae1aa7ee250719e5ab81d4e578",
+  "raw_bytes": 107036,
+  "proof": [
+    {
+      "name": "build-proof.log",
+      "bytes": 431,
+      "sha256": "1e7f2e0d0808461c5861628dd85e10007b19fbafbeda658f0e091d4841603813"
+    },
+    {
+      "name": "build/vendor-proof.json",
+      "bytes": 33640,
+      "sha256": "70a78c0bd2f19a3b50abd6e5298ee8f0c47771cdaec975dbf8e520ef1cf0dd7d"
+    },
+    {
+      "name": "build/arm64-v8a-link-proof.txt",
+      "bytes": 6371,
+      "sha256": "4c86a6f9f331c91cae67640df44975a7b722b30aad358e74959cd4a68080e19d"
+    },
+    {
+      "name": "build/arm64-v8a-sha256.txt",
+      "bytes": 209,
+      "sha256": "45b2ebb6145a25df94b2986670527cd1b3e4c0e5684460ad04faa1f60527eff1"
+    },
+    {
+      "name": "build/x86_64-link-proof.txt",
+      "bytes": 5418,
+      "sha256": "8f272510f30423bee44c533fc39f603f56d6a0e12ae94ddb29c0ec5e0887f582"
+    },
+    {
+      "name": "build/x86_64-sha256.txt",
+      "bytes": 203,
+      "sha256": "8ef9fd90926cf874f12b626a6488966117f2c94cde48ab3d85414e90c7dcfba6"
+    },
+    {
+      "name": "build/permissions.log",
+      "bytes": 26,
+      "sha256": "8a0aed0d1db1050f6fb0f0e56182812bb7b615fc364ded1c91d5aef69da872f1"
+    },
+    {
+      "name": "build/apk-sha.txt",
+      "bytes": 82,
+      "sha256": "b54bbdcb993f05ede34cc37d70a65c1343c54069076c31adfe48f127318a4e5d"
+    },
+    {
+      "name": "build/logs/api.txt",
+      "bytes": 3,
+      "sha256": "90d7ec0f0acef104d8b6252794295f661a0149634868d02a1ae0c358099638f5"
+    },
+    {
+      "name": "build/logs/instrumentation.txt",
+      "bytes": 937,
+      "sha256": "03057f299df302c51c03b5223e796228e9da687d4c318f6574594be71fca7ad6"
+    },
+    {
+      "name": "build/logs/crash.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}
