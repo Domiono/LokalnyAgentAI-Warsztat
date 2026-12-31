@@ -16,7 +16,7 @@ def identity(path):
     return f"{stat.st_dev}:{stat.st_ino}"
 
 def exact(workspace, path):
-    target=workspace.input_godot_path() if path=="project.godot" else workspace.scene_signal_path(path) if path.endswith(".tscn") else workspace.path(path)
+    target=workspace.input_godot_path() if path=="project.godot" else workspace.scene_signal_path(path) if path.endswith(".tscn") else workspace.android_manifest_path(path) if path.endswith("AndroidManifest.xml") else workspace.path(path)
     if not target.is_file() or target.stat().st_size>LIMIT:raise ValueError("Plik nie jest dostępny lub przekracza limit.")
     ident=identity(target)
     with target.open('rb') as f:raw=f.read(LIMIT+1)

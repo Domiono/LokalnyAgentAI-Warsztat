@@ -946,6 +946,8 @@ class State:
             review_checks068.verify(self.chat,self.w.pending[key])
             import goal_repair_follow068
             goal_repair_follow068.verify(self.chat,self.w.pending[key])
+            import android_theme_goal069
+            android_theme_goal069.verify(self.chat,self.w.pending[key])
             import godot_input_repair067,typed_condition_repair067
             godot_input_repair067.verify(self.chat,self.w.pending[key])
             typed_condition_repair067.verify(self.chat,self.w.pending[key])
@@ -962,7 +964,7 @@ class State:
             example_repair059.verify(self.chat,self.w.pending[key])
             blocked,check=approval_regression065.guard(self.chat,[self.w.pending[key]])
             if blocked:return self.chat.result(check,blocked=True)
-            receipt=self.w.apply(key,self.undo,final_check=lambda:(goal_repair_follow068.verify(self.chat,self.w.pending[key]),coding_workflow068.verify(self.chat,self.w.pending[key]),review_checks068.verify(self.chat,self.w.pending[key]),package_import_repair066.verify(self.chat,self.w.pending[key]),godot_input_repair067.verify(self.chat,self.w.pending[key]),typed_condition_repair067.verify(self.chat,self.w.pending[key]),godot_mask_repair067.verify(self.chat,self.w.pending[key]),schema_defaults_repair067.verify(self.chat,self.w.pending[key]),trace_file_repair067.verify(self.chat,self.w.pending[key]),trace_keyword_repair067.verify(self.chat,self.w.pending[key]),trace_attribute_repair067.verify(self.chat,self.w.pending[key]),godot_node_repair067.verify(self.chat,self.w.pending[key]),godot_signal_repair066.verify(self.chat,self.w.pending[key]),trace_name_repair066.verify(self.chat,self.w.pending[key]),example_repair059.verify(self.chat,self.w.pending[key]) if self.w.pending[key].get("repair_transfer067") else None))
+            receipt=self.w.apply(key,self.undo,final_check=lambda:(android_theme_goal069.verify(self.chat,self.w.pending[key]),goal_repair_follow068.verify(self.chat,self.w.pending[key]),coding_workflow068.verify(self.chat,self.w.pending[key]),review_checks068.verify(self.chat,self.w.pending[key]),package_import_repair066.verify(self.chat,self.w.pending[key]),godot_input_repair067.verify(self.chat,self.w.pending[key]),typed_condition_repair067.verify(self.chat,self.w.pending[key]),godot_mask_repair067.verify(self.chat,self.w.pending[key]),schema_defaults_repair067.verify(self.chat,self.w.pending[key]),trace_file_repair067.verify(self.chat,self.w.pending[key]),trace_keyword_repair067.verify(self.chat,self.w.pending[key]),trace_attribute_repair067.verify(self.chat,self.w.pending[key]),godot_node_repair067.verify(self.chat,self.w.pending[key]),godot_signal_repair066.verify(self.chat,self.w.pending[key]),trace_name_repair066.verify(self.chat,self.w.pending[key]),example_repair059.verify(self.chat,self.w.pending[key]) if self.w.pending[key].get("repair_transfer067") else None))
             history_warning=""
             try:self.edit_history.record(self.undo.scope(self.w),receipt["path"],"undo" if receipt.get("undo") else "save")
             except (ValueError,OSError,sqlite3.Error):history_warning=" Nie potwierdzono zapisu historii zmian."
@@ -1013,7 +1015,7 @@ class State:
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))
                 row=self.w.pending[data["id"]]
-                if row.get("project_examples065") or row.get("symptom_repair066") or row.get("package_import066") or row.get("composition066") or (row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("typed_condition067") or row.get("coding_workflow068") or row.get("review_checks068") or "goal_repair_follow068" in row:raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
+                if row.get("project_examples065") or row.get("symptom_repair066") or row.get("package_import066") or row.get("composition066") or (row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("typed_condition067") or row.get("coding_workflow068") or row.get("review_checks068") or "goal_repair_follow068" in row or "android_theme069" in row:raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
                 import example_repair059
                 example_repair059.verify(self.chat,row)
                 if row.get("undo"):raise ValueError("Cofnięcie dotyczy tylko lokalnego pliku.")

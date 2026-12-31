@@ -107,24 +107,38 @@ class Workspace:
                     return {"matches":matches,"scanned":scanned,"skipped":skipped,"truncated":True}
                 rel=(Path(base)/fn).relative_to(self.root).as_posix()
                 try:
-                    p=self.path(rel)
-                    if not p.is_file() or p.stat().st_size>MAX_FILE:continue
-                    if size+p.stat().st_size>4*1024**2:return {"matches":matches,"scanned":scanned,"skipped":skipped,"truncated":True}
-                    size+=p.stat().st_size
-                    if with_locations:
-                        with p.open("rb") as f:raw=f.read(MAX_FILE+1)
-                        if len(raw)>MAX_FILE:continue
-                        value=raw.decode("utf-8");revision=hashlib.sha256(raw).hexdigest()
-                    else:value=self.read(rel)
+                    import stat
+                    p=self.path(rel);meta=p.stat()
+                    if not stat.S_ISREG(meta.st_mode) or meta.st_size>MAX_FILE:continue
+                    if size+meta.st_size>4*1024**2:return {"matches":matches,"scanned":scanned,"skipped":skipped,"truncated":True}
+                    size+=meta.st_size
+                    # Keep ordinary read's second path authorization, but
+                    # bound the actual read even if the file grows.
+                    if not with_locations:p=self.path(rel)
+                    with p.open("rb") as f:
+                        before=os.fstat(f.fileno())
+                        if (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)!=(meta.st_dev,meta.st_ino,meta.st_size,meta.st_mtime_ns):raise ValueError("Plik zmienił się podczas odczytu.")
+                        raw=f.read(meta.st_size+1)
+                        after=os.fstat(f.fileno())
+                    live=self.path(rel).stat()
+                    expected=(meta.st_dev,meta.st_ino,meta.st_size,meta.st_mtime_ns)
+                    if len(raw)!=meta.st_size or (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns)!=expected or (live.st_dev,live.st_ino,live.st_size,live.st_mtime_ns)!=expected:raise ValueError("Plik zmienił się podczas odczytu.")
+                    value=raw.decode("utf-8")
+                    if not with_locations:value=value.replace("\r\n","\n").replace("\r","\n")
+                    revision=None
                     from project_read import scrub
                     if "-----BEGIN " in value and "PRIVATE KEY-----" in value:skipped+=1;continue
                     scanned+=1
                     # Search results are bounded snippets, not instructions.
-                    for lineno,line in enumerate(re.split(r"\r\n|\r|\n",value) if with_locations else value.splitlines(),1):
+                    # Whole-string casefold is context independent in Python.
+                    # If absent, no individual line can contain the query.
+                    lines=(re.split(r"\r\n|\r|\n",value) if with_locations else value.splitlines()) if term in value.casefold() else ()
+                    for lineno,line in enumerate(lines,1):
                         if term in line.casefold():
                             item={"path":rel,"line":lineno,"text":scrub(line)[:200]}
                             if with_locations:
                                 if scrub(line)!=line:continue
+                                if revision is None:revision=hashlib.sha256(raw).hexdigest()
                                 item["sha"]=revision
                             matches.append(item)
                             if len(matches)>=30:return {"matches":matches,"scanned":scanned,"skipped":skipped,"truncated":True}
@@ -194,7 +208,20 @@ class Workspace:
         key=digest("project.godot"+"\n"+text)[:12]
         self.pending[key]={"path":"project.godot","old":digest(old.replace("\r\n","\n").replace("\r","\n")),"text":text,"input_repair067":marker,"exact_old":digest(old)}
         return {"proposal":key,"path":"project.godot"}
+    def android_manifest_path(self, rel):
+        from android_theme_goal069 import path_ok
+        from program_adapters import safe_path
+        if not path_ok(rel):raise ValueError("Niedozwolony manifest Android.")
+        return safe_path(self.root,rel,{".xml"})
+    def propose_android_manifest(self,path,text,marker,old):
+        p=self.android_manifest_path(path)
+        if len(text.encode())>80000 or p.stat().st_size>80000 or p.read_bytes()!=old.encode() or marker["path"]!=path or marker["new"]!=digest(text):raise ValueError("Manifest zmienił się.")
+        key=digest(path+"\n"+text)[:12]
+        self.pending[key]={"path":path,"old":digest(old.replace("\r\n","\n").replace("\r","\n")),"text":text,"android_theme069":marker,"exact_old":digest(old)}
+        return {"proposal":key,"path":path}
     def proposal_path(self,row):
+        if row.get("android_theme069") or row.get("undo") and row["path"].endswith("AndroidManifest.xml"):
+            return self.android_manifest_path(row["path"])
         if row.get("input_repair067") or row.get("undo") and row["path"]=="project.godot":
             if row["path"]!="project.godot":raise ValueError("Niedozwolona konfiguracja.")
             return self.input_godot_path()
@@ -218,7 +245,9 @@ class Workspace:
             return journal.restore(self,key)
         p=self.proposal_path(row)
         def checked_bytes():
-            if (row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")):
+            if row.get("android_theme069"):
+                from android_theme_goal069 import read_bytes
+            elif (row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")):
                 from godot_signal_repair066 import read_bytes
             else:
                 from project_audit052 import read_bytes
@@ -245,7 +274,7 @@ class Workspace:
         nonce=None
         original=None
         undo_before=None
-        if journal is not None and ((row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067") or row.get("typed_condition067") or row.get("coding_workflow068") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068")):
+        if journal is not None and ((row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067") or row.get("typed_condition067") or row.get("coding_workflow068") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068") or row.get("android_theme069")):
             undo_before=journal.db.execute("SELECT * FROM last_local_edit WHERE id=1").fetchone()
         if journal is not None:
             if old is not None:
@@ -276,11 +305,11 @@ class Workspace:
                         from triage_repair064 import recheck as triage_recheck
                         triage_recheck(self,row["triage_repair064"])
                 if final_check is not None:final_check()
-                if (row.get("repair_transfer067") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068")) and original is not None:
+                if (row.get("repair_transfer067") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068") or row.get("android_theme069")) and original is not None:
                     _,live,live_id=exact(self,row["path"])
                     if live!=original or live_id!=original_id:raise ValueError("Plik zmienił się przed zapisem.")
             except Exception:
-                if ((row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067") or row.get("typed_condition067") or row.get("coding_workflow068") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068")) and journal is not None and nonce:
+                if ((row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067") or row.get("typed_condition067") or row.get("coding_workflow068") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068") or row.get("android_theme069")) and journal is not None and nonce:
                     # Restore previous undo only if our own uncommitted record is current.
                     with journal.db:
                         current=journal.db.execute("SELECT nonce,state FROM last_local_edit WHERE id=1").fetchone()
