@@ -24,7 +24,7 @@ final class ResearchPair062{
    if(count==0){complete=false;out.append("\nNie znalazłem odczytanego fragmentu zawierającego temat i wspólne kryterium. Nie zgaduję.");}}
   out.append(complete?"\nOba tematy mają odczytane fragmenty z kryterium. To dowody tekstowe, nie gwarancja prawdziwości ani kompletna ocena przewagi.":"\nPorównanie niepełne: nie mam wystarczających dowodów dla obu stron.");
   if(shared)out.append("\nCo najmniej jeden adres pojawił się po obu stronach; nie jest to niezależne potwierdzenie.");
-  JSONObject evidence=links.length()==0?null:new JSONObject().put("kind","research").put("sources",links).put("read_sources",rows).put("research_bundle",true).put("research_pair062",true);
+  JSONObject evidence=links.length()==0?null:new JSONObject().put("kind","research").put("sources",links).put("read_sources",rows).put("research_bundle",true).put("research_pair062",true).put("research_pair_topics062",new JSONArray().put(a).put(b)).put("research_pair_facet062",f);
   return new Result(out.toString(),evidence);
  }
 }

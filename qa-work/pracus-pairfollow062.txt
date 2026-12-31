@@ -1,0 +1,1 @@
+QA: same two public topics retained across independent criteria including partial result and private context hold.

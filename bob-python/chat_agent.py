@@ -1456,6 +1456,13 @@ class ChatAgent:
         if pair062 is not None:
             answer,evidence=research_pair062.run(pair062,progress=progress,preview=preview)
             return self.result(answer,anchor=evidence if evidence is not None else a)
+        import research_pair_follow062
+        pairfacet=research_pair_follow062.request(text,a)
+        if pairfacet is not None:
+            plan=research_pair_follow062.plan(a,pairfacet)
+            if plan is None:return self.result(research_pair_follow062.HOLD,anchor=a)
+            answer,evidence=research_pair062.run(plan,progress=progress,preview=preview)
+            return self.result(answer,anchor=evidence if evidence is not None else a)
         import research_refine061
         aspect=research_refine061.request(text)
         if aspect is not None and isinstance(a,dict) and a.get("kind") in ("research","search"):

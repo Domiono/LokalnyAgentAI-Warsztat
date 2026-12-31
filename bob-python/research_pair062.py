@@ -62,5 +62,5 @@ def run(spec,progress=None,preview=None):
  if all(counts):out.append("Oba tematy mają odczytane fragmenty z kryterium. To dowody tekstowe, nie gwarancja prawdziwości ani kompletna ocena przewagi.")
  else:out.append("Porównanie niepełne: nie mam wystarczających dowodów dla obu stron.")
  if shared:out.append("Co najmniej jeden adres pojawił się po obu stronach; nie jest to niezależne potwierdzenie.")
- evidence={"kind":"research","sources":links,"read_sources":rows,"research_bundle":True,"research_pair062":True} if links else None
+ evidence={"kind":"research","sources":links,"read_sources":rows,"research_bundle":True,"research_pair062":True,"research_pair_topics062":[a,b],"research_pair_facet062":f} if links else None
  return "\n".join(out),evidence
