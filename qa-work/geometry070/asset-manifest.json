@@ -1,0 +1,22 @@
+{
+  "android": {
+    "GeometryHost070.java": "99f60a812d52056815ec7d4ad64c65d8749adff14f19a2521d02702fa56da033",
+    "GeometryReceiptBridge070.java": "0cd463e0fd1a117f4cad70535b5c7b9ec07da37452ba64e4a7c6980d8334eae3",
+    "OfflineGeometryHost070.java": "0567f25a7ebbff8264f8e2edc44a272d2103bc5a7279548d2ed64afb4b52c399",
+    "geometry070/geometry-worker.mjs": "8a9ae91eac9b463f00f0250b7af13c46ee9e91565e9b93ab018182a9d5086ddb",
+    "geometry070/manifold-LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "geometry070/shell.html": "7a9e2eb85d9c2843e43f3d7e7ba65cb9a4ac083ce4f96671be2e576d5f512318"
+  },
+  "desktop": {
+    "geometry.mjs": "f525bd0c345aa9346268e32586afb85cea4b283594e64883bf4ed634ee21f80a",
+    "geometry/verify.py": "fe8778b6970c116e587341af14025f190a5e49ea519dac56ed6186e70f86a689",
+    "geometry_chat_pilot.py": "ed438f1e25d965ccb6ac079944b40aaeec8adfb7c15f5d696d217af02a0b5688",
+    "package/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "package/manifold.js": "9219875177004a22843907ab8614dcc90f92e615f875a3d92d4ee928c0d6a56d",
+    "package/manifold.wasm": "9d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695",
+    "revision_pilot070.py": "8d53a754545b0517d2adc23ba318a43732ad02a053cfcf94479aad7fe38b1f72"
+  },
+  "npm_sha512_base64": "6N7Deai6HFLLBGp/wUiXgnj3FqWyRi0+H3iLKXM2IjnDjzQmSZnr2UgpR0iKNskxdWAj3R0Uh1sstOKi5rwv0w==",
+  "runtime": "Official Manifold 4.0.0 Apache-2.0; generated from pinned audited source, not checked into Git",
+  "windows_node_binary": "HOLD: official v24.24.0 Windows x64 exact zip/exe/full LICENSE pins in node-runtime-pin.json; no PATH or HTTP supplied executable, explicit verified local archive provisioning only"
+}

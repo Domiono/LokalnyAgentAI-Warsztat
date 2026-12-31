@@ -25,6 +25,8 @@ import java.util.regex.*;
 public class MainActivity extends Activity {
     private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, PICK_RESEARCH_EXPORT=109, PICK_TABLE_EXPORT=111, PICK_CONVERSATION_EXPORT=112, PICK_GOAL_REPORT=113, PICK_APP_SOURCE069=114, PICK_DRAFT_PRINT069=115, PICK_TABLE_XLSX069=116, PICK_BUNDLE069=117, MAX_FILE=80000;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private GeometryPilotAndroid070 geometryPilot070;private Button geometryStop070;
+    private static final String GEOMETRY_OPT070="local_geometry_pilot_opt_in070";
     private volatile boolean busy=false, closed=false;
     private volatile java.lang.Process engine;
     private volatile String apiKey;
@@ -103,6 +105,7 @@ public class MainActivity extends Activity {
         LinearLayout previewNav=new LinearLayout(this);previewContents.addView(previewNav);previewPrev=chatButton("Poprzednia",v->{previewTrace.previous();drawResearchPreview();});previewNext=chatButton("Następna",v->{previewTrace.next();drawResearchPreview();});previewNav.addView(previewPrev,new LinearLayout.LayoutParams(0,-2,1));previewNav.addView(previewNext,new LinearLayout.LayoutParams(0,-2,1));previewCount=label("",12);
         label("Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.",12);panel=stream;
         chatAction=label("",14);chatAction.setTextIsSelectable(true);chatAction.setVisibility(View.GONE);
+        geometryStop070=chatButton("Przerwij tworzenie 3D",v->{if(geometryPilot070!=null)geometryPilot070.cancel();});geometryStop070.setVisibility(View.GONE);stream.addView(geometryStop070);
         chatActions=new LinearLayout(this);chatActions.setOrientation(LinearLayout.VERTICAL);stream.addView(chatActions);
         chatActions.addView(chatButton("Zatwierdź zadanie GitHub",v->ghApprove()));
         chatActions.addView(chatButton("Odrzuć",v->chatDiscard()));
@@ -213,11 +216,12 @@ public class MainActivity extends Activity {
         button("Nadaj dostęp do GitHuba",v->{ghToken.requestFocus();ghToken.post(()->toolsScroll.smoothScrollTo(0,ghToken.getTop()));});
         autoSettingsButton=chatButton(prefs.getBoolean("auto_workshop",false)?"Tryb automatyczny: WŁĄCZONY":"Włącz automatyczne zdjęcia i modele",v->{if(prefs.getBoolean("auto_workshop",false)){prefs.edit().putBoolean("auto_workshop",false).apply();updateAutoButton();}else autoConsent();});panel.addView(autoSettingsButton);
         button("Plan lokalny (test)",v->showNativePilot070());
+        button("Warsztat 3D lokalnie (test)",v->showGeometryPilot070());
         button("Doprecyzowanie rozmowy (test)",v->showNativeFrameSettings070());
         button("Tworzenie programu (test lokalny)",v->showProgramPilot070());
         button("Plan publiczny (test)",v->showPublicPilot070());
         button("Pamięć metod (test)",v->showNativeMethods070());
-        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!retireFrameEdit070(prefs.edit()).remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).remove(PublicUiScope070.KEY).remove(NativePublicState070.CHECKPOINT).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();hideNativeFrame070();chatPreviews.clear();sphereCache068.clear();resetResearchPreview();renderChat();}).show();});
+        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!retireFrameEdit070(prefs.edit()).remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).remove(PublicUiScope070.KEY).remove(NativePublicState070.CHECKPOINT).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();hideNativeFrame070();if(geometryPilot070!=null)geometryPilot070.cancel();chatPreviews.clear();sphereCache068.clear();resetResearchPreview();renderChat();}).show();});
         renderChat();refreshChatActions();
         label("Model, projekt i narzędzia zaawansowane",20);
 
@@ -781,7 +785,7 @@ public class MainActivity extends Activity {
     private boolean nativeFrameOffer070(final String draft){
         if(!nativeFrameEnabled070()||tree==null||!GoalFlow068.validText(draft))return false;
         JSONObject last=AndroidReadState070.last(chatHistory),anchor=last==null?null:last.optJSONObject("anchor");
-        if(ConversationFailure070.boundary(chatHistory)==null&&(anchor==null||!NativeReadPilot070.KIND.equals(anchor.optString("kind"))))return false;
+        if(ConversationFailure070.boundary(chatHistory)==null&&(anchor==null||!NativeReadPilot070.KIND.equals(anchor.optString("kind")))&&!(geometryPilot070!=null&&geometryPilot070.pending()))return false;
         if(!ConversationFailure070.unresolvedReference(draft))return false;
         if(last!=null&&"user".equals(last.optString("role"))&&((last.has("pilot070_turn")&&AndroidReadState070.retained(prefs))||(last.has(AndroidPublicState070.TURN)&&PublicUiScope070.retained(prefs)))){
             hideKeyboard();hideNativeFrame070();nativeFrameMessage070("Nie rozstrzygam wcześniejszego planu. Wróć do jego panelu lub podaj nowy cel wprost.");scrollChatBottom();return true;
@@ -817,6 +821,43 @@ public class MainActivity extends Activity {
             }
             scrollChatBottom();
         });
+    }
+    private void showGeometryPilot070(){
+        if(busy)return;showChat();
+        if(!prefs.getBoolean(GEOMETRY_OPT070,false)){
+            new AlertDialog.Builder(this).setTitle("Włączyć lokalny warsztat 3D?")
+              .setMessage("Ręczny wybór brył, wymiarów i materiału. Bez modelu tekstowego, internetu i automatycznego zapisu.")
+              .setNegativeButton("Nie",null).setPositiveButton("Włącz",(d,w)->{
+                  if(prefs.edit().putBoolean(GEOMETRY_OPT070,true).commit())showGeometryPilot070();
+              }).show();return;
+        }
+        new AlertDialog.Builder(this).setTitle("Warsztat 3D lokalnie")
+          .setItems(new String[]{"Nowy model","Wyłącz test"},(d,w)->{
+              if(w==1){if(geometryPilot070!=null)geometryPilot070.cancel();geometryPilot070=null;prefs.edit().putBoolean(GEOMETRY_OPT070,false).commit();return;}
+              try{
+                  if(geometryPilot070==null)geometryPilot070=new GeometryPilotAndroid070(new GeometryPilotAndroid070.Host(){
+                      public Activity activity(){return MainActivity.this;}
+                      public String scope()throws Exception{return hash("csg-local070\0"+(tree==null?"none":tree.toString())+"\0"+chatHistory.toString());}
+                      public boolean validForeground(){return !closed&&!appHidden&&prefs.getBoolean(GEOMETRY_OPT070,false);}
+                      public boolean claim(boolean cancellable){if(busy||closed||!prefs.getBoolean(GEOMETRY_OPT070,false))return false;busy=true;geometryStop070.setVisibility(cancellable?View.VISIBLE:View.GONE);return true;}
+                      public void release(){busy=false;geometryStop070.setVisibility(View.GONE);}
+                      public void worker(Runnable run){worker.submit(run);}
+                      public void releaseOwnedText()throws Exception{
+                          if(startupGeneration066!=null||conversationModelDuringCoding!=null)throw new IOException(GeometryReviewState070.HOLD);
+                          releaseTextForHeavyLocal068(true);
+                      }
+                      public boolean ownedTextIdle(){return engine==null&&!engineReady&&startupGeneration066==null&&conversationModelDuringCoding==null;}
+                      public int nextSafCode()throws IOException{
+                          int code=prefs.getInt("geometry070_saf_next",GeometrySafTickets070.LOW);
+                          if(!GeometrySafTickets070.matches(code)||!prefs.edit().putInt("geometry070_saf_next",code+1).commit())throw new IOException(GeometryReviewState070.HOLD);
+                          return code;
+                      }
+                      public void status(String s){showChatStatus(s);}
+                      public void acceptedDraft(){hideNativeFrame070();}
+                  });
+                  geometryPilot070.open();
+              }catch(Exception e){showChatStatus(GeometryReviewState070.HOLD);}
+          }).setNegativeButton("Zamknij",null).show();
     }
     private void showNativePilot070(){
         hideNativeFrame070();
@@ -1214,6 +1255,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onStop(){
         super.onStop();programEpoch070++;appHidden=true;hiddenSince=idleNow065();if(publicPilotActive070!=null)publicPilotActive070.request();
+        if(geometryPilot070!=null)geometryPilot070.stop();
         chatTimer.removeCallbacks(chatTick);
         suspendChatPreviews065();suspendMaterialToolsPreview068();scheduleIdleRelease065();
     }
@@ -1226,7 +1268,7 @@ public class MainActivity extends Activity {
             suspendChatPreviews065();suspendMaterialToolsPreview068();
         }
         if(level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL||level>=android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE){
-            criticalMemory=true;scheduleIdleRelease065();
+            criticalMemory=true;if(geometryPilot070!=null)geometryPilot070.stop();scheduleIdleRelease065();
         }
     }
     private long idleNow065(){return android.os.SystemClock.elapsedRealtime();}
@@ -1259,7 +1301,7 @@ public class MainActivity extends Activity {
             });
         }else if(delay>0){scheduleIdleRelease065();}
     }
-    @Override protected void onDestroy(){chatPreviews.clear();suspendMaterialToolsPreview068();closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
+    @Override protected void onDestroy(){if(geometryPilot070!=null)geometryPilot070.cancel();chatPreviews.clear();suspendMaterialToolsPreview068();closed=true;chatTimer.removeCallbacks(idleRelease);chatTimer.removeCallbacks(chatTick);stopEngine();worker.shutdownNow();if(browserPage!=null)browserPage.close();super.onDestroy();}
     private long profileBytes(ModelProfiles p){File f=new File(getFilesDir(),p.filename);return f.isFile()?f.length():-1;}
     private long availableRam(){
         android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
@@ -1367,6 +1409,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(GeometryPilotAndroid070.exportRequest(request)){if(geometryPilot070!=null)geometryPilot070.onResult(request,result,data);return;}
         if(request==BrowserPanel.VISUAL_REQUEST){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&browserPage!=null){showBrowser();browserPage.openFromVisual(data.getData().toString());}return;}
         if(request==SketchGlb060.EXPORT){
             final byte[] bytes=pendingChatRecipe;pendingChatRecipe=null;
@@ -3915,7 +3958,7 @@ public class MainActivity extends Activity {
             if("hold".equals(route.kind)){
                 publishConversationFailure070(ConversationFailure070.ORPHAN);chatAppend("user",text);publishConversationFailure070(OrphanRecovery070.HOLD);return true;
             }
-            chatAppend("user",text);
+            if(geometryPilot070!=null)geometryPilot070.cancel();chatAppend("user",text);
             if("wav".equals(route.kind))runWavTrimControl068(route.control,folder,null,before);
             else if("png".equals(route.kind))runDerivedGoal068(new DerivedGoal068.Goal(route.control),text,folder,null,before);
             else if("plan".equals(route.kind))runGoal068(route.plan,folder,new JSONArray(chatHistory.toString()),project);
@@ -3934,7 +3977,7 @@ public class MainActivity extends Activity {
             if(nativeFrameEnabled070()||prefs.contains(NativeTurnFrame070.KEY)){
                 if(!retireFrameEdit070(prefs.edit()).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).commit())throw new IOException(NativeTurnFrame070.HOLD);
             }else if(AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");
-        }catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        }catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();if(geometryPilot070!=null)geometryPilot070.cancel();
         if("orphan".equals(recoveryBoundary070)){
             if(!frameEnabled070&&runOrphanRecovery070(text))return;
             publishConversationFailure070(ConversationFailure070.ORPHAN);

@@ -32,7 +32,9 @@ def owners(chat):
  program=getattr(chat,'_program_pilot070',None);reader=getattr(chat,'_read_pilot070',None)
  pending=getattr(program,'pending',None)
  rows=list(chat.db.execute("SELECT name,value FROM chat_options WHERE name IN ('public_capture_scope070_HOLD','public_capture_state070_HOLD','local_goal_pilot_active070_HOLD','local_goal_pilot_opt_in070','public_capture_opt_in070','program_pilot_opt_in070') ORDER BY name"))
- return c.digest([rows,getattr(review,'token',None),getattr(p,'pending',None)[0] if getattr(p,'pending',None) else None,getattr(program,'incarnation',None),pending[0] if pending else None,getattr(reader,'pending',None)])
+ geo=getattr(chat.s,'_geometry070_review',None)
+ geometry_owner=None if geo is None else [id(geo),geo.epoch,geo.draft,geo.review,geo.ticket]
+ return c.digest([geometry_owner,rows,getattr(review,'token',None),getattr(p,'pending',None)[0] if getattr(p,'pending',None) else None,getattr(program,'incarnation',None),pending[0] if pending else None,getattr(reader,'pending',None)])
 PENDING_NOTICE='Nie rozstrzygam wcześniejszego planu. Wróć do jego panelu lub podaj nowy cel wprost.'
 def pending_turn(chat):
  # Detect current host-owned unresolved turn without activating/reading any
@@ -59,7 +61,12 @@ def review_pending(chat):
  # A same-history peer review may exist after an ordinary assistant answer.
  # Its presence warrants holding ambiguous ingress, not claiming its result.
  public=getattr(chat,'_public_ui070',None)
- return getattr(public,'review',None) is not None
+ return getattr(public,'review',None) is not None or geometry_review_pending(chat)
+def geometry_review_pending(chat):
+ geo=getattr(chat.s,'_geometry070_review',None)
+ if geo is None:return False
+ from geometry_gui070 import scope
+ return geo.current(scope(chat.s)) and any(x is not None for x in (geo.draft,geo.review,geo.ticket))
 def maybe_offer(chat,text):
  if not enabled(chat.s):return None
  a=chat.last_anchor()

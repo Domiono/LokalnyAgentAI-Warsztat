@@ -1,0 +1,19 @@
+{
+  "version": "v24.24.0",
+  "platform": "Windows x64",
+  "official_release_manifest_url": "https://nodejs.org/dist/v24.24.0/SHASUMS256.txt",
+  "official_release_manifest_bytes": 3171,
+  "official_release_manifest_sha256": "b32739fdcdf461db1b6a446350f9fbc8fe147e65bc38976015c6553181de21cb",
+  "official_zip_url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+  "official_zip_bytes": 37858374,
+  "official_zip_sha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+  "official_exe_url": "https://nodejs.org/dist/v24.24.0/win-x64/node.exe",
+  "official_exe_bytes": 91081032,
+  "official_exe_sha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+  "official_tag_license_url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/LICENSE",
+  "official_tag_license_bytes": 157609,
+  "official_tag_license_sha256": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b",
+  "license": "Node.js full tagged LICENSE including third-party notices; require exact release zip LICENSE to match or HOLD for inspection",
+  "metadata_verified": "Official manifest downloaded as small text; zip and exe byte sizes official HEAD; full small LICENSE text fetched and hashed. No binary downloaded or Windows runtime provision executed.",
+  "activation": "HOLD until explicit local verified zip provisioning and real Windows runtime and browser gate. No PATH lookup. Retain full LICENSE. Root may separately verify release signatures before packaging."
+}

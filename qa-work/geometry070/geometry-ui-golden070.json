@@ -1,0 +1,66 @@
+{
+  "bored-box": {
+    "python_glb_sha256": "960d0950888523d90de888c6f9076ec2e311f690d46e02c3dfbca3cab7f6f274",
+    "proof": {
+      "vertices": 136,
+      "triangles": 272,
+      "genus": 1,
+      "volume": 0.057852367710033915,
+      "bounds": [
+        [
+          -0.20000000298023224,
+          -0.20000000298023224,
+          -0.20000000298023224
+        ],
+        [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.20000000298023224
+        ]
+      ],
+      "source_sha256": "dea30f15a7919fec886782da2fa5c3f729589912bb8f0b342ee9b68a71deb6bf",
+      "receipt_sha256": "04c0280b19623d1fc08e5ad343f03d0677bafdf7fcfdee5565be81686c976ac2",
+      "geometry_sha": "dea30f15a7919fec886782da2fa5c3f729589912bb8f0b342ee9b68a71deb6bf",
+      "proof_sha": "683d84dc6a81f41a60c8ad5f80d04eb67756c3582c7e8349b0ab71d460e343f0",
+      "glb_sha": "960d0950888523d90de888c6f9076ec2e311f690d46e02c3dfbca3cab7f6f274",
+      "preview_sha": "71a693d74bbf6aaa4bae3f665fb3e987b9249348eaeaa993ace1ba666c2c989f",
+      "preview": "geometry_only",
+      "model_invoked": false,
+      "network": "none",
+      "source_written": false
+    },
+    "java_glb_sha256": "b7a65b07bf9a726270a52ca76a3fe6952d94205876eae317b0810c1235439457"
+  },
+  "offset-ball": {
+    "python_glb_sha256": "7a0f53216c6a78da2f584a8a2841e08849d3bdc51afdb92c6270099bdbf6e419",
+    "proof": {
+      "vertices": 181,
+      "triangles": 358,
+      "genus": 0,
+      "volume": 0.066654415978566,
+      "bounds": [
+        [
+          -0.20000000298023224,
+          -0.20000000298023224,
+          -0.20000000298023224
+        ],
+        [
+          0.30000001192092896,
+          0.20000000298023224,
+          0.20000000298023224
+        ]
+      ],
+      "source_sha256": "9f02fa1b8db3aaedb2127c8359dc0de179937e1ebc8b672d3469168c2aae04cd",
+      "receipt_sha256": "ceebc1c61b443c7a66d71884da5b4819f546f31ffd93e16423635da2a5e6c7e4",
+      "geometry_sha": "9f02fa1b8db3aaedb2127c8359dc0de179937e1ebc8b672d3469168c2aae04cd",
+      "proof_sha": "629fb87e6a392ac7cea9d012b970f5c16631ec79c59f10648a6b118540762f1d",
+      "glb_sha": "7a0f53216c6a78da2f584a8a2841e08849d3bdc51afdb92c6270099bdbf6e419",
+      "preview_sha": "0be44b4790c462d5f1f5d90df45597f458e3170117657e7fd8e55a6fa1798fe7",
+      "preview": "geometry_only",
+      "model_invoked": false,
+      "network": "none",
+      "source_written": false
+    },
+    "java_glb_sha256": "3905a071fa02a6f9ffd10810b05ae8b2672c7f553d9bb42e852c3a1ffc046d69"
+  }
+}

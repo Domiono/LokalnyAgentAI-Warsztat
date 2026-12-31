@@ -1,0 +1,12 @@
+{
+  "geometry/geometry.mjs": "f525bd0c345aa9346268e32586afb85cea4b283594e64883bf4ed634ee21f80a",
+  "geometry-mobile/build_worker070.py": "230b82516f1a45d288d4928141c14dba8a5f1103c51fe418e1128abb7892c15a",
+  "geometry-mobile/build_shell070.py": "102fb0610bba6f9c4a336719697cfd402fe646a8bb4adda928cd9d2208f4e801",
+  "geometry-mobile/private_shell070.js": "0375d925a0c87c96b064b066b779f9c2cf9d97c3dc6094f9fc0098fab6403364",
+  "geometry-mobile/OfflineGeometryHost070.java": "a8e94d4d3683a740713717aea500b5288687a26090b3654955b81235537e526d",
+  "geometry-mobile/test_shell.mjs": "c55d1d9c6ed42a2ce6821642677ac955031a0d1bbc935a8044a1d2c08434779d",
+  "geometry-native/GeometrySmoke070.java": "3512dc768f4bd3a8cc76c56456551f43f391242721678fcca40cac152f5cb2e9",
+  "geometry-native/run-native.sh": "f528ed2084a8dc5ca238a556196265a47ce78f30d816f975afd386999caddbe0",
+  "geometry-native-diagnostic/prepare.py": "e5366c74da1b7b4e3889ad589a5c8f010d30edc51ccb1ca2d7e839668595fb21",
+  "geometry-native-locatefix/prepare.py": "7ea28a6493a3be12dfbce06a363cdf9734cbca646ff76cb06f058107348ff5ca"
+}
