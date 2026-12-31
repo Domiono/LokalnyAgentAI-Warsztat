@@ -2048,6 +2048,11 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
+        final ChatTable065.Cmd table065=ChatTable065.request(text);
+        if(table065!=null){
+            TextWorkshop065.Result result;try{result=ChatTable065.apply(chatHistory,lastChatAnchor(),table065);}catch(Exception e){result=new TextWorkshop065.Result(ChatTable065.BAD,null);}
+            hideKeyboard();chatInput.setText("");chatAppend("user",table065.m.equals("import")&&result.anchor==null?ChatTable065.INVALID:text);chatAppendAnchor(result.text,null,result.anchor);return;
+        }
         final ChatCalculator065.Cmd calc065=ChatCalculator065.request(text,lastChatAnchor());
         if(calc065!=null){
             TextWorkshop065.Result result;try{result=ChatCalculator065.run(calc065,lastChatAnchor());}catch(Exception e){result=new TextWorkshop065.Result(ChatCalculator065.BAD,null);}
@@ -2302,6 +2307,26 @@ public class MainActivity extends Activity {
             final JSONObject before=lastChatAnchor();
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             reviewPerformance(perf,before);return;
+        }
+        if(ProjectDiagnose065.request(text)){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(ProjectDiagnose065.BAD);return;}
+            job("Sprawdzam związane źródła, importy i zapisane próby…",()->{
+                try{
+                    FileListing listing=fileListing("");if(listing.limited){chatReply(ProjectDiagnose065.BAD);return;}
+                    String project=hash(folder.toString()),raw=prefs.getString(ExampleMemory059.KEY,"{}");Set<String> paths=new TreeSet<>();Map<String,String> sources=new TreeMap<>();Map<String,byte[]> marks=new TreeMap<>();long total=0;
+                    for(int i=0;i<listing.paths.length();i++)paths.add(listing.paths.getString(i));
+                    for(String p:paths)if(p.endsWith(".py")||p.endsWith(".gd")){
+                        byte[] bytes=rawFile(p);total+=bytes.length;if(sources.size()>=40||bytes.length>80000||total>2000000){chatReply(ProjectDiagnose065.BAD);return;}
+                        String body=strictText(bytes);sources.put(p,body.startsWith("\ufeff")?body.substring(1):body);marks.put(p,bytes);
+                    }
+                    String answer=ProjectDiagnose065.inspect(paths,sources,raw,project,text);
+                    FileListing live=fileListing("");
+                    if(!folder.equals(tree)||listing.limited!=live.limited||!listing.paths.toString().equals(live.paths.toString())||!raw.equals(prefs.getString(ExampleMemory059.KEY,"{}"))){chatReply(ProjectDiagnose065.STALE);return;}
+                    for(String p:marks.keySet())if(!Arrays.equals(marks.get(p),rawFile(p))){chatReply(ProjectDiagnose065.STALE);return;}
+                    chatReply(answer);
+                }catch(Exception e){chatReply(ProjectDiagnose065.BAD);}
+            });return;
         }
         final String suspectQuery=DiagnosisEvidence065.request(text);
         if(suspectQuery!=null){

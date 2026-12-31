@@ -91,7 +91,18 @@ class ChatAgent:
         if context_only:
             kinds={mid:a.get("kind") for mid,a in anchors.items()}
             safe=[]
+            import chat_table065
+            skip_table_reply=False
             for row,raw in zip(entries,[x for x in rows if x[1] in ("user","assistant")]):
+                if row["role"]=="user":
+                    skip_table_reply=chat_table065.request(row["content"]) is not None or row["content"]==chat_table065.INVALID
+                    if skip_table_reply:
+                        if row["context_reset"]:safe.append({**row,"content":""})
+                        continue
+                if row["role"]=="assistant" and (skip_table_reply or kinds.get(raw[0])=="chat_table065"):
+                    skip_table_reply=False
+                    if row["context_reset"]:safe.append({**row,"content":""})
+                    continue
                 if row["role"]=="assistant" and kinds.get(raw[0])=="interrupted_generation":
                     if safe and safe[-1]["role"]=="user" and not safe[-1]["context_reset"]:
                         safe.pop()
@@ -429,6 +440,10 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import chat_table065
+        table_command=chat_table065.request(text)
+        if table_command is not None:
+            return chat_table065.handle(self,text,table_command,a)
         import chat_calculator065
         calculation=chat_calculator065.request(text,a)
         if calculation is not None:
@@ -525,6 +540,9 @@ class ChatAgent:
             self.add("user",text)
             answer,evidence=godot_performance059.run(self,perf,a)
             return self.result(answer,anchor=evidence)
+        import project_diagnose065
+        if project_diagnose065.request(text):
+            return self.result(project_diagnose065.run(self,text),anchor={"kind":"project_read","project":self.project_key()})
         import diagnosis_evidence065
         suspect_query=diagnosis_evidence065.request(text)
         if suspect_query is not None:

@@ -302,7 +302,7 @@ final class PersonalMemory {
             JSONObject row = history.optJSONObject(i);
             if (row == null) continue;
             String role = row.optString("role"), text = row.optString("content");
-            if ("user".equals(role) && (command(text) != null || LocalTasks058.request(text) != null)) {
+            if ("user".equals(role) && (command(text) != null || LocalTasks058.request(text) != null || ChatTable065.request(text)!=null || ChatTable065.INVALID.equals(text))) {
                 skipReply = true;
                 continue;
             }

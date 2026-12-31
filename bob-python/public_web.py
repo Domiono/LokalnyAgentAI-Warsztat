@@ -189,7 +189,7 @@ class Reader(HTMLParser):
 def clean(s,n):return " ".join((s or "").split())[:n]
 def _mime(content_type):
     mime = content_type.partition(";")[0].strip().lower()
-    if mime not in ("text/html", "application/xhtml+xml", "text/plain"):
+    if mime not in ("text/html", "application/xhtml+xml", "text/plain", "text/csv", "application/csv", "text/tab-separated-values"):
         raise ValueError("Nie jest to strona tekstowa.")
     return mime
 
@@ -199,8 +199,15 @@ def extract(raw,url,content_type="text/html"):
     if not isinstance(raw,bytes) or len(raw)>MAX_BYTES:
         raise ValueError("Strona przekracza limit odczytu.")
     research_stop059.check()
-    plain = _mime(content_type) == "text/plain"
+    mime=_mime(content_type)
+    if mime in ("text/csv","application/csv","text/tab-separated-values") and len(raw)>80000:raise ValueError("Publiczny CSV przekracza limit odczytu.")
+    plain = mime == "text/plain"
     source = page_charset059.decode(raw, content_type)
+    if mime in ("text/csv","application/csv","text/tab-separated-values"):
+        import public_csv065
+        table,summary=public_csv065.visible(source,mime=="text/tab-separated-values")
+        return {"url":url,"title":"","description":"","headings":[],"paragraphs":[],"links":[],"evidence":[],"table_capture":table,"public_csv065":summary}
+
     tables = TableCollector() if not plain and re.search(br"<table", raw, re.I) else None
     parser = Reader(tables)
     if plain:
@@ -364,7 +371,7 @@ def read_url(url):
         check_cooldown(h)
         ip=pinned_ip(h);conn=PinnedHTTPS(h,ip,min(10,left))
         try:
-            conn.request("GET",path,headers={"User-Agent":"LocalAgentAI/0.19 public website reader","Accept":"text/html,text/plain","Accept-Encoding":"identity","Connection":"close"})
+            conn.request("GET",path,headers={"User-Agent":"LocalAgentAI/0.19 public website reader","Accept":"text/html,text/plain,text/csv,text/tab-separated-values","Accept-Encoding":"identity","Connection":"close"})
             r=conn.getresponse()
             if r.status in (301,302,303,307,308):
                 location=r.getheader("Location")
@@ -374,12 +381,14 @@ def read_url(url):
             if r.status!=200:raise HttpError(r.status)
             if r.getheader("Content-Encoding","identity").lower()!="identity":raise ValueError("Strona używa nieobsługiwanej kompresji.")
             content_type = r.getheader("Content-Type", "")
-            _mime(content_type)  # Reject non-text responses before downloading the body.
-            return extract(read_body(r,MAX_BYTES,deadline),url,content_type)
+            mime=_mime(content_type)  # Reject non-text responses before downloading the body.
+            cap=80000 if mime in ("text/csv","application/csv","text/tab-separated-values") else MAX_BYTES
+            return extract(read_body(r,cap,deadline),url,content_type)
         finally:conn.close()
     raise ValueError("Za dużo przekierowań.")
 def format_result(r):
     lines=["Odczytałem publiczną stronę: "+r["url"]]
+    if r.get("public_csv065"):lines.append(r["public_csv065"])
     if r.get("title"):lines.append("Tytuł: "+r["title"])
     if r.get("description"):lines.append("Opis ze strony: "+r["description"])
     if r.get("headings"):lines.append("Nagłówki: "+" • ".join(r["headings"][:5]))

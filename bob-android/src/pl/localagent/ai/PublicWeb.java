@@ -209,7 +209,7 @@ final class PublicWeb {
 
     private static String mime(String type)throws IOException{
         String mime=type.split(";",2)[0].trim().toLowerCase(Locale.ROOT);
-        if(!Arrays.asList("text/html","application/xhtml+xml","text/plain").contains(mime))
+        if(!Arrays.asList("text/html","application/xhtml+xml","text/plain","text/csv","application/csv","text/tab-separated-values").contains(mime))
             throw new IOException("Nie jest to strona tekstowa.");
         return mime;
     }
@@ -217,8 +217,15 @@ final class PublicWeb {
     static Page extractDocument(String url,byte[] raw,String contentType)throws IOException{
         if(raw.length>CAP)throw new IOException("Strona przekracza limit odczytu.");
         ResearchStop059.check();
-        boolean plain="text/plain".equals(mime(contentType));
+        String kind=mime(contentType);boolean csv=Arrays.asList("text/csv","application/csv","text/tab-separated-values").contains(kind);
+        if(csv&&raw.length>80000)throw new IOException("Publiczny CSV przekracza limit odczytu.");
+        boolean plain="text/plain".equals(kind);
         String text=PageCharset059.decode(raw,contentType);
+        if(csv){
+            PublicCsv065.Result parsed=PublicCsv065.visible(text,kind.equals("text/tab-separated-values"));
+            VisibleEvidence.Extraction visible=new VisibleEvidence.Extraction(Collections.emptyList(),Collections.emptyList(),Collections.emptyList(),Collections.emptyList(),"");
+            return new Page(url,"Odczytałem publiczną stronę: "+url+"\n\n"+parsed.summary,"",Collections.emptyList(),Collections.emptyList(),Collections.emptyList(),visible,parsed.table);
+        }
         if(!plain)return extractPage(url,text);
         // Code examples in plain text must never become links or tables.
         org.jsoup.nodes.Document document=org.jsoup.nodes.Document.createShell("");
@@ -300,14 +307,14 @@ final class PublicWeb {
                 try(SSLSocket tls=(SSLSocket)factory.createSocket(raw,h,443,true)){
                     SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");params.setServerNames(Collections.singletonList(new SNIHostName(h)));tls.setSSLParameters(params);tls.startHandshake();
                     ResearchStop059.check();
-                    tls.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+h+"\r\nUser-Agent: LocalAgentAI/0.19 public website reader\r\nAccept: text/html,text/plain\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));tls.getOutputStream().flush();
+                    tls.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+h+"\r\nUser-Agent: LocalAgentAI/0.19 public website reader\r\nAccept: text/html,text/plain,text/csv,text/tab-separated-values\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));tls.getOutputStream().flush();
                     InputStream in=bounded(tls.getInputStream(),deadline);String[] status=PublicHttpHeaders.line(in,200).split(" ",3);if(status.length<2||!status[0].startsWith("HTTP/1."))throw new IOException("Nieprawidłowa odpowiedź HTTP.");
                     int code=Integer.parseInt(status[1]);Map<String,String> headers=PublicHttpHeaders.read(in);
                     if(Arrays.asList(301,302,303,307,308).contains(code)){String loc=headers.get("location");if(loc==null)throw new IOException("Brak adresu przekierowania.");url=url.resolve(loc);continue;}
                     if(code==429)rateLimit(h,headers.get("retry-after"));if(code!=200)throw new HttpError(code);
                     String type=headers.getOrDefault("content-type","");
-                    mime(type); // Reject non-text responses before downloading the body.
-                    return extractDocument(url.toString(),body(in,headers),type);
+                    String kind=mime(type); // Reject non-text responses before downloading the body.
+                    return extractDocument(url.toString(),Arrays.asList("text/csv","application/csv","text/tab-separated-values").contains(kind)?body(in,headers,80000):body(in,headers),type);
                 }
             }
         }
