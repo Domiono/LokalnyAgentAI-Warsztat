@@ -20,7 +20,7 @@ class TestManagedEngine(unittest.TestCase):
    p=Proc();self.spawned.append((cmd,p));return p
   self.m=ManagedEngine(self.root/"llama-server.exe",self.root/"bielik-15b-chat.gguf",ram=lambda:self.free,spawn=spawn,health=lambda p,k:True,client=lambda p:object(),logdir=self.root)
   # Private test fixture: skip multi-gigabyte hash only, never production.
-  self.m._verify_coder=lambda:self.root/"qwen-coder-7b.gguf"
+  self.m._verify_coder=lambda checkpoint=lambda:None:self.root/"qwen-coder-7b.gguf"
  def tearDown(self):
   self.m.stop();os.environ.clear();os.environ.update(self.old);self.tmp.cleanup()
  def test_success_and_restore(self):
@@ -49,7 +49,7 @@ class TestManagedEngine(unittest.TestCase):
   self.m.ensure();self.assertEqual(self.m.active,self.m.preferred)
  def test_missing_coder_keeps_conversation_running(self):
   self.m.ensure()
-  self.m._verify_coder=lambda:(_ for _ in ()).throw(ValueError("missing"))
+  self.m._verify_coder=lambda checkpoint=lambda:None:(_ for _ in ()).throw(ValueError("missing"))
   with self.assertRaises(ValueError):
    with self.m.coding():pass
   self.assertEqual(self.m.active,self.m.preferred);self.assertEqual(len(self.spawned),1)

@@ -177,8 +177,20 @@ class Workspace:
         # Deliberately separate from generic tool path/EXTS: existing .tscn only.
         from program_adapters import safe_path
         return safe_path(self.root,rel,{".tscn"})
+    def input_godot_path(self):
+        from program_adapters import safe_path
+        return safe_path(self.root,"project.godot",{".godot"})
+    def propose_input_godot(self,text,marker,old):
+        p=self.input_godot_path()
+        if len(text.encode())>80000 or p.stat().st_size>80000 or p.read_bytes()!=old.encode() or marker["path"]!="project.godot" or marker["new"]!=digest(text):raise ValueError("Konfiguracja zmieniła się.")
+        key=digest("project.godot"+"\n"+text)[:12]
+        self.pending[key]={"path":"project.godot","old":digest(old.replace("\r\n","\n").replace("\r","\n")),"text":text,"input_repair067":marker,"exact_old":digest(old)}
+        return {"proposal":key,"path":"project.godot"}
     def proposal_path(self,row):
-        if (row.get("signal_repair066") or row.get("mask_repair067")) or row.get("undo") and row["path"].endswith(".tscn"):
+        if row.get("input_repair067") or row.get("undo") and row["path"]=="project.godot":
+            if row["path"]!="project.godot":raise ValueError("Niedozwolona konfiguracja.")
+            return self.input_godot_path()
+        if (row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("undo") and row["path"].endswith(".tscn"):
             return self.scene_signal_path(row["path"])
         return self.path(row["path"])
     def proposal_read(self,row):
@@ -198,7 +210,7 @@ class Workspace:
             return journal.restore(self,key)
         p=self.proposal_path(row)
         def checked_bytes():
-            if (row.get("signal_repair066") or row.get("mask_repair067")):
+            if (row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")):
                 from godot_signal_repair066 import read_bytes
             else:
                 from project_audit052 import read_bytes
@@ -225,7 +237,7 @@ class Workspace:
         nonce=None
         original=None
         undo_before=None
-        if journal is not None and ((row.get("signal_repair066") or row.get("mask_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067")):
+        if journal is not None and ((row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067") or row.get("typed_condition067")):
             undo_before=journal.db.execute("SELECT * FROM last_local_edit WHERE id=1").fetchone()
         if journal is not None:
             if old is not None:
@@ -260,7 +272,7 @@ class Workspace:
                     _,live,live_id=exact(self,row["path"])
                     if live!=original or live_id!=original_id:raise ValueError("Plik zmienił się przed zapisem.")
             except Exception:
-                if ((row.get("signal_repair066") or row.get("mask_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067")) and journal is not None and nonce:
+                if ((row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067") or row.get("typed_condition067")) and journal is not None and nonce:
                     # Restore previous undo only if our own uncommitted record is current.
                     with journal.db:
                         current=journal.db.execute("SELECT nonce,state FROM last_local_edit WHERE id=1").fetchone()

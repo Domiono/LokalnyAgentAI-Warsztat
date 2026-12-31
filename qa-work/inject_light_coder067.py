@@ -23,7 +23,7 @@ replace('''        return CodingProfilePolicy.installed(profile,file.isFile(),fi
         return CodingProfilePolicy.installed(profile,file.isFile(),file.length());''')
 # Keep actual full-byte hash and identity checks, replace expected size/hash
 # solely for the explicitly marked tiny synthetic QA file.
-start=s.index('    private void verifyCodingFile(');end=s.index('    private void enterCodingModel',start)
+start=s.index('    private void verifyCodingFile(');end=s.index('    private boolean enterCodingModel',start)
 section=s[start:end]
 section=section.replace('if(!CodingProfilePolicy.installed(profile,target.isFile(),target.length())','long expectedSize=qaLight067()&&profile==ModelProfiles.THREE?5:profile.size;\n        String expectedSha=qaLight067()&&profile==ModelProfiles.THREE?hash("coder"):profile.sha;\n        if(!(target.isFile()&&target.length()==expectedSize)')
 section=section.replace('read>profile.size','read>expectedSize').replace('read!=profile.size||target.length()!=profile.size','read!=expectedSize||target.length()!=expectedSize').replace('hex(sum.digest()).equals(profile.sha)','hex(sum.digest()).equals(expectedSha)')

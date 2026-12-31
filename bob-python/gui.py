@@ -243,9 +243,11 @@ el("research-stop").onclick=()=>{
  status("Przerywam po bieżącej operacji sieciowej…");
  activeResearch.abort();
 };
-let activeGeneration059=null;
-function modelButton059(control){
- activeGeneration059=control;
+let activeGeneration059=null, preparingCoder067=false;
+function modelButton059(control,preparing=false){
+ activeGeneration059=control;preparingCoder067=!!control&&preparing;
+ el("model-stop").textContent=preparingCoder067?"Przerwij przygotowanie modelu":"Przerwij odpowiedź";
+ el("model-stop").title=preparingCoder067?"Przerwij przed uruchomieniem zadania kodowania":"Zatrzymaj tę odpowiedź i zwolnij model z pamięci";
  el("model-stop").hidden=!control;
  el("model-stop").disabled=!control;
  if(control)status("Lokalny model pisze odpowiedź…");
@@ -253,7 +255,7 @@ function modelButton059(control){
 el("model-stop").onclick=()=>{
  if(!activeGeneration059||activeGeneration059.signal.aborted)return;
  el("model-stop").disabled=true;
- status("Przerywam odpowiedź i zwalniam model…");
+ status(preparingCoder067?"Przerywam przygotowanie modelu…":"Przerywam odpowiedź i zwalniam model…");
  activeGeneration059.abort();
 };
 async function chatStream(text){
@@ -265,7 +267,7 @@ async function chatStream(text){
  if(!response.ok){let v=await response.json();throw Error(v.error||"Błąd "+response.status)}
  const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",result=null;
  while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});let lines=pending.split("\\n");pending=lines.pop();
-  for(const line of lines){if(!line)continue;const event=JSON.parse(line);if(event.research_active===true)researchButton(control);if(event.research_active===false)researchButton(null);if(event.model_active===true)modelButton059(control);if(event.model_loading===true)status("Wczytuję lokalny model…");if(event.model_active===false)modelButton059(null);if(event.progress){status(event.progress);previewProgress(event.progress)}if(event.preview)previewPage(event.preview);if(event.error)throw Error(event.error);if(event.result)result=event.result}
+  for(const line of lines){if(!line)continue;const event=JSON.parse(line);if(event.research_active===true)researchButton(control);if(event.research_active===false)researchButton(null);if(event.model_active===true)modelButton059(control,event.coder_preparing067===true);if(event.model_loading===true)status("Wczytuję lokalny model…");if(event.model_active===false)modelButton059(null);if(event.progress){status(event.progress);previewProgress(event.progress)}if(event.preview)previewPage(event.preview);if(event.error)throw Error(event.error);if(event.result)result=event.result}
   if(done)break;
  }
  if(!result)throw Error("Przerwano połączenie z Bobem. Sprawdź historię rozmowy.");return result;
@@ -831,6 +833,9 @@ class State:
             trace_attribute_repair067.verify(self.chat,self.w.pending[key])
             import godot_node_repair067
             godot_node_repair067.verify(self.chat,self.w.pending[key])
+            import godot_input_repair067,typed_condition_repair067
+            godot_input_repair067.verify(self.chat,self.w.pending[key])
+            typed_condition_repair067.verify(self.chat,self.w.pending[key])
             import godot_mask_repair067
             godot_mask_repair067.verify(self.chat,self.w.pending[key])
             import godot_signal_repair066,trace_name_repair066
@@ -844,7 +849,7 @@ class State:
             example_repair059.verify(self.chat,self.w.pending[key])
             blocked,check=approval_regression065.guard(self.chat,[self.w.pending[key]])
             if blocked:return self.chat.result(check,blocked=True)
-            receipt=self.w.apply(key,self.undo,final_check=lambda:(godot_mask_repair067.verify(self.chat,self.w.pending[key]),schema_defaults_repair067.verify(self.chat,self.w.pending[key]),trace_file_repair067.verify(self.chat,self.w.pending[key]),trace_keyword_repair067.verify(self.chat,self.w.pending[key]),trace_attribute_repair067.verify(self.chat,self.w.pending[key]),godot_node_repair067.verify(self.chat,self.w.pending[key]),godot_signal_repair066.verify(self.chat,self.w.pending[key]),trace_name_repair066.verify(self.chat,self.w.pending[key]),example_repair059.verify(self.chat,self.w.pending[key]) if self.w.pending[key].get("repair_transfer067") else None))
+            receipt=self.w.apply(key,self.undo,final_check=lambda:(godot_input_repair067.verify(self.chat,self.w.pending[key]),typed_condition_repair067.verify(self.chat,self.w.pending[key]),godot_mask_repair067.verify(self.chat,self.w.pending[key]),schema_defaults_repair067.verify(self.chat,self.w.pending[key]),trace_file_repair067.verify(self.chat,self.w.pending[key]),trace_keyword_repair067.verify(self.chat,self.w.pending[key]),trace_attribute_repair067.verify(self.chat,self.w.pending[key]),godot_node_repair067.verify(self.chat,self.w.pending[key]),godot_signal_repair066.verify(self.chat,self.w.pending[key]),trace_name_repair066.verify(self.chat,self.w.pending[key]),example_repair059.verify(self.chat,self.w.pending[key]) if self.w.pending[key].get("repair_transfer067") else None))
             history_warning=""
             try:self.edit_history.record(self.undo.scope(self.w),receipt["path"],"undo" if receipt.get("undo") else "save")
             except (ValueError,OSError,sqlite3.Error):history_warning=" Nie potwierdzono zapisu historii zmian."
@@ -895,7 +900,7 @@ class State:
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))
                 row=self.w.pending[data["id"]]
-                if row.get("project_examples065") or row.get("symptom_repair066") or row.get("package_import066") or row.get("composition066") or (row.get("signal_repair066") or row.get("mask_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067"):raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
+                if row.get("project_examples065") or row.get("symptom_repair066") or row.get("package_import066") or row.get("composition066") or (row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("typed_condition067"):raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
                 import example_repair059
                 example_repair059.verify(self.chat,row)
                 if row.get("undo"):raise ValueError("Cofnięcie dotyczy tylko lokalnego pliku.")

@@ -1,0 +1,1 @@
+Reviewed 0.67 exact dual-platform QA cases: godotinput067, typedcases067, condition067, learnroutine067, portableroutines067, copytests067

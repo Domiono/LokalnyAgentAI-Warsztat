@@ -93,28 +93,32 @@ def read(w,name):
     path=safe_path(w.root,name,{".json"})
     with path.open("rb") as stream:return stream.read(CAP+1)
 
-def handle(chat,command):
+def handle(chat,command,provider=None):
     mode,name=command
-    if mode=="bad" or not valid_name(name):return BAD
-    project=chat.project_key();raw=lessons.stored(chat);w=chat.s.w
+    bad=provider.BAD if provider else BAD
+    active=provider or lessons
+    if mode=="bad" or not valid_name(name):return bad
+    project=chat.project_key();raw=active.stored(chat);w=chat.s.w
     try:
         if mode=="export":
             path=safe_path(w.root,name,{".json"},must_exist=False)
             # Do not export into an existing local file, even if content matches.
             for i,existing in enumerate(w.root.iterdir()):
-                if i>=2000:return BAD
+                if i>=2000:return bad
                 if existing.name.casefold()==name.casefold():return EXISTS
             if path.exists():return EXISTS
-            data=export_data(raw,project,w)
-            if chat.project_key()!=project or lessons.stored(chat)!=raw:return STALE
+            data=(provider.export_data if provider else export_data)(raw,project,w)
+            if chat.project_key()!=project or active.stored(chat)!=raw:return STALE
             with path.open("xb") as stream:stream.write(data);stream.flush()
-            if read(w,name)!=data or chat.project_key()!=project or lessons.stored(chat)!=raw:return STALE
+            if read(w,name)!=data or chat.project_key()!=project or active.stored(chat)!=raw:return STALE
+            if provider:return provider.exported(name)
             return ("Wyeksportowałem sprawdzone odczyty do lokalnego pliku "+name+". Możesz przenieść go razem z plikami projektu na drugi komputer. "
                     "Pakiet zawiera wyłącznie nazwy skrótów i polecenia z względnymi ścieżkami (mogą ujawniać nazwy plików i kolumn), bez wyników, historii czy danych dostępowych. Nie wysłałem go do sieci.")
-        data=read(w,name);d,added,unchanged=import_data(raw,project,data,w)
-        if chat.project_key()!=project or lessons.stored(chat)!=raw or read(w,name)!=data:return STALE
-        if added:lessons.persist(chat,raw,d)
+        data=read(w,name);d,added,unchanged=(provider.import_data if provider else import_data)(raw,project,data,w)
+        if chat.project_key()!=project or active.stored(chat)!=raw or read(w,name)!=data:return STALE
+        if added:active.persist(chat,raw,d)
+        if provider:return provider.imported(added,unchanged)
         return ("Zaimportowałem sprawdzone odczyty do bieżącego projektu: "+str(added)+" nowych, "+str(unchanged)+" już identycznych. "
                 "Ponownie potwierdziłem kompletne lokalne odczyty w tym folderze. Nie przenoszę wyników ani nie uruchamiam zapisanych poleceń automatycznie. Pliki bez zmian.")
     except FileExistsError:return EXISTS
-    except (OSError,ValueError,TypeError,KeyError,UnicodeError,sqlite3.Error,RecursionError):return BAD
+    except (OSError,ValueError,TypeError,KeyError,UnicodeError,sqlite3.Error,RecursionError):return bad

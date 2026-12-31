@@ -12,21 +12,40 @@ f=OUT/"cost.py";f.write_bytes(OLD);adb("push",str(f),"/sdcard/Documents/BobQA/co
 f=OUT/"total.py";f.write_bytes(DEST);adb("push",str(f),"/sdcard/Documents/BobQA/total.py")
 adb("shell","am","start","-W","-n","pl.localagent.ai.bob/pl.localagent.ai.MainActivity");time.sleep(8)
 def reveal(text):
- for _ in range(10):
-  root=ET.fromstring(dump())
-  found=next((n for n in reversed(list(root.iter("node"))) if text in n.get("text","")),None)
-  if found is not None:return found
-  scroll=next(n for n in root.iter("node") if n.get("class")=="android.widget.ScrollView")
-  a,b,c,d=map(int,re.findall(r"\d+",scroll.get("bounds","")));x=(a+c)//2
-  adb("shell","input","swipe",str(x),str(b+30),str(x),str(d-30),"450");time.sleep(1)
- capture("unrevealed");raise RuntimeError("Missing actual chat text")
+ # Latest messages/approval actions are at the bottom, not above the current view.
+ # First inspect the live UI, then scroll toward newest, then a short reverse scan
+ # for long text bubbles near the bottom. Never infer visibility from prefs.
+ for toward_newest,attempts in ((True,8),(False,4)):
+  for _ in range(attempts):
+   root=ET.fromstring(dump())
+   found=next((n for n in reversed(list(root.iter("node"))) if text in n.get("text","")),None)
+   if found is not None:return found
+   scroll=next(n for n in root.iter("node") if n.get("class")=="android.widget.ScrollView")
+   a,b,c,d=map(int,re.findall(r"\d+",scroll.get("bounds","")));x=(a+c)//2
+   top=b+max(35,(d-b)//8);bottom=d-max(35,(d-b)//8)
+   adb("shell","input","swipe",str(x),str(bottom if toward_newest else top),str(x),str(top if toward_newest else bottom),"450");time.sleep(1)
+ (OUT/"unrevealed-last-turn.json").write_text(json.dumps(history()[-3:],ensure_ascii=False,indent=2))
+ capture("unrevealed");raise RuntimeError("Missing actual chat text; see exact synthetic last-turn log")
 def history():
  assert adb("get-serialno").startswith(b"emulator-")
  raw=adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml")
  return json.loads(ET.fromstring(raw).find("string[@name='chat_history']").text)
 from android_input065 import send_exact as send_text
+def await_reply(expected,submitted=None,before=None):
+ # A fast read-only task can finish while the input IME is hiding and before
+ # UIAutomator exposes the newly laid-out bubble. Wait for the exact actual
+ # synthetic chat record, then separately verify the visible UI.
+ deadline=time.monotonic()+60
+ while time.monotonic()<deadline:
+  rows=history()
+  if rows and rows[-1].get("role")=="assistant" and expected in rows[-1].get("content",""):
+   if (submitted is None or len(rows)>=2 and rows[-2].get("role")=="user" and rows[-2].get("content")==submitted) and (before is None or rows!=before):
+    return
+  time.sleep(.5)
+ (OUT/"unexpected-last-turn.json").write_text(json.dumps(history()[-4:],ensure_ascii=False,indent=2))
+ capture("unexpected-last-turn");raise RuntimeError("Actual saved synthetic reply did not match; see exact last-turn log")
 def send(q,expected,label,preview=True):
- send_text(q);reveal(expected);last_turn(expected,submitted=q);capture(label)
+ send_text(q);await_reply(expected,submitted=q);reveal(expected);last_turn(expected,submitted=q);capture(label)
  row=history()[-1]
  if preview:
   assert row.get("anchor",{}).get("kind")=="local_blender",row
@@ -49,7 +68,7 @@ def rewrite(name,data):
 def approve(expected):
  tap(reveal("Zapisz poprawkę"))
  modal=wait_for(lambda root:next((v for v in root.iter("node") if v.get("resource-id")=="android:id/button1" and v.get("text","").lower()=="zapisz"),None))
- tap(modal);reveal(expected)
+ before=history();tap(modal);await_reply(expected,before=before);reveal(expected)
 send(SAVE,"Zaliczone 0/3","repairtransfer067-source-tests",False)
 send(REPAIR,"po zmianie 3/3","repairtransfer067-source-proposal",False)
 assert current("cost.py")==OLD

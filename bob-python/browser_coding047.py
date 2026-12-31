@@ -25,7 +25,7 @@ def spawn(cmd,**kwargs):
     return p
 m=ManagedEngine(root/"llama-server.exe",root/"bielik-15b-chat.gguf",ram=lambda:free,spawn=spawn,logdir=root)
 # QA-only: replace large GGUF hash check with fixture. All actual Popen and stop/start logic is production.
-m._verify_coder=lambda:root/"qwen-coder-7b.gguf"
+m._verify_coder=lambda checkpoint=lambda:None:root/"qwen-coder-7b.gguf"
 try:
     m.ensure()
     gui.serve(gui.State(Workspace(root),Memory(str(root/"memory.sqlite")),m),no_browser=True)

@@ -595,6 +595,9 @@ class ChatAgent:
         follow_readonly=readonly_follow065.request(text)
         if follow_readonly is not None:
             return readonly_follow065.handle(self,text,follow_readonly,a)
+        import learn_routine067
+        learn_plan=learn_routine067.request(text)
+        if learn_plan is not None:return learn_routine067.handle(self,text,learn_plan,a)
         import readonly_batch065
         batch=readonly_batch065.request(text)
         if batch is not None:
@@ -776,6 +779,11 @@ class ChatAgent:
         if csv_learn is not None:
             self.add("user",text)
             return self.result(csv_learning063.handle(self,csv_learn),anchor={"kind":"project_read","project":self.project_key()})
+        import copy_tests067
+        inherited_tests=copy_tests067.request(text)
+        if inherited_tests is not None:
+            self.add("user",text)
+            return self.result(copy_tests067.handle(self,inherited_tests),anchor={"kind":"project_read","project":self.project_key()})
         import example_memory059
         import helper_composition066
         composed=helper_composition066.request(text)
@@ -811,7 +819,11 @@ class ChatAgent:
             self.add("user","Podobne zapamiętane odczyty projektu")
             answer,detail=intent_retrieve066.handle(self,intent_retrieval,a)
             return self.result(answer,anchor=detail or {"kind":"local_chat_history"})
-        import portable_lessons066
+        import portable_lessons066,portable_routines067
+        routine_pack=portable_routines067.request(text)
+        if routine_pack is not None:
+            self.add("user","Przenoszenie zapamiętanych rutyn projektu")
+            return self.result(portable_lessons066.handle(self,routine_pack,portable_routines067),anchor={"kind":"local_chat_history"})
         portable=portable_lessons066.request(text)
         if portable is not None:
             self.add("user","Przenoszenie zapamiętanych odczytów projektu")
@@ -1216,6 +1228,11 @@ class ChatAgent:
         csv_compare=csv_patch_compare063.request(text)
         if csv_compare is not None:
             return csv_patch_compare063.handle(self,csv_compare)
+        import typed_condition_repair067
+        if typed_condition_repair067.request(text):return self.result(typed_condition_repair067.handle(self,text))
+        import typed_function_cases067
+        typed_cases=typed_function_cases067.request(text)
+        if typed_cases is not None:return typed_function_cases067.handle(self,typed_cases)
         import csv_function_tests063
         csv_tests=csv_function_tests063.request(text)
         if csv_tests is not None:
@@ -2597,6 +2614,8 @@ class ChatAgent:
         if tool in ("diagnosis","programming"):
             node_repair=godot_node_repair067.handle(self,text)
             if node_repair is not None:return self.result(node_repair)
+        import godot_input_repair067
+        if godot_input_repair067.request(text):return self.result(godot_input_repair067.handle(self,text))
         import godot_mask_repair067
         if godot_mask_repair067.request(text):return self.result(godot_mask_repair067.handle(self,text))
         import godot_signal_repair066

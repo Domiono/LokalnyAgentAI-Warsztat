@@ -35,6 +35,11 @@ final class FunctionalModel067{
   return new JSONObject().put("model","local").put("messages",messages).put("temperature",0.0).put("max_tokens",64).put("seed",42);
  }
  static JSONArray result(String status,int n)throws Exception{return new JSONArray().put(status).put(n);}
+ /** Existing numeric evaluator expects the complete example [x,y,expected], not input-only. */
+ static int scoreCode(FunctionProbe059.Function f,double[][] checks){
+  int passed=0;for(double[] row:checks)try{if(Math.abs(f.call(row)-row[2])<=1e-8)passed++;}catch(Exception ignored){}
+  return passed;
+ }
  static boolean sameValue(Object a,Object b){if(a instanceof JSONArray&&b instanceof JSONArray)return a.toString().equals(b.toString());return a!=null&&a.equals(b);}
  static JSONArray grade(Case c,JSONObject reply)throws Exception{
   Object value;try{value=reply.getJSONArray("choices").getJSONObject(0).getJSONObject("message").opt("content");}catch(Exception e){return result("format",0);}
@@ -42,7 +47,7 @@ final class FunctionalModel067{
   if(c.kind.equals("code")){
    if(!t.matches("[a-zA-Z0-9_ .+*/(),-]{1,120}"))return result("format",0);
    FunctionProbe059.Function f;try{f=new FunctionProbe059.Function("def fn(x,y):\n    return "+t+"\n",false);}catch(Exception e){return result("format",0);}
-   int passed=0;for(double[] row:c.checks)try{if(Math.abs(f.call(new double[]{row[0],row[1]})-row[2])<=1e-8)passed++;}catch(Exception ignored){}
+   int passed=scoreCode(f,c.checks);
    return result(passed==c.checks.length?"ok":"wrong",passed);
   }
   if(c.kind.equals("context")){

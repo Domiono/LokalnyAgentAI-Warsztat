@@ -44,15 +44,16 @@ class ManagedEngine:
         free=self.ram()
         if free is None or free<estimated_ram(path.stat().st_size):
             raise ValueError("Nie potwierdziłem wystarczającego wolnego RAM-u dla "+path.name+". Zamknij inne aplikacje i spróbuj ponownie.")
-    def _verify_coder(self):
+    def _verify_coder(self,checkpoint=lambda:None):
         # Keep prior preference and validate a chosen file before stopping
         # chat. Only use the preinstalled 3B when no stronger file is present
         # (or after actual post-release RAM rules out the stronger one).
-        if self.compact_coder.is_file():return self._verify_coding_file(PROFILES["code4"],self.compact_coder)
-        if self.coder.is_file():return self._verify_coding_file(PROFILES["7"],self.coder)
-        if self.light_coder.is_file():return self._verify_coding_file(PROFILES["3"],self.light_coder)
+        if self.compact_coder.is_file():return self._verify_coding_file(PROFILES["code4"],self.compact_coder,checkpoint)
+        if self.coder.is_file():return self._verify_coding_file(PROFILES["7"],self.coder,checkpoint)
+        if self.light_coder.is_file():return self._verify_coding_file(PROFILES["3"],self.light_coder,checkpoint)
         raise ValueError("Brakuje zainstalowanego Qwen Coder 3B, Qwen3 4B lub Qwen Coder 7B. Nic nie pobrałem.")
-    def _verify_coding_file(self,profile,path):
+    def _verify_coding_file(self,profile,path,checkpoint=lambda:None):
+        checkpoint()
         if not path.is_file() or path.is_symlink() or path.resolve().parent!=self.preferred.parent:
             raise ValueError("Nie znalazłem zwykłego pliku modelu kodowania.")
         before=path.stat()
@@ -60,9 +61,11 @@ class ManagedEngine:
         h=hashlib.sha256();read=0
         with path.open("rb") as f:
             for chunk in iter(lambda:f.read(1024**2),b""):
+                checkpoint()
                 read+=len(chunk)
                 if read>profile.size:raise ValueError("Plik modelu kodowania zmienił się podczas kontroli.")
                 h.update(chunk)
+        checkpoint()
         after=path.stat()
         if (read!=profile.size or (before.st_size,before.st_mtime_ns,before.st_ino,before.st_dev)!=(after.st_size,after.st_mtime_ns,after.st_ino,after.st_dev)
                 or path.is_symlink() or path.resolve().parent!=self.preferred.parent):
@@ -183,22 +186,31 @@ class ManagedEngine:
     @contextlib.contextmanager
     def coding(self):
         if not self._mode(self.preferred):raise ValueError("Wybrano już profil poza trybem rozmowy.")
-        path=self._verify_coder() # before stopping the conversation or changing any state
+        import model_stop059
         self.warning=None
+        changed=False
         try:
-            self.stop()
-            if path.name!=PROFILES["3"].filename and self.light_coder.is_file():
-                free=self.ram()
-                # Only lower the temporary coding profile after a confirmed
-                # post-release RAM reading, never on a corrupt stronger file.
-                if type(free) is int and self._light_ram067()<=free<estimated_ram(path.stat().st_size):
-                    path=self._verify_coding_file(PROFILES["3"],self.light_coder)
-            self.start(path,temporary_coding=True)
+            # This window ends before any code inference or proposed edit.
+            with model_stop059.preparing_coder067() as (checkpoint,cancelled):
+                path=self._verify_coder(checkpoint)
+                checkpoint()
+                changed=True
+                self.stop()
+                if path.name!=PROFILES["3"].filename and self.light_coder.is_file():
+                    free=self.ram()
+                    # Only lower the temporary coding profile after a confirmed
+                    # post-release RAM reading, never on a corrupt stronger file.
+                    if type(free) is int and self._light_ram067()<=free<estimated_ram(path.stat().st_size):
+                        path=self._verify_coding_file(PROFILES["3"],self.light_coder,checkpoint)
+                checkpoint()
+                self.start(path,temporary_coding=True,cancelled=cancelled)
+                checkpoint()
             yield self.client
         finally:
             # Even a failed coder start restores the preferred profile marker.
-            try:self.stop()
-            except (ValueError,OSError) as exc:self.warning=str(exc)
+            if changed:
+                try:self.stop()
+                except (ValueError,OSError) as exc:self.warning=str(exc)
             self._mark(self.preferred)
             # Restore the selected profile, not a second resident model.
             # Reviewing a proposed patch and offline tools need no LLM. A normal

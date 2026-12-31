@@ -60,6 +60,15 @@ def handle(chat,text,rows):
     prepared,error=plan(rows)
     chat.add("user",text)
     if error:return chat.result(error)
-    answer,has_file,last=execute(chat.s.w,prepared)
-    anchor={"kind":"project_read","project":chat.project_key()} if has_file else {"kind":"everyday059","context":last} if last else None
+    import learn_routine067
+    project=chat.project_key()
+    if project and learn_routine067.eligible(rows) is not None:
+        answer,hashes=learn_routine067.observe(chat.s.w,rows)
+        if chat.project_key()!=project:return chat.result(FAIL)
+        anchor={"kind":"project_read","project":project}
+        proof=learn_routine067.evidence(rows,hashes)
+        if proof is not None:anchor["learn_routine067"]=proof
+    else:
+        answer,has_file,last=execute(chat.s.w,prepared)
+        anchor={"kind":"project_read","project":chat.project_key()} if has_file else {"kind":"everyday059","context":last} if last else None
     return chat.result(answer,anchor=anchor)

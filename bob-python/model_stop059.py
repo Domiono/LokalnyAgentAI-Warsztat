@@ -97,3 +97,28 @@ def generation(manager):
                     pass
             raise Cancelled(message) from None
         emit({"model_active": False})
+
+
+CODER_PREP_CANCEL067 = "Odpowiedź przerwana. Przygotowanie modelu do programowania przerwane. Nie uruchomiłem zadania ani nie zmieniłem wybranego profilu."
+
+@contextmanager
+def preparing_coder067():
+    """Cancellation before entering temporary coding; not a save/agent stop."""
+    stream = _stream.get()
+    if stream is None:
+        yield (lambda:None), None
+        return
+    emit, disconnected = stream
+    def checkpoint():
+        if disconnected():
+            raise Cancelled(CODER_PREP_CANCEL067)
+    emit({"model_active":True,"coder_preparing067":True,"progress":"Sprawdzam integralność i przygotowuję lokalny model kodowania…"})
+    try:
+        checkpoint()
+        yield checkpoint, disconnected
+    except InterruptedError:
+        if disconnected():
+            raise Cancelled(CODER_PREP_CANCEL067) from None
+        raise
+    finally:
+        emit({"model_active":False})
