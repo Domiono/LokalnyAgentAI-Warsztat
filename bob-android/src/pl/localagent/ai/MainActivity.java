@@ -3972,6 +3972,14 @@ public class MainActivity extends Activity {
             try{ResearchBundle054.Result bundle=ResearchBundle054.combine(anchor);chatAppendAnchor(bundle.text,null,bundle.evidence);}
             catch(Exception e){chatAppend("assistant","Nie potwierdziłem zapisanych odczytów.");}return;
         }
+        final String[] multi063=ResearchMultifacet063.request(text);
+        if(multi063!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(multi063.length!=4){chatAppendAnchor(ResearchMultifacet063.HOLD,null,anchor);return;}
+            researchJob("Porównuję dwa tematy pod dwoma kryteriami…",()->{
+                ResearchPair062.Result result=ResearchMultifacet063.run(multi063,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Porównanie źródeł zakończone.");};
+            });return;
+        }
         final String[] pair062=ResearchPair062.request(text);
         if(pair062!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(pair062.length!=3){chatAppendAnchor(ResearchPair062.HOLD,null,anchor);return;}
