@@ -24,18 +24,22 @@ class Handler(BaseHTTPRequestHandler):
   raw=json.dumps(response).encode()
   self.send_response(200);self.send_header("Content-Length",str(len(raw)));self.end_headers();self.wfile.write(raw)
 def private(*args):return adb("shell","run-as",pkg,*args)
-def profile():
- # A fresh app may have no preferences file until the first history write.
- # Verify explicit absence inside run-as; do not treat malformed XML, generic
- # read errors or permissions failure as absence.
- import shlex
- path="shared_prefs/private_agent.xml"
- absent=b"QA_PREFS_ABSENT_066"
- command=f"if [ -f {path} ]; then cat {path}; elif [ ! -e {path} ]; then printf QA_PREFS_ABSENT_066; else exit 3; fi"
- raw=adb("exec-out","run-as",pkg,"sh","-c",shlex.quote(command))
- if raw==absent:return (None,None)
- r=ET.fromstring(raw)
- assert r.tag=="map"
+def profile_before():
+ # This file was created by the actual launched Activity, reading just the
+ # two real SharedPreferences keys without writing either. No shell quoting.
+ import json
+ raw=adb("exec-out","run-as",pkg,"cat","files/qa-structured-profile-before066.json")
+ try:r=json.loads(raw)
+ except ValueError as exc:raise AssertionError(f"Missing/malformed synthetic initial snapshot: {raw[:120]!r}") from exc
+ assert isinstance(r,dict) and set(r)<= { "selected_model", "use7b" }
+ if "selected_model" in r:assert type(r["selected_model"]) is str
+ if "use7b" in r:assert type(r["use7b"]) is bool
+ return (("present",r["selected_model"]) if "selected_model" in r else None,("present","true" if r["use7b"] else "false") if "use7b" in r else None)
+def profile_after():
+ # After actual chat history is persisted, independently read actual XML
+ # through the same direct cat used by last_turn. Absence now is a failure.
+ raw=adb("exec-out","run-as",pkg,"cat","shared_prefs/private_agent.xml")
+ r=ET.fromstring(raw);assert r.tag=="map"
  selected=r.findall("./*[@name='selected_model']")
  legacy=r.findall("./*[@name='use7b']")
  assert len(selected)<=1 and len(legacy)<=1
@@ -48,8 +52,9 @@ try:
  adb("shell","am","force-stop",pkg)
  private("mkdir","-p","files")
  private("touch","files/qa-structuredcontext066")
+ private("rm","-f","files/qa-structured-profile-before066.json")
  adb("shell","am","start","-W","-n",pkg+"/pl.localagent.ai.MainActivity");time.sleep(8)
- before=profile()
+ before=profile_before()
  send_text("QA structured large");node("Nie wysłałem uciętego kodu")
  last_turn("Nie wysłałem uciętego kodu","QA structured large")
  assert [x[0] for x in calls]==["/apply-template","/tokenize"]
@@ -63,10 +68,10 @@ try:
  send_text("QA structured valid");node("QA gotowy wynik")
  last_turn("QA gotowy wynik","QA structured valid")
  assert [x[0] for x in calls]==["/apply-template","/tokenize","/v1/chat/completions"]
- assert profile()==before
+ assert profile_after()==before
  capture("structured066-recovery")
  print("PASS Android actual chat request: over budget sent tokenizer only; partial valid JSON refused; next full response accepted; selected model profile preserved.")
 finally:
- private("rm","-f","files/qa-structuredcontext066")
+ private("rm","-f","files/qa-structuredcontext066","files/qa-structured-profile-before066.json")
  adb("reverse","--remove","tcp:"+str(port))
  server.shutdown();server.server_close();t.join()

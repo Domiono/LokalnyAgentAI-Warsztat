@@ -11,18 +11,22 @@ def await_trace(text,timeout=20):
   if text in traces():return
   time.sleep(.2)
  raise AssertionError(traces())
-def profile():
- # A fresh app may have no preferences file until the first history write.
- # Verify explicit absence inside run-as; do not treat malformed XML, generic
- # read errors or permissions failure as absence.
- import shlex
- path="shared_prefs/private_agent.xml"
- absent=b"QA_PREFS_ABSENT_066"
- command=f"if [ -f {path} ]; then cat {path}; elif [ ! -e {path} ]; then printf QA_PREFS_ABSENT_066; else exit 3; fi"
- raw=adb("exec-out","run-as",pkg,"sh","-c",shlex.quote(command))
- if raw==absent:return (None,None)
- r=ET.fromstring(raw)
- assert r.tag=="map"
+def profile_before():
+ # This file was created by the actual launched Activity, reading just the
+ # two real SharedPreferences keys without writing either. No shell quoting.
+ import json
+ raw=adb("exec-out","run-as",pkg,"cat","files/qa-cold-profile-before066.json")
+ try:r=json.loads(raw)
+ except ValueError as exc:raise AssertionError(f"Missing/malformed synthetic initial snapshot: {raw[:120]!r}") from exc
+ assert isinstance(r,dict) and set(r)<= { "selected_model", "use7b" }
+ if "selected_model" in r:assert type(r["selected_model"]) is str
+ if "use7b" in r:assert type(r["use7b"]) is bool
+ return (("present",r["selected_model"]) if "selected_model" in r else None,("present","true" if r["use7b"] else "false") if "use7b" in r else None)
+def profile_after():
+ # After actual chat history is persisted, independently read actual XML
+ # through the same direct cat used by last_turn. Absence now is a failure.
+ raw=adb("exec-out","run-as",pkg,"cat","shared_prefs/private_agent.xml")
+ r=ET.fromstring(raw);assert r.tag=="map"
  selected=r.findall("./*[@name='selected_model']")
  legacy=r.findall("./*[@name='use7b']")
  assert len(selected)<=1 and len(legacy)<=1
@@ -31,12 +35,13 @@ def profile():
  return (("present",selected[0].text or "") if selected else None,("present",legacy[0].get("value")) if legacy else None)
 adb("shell","am","force-stop",pkg)
 private("mkdir","-p","files")
+private("rm","-f","files/qa-cold-profile-before066.json")
 private("touch","files/qa-coldstart066")
 private("rm","-f","files/qa-coldready066","files/qa-coldspawn066")
 adb("logcat","-c")
 try:
  adb("shell","am","start","-W","-n",pkg+"/pl.localagent.ai.MainActivity");time.sleep(8)
- before=profile()
+ before=profile_before()
  send_text("Napisz opis: Pierwszy tekst testowy.")
  await_trace("spawn alive=true")
  btn=node("Przerwij ładowanie modelu");capture("cold066-loading")
@@ -50,9 +55,9 @@ try:
  send_text("Napisz opis: Drugi tekst testowy.")
  node("QA gotowa odpowiedź");last_turn("QA gotowa odpowiedź","Napisz opis: Drugi tekst testowy.")
  assert traces().count("spawn alive=true")==2 and traces().count("completion")==1
- assert profile()==before
+ assert profile_after()==before
  capture("cold066-resumed")
  print("PASS Android actual chat: cold-load stopped real child before readiness; next child completes; prior interrupted prompt excluded and selected profile preserved.")
 finally:
  adb("shell","am","force-stop",pkg)
- private("rm","-f","files/qa-coldstart066","files/qa-coldready066","files/qa-coldspawn066","files/qa-cold-model.gguf")
+ private("rm","-f","files/qa-coldstart066","files/qa-coldready066","files/qa-coldspawn066","files/qa-cold-model.gguf","files/qa-cold-profile-before066.json")

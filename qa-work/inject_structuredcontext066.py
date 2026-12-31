@@ -23,6 +23,22 @@ insert='''        // QA structured context only 066
             });return;
         }
 '''
+# Snapshot the two real saved profile keys from Android SharedPreferences
+# on cold UI creation. Fresh installs may legitimately have no XML file.
+profile_needle='''        prefs=getSharedPreferences("private_agent",MODE_PRIVATE);workshop=new WorkshopSetup(this);'''
+profile_snapshot='''
+        if(new File(getFilesDir(),"qa-structuredcontext066").isFile()){
+            try{
+                JSONObject saved=new JSONObject();
+                for(String key:new String[]{"selected_model","use7b"})if(prefs.contains(key))saved.put(key,prefs.getAll().get(key));
+                try(FileOutputStream file=new FileOutputStream(new File(getFilesDir(),"qa-structured-profile-before066.json"))){
+                    file.write(saved.toString().getBytes(StandardCharsets.UTF_8));file.getFD().sync();
+                }
+            }catch(Exception e){throw new RuntimeException(e);}
+        }
+'''
+assert s.count(profile_needle)==1
+s=s.replace(profile_needle,profile_needle+profile_snapshot)
 # Use an existing single, stable early chatSend route.
 assert s.count(needle)==1 and "QA structured context only 066" not in s
 p.write_text(s.replace(needle,insert+needle),encoding="utf-8")

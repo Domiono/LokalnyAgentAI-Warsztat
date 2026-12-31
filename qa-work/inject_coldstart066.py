@@ -12,6 +12,13 @@ def replace(old,new):
 old='''        model=new File(getFilesDir(),ModelProfiles.selected(prefs.getString("selected_model",null),prefs.getBoolean("use7b",false)));'''
 replace(old,old+'''
         if(qaCold066()){
+            try{
+                JSONObject saved=new JSONObject();
+                for(String key:new String[]{"selected_model","use7b"})if(prefs.contains(key))saved.put(key,prefs.getAll().get(key));
+                try(FileOutputStream file=new FileOutputStream(new File(getFilesDir(),"qa-cold-profile-before066.json"))){
+                    file.write(saved.toString().getBytes(StandardCharsets.UTF_8));file.getFD().sync();
+                }
+            }catch(Exception e){throw new RuntimeException(e);}
             model=new File(getFilesDir(),"qa-cold-model.gguf");
             try{new FileOutputStream(model).close();}catch(IOException e){throw new RuntimeException(e);}
         }
