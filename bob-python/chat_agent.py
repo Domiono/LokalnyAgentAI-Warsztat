@@ -887,6 +887,10 @@ class ChatAgent:
         height_revision=profile_revision063.request(text,a)
         if height_revision is not None:
             return profile_revision063.handle(self,a,height_revision)
+        import glb_terrain064
+        terrain=glb_terrain064.request(text)
+        if terrain is not None:
+            return glb_terrain064.handle(self,terrain)
         import glb_tube064
         tube=glb_tube064.request(text)
         if tube is not None:

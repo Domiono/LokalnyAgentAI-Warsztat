@@ -2762,6 +2762,18 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(ProfileRevision063.BAD);}
             });return;
         }
+        final String[] terrain=GlbTerrain064.request(text);
+        if(terrain!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(GlbTerrain064.BAD);return;}
+            job("Tworzę rzeczywistą siatkę terenu z mapy wysokości…",()->{
+                try{Uri u=resolveAny(terrain[0]);if(u==null||!projectAssetExists(terrain[0]))throw new IOException(GlbTerrain064.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(GlbTerrain064.BAD);raw=ArtifactPhoto.readBounded(in,8*1024*1024);}
+                    GlbFit062.Result r=GlbTerrain064.build(getCacheDir(),raw,terrain);if(!folder.equals(tree))throw new IOException(GlbTerrain064.BAD);
+                    String name=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(r.answer,name,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(GlbTerrain064.BAD);}
+            });return;
+        }
         final GlbTube064.Cmd tube=GlbTube064.request(text);
         if(tube!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Tworzę pustą rurę po trasie…",()->{
