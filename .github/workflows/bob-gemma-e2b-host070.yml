@@ -1,0 +1,72 @@
+name: Bob 070 one-shot Gemma E2B measured host candidate
+on:
+  push:
+    branches: [bob/gemma-e2b070-host-probe]
+    paths: ['.github/workflows/bob-gemma-e2b-host070.yml']
+permissions:
+  contents: read
+concurrency:
+  group: bob-gemma-e2b070-host-once
+  cancel-in-progress: false
+jobs:
+  bounded-cpu:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/gemma-e2b070-host-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            docs/work/architecture070/prototypes/performance/stronger-mobile/e2b-host
+      - name: Exact one-shot input guard
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$BEFORE" = 7587b525d0780a51349a7967013b7d52b965dab3
+          test "$(git rev-parse HEAD^^{tree})" = e794e1d6b6730c7328eb97d5412eb1f0099c9480
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-gemma-e2b-host070.yml')"
+          cd docs/work/architecture070/prototypes/performance/stronger-mobile/e2b-host
+          echo "acb62eca65567631fa7c4a55b41a5541fce525b0d92d789b32ae4f8af1eedfe7  manifest.sha256" | sha256sum -c -
+          sha256sum -c manifest.sha256
+      - name: Genuine native preflight, exact public model pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docs/work/architecture070/prototypes/performance/stronger-mobile/e2b-host
+          ulimit -c 0
+          bash ci_preflight_acquire.sh 2>&1 | tee ci-acquisition.log
+      - name: Actual comparable resource gate then locked 24 new proposal cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          cd docs/work/architecture070/prototypes/performance/stronger-mobile/e2b-host
+          sha256sum -c manifest.sha256
+          python -u experiment_constrained.py 2>&1 | tee ci-run.log
+      - name: Compact synthetic text evidence, delete all weight and wheel copies
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docs/work/architecture070/prototypes/performance/stronger-mobile/e2b-host
+          rm -rf -- deps gemma-4-E2B-it.litertlm gemma-4-E2B-it.litertlm.part litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl.part
+          for mode in resource plan; do
+            if test -f "$mode-engine.log"; then
+              grep -E 'REAL_RESOURCE|REAL_PLANS|^CASE |CHECK in NumCPUs|Traceback|RuntimeError:|ValueError:|TypeError:|AssertionError|RESOURCE_EXHAUSTED' "$mode-engine.log" | sed -E 's#(/home/runner|/tmp|/home/oai/share)[^[:space:]]*#[runner-path]#g' | head -c 64000 > "$mode-diagnostics.txt" || true
+            fi
+          done
+          for p in runner-preflight.json native-preflight.json model-metadata.json ci-acquisition.log ci-run.log resource-{result,supervision}.json plan-{partial,result,supervision}.json {resource,plan}-diagnostics.txt; do
+            if [ -f "$p" ]; then
+              sed "s#${RUNNER_TEMP}#<runner-temp>#g;s#${GITHUB_WORKSPACE}#<checkout>#g" "$p" > proof.txt
+              test "$(wc -c < proof.txt)" -le 1048576 || continue
+              printf 'PROOF %s ' "$p"; sha256sum proof.txt | cut -d' ' -f1
+              base64 -w0 proof.txt; printf '\n'
+            fi
+          done
