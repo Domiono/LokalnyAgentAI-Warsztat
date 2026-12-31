@@ -137,6 +137,10 @@ class ChatAgent:
                         import native_form_intent069
                         if native_form_intent069.active(a):
                             row["app_archive069"]={"id":raw[0],"state":a["build_state"],"app_type":"form"}
+                    if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="native_calc069":
+                        import native_calc_intent069
+                        if native_calc_intent069.active(a):
+                            row["app_archive069"]={"id":raw[0],"state":a["build_state"],"app_type":"calc"}
                     if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="docx_program069":
                         import app_intent069
                         if app_intent069.recognized_anchor(a):
@@ -232,6 +236,8 @@ class ChatAgent:
         prior=json.loads(row[0]);archive=self.download_archive066(mid)
         if isinstance(prior,dict) and prior.get("kind")=="native_form069":
             import native_form069 as app_adapter
+        elif isinstance(prior,dict) and prior.get("kind")=="native_calc069":
+            import native_calc069 as app_adapter
         else:
             import docx_program069 as app_adapter
         if not app_adapter.valid_archive(archive,prior):raise ValueError("Niepotwierdzone archiwum aplikacji.")
@@ -320,9 +326,11 @@ class ChatAgent:
             except Exception:pass
         if extra.get("artifacts"):url=extra["artifacts"].get("run_url")
         archive_only=False
-        if isinstance(anchor,dict) and anchor.get("kind") in ("docx_program069","native_form069"):
+        if isinstance(anchor,dict) and anchor.get("kind") in ("docx_program069","native_form069","native_calc069"):
             if anchor["kind"]=="native_form069":
                 import native_form069 as app_adapter
+            elif anchor["kind"]=="native_calc069":
+                import native_calc069 as app_adapter
             else:
                 import docx_program069 as app_adapter
             archive_only=app_adapter.valid_archive(archive,anchor)
@@ -551,6 +559,9 @@ class ChatAgent:
         import docx_transfer069
         transfer_result=docx_transfer069.route(self,text,a)
         if transfer_result is not None:return transfer_result
+        import native_calc_intent069
+        calc_result=native_calc_intent069.route(self,text,a)
+        if calc_result is not None:return calc_result
         import native_form_intent069
         form_result=native_form_intent069.route(self,text,a)
         if form_result is not None:return form_result
@@ -956,12 +967,18 @@ class ChatAgent:
         if composed is not None:
             self.add("user",text)
             return self.result(helper_composition066.command(self,composed),anchor={"kind":"project_read","project":self.project_key()})
+        import example_feedback069
+        correction=example_feedback069.request(text)
+        if correction is not None:
+            self.add("user",text);answer,detail=example_feedback069.handle(self,a,correction)
+            return self.result(answer,anchor=detail)
         saved_examples=example_memory059.request(text)
         if saved_examples:
             label={"help":"Polecenie testów funkcji","change_help":"Zmiana wyniku testu"}
             self.add("user",label.get(saved_examples[0],text))
-            answer=example_memory059.handle(self,saved_examples)
-            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+            detail={"kind":"project_read","project":self.project_key()}
+            answer=example_memory059.handle(self,saved_examples,detail)
+            return self.result(answer,anchor=detail)
         import project_vocabulary065
         vocabulary=project_vocabulary065.request(text)
         if vocabulary is not None:

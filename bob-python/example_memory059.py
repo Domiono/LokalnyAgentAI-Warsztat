@@ -221,7 +221,7 @@ def compare(raw,project,path,source,proposal):
     return answer.split("\n",1)[0]+"\n"+report+"\n"+answer.partition("\n")[2]
 
 
-def handle(chat,req):
+def handle(chat,req,detail=None):
     mode,path,examples=req
     if mode=="change_help":
         return REPLACE_HELP
@@ -262,6 +262,15 @@ def handle(chat,req):
                     count=chat.db.execute("INSERT OR IGNORE INTO chat_options(name,value) VALUES(?,?)",(KEY,value)).rowcount
                 if count!=1:
                     return STALE
+        if detail is not None and mode in ("run","save") and not w.pending and not w.groups:
+            try:
+                import example_feedback069 as feedback
+                live=chat.db.execute("SELECT value FROM chat_options WHERE name=?",(KEY,)).fetchone()
+                expected=value if value is not None else raw
+                if live and live[0]==expected and chat.project_key()==project and read_bytes(w,path).decode("utf-8")==source:
+                    item=feedback.marker(expected,project,path,source,answer)
+                    if item:detail[feedback.KEY]=item
+            except (ValueError,OSError,TypeError,KeyError,ArithmeticError,UnicodeError,RecursionError,sqlite3.Error):pass
         return answer
     except sqlite3.Error:
         return "Nie potwierdziłem zapisu testów. Sprawdź wolne miejsce."
