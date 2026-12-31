@@ -501,6 +501,12 @@ class ChatAgent:
         if ram_live061.requested(text):
             self.add("user",text)
             return self.result(ram_live061.handle(self.s.agent.model))
+        import research_device_fit064
+        fit_req=research_device_fit064.request(text)
+        if fit_req is not None:
+            self.add("user",text)
+            from model_profiles import available_windows_ram
+            return self.result(research_device_fit064.answer(a,fit_req,available_windows_ram() if fit_req[0]=="live" else None),anchor=a if isinstance(a,dict) and a.get("kind")=="research" else None)
         import model_budget059
         budget=model_budget059.request(text)
         if budget is not None:
