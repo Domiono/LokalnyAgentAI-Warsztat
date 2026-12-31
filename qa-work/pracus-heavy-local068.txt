@@ -1,1 +1,1 @@
-Verify idle model release for real large local work, not active task.
+Retry actual heavy local UI after ASCII fixture correction, same assertions.

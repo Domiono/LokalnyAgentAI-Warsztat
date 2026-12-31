@@ -131,9 +131,11 @@ def tile_crossfade(raw,n):
 def generate_from_image(source,out,resolution=512,roughness=.8,strength=1.5,*,before_compute=None):
     if type(resolution) is not int or resolution not in (256,512,1024):raise ValueError("Wybierz 256, 512 lub 1024.")
     if type(roughness) not in (int,float) or not .1<=roughness<=1 or type(strength) not in (int,float) or not .2<=strength<=4:raise ValueError("Nieprawidłowa siła/roughness.")
-    from heavy_local068 import large_import
-    def before_pixels(w,h):
-        if before_compute is not None and large_import(resolution,w,h):before_compute()
+    before_pixels=None
+    if before_compute is not None:
+        from heavy_local068 import large_import
+        def before_pixels(w,h):
+            if large_import(resolution,w,h):before_compute()
     w,h,raw,sha=decode_png(source,before_pixels=before_pixels);n=resolution;period=n-1
     crop=align_crop(w,h,raw)
     tiled=tile_crossfade(resample_crop(w,h,raw,n,crop),n)

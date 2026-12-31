@@ -7,6 +7,8 @@ final class ReviewChecks068{
  static final String STALE="Projekt, dowody lub testy przeglądu zmieniły się podczas kontroli. Powtórz sprawdzenie.",BLOCK="Zatrzymałem zapis: ta poprawka powoduje potwierdzoną utratę wcześniej zaliczonych prób.",HOLD="Nie potwierdziłem pełnego zakresu przeglądu lokalnych testów. Nie uruchamiałem projektu ani nie zapisałem poprawki.";
  static boolean natural(String text){
   if(text==null||text.length()>300||PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text))return false;
+  // Explicit fresh CSV comparison has priority over generic review.
+  if(CsvPatchCompare063.request(text)!=null)return false;
   String t=NaturalChat.fold(text);if(CodingGoalHost068.EXTERNAL.matcher(t).find()||Pattern.compile("\\b(?:zapisz|zatwierdz|zastosuj|odrzuc|usun|napraw|popraw)\\b").matcher(t).find())return false;
   return Pattern.compile("\\b(?:zmian\\w*|poprawk\\w*|propozycj\\w*)\\b").matcher(t).find()&&Pattern.compile("\\b(?:zepsuj\\w*|zepsuc\\w*|wplyw\\w*|skutk\\w*|regresj\\w*|test\\w*)\\b").matcher(t).find()&&Pattern.compile("\\b(?:czy|sprawdz\\w*|przetestuj\\w*|jak|pokaz\\w*)\\b").matcher(t).find();
  }

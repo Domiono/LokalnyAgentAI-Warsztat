@@ -64,7 +64,7 @@ def model_recipe(model,task,error=""):
     return expand(spec)
 
 class CreativeJobs:
-    def __init__(self,root):self.root=Path(root).resolve()
+    def __init__(self,root,*,before_compute=None):self.root=Path(root).resolve();self.before_compute=before_compute
     def prepare(self,recipe):
         validated=validate_recipe(recipe);self.root.mkdir(parents=True,exist_ok=True)
         jid=secrets.token_hex(12);job=self.root/jid;job.mkdir()
@@ -159,6 +159,7 @@ class CreativeJobs:
                         if file.write(data) != len(data):
                             raise OSError("Niepełny zapis mapy.")
                 cmd += [surface["kind"], str(surface["resolution"])]
+            if self.before_compute is not None:self.before_compute()
             log = work / "blender.log"
             try:
                 with log.open("xb") as stream:

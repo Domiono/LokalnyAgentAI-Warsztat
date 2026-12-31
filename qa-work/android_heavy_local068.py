@@ -1,6 +1,9 @@
 """Actual Android UI + actual PBR calculation, synthetic owned process only."""
 import os,time,xml.etree.ElementTree as ET
 from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
+from natural_chat import fold
 from android_controls import adb,node,capture,last_turn
 from android_input065 import send_exact
 assert os.environ.get("BOB_DISPOSABLE_HISTORY")=="1" and adb("get-serialno").startswith(b"emulator-")
@@ -14,7 +17,7 @@ try:
  def profile():return prefs().find("string[@name='selected_model']").text
  assert profile()=="bielik-15b-chat.gguf"
  def turn(q,expected):
-  send_exact(q);node(expected);last_turn(expected,submitted=q)
+  typed=fold(q);assert typed.isascii();send_exact(typed);node(expected);last_turn(expected,submitted=typed)
  turn("Napisz opis: Pierwszy tekst testowy.","QA gotowa odpowiedź rozmowy.")
  turn("Zrób materiał PBR drewna 256","256×256")
  assert "material boundary n=256 engine=true" in trace(),trace()

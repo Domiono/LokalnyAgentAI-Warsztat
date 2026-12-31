@@ -185,8 +185,9 @@ class MaterialJobs:
     def render(self,jid):
         job=self._job(jid);recipe=validate(json.loads((job/"material.json").read_text(encoding="utf-8")))
         if (job/"output").exists() or (job/"output").is_symlink():raise ValueError("Wynikowy katalog już istnieje.")
-        from heavy_local068 import large_material
-        if self.before_compute is not None and large_material(recipe["resolution"]):self.before_compute()
+        if self.before_compute is not None:
+            from heavy_local068 import large_material
+            if large_material(recipe["resolution"]):self.before_compute()
         report=generate(recipe,job/"output");report["directory"]=str(job/"output")
         return report
     def from_photo(self,source,resolution,roughness,strength):

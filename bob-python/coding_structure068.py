@@ -40,6 +40,10 @@ def inspect(goal,paths,sources,project,allow):
                 if edge not in links:links.append(edge)
                 reach.add(edge[2])
     if not links:return None
+    # A concrete lexical error in the related source has priority over
+    # an import-only graph (legacy diagnosis/fallback can explain the actual error).
+    import python_lexical063
+    if any(python_lexical063.scan(sources[p])[0]=="error" for p in reach):return None
     relevant=[x for x in missing if x[0] in reach]
     out=["Plan lokalny: powiązałem wskazówki z opisu z "+str(len(reach))+" plikami Python i sprawdziłem jawne importy."]
     for p,i,q in links[:8]:out.append(f"{safe_label(p)}:{i} → {safe_label(q)}")

@@ -18,6 +18,9 @@ BLOCK="Zatrzymałem zapis: ta poprawka powoduje potwierdzoną utratę wcześniej
 HOLD="Nie potwierdziłem pełnego zakresu przeglądu lokalnych testów. Nie uruchamiałem projektu ani nie zapisałem poprawki."
 def natural_request(text):
     if not isinstance(text,str) or len(text)>300 or sensitive(text) or scrub(text)!=text:return False
+    # Explicit fresh CSV comparison owns its own evidence and stale checks.
+    from csv_patch_compare063 import request as csv_compare
+    if csv_compare(text) is not None:return False
     t=fold(text)
     if EXTERNAL.search(t) or re.search(r"\b(?:zapisz|zatwierdz|zastosuj|odrzuc|usun|napraw|popraw)\b",t):return False
     return bool(re.search(r"\b(?:zmian\w*|poprawk\w*|propozycj\w*)\b",t) and re.search(r"\b(?:zepsuj\w*|zepsuc\w*|wplyw\w*|skutk\w*|regresj\w*|test\w*)\b",t) and re.search(r"\b(?:czy|sprawdz\w*|przetestuj\w*|jak|pokaz\w*)\b",t))

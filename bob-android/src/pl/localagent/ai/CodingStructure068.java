@@ -28,6 +28,8 @@ final class CodingStructure068{
   }
   for(int n=0;n<4;n++)for(Edge e:edges)if(reach.contains(e.from)){if(!links.contains(e))links.add(e);reach.add(e.to);}
   if(links.isEmpty())return null;
+  // Do not hide a concrete lexical error behind an import-only report.
+  for(String p:reach)if("error".equals(PythonLexical063.scan(sources.get(p)).status))return null;
   List<Edge> relevant=new ArrayList<>();for(Edge e:missing)if(reach.contains(e.from))relevant.add(e);
   StringBuilder out=new StringBuilder("Plan lokalny: powiązałem wskazówki z opisu z "+reach.size()+" plikami Python i sprawdziłem jawne importy.");
   for(Edge e:links.subList(0,Math.min(8,links.size())))out.append("\n").append(ProjectAudit052.label(e.from)).append(":").append(e.line).append(" → ").append(ProjectAudit052.label(e.to));
