@@ -1,0 +1,39 @@
+name: Bob 0.63 Windows Blender optional renderer compatibility
+on:
+  push:
+    branches: [bob/pracus-0.63]
+    paths: ['qa-work/pracus-final063.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  blender:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Run formerly skipped real Windows Blender test
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          curl.exe -fsSL --retry 2 --max-time 300 https://download.blender.org/release/Blender4.3/blender-4.3.2-windows-x64.zip -o blender.zip
+          if ((Get-FileHash blender.zip).Hash -ne '933a62a770c941e316535f893629ff106ddd2aa5a956f0081ec557439073d4f6') { throw 'Blender archive mismatch' }
+          tar -xf blender.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BOB_QA_BLENDER = (Resolve-Path blender-4.3.2-windows-x64/blender.exe).Path
+          cd bob-python
+          python -m unittest discover -s tests -p test_blender_local059.py -v 2>&1 | Tee-Object ../result/blender.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bob-final-blender-063
+          path: result/
+          retention-days: 2
+
