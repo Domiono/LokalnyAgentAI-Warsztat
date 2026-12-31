@@ -36,22 +36,31 @@ def answer(a,q):
   if summary:
    ranked=[(set(),0,v) for v in research_audit059.quoted(row)[:1]]
   else:ranked=page_evidence.matches(passages,keys)
-  if ranked:
-   coverage,score,quote=ranked[0]
-   candidates.append((i,coverage,score,quote))
+  # Keep one best full match per source; otherwise retain distinct actual
+  # partial passages from that source.  A second paragraph can supply an
+  # entirely different requested criterion, without claiming their union
+  # is a single supporting statement.
+  complete=[x for x in ranked if x[0]==keys]
+  distinct={}
+  for coverage,score,quote in (complete[:1] if complete else ranked):
+   distinct.setdefault(frozenset(coverage),(i,coverage,score,quote))
+  candidates.extend(distinct.values())
  if not candidates:return "Nie znalazłem pasującego tekstu w zapisanych fragmentach tych źródeł. Nie pobierałem stron ponownie."
  # Prefer complete per-source matches. When absent, maximize joint lexical coverage.
  full=[c for c in candidates if c[1]==keys] if not summary else candidates
  if full:
   chosen=sorted(full,key=lambda c:(-c[2],c[0]))[:4];coverage=set().union(*(c[1] for c in chosen))
  else:
-  chosen=[];coverage=set()
-  for _ in range(4):
-   remaining=[c for c in candidates if c not in chosen]
-   if not remaining:break
-   c=max(remaining,key=lambda c:(len(c[1]-coverage),len(c[1]),c[2],-c[0]))
-   if chosen and not c[1]-coverage:break
-   chosen.append(c);coverage|=c[1]
+  # Exact bounded set coverage: at most 8 request terms and 4 quotes.
+  # Greedy top-hit or source-only ranking can omit an available criterion.
+  best={(frozenset(),0):(0,[])}
+  for c in candidates:
+   for (covered,count),(score,selection) in list(best.items()):
+    new=covered|c[1]
+    if count==4 or new==covered:continue
+    k=(new,count+1);value=(score+c[2],selection+[c])
+    if k not in best or value[0]>best[k][0]:best[k]=value
+  (coverage,_),(_,chosen)=max(best.items(),key=lambda x:(len(x[0][0]),-x[0][1],x[1][0]))
  out=["Zachowane fragmenty z bieżącego researchu, bez ponownego pobierania stron."]
  if summary:out.append("Najważniejsze wcześniej wskazane fragmenty, bez dopisywania faktów.")
  elif full:out.append("Poniższe fragmenty zawierają wszystkie hasła z pytania.")

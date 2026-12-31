@@ -720,7 +720,7 @@ def orphaned_checkpoint_status(chat,text,scope):
     chat.add("user",text)
     return chat.result(answer,anchor={**scope,"phase068":phase,"verified_count068":good,"step_count068":total})
 
-def learn_shape(chat,a,name=None):
+def learn_shape(chat,a,name=None,replace_named=False):
     try:
         if not isinstance(a,dict) or a.get("phase068")!="done" or a.get("project")!=chat.project_key() or not a.get("goal_flow068"):return chat.result("Nie zapamiętałem sposobu: najpierw zakończ pełną lokalną kontrolę kilku plików.")
         sc=stored_scope(chat)
@@ -736,6 +736,16 @@ def learn_shape(chat,a,name=None):
         for d,item in zip(plan["steps"],row["reports"]):
             result=item["result"];report=result["message"]
             if not contract.valid_result(d,result) or verified_report(report,d["tool"],d["args"]["path"])[0]!="returned" or not verified_expected(d,report) or result["evidence"]!={"report_sha":contract.digest(report),"step_sha":contract.digest(d),"scope":"bounded_tool_report"} or sensitive(report) or scrub(report)!=report:raise ValueError("evidence")
+        old_raw=shape.load(chat)
+        if replace_named:
+            raw=shape.replace_named(old_raw,chat.project_key(),targets,goal.mode,[(step.kind,step.requested) for step in steps],shape.now(),name)
+            if raw is None:return chat.result("Nie zastąpiłem sposobu: wymagana jest istniejąca nazwa i ta sama kolejność typów plików.",anchor=a)
+            if shape.load(chat)!=old_raw or chat.project_key()!=sc["project"]:raise ValueError("stale")
+            if raw==old_raw:return chat.result("Nazwany sposób już ma te same sprawdzone kroki.",anchor=a)
+            with chat.db:
+                changed=chat.db.execute("UPDATE chat_options SET value=? WHERE name=? AND value=?",(raw,shape.KEY,old_raw)).rowcount
+                if changed!=1:raise ValueError("stale")
+            return chat.result("Zastąpiłem nazwany sposób „"+name+"” nowymi sprawdzonymi krokami. Pozostałe sposoby bez zmian. Nie zapisuję nazw plików ani wyników.")
         if name and any(r["project"]==chat.project_key() and r.get("name")==name for r in shape.records(shape.load(chat),shape.now())):return chat.result("Ta nazwa jest już zajęta. Wybierz inną; poprzedni sposób pozostał bez zmian.",anchor=a)
         prior=shape.row_for(chat,targets)
         raw=shape.remember(shape.load(chat),chat.project_key(),targets,goal.mode,[(step.kind,step.requested) for step in steps],shape.now(),name)
@@ -787,7 +797,7 @@ def request(chat,text,a,progress=None):
     if action:
         chat.add("user",text);op,name=action
         if not name or not valid_text(text):return chat.result("Nieprawidłowa nazwa sposobu.")
-        if op=="learn":return learn_shape(chat,a,name)
+        if op in ("learn","replace"):return learn_shape(chat,a,name,op=="replace")
         if not any(r["project"]==chat.project_key() and r.get("name")==name for r in shape.records(shape.load(chat),shape.now())):return chat.result("Nie mam takiego nazwanego sposobu w tym projekcie.")
         shape.save(chat,shape.forget_named(shape.load(chat),chat.project_key(),name,shape.now()))
         return chat.result("Usunąłem nazwany sposób „"+name+"” z pamięci tego projektu.")

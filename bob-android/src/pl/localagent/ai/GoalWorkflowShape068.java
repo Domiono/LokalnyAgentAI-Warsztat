@@ -10,7 +10,7 @@ final class GoalWorkflowShape068{
  static String norm(String text){return text==null?"":NaturalChat.fold(text).replaceAll("\\s+"," ").trim().replaceFirst("[ .!?]+$","");}
  static String label(String text){String t=norm(text);return t.matches("[a-z][a-z0-9 ]{1,35}")?t:null;}
  static String[] named(String text){if(text==null||text.length()>1600)return null;Matcher m=Pattern.compile("(?iu)^(?:sprawd[źz](?: mi)? sposobem|wykonaj kontrol[ęe])\\s+([^:]+):\\s*(.+)$").matcher(text.trim().replaceFirst("[.!?]+$",""));return m.matches()?new String[]{label(m.group(1)),m.group(2)}:null;}
- static String[] nameAction(String text){if(text==null)return null;Matcher m=Pattern.compile("(?iu)^(zapami[ęe]taj ten spos[oó]b jako|zapomnij nazwany spos[oó]b)\\s*:?\\s+(.+)$").matcher(text.trim().replaceFirst("[.!?]+$",""));return m.matches()?new String[]{norm(m.group(1)).startsWith("zapamietaj")?"learn":"forget",label(m.group(2))}:null;}
+ static String[] nameAction(String text){if(text==null)return null;Matcher m=Pattern.compile("(?iu)^(zapami[ęe]taj ten spos[oó]b jako|zapomnij nazwany spos[oó]b|zast[ąa]p nazwany spos[oó]b)\\s*:?\\s+(.+)$").matcher(text.trim().replaceFirst("[.!?]+$",""));return m.matches()?new String[]{norm(m.group(1)).startsWith("zapamietaj")?"learn":norm(m.group(1)).startsWith("zastap")?"replace":"forget",label(m.group(2))}:null;}
  static String tail(String text){if(text==null||text.length()>1600)return null;Matcher m=Pattern.compile("(?iu)^(?:sprawd[źz](?: mi)? tak samo(?: pliki)?|sprawd[źz](?: mi)? w ten sam spos[oó]b(?: pliki)?|zr[oó]b t[ęe] sam[ąa] kontrol[ęe](?: dla)?|powt[oó]rz t[ęe] sam[ąa] kontrol[ęe](?: dla)?)\\s+(.+)$").matcher(text.trim().replaceFirst("[.!?]+$",""));return m.matches()?m.group(1):null;}
  static List<String> types(List<String> paths){List<String> t=new ArrayList<>();for(String p:paths)t.add(GoalFlow068.ext(p));return t;}
  static JSONArray roles(List<GoalFlow068.Step> steps,List<String> paths){JSONArray rows=new JSONArray();for(GoalFlow068.Step step:steps){int i=paths.indexOf(step.requested);if(i<0)return null;rows.put(new JSONArray(Arrays.asList(i,step.kind)));}return rows;}
@@ -34,4 +34,10 @@ final class GoalWorkflowShape068{
  static String forget(String raw,String project,long clock)throws Exception{List<JSONObject> rows=records(raw,clock);rows.removeIf(r->project.equals(r.optString("project")));return encode(rows);}
  static boolean matches(JSONObject row,List<GoalFlow068.Step> steps,List<String> paths)throws Exception{return row!=null&&steps!=null&&GoalContract068.canonical(row.getJSONArray("steps")).equals(GoalContract068.canonical(roles(steps,paths)));}
  static String fingerprint(JSONObject row)throws Exception{return GoalContract068.digest(row);}
+ static String replaceNamed(String raw,String project,List<String> paths,String mode,List<GoalFlow068.Step> steps,long clock,String name)throws Exception{
+  JSONObject prior=select(raw,project,paths,clock,name);
+  if(prior==null||name==null||!"paired".equals(mode)||!"paired".equals(prior.optString("mode")))return null;
+  if(matches(prior,steps,paths))return raw;
+  return remember(forgetNamed(raw,project,name,clock),project,paths,mode,steps,clock,name);
+ }
 }

@@ -42,8 +42,8 @@ def named(t):
     return (label(m[1]),m[2]) if m else None
 def name_action(t):
     if not isinstance(t,str):return None
-    m=re.fullmatch(r"(?iu)(zapami[ęe]taj ten spos[oó]b jako|zapomnij nazwany spos[oó]b)\s*:?\s+(.+)",t.strip().rstrip(".!?"))
-    return (("learn" if norm(m[1]).startswith("zapamietaj") else "forget"),label(m[2])) if m else None
+    m=re.fullmatch(r"(?iu)(zapami[ęe]taj ten spos[oó]b jako|zapomnij nazwany spos[oó]b|zast[ąa]p nazwany spos[oó]b)\s*:?\s+(.+)",t.strip().rstrip(".!?"))
+    return (("learn" if norm(m[1]).startswith("zapamietaj") else "replace" if norm(m[1]).startswith("zastap") else "forget"),label(m[2])) if m else None
 def tail(t):
     if not isinstance(t,str) or len(t)>1600:return None
     pattern=r"(?iu)^(?:sprawd[źz](?: mi)? tak samo(?: pliki)?|sprawd[źz](?: mi)? w ten sam spos[oó]b(?: pliki)?|zr[oó]b t[ęe] sam[ąa] kontrol[ęe](?: dla)?|powt[oó]rz t[ęe] sam[ąa] kontrol[ęe](?: dla)?)\s+(.+)$"
@@ -107,3 +107,10 @@ def listing(raw,project,clock):
     return "Nazwane sposoby sprawdzania: "+("; ".join(r["name"]+" ("+", ".join(t[1:].upper() for t in r["types"])+")" for r in rows) if rows else "brak")+". Wybierz nazwę i nowe pliki."
 
 def fingerprint(row):return digest(row)
+
+def replace_named(raw,project,paths,mode,spec,clock,name):
+    """Replace only an existing verified named row with proof of the same role signature."""
+    prior=select(raw,project,paths,clock,name)
+    if not prior or mode!="paired" or prior["mode"]!="paired" or name is None:return None
+    if roles(spec,paths)==prior["steps"]:return raw
+    return remember(forget_named(raw,project,name,clock),project,paths,mode,spec,clock,name)

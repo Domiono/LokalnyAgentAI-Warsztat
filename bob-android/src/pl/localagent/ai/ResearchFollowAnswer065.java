@@ -16,7 +16,26 @@ final class ResearchFollowAnswer065{
   int index,score;Set<String> coverage;String quote;
   Candidate(int i,int s,Set<String> c,String q){index=i;score=s;coverage=c;quote=q;}
  }
- static int uncovered(Candidate c,Set<String> chosen){Set<String> fields=new HashSet<>(c.coverage);fields.removeAll(chosen);return fields.size();}
+ static final class Choice{
+  final int score;final List<Candidate> rows;
+  Choice(int score,List<Candidate> rows){this.score=score;this.rows=rows;}
+ }
+ static List<Candidate> choosePartial(List<Candidate> candidates,Set<String> keys){
+  List<String> terms=new ArrayList<>(keys);Collections.sort(terms);int size=1<<terms.size();
+  Choice[][] dp=new Choice[5][size];dp[0][0]=new Choice(0,new ArrayList<>());
+  // Descending quote count prevents reusing the same actual passage.
+  for(Candidate c:candidates){int mask=0;for(int i=0;i<terms.size();i++)if(c.coverage.contains(terms.get(i)))mask|=1<<i;
+   for(int count=3;count>=0;count--)for(int old=0;old<size;old++){
+    Choice prior=dp[count][old];int next=old|mask;if(prior==null||next==old)continue;
+    int score=prior.score+c.score;Choice existing=dp[count+1][next];
+    if(existing==null||score>existing.score){List<Candidate> rows=new ArrayList<>(prior.rows);rows.add(c);dp[count+1][next]=new Choice(score,rows);}
+   }
+  }
+  Choice best=dp[0][0];int covered=0;
+  for(int count=1;count<=4;count++)for(int mask=1;mask<size;mask++){Choice c=dp[count][mask];int n=Integer.bitCount(mask);
+   if(c!=null&&(n>covered||n==covered&&(count<best.rows.size()||count==best.rows.size()&&c.score>best.score))){best=c;covered=n;}}
+  return best.rows;
+ }
  static String answer(JSONObject a,String q){
   if(a==null||!"research".equals(a.optString("kind")))return HOLD;
   JSONArray links=a.optJSONArray("sources"),rows=a.optJSONArray("read_sources");
@@ -30,15 +49,15 @@ final class ResearchFollowAnswer065{
    String key=PublicResearch.resourceKey(links.optString(i));if(key==null||!seen.add(key))continue;
    JSONObject row=rows.optJSONObject(i);
    if(summary){List<String> quotes=ResearchAudit059.quoted(row);if(!quotes.isEmpty())candidates.add(new Candidate(i+1,0,Collections.emptySet(),quotes.get(0)));}
-   else{List<PageEvidence.Scored> rank=PageEvidence.matches(ResearchAudit059.passages(row),keys,true);if(!rank.isEmpty()){PageEvidence.Scored hit=rank.get(0);candidates.add(new Candidate(i+1,hit.score,hit.found,hit.text));}}
+   else{List<PageEvidence.Scored> rank=PageEvidence.matches(ResearchAudit059.passages(row),keys,true);Set<Set<String>> distinct=new HashSet<>();
+    for(PageEvidence.Scored hit:rank){if(distinct.add(new HashSet<>(hit.found)))candidates.add(new Candidate(i+1,hit.score,hit.found,hit.text));if(hit.found.equals(keys))break;}
+   }
   }
   if(candidates.isEmpty())return "Nie znalazłem pasującego tekstu w zapisanych fragmentach tych źródeł. Nie pobierałem stron ponownie.";
   List<Candidate> full=new ArrayList<>(),chosen=new ArrayList<>();Set<String> coverage=new HashSet<>();
   for(Candidate c:candidates)if(summary||c.coverage.equals(keys))full.add(c);
   if(!full.isEmpty()){full.sort(Comparator.comparingInt((Candidate c)->-c.score).thenComparingInt(c->c.index));chosen.addAll(full.subList(0,Math.min(4,full.size())));}
-  else for(int i=0;i<4;i++){Candidate best=null;for(Candidate c:candidates)if(!chosen.contains(c)&&(best==null||uncovered(c,coverage)>uncovered(best,coverage)||uncovered(c,coverage)==uncovered(best,coverage)&&(c.coverage.size()>best.coverage.size()||c.coverage.size()==best.coverage.size()&&(c.score>best.score||c.score==best.score&&c.index<best.index))))best=c;
-   if(best==null||!chosen.isEmpty()&&uncovered(best,coverage)==0)break;chosen.add(best);coverage.addAll(best.coverage);
-  }
+  else{chosen.addAll(choosePartial(candidates,keys));for(Candidate c:chosen)coverage.addAll(c.coverage);}
   StringBuilder out=new StringBuilder("Zachowane fragmenty z bieżącego researchu, bez ponownego pobierania stron.");
   if(summary)out.append("\nNajważniejsze wcześniej wskazane fragmenty, bez dopisywania faktów.");
   else if(!full.isEmpty())out.append("\nPoniższe fragmenty zawierają wszystkie hasła z pytania.");
