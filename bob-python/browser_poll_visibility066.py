@@ -65,11 +65,37 @@ with tempfile.TemporaryDirectory() as td:
  try:
   url=p.stdout.readline().strip().split("adres: ",1)[1]
   with sync_playwright() as pw:
-   browser=pw.chromium.launch(executable_path=shutil.which("chromium") or shutil.which("google-chrome"),headless=True,args=["--no-sandbox"] if os.name!="nt" else [])
+   # Headless Chromium can keep both tabs visible. Use a real native window,
+   # and don't disable normal occlusion/renderer backgrounding. Retain the
+   # default timer-throttling override so a broken 30s poll cannot pass just
+   # because the OS/browser temporarily throttles timers.
+   browser=pw.chromium.launch(executable_path=shutil.which("chromium") or shutil.which("google-chrome"),headless=False,args=["--no-sandbox"] if os.name!="nt" else [],
+       ignore_default_args=["--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding"])
    ctx=browser.new_context();page=ctx.new_page();page.goto(url)
    expect(page.locator("#workshop-status")).to_contain_text("GitHub połączony:",timeout=15000)
-   other=ctx.new_page();other.goto("about:blank");other.bring_to_front()
-   visibility(page,True)
+   other=ctx.new_page();other.goto("about:blank")
+   session=ctx.new_cdp_session(page)
+   window_id=session.send("Browser.getWindowForTarget")["windowId"]
+   def hide():
+    other.bring_to_front()
+    try:
+     visibility(page,True,timeout=4)
+     print("Actual hidden after native tab switch",flush=True)
+    except AssertionError:
+     # Minimize the real browser window, not emulated JS visibility.
+     session.send("Browser.setWindowBounds",{"windowId":window_id,"bounds":{"windowState":"minimized"}})
+     state=session.send("Browser.getWindowBounds",{"windowId":window_id})["bounds"]["windowState"]
+     assert state=="minimized",state
+     visibility(page,True)
+     print("Actual hidden after native window minimization",flush=True)
+   def show():
+    state=session.send("Browser.getWindowBounds",{"windowId":window_id})["bounds"]["windowState"]
+    if state=="minimized":
+     session.send("Browser.setWindowBounds",{"windowId":window_id,"bounds":{"windowState":"normal"}})
+    page.bring_to_front()
+    visibility(page,False)
+   show()
+   hide()
    before=reads();until=time.monotonic()+32
    while time.monotonic()<until:
     assert page.evaluate("() => document.hidden") is True
@@ -77,11 +103,11 @@ with tempfile.TemporaryDirectory() as td:
     time.sleep(.5)
    assert reads()==before,(before,traces())
    (d/"mode").write_text("offline")
-   page.bring_to_front();visibility(page,False)
+   show()
    wait_reads(before+1)
-   other.bring_to_front();visibility(page,True)
+   hide()
    time.sleep(2);(d/"mode").write_text("failed")
-   page.bring_to_front();visibility(page,False)
+   show()
    wait_reads(before+2)
    expect(page.locator("#chat-history .bubble").last).to_contain_text("Zadanie nie zakończyło się sukcesem")
    page.screenshot(path=str(ROOT/"pollvisibility066-result.png"))

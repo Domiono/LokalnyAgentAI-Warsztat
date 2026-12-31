@@ -1,0 +1,1 @@
+Actual headed Chromium, foreground tab/window native visibility and no background requests.
