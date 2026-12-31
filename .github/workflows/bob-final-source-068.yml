@@ -2,7 +2,7 @@ name: Bob 0.68 exact public source snapshot
 on:
   push:
     branches: [bob/pracus-0.68]
-    paths: ['qa-work/pracus-release068.txt', '.github/workflows/bob-final-source-068.yml']
+    paths: ['qa-work/pracus-release068.txt', 'qa-work/pracus-group24-068.txt', '.github/workflows/bob-final-source-068.yml']
 permissions:
   contents: read
 jobs:

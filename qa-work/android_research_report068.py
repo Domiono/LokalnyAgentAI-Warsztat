@@ -59,7 +59,68 @@ for i,u in enumerate(URLS,1):assert f"[S{i}] {u}" in raw and DATES[i-1]+" (dekla
 for v in INTRO+NUM:assert v in raw,raw
 assert "UTC" in raw and "nie dowodzą prawdziwości" in raw
 (OUT/"report068-evidence.txt").write_text(raw,encoding="utf-8")
-r=send(LIST,"Przygotowałem lokalny raport","report068-list");assert r["anchor"]["research_export_mode068"]=="list",r
+# SAF save is asynchronous; wait for its own actual persisted confirmation and
+# same-source anchor before sending another prompt, not the old visible report.
+reveal("Raport TXT zapisany i potwierdzony.")
+for _ in range(20):
+ h=history()
+ if h[-1].get("role")=="assistant" and h[-1].get("content")=="Raport TXT zapisany i potwierdzony.":break
+ time.sleep(.5)
+else: capture("report068-save-confirmation-missing");raise AssertionError("Missing persisted SAF confirmation")
+assert h[-1]["anchor"]["read_sources"]==saved and h[-1]["anchor"]["sources"]==URLS,h[-1]
+assert "research_export" not in h[-1]["anchor"] and "research_export_mode068" not in h[-1]["anchor"],h[-1]
+capture("report068-save-confirmed")
+try:
+ r=send(LIST,"Przygotowałem lokalny raport","report068-list")
+ assert r["anchor"]["research_export_mode068"]=="list" and r["anchor"]["read_sources"]==saved,r
+except Exception:
+ capture("report068-list-failure")
+ (OUT/"report068-list-history.json").write_text(json.dumps(history()[-4:],ensure_ascii=False),encoding="utf-8")
+ raise
+# Only the newest report button; do not accidentally open the previous evidence export.
+def latest_button(root):
+ return next((n for n in reversed(list(root.iter("node"))) if n.get("text")=="Zapisz raport źródeł (TXT)" and n.get("package")=="pl.localagent.ai.bob"),None)
+# At the bottom after verified actual turn, latest button must be visible.
+tap(wait_for(latest_button,timeout=30))
+filename=wait_for(namefield,timeout=30);name="Bob-list068.txt" if filename.get("text","").endswith(".txt") else "Bob-list068"
+tap(filename);adb("shell","input","keycombination","113","29");adb("shell","input","text",name)
+wait_for(lambda root:namefield(root) if namefield(root) is not None and namefield(root).get("text","")==name else None,timeout=15)
+tap(wait_for(lambda root:next((n for n in root.iter("node") if n.get("package","").endswith("documentsui") and n.get("text","").upper() in ("SAVE","ZAPISZ") and n.get("enabled")=="true"),None),timeout=30))
+wait_for(lambda root:next((n for n in root.iter("node") if n.get("package")=="pl.localagent.ai.bob" and n.get("text")=="Bob AI"),None),timeout=30)
+reveal("Raport TXT zapisany i potwierdzony.")
+paths=adb("shell","find /sdcard/Download /sdcard/Documents -name 'Bob-list068*.txt' 2>/dev/null || true").decode().splitlines()
+assert len(paths)==1,paths
+raw=adb("exec-out","cat",paths[0]).decode("utf-8")
+assert "Liczba potwierdzonych odczytów:" in raw and all(u in raw for u in URLS),raw
+assert not any(v in raw for v in INTRO+NUM+[LABEL,PRIVATE,"UNVERIFIED","99 kg"]),raw
+(OUT/"report068-list.txt").write_text(raw,encoding="utf-8")
+capture("report068-list-saved")
+# Wait for the second save's new persisted confirmation (not a previous bubble).
+for _ in range(20):
+ h=history()
+ if h[-1].get("role")=="assistant" and h[-1].get("content")=="Raport TXT zapisany i potwierdzony." and h[-2].get("anchor",{}).get("research_export_mode068")=="list":break
+ time.sleep(.5)
+else: raise AssertionError("Missing new list SAF confirmation")
+# An older report can still be saved, but must never become the current source
+# context after a different conversation turn.
+send("Jak masz na imie?","Mam na imię","report068-new-context")
+before=history();assert "anchor" not in before[-1],before[-1]
+tap(reveal("Zapisz raport źródeł (TXT)"))
+filename=wait_for(namefield,timeout=30);name="Bob-stale068.txt" if filename.get("text","").endswith(".txt") else "Bob-stale068"
+tap(filename);adb("shell","input","keycombination","113","29");adb("shell","input","text",name)
+wait_for(lambda root:namefield(root) if namefield(root) is not None and namefield(root).get("text","")==name else None,timeout=15)
+tap(wait_for(lambda root:next((n for n in root.iter("node") if n.get("package","").endswith("documentsui") and n.get("text","").upper() in ("SAVE","ZAPISZ") and n.get("enabled")=="true"),None),timeout=30))
+wait_for(lambda root:next((n for n in root.iter("node") if n.get("package")=="pl.localagent.ai.bob" and n.get("text")=="Bob AI"),None),timeout=30)
+for _ in range(20):
+ h=history()
+ if h[-1].get("role")=="assistant" and h[-1].get("content")=="Raport TXT zapisany i potwierdzony." and h[-2]==before[-1]:break
+ time.sleep(.5)
+else: raise AssertionError("Missing stale older report's new SAF confirmation")
+assert "anchor" not in h[-1],h[-1]
+paths=adb("shell","find /sdcard/Download /sdcard/Documents -name 'Bob-stale068*.txt' 2>/dev/null || true").decode().splitlines();assert len(paths)==1,paths
+raw=adb("exec-out","cat",paths[0]).decode("utf-8");assert all(u in raw for u in URLS),raw
+(OUT/"report068-stale.txt").write_text(raw,encoding="utf-8")
+capture("report068-stale-saved")
 log=adb("logcat","-d","-s","BobReport068QA:I").decode();assert log.count("search "+QUERY)==1,log
 for url in URLS:assert log.count("read "+url)==1,log
 print("PASS Android actual chat: local TXT actual citations, dates, source IDs, sensitive quote omitted; no extra GET",flush=True)
