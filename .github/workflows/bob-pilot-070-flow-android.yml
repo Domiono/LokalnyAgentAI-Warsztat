@@ -1,0 +1,87 @@
+name: Bob 0.70 focused Android generated app diagnostic
+on:
+  push:
+    branches: [bob/pracus-0.70]
+    paths: ['qa-work/pracus-pilot070-flow-android.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  flow-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Exact source and trusted Android toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+      - name: Compile exact generated source, ephemeral test signature, no release key
+        shell: bash
+        run: |
+          set -euo pipefail
+          export BOB_FLOW_QA_DIR="$RUNNER_TEMP/flow-apk"
+          python3 qa-work/build_flow_program070.py 2>&1 | tee result/build.log
+          test -s "$BOB_FLOW_QA_DIR/flow-trip.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$BOB_FLOW_QA_DIR/flow-trip.apk" > result/apk-signature.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$BOB_FLOW_QA_DIR/flow-trip.apk" > result/apk-badging.txt
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          proof=json.loads(Path("result/flow-build-proof.json").read_text())
+          apk=Path(os.environ["BOB_FLOW_QA_DIR"])/"flow-trip.apk"
+          assert hashlib.sha256(apk.read_bytes()).hexdigest()==proof["apk_sha"]
+          assert "package: name='"+proof["package"]+"' versionCode='1' versionName='1.0'" in Path("result/apk-badging.txt").read_text()
+          assert "uses-permission:" not in Path("result/apk-badging.txt").read_text()
+          assert proof["certificate_sha"] in Path("result/apk-signature.txt").read_text()
+          assert proof["test_key_ephemeral"] and not proof["installed"] and not proof["device_tested"]
+          PY
+      - name: Actual disposable API35 generated app UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          export BOB_FLOW_QA_DIR="$RUNNER_TEMP/flow-apk"
+          echo 'no' | avdmanager create avd --force -n bobflowqa -p "$ANDROID_AVD_HOME/bobflowqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobflowqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          python3 qa-work/android_flow_program070.py 2>&1 | tee result/ui.txt
+          cmp <(printf '%s' "$(python3 -c 'import json; print(json.load(open("result/flow-build-proof.json"))["apk_sha"])')") result/flow-apk-sha.txt
+          echo 'PASS actual emulator generated app, exact APK hash' > result/status.txt
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-android
