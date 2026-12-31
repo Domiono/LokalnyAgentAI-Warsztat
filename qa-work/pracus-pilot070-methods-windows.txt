@@ -1,1 +1,1 @@
-Actual protected verified-method memory and fresh-source advisory test, disposable synthetic scope. No release.
+Stage14: canonical disposable Windows temp fixture + actual pause preservation.

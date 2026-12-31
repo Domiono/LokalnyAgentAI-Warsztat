@@ -42,8 +42,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bob-app-classes" "$RUNNER_TEMP/bob-fixture-classes"
           find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/bob-sources.txt"
           javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/bob-app-classes" @"$RUNNER_TEMP/bob-sources.txt" 2>&1 | tee result/native-java-compile.log
-          javac -source 8 -target 8 -encoding UTF-8 -cp "$RUNNER_TEMP/bob-app-classes:$common" -d "$RUNNER_TEMP/bob-fixture-classes" qa-work/TestNativeReadPilot070.java 2>&1 | tee result/native-fixture-compile.log
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$RUNNER_TEMP/bob-app-classes:$common" -d "$RUNNER_TEMP/bob-fixture-classes" qa-work/TestNativeReadPilot070.java qa-work/TestPausedReceipt070.java 2>&1 | tee result/native-fixture-compile.log
           BOB_NATIVE_TEST_CP="$RUNNER_TEMP/bob-fixture-classes:$RUNNER_TEMP/bob-app-classes:$common" PYTHONPATH="$PWD/bob-python:$PWD/qa-work" python3 qa-work/test_native_java070.py 2>&1 | tee result/native-java-parity.log
+          BOB_NATIVE_TEST_CP="$RUNNER_TEMP/bob-fixture-classes:$RUNNER_TEMP/bob-app-classes:$common" PYTHONPATH="$PWD/bob-python:$PWD/qa-work" python3 qa-work/test_resume_receipt_java070.py 2>&1 | tee result/native-resume-receipt.log
           # Same exact disposable SAF directory hook from final069.
           export BOB_DISPOSABLE_HISTORY=1
           sha256sum qa-work/inject_native_read_delay070.py | tee result/qa-injections.txt

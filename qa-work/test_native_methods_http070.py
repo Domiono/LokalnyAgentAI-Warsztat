@@ -18,13 +18,13 @@ def run(url,p):
 def main():
  qa=os.getenv('BOB_METHOD_QA_LINUX')=='1';assert sys.platform=='win32' or qa
  with tempfile.TemporaryDirectory() as td:
-  w=Path(td);root=w/'project';root.mkdir();app=w/'app';app.mkdir();orig=seed(root);db=w/'chat.sqlite';key=os.urandom(32)
+  w=Path(td).resolve(strict=True);root=w/'project';root.mkdir();app=w/'app';app.mkdir();orig=seed(root);db=w/'chat.sqlite';key=os.urandom(32)
   bdb=app/'LocalAgentAI'/'private-agent070'/'experience.sqlite';one=('Glos.wav','Widok.png','Rejestr.csv');two=('Echo.wav','Kadr.png','Wiersze.csv')
   p,url=server(root,db,app,key,qa)
   try:
    assert api(url,'experience070_status',{},False)[0]==403
    assert api(url,'experience070_status',{})==(200,{'state':'disabled'}) and not bdb.exists()
-   assert api(url,'pilot070_read_enable',{'confirmation':True})==(200,{'enabled':True})
+   observed=api(url,'pilot070_read_enable',{'confirmation':True});assert observed==(200,{'enabled':True}),('pilot opt-in HTTP',observed)
    r=run(url,prepare(url,one));assert 'Warunki: 3 spełnionych, 0 niespełnionych.' in r['answer']
    assert api(url,'experience070_enable',{'confirmation':True})==(200,{'enabled':True,'state':'enabled'})
    _,m=api(url,'experience070_offer',{});assert m['state']=='confirm'

@@ -46,12 +46,13 @@ final class Runner070{
  static Map<String,Object> read(String raw,Map<String,Object>p,Map<String,Tool>reg,Auth auth)throws Exception{
   Map<String,Object>row=auth.open(raw);if(!keys(row,"version","execution_sha","project","phase","steps")||!VERSION.equals(row.get("version"))||!p.get("execution_sha").equals(row.get("execution_sha"))||!obj(p.get("contract")).get("project").equals(row.get("project"))||!one(row.get("phase"),"running","paused","done")||!bounded(row,48000))throw new IOException("state scope");
   List<Object>rr=arr(row.get("steps")),ss=steps(p);if(rr.size()!=ss.size())throw new IOException("steps");Map<String,Map<String,Object>>before=new HashMap<>();
-  for(int i=0;i<ss.size();i++){Map<String,Object>s=obj(ss.get(i)),r=obj(rr.get(i));Object status=r.get("status");long count=n(r,"attempts");if(!keys(r,"id","status","attempts","result","sha","reason")||!s.get("id").equals(r.get("id"))||!one(status,"verified","failed","inconclusive","blocked","ready","running")||count<0||count>2||!one(r.get("reason"),"","dependency_unverified","attempt_limit","adapter_failed","unverified"))throw new IOException("step state");
+  for(int i=0;i<ss.size();i++){Map<String,Object>s=obj(ss.get(i)),r=obj(rr.get(i));Object status=r.get("status");long count=n(r,"attempts");if(!keys(r,"id","status","attempts","result","sha","reason")||!s.get("id").equals(r.get("id"))||!one(status,"verified","failed","inconclusive","blocked","ready","running")||count<0||count>2||!one(r.get("reason"),"","dependency_unverified","attempt_limit","adapter_failed","unverified","interrupted_unconfirmed"))throw new IOException("step state");
    Map<String,Object>d=prior(p,before,s);
    if("verified".equals(status)){Map<String,Object>rec=obj(r.get("result"));if(d==null||count==0||!"".equals(r.get("reason"))||!validResult(s,rec)||!"verified".equals(rec.get("status"))||!digest(rec).equals(r.get("sha"))||!reg.get(s.get("tool")).saved.ok(copy(s),copy(rec),copy(d)))throw new IOException("saved receipt");}
    else if(r.get("result")!=null||r.get("sha")!=null)throw new IOException("unverified receipt");
    if("blocked".equals(status)&&"dependency_unverified".equals(r.get("reason"))){boolean bad=false;for(Object x:dep(p,s)){Map<String,Object>old=before.get(x);if(old!=null&&TERMINAL.contains(old.get("status"))&&!"verified".equals(old.get("status")))bad=true;}if(count!=0||d!=null||!bad)throw new IOException("dependency receipt");}
    else if((TERMINAL.contains(status)||"running".equals(status))&&count==0)throw new IOException("attempt");
+   if("interrupted_unconfirmed".equals(r.get("reason"))&&(!"blocked".equals(status)||count==0||Boolean.TRUE.equals(reg.get(s.get("tool")).meta.get("retry_exact"))))throw new IOException("interrupted receipt");
    if("running".equals(status)&&d==null)throw new IOException("running dependency");before.put(s(r,"id"),r);
   }
   if("done".equals(row.get("phase"))!=all(rr))throw new IOException("phase");return row;
@@ -69,12 +70,13 @@ final class Runner070{
   Session run=new Session(row,store,auth,raw,cancel,clock);run.save("running");Map<String,Map<String,Object>>rows=new HashMap<>();for(Object x:arr(row.get("steps")))rows.put(s(obj(x),"id"),obj(x));
   for(Object x:steps(p)){Map<String,Object>s=obj(x),r=rows.get(s(s,"id"));if(TERMINAL.contains(r.get("status")))continue;if(run.stop())return row;Map<String,Object>d=prior(p,rows,s);
    if(d==null){for(Object k:dep(p,s))if(!TERMINAL.contains(rows.get(k).get("status")))throw new IOException("dependency");r.put("status","blocked");r.put("reason","dependency_unverified");run.save("running");event(cb,s,r,"blocked");continue;}
-   Tool tool=reg.get(s.get("tool"));while(!TERMINAL.contains(r.get("status"))){if(run.stop())return row;if(n(r,"attempts")>=2){r.put("status","blocked");r.put("reason","attempt_limit");run.save("running");break;}
+   Tool tool=reg.get(s.get("tool"));while(!TERMINAL.contains(r.get("status"))){if(run.stop())return row;if("running".equals(r.get("status"))&&!Boolean.TRUE.equals(tool.meta.get("retry_exact"))){r.put("status","blocked");r.put("reason","interrupted_unconfirmed");run.save("running");event(cb,s,r,"blocked");break;}if(n(r,"attempts")>=2){r.put("status","blocked");r.put("reason","attempt_limit");run.save("running");break;}
     if(!p.get("catalog_sha").equals(digest(catalog(reg)))||!tool.auth.ok(copy(s)))throw new IOException("scope");r.put("attempts",n(r,"attempts")+1);r.put("status","running");r.put("reason","");run.save("running");event(cb,s,r,"started");if(run.stop())return row;
     Map<String,Object>result=null;String status,reason;try{result=tool.call.run(copy(s),copy(d));if(!validResult(s,result))throw new IOException("result");boolean ok="verified".equals(result.get("status"))&&tool.verify.ok(copy(s),copy(result),copy(d));status=ok?"verified":"failed".equals(result.get("status"))?"failed":"inconclusive";reason=ok?"":status.equals("failed")?"adapter_failed":"unverified";}
     catch(Retry e){status=Boolean.TRUE.equals(tool.meta.get("retry_exact"))&&n(r,"attempts")<2?"ready":"blocked";reason=status.equals("ready")?"":"attempt_limit";result=null;}
     catch(Exception e){status="failed";reason="adapter_failed";result=null;}
-    if(run.stop())return row;if(!p.get("catalog_sha").equals(digest(catalog(reg))))throw new IOException("catalog changed");r.put("status",status);r.put("reason",reason);r.put("result","verified".equals(status)?result:null);r.put("sha","verified".equals(status)?digest(result):null);run.save("running");event(cb,s,r,status);
+    // Keep an actual completed receipt across a pause; owning UI still guards publication.
+    if(!p.get("catalog_sha").equals(digest(catalog(reg))))throw new IOException("catalog changed");r.put("status",status);r.put("reason",reason);r.put("result","verified".equals(status)?result:null);r.put("sha","verified".equals(status)?digest(result):null);run.save("running");event(cb,s,r,status);if(run.stop())return row;
    }
   }run.save("running");return row;
  }

@@ -6,7 +6,7 @@ from auth070 import Auth
 VERSION='bob-tool-contract/1'
 KEY='local_goal_rebuilt070_HOLD'
 TERMINAL={'verified','failed','inconclusive','blocked'}
-REASONS={'','dependency_unverified','attempt_limit','adapter_failed','unverified'}
+REASONS={'','dependency_unverified','attempt_limit','adapter_failed','unverified','interrupted_unconfirmed'}
 CAP=48000
 @dataclass(frozen=True)
 class Tool:
@@ -94,6 +94,7 @@ def read_state(raw,p,reg,auth):
         if status=='blocked' and r['reason']=='dependency_unverified':
             if r['attempts'] or d is not None or not any(earlier[x]['status'] in TERMINAL-{'verified'} for x in p['depends'][s['id']]):raise ValueError('blocked dependency')
         elif status in TERMINAL|{'running'} and not r['attempts']:raise ValueError('attempt')
+        if r['reason']=='interrupted_unconfirmed' and (status!='blocked' or not r['attempts'] or reg[s['tool']].meta['retry_exact']):raise ValueError('interrupted receipt')
         if status=='running' and d is None:raise ValueError('dependency')
         earlier[r['id']]=r
     if (row['phase']=='done')!=all(r['status'] in TERMINAL for r in rr):raise ValueError('phase')
@@ -131,6 +132,8 @@ def run(p,reg,store,*,expected,resume=False,cancelled=lambda:False,progress=lamb
         tool=reg[s['tool']]
         while r['status'] not in TERMINAL:
             if stop():return row
+            if r['status']=='running' and not tool.meta['retry_exact']:
+                r.update(status='blocked',reason='interrupted_unconfirmed');save();event(s,r,'blocked');break
             if r['attempts']>=2:r.update(status='blocked',reason='attempt_limit');save();event(s,r,'blocked');break
             if c.digest(catalog(reg))!=p['catalog_sha'] or tool.authorize(copy(s)) is not True:raise ValueError('scope changed')
             r.update(status='running',reason='',attempts=r['attempts']+1);save();event(s,r,'started')
@@ -144,7 +147,9 @@ def run(p,reg,store,*,expected,resume=False,cancelled=lambda:False,progress=lamb
                 status='ready' if tool.meta['retry_exact'] and r['attempts']<2 else 'blocked';reason='' if status=='ready' else 'attempt_limit';result=None
             except Exception:
                 status='failed';reason='adapter_failed';result=None
-            if stop():return row
+            # Persist the actual verified outcome before observing a pause.
+            # Publication is still guarded by the owning scope/controller.
             if c.digest(catalog(reg))!=p['catalog_sha']:raise ValueError('catalog changed')
             r.update(status=status,reason=reason,result=result if status=='verified' else None,sha=c.digest(result) if status=='verified' else None);save();event(s,r,status)
+            if stop():return row
     save();return row

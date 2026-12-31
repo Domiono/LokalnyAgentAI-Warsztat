@@ -40,7 +40,7 @@ def seed(root):
  for n,b in out.items():(root/n).write_bytes(b)
  return out
 def server(root,db,app,key,qa):
- env={**os.environ,'LOCALAPPDATA':str(app)}
+ env={**os.environ,'LOCALAPPDATA':str(app.resolve(strict=True))}
  if qa:env['BOB_METHOD_QA_LINUX']='1'
  else:env.pop('BOB_METHOD_QA_LINUX',None)
  p=subprocess.Popen([sys.executable,'-u','-c',CHILD,str(root),str(db)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env)
@@ -68,7 +68,7 @@ def main():
  qa=os.getenv('BOB_METHOD_QA_LINUX')=='1'
  assert (sys.platform=='win32' and not qa) or (sys.platform!='win32' and qa)
  with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
-  work=Path(td);root=work/'project';root.mkdir();app=work/'app';app.mkdir();orig=seed(root);db=work/'chat.sqlite';key=os.urandom(32)
+  work=Path(td).resolve(strict=True);root=work/'project';root.mkdir();app=work/'app';app.mkdir();orig=seed(root);db=work/'chat.sqlite';key=os.urandom(32)
   private=app/'LocalAgentAI'/'private-agent070';bdb=private/'experience.sqlite'
   opts={'headless':True}
   if os.getenv('BOB_PILOT070_CHROMIUM'):opts['executable_path']=os.environ['BOB_PILOT070_CHROMIUM']
@@ -78,7 +78,12 @@ def main():
   try:
    assert api(url,'experience070_status',{},False)[0]==403
    assert api(url,'experience070_status',{})==(200,{'state':'disabled'});assert not bdb.exists()
-   page,errors=open_page(browser,url);page.locator('#pilot070-enable').click();page.locator('#pilot070-controls').wait_for()
+   page,errors=open_page(browser,url)
+   with page.expect_response(lambda x:x.url.endswith('/api/pilot070_read_enable')) as response:
+    page.locator('#pilot070-enable').click()
+   observed=response.value;body=observed.json()
+   assert (observed.status,body)==(200,{'enabled':True}),('pilot opt-in HTTP',observed.status,body)
+   page.locator('#pilot070-controls').wait_for()
    plan(page,one,'Warunki: 3 spełnionych, 0 niespełnionych.')
    page.locator('#experience070-enable').click();expect(page.locator('#experience070-status')).to_contain_text('Włączono pamięć metod')
    # Actual signed visible receipt source changed after result; teaching must refuse.

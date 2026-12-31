@@ -33,6 +33,10 @@ jobs:
           New-Item -ItemType Directory -Force result/method-memory | Out-Null
           $env:PYTHONPATH="$PWD/bob-python;$PWD/qa-work"
           Remove-Item Env:BOB_METHOD_QA_LINUX -ErrorAction SilentlyContinue
+          foreach ($case in @('test_resume_receipt070.py','test_resume_final070.py','test_resume_nonretry070.py')) {
+            python "qa-work/$case" 2>&1 | Tee-Object -Append result/method-memory/resume.log
+            if ($LASTEXITCODE) { exit 1 }
+          }
           python qa-work/test_native_methods_http070.py 2>&1 | Tee-Object result/method-memory/http.log
           $http=$LASTEXITCODE
           python qa-work/test_native_methods_windows070.py 2>&1 | Tee-Object result/method-memory/browser.log

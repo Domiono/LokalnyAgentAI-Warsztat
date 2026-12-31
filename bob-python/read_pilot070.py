@@ -185,14 +185,21 @@ class ReadPilot:
   text=summary+'\n'+'\n'.join(v['message'] for v in verified)
   if full:text+='\nWarunki: '+str(sum(criteria))+' spełnionych, '+str(len(criteria)-sum(criteria))+' niespełnionych.'
   if not present:text='Wstrzymano. Potwierdzone kroki: '+str(len(verified))+'/'+str(len(steps))+'. Wznów jawnie, aby kontynuować.'
-  return {'status':status,'session':row['session'],'execution_sha':row['execution_sha'],'receipt_sha':c.digest(r),'steps':steps,'verified_count':len(verified),'criterion_met':all(criteria) if full and criteria else None,'answer':text[:7900],'project_written':False,'network':False}
+  return {'status':status,'session':row['session'],'execution_sha':row['execution_sha'],'receipt_sha':c.digest(r),'steps':steps,'verified_count':len(verified),'criterion_met':all(criteria) if present and full and criteria else None,'answer':text[:7900],'project_written':False,'network':False}
  def status(self,*,explicit_event=False):
   self.require(explicit_event);_,row=self.load()
   if not row or row['phase']!='approved':return {'status':'inactive'}
   p,reg=self.current(row,True);st=self.runstore(row);raw=st.load()
   if raw is None:return {'status':'approved','session':row['session'],'project_written':False}
   r=ctl.read_state(raw,p,reg,self.run_auth)
-  return self._view(row,r,r['phase']=='done')
+  # A completed checkpoint is not a published chat result (pause/crash can
+  # occur after the last receipt). Only reveal the completed answer after
+  # exact authenticated presentation is present in the current conversation.
+  if r['phase']=='done':
+   view=self._view(row,r,True);last=self.latest();anchor=self.chat.last_anchor()
+   expected={'kind':'local_read_pilot070','project':row['project'],'session':row['session'],'execution_sha':row['execution_sha'],'receipt_sha':view['receipt_sha'],'status':view['status']}
+   if last and last[0]==row['turn']+1 and last[1]=='assistant' and last[2]==view['answer'] and anchor==expected:return view
+  return self._view(row,r,False)
  def verified_receipt(self,*,explicit_event=False):
   """Private host adapter only. Freshly validated signed rows and current saved presentation.
   The consumer must independently re-read current source if using for new action.

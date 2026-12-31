@@ -100,6 +100,6 @@ final class NativeReadPilot070{
   if(full)text.append("\nWarunki: ").append(met).append(" spełnionych, ").append(checks-met).append(" niespełnionych.");
   String answer=present?text.toString():"Wstrzymano. Potwierdzone kroki: "+verified.size()+"/"+total+". Wznów jawnie, aby kontynuować.";
   if(answer.length()>7900)answer=answer.substring(0,7900);
-  return map("status",status,"answer",answer,"receipt_sha",digest(row),"verified_count",(long)verified.size(),"criterion_met",full&&checks>0?met==checks:null);
+  return map("status",status,"answer",answer,"receipt_sha",digest(row),"verified_count",(long)verified.size(),"criterion_met",present&&full&&checks>0?met==checks:null);
  }
 }

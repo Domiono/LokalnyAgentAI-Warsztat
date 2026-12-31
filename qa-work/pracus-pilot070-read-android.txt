@@ -1,1 +1,1 @@
-Focused actual Android read pilot UI test; exact native Android button text normalization. No other jobs rerun.
+Stage14: preserve verified read on pause; actual native fixture and UI.
