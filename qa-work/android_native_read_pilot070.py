@@ -16,7 +16,8 @@ def item(key):
  return None if x is None else json.loads(x.text)
 def history():return item('chat_history') or []
 def find_text(q):
- return wait_for(lambda r:next((n for n in r.iter('node') if n.get('text')==q),None))
+ # Android AlertDialog buttons are rendered in uppercase on API35 (observed WŁĄCZ).
+ return wait_for(lambda r:next((n for n in r.iter('node') if n.get('text')==q or (n.get('class')=='android.widget.Button' and n.get('text','').casefold()==q.casefold())),None))
 def pilot_menu():
  tap(node('Narzędzia i ustawienia'))
  tap(node('Plan lokalny (test)'))
@@ -46,15 +47,15 @@ tap(node('Projekt:'));tap(wait_for(lambda r:next((n for n in r.iter('node') if '
 tap(wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None)))
 node('Projekt: BobQA')
 pilot_menu();tap(find_text('Włącz'));tap(find_text('Nowy plan'))
-enter('Cel odczytu',READ);enter('Warunki porównania',CRIT);tap(node('Pokaż plan'))
+enter('Cel odczytu',READ);enter('Warunki porównania',CRIT);tap(find_text('Pokaż plan'))
 node('Odczytać te pliki?');node('Warunek: Mono.wav');capture('pilot070-preview')
 assert item('local_goal_pilot070_native_HOLD') is None
-tap(node('Uruchom lokalnie'))
+tap(find_text('Uruchom lokalnie'))
 if os.getenv('BOB_PILOT070_DELAY_QA')=='1':
  # Exact production adapter reads/verification unchanged; QA-only delay after
  # actual verified event makes UI stop deterministic. Never ship this delay.
  before=wait_checkpoint(lambda x:any(s['status']=='verified' for s in x['steps']) and x['phase']!='done')
- tap(node('Przerwij odczyt'))
+ tap(find_text('Przerwij odczyt'))
  paused=wait_checkpoint(lambda x:x['phase']=='paused')
  assert any(s['status']=='verified' for s in paused['steps'])
  assert history()[-1]['role']=='user'
