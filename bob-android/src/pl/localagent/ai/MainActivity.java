@@ -2529,6 +2529,21 @@ public class MainActivity extends Activity {
             reviewDivisionReport(division);
             return;
         }
+        final String csvCompare=CsvPatchCompare063.request(text);
+        if(csvCompare!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            final Proposal draft=proposal;final Uri folder=tree;
+            if(folder==null||groupProposal!=null||draft==null||draft.old==null||draft.undoId!=null||!FunctionProbe059.safe(draft.path)){chatReply(FunctionProbe059.NO_PATCH);return;}
+            job("Porównuję poprawkę z testami CSV…",()->{
+                try{String original=strictText(rawFile(draft.path));if(!hash(original).equals(draft.old)){chatReply(FunctionProbe059.STALE);return;}
+                    Uri u=resolveAny(csvCompare);if(u==null||!projectAssetExists(csvCompare))throw new IOException(CsvPatchCompare063.BAD);
+                    byte[] data;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(CsvPatchCompare063.BAD);data=ArtifactPhoto.readBounded(in,80000);}
+                    String answer=CsvPatchCompare063.compare(draft.path,original,draft.text,strictText(data));
+                    if(!folder.equals(tree)||proposal!=draft||!strictText(rawFile(draft.path)).equals(original)||!u.equals(resolveAny(csvCompare))){chatReply(FunctionProbe059.STALE);return;}
+                    try(InputStream in=getContentResolver().openInputStream(u)){if(in==null||!Arrays.equals(data,ArtifactPhoto.readBounded(in,80000))){chatReply(FunctionProbe059.STALE);return;}}
+                    chatReply(answer);
+                }catch(Exception e){chatReply(CsvPatchCompare063.BAD);}
+            });return;
+        }
         final String[] csvTests=CsvFunctionTests063.request(text);
         if(csvTests!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatReply(CsvFunctionTests063.BAD);return;}final Uri folder=tree;

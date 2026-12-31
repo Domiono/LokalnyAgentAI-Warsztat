@@ -770,6 +770,10 @@ class ChatAgent:
         if division:
             return self.result(division_trace059.run(self.s.w,division),
                                anchor={"kind":"project_read","project":self.project_key()})
+        import csv_patch_compare063
+        csv_compare=csv_patch_compare063.request(text)
+        if csv_compare is not None:
+            return csv_patch_compare063.handle(self,csv_compare)
         import csv_function_tests063
         csv_tests=csv_function_tests063.request(text)
         if csv_tests is not None:
