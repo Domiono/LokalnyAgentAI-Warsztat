@@ -21,10 +21,24 @@ adb push "$tmp/test.apk" "$remote";adb shell chmod 444 "$remote"
 for case in after missing mismatch source-changed; do
  adb shell rm -rf "$data"
  start=before; if [[ "$case" == after || "$case" == source-changed ]]; then start=after; fi
+ adb logcat -c
  set +e
- adb shell "CLASSPATH=$remote app_process /system/bin pl.localagent.ai.TestArtifactReceipt068 crash-$start $data"
- rc=$?
+ adb shell "CLASSPATH=$remote app_process /system/bin pl.localagent.ai.TestArtifactReceipt068 crash-$start $data" 2>&1 | tee "$tmp/crash-$case.txt"
+ rc=${PIPESTATUS[0]}
  set -e
- test "$rc" = 73
- adb shell "CLASSPATH=$remote app_process /system/bin pl.localagent.ai.TestArtifactReceipt068 recover-$case $data"
+ echo "expected exit case=$case rc=$rc"
+ # Only a proven intended exit is accepted. A signal without the marker
+ # above the call to System.exit is not an expected interruption.
+ if [[ ( "$rc" != 73 && "$rc" != 137 ) ]] || ! tr -d '\r' < "$tmp/crash-$case.txt" | grep -Fxq "NATIVE RECEIPT MARKED WRITING; ABRUPT EXIT crash-$start"; then
+   adb logcat -d -b crash -b main -b system | tail -250 || true
+   exit 1
+ fi
+ set +e
+ adb shell "CLASSPATH=$remote app_process /system/bin pl.localagent.ai.TestArtifactReceipt068 recover-$case $data" 2>&1 | tee "$tmp/recover-$case.txt"
+ rc=${PIPESTATUS[0]}
+ set -e
+ if [[ "$rc" != 0 ]] || ! grep -Fq "PASS native recover-$case:" "$tmp/recover-$case.txt"; then
+   adb logcat -d -b crash -b main -b system | tail -250 || true
+   exit 1
+ fi
 done

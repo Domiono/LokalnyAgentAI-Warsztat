@@ -2585,6 +2585,16 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(TextureLight068.BAD);}
             });return;
         }
+        final MultiOutline068.Cmd multiOutline=MultiOutline068.request(text);
+        if(multiOutline!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam lokalną bryłę z niezależnymi otworami…",()->{
+                try{GlbFit062.Result r=MultiOutline068.build(getCacheDir(),multiOutline);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(MultiOutline068.BAD);}
+            });return;
+        }
         final SceneHostCompiler068.Plan sceneGoal=SceneHostCompiler068.request(text);
         if(sceneGoal!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(sceneGoal.bad){chatReply(SceneHostCompiler068.BAD);return;}
@@ -6372,15 +6382,15 @@ public class MainActivity extends Activity {
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             final ResearchRefine061.Plan plan=ResearchRefine061.plan(anchor,refineAspect061);
             if(plan==null){chatAppendAnchor(ResearchRefine061.HOLD,null,anchor);return;}
-            String reused067=ResearchReuse067.answer(anchor,plan);
-            if(reused067!=null){chatAppendAnchor(reused067,null,anchor);return;}
+            ResearchFacetMemory068.Result reused068=ResearchFacetMemory068.restore(anchor,plan);
+            if(reused068!=null){chatAppendAnchor(reused068.text,null,reused068.evidence);return;}
 
             researchJob("Sprawdzam nowy aspekt poprzedniego tematu…",()->{
                 ResearchLinkFacet067.Result linked=ResearchLinkFacet067.run(anchor,plan,refineAspect061,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
-                if(linked.evidence!=null)return ()->{chatAppendAnchor(linked.text,null,linked.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+                if(linked.evidence!=null)return ()->{chatAppendAnchor(linked.text,null,ResearchFacetMemory068.carry(anchor,linked.evidence,plan));status.setText("Sprawdzanie źródeł zakończone.");};
                 PublicResearch.Result r=plan.site==null?PublicResearch.runMore(plan.query,plan.query,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)),linked.attempted):PublicResearch.runSite(plan.site,plan.query,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)),Collections.emptySet());
                 JSONObject evidence=r.links.length()==0?anchor:(plan.site==null?ResearchMore054.anchor(plan.query,r,Collections.emptySet(),1):SiteResearch055.anchor(plan.site,plan.query,r,Collections.emptySet(),1,null)).put("research_topic061",plan.root);
-                return ()->{chatAppendAnchor(r.text,null,evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+                return ()->{chatAppendAnchor(r.text,null,ResearchFacetMemory068.carry(anchor,evidence,plan));status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         if(ResearchMore054.requested(text)){
@@ -7520,12 +7530,12 @@ public class MainActivity extends Activity {
         List<String> paths=new ArrayList<>();Map<String,String> sources=new TreeMap<>();int total=0;
         for(int i=0;i<listing.paths.length();i++){String path=listing.paths.getString(i);paths.add(path);
             if(FunctionProbe059.safe(path)&&(path.endsWith(".py")||path.endsWith(".gd"))){byte[] b=rawFile(path);total+=b.length;if(total>2000000||sources.size()>=60)throw new IOException(CodingWorkflow068.HOLD);sources.put(path,strictText(b));}}
-        String project=hash(folder.toString()),saved=prefs.getString(ExampleMemory059.KEY,"{}");
+        String project=hash(folder.toString()),saved=prefs.getString(ExampleMemory059.KEY,"{}"),composed=prefs.getString(HelperComposition066.KEY,"{}");
         Map<String,String> csvSnapshots=new LinkedHashMap<>();
         CodingWorkflow068.Result r=CodingWorkflow068.scan(goal,allowProposal,paths,sources,name->{Uri u=resolveAny(name);String value=null;
             if(u!=null){if(!projectAssetExists(name))throw new IOException(CodingWorkflow068.HOLD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(CodingWorkflow068.HOLD);value=strictText(ArtifactPhoto.readBounded(in,80000));}}
-            csvSnapshots.put(name,value);return value;},saved,project);
-        FileListing live=fileListing("");if(!folder.equals(tree)||live.limited||!listing.paths.toString().equals(live.paths.toString())||!saved.equals(prefs.getString(ExampleMemory059.KEY,"{}")))throw new IOException(CodingWorkflow068.STALE);
+            csvSnapshots.put(name,value);return value;},saved,project,composed);
+        FileListing live=fileListing("");if(!folder.equals(tree)||live.limited||!listing.paths.toString().equals(live.paths.toString())||!saved.equals(prefs.getString(ExampleMemory059.KEY,"{}"))||!composed.equals(prefs.getString(HelperComposition066.KEY,"{}")))throw new IOException(CodingWorkflow068.STALE);
         for(Map.Entry<String,String> e:sources.entrySet())if(!e.getValue().equals(strictText(rawFile(e.getKey()))))throw new IOException(CodingWorkflow068.STALE);
         for(Map.Entry<String,String> e:csvSnapshots.entrySet()){Uri u=resolveAny(e.getKey());if(u==null){if(e.getValue()!=null)throw new IOException(CodingWorkflow068.STALE);}else{if(e.getValue()==null||!projectAssetExists(e.getKey()))throw new IOException(CodingWorkflow068.STALE);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null||!e.getValue().equals(strictText(ArtifactPhoto.readBounded(in,80000))))throw new IOException(CodingWorkflow068.STALE);}}}
         return r;

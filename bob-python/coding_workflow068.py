@@ -55,7 +55,7 @@ def numeric_bundle(path,source,rows,label,project,stored=None):
    if raw is None:return None
   _,candidate=numeric_repair.plan(raw,project,path,source)
   return candidate
- return Bundle("Próby liczbowe",label,baseline,evaluate,propose)
+ b=Bundle("Próby liczbowe",label,baseline,evaluate,propose);b.numeric_rows=rows;return b
 def typed_bundle(path,source,csv,label):
  baseline=typed.results(path,source,csv)
  def evaluate(body):return typed.results(path,body,csv)
@@ -71,14 +71,21 @@ def saved_bundle(path,source,raw,project):
  if item[0]!=memory.signature(f):raise ValueError("signature")
  rows=[memory.numbers(r) for r in item[1]]
  return numeric_bundle(path,source,rows,"zapisane w projekcie",project,raw)
-def bundles(path,source,csvs,project,stored,sources):
- out=[];unknown=[]
+def bundles(path,source,csvs,project,stored,sources,paths=None):
+ out=[];unknown=[];numeric_src=source
+ if path.endswith(".py"):
+  try:numeric.Function(source,False)
+  except (ValueError,TypeError,SyntaxError,RecursionError):
+   try:
+    import helper_composition066
+    numeric_src,_=helper_composition066.compose(path,set(paths or sources),sources)
+   except (ValueError,TypeError,SyntaxError,RecursionError,KeyError,ArithmeticError):pass
  if numeric_repair.record(stored,project,path) is not None:
-  try:out.append(saved_bundle(path,source,stored,project))
+  try:out.append(saved_bundle(path,numeric_src,stored,project))
   except (ValueError,TypeError,ArithmeticError,RecursionError):unknown.append("zapisane próby")
  for filename,raw in csvs.items():
   csv=raw.decode("utf-8-sig");accepted=[]
-  for fn in (lambda:typed_bundle(path,source,csv,filename),lambda:csv_numeric_bundle(path,source,csv,filename,project)):
+  for fn in (lambda:typed_bundle(path,source,csv,filename),lambda:csv_numeric_bundle(path,numeric_src,csv,filename,project)):
    try:accepted.append(fn())
    except (ValueError,TypeError,SyntaxError,ArithmeticError,RecursionError):pass
   if len(accepted)==1:out.extend(accepted)
@@ -88,10 +95,13 @@ def bundles(path,source,csvs,project,stored,sources):
    rows=asserts.extract(path,source,test_path,test_source)
    if rows is None:continue
    if all(type(v) in (int,float) for row in rows for v in row):
-    out.append(numeric_bundle(path,source,rows,test_path,project))
+    out.append(numeric_bundle(path,numeric_src,rows,test_path,project))
    else:
     f=typed.Function(path,source);out.append(typed_bundle(path,source,asserts.typed_csv(f.params,rows),test_path))
   except (ValueError,TypeError,SyntaxError,ArithmeticError,RecursionError):unknown.append(test_path)
+ if numeric_src!=source:
+  for b in out:
+   if b is not None and getattr(b,"numeric_rows",None):b.propose=lambda:None;b.composed=True
  return [x for x in out if x is not None],unknown
 def syntax(path,source):
  if path.endswith(".py"):
@@ -152,7 +162,7 @@ def scan(chat,goal,allow_proposal,*,facts=None):
  if limited:report.append("Zakres powiązania źródeł jest ograniczony; nie przygotuję zapisu na tej podstawie.")
  for p in selected:
   source=sources[p];syn,valid=syntax(p,source);report.append(safe_label(p)+": "+syn)
-  try:bs,unknown=bundles(p,source,csvs[p],project,raw,sources)
+  try:bs,unknown=bundles(p,source,csvs[p],project,raw,sources,inv["files"])
   except (ValueError,TypeError,UnicodeError,ArithmeticError,RecursionError):bs=[];unknown=["testy"]
   if facts is not None:facts["related_tests"]+=len(bs)+len(unknown)
   for b in bs:report.append(b.report())
@@ -163,12 +173,31 @@ def scan(chat,goal,allow_proposal,*,facts=None):
  # Exact evidence and newly appearing companion files are part of the proof.
  live=collect(chat,goal)
  if live!=(project,inv,raw,paths,sources,selected,csvs,possible,limited):raise RuntimeError(STALE)
+ reusable=[]
+ if len(failures)==1 and not uncertain:
+  import coding_reuse068
+  p,bs,valid=failures[0]
+  reusable=coding_reuse068.find(p,sources[p],set(inv["files"]),sources,goal,bs)
+  linked=coding_reuse068.related(p,sources,set(inv["files"]))
+  if linked:report.append("Powiązane miejsca: "+", ".join(linked)+". Nie potwierdziłem działania wszystkich wywołań.")
+  if len(reusable)==1:
+   import helper_composition066
+   protected=coding_reuse068.protected_caller(p,sources,set(inv["files"]),project,raw,helper_composition066.stored(chat))
+   report.append(f"Znalazłem istniejącą funkcję {reusable[0][1]} w {safe_label(reusable[0][0])}, która spełnia wszystkie odczytane próby celu.")
+   if protected:
+    report.append("Powiązany plik ma własne próby. Nie potwierdziłem ich po delegacji; nie przygotuję zmiany.")
+    return "\n".join(report+["Bez zmian."]),None,None
+   report.append("Użyję jej zamiast powielać obliczenia." if allow_proposal else "Można jej użyć zamiast powielać obliczenia; bez propozycji zapisu.")
+  elif len(reusable)>1:report.append("Kilka istniejących funkcji spełnia te same próby. Nie wybiorę jednej bez dodatkowego dowodu.")
  if not allow_proposal:
   return "\n".join(report+["Zakończyłem analizę bez przygotowania zapisu. Nie uruchamiałem projektu."]),None,None
  if len(failures)!=1 or uncertain:
   return "\n".join(report+["Brak jednego potwierdzonego miejsca naprawy. Nie zmieniam niczego w ciemno."]),None,None
  p,bs,valid=failures[0];source=sources[p];choices=set()
- for b in bs:
+ if len(reusable)>1:return "\n".join(report+["Bez zmian."]),None,None
+ if len(reusable)==1:
+  choices.add(reusable[0][2])
+ for b in ([] if reusable else bs):
   if "fail" not in b.baseline:continue
   try:
    candidate=b.propose()
@@ -178,11 +207,17 @@ def scan(chat,goal,allow_proposal,*,facts=None):
  for candidate in choices:
   try:
    if not syntax(p,candidate)[1]:continue
-   if all(b.evaluate(candidate)==["pass"]*len(b.baseline) for b in bs):verified.append(candidate)
+   evaluated=candidate
+   if reusable:
+    import helper_composition066
+    evaluated,used=helper_composition066.compose(p,set(inv["files"]),sources,{p:candidate})
+    if used!={reusable[0][0]}:continue
+   if all(b.evaluate(evaluated)==["pass"]*len(b.baseline) for b in bs):verified.append(candidate)
   except (ValueError,TypeError,SyntaxError,ArithmeticError,RecursionError):continue
  if len(verified)!=1:return "\n".join(report+["Próbowałem bezpiecznych zmian. Nie znalazłem jednej spełniającej wszystkie próbki. Bez zmian."]),None,None
  candidate=verified[0];passed=sum(b.baseline.count("pass") for b in bs);count=sum(len(b.baseline) for b in bs)
  marker={"project":project,"goal":goal,"inventory":sha(str(inv)),"memory":sha(raw),"sources":{k:sha(v) for k,v in sources.items()},"csv":{k:{n:sha(b) for n,b in c.items()} for k,c in csvs.items()},"path":p,"new":sha(candidate)}
+ if reusable:marker["composed_memory"]=sha(helper_composition066.stored(chat))
  report.append(f"Zweryfikowałem jedną propozycję dla {safe_label(p)}: przed {passed}/{count}, po {count}/{count}. Wcześniej zaliczone próby zachowane. Przejrzyj i zatwierdź zapis. Nie uruchamiałem projektu.")
  return "\n".join(report),candidate,marker
 def build_plan(chat,goal,allow_proposal=False):

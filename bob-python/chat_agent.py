@@ -551,6 +551,10 @@ class ChatAgent:
         texture_light=texture_light068.request(text)
         if texture_light is not None:
             return texture_light068.handle(self,texture_light)
+        import multi_outline068
+        multi_outline=multi_outline068.request(text)
+        if multi_outline is not None:
+            return multi_outline068.handle(self,multi_outline)
         import scene_host_compiler068
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
@@ -2250,12 +2254,12 @@ class ChatAgent:
         if aspect is not None and isinstance(a,dict) and a.get("kind") in ("research","search"):
             refined=research_refine061.plan(a,aspect)
             if refined is None:return self.result(research_refine061.HOLD,anchor=a)
-            import research_reuse067
-            reused=research_reuse067.answer(a,refined)
-            if reused is not None:return self.result(reused,anchor=a)
+            import research_facetmemory068
+            reused=research_facetmemory068.restore(a,refined)
+            if reused is not None:return self.result(reused[0],anchor=reused[1])
             import research_linkfacet067
             linked,linked_anchor,attempted=research_linkfacet067.run(a,refined,aspect,progress,preview)
-            if linked is not None:return self.result(linked,anchor=linked_anchor)
+            if linked is not None:return self.result(linked,anchor=research_facetmemory068.carry(a,linked_anchor,refined))
             root,q,site=refined
             if site:
                 answer,links,sources=site_research055.run(site,q,progress=progress,preview=preview)
@@ -2263,7 +2267,9 @@ class ChatAgent:
             else:
                 answer,links,sources=research.run(q,q,progress=progress,preview=preview,exclude=attempted)
                 evidence=research_more054.anchor(q,links,sources) if links else a
-            if links:evidence["research_topic061"]=root
+            if links:
+                evidence["research_topic061"]=root
+                evidence=research_facetmemory068.carry(a,evidence,refined)
             return self.result(answer,anchor=evidence)
         if research_more054.requested(text):
             prior=research_more054.saved(a)
