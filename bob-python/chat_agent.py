@@ -1417,6 +1417,10 @@ class ChatAgent:
         dedup_maps=glb_map_dedup068.request(text)
         if dedup_maps is not None:
             return glb_map_dedup068.handle(self,dedup_maps)
+        import glb_prune068
+        prune_glb=glb_prune068.request(text)
+        if prune_glb is not None:
+            return glb_prune068.handle(self,prune_glb)
         import glb_texture_reduce065
         reduced_textures=glb_texture_reduce065.request(text)
         if reduced_textures is not None:

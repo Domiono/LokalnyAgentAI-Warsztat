@@ -155,10 +155,11 @@ class Workspace:
             result.append({**r,"next":text.encode("utf-8"),"new_text":text})
         key=groups.group_key();self.groups[key]=result
         return {"proposal":key,"paths":[r["path"] for r in result]}
-    def apply_group(self,key):
+    def apply_group(self,key,final_check=None,post_check=None):
         from asset_group_repair063 import verify_group
         verify_group(self,self.groups[key])
-        groups.commit_group(self,self.groups[key])
+        if final_check is None:groups.commit_group(self,self.groups[key])
+        else:groups.commit_group(self,self.groups[key],final_check,post_check)
         del self.groups[key]
     def read(self, path):
         p=self.path(path)

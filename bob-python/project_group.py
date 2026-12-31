@@ -49,7 +49,7 @@ def verify(workspace,row):
         raise ValueError("Konflikt: "+row["path"]+" zmienił się po odczycie.")
     return p
 
-def commit_group(workspace, rows):
+def commit_group(workspace, rows, final_check=None, post_check=None):
     unique_paths(workspace,[r["path"] for r in rows])
     staged=[];applied=[];keep=set()
     try:
@@ -62,10 +62,15 @@ def commit_group(workspace, rows):
                 backup.unlink(missing_ok=True);raise
             staged.append((r,p,backup,nextfile))
         for r,p,backup,nextfile in staged:verify(workspace,r)
+        if final_check is not None:final_check()
         for r,p,backup,nextfile in staged:
             if verify(workspace,r)!=p:raise ValueError("Ścieżka projektu zmieniła się.")
             os.replace(nextfile,p)
             applied.append((r,p,backup))
+        if final_check is not None:
+            for r,p,backup in applied:
+                if p.read_bytes()!=r["next"]:raise ValueError("Nie potwierdziłem wszystkich zapisanych plików grupy.")
+        if post_check is not None:post_check()
     except BaseException as e:
         errors=[]
         for r,p,backup in reversed(applied):

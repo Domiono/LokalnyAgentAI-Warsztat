@@ -4956,6 +4956,18 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(GlbMapDedup068.SAME.equals(e.getMessage())?GlbMapDedup068.SAME:GlbMapDedup068.BAD);}
             });return;
         }
+        final String pruneGlb=GlbPrune068.request(text);
+        if(pruneGlb!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(GlbPrune068.BAD);return;}
+            job("Sprawdzam używane zasoby GLB…",()->{
+                try{Uri uri=resolveAny(pruneGlb);if(uri==null||!projectAssetExists(pruneGlb))throw new IOException(GlbPrune068.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(GlbPrune068.BAD);raw=ArtifactPhoto.readBounded(in,GlbPrune068.CAP);}
+                    GlbFit062.Result r=GlbPrune068.optimize(getCacheDir(),raw);if(!folder.equals(tree))throw new IOException(GlbPrune068.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Oczyszczona kopia gotowa.");});
+                }catch(Exception e){chatReply(GlbPrune068.SAME.equals(e.getMessage())?GlbPrune068.SAME:GlbPrune068.BAD);}
+            });return;
+        }
         final String[] reducedTextures=GlbTextureReduce065.request(text);
         if(reducedTextures!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
             if(folder==null){chatReply(GlbTextureReduce065.BAD);return;}
@@ -7689,6 +7701,70 @@ public class MainActivity extends Activity {
     }
     private String codingGoalSkip068;
     private java.util.concurrent.atomic.AtomicBoolean codingGoalStop068;
+    private CodingGroupGoal068.Facts codingGroupFacts068(Uri folder)throws Exception{
+        if(folder==null||!folder.equals(tree))throw new IOException(CodingGroupGoal068.STALE);
+        FileListing listing=fileListing("");if(listing.limited)return null;
+        List<String> inv=new ArrayList<>(),normal=new ArrayList<>(),files=new ArrayList<>();
+        for(int i=0;i<listing.paths.length();i++){String p=listing.paths.getString(i);inv.add(p);if(p.endsWith(".py")||p.endsWith(".gd")){files.add(p);if(!DiagnosisProtocol.testFile(p))normal.add(p);}}
+        if(normal.size()!=3||files.size()>12||files.stream().anyMatch(p->!p.endsWith(".py")||!FunctionProbe059.safe(p))||normal.stream().anyMatch(p->p.contains("/")))return null;
+        Map<String,String> sources=new TreeMap<>();Map<String,Map<String,String>> csvs=new TreeMap<>();int size=0;
+        for(String p:files){byte[] b=rawFile(p);size+=b.length;if(size>2000000)return null;sources.put(p,strictText(b));}
+        for(String p:normal){Map<String,String> cases=new TreeMap<>();csvs.put(p,cases);
+            for(String n:CodingWorkflow068.companion(p,new TreeSet<>(files))){Uri u=resolveAny(n);if(u==null)continue;if(!projectAssetExists(n))return null;
+                try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)return null;byte[] b=ArtifactPhoto.readBounded(in,80000);size+=b.length;if(size>2000000)return null;cases.put(n,strictText(b));}}
+        }
+        return new CodingGroupGoal068.Facts(hash(folder.toString()),inv,normal,sources,csvs,prefs.getString(ExampleMemory059.KEY,"{}"),prefs.getString(HelperComposition066.KEY,"{}"));
+    }
+    private CodingGroupGoal068.Result codingGroupScan068(Uri folder,String goal)throws Exception{
+        CodingGroupGoal068.Facts f=codingGroupFacts068(folder);CodingGroupGoal068.Result r=CodingGroupGoal068.inspect(goal,f);if(r==null)return null;
+        CodingGroupGoal068.Facts live=codingGroupFacts068(folder);if(live==null||!f.stamp(Collections.emptyMap()).equals(live.stamp(Collections.emptyMap())))throw new IOException(CodingGroupGoal068.STALE);
+        return r;
+    }
+    private void codingGroupNegative068(Uri folder,Map<String,String> edits)throws Exception{
+        String raw=prefs.getString(ExampleMemory059.KEY,"{}");
+        for(Map.Entry<String,String> e:edits.entrySet())if(negativeBlocked065(hash(folder.toString()),e.getKey(),strictText(rawFile(e.getKey())),e.getValue(),raw))throw new IOException(NegativeLesson065.BLOCK);
+    }
+    private boolean tryCodingGroup068(Uri folder,String goal,boolean allow,java.util.concurrent.atomic.AtomicBoolean stop){
+        boolean observed=false;
+        try{
+            JSONArray steps=new JSONArray().put(new JSONObject().put("id","inspect").put("tool","coding_group_evidence").put("args",new JSONObject().put("candidate",allow)).put("effect",allow?"local_candidate":"local_read"));
+            if(allow)steps.put(new JSONObject().put("id","review").put("tool","coding_group_review").put("args",new JSONObject()).put("effect","review_proposal"));
+            JSONObject plan=GoalContract068.build(hash(goal),hash(folder.toString()),steps,"none",2);
+            CodingGroupGoal068.Result r=codingGroupScan068(folder,goal);if(r==null)return false;
+            GoalContract068.stepResult(steps.getJSONObject(0),r.edits!=null?"verified":"inconclusive",new JSONObject().put("candidate_count",r.edits==null?0:r.edits.size()),r.answer.substring(0,Math.min(1800,r.answer.length())));
+            observed=true;if(stop.get()||closed||appHidden){chatReply(CodingGroupGoal068.STOP);return true;}
+            final List<GroupChanges.Change> batch=new ArrayList<>();
+            if(allow&&r.edits!=null){
+                codingGroupNegative068(folder,r.edits);
+                for(Map.Entry<String,String> e:r.edits.entrySet()){String old=strictText(rawFile(e.getKey()));validateCodeProposal(e.getKey(),old,e.getValue());GroupChanges.Change c=new GroupChanges.Change(e.getKey(),old,e.getValue());c.codingGroupGoal068=goal;c.codingGroupMarker068=r.marker;c.codingGroupAfter068=r.after;batch.add(c);}
+                GroupChanges.validate(batch);for(GroupChanges.Change c:batch)GroupChanges.check(groupStore(),c);
+                CodingGroupGoal068.Result live=codingGroupScan068(folder,goal);if(live==null||!r.marker.equals(live.marker)||!r.edits.equals(live.edits)||!r.after.equals(live.after))throw new IOException(CodingGroupGoal068.STALE);
+                codingGroupNegative068(folder,r.edits);
+                GoalContract068.stepResult(steps.getJSONObject(1),"awaiting_approval",new JSONObject().put("candidate_count",r.edits.size()).put("candidate_sha",r.after),"Dwa pliki bez zmian; jedna grupa do zatwierdzenia.");
+            }
+            ui(()->{if(stop.get()||closed||appHidden){chatReply(CodingGroupGoal068.STOP);return;}if(!ChatStartup.shouldReplay(goal,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",goal);
+                if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant",CodingGroupGoal068.STALE);return;}
+                if(!batch.isEmpty()){groupProposal=batch;pending.setText(groupPreview(batch));}
+                chatAppend("assistant",r.answer+(batch.isEmpty()?" Nie zapisałem plików ani nie uruchamiałem projektu.":" Przygotowałem jedną grupę obu zmian do zatwierdzenia. Oryginały bez zmian. Nie uruchamiałem projektu."));refreshChatActions();
+            });return true;
+        }catch(Exception e){if(stop.get()){chatReply(CodingGroupGoal068.STOP);return true;}String msg=e instanceof NegativeLesson065.Unavailable?NegativeLesson065.UNAVAILABLE:NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:CodingGroupGoal068.STALE.equals(e.getMessage())?CodingGroupGoal068.STALE:observed?CodingGroupGoal068.HOLD:null;if(msg==null)return false;
+            ui(()->{if(!ChatStartup.shouldReplay(goal,chatInput.getText().toString().trim()))return;chatInput.setText("");chatAppend("user",goal);chatAppend("assistant",msg);});return true;}
+    }
+    private void verifyCodingGroup068(List<GroupChanges.Change> batch)throws Exception{
+        if(groupProposal!=batch||tree==null)throw new IOException(CodingGroupGoal068.STALE);
+        GroupChanges.Change first=batch.get(0);Map<String,String> edits=new TreeMap<>();
+        for(GroupChanges.Change c:batch){if(!first.codingGroupGoal068.equals(c.codingGroupGoal068)||!first.codingGroupMarker068.equals(c.codingGroupMarker068)||!first.codingGroupAfter068.equals(c.codingGroupAfter068))throw new IOException(CodingGroupGoal068.STALE);edits.put(c.path,strictText(c.replacement));}
+        CodingGroupGoal068.Result live=codingGroupScan068(tree,first.codingGroupGoal068);
+        if(live==null||!first.codingGroupMarker068.equals(live.marker)||!first.codingGroupAfter068.equals(live.after)||!edits.equals(live.edits))throw new IOException(CodingGroupGoal068.STALE);
+        codingGroupNegative068(tree,edits);
+    }
+    private int verifyCodingGroupApplied068(List<GroupChanges.Change> batch)throws Exception{
+        if(groupProposal!=batch||tree==null)throw new IOException(CodingGroupGoal068.STALE);
+        Uri folder=tree;CodingGroupGoal068.Facts f=codingGroupFacts068(folder);
+        int n=CodingGroupGoal068.verifyApplied(f,batch.get(0).codingGroupAfter068);
+        CodingGroupGoal068.Facts live=codingGroupFacts068(folder);
+        if(live==null||!batch.get(0).codingGroupAfter068.equals(live.stamp(Collections.emptyMap())))throw new IOException(CodingGroupGoal068.STALE);return n;
+    }
     private boolean hasCodingEvidence068(Uri folder,String goal)throws Exception{
         if(folder==null||!folder.equals(tree))return false;
         FileListing listing=fileListing("");Set<String> sources=new TreeSet<>();
@@ -7708,6 +7784,7 @@ public class MainActivity extends Activity {
         final Uri folder=tree;hideKeyboard();java.util.concurrent.atomic.AtomicBoolean handled=new java.util.concurrent.atomic.AtomicBoolean(false),stop=new java.util.concurrent.atomic.AtomicBoolean(false);codingGoalStop068=stop;researchStopButton.setText("Przerwij lokalną diagnozę");researchStopButton.setEnabled(true);researchStopButton.setVisibility(View.VISIBLE);
         job("Sprawdzam lokalne źródła i niezależne próby…",()->{
             if(!stop.get()&&!closed&&!appHidden&&tryConfigKey068(folder,goal,allow,stop)){handled.set(true);return;}
+            if(!stop.get()&&!closed&&!appHidden&&tryCodingGroup068(folder,goal,allow,stop)){handled.set(true);return;}
             try{if(!hasCodingEvidence068(folder,goal)){if(stop.get()){handled.set(true);chatReply(CodingGoalHost068.PAUSED);}else if(tryCodingStructure068(folder,goal,allow,stop))handled.set(true);return;}}catch(Exception e){return;}
             if(closed||appHidden||stop.get()||Thread.currentThread().isInterrupted()){handled.set(true);chatReply(CodingGoalHost068.PAUSED);return;}
             try{
@@ -8203,7 +8280,14 @@ public class MainActivity extends Activity {
                 try{verifyProjectExamples065(null,batch);}catch(ProjectExampleRepair065.NegativeHold e){chatReply(e.getMessage());return;}catch(Exception e){chatReply(ProjectExampleRepair065.STALE);return;}
                 if(batch.get(0).assetFrom063!=null){try{if(groupProposal!=batch)throw new IOException(AssetRepair061.STALE);AssetGroupRepair063.verify(batch,assetGroupScan063(batch.get(0).assetFrom063));}catch(Exception e){chatReply(AssetRepair061.STALE);return;}}
                 final ApprovalRegression065.Result check;try{check=approvalRegression065(null,batch);}catch(Exception e){chatReply(ApprovalRegression065.STALE);return;}if(check.blocked){chatReply(check.message);return;}
-                undoStore().save(null);String id=GroupChanges.apply(groupStore(),batch);groupProposal=null;ui(()->{pending.setText("Brak zmian.");chatAppend("assistant","Zapisano sprawdzoną grupę zmian."+check.message);status.setText("Zapisano grupę. Kopia "+id);refreshChatActions();});
+                final String id,report;
+                if(batch.stream().anyMatch(c->c.codingGroupMarker068!=null)){
+                    try{verifyCodingGroup068(batch);}catch(Exception e){chatReply(NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:CodingGroupGoal068.STALE);return;}
+                    final int[] verified={0};
+                    id=GroupChanges.apply(groupStore(),batch,()->verifyCodingGroup068(batch),()->verified[0]=verifyCodingGroupApplied068(batch));
+                    undoStore().save(null);report=" Po odczycie zapisanych plików wspólny wynik: "+verified[0]+"/"+verified[0]+" zaliczonych lokalnych prób.";
+                }else{undoStore().save(null);id=GroupChanges.apply(groupStore(),batch);report=check.message;}
+                groupProposal=null;ui(()->{pending.setText("Brak zmian.");chatAppend("assistant","Zapisano sprawdzoną grupę zmian."+report);status.setText("Zapisano grupę. Kopia "+id);refreshChatActions();});
             })).show();return;
         }
         if(busy||proposal==null){status.setText("Brak propozycji do zapisania.");return;}Proposal p=proposal;
@@ -8317,7 +8401,7 @@ public class MainActivity extends Activity {
     private boolean ghReady(){if(ghSession==null){ghStatus.setText("Najpierw połącz repozytorium.");return false;}return !busy;}
     private void ghShow(JSONObject p){ghPlan=p;ui(()->{ghStatus.setText(p.toString());status.setText("Sprawdź propozycję GitHub. Nie wykonano zapisu.");refreshChatActions();});}
     private void ghPlanFile(){if(!ghReady())return;
-        if(groupProposal!=null){List<GroupChanges.Change> batch=groupProposal;if(batch.get(0).projectExamples065!=null){ghStatus.setText("Ta grupa z lokalnych testów wymaga lokalnej weryfikacji.");return;}if(batch.get(0).assetFrom063!=null){ghStatus.setText("Ta grupa lokalnych ścieżek wymaga lokalnej weryfikacji.");return;}
+        if(groupProposal!=null){List<GroupChanges.Change> batch=groupProposal;if(batch.get(0).projectExamples065!=null||batch.stream().anyMatch(c->c.codingGroupMarker068!=null)){ghStatus.setText("Ta grupa z lokalnych testów wymaga lokalnej weryfikacji.");return;}if(batch.get(0).assetFrom063!=null){ghStatus.setText("Ta grupa lokalnych ścieżek wymaga lokalnej weryfikacji.");return;}
             job("Porównuję grupę z repozytorium…",()->{for(GroupChanges.Change c:batch)GroupChanges.check(groupStore(),c);ghShow(ghSession.planGroup(batch));});return;}
         if(proposal==null){ghStatus.setText("Najpierw przygotuj lokalną propozycję.");return;}Proposal p=proposal;if(p.projectExamples065!=null||p.symptomMarker066!=null||p.packageImport066!=null||p.compositionMarker066!=null||p.traceNameMarker066!=null||p.signalMarker066!=null||p.nodeMarker067!=null||p.traceKeywordMarker067!=null||p.traceAttributeMarker067!=null||p.schemaMarker067!=null||p.maskMarker067!=null||p.inputMarker067!=null||p.traceFileMarker067!=null||p.conditionMarker067!=null||p.workflowMarker068!=null||p.reviewMarker068!=null||p.goalRepairProject068!=null){ghStatus.setText("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.");return;}if(p.assetProject061!=null){ghStatus.setText("Ta poprawka lokalnej ścieżki wymaga lokalnego sprawdzenia; nie publikuję jej do repozytorium.");return;}if(p.undoId!=null){ghStatus.setText("Cofnięcie dotyczy tylko lokalnego pliku.");return;}if(p.old==null){ghStatus.setText("Ta wersja publikuje tylko zmiany istniejących plików.");return;}
         job("Porównuję z repozytorium…",()->{verifyExamples(p);String current=readFile(p.path);if(!hash(current).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");ghShow(ghSession.planFile(p.path,p.text,p.oldText));});}

@@ -9,7 +9,7 @@ import java.util.*;
 final class GroupChanges {
     static final class Change {
         final String path;
-        String assetFrom063,assetTo063,projectExamples065;
+        String assetFrom063,assetTo063,projectExamples065,codingGroupGoal068,codingGroupMarker068,codingGroupAfter068;
         final byte[] original,replacement;
         Change(String path,String original,String replacement)throws IOException{
             if(path==null||path.isEmpty()||replacement==null||replacement.trim().isEmpty()||original.trim().equals(replacement.trim()))throw new IOException("Nieprawidłowa lub pusta zmiana.");
@@ -33,17 +33,21 @@ final class GroupChanges {
     static void check(Store store,Change c)throws Exception{
         if(!Arrays.equals(c.original,store.read(c.path)))throw new IOException("Konflikt: "+c.path+" zmienił się po odczycie.");
     }
-    static String apply(Store store,List<Change> changes)throws Exception{
+    interface Guard{void verify()throws Exception;}
+    static String apply(Store store,List<Change> changes)throws Exception{return apply(store,changes,null,null);}
+    static String apply(Store store,List<Change> changes,Guard before,Guard after)throws Exception{
         validate(changes);for(Change c:changes)check(store,c);
         String id=store.backup(changes);
         List<Change> attempted=new ArrayList<>();
         try{
             for(Change c:changes)check(store,c);
+            if(before!=null)before.verify();
             for(Change c:changes){
                 check(store,c);attempted.add(c);
                 store.write(c.path,c.replacement);
                 if(!Arrays.equals(c.replacement,store.read(c.path)))throw new IOException("Weryfikacja zapisu nie powiodła się.");
             }
+            if(after!=null)after.verify();
         }catch(Exception failure){
             List<String> unresolved=new ArrayList<>();
             Collections.reverse(attempted);

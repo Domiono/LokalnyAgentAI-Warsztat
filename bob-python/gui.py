@@ -830,8 +830,17 @@ class State:
                 project_example_repair065.verify(self.chat,self.w.groups[key])
                 blocked,check=approval_regression065.guard(self.chat,self.w.groups[key],True)
                 if blocked:return self.chat.result(check,blocked=True)
-                self.undo.invalidate()
-                self.w.apply_group(key)
+                rows=self.w.groups[key]
+                if any(r.get("coding_group068") for r in rows):
+                    import coding_group_goal068
+                    coding_group_goal068.verify(self.chat,rows)
+                    result=[]
+                    self.w.apply_group(key,final_check=lambda:coding_group_goal068.verify(self.chat,rows),post_check=lambda:result.append(coding_group_goal068.verify_applied(self.chat,rows)))
+                    self.undo.invalidate()
+                    check=" Po odczycie zapisanych plików wspólny wynik: "+str(result[0])+"/"+str(result[0])+" zaliczonych lokalnych prób."
+                else:
+                    self.undo.invalidate()
+                    self.w.apply_group(key)
                 with self.m.db:self.chat.drafts.forget(key)
                 return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu."+check)
             anchor=self.chat.last_anchor()
@@ -911,7 +920,7 @@ class State:
                 if data["id"] in self.w.groups:
                     from project_group import verify
                     rows=self.w.groups[data["id"]]
-                    if any(r.get("project_examples065") for r in rows):raise ValueError("Ta grupa z lokalnych testów wymaga lokalnej weryfikacji.")
+                    if any(r.get("project_examples065") or r.get("coding_group068") for r in rows):raise ValueError("Ta grupa z lokalnych testów wymaga lokalnej weryfikacji.")
                     if any(r.get("asset_group063") for r in rows):raise ValueError("Ta grupa lokalnych ścieżek wymaga lokalnej weryfikacji.")
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))

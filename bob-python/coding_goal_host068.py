@@ -44,7 +44,11 @@ def has_evidence(chat,goal):
  except (ValueError,OSError,TypeError,KeyError):return False
 def request(chat,goal,tool,progress=None):
  allow=authority(goal,tool)
- if allow is None or chat.s.w.pending or chat.s.w.groups or not has_evidence(chat,goal):return None
+ if allow is None or chat.s.w.pending or chat.s.w.groups:return None
+ import coding_group_goal068
+ coordinated=coding_group_goal068.request(chat,goal,tool,progress)
+ if coordinated is not None:return coordinated
+ if not has_evidence(chat,goal):return None
  import research_stop059
  window=getattr(research_stop059,"local_goal_window068",lambda:contextlib.nullcontext(lambda:False))
  before=set(chat.s.w.pending)
