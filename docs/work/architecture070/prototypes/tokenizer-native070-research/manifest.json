@@ -1,0 +1,17 @@
+{
+  "status": "HOLD_UNBUILT",
+  "files": {
+    "Cargo.toml": {
+      "bytes": 309,
+      "sha256": "7af6753268e81175ff1c664f36e316cb76ab1cc43808d056f3b7653be4e0e6bd"
+    },
+    "src/main.rs": {
+      "bytes": 3443,
+      "sha256": "398c0b6b063e85e1b0dc5f687b01c1c3ce8c05fd40dde0b547602f4d4740f953"
+    },
+    "README.md": {
+      "bytes": 3013,
+      "sha256": "e28e6eec03d0343f5191a816b65c5ea00b40a93dcbd855850de96b150a7d53b6"
+    }
+  }
+}

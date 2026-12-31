@@ -1,0 +1,13 @@
+{
+  "status": "PASS_RUNTIME_ONLY_NO_TOKENIZER",
+  "files": {
+    "proof.json": {
+      "bytes": 2597,
+      "sha256": "bad2431ca9aee800ed3eb614b1810fe342562282a15719e5b252cc39f6be94a8"
+    },
+    "README.md": {
+      "bytes": 1051,
+      "sha256": "7207048c96a1ef0dfa2fc8fd30d130439d0c254cbd9819da6745d605f2d330eb"
+    }
+  }
+}

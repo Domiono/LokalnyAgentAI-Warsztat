@@ -1,0 +1,88 @@
+{
+  "status": "PASS_RUNTIME_ONLY_NO_TOKENIZER",
+  "source_head": "6e200186c1c4760665b17222f497ba0426058ac8",
+  "source_tree": "35f19d63d7cab37db1e604db1eed7e4dd793dd84",
+  "branch": "bob/semantic-runtime070-probe",
+  "run_id": 53044723250,
+  "job_id": 164252443931,
+  "run_attempt": 1,
+  "github_run_conclusion": "success",
+  "github_job_conclusion": "success",
+  "cleanup_step_conclusion": "success",
+  "actual_artifacts_count": 0,
+  "raw_job_log_sha256": "52dc7767d2f651fd7c9e7e27621ffde1c3d4b3dbe3472ee4cf5382de6e2e78e6",
+  "raw_job_log_bytes": 46296,
+  "rows": {
+    "abi": {
+      "time": "2026-12-31T22:00:35.7054001Z",
+      "value": "x86_64"
+    },
+    "coordinate_delta_max": {
+      "time": "2026-12-31T22:00:35.7054386Z",
+      "value": "0.0018331801365346484"
+    },
+    "fixed_decisions_match": {
+      "time": "2026-12-31T22:00:35.7054639Z",
+      "value": "true"
+    },
+    "infer_ms": {
+      "time": "2026-12-31T22:00:35.7054828Z",
+      "value": "538"
+    },
+    "load_ms": {
+      "time": "2026-12-31T22:00:35.7054989Z",
+      "value": "1294"
+    },
+    "model_sha": {
+      "time": "2026-12-31T22:00:35.7055257Z",
+      "value": "98a01d88b7de996cdea58c32ca71208c09968d143798814b2ea09d3439dc334f"
+    },
+    "norm_error_max": {
+      "time": "2026-12-31T22:00:35.7055577Z",
+      "value": "7.771561172376096E-16"
+    },
+    "page_size": {
+      "time": "2026-12-31T22:00:35.7055780Z",
+      "value": "4096"
+    },
+    "pair_cosine_delta_max": {
+      "time": "2026-12-31T22:00:35.7144260Z",
+      "value": "0.0011129442577209603"
+    },
+    "reference_sha": {
+      "time": "2026-12-31T22:00:35.7145282Z",
+      "value": "9acc3912b8b80280ec5c46b40f939deaadfb22d562cd1ba161dfdf554498850a"
+    },
+    "rss_peak_bytes": {
+      "time": "2026-12-31T22:00:35.7146331Z",
+      "value": "366182400"
+    },
+    "runtime": {
+      "time": "2026-12-31T22:00:35.7146858Z",
+      "value": "1.22.0"
+    },
+    "status": {
+      "time": "2026-12-31T22:00:35.7150528Z",
+      "value": "PASS_RUNTIME_ONLY_NO_TOKENIZER"
+    },
+    "vector_cosine_min": {
+      "time": "2026-12-31T22:00:35.7151092Z",
+      "value": "0.9999408520628345"
+    },
+    "vectors_sha": {
+      "time": "2026-12-31T22:00:35.7151727Z",
+      "value": "38ca2353041c551f577f370fb02b410931204c69698823d98c38704ee65e2be2"
+    }
+  },
+  "guest_mem_kilobytes": {
+    "MemTotal": 4014392,
+    "MemAvailable": 2946124
+  },
+  "instrumentation_code": "-1",
+  "native_tokenizer": false,
+  "arm64_execution": false,
+  "page16k_runtime": false,
+  "physical_s25_test": false,
+  "execution_authority": false,
+  "truth_verified": false
+}
