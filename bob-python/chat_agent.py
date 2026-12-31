@@ -300,20 +300,30 @@ class ChatAgent:
     def stage(self,tool,recipe,assumption=""):
         self.ensure_remote_available()
         if self.s.repo is None:return self.result(assumption+"Zadanie przygotowane. Nadaj dostęp do GitHuba przyciskiem u góry, aby je uruchomić.",recipe=recipe,tool=tool)
+        from workshop_generator066 import Unavailable,status,failure
+        from github_control import GitHubError
         path,workflow=WORKFLOWS[tool]
-        flows=[v for v in self.s.repo.workflows() if v.get("path")==workflow]
-        if len(flows)!=1:raise ValueError("Brak właściwego workflow w wybranym repozytorium.")
+        def fallback(reason):
+            if tool=="model3d":
+                import local_blender059
+                return local_blender059.plan(self,recipe,reason+" Przygotowałem receptę lokalnie.")
+            return self.result(reason+" Przygotowałem lokalny opis obrazu, nie sam obraz.",anchor={"kind":"local_photo","recipe":recipe},recipe=recipe,tool=tool)
+        try:flow=self.s.repo.named_workflow066(workflow)
+        except Unavailable as exc:return fallback(str(exc))
+        try:old=self.s.repo.read(path)
+        except Exception as exc:return fallback(failure(self.s.repo.key,path,status(exc)+"; recepta jest niepotwierdzona"))
         if not self.s.repo.private:
             warning="To repozytorium publiczne. Opis i wynik mogą być publiczne."
         else:warning="Wynik znajdzie się w wybranym repozytorium."
-        old=self.s.repo.read(path);new=json.dumps(recipe,ensure_ascii=False,indent=2)+"\n"
-        plan=self.s.repo.plan_file(path,new,old)
-        self.flow={"plan_id":plan.id,"tool":tool,"workflow":str(flows[0]["id"]),"repo":self.s.repo.key}
+        new=json.dumps(recipe,ensure_ascii=False,indent=2)+"\n"
+        try:plan=self.s.repo.plan_file(path,new,old)
+        except (GitHubError,ValueError,OSError) as exc:return fallback(failure(self.s.repo.key,path,"Nie potwierdzono przygotowania recepty: "+status(exc)))
+        self.flow={"plan_id":plan.id,"tool":tool,"workflow":str(flow["id"]),"workflow_path":workflow,"repo":self.s.repo.key}
         if self.auto_enabled() and auto_allows(self.s.repo,plan):
             self.add("assistant",assumption+"Zadanie przygotowane. Uruchamiam w warsztacie.")
             try:
                 branch=self.s.repo.execute(plan.id,"TAK")
-                next_plan=self.s.repo.plan_dispatch(self.flow["workflow"],branch["branch"])
+                next_plan=self.s.repo.plan_dispatch(self.flow["workflow"],branch["branch"],expected_path=self.flow["workflow_path"])
                 self.flow={**self.flow,"plan_id":next_plan.id}
                 if not auto_next_matches(next_plan,branch):
                     return self.result("Zapis potwierdzony. Generator wymaga ręcznego zatwierdzenia.",plan=self.s.repo.describe(next_plan))
@@ -685,6 +695,12 @@ class ChatAgent:
             self.add("user",text)
             answer,detail=project_vocabulary065.handle(self,vocabulary)
             return self.result(answer,anchor=detail or {"kind":"project_read","project":self.project_key()})
+        import intent_retrieve066
+        intent_retrieval=intent_retrieve066.request(text)
+        if intent_retrieval is not None:
+            self.add("user","Podobne zapamiętane odczyty projektu")
+            answer,detail=intent_retrieve066.handle(self,intent_retrieval,a)
+            return self.result(answer,anchor=detail or {"kind":"local_chat_history"})
         import intent_corrections066
         intent_correction=intent_corrections066.request(text)
         if intent_correction is not None:
@@ -1217,6 +1233,14 @@ class ChatAgent:
         uv_project=glb_uv_project066.request(text)
         if uv_project is not None:
             return glb_uv_project066.handle(self,uv_project)
+        import glb_surface_tune066
+        surface_tune=glb_surface_tune066.request(text)
+        if surface_tune is not None:
+            return glb_surface_tune066.handle(self,surface_tune)
+        import glb_relative_place066
+        relative_place=glb_relative_place066.request(text)
+        if relative_place is not None:
+            return glb_relative_place066.handle(self,relative_place)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
@@ -1897,6 +1921,9 @@ class ChatAgent:
             try:answer=project_read.run(self.s.w,*project_command)
             except (ValueError,OSError,UnicodeError) as e:answer="Nie udało się odczytać projektu: "+str(e)[:250]+"."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import workshop_generator066
+        generator=workshop_generator066.request(text)
+        if generator:return self.result(workshop_generator066.check(self.s.repo,generator))
         import github_readiness053
         if github_readiness053.request(text):return self.result(github_readiness053.report(self.s.repo))
         capability=capabilities.kind(text)
@@ -2429,7 +2456,9 @@ class ChatAgent:
         if not f or f.get("plan_id")!=plan_id or not self.s.repo or f["repo"]!=self.s.repo.key:return None
         self.flow=None
         if "branch" in result and "commit" in result:
-            next_plan=self.s.repo.plan_dispatch(f["workflow"],result["branch"])
+            try:next_plan=self.s.repo.plan_dispatch(f["workflow"],result["branch"],expected_path=f.get("workflow_path"))
+            except Exception:
+                return self.result("Recepta zapisana na nowej gałęzi, ale nie potwierdziłem ponownie tego samego aktywnego generatora. Nie uruchomiłem zadania; sprawdź warsztat.")
             self.flow={**f,"plan_id":next_plan.id}
             return self.result("Recepta zapisana na nowej gałęzi. Teraz zatwierdź uruchomienie generatora.",plan=self.s.repo.describe(next_plan))
         if result.get("run_id"):

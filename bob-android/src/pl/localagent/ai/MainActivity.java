@@ -491,7 +491,16 @@ public class MainActivity extends Activity {
         }).show();
     }
     private void creativePlan(String tool,JSONObject recipe,String message)throws Exception{
-        JSONObject p=chatFlow.stage(ghSession,tool,recipe);ghShow(p);
+        JSONObject p;
+        try{p=chatFlow.stage(ghSession,tool,recipe);}
+        catch(WorkshopGenerator066.Unavailable unavailable){
+            final JSONObject saved;
+            if("model3d".equals(tool))saved=LocalBlender059.snapshot(recipe);
+            else{saved=new JSONObject().put("kind","local_photo").put("recipe",new JSONObject(recipe.toString()));PhotoChat059.bytes(saved);}
+            final String result=unavailable.getMessage()+("model3d".equals(tool)?" Przygotowałem receptę lokalnie do Blendera.":" Przygotowałem lokalny opis obrazu, nie sam obraz.");
+            ui(()->{chatAppendAnchor(result,null,saved);status.setText("Generator nieuruchomiony.");refreshChatActions();});return;
+        }
+        ghShow(p);
         if(prefs.getBoolean("auto_workshop",false)&&ghSession.autoWorkshopPlan(p.optString("id"))){
             ui(()->chatAppend("assistant",message+" Uruchamiam w warsztacie."));
             performGh(p,true);
@@ -2881,6 +2890,23 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(ProjectVocabulary065.BAD);}
             });return;
         }
+        final IntentRetrieve066.Command retrieval=IntentRetrieve066.request(text);
+        if(retrieval!=null){
+            final JSONObject beforeRetrieval=lastChatAnchor();final Uri folder=tree;
+            hideKeyboard();chatInput.setText("");chatAppend("user","Podobne zapamiętane odczyty projektu");
+            if(folder==null){chatReply(IntentRetrieve066.BAD);return;}
+            job("Szukam podobnych lokalnych odczytów…",()->{
+                try{
+                    String raw=prefs.getString(IntentCorrections066.KEY,"{}"),project=hash(folder.toString());
+                    IntentRetrieve066.Result result=IntentRetrieve066.apply(raw,project,retrieval,beforeRetrieval,path->folder.equals(tree)&&projectAssetExists(path));
+                    if(!folder.equals(tree)||!raw.equals(prefs.getString(IntentCorrections066.KEY,"{}"))){chatReply(IntentRetrieve066.STALE);return;}
+                    ui(()->{try{
+                        if(!folder.equals(tree)||!raw.equals(prefs.getString(IntentCorrections066.KEY,"{}"))){chatReply(IntentRetrieve066.STALE);return;}
+                        chatAppendAnchor(result.answer,null,result.anchor!=null?result.anchor:new JSONObject().put("kind","local_chat_history"));status.setText("Sprawdzono lokalną pamięć odczytów.");
+                    }catch(Exception e){chatReply(IntentRetrieve066.BAD);}});
+                }catch(Exception e){chatReply(IntentRetrieve066.BAD);}
+            });return;
+        }
         final IntentCorrections066.Command requestedCorrection=IntentCorrections066.request(text);
         if(requestedCorrection!=null){
             final Uri folder=tree;
@@ -4042,6 +4068,30 @@ public class MainActivity extends Activity {
                     String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
                     ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(GlbUvProject066.BAD);}
+            });return;
+        }
+        final String[] surfaceTune=GlbSurfaceTune066.request(text);
+        if(surfaceTune!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(GlbSurfaceTune066.BAD);return;}
+            job("Zmieniam parametry PBR kopii modelu…",()->{
+                try{Uri uri=resolveAny(surfaceTune[0]);if(uri==null||!projectAssetExists(surfaceTune[0]))throw new IOException(GlbSurfaceTune066.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(GlbSurfaceTune066.BAD);raw=ArtifactPhoto.readBounded(in,GlbSurfaceTune066.CAP);}
+                    GlbFit062.Result r=GlbSurfaceTune066.build(getCacheDir(),raw,surfaceTune[1],Integer.parseInt(surfaceTune[2]),Integer.parseInt(surfaceTune[3]));if(!folder.equals(tree))throw new IOException(GlbSurfaceTune066.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(GlbSurfaceTune066.BAD);}
+            });return;
+        }
+        final String[] relativePlace=GlbRelativePlace066.request(text);
+        if(relativePlace!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(GlbRelativePlace066.BAD);return;}
+            job("Ustawiam obiekt względem drugiego w kopii modelu…",()->{
+                try{Uri uri=resolveAny(relativePlace[0]);if(uri==null||!projectAssetExists(relativePlace[0]))throw new IOException(GlbRelativePlace066.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(GlbRelativePlace066.BAD);raw=ArtifactPhoto.readBounded(in,GlbRelativePlace066.CAP);}
+                    GlbFit062.Result r=GlbRelativePlace066.build(getCacheDir(),raw,relativePlace[1],relativePlace[2],relativePlace[3],Integer.parseInt(relativePlace[4]));if(!folder.equals(tree))throw new IOException(GlbRelativePlace066.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(GlbRelativePlace066.BAD);}
             });return;
         }
         final String[] fitGlb=GlbFit062.request(text);
@@ -5352,6 +5402,11 @@ public class MainActivity extends Activity {
             chatInput.setText("");chatAppend("user",text);
             long free=availableRam();boolean running=textRunning();
             chatAppend("assistant",RamReadiness052.format(free,ModelProfiles.byFile(model.getName()),model.isFile()?model.length():-1,running,profileBytes(ModelProfiles.BIELIK_SMALL),profileBytes(ModelProfiles.CODE_FOUR),profileBytes(ModelProfiles.SEVEN)));return;
+        }
+        final String generator066=WorkshopGenerator066.request(text);
+        if(generator066!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);final GitHubControl session=ghSession;
+            job("Sprawdzam generator GitHub (tylko odczyt)…",()->{final String result=WorkshopGenerator066.check(session,generator066);ui(()->{chatAppend("assistant",result);status.setText("Sprawdzenie odczytu zakończone.");});});return;
         }
         if(GitHubReadiness053.request(text)){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);final GitHubControl session=ghSession;

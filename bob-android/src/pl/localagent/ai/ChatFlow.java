@@ -3,29 +3,27 @@ import org.json.*;
 import java.io.IOException;
 
 final class ChatFlow {
-    private String planId,workflowId,repo,runId;private int attempts;private boolean recovering;
+    private String planId,workflowId,workflowPath,repo,runId;private int attempts;private boolean recovering;
     JSONObject stage(GitHubControl gh,String tool,JSONObject recipe)throws Exception{
         if(planId!=null||runId!=null||recovering||gh.hasPendingDispatch())throw new IOException("Najpierw zakończ poprzednie zadanie zdalne.");
-        String path,flow;
-        switch(tool){case "image":path="creative/photo.json";flow=".github/workflows/photo.yml";break;
-        case "image_real":path="creative/photo.json";flow=".github/workflows/photo-real.yml";break;
-        case "model3d":path="creative/recipe.json";flow=".github/workflows/creative.yml";break;
-        default:throw new IOException("Brak zdalnego adaptera.");}
-        JSONArray all=gh.workflows();String found=null;int n=0;for(int i=0;i<all.length();i++){JSONObject w=all.getJSONObject(i);if(flow.equals(w.optString("path"))){found=w.optString("id");n++;}}
-        if(n!=1||found==null)throw new IOException("Brak właściwego workflow w wybranym GitHubie.");
-        JSONObject p=gh.planFile(path,recipe.toString(2)+"\n",gh.read(path));
-        planId=p.getString("id");workflowId=found;repo=gh.info().getString("repo");return p;
+        String path=WorkshopGenerator066.recipe(tool),flow=WorkshopGenerator066.workflow(tool),repository=gh.info().getString("repo");
+        JSONObject named=gh.namedWorkflow066(flow);
+        String old;try{old=gh.read(path);}catch(Exception e){throw WorkshopGenerator066.failure(repository,path,WorkshopGenerator066.status(e)+"; recepta jest niepotwierdzona");}
+        JSONObject p;
+        try{p=gh.planFile(path,recipe.toString(2)+"\n",old);}
+        catch(Exception e){throw WorkshopGenerator066.failure(repository,path,"Nie potwierdzono przygotowania recepty: "+WorkshopGenerator066.status(e));}
+        planId=p.getString("id");workflowId=named.getString("id");workflowPath=flow;repo=repository;return p;
     }
     boolean matchesPlan(String id){return planId!=null&&planId.equals(id);}
     JSONObject after(GitHubControl gh,String id,JSONObject result)throws Exception{
         if(!matchesPlan(id)||!gh.info().getString("repo").equals(repo))return null;
         planId=null;
-        if(result.has("branch")&&result.has("commit")){JSONObject next=gh.planDispatch(workflowId,result.getString("branch"));planId=next.getString("id");return new JSONObject().put("next_plan",next);}
+        if(result.has("branch")&&result.has("commit")){JSONObject next=gh.planDispatch(workflowId,result.getString("branch"),workflowPath);planId=next.getString("id");return new JSONObject().put("next_plan",next);}
         if(result.has("run_id")){runId=result.getString("run_id");attempts=0;recovering=false;return new JSONObject().put("run_id",runId).put("repo",repo);}
         recovering=gh.hasPendingDispatch();return new JSONObject().put("unknown",true);
     }
     void discard(String id){if(matchesPlan(id))planId=null;}
-    void disconnect(){planId=null;workflowId=null;repo=null;runId=null;attempts=0;recovering=false;}
+    void disconnect(){planId=null;workflowId=null;workflowPath=null;repo=null;runId=null;attempts=0;recovering=false;}
     void restore(GitHubControl gh,String savedRepo,String savedRun)throws Exception{restore(gh,savedRepo,savedRun,0);}
     void restore(GitHubControl gh,String savedRepo,String savedRun,int savedAttempts)throws Exception{if(gh.hasPendingDispatch()){repo=gh.info().getString("repo");recovering=true;}if(savedRun.matches("[1-9][0-9]{0,20}")&&gh.info().getString("repo").equals(savedRepo)){repo=savedRepo;runId=savedRun;attempts=Math.min(RemoteResultPolicy.MAX_ATTEMPTS,Math.max(0,savedAttempts));recovering=false;}}
     void complete(String id){if(runId!=null&&runId.equals(id)){runId=null;attempts=0;recovering=false;}}

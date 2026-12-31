@@ -1,6 +1,7 @@
 """Actual Android chat window + production request guard over synthetic loopback."""
 import os,time,json,threading,hashlib,xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler,HTTPServer
+from android_perf_evidence066 import start,submit,evidence,check_alive
 from android_controls import adb,capture,node,send_text,last_turn
 assert os.environ.get("BOB_DISPOSABLE_HISTORY")=="1" and adb("get-serialno").startswith(b"emulator-")
 pkg="pl.localagent.ai.bob";port=39861
@@ -53,24 +54,27 @@ try:
  private("mkdir","-p","files")
  private("touch","files/qa-structuredcontext066")
  private("rm","-f","files/qa-structured-profile-before066.json")
- adb("shell","am","start","-W","-n",pkg+"/pl.localagent.ai.MainActivity");time.sleep(8)
+ expected_pid=start()
  before=profile_before()
- send_text("QA structured large");node("Nie wysłałem uciętego kodu")
+ submit("QA structured large",expected_pid);node("Nie wysłałem uciętego kodu")
  last_turn("Nie wysłałem uciętego kodu","QA structured large")
  assert [x[0] for x in calls]==["/apply-template","/tokenize"]
  capture("structured066-too-large")
  calls.clear()
- send_text("QA structured partial");node("Nie przyjmuję niepełnego wyniku")
+ submit("QA structured partial",expected_pid);node("Nie przyjmuję niepełnego wyniku")
  last_turn("Nie przyjmuję niepełnego wyniku","QA structured partial")
  assert [x[0] for x in calls]==["/apply-template","/tokenize","/v1/chat/completions"]
  capture("structured066-partial")
  calls.clear()
- send_text("QA structured valid");node("QA gotowy wynik")
+ submit("QA structured valid",expected_pid);node("QA gotowy wynik")
  last_turn("QA gotowy wynik","QA structured valid")
  assert [x[0] for x in calls]==["/apply-template","/tokenize","/v1/chat/completions"]
  assert profile_after()==before
  capture("structured066-recovery")
  print("PASS Android actual chat request: over budget sent tokenizer only; partial valid JSON refused; next full response accepted; selected model profile preserved.")
+except BaseException:
+ evidence("failed-before-cleanup")
+ raise
 finally:
  private("rm","-f","files/qa-structuredcontext066","files/qa-structured-profile-before066.json")
  adb("reverse","--remove","tcp:"+str(port))

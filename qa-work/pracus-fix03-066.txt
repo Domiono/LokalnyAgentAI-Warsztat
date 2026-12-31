@@ -1,0 +1,1 @@
+Retry actual structured context + model lifecycle with PID and crash capture, no relaunch or weaker assertion.

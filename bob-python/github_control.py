@@ -8,7 +8,9 @@ from dispatch_recovery import exact_candidate
 API="https://api.github.com"
 MAX_BYTES=80_000
 EXTS={".py",".js",".ts",".java",".kt",".cpp",".h",".c",".cs",".gd",".json",".md",".txt",".toml",".html",".css",".yaml",".yml"}
-class GitHubError(Exception): pass
+class GitHubError(Exception):
+    def __init__(self,message,status=None):
+        super().__init__(message);self.status=status
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl): return None
 def valid_repo(owner,repo):
@@ -51,7 +53,7 @@ class Transport:
                 content=resp.read(2_000_001)
                 if len(content)>2_000_000:raise GitHubError("Odpowiedź GitHub przekracza limit.")
                 return resp.status,json.loads(content) if content else {}
-        except urllib.error.HTTPError as e:raise GitHubError("GitHub: HTTP "+str(e.code)+". Sprawdź uprawnienia, limit i repozytorium.") from None
+        except urllib.error.HTTPError as e:raise GitHubError("GitHub: HTTP "+str(e.code)+". Sprawdź uprawnienia, limit i repozytorium.",status=e.code) from None
         except (urllib.error.URLError,TimeoutError) as e:
             # Mutating requests are never automatically retried after uncertain delivery.
             raise GitHubError("Nie potwierdzono odpowiedzi GitHub. Sprawdź stan przed ponowną próbą.") from None
@@ -129,7 +131,7 @@ class RepoSession:
         return self.transport.request(method,self.prefix+suffix,data)
     def _get(self,suffix):
         status,obj=self._request("GET",suffix)
-        if status!=200:raise GitHubError("Nie odczytano danych.")
+        if status!=200:raise GitHubError("Nie odczytano danych.",status=status)
         return obj
     def info(self):return {"repo":self.owner+"/"+self.repo,"base":self.base,"private":self.private,"branches":self.journal.branches(self.key),"runs":self.journal.runs(self.key)}
     def check_readiness(self):
@@ -199,6 +201,20 @@ class RepoSession:
             if old!=expected or blob!=row.get("sha"):raise GitHubError("Repozytorium ma inną wersję: "+path)
             entries.append({"path":path,"content":content,"old":old,"mode":row["mode"],"blob":blob})
         return self._plan("group",{"entries":entries,"base":self.base,"base_sha":base_sha,"tree_sha":tree_sha,"branch":"local-agent/"+secrets.token_hex(8)})
+    def named_workflow066(self,path):
+        from workshop_generator066 import SUFFIXES,Unavailable,status,failure
+        filename=SUFFIXES.get(path)
+        if filename is None:raise ValueError("Nieznany generator warsztatu.")
+        try:row=self._get("/actions/workflows/"+filename)
+        except (GitHubError,ValueError,OSError) as exc:raise Unavailable(failure(self.key,path,status(exc))) from None
+        if not isinstance(row,dict) or row.get("path")!=path:
+            raise Unavailable(failure(self.key,path,"GitHub zwrócił inną ścieżkę workflow"))
+        if row.get("state")!="active":
+            raise Unavailable(failure(self.key,path,"Workflow nie jest aktywny"))
+        try:wid=number(row.get("id"))
+        except ValueError:raise Unavailable(failure(self.key,path,"Nieprawidłowy identyfikator workflow")) from None
+        name=row.get("name")
+        return {"id":wid,"path":path,"state":"active","name":name if isinstance(name,str) and 0<len(name)<=200 else filename}
     def workflows(self):
         r=self._get("/actions/workflows?per_page=30")
         return [{"id":x["id"],"name":x.get("name"),"path":x.get("path"),"state":x.get("state")} for x in r.get("workflows",[])[:30] if x.get("state")=="active"]
@@ -256,14 +272,19 @@ class RepoSession:
         else:return {"run_id":None,"candidates":matches or []}
         self.journal.confirm_dispatch(self.key,rid)
         return {"run_id":rid,"candidates":[]}
-    def plan_dispatch(self,workflow_id,branch):
+    def plan_dispatch(self,workflow_id,branch,expected_path=None):
         wid=number(workflow_id)
         if branch not in {x["branch"] for x in self.journal.branches(self.key)}:raise ValueError("Uruchamiaj test wyłącznie na gałęzi utworzonej przez agenta.")
         sha=self.head(branch)
-        workflows=self.workflows()
-        match=next((x for x in workflows if str(x["id"])==wid),None)
-        if not match:raise GitHubError("Workflow nie jest aktywny.")
-        return self._plan("dispatch",{"workflow_id":wid,"workflow_name":match["name"],"branch":branch,"head_sha":sha})
+        if expected_path is not None:
+            match=self.named_workflow066(expected_path)
+            if str(match["id"])!=wid:raise GitHubError("Identyfikator generatora zmienił się. Nie uruchomię innego workflow.")
+        else:
+            workflows=self.workflows()
+            match=next((x for x in workflows if str(x["id"])==wid),None)
+            if not match:raise GitHubError("Workflow nie jest aktywny.")
+        return self._plan("dispatch",{"workflow_id":wid,"workflow_name":match["name"],"branch":branch,"head_sha":sha,
+                                      **({"generator_path":expected_path} if expected_path is not None else {})})
     def plan_pr(self,branch):
         if branch not in {x["branch"] for x in self.journal.branches(self.key)}:raise ValueError("Wybierz gałąź utworzoną przez agenta.")
         return self._plan("pr",{"branch":branch,"base":self.base,"head_sha":self.head(branch)})
@@ -314,6 +335,8 @@ class RepoSession:
             return {"branch":d["branch"],"commit":commit,"status":"created","files":len(entries)}
         if self.head(d["branch"])!=d["head_sha"]:raise GitHubError("Gałąź zmieniła się. Przygotuj nową propozycję.")
         if p.kind=="dispatch":
+            if d.get("generator_path") and str(self.named_workflow066(d["generator_path"])["id"])!=d["workflow_id"]:
+                raise GitHubError("Identyfikator generatora zmienił się. Nie uruchomię innego workflow.")
             if self.journal.dispatch_pending(self.key):raise GitHubError("Trwa odzyskiwanie wcześniejszego zlecenia; nie ponawiaj.")
             if self.journal.abandoned(self.key,d["workflow_id"],d["branch"],d["head_sha"]):raise GitHubError("Nie ponawiam porzuconego wykonania z tego commitu.")
             if recover_chat:

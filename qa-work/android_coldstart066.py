@@ -1,5 +1,6 @@
 """Actual chat user can stop cold model loading before synthetic health ready."""
 import os,time,re,xml.etree.ElementTree as ET
+from android_perf_evidence066 import start,submit,evidence,check_alive
 from android_controls import adb,node,tap,capture,send_text,last_turn
 assert os.environ.get("BOB_DISPOSABLE_HISTORY")=="1" and adb("get-serialno").startswith(b"emulator-")
 pkg="pl.localagent.ai.bob"
@@ -8,6 +9,7 @@ def traces():return adb("logcat","-d","-s","BobColdQA:I").decode()
 def await_trace(text,timeout=20):
  until=time.monotonic()+timeout
  while time.monotonic()<until:
+  check_alive(expected_pid,"trace-wait")
   if text in traces():return
   time.sleep(.2)
  raise AssertionError(traces())
@@ -40,9 +42,9 @@ private("touch","files/qa-coldstart066")
 private("rm","-f","files/qa-coldready066","files/qa-coldspawn066")
 adb("logcat","-c")
 try:
- adb("shell","am","start","-W","-n",pkg+"/pl.localagent.ai.MainActivity");time.sleep(8)
+ expected_pid=start()
  before=profile_before()
- send_text("Napisz opis: Pierwszy tekst testowy.")
+ submit("Napisz opis: Pierwszy tekst testowy.",expected_pid)
  await_trace("spawn alive=true")
  btn=node("Przerwij ładowanie modelu");capture("cold066-loading")
  now=time.monotonic();tap(btn)
@@ -52,12 +54,15 @@ try:
  assert "completion" not in traces()
  capture("cold066-stopped")
  private("touch","files/qa-coldready066")
- send_text("Napisz opis: Drugi tekst testowy.")
+ submit("Napisz opis: Drugi tekst testowy.",expected_pid)
  node("QA gotowa odpowiedź");last_turn("QA gotowa odpowiedź","Napisz opis: Drugi tekst testowy.")
  assert traces().count("spawn alive=true")==2 and traces().count("completion")==1
  assert profile_after()==before
  capture("cold066-resumed")
  print("PASS Android actual chat: cold-load stopped real child before readiness; next child completes; prior interrupted prompt excluded and selected profile preserved.")
+except BaseException:
+ evidence("failed-before-cleanup")
+ raise
 finally:
  adb("shell","am","force-stop",pkg)
  private("rm","-f","files/qa-coldstart066","files/qa-coldready066","files/qa-coldspawn066","files/qa-cold-model.gguf","files/qa-cold-profile-before066.json")

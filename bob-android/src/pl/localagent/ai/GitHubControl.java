@@ -15,6 +15,9 @@ public final class GitHubControl {
         default boolean wasAbandoned(String repo,JSONObject row){return false;}
         default void abandonDispatch(String repo,JSONObject row)throws Exception{throw new IOException("Nie zapisano przerwania sprawdzania.");}
     }
+    static final class HttpFailure extends IOException{
+        final int status;HttpFailure(int code){super("GitHub HTTP "+code+". Sprawdź zakres i limit.");status=code;}
+    }
     public static final class Http implements Transport {
         private final String token;
         public Http(String t){if(t==null||!t.startsWith("github_pat_")||t.length()>300||t.matches(".*\\s.*"))throw new IllegalArgumentException("Użyj fine-grained tokenu GitHub (github_pat_…).");token=t;}
@@ -28,7 +31,7 @@ public final class GitHubControl {
             c.setInstanceFollowRedirects(false);c.setConnectTimeout(token==null?7000:15000);c.setReadTimeout(token==null?7000:30000);c.setRequestMethod(method);
             if(token!=null)c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("X-GitHub-Api-Version","2026-03-10");c.setRequestProperty("User-Agent","LocalAgentAndroid/0.3");
             if(data!=null){c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");try(OutputStream out=c.getOutputStream()){out.write(data.toString().getBytes(StandardCharsets.UTF_8));}}
-            try{int status=c.getResponseCode();if(status<200||status>=300)throw new IOException("GitHub HTTP "+status+". Sprawdź zakres i limit.");
+            try{int status=c.getResponseCode();if(status<200||status>=300)throw new HttpFailure(status);
                 if(status==204)return new JSONObject();
                 try(InputStream in=c.getInputStream()){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>2000000)throw new IOException("Zbyt duża odpowiedź.");out.write(buffer,0,n);}return new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));}
             }finally{c.disconnect();}
@@ -87,6 +90,17 @@ public final class GitHubControl {
         return new JSONObject().put("text",new String(raw,StandardCharsets.UTF_8)).put("blob",sha(o.getString("sha")));
     }
     public String read(String p)throws Exception{return readAt(p,head(base)).getString("text");}
+    public JSONObject namedWorkflow066(String path)throws Exception{
+        String filename=WorkshopGenerator066.filename(path);JSONObject row;
+        try{row=call("GET","/actions/workflows/"+filename,null);}
+        catch(Exception e){throw WorkshopGenerator066.failure(key,path,WorkshopGenerator066.status(e));}
+        if(row==null||!path.equals(row.optString("path")))throw WorkshopGenerator066.failure(key,path,"GitHub zwrócił inną ścieżkę workflow");
+        if(!"active".equals(row.optString("state")))throw WorkshopGenerator066.failure(key,path,"Workflow nie jest aktywny");
+        String wid;
+        try{wid=id(row.optString("id"));}catch(IOException e){throw WorkshopGenerator066.failure(key,path,"Nieprawidłowy identyfikator workflow");}
+        String name=row.optString("name",filename);if(name.isEmpty()||name.length()>200)name=filename;
+        return new JSONObject().put("id",wid).put("path",path).put("state","active").put("name",name);
+    }
     public JSONArray workflows()throws Exception{
         JSONArray in=call("GET","/actions/workflows?per_page=30",null).optJSONArray("workflows"),out=new JSONArray();
         if(in!=null)for(int i=0;i<Math.min(30,in.length());i++){JSONObject x=in.getJSONObject(i);if(x.optString("state").equals("active"))out.put(new JSONObject().put("id",x.optString("id")).put("name",x.optString("name")).put("path",x.optString("path")));}
@@ -132,9 +146,18 @@ public final class GitHubControl {
         return plan("group",new JSONObject().put("entries",entries).put("paths",paths).put("review",review).put("base",base).put("base_sha",h).put("tree_sha",tree).put("branch","local-agent/"+nonce()));
     }
     private boolean knownBranch(String b){JSONArray a=store.branches(key);for(int i=0;i<a.length();i++)if(b.equals(a.optJSONObject(i).optString("branch")))return true;return false;}
-    public JSONObject planDispatch(String workflow,String b)throws Exception{
-        id(workflow);if(!knownBranch(b))throw new IOException("Tylko gałąź utworzona przez agenta.");JSONArray w=workflows();String title=null;for(int i=0;i<w.length();i++)if(workflow.equals(w.getJSONObject(i).optString("id")))title=w.getJSONObject(i).optString("name");if(title==null)throw new IOException("Nie znaleziono aktywnego workflow.");
-        return plan("dispatch",new JSONObject().put("workflow_id",workflow).put("workflow",title).put("branch",b).put("head_sha",head(b)));
+    public JSONObject planDispatch(String workflow,String b)throws Exception{return planDispatch(workflow,b,null);}
+    public JSONObject planDispatch(String workflow,String b,String expectedPath)throws Exception{
+        id(workflow);if(!knownBranch(b))throw new IOException("Tylko gałąź utworzona przez agenta.");String title=null;
+        if(expectedPath!=null){
+            JSONObject match=namedWorkflow066(expectedPath);
+            if(!workflow.equals(match.optString("id")))throw new IOException("Identyfikator generatora zmienił się. Nie uruchomię innego workflow.");
+            title=match.getString("name");
+        }else{JSONArray w=workflows();for(int i=0;i<w.length();i++)if(workflow.equals(w.getJSONObject(i).optString("id")))title=w.getJSONObject(i).optString("name");}
+        if(title==null)throw new IOException("Nie znaleziono aktywnego workflow.");
+        JSONObject details=new JSONObject().put("workflow_id",workflow).put("workflow",title).put("branch",b).put("head_sha",head(b));
+        if(expectedPath!=null)details.put("generator_path",expectedPath);
+        return plan("dispatch",details);
     }
     public JSONObject planPR(String b)throws Exception{
         if(!knownBranch(b))throw new IOException("Tylko gałąź utworzona przez agenta.");return plan("pr",new JSONObject().put("branch",b).put("base",base).put("head_sha",head(b)));
@@ -199,6 +222,7 @@ public final class GitHubControl {
         }
         if(!head(b).equals(p.getString("head_sha")))throw new IOException("Gałąź się zmieniła. Przygotuj ponownie.");
         if(kind.equals("dispatch")){
+            if(p.has("generator_path")&&!p.getString("workflow_id").equals(namedWorkflow066(p.getString("generator_path")).getString("id")))throw new IOException("Identyfikator generatora zmienił się. Nie uruchomię innego workflow.");
             if(hasPendingDispatch())throw new IOException("Trwa odzyskiwanie wcześniejszego zlecenia; nie ponawiaj.");
             JSONObject identity=new JSONObject().put("workflow",p.getString("workflow_id")).put("branch",b).put("sha",p.getString("head_sha"));
             if(store.wasAbandoned(key,identity))throw new IOException("Nie ponawiam porzuconego wykonania z tego commitu.");
