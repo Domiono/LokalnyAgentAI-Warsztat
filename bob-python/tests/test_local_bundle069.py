@@ -48,6 +48,21 @@ class Bundle(unittest.TestCase):
   with self.state.chat.db:self.state.chat.db.execute("UPDATE chat_media SET archive=? WHERE message_id=?",(raw,i))
   self.send("Zmień temat")
   with self.assertRaises(ValueError):self.state.chat.download_archive066(i)
+ def test_exact_pbr_pack_and_zip_ownership(self):
+  from pack_fixture057 import FILES as MAPS
+  from png_alpha056 import decode
+  import pbr_pack057
+  for n,v in MAPS.items():(self.root/n).write_bytes(v)
+  q="Spakuj mapy PBR AO ao.png roughness rough.png metallic metal.png"
+  self.assertIsNone(b.request(q))
+  r=self.send(q);self.assertIn("R = AO, G = roughness, B = metallic",r["answer"])
+  rgb=decode(base64.b64decode(r["photo_image"]));self.assertEqual(rgb[:3],(8,8,3))
+  self.assertEqual(rgb[3],bytes(c for y in range(8) for x in range(8) for c in (20+x,90+y,(x*17+y*3)%256)))
+  with patch.object(pbr_pack057,"run",side_effect=AssertionError("partial PBR pack")),patch.object(b,"pack",side_effect=AssertionError("partial ZIP pack")):
+   for suffix in (" i wyślij"," i usuń ao.png"," do ZIP"):
+    self.assertEqual(self.send(q+suffix)["answer"],b.HOLD)
+  self.actual(self.send("Spakuj ao.png i rough.png i metal.png do ZIP"),["ao.png","rough.png","metal.png"],MAPS)
+  self.assertEqual({n:(self.root/n).read_bytes() for n in MAPS},MAPS)
  def test_paths_parser_full_scope(self):
   self.assertEqual(b.request(EXPLICIT),("paths",("Obraz.png","folder/Notatka ze spacja.txt")))
   self.assertEqual(b.request("Spakuj te pliki"),("context",()))

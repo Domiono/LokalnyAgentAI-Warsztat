@@ -3,6 +3,9 @@ from pathlib import Path
 from contextlib import closing
 from playwright.sync_api import sync_playwright,expect
 from local_bundle_fixture069 import *
+from pack_fixture057 import FILES as PBR_MAPS
+from png_alpha056 import decode as decode_png
+FILES={**FILES,**PBR_MAPS}
 ROOT=Path(__file__).parent.resolve()
 with tempfile.TemporaryDirectory() as td:
  d=Path(td);project=d/"project";project.mkdir()
@@ -30,6 +33,16 @@ with tempfile.TemporaryDirectory() as td:
    page.goto("about:blank");page.goto(url);raw1=save(page.locator("#chat-history .bubble").last,a,["Dane.csv","Config.json"],files,"first")
    second=send(EXPLICIT,"Przygotowałem lokalną kopię ZIP: 2 plików");b=anchor();save(second,b,["Obraz.png","folder/Notatka ze spacja.txt"],files,"second")
    old=page.get_by_text("Zapisz lokalną kopię (ZIP)").first.locator("..");assert save(old,a,["Dane.csv","Config.json"],files,"historical")==raw1
+   pbr="Spakuj mapy PBR AO ao.png roughness rough.png metallic metal.png"
+   orm=send(pbr,"R = AO, G = roughness, B = metallic");assert anchor()["kind"]=="resized_png"
+   with page.expect_download() as downloaded:orm.get_by_text("Zapisz kopię PNG").click()
+   target=ROOT/"localbundle069-pbr.png";downloaded.value.save_as(target);rgb=decode_png(target.read_bytes())
+   assert rgb[:3]==(8,8,3) and rgb[3]==bytes(c for y in range(8) for x in range(8) for c in (20+x,90+y,(x*17+y*3)%256))
+   for tail in (" i wyślij"," i usuń ao.png"," do ZIP"):
+    blocked=send(pbr+tail,"Nie potwierdziłem dokładnego lokalnego zakresu")
+    expect(blocked.get_by_text("Zapisz lokalną kopię (ZIP)")).to_have_count(0);expect(blocked.get_by_text("Pokaż podgląd")).to_have_count(0)
+   maps=send("Spakuj ao.png i rough.png i metal.png do ZIP","Przygotowałem lokalną kopię ZIP: 3 plików")
+   save(maps,anchor(),["ao.png","rough.png","metal.png"],files,"pbr-maps")
    assert {f.relative_to(project).as_posix():f.read_bytes() for f in project.rglob("*") if f.is_file()}==files
    page.locator("#tools-toggle").click();page.locator("#close").click();expect(page.locator("body")).to_contain_text("Agent zakończony");browser.close()
   p.communicate(timeout=20);assert p.returncode==0

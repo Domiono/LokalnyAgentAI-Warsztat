@@ -5,6 +5,9 @@ from android_input065 import send_exact
 assert os.environ.get("BOB_DISPOSABLE_HISTORY")=="1";assert adb("get-serialno").startswith(b"emulator-")
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
 from local_bundle_fixture069 import *
+from pack_fixture057 import FILES as PBR_MAPS
+from png_alpha056 import decode as decode_png
+FILES={**FILES,**PBR_MAPS}
 adb("shell","mkdir","-p","/sdcard/Documents/BobQA")
 for n,v in FILES.items():
  f=OUT/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(v)
@@ -42,6 +45,18 @@ def save(row,entries,files,label):
  capture(prefix+"-saved");added=paths()-before;assert len(added)==1,added
  path=next(iter(added));target=OUT/(prefix+".zip");adb("pull",path,str(target));raw=target.read_bytes()
  check(raw,row["anchor"],entries,files);return path,raw
+pbr="Spakuj mapy PBR AO ao.png roughness rough.png metallic metal.png"
+orm=send(pbr,"R = AO, G = roughness, B = metallic","bundle069-existing-pbr")
+assert orm["anchor"]["kind"]=="resized_png"
+image=orm.get("image","");assert re.fullmatch(r"[a-zA-Z0-9._-]+",image),orm
+png=adb("exec-out","run-as","pl.localagent.ai.bob","cat","files/chat-previews/"+image)
+rgb=decode_png(png);assert rgb[:3]==(8,8,3)
+assert rgb[3]==bytes(c for y in range(8) for x in range(8) for c in (20+x,90+y,(x*17+y*3)%256))
+for tail in (" i wyslij"," i usun ao.png"," do ZIP"):
+ held=send(pbr+tail,"Nie potwierdziłem dokładnego lokalnego zakresu","bundle069-pbr-held-"+str(len(tail)))
+ assert not held.get("image") and not held.get("archive"),held
+mapzip=send("Spakuj ao.png i rough.png i metal.png do ZIP","Przygotowałem lokalną kopię ZIP: 3 plików","bundle069-maps-zip")
+save(mapzip,["ao.png","rough.png","metal.png"],FILES,"pbr-maps")
 send(PRE,"2/2 ma odczyt","bundle069-pre");held=send(MIXED,"Nie potwierdziłem dokładnego lokalnego zakresu","bundle069-hold");assert not held.get("archive")
 f=OUT/"mutated-Config.json";f.write_bytes(MUTATION);adb("push",str(f),"/sdcard/Documents/BobQA/Config.json");files={**FILES,"Config.json":MUTATION}
 a=send(PACK,"Przygotowałem lokalną kopię ZIP: 2 plików","bundle069-first");p1,b1=save(a,["Dane.csv","Config.json"],files,"first")

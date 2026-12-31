@@ -1,1 +1,1 @@
-Final exact regression and direct migrations after preserving older routine/read compatibility, actual renderer parity and approval guard; 103 verified features; require all final QA.
+Final exact regression and direct migrations after correction of PBR packing ownership; retain all ZIP safety and 103 verified features.

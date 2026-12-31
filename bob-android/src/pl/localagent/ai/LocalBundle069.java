@@ -31,6 +31,8 @@ final class LocalBundle069{
   if(!LEAD.matcher(t).find())return null;
   if(!t.contains("zip")&&!t.contains("kopie zapasowa")&&!CONTEXT.matcher(t).lookingAt()&&!Pattern.compile("\\.[a-z0-9]{2,5}(?:$|[ ,”\"])").matcher(t).find())return null;
   if(PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text))return new Request("hold",null);
+  // Preserve the established exact PBR RGB pack operation.
+  if(PbrPack057.request(text)!=null)return null;
   if(CONTEXT.matcher(t).matches())return new Request("context",null);
   Matcher head=FILE_HEAD.matcher(raw);if(!head.find())return new Request("hold",null);
   String body=raw.substring(head.end()).replaceFirst("(?iu) (?:do|w) ZIP$","");List<String> out=new ArrayList<>();int pos=0;

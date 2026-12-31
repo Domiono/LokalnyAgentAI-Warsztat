@@ -33,6 +33,9 @@ def request(text,a=None):
     # Do not replace unrelated image/model compression or zip metadata.
     if "zip" not in t and "kopie zapasowa" not in t and not CONTEXT.match(t) and not re.search(r'\.[a-z0-9]{2,5}(?:$|[ ,”"])',t):return None
     if sensitive(text) or scrub(text)!=text:return ("hold",())
+    # The existing exact ORM channel-pack grammar is not ZIP creation.
+    import pbr_pack057
+    if pbr_pack057.request(text) is not None:return None
     if CONTEXT.fullmatch(t):return ("context",())
     m=FILE_HEAD.match(raw)
     if not m:return ("hold",())
