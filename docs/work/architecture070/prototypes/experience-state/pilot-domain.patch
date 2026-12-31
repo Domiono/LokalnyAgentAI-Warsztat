@@ -1,0 +1,15 @@
+--- a/java/pl/localagent/ai/Portable070.java
++++ b/java/pl/localagent/ai/Portable070.java
+@@ -47,8 +47,10 @@
+   String str()throws IOException{if(i>=x.length()||x.charAt(i++)!='"')throw new IOException("string");StringBuilder b=new StringBuilder();while(i<x.length()){char c=x.charAt(i++);if(c=='"'){String s=b.toString();validString(s);return s;}if(c<32)throw new IOException("control");if(c!='\\'){b.append(c);continue;}if(i>=x.length())throw new IOException("escape");char e=x.charAt(i++);switch(e){case '"':case '\\':case '/':b.append(e);break;case 'n':b.append('\n');break;case 'r':b.append('\r');break;case 't':b.append('\t');break;case 'b':b.append('\b');break;case 'f':b.append('\f');break;case 'u':if(i+4>x.length())throw new IOException("escape");int n=0;for(int z=0;z<4;z++){char q=x.charAt(i++);int a=q>='0'&&q<='9'?q-'0':q>='a'&&q<='f'?q-'a'+10:q>='A'&&q<='F'?q-'A'+10:-1;if(a<0)throw new IOException("escape");n=n*16+a;}b.append((char)n);break;default:throw new IOException("escape");}}throw new IOException("unterminated");}
+  }
+  static final class Auth{
+-  final SecretKeySpec secret;Auth(byte[] key){if(key.length!=32)throw new IllegalArgumentException("host key");secret=new SecretKeySpec(key,"HmacSHA256");}
+-  byte[] tag(Map<String,Object> p)throws Exception{Mac mac=Mac.getInstance("HmacSHA256");mac.init(secret);return mac.doFinal(utf8("BobAI/dependency-checkpoint070/1\u0000"+canonical(p)));}
++  final SecretKeySpec secret;final String domain;
++  Auth(byte[] key){this(key,"BobAI/dependency-checkpoint070/1\u0000");}
++  Auth(byte[] key,String domain){if(key.length!=32||!one(domain,"BobAI/dependency-checkpoint070/1\u0000","BobAI/read-pilot070/1\u0000","BobAI/read-pilot-run070/1\u0000"))throw new IllegalArgumentException("host key/domain");secret=new SecretKeySpec(key,"HmacSHA256");this.domain=domain;}
++  byte[] tag(Map<String,Object> p)throws Exception{Mac mac=Mac.getInstance("HmacSHA256");mac.init(secret);return mac.doFinal(utf8(domain+canonical(p)));}
+   String seal(Map<String,Object> row)throws Exception{Map<String,Object> e=map("format",FORMAT,"payload",row);e.put("mac",hex(tag(e)));return canonical(e);}
+   Map<String,Object> open(String raw)throws Exception{try{Map<String,Object> e=obj(parse(raw));if(!keys(e,"format","payload","mac")||!FORMAT.equals(e.get("format")))throw new IOException();Map<String,Object> row=obj(e.get("payload"));if(!MessageDigest.isEqual(unhex(s(e,"mac")),tag(map("format",FORMAT,"payload",row))))throw new IOException();return row;}catch(Exception e){throw new IOException("unauthenticated checkpoint",e);}}
+  }

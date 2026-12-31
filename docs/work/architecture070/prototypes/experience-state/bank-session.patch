@@ -1,0 +1,37 @@
+--- a/bank070.py
++++ b/bank070.py
+@@ -120,6 +120,10 @@
+             if old is None:n=self.db.execute('INSERT OR IGNORE INTO chat_options(name,value) VALUES(?,?)',(BANK_KEY,new)).rowcount
+             else:n=self.db.execute('UPDATE chat_options SET value=? WHERE name=? AND value=?',(new,BANK_KEY,old)).rowcount
+             if n!=1:raise ValueError("bank conflict")
++    def current_checkpoint(self,b):
++        # Host adapter may override with exact authorized session storage.
++        # Default existing prototype contract remains unchanged.
++        return d.Store(self.chat,self.checkpoint_auth).load()
+     def teach(self,b,checkpoint_raw,approval):
+         # Trust exact current authenticated checkpoint, never raw model/provided digest.
+         try:
+@@ -129,10 +133,10 @@
+             old,obj=self._load(allow_empty=True)
+             row=d.read_state(checkpoint_raw,b.plan,b.registry,self.checkpoint_auth)
+             if row['phase']!='done' or any(r['status']!='verified' for r in row['steps']):return None
+-            if d.Store(self.chat,self.checkpoint_auth).load()!=checkpoint_raw:return None
++            if self.current_checkpoint(b)!=checkpoint_raw:return None
+             if self.fresh(b,row) is not True:return None
+             # Recheck exact current authenticated checkpoint and scope before store.
+-            if d.Store(self.chat,self.checkpoint_auth).load()!=checkpoint_raw or role_shape(b)!=shape:return None
++            if self.current_checkpoint(b)!=checkpoint_raw or role_shape(b)!=shape:return None
+             now=int(self.clock());r={'project':project,'shape':shape,'checkpoint_sha':raw_sha,'created':now,'expires':now+MAX_AGE}
+             r={'id':c.digest(r),**r,'revoked':False}
+             if len(obj['rows'])>=MAX_ROWS or any(x['id']==r['id'] for x in obj['rows']):return None
+--- a/experience_ui070.py
++++ b/experience_ui070.py
+@@ -68,7 +68,7 @@
+             self.bank._load(allow_empty=True)
+             row=d.read_state(checkpoint,b.plan,b.registry,self.bank.checkpoint_auth)
+             if row["phase"]!="done" or any(r["status"]!="verified" for r in row["steps"]):return None
+-            if d.Store(self.bank.chat,self.bank.checkpoint_auth).load()!=checkpoint:return None
++            if self.bank.current_checkpoint(b)!=checkpoint:return None
+             shape=role_shape(b)
+             self._consent=(b,checkpoint,shape,TeachApproval(self._scope(),b.plan["execution_sha"],digest_raw(checkpoint)))
+             return {"state":"confirm","reads":sum(s["tool"]!="inspect_receipt" for s in b.plan["contract"]["steps"]),"checks":sum(s["tool"]=="inspect_receipt" for s in b.plan["contract"]["steps"]),"retention_days":30}

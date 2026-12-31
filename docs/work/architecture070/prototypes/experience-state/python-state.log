@@ -1,0 +1,9 @@
+test_01_teach_review_then_fresh_and_restart (__main__.Tests.test_01_teach_review_then_fresh_and_restart) ... ok
+test_02_stale_goal_view_and_input_authority (__main__.Tests.test_02_stale_goal_view_and_input_authority) ... ok
+test_03_manage_lost_key_and_legacy (__main__.Tests.test_03_manage_lost_key_and_legacy) ... ok
+test_04_forged_presentation_and_wrong_method (__main__.Tests.test_04_forged_presentation_and_wrong_method) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.687s
+
+OK
