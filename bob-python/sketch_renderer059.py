@@ -294,6 +294,7 @@ def render(recipe, view="studio", surface=None):
     ox, oy = SIZE*.5-center_x*scale, SIZE*.478-center_y*scale
 
     for variant, (part, half, rotation, position, _) in enumerate(parts):
+        variant=part.get("uv_phase_index",variant)
         material = materials[part["material"]]
         mapped = surface if material is checked["materials"][0] else None
         kind = mapped.kind if mapped else material["texture"]

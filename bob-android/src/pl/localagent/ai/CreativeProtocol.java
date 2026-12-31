@@ -52,7 +52,7 @@ final class CreativeProtocol {
             vector(m.getJSONArray("color"),0,1);number(m.get("roughness"),.05,1);number(m.get("metallic"),0,1);
         }
         for(int i=0;i<parts.length();i++){
-            JSONObject p=parts.getJSONObject(i);keys(p,"name","shape","position","size","rotation","material","bevel");
+            JSONObject p=parts.getJSONObject(i);if(p.has("uv_phase_index")){keys(p,"name","shape","position","size","rotation","material","bevel","uv_phase_index");Object phaseValue=p.get("uv_phase_index");double phase=number(phaseValue,0,39);if(!(phaseValue instanceof Integer||phaseValue instanceof Long)||phase!=Math.rint(phase))throw new IOException("Nieprawidłowa faza UV.");}else keys(p,"name","shape","position","size","rotation","material","bevel");
             if(!partNames.add(id(p.get("name")))||!Arrays.asList(SHAPES).contains(p.get("shape"))||!materialIds.contains(p.get("material")))throw new IOException("Nieznany kształt/materiał lub nazwa.");
             used.add(p.getString("material"));vector(p.getJSONArray("position"),-20,20);vector(p.getJSONArray("rotation"),-180,180);double[] s=vector(p.getJSONArray("size"),.015,20);
             number(p.get("bevel"),0,Math.min(.2,Math.min(s[0],Math.min(s[1],s[2]))*.45));

@@ -22,9 +22,22 @@ def reveal(text,latest=False):
  capture("unrevealed");raise RuntimeError("Missing actual chat text")
 def history():
  assert adb("get-serialno").startswith(b"emulator-")
- raw=adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml")
- entry=ET.fromstring(raw).find("string[@name='chat_history']")
- return json.loads(entry.text) if entry is not None else []
+ # SharedPreferences can be read while its XML is being rewritten. Retry
+ # only transient parse failures; never treat an empty/corrupt read as history.
+ for attempt in range(8):
+  raw=adb("exec-out","run-as","pl.localagent.ai.bob","cat","shared_prefs/private_agent.xml")
+  try:
+   root=ET.fromstring(raw)
+   assert root.tag=="map",root.tag
+   entry=root.find("string[@name='chat_history']")
+   rows=json.loads(entry.text or "") if entry is not None else []
+  except (ET.ParseError,json.JSONDecodeError):
+   if attempt==7:raise
+   print("Transient synthetic SharedPreferences parse failure; rereading",flush=True)
+   time.sleep(.25);continue
+  assert isinstance(rows,list) and all(isinstance(row,dict) for row in rows)
+  return rows
+ raise AssertionError("Unreachable history retry")
 from android_input065 import send_exact as send_text
 
 def send(q,expected,label,preview=False):

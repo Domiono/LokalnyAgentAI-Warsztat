@@ -31,4 +31,7 @@ def handle(chat,a,index):
     except (ValueError,OSError,TypeError):return chat.result(STALE)
     answer=f"Wybrano plik nr {index}: {path}. Potwierdziłem ponownie listę nazw, bez odczytu treści i zmian. Możesz napisać „Pokaż ten plik”."
     if path.lower().endswith((".json",".gd",".py")):answer+=" Możesz też napisać „Zdiagnozuj znaleziony plik”."
-    return chat.result(answer,anchor={"kind":"project_read","project":chat.project_key(),"located_path":path})
+    import file_choice_memory069 as learned
+    detail={"kind":"project_read","project":chat.project_key(),"located_path":path}
+    if learned.valid(name,actual):detail.update(locator_name067=name,locator_candidates067=actual,choice_verified069=learned.finger(actual))
+    return chat.result(answer,anchor=detail)

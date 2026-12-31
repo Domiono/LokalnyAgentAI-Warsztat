@@ -41,6 +41,7 @@ def build(source):
             pbr["baseColorFactor"]=[1,1,1,1];pbr["baseColorTexture"]={"index":len(textures)-1}
         doc["materials"].append({"name":m["id"],"pbrMetallicRoughness":pbr})
     for i,p in enumerate(r["parts"]):
+        phase=p.get("uv_phase_index",i)
         mat=r["materials"][mids[p["material"]]]
         period=_PERIOD[mat["texture"]];half=[x*.5 for x in p["size"]];rot=_rotation(p["rotation"])
         payload=bytearray();low=[math.inf]*3;high=[-math.inf]*3;count=0
@@ -59,7 +60,7 @@ def build(source):
                     # Bounds must match the actual stored float32 values.
                     f=struct.unpack("<3f",struct.pack("<3f",*px))
                     for j in range(3):low[j]=min(low[j],f[j]);high[j]=max(high[j],f[j])
-                    uv=(point[u]/period[0]+i*.382,flip*point[v]/period[1]+i*.618)
+                    uv=(point[u]/period[0]+phase*.382,flip*point[v]/period[1]+phase*.618)
                     payload.extend(struct.pack("<8f",*f,*world_n,*uv));count+=1
         if not count:raise ValueError("Brak trójkątów szkicu.")
         b=view(payload,32);attrs={"POSITION":accessor(b,count,0,"VEC3",(low,high)),"NORMAL":accessor(b,count,12,"VEC3"),"TEXCOORD_0":accessor(b,count,24,"VEC2")}

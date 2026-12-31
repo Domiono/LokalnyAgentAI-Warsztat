@@ -164,6 +164,10 @@ class ChatAgent:
                         data=conversation_export055.valid(a)
                         if data:row["conversation_report"]=data
 
+                    if raw[0]>reset_floor and a.get("draft_print069"):
+                        import draft_print069
+                        printable=draft_print069.captured(self,a)
+                        if printable:row["draft_print_html069"]=printable
                     if raw[0]>reset_floor and a.get("goal_report068"):
                         import goal_report068
                         document=goal_report068.valid(a,self.project_key())
@@ -621,6 +625,11 @@ class ChatAgent:
         if model_budget is not None:
             self.add("user",text)
             return self.result(model_budget069.handle(self,model_budget),anchor={"kind":"project_read","project":self.project_key()})
+        import file_choice_memory069
+        learned_choice=file_choice_memory069.request(text)
+        if learned_choice is not None:
+            self.add("user",text)
+            return file_choice_memory069.handle(self,a,learned_choice)
         import goal_flow068
         goal_result=goal_flow068.request(self,text,a,progress)
         if goal_result is not None:return goal_result
@@ -784,6 +793,10 @@ class ChatAgent:
         arrange_group=arrange_group069.request(text)
         if arrange_group is not None:
             return arrange_group069.handle(self,text,arrange_group,a)
+        import remove_branch069
+        remove_branch=remove_branch069.request(text)
+        if remove_branch is not None:
+            return remove_branch069.handle(self,text,remove_branch,a)
         import symmetry069
         symmetry=symmetry069.request(text)
         if symmetry is not None:
@@ -816,6 +829,9 @@ class ChatAgent:
         extraction=text_extract065.request(text)
         if extraction is not None:
             return text_extract065.handle(self,text,extraction,a)
+        import draft_print069
+        print_title=draft_print069.request(text)
+        if print_title is not None:return draft_print069.handle(self,text,print_title,a)
         import text_versions067
         draft_versions=text_versions067.request(text)
         if draft_versions is not None:return text_versions067.handle(self,text,draft_versions,a)
@@ -2250,6 +2266,7 @@ class ChatAgent:
             details=[]
             try:answer,located=file_locator056.run(self.s.w,locate,details)
             except (OSError,ValueError,TypeError):answer,located="Nie udało się potwierdzić położenia pliku.",None;details=[]
+            if details:answer+=file_choice_memory069.suggest(self,locate,details)
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key(),"located_path":located,**({"locator_name067":locate,"locator_candidates067":details} if details else {})})
         if file_locator056.follow(text):
             located=file_locator056.selected(a,self.project_key())

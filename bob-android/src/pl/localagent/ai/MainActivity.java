@@ -23,7 +23,7 @@ import java.util.concurrent.*;
 import java.util.regex.*;
 
 public class MainActivity extends Activity {
-    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, PICK_RESEARCH_EXPORT=109, PICK_TABLE_EXPORT=111, PICK_CONVERSATION_EXPORT=112, PICK_GOAL_REPORT=113, PICK_APP_SOURCE069=114, MAX_FILE=80000;
+    private static final int PICK_MODEL=100, PICK_TREE=101, PICK_RECIPE=102, PICK_MATERIAL=104, PICK_MATERIAL_SOURCE=105, PICK_CHAT_IMAGE=106, PICK_CHAT_MODEL=107, PICK_RECOVERY_COPY=108, PICK_RESEARCH_EXPORT=109, PICK_TABLE_EXPORT=111, PICK_CONVERSATION_EXPORT=112, PICK_GOAL_REPORT=113, PICK_APP_SOURCE069=114, PICK_DRAFT_PRINT069=115, MAX_FILE=80000;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile boolean busy=false, closed=false;
     private volatile java.lang.Process engine;
@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     private File materialToolsSource068;private boolean materialToolsSuppressed068=true;
     private ImageView materialPreviewView; private TextView materialInfoView; private int sourceMaterialSize=512;private double sourceMaterialRough=.8,sourceMaterialStrength=1.5;
     private SharedPreferences prefs;
-    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private LinearLayout starterPanel; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext,previewVisual065;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private String pendingImageSourceUri,pendingImageSecondUri,pendingImageThirdUri;private boolean pendingImageBoard;private byte[] pendingRecoveryCopy;private byte[] pendingResearchExport;private JSONObject pendingResearchExportContext;private int pendingResearchExportHistoryLength;private byte[] pendingTableExport;private byte[] pendingConversationExport,pendingGoalReportExport;private String pendingGoalReportProject;private JSONObject pendingGoalReportContext;private File pendingAppSource069;private JSONObject pendingAppAnchor069;private String recoverySourceUri; private volatile boolean engineReady=false;
+    private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private LinearLayout starterPanel; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext,previewVisual065;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private String pendingImageSourceUri,pendingImageSecondUri,pendingImageThirdUri;private boolean pendingImageBoard;private byte[] pendingRecoveryCopy;private byte[] pendingResearchExport;private JSONObject pendingResearchExportContext;private int pendingResearchExportHistoryLength;private byte[] pendingTableExport;private byte[] pendingConversationExport,pendingGoalReportExport;private String pendingGoalReportProject;private JSONObject pendingGoalReportContext;private JSONObject pendingDraftPrint069;private byte[] pendingDraftPrintBytes069;private int pendingDraftPrintHistoryLength069;private File pendingAppSource069;private JSONObject pendingAppAnchor069;private String recoverySourceUri; private volatile boolean engineReady=false;
     private BrowserPanel browserPage;
     private Button resumePatchButton;private JSONArray chatHistory=new JSONArray();private final ChatFlow chatFlow=new ChatFlow();
     private String chatLastUrl;private final android.os.Handler chatTimer=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -1013,8 +1013,24 @@ public class MainActivity extends Activity {
                 showChatStatus(message);ui(()->status.setText(message));
             });return;
         }
-        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT){pendingResearchExport=null;pendingResearchExportContext=null;pendingResearchExportHistoryLength=0;}if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_CONVERSATION_EXPORT)pendingConversationExport=null;if(request==PICK_GOAL_REPORT){pendingGoalReportExport=null;pendingGoalReportProject=null;pendingGoalReportContext=null;}if(request==PICK_APP_SOURCE069){pendingAppSource069=null;pendingAppAnchor069=null;String cancelled="Anulowano wybór miejsca zapisu. Nie potwierdzono nowego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
+        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT){pendingResearchExport=null;pendingResearchExportContext=null;pendingResearchExportHistoryLength=0;}if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_CONVERSATION_EXPORT)pendingConversationExport=null;if(request==PICK_GOAL_REPORT){pendingGoalReportExport=null;pendingGoalReportProject=null;pendingGoalReportContext=null;}if(request==PICK_DRAFT_PRINT069){pendingDraftPrint069=null;pendingDraftPrintBytes069=null;String cancelled="Anulowano zapis dokumentu. Nie potwierdzono żadnego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_APP_SOURCE069){pendingAppSource069=null;pendingAppAnchor069=null;String cancelled="Anulowano wybór miejsca zapisu. Nie potwierdzono nowego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
         Uri uri=data.getData();
+        if(request==PICK_DRAFT_PRINT069){
+            final JSONObject anchor=pendingDraftPrint069;final byte[] bytes=pendingDraftPrintBytes069;final int length=pendingDraftPrintHistoryLength069;pendingDraftPrint069=null;pendingDraftPrintBytes069=null;
+            final String document=DraftPrint069.captured(chatHistory,anchor);if(bytes==null||document==null||!Arrays.equals(bytes,document.getBytes(StandardCharsets.UTF_8))){showChatStatus("Nie potwierdziłem treści dokumentu. Ponów zapis.");return;}
+            job("Zapisuję lokalny dokument HTML…",()->{
+                try{
+                    if(!Arrays.asList("com.android.externalstorage.documents","com.android.providers.downloads.documents").contains(uri.getAuthority()))throw new IOException("Nie potwierdzono lokalnego miejsca zapisu.");
+                    try(Cursor c=getContentResolver().query(uri,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_SIZE},null,null,null)){
+                        if(c==null||!c.moveToFirst()||c.isNull(1)||c.getLong(1)!=0||c.getString(0)==null||!c.getString(0).toLowerCase(Locale.ROOT).endsWith(".html"))throw new IOException("Nie potwierdzono nowego pustego pliku HTML.");
+                    }
+                    if(!VerifiedSave049.writeVerified(bytes,()->getContentResolver().openOutputStream(uri,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Brak odczytu dokumentu.");return ArtifactPhoto.readBounded(in,DraftPrint069.LIMIT);}}))throw new IOException("Nie potwierdzono zapisu dokumentu.");
+                    ui(()->{String ok="Dokument HTML zapisany i potwierdzony bajtowo.";JSONObject last=lastChatAnchor();try{
+                        if(length==chatHistory.length()&&last!=null&&last.toString().equals(anchor.toString())){JSONObject next=new JSONObject(anchor.toString());next.remove(DraftPrint069.KEY);chatAppendAnchor(ok,null,next);}
+                    }catch(Exception ignored){}status.setText(ok);showChatStatus(ok);});
+                }catch(Exception e){ui(()->{String failure="Nie potwierdziłem zapisu dokumentu HTML. Wybierz nowy pusty plik HTML na urządzeniu.";status.setText(failure);showChatStatus(failure);});}
+            });return;
+        }
         if(request==PICK_GOAL_REPORT){
             final byte[] bytes=pendingGoalReportExport;final String project=pendingGoalReportProject;final JSONObject context=pendingGoalReportContext;pendingGoalReportExport=null;pendingGoalReportProject=null;pendingGoalReportContext=null;
             if(bytes==null||project==null){chatAppend("assistant","Raport lokalny nie jest dostępny. Zapisz go ponownie z rozmowy.");return;}
@@ -2221,6 +2237,9 @@ public class MainActivity extends Activity {
                 final String data=ConversationExport055.valid(a);
                 if(data!=null)bubble.addView(chatButton("Zapisz rozmowę (TXT)",v->exportConversation(data)));
             }catch(Exception ignored){}
+            if(!user&&i>resetFloor&&a!=null&&a.has(DraftPrint069.KEY))try{
+                if(DraftPrint069.captured(chatHistory,a)!=null)bubble.addView(chatButton("Zapisz dokument do druku (HTML)",v->exportDraftPrint069(a)));
+            }catch(Exception ignored){}
             if(!user&&i>resetFloor&&a!=null&&a.has(GoalReport068.KEY)&&tree!=null)try{
                 final String data=GoalReport068.valid(a,hash(tree.toString()));
                 if(data!=null)bubble.addView(chatButton("Zapisz raport lokalny (HTML)",v->exportGoalReport(a)));
@@ -2274,6 +2293,14 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+    }
+    private void exportDraftPrint069(JSONObject anchor){
+        if(busy)return;
+        try{
+            String data=DraftPrint069.captured(chatHistory,anchor);if(data==null){showChatStatus(DraftPrint069.HOLD);return;}
+            pendingDraftPrint069=new JSONObject(anchor.toString());pendingDraftPrintBytes069=data.getBytes(StandardCharsets.UTF_8);pendingDraftPrintHistoryLength069=chatHistory.length();
+            Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("text/html");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"Bob-dokument.html");startActivityForResult(intent,PICK_DRAFT_PRINT069);
+        }catch(Exception e){pendingDraftPrint069=null;pendingDraftPrintBytes069=null;showChatStatus("Nie otworzyłem lokalnego zapisu dokumentu.");}
     }
     private void exportGoalReport(JSONObject anchor){
         if(busy||tree==null)return;
@@ -3377,6 +3404,34 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(ModelBudget069.STALE.equals(e.getMessage())?ModelBudget069.STALE:ModelBudget069.BAD);}
             });return;
         }
+        final String[] learnedChoice069=FileChoiceMemory069.request(text);
+        if(learnedChoice069!=null){
+            final JSONObject priorChoice=lastChatAnchor();final Uri folder=tree;hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(folder==null){chatReply(FileChoiceMemory069.BAD);return;}
+            job("Sprawdzam lokalny wybór pliku…",()->{
+                try{
+                    String raw=prefs.getString(FileChoiceMemory069.KEY,"{}"),project=hash(folder.toString()),name=priorChoice==null?"":priorChoice.optString("locator_name067");List<String> live=null;
+                    if(!"drop".equals(learnedChoice069[0])){
+                        FileListing f=fileListing("");live=FileLocator056.locate(f.paths,f.limited,name).candidates;
+                    }
+                    FileChoiceMemory069.Result result=FileChoiceMemory069.apply(raw,project,learnedChoice069,priorChoice,live,CaptureTime053.now());
+                    JSONObject selected=null;
+                    if(result.index!=null){
+                        String path=live.get(result.index-1);if(!projectAssetExists(path))throw new IOException(FileChoiceMemory069.STALE);
+                        selected=FileChoiceMemory069.selected(project,name,live,path);
+                    }
+                    if(!folder.equals(tree)||!raw.equals(prefs.getString(FileChoiceMemory069.KEY,"{}"))){chatReply(FileChoiceMemory069.STALE);return;}
+                    if(live!=null){
+                        FileListing f=fileListing("");if(!live.equals(FileLocator056.locate(f.paths,f.limited,name).candidates)){chatReply(FileChoiceMemory069.STALE);return;}
+                    }
+                    if(result.updated!=null&&!prefs.edit().putString(FileChoiceMemory069.KEY,result.updated).commit()){
+                        prefs.edit().putString(FileChoiceMemory069.KEY,raw).commit();chatReply(FileChoiceMemory069.BAD);return;
+                    }
+                    final JSONObject next=selected!=null?selected:Arrays.asList("save","replace").contains(learnedChoice069[0])?priorChoice:null;
+                    ui(()->{chatAppendAnchor(result.answer,null,next);status.setText("Wybór sprawdzony.");});
+                }catch(Exception e){chatReply(FileChoiceMemory069.BAD);}
+            });return;
+        }
         GoalFlow068.Action goalAction068=null;final Uri goalFolder068=tree;
         try{goalAction068=GoalFlow068.request(chatHistory,lastChatAnchor(),text,goalFolder068==null?null:hash(goalFolder068.toString()),goalScopeStore068(),goalWorkflowStore068());}
         catch(Exception e){if(GoalFlow068.interpret(text)!=null||lastChatAnchor()!=null&&lastChatAnchor().optBoolean("goal_flow068"))goalAction068=new GoalFlow068.Action(GoalFlow068.HOLD,null);}
@@ -3709,6 +3764,15 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(ArrangeGroup069.BAD);}
             });return;
         }
+        final String removeBranch=RemoveBranch069.request(text);
+        if(removeBranch!=null){final JSONObject partBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam zależności i odłączam zespół…",()->{
+                try{AbsoluteModel064.Result r=RemoveBranch069.build(getCacheDir(),removeBranch,partBefore);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(RemoveBranch069.BAD);}
+            });return;
+        }
         final Symmetry069.Cmd symmetry=Symmetry069.request(text);
         if(symmetry!=null){final JSONObject partBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam symetrię i kontakty…",()->{
@@ -3769,6 +3833,13 @@ public class MainActivity extends Activity {
         if(textExtraction065!=null){
             TextWorkshop065.Result extraction;try{extraction=TextExtract065.apply(chatHistory,lastChatAnchor(),textExtraction065);}catch(Exception e){extraction=new TextWorkshop065.Result(TextExtract065.BAD,null);}
             hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(extraction.text,null,extraction.anchor);return;
+        }
+        DraftPrint069.Request print069=DraftPrint069.request(text);
+        if(print069!=null){
+            try{
+                TextWorkshop065.Result prepared=DraftPrint069.prepare(chatHistory,lastChatAnchor(),text,print069);
+                hideKeyboard();chatInput.setText("");chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatny zakres dokumentu]":text);chatAppendAnchor(prepared.text,null,prepared.anchor);
+            }catch(Exception e){hideKeyboard();chatInput.setText("");chatAppend("user","Przygotuj dokument do druku");chatAppend("assistant",DraftPrint069.HOLD);}return;
         }
         final Integer draftVersions067=TextVersions067.request(text);
         if(draftVersions067!=null){
@@ -7261,7 +7332,7 @@ public class MainActivity extends Activity {
                     if(!expected.equals(actual.candidates))throw new IOException();
                     for(String part:path.split("/",-1))if(!allowedName(part))throw new IOException();
                     if(!projectAssetExists(path))throw new IOException();
-                    final JSONObject next=new JSONObject().put("kind","project_read").put("project",hash(folder.toString())).put("located_path",path);
+                    final JSONObject next=FileChoiceMemory069.selected(hash(folder.toString()),name,actual.candidates,path);
                     ui(()->{if(!Objects.equals(folder,tree)){chatReply(FileSelection067.STALE);return;}chatAppendAnchor(FileSelection067.answer(fileSelection067,path),null,next);});
                 }catch(Exception e){chatReply(FileSelection067.STALE);}
             });return;
@@ -7273,7 +7344,7 @@ public class MainActivity extends Activity {
                 FileLocator056.Result found;
                 try{FileListing f=fileListing("");found=FileLocator056.locate(f.paths,f.limited,locate);}
                 catch(Exception e){found=new FileLocator056.Result("Nie udało się potwierdzić położenia pliku.",null);}
-                final String result=found.text;final JSONObject evidence=FileSelection067.evidence(hash(tree.toString()),locate,found);
+                final String result=found.text+FileChoiceMemory069.suggest(prefs.getString(FileChoiceMemory069.KEY,"{}"),hash(tree.toString()),locate,found.candidates,CaptureTime053.now());final JSONObject evidence=FileSelection067.evidence(hash(tree.toString()),locate,found);
                 ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }

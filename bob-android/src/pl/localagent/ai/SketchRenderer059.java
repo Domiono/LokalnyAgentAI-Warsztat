@@ -105,7 +105,7 @@ final class SketchRenderer059 {
         final boolean align;
 
         Part(JSONObject p,Material material,int index) throws Exception {
-            this.material=material;this.index=index;
+            this.material=material;this.index=p.optInt("uv_phase_index",index);
             shape=p.getString("shape");
             pos=CreativeProtocol.vector(p.getJSONArray("position"),-20,20);
             half=CreativeProtocol.vector(p.getJSONArray("size"),.015,20);

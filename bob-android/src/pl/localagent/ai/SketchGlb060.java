@@ -48,8 +48,7 @@ final class SketchGlb060 {
         }
         JSONArray ps=r.getJSONArray("parts");
         for(int i=0;i<ps.length();i++){
-            final int index=i;
-            JSONObject p=ps.getJSONObject(i);int mi=ids.get(p.getString("material"));JSONObject m=ms.getJSONObject(mi);
+            JSONObject p=ps.getJSONObject(i);final int index=p.optInt("uv_phase_index",i);int mi=ids.get(p.getString("material"));JSONObject m=ms.getJSONObject(mi);
             double[] period=period(m.getString("texture")),half=CreativeProtocol.vector(p.getJSONArray("size"),.015,20),pos=CreativeProtocol.vector(p.getJSONArray("position"),-20,20);
             for(int j=0;j<3;j++)half[j]*=.5;
             double[][] rot=SketchRenderer059.rotation(p.getJSONArray("rotation"));
