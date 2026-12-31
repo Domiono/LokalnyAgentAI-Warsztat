@@ -1,0 +1,118 @@
+name: Bob 070 matched Polish planner one-token preflight research
+on:
+  push:
+    branches: [bob/ministral-matched070-preflight-probe]
+    paths: [qa-work/ministral-matched070-preflight-probe.txt]
+permissions:
+  contents: read
+jobs:
+  matched:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.ref == 'refs/heads/bob/ministral-matched070-preflight-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - name: Exact failed prior probe and only eight reviewed additions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'Domiono/LokalnyAgentAI-Warsztat'
+          parent='73f806ffacc0031d05de8024f7248b3ebd816ef2'
+          tree='69c2f06e2ccf41ae8abe263431137e7332b49669'
+          proposal='docs/work/architecture070/prototypes/ministral-matched070-HOLD'
+          corpus='docs/work/architecture070/prototypes/compact-polish-model-candidate070-HOLD'
+          fix='docs/work/architecture070/prototypes/ministral-matched070-preflight-fix'
+          original_manifest='7cde188cf22afd6e3a630cca2bd890cddae7cd1834bc7aa9566f093c8aaf2f73'
+          fix_manifest='66683ac1b23e786ee65343343a8e2eb7f697c1482702f25c9e3d32851343067e'
+          overlay_manifest='d731f92962a81adb5f0e31f10c14bd482502af0dadded61274fc07b15f5f0e9e'
+          git init -q "$GITHUB_WORKSPACE"
+          git -C "$GITHUB_WORKSPACE" remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          git -C "$GITHUB_WORKSPACE" checkout --detach "$GITHUB_SHA"
+          cd "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$parent"
+          test "$(git rev-parse "$parent^{tree}")" = "$tree"
+          expected=$(printf '%s\n' '.github/workflows/ministral-matched070-preflight-probe.yml' "$fix/README.md" "$fix/manifest.json" "$fix/one-token-preflight.patch" "$fix/overlay-manifest.json" "$fix/test.log" "$fix/test_preflight070.py" 'qa-work/ministral-matched070-preflight-probe.txt' | LC_ALL=C sort)
+          test "$(git diff --name-only "$parent" HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --diff-filter=A --name-only "$parent" HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(cat qa-work/ministral-matched070-preflight-probe.txt)" = 'RUN_ONCE_MINISTRAL070_MATCHED_ONE_TOKEN_PREFLIGHT_RESEARCH'
+          test "$(sha256sum "$proposal/manifest.json" | cut -d' ' -f1)" = "$original_manifest"
+          test "$(sha256sum "$fix/manifest.json" | cut -d' ' -f1)" = "$fix_manifest"
+          test "$(sha256sum "$fix/overlay-manifest.json" | cut -d' ' -f1)" = "$overlay_manifest"
+          printf 'BOB_MATCHED_PROPOSAL=%s\nBOB_MATCHED_CORPUS=%s\nBOB_MATCHED_FIX=%s\n' "$proposal" "$corpus" "$fix" >> "$GITHUB_ENV"
+      - name: Verify exact one-token correction in disposable overlay before weights
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          export PYTHONDONTWRITEBYTECODE=1
+          overlay=$(mktemp -d "$RUNNER_TEMP/bob-matched070-overlay-XXXXXXXX")
+          trap 'rm -rf -- "$overlay"' EXIT
+          python - "$BOB_MATCHED_PROPOSAL" "$BOB_MATCHED_CORPUS" "$BOB_MATCHED_FIX" "$overlay" <<'PY'
+          import hashlib,json,pathlib,subprocess,sys
+          p,c,f,o=map(pathlib.Path,sys.argv[1:])
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def verify_tree(folder,m):
+              for name,rec in m['files'].items():
+                  assert pathlib.Path(name).name==name
+                  b=(folder/name).read_bytes()
+                  assert len(b)==rec['bytes'] and sha(b)==rec['sha256']
+          old=json.loads((p/'manifest.json').read_text())
+          fm=json.loads((f/'manifest.json').read_text())
+          corrected=json.loads((f/'overlay-manifest.json').read_text())
+          assert sha((p/'manifest.json').read_bytes())=='7cde188cf22afd6e3a630cca2bd890cddae7cd1834bc7aa9566f093c8aaf2f73'
+          assert sha((f/'manifest.json').read_bytes())=='66683ac1b23e786ee65343343a8e2eb7f697c1482702f25c9e3d32851343067e'
+          assert sha((f/'overlay-manifest.json').read_bytes())=='d731f92962a81adb5f0e31f10c14bd482502af0dadded61274fc07b15f5f0e9e'
+          verify_tree(p,old);verify_tree(f,fm)
+          pins=json.loads((p/'pins.json').read_text())
+          assert [x['arm'] for x in pins['models']]==['bielik15','ministral'] and all(x['license']=='apache-2.0' for x in pins['models'])
+          assert pins['held_research_model']['status']=='HOLD_NO_DOWNLOAD_NO_ARM'
+          for name,h in pins['contract'].items():assert sha((c/name).read_bytes())==h
+          assert set(corrected)==set(old)
+          assert corrected['status']=='HOLD_ONE_TOKEN_PREFLIGHT_CORRECTION_ONLY_NO_RERUN'
+          assert all(old[k]==corrected[k] for k in old if k not in ('status','files'))
+          assert set(old['files'])==set(corrected['files'])
+          assert [n for n in old['files'] if old['files'][n]!=corrected['files'][n]]==['run_arm.py']
+          assert old['files']['run_arm.py']['sha256']==fm['base_run_arm_sha256']=='cb595c24441ed4a916ee5999bb7992eb6983265996b823847a1ba47cd0007c52'
+          assert corrected['files']['run_arm.py']['sha256']==fm['patched_run_arm_sha256']=='d6445d09585116e29765dd1d1307e29aa81f6009f055db1d95737e8d006654b0'
+          assert sha((f/'one-token-preflight.patch').read_bytes())=='8d53336b2af3a498443cd2d11c05593c37f9acb8834253fbedddd5934cead55a'
+          for name in old['files']:(o/name).write_bytes((p/name).read_bytes())
+          subprocess.run(['patch','--batch','--forward','--fuzz=0','-p1','-i',str((f/'one-token-preflight.patch').resolve())],cwd=o,check=True)
+          verify_tree(o,corrected)
+          assert {x.name for x in o.iterdir()}==set(old['files'])
+          (o/'manifest.json').write_bytes((f/'overlay-manifest.json').read_bytes())
+          print('VERIFIED exact correction only run_arm plus overlay manifest, original corpus/model pins/scorer/other files unchanged')
+          PY
+          # Actual synthetic response checks before any native runtime or model acquisition.
+          PYTHONPATH="$overlay:$GITHUB_WORKSPACE/$BOB_MATCHED_CORPUS" python "$BOB_MATCHED_FIX/test_preflight070.py" > "$overlay/preflight-qa.log"
+          cmp "$overlay/preflight-qa.log" "$BOB_MATCHED_FIX/test.log"
+          cat "$overlay/preflight-qa.log"
+          rm -- "$overlay/preflight-qa.log"
+          printf 'BOB_MATCHED_OVERLAY=%s\n' "$overlay" >> "$GITHUB_ENV"
+          trap - EXIT
+      - name: Bounded sequential native CPU research, no deployment
+        shell: bash
+        env:
+          BOB_MATCHED070_RESEARCH_ONLY: ROOT_REVIEWED_APACHE_SYNTHETIC_32
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          test "$(dirname "$BOB_MATCHED_OVERLAY")" = "$(realpath "$RUNNER_TEMP")"
+          [[ "$(basename "$BOB_MATCHED_OVERLAY")" == bob-matched070-overlay-* ]]
+          trap 'rm -rf -- "$BOB_MATCHED_OVERLAY"' EXIT
+          scratch=$(mktemp -d "$RUNNER_TEMP/bob-matched070-XXXXXXXX")
+          uname -m
+          python --version
+          nproc
+          grep -E '^MemTotal:|^MemAvailable:' /proc/meminfo
+          timeout --signal=TERM --kill-after=20s 6300s bash "$BOB_MATCHED_OVERLAY/one-shot-host.sh.inert" "$BOB_MATCHED_OVERLAY" "$BOB_MATCHED_CORPUS" "$scratch"
+      - name: Cleanup proof (no binaries or model upload)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if compgen -G "$RUNNER_TEMP/bob-matched070-*" >/dev/null; then
+            echo 'HOLD: temporary benchmark directory remains'
+            exit 1
+          fi
+          echo 'Disposable scratch and correction overlay removed; no artifact upload configured.'

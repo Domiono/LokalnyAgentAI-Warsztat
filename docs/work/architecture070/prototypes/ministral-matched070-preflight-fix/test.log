@@ -1,0 +1,1 @@
+PASS synthetic preflight response: strict one-token cap, native grammar/stop/prompt/cache/decode and no tool accounting; 13 negative cases held, no inference

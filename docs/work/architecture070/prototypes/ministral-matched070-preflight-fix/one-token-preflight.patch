@@ -1,0 +1,36 @@
+--- a/run_arm.py
++++ b/run_arm.py
+@@ -143,6 +143,17 @@
+  for v in ('decision','steps','missing','plan','clarify','hold','chat','read','compare','diagnose','propose_fix','test_candidate','geometry','create_copy','public_read','png_dimensions','wav_rate','csv_rows','json_duplicate_keys'):
+   must(v in g,'native grammar omitted '+v)
+  return g
++def preflight_result(r,ids):
++ # Pinned b13368 checks the generation limit after at least one sampled
++ # token. Request exactly one on a disposable neutral input, never a case.
++ g=grammar(r);n=r.get('tokens_predicted');t=r['timings']
++ must(type(n) is int and 0<=n<=1,'preflight one-token maximum exceeded')
++ must(type(r['generation_settings'].get('n_predict')) is int and r['generation_settings']['n_predict']==1,'preflight native limit drift')
++ must(r.get('stop') is True and r.get('truncated') is False and r.get('stop_type') in ('eos','limit'),'preflight native stop mismatch')
++ must(type(r.get('tokens_evaluated')) is int and r['tokens_evaluated']==len(ids),'preflight prompt count drift')
++ must(type(t.get('cache_n')) is int and t['cache_n']==0 and type(t.get('prompt_n')) is int and t['prompt_n']==len(ids),'preflight cache/prompt accounting drift')
++ must(type(t.get('predicted_n')) is int and t['predicted_n']==n and not r.get('tool_calls'),'preflight decode/tool accounting drift')
++ return g,n
+ def summary(r,g,ids,elapsed):
+  must(grammar(r)==g,'native grammar changed')
+  must(type(r.get('content')) is str and type(r.get('truncated')) is bool and type(r.get('stop')) is bool,'malformed server response')
+@@ -198,11 +209,11 @@
+     except (HTTPError,URLError,TimeoutError):
+      must(time.monotonic()-start<90,'startup timeout');time.sleep(.1)
+    result['load_ms']=(time.monotonic()-start)*1000
+-   # Fixed non-scored template/schema conversion preflight, no generated tokens.
++   # Fixed disposable non-scored template/schema conversion preflight.
++   # The pinned native runtime checks its limit after first sampling.
+    pre={'id':'preflight','context':'','text':'Cześć.'};ids,ph,th=rendered(api,system,pre)
+-   x=request(api,ids,0);g=grammar(x)
+-   must(x.get('tokens_predicted')==0,'unexpected preflight generation')
+-   result['grammar_sha256']=digest(g.encode());result['grammar_bytes']=len(g.encode());result['preflight']={'prompt_tokens':len(ids),'prompt_sha256':ph,'tokens_sha256':th,'generated':0}
++   x=request(api,ids,1);g,n=preflight_result(x,ids)
++   result['grammar_sha256']=digest(g.encode());result['grammar_bytes']=len(g.encode());result['preflight']={'prompt_tokens':len(ids),'prompt_sha256':ph,'tokens_sha256':th,'generated':n,'requested_max':1,'stop_type':x['stop_type'],'scored':False}
+    for c in req:
+     guard.check();ids,ph,th=rendered(api,system,c);startcase=time.monotonic();r=request(api,ids,OUT)
+     q,m=summary(r,g,ids,time.monotonic()-startcase);rows.append({'id':c['id'],**q});measure.append({'id':c['id'],'prompt_sha256':ph,'tokens_sha256':th,**m})
