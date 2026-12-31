@@ -12,7 +12,12 @@ final class PrivateExperience070 implements AutoCloseable{
   if(!f.equals(f.getCanonicalFile()))throw new IOException("private storage path");
   db=SQLiteDatabase.openDatabase(f.getPath(),null,SQLiteDatabase.CREATE_IF_NECESSARY|SQLiteDatabase.NO_LOCALIZED_COLLATORS);
   try{
-   db.execSQL("PRAGMA secure_delete=ON");db.disableWriteAheadLogging();
+   db.disableWriteAheadLogging();
+   // This PRAGMA returns a row. Android execSQL rejects result-returning
+   // statements; read the actual enabled setting before opening the bank.
+   try(Cursor setting=db.rawQuery("PRAGMA secure_delete=ON",null)){
+    if(!setting.moveToFirst()||setting.getInt(0)!=1)throw new IOException("private secure delete unavailable");
+   }
    db.execSQL("CREATE TABLE IF NOT EXISTS experience_device070(id INTEGER PRIMARY KEY CHECK(id=1), phase TEXT NOT NULL, epoch TEXT)");
    new AndroidExperienceStore070(db);
   }catch(Exception e){db.close();throw e;}

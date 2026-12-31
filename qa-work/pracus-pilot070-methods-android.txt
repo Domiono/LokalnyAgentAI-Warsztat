@@ -1,1 +1,1 @@
-Actual protected verified-method memory and fresh-source advisory test, disposable synthetic scope. No release.
+Stage15: verify native SQLite secure_delete setter row via rawQuery before protected memory.
