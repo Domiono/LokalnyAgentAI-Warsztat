@@ -1844,6 +1844,23 @@ public class MainActivity extends Activity {
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
+        final String[] calculator=CalculatorApp064.request(text);
+        if(calculator!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null||!allowedName(calculator[1])){chatReply(CalculatorApp064.BAD);return;}
+            job("Tworzę lokalny kalkulator z opisu…",()->{
+                boolean created=false;
+                try{CalculatorApp064.Result r=CalculatorApp064.build(calculator[0]);if(!folder.equals(tree))throw new IOException(CalculatorApp064.BAD);
+                    Uri parent=rootDoc(),children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,DocumentsContract.getDocumentId(parent));String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};Set<String> ids=new HashSet<>();
+                    try(Cursor c=getContentResolver().query(children,columns,null,null,null)){if(c==null)throw new IOException("Brak listy.");while(c.moveToNext()){if(ids.size()>=3000)throw new IOException("Zbyt wiele dokumentów.");ids.add(c.getString(0));if(calculator[1].equalsIgnoreCase(c.getString(1)))throw new java.nio.file.FileAlreadyExistsException(calculator[1]);}}
+                    Uri dest=DocumentsContract.createDocument(getContentResolver(),parent,"text/html",calculator[1]);
+                    if(dest==null||ids.contains(DocumentsContract.getDocumentId(dest)))throw new IOException("Brak nowego pliku.");created=true;
+                    try(Cursor c=getContentResolver().query(dest,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c==null||!c.moveToFirst()||!calculator[1].equals(c.getString(0)))throw new IOException("Nazwa kopii niepotwierdzona.");}
+                    if(!folder.equals(tree)||!VerifiedSave049.writeVerified(r.raw,()->getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream in=getContentResolver().openInputStream(dest)){if(in==null)throw new IOException("Brak odczytu.");return ArtifactPhoto.readBounded(in,200000);}}))throw new IOException("Zapis niepotwierdzony.");
+                    chatReply("Utworzyłem działający lokalnie kalkulator HTML "+calculator[1]+". Pola: "+String.join(", ",r.names)+". Otwórz plik w przeglądarce, wpisz liczby i naciśnij Oblicz. Nie używa internetu; wyświetla do sześciu miejsc po przecinku. Zapis sprawdzony bajtowo.");
+                }catch(java.nio.file.FileAlreadyExistsException e){chatReply("Nie nadpisałem istniejącego pliku. Wskaż nową nazwę HTML.");}
+                catch(Exception e){chatReply(created?"Nie potwierdziłem zapisu; sprawdź nowy plik przed ponowieniem.":CalculatorApp064.BAD);}
+            });return;
+        }
         final String projectModelName=ProjectModelSave064.request(text);
         if(projectModelName!=null){JSONObject prior=chatHistory.optJSONObject(chatHistory.length()-1);final String archiveName=prior!=null&&"assistant".equals(prior.optString("role"))?prior.optString("archive"):"";
             hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
