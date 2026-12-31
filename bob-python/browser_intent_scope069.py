@@ -24,8 +24,12 @@ with tempfile.TemporaryDirectory() as td:
    for i,(q,e) in enumerate(STEPS):
     if i==4:(d/'Trzecie.csv').write_bytes(CHANGED)
     if i==10:(d/'A.csv').write_bytes(b'Nazwa;Cena\nA;1\n')
-    before=page.locator('#chat-history .bubble').count();page.locator('#chat-input').fill(q);page.locator('#chat-send').click();expect(page.locator('#chat-history .bubble')).to_have_count(before+2)
-    last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(e);expect(page.locator('#chat-history .bubble').nth(-2)).to_have_text(q);expect(page.locator('#chat-send')).to_be_enabled();a=last.inner_text();verify(i,a,record('intent_corrections066'),proof)
+    before=page.locator('#chat-history .bubble').count();page.locator('#chat-input').fill(q);expect(page.locator('#chat-input')).to_have_value(q);page.locator('#chat-send').click();expect(page.locator('#chat-history .bubble')).to_have_count(before+2)
+    last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(e);expect(page.locator('#chat-history .bubble').nth(-2)).to_have_text('Poprawka intencji projektu' if q.startswith('Zapamietaj ten odczyt jako:') else q);expect(page.locator('#chat-send')).to_be_enabled();a=last.inner_text();verify(i,a,record('intent_corrections066'),proof)
+    if q.startswith('Zapamietaj ten odczyt jako:'):
+     with closing(sqlite3.connect(memory)) as db:
+      assert db.execute("SELECT COUNT(*) FROM chat_messages WHERE content=?",(q,)).fetchone()[0]==0
+     assert q not in page.locator('#chat-history').inner_text()
     page.screenshot(path=str(ROOT/f'intentscope069-{i}.png'));print('PASS native Windows intent scope',i,e,flush=True)
    assert (d/'A.csv').read_bytes()==b'Nazwa;Cena\nA;1\n'
    assert {n:(d/n).read_bytes() for n in FILES}=={**FILES,'Trzecie.csv':CHANGED};close(child,page)

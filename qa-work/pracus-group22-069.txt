@@ -1,0 +1,1 @@
+Reviewed 0.69 exact dual-platform QA cases: intent_slot069, intent_scope069

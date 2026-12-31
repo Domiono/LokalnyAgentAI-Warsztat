@@ -24,8 +24,12 @@ with tempfile.TemporaryDirectory() as td:
    for i,(q,e) in enumerate(STEPS):
     if i==3:(d/'Nowe.csv').write_bytes(MUTATED)
     if i==12:(d/'Dane.csv').unlink()
-    before=page.locator('#chat-history .bubble').count();page.locator('#chat-input').fill(q);page.locator('#chat-send').click();expect(page.locator('#chat-history .bubble')).to_have_count(before+2)
-    last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(e);expect(page.locator('#chat-history .bubble').nth(-2)).to_have_text(q);expect(page.locator('#chat-send')).to_be_enabled();a=last.inner_text();verify(i,a,record('intent_corrections066'),proof)
+    before=page.locator('#chat-history .bubble').count();page.locator('#chat-input').fill(q);expect(page.locator('#chat-input')).to_have_value(q);page.locator('#chat-send').click();expect(page.locator('#chat-history .bubble')).to_have_count(before+2)
+    last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(e);expect(page.locator('#chat-history .bubble').nth(-2)).to_have_text('Poprawka intencji projektu' if q.startswith('Zapamietaj ten odczyt jako:') else q);expect(page.locator('#chat-send')).to_be_enabled();a=last.inner_text();verify(i,a,record('intent_corrections066'),proof)
+    if q.startswith('Zapamietaj ten odczyt jako:'):
+     with closing(sqlite3.connect(memory)) as db:
+      assert db.execute("SELECT COUNT(*) FROM chat_messages WHERE content=?",(q,)).fetchone()[0]==0
+     assert q not in page.locator('#chat-history').inner_text()
     page.screenshot(path=str(ROOT/f'intentslot069-{i}.png'));print('PASS native Windows intent slot',i,e,flush=True)
    assert not (d/'Dane.csv').exists()
    assert {n:(d/n).read_bytes() for n in FILES if n!='Dane.csv'}=={**{n:b for n,b in FILES.items() if n!='Dane.csv'},'Nowe.csv':MUTATED};close(child,page)

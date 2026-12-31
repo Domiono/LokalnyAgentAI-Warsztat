@@ -29,6 +29,9 @@ proof={}
 for i,(q,e) in enumerate(STEPS):
  if i==3:put('Nowe.csv',MUTATED)
  if i==12:adb('shell','rm','/sdcard/Documents/BobQA/Dane.csv')
- send_text(q);reveal(e);last_turn(e,submitted=q);capture(f'intentslot069-{i}');p=prefs();a=json.loads(p.find("string[@name='chat_history']").text)[-1]['content'];verify(i,a,p.findtext("string[@name='intent_corrections066']"),proof)
+ send_text(q);reveal(e);last_turn(e,submitted="Poprawka intencji projektu" if q.startswith("Zapamietaj ten odczyt jako:") else q);capture(f'intentslot069-{i}');p=prefs();a=json.loads(p.find("string[@name='chat_history']").text)[-1]['content'];verify(i,a,p.findtext("string[@name='intent_corrections066']"),proof)
+ if q.startswith('Zapamietaj ten odczyt jako:'):
+  rows=json.loads(p.find("string[@name='chat_history']").text)
+  assert rows[-2]['content']=='Poprawka intencji projektu' and all(q not in row.get('content','') for row in rows)
  print('PASS Android actual intent slot',i,e,flush=True)
 assert {n:adb('exec-out','cat','/sdcard/Documents/BobQA/'+n) for n in FILES if n!='Dane.csv'}=={**{n:b for n,b in FILES.items() if n!='Dane.csv'},'Nowe.csv':MUTATED}
