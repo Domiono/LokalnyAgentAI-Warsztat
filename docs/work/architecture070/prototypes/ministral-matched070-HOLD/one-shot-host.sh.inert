@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Inert until a separately reviewed workflow binds exact audit ref and files.
+set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
+proposal=$(realpath "${1:?proposal path}")
+contract=$(realpath "${2:?contract path}")
+scratch=$(realpath "${3:?empty, dedicated runner scratch path}")
+test "${BOB_MATCHED070_RESEARCH_ONLY:-}" = 'ROOT_REVIEWED_APACHE_SYNTHETIC_32'
+test "$(uname -m)" = x86_64
+test -d "$scratch" && test -z "$(ls -A "$scratch")"
+test "$(dirname "$scratch")" = "$(realpath "${RUNNER_TEMP:?dedicated runner temp}")"
+[[ "$(basename "$scratch")" == bob-matched070-* ]]
+cleanup() {
+  set +e
+  python - "$scratch" <<'PY'
+import os,pathlib,json,signal,time,sys
+root=pathlib.Path(sys.argv[1])
+for marker in root.glob('results/*/active-runtime.json'):
+ try:
+  x=json.loads(marker.read_text());pid=x['pid'];st=x['start']
+  assert type(pid) is int and pid>1 and type(st) is int
+  if pathlib.Path('/proc',str(pid),'stat').exists():
+   s=pathlib.Path('/proc',str(pid),'stat').read_text().rsplit(')',1)[1].split()
+   if int(s[19])==st and int(s[2])==pid:
+    os.killpg(pid,signal.SIGKILL)
+    for _ in range(50):
+     live=[]
+     for d in pathlib.Path('/proc').iterdir():
+      if not d.name.isdigit():continue
+      try:
+       f=(d/'stat').read_text().rsplit(')',1)[1].split()
+       if int(f[2])==pid and f[0]!='Z':live.append(int(d.name))
+      except (FileNotFoundError,ProcessLookupError):pass
+     if not live:break
+     time.sleep(.1)
+    if live:raise RuntimeError('known runtime group still alive')
+ except (FileNotFoundError,ProcessLookupError):pass
+PY
+  if test $? -ne 0; then echo 'HOLD cleanup: known runtime group unconfirmed'; return 1; fi
+  rm -rf -- "$scratch"
+}
+trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+python - "$proposal" "$contract" <<'PY'
+import pathlib,hashlib,json,sys
+p,c=map(pathlib.Path,sys.argv[1:])
+pins=json.loads((p/'pins.json').read_text())
+for f,h in pins['contract'].items():assert hashlib.sha256((c/f).read_bytes()).hexdigest()==h
+req=json.loads((p/'requests.json').read_text())
+cases=json.loads((c/'heldout.json').read_text())
+assert req==[{k:x[k] for k in ('id','context','text')} for x in cases] and len(req)==32
+PY
+# Strictly separate model-blind generation directory from score gold.
+mkdir -p "$scratch/blind" "$scratch/results"
+cp -- "$proposal/"{pins.json,requests.json,run_arm.py} "$scratch/blind/"
+cp -- "$contract/"{system.txt,schema_contract.py} "$scratch/blind/"
+python "$scratch/blind/run_arm.py" --host-preflight
+: > "$scratch/empty-env"
+python "$proposal/asset070.py" --pins "$proposal/pins.json" --dest "$scratch/runtime" --kind runtime
+server=$(cat "$scratch/runtime/server-path.txt")
+test -x "$server"
+# Runtime license and version are pinned; no binaries/weights are uploaded.
+rc=0
+for arm in bielik15 ministral; do
+  modeldir="$scratch/model"
+  test ! -e "$modeldir"
+  python "$scratch/blind/run_arm.py" --host-preflight
+  if ! python "$proposal/asset070.py" --pins "$proposal/pins.json" --dest "$modeldir" --kind "$arm"; then rc=1; break; fi
+  mapfile -t models < <(find "$modeldir" -maxdepth 1 -type f -name '*.gguf')
+  test "${#models[@]}" -eq 1
+  mkdir -p "$scratch/results/$arm"
+  if ! python "$scratch/blind/run_arm.py" --bundle "$scratch/blind" --arm "$arm" --server "$server" --model "${models[0]}" --output "$scratch/results/$arm/result.json"; then
+    rc=1
+    rm -rf -- "$modeldir"
+    break
+  fi
+  test ! -e "$scratch/results/$arm/active-runtime.json"
+  rm -rf -- "$modeldir"
+done
+# No inference after results; scorer gets original gold only now.
+python "$proposal/score_arms.py" --proposal "$proposal" --contract "$contract" --results "$scratch/results" || rc=1
+# Emit synthetic proof only. No raw runtime logs, paths, credentials,
+# tensors, weights, actual files or binary artifacts.
+python - "$scratch" <<'PY'
+import pathlib,json,hashlib,base64,sys
+r=pathlib.Path(sys.argv[1]);files=[r/'runtime/runtime-proof.json',r/'results/scored.json']+list(r.glob('results/*/result.json'))
+for p in files:
+ if not p.is_file():continue
+ b=p.read_bytes();assert len(b)<=512*1024
+ name=p.relative_to(r).as_posix()
+ print('BOB070_MATCHED_PROOF_BEGIN',name,len(b),hashlib.sha256(b).hexdigest())
+ for line in [base64.b64encode(b).decode()[i:i+160] for i in range(0,4*((len(b)+2)//3),160)]:print(line)
+ print('BOB070_MATCHED_PROOF_END',name)
+PY
+exit "$rc"

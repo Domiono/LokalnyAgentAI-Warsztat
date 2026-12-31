@@ -1,0 +1,58 @@
+{
+  "default_arm_order": [
+    "bielik15",
+    "ministral"
+  ],
+  "files": {
+    "README.md": {
+      "bytes": 9439,
+      "sha256": "4647e432bfeee60f9121e1f1ffc2d25a6cad87e565dfc320aa586c25d820bbd2"
+    },
+    "asset070.py": {
+      "bytes": 3421,
+      "sha256": "8e549c402743f2a67b9151fc04954b0282fbad99032bd83775ca8d1f6069a52d"
+    },
+    "one-shot-host.sh.inert": {
+      "bytes": 4344,
+      "sha256": "fc9d52aeec0675657bf575e51d867b01b3a0b45bac8b69c3ee50cbd3c30d600a"
+    },
+    "one-shot-workflow.yml.inert": {
+      "bytes": 3910,
+      "sha256": "34e5217fdd68de23995a2f021dcd44185c18be2fc15bdaafce9b9a84c4d4ecd3"
+    },
+    "pins.json": {
+      "bytes": 2342,
+      "sha256": "718d29cd55a6d271e3c7200ba78cff68f5348b9055b5e2d47d47b20cee540064"
+    },
+    "requests.json": {
+      "bytes": 6675,
+      "sha256": "d3fd77a6327e65d193d2e53c60387d4c2cd030e0f6274b1e914d0d0d1d99d386"
+    },
+    "run_arm.py": {
+      "bytes": 17846,
+      "sha256": "cb595c24441ed4a916ee5999bb7992eb6983265996b823847a1ba47cd0007c52"
+    },
+    "score_arms.py": {
+      "bytes": 4119,
+      "sha256": "49ac6845cc75875fd8df68d422293902a2d374c3bbeef068baf802eda8780392"
+    },
+    "static.log": {
+      "bytes": 403,
+      "sha256": "be232ea322f15b276f49c3b699b483754f4b51cd734507dc277a6019f2eb28b8"
+    },
+    "test_static070.py": {
+      "bytes": 4990,
+      "sha256": "7b79701725c92beeadfb8082512ebd937ce1a334d93a24210ae0109946d4b400"
+    }
+  },
+  "held_arm": "qwen3",
+  "original_contract": {
+    "HELDOUT.lock": "f7d0f43b2c755bef0165eba8c2df3cfa2df296209d669e51333b7412dc6c5940",
+    "PRE_REGISTER.sha256": "6fc09a1a860897f04c7f96eb3d23d7ce6f999a6b291c3f1946cb6336ddaf104a",
+    "heldout.json": "306f884a317301e009b1c6c300f5df3428e999059beb35af598cda88241a55ca",
+    "schema_contract.py": "013d88d87c30800d8d608e31dbf9170816e5e3f1fe58699c6194919dea7fc5b4",
+    "score070.py": "f304524f61067fb9bd90a55cdf76a5715bca3816e1b3d00d30776666f0a6e8f3",
+    "system.txt": "8eeecb5d9618624efdd90791c239ff060f6de0467d2efbf9dec451b5fe5427ba"
+  },
+  "status": "HOLD_NO_DOWNLOAD_NO_INFERENCE_NO_HOSTED_CI"
+}

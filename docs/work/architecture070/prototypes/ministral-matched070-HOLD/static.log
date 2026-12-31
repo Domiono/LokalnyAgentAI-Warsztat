@@ -1,0 +1,5 @@
+Local actual cgroup memory controller unavailable: fail closed
+PASS actual synthetic child RSS/PSS monitoring/reap with simulated cgroup reserve; no model 15 16
+PASS scorer synthetic self-test only, zero model calls
+PASS synthetic oracle/false-action/missing-case matched scoring gates; no model, no authority
+PASS frozen 32 request projection, strict schema examples and static proposal self-test only
