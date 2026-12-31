@@ -2612,6 +2612,19 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] visualCompare=GlbVisualCompare062.request(text);
+        if(visualCompare!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Porównuję modele w tej samej skali…",()->{
+                try{if(visualCompare[0].equalsIgnoreCase(visualCompare[1]))throw new IOException(GlbVisualCompare062.BAD);
+                    Uri a=resolveAny(visualCompare[0]),b=resolveAny(visualCompare[1]);if(a==null||b==null||a.equals(b)||!projectAssetExists(visualCompare[0])||!projectAssetExists(visualCompare[1]))throw new IOException(GlbVisualCompare062.BAD);
+                    GlbPreview060.Result r;android.os.ParcelFileDescriptor fa=getContentResolver().openFileDescriptor(a,"r");if(fa==null)throw new IOException(GlbVisualCompare062.BAD);
+                    try(FileInputStream ia=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fa)){android.os.ParcelFileDescriptor fb=getContentResolver().openFileDescriptor(b,"r");if(fb==null)throw new IOException(GlbVisualCompare062.BAD);
+                        try(FileInputStream ib=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fb)){r=GlbVisualCompare062.compare(ia.getChannel(),ib.getChannel(),visualCompare);}}
+                    String name=ChatMedia.save(chatMediaDir(),r.png);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(r.answer,name,evidence);status.setText("Podgląd gotowy.");});
+                }catch(Exception e){chatReply(GlbVisualCompare062.BAD);}
+            });return;
+        }
         final String[] glbPreview=GlbPreview060.request(text);
         if(glbPreview!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

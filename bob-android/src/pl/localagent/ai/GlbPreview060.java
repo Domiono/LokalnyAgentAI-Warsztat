@@ -25,14 +25,15 @@ final class GlbPreview060{
   String label=view.equals("front")?"z przodu":view.equals("side")?"z boku":view.equals("back")?"z tyłu":view.equals("top")?"z góry":"ukośny";
   String detail=colored?"Kolor z baseColorFactor i osadzonych PNG, uproszczone oświetlenie i najbliższa próbka UV; bez pełnego PBR i animacji.":"Uproszczone cieniowanie bez tekstur, materiałów i animacji.";return new Result(png,"Podgląd rzeczywistej geometrii GLB: "+triangles.size()+" trójkątów, widok "+label+". "+detail+" Oryginał bez zmian.");
  }
- static byte[] raster(List<double[][]> triangles,String view,List<GlbBaseColor060.Face> surfaces)throws IOException{
+ static byte[] raster(List<double[][]> triangles,String view,List<GlbBaseColor060.Face> surfaces)throws IOException{return raster(triangles,view,surfaces,0);}
+ static byte[] raster(List<double[][]> triangles,String view,List<GlbBaseColor060.Face> surfaces,double sharedSpan)throws IOException{
   if(surfaces!=null&&triangles.size()!=surfaces.size())throw new IOException(BAD);
   if(triangles.isEmpty()||triangles.size()>20000)throw new IOException(BAD);
   double[] rz=norm(view.equals("front")?new double[]{0,0,1}:view.equals("side")?new double[]{1,0,0}:view.equals("back")?new double[]{0,0,-1}:view.equals("top")?new double[]{0,1,0}:new double[]{1.7,1.15,2.4});
   double[] rx=norm(cross(view.equals("top")?new double[]{0,0,-1}:new double[]{0,1,0},rz)),ry=cross(rz,rx);
   List<double[][]> projected=new ArrayList<>();double xmin=Double.POSITIVE_INFINITY,xmax=Double.NEGATIVE_INFINITY,ymin=Double.POSITIVE_INFINITY,ymax=Double.NEGATIVE_INFINITY;
   for(double[][] t:triangles){double[][] p=new double[3][3];for(int i=0;i<3;i++){p[i]=new double[]{dot(t[i],rx),-dot(t[i],ry),dot(t[i],rz)};xmin=Math.min(xmin,p[i][0]);xmax=Math.max(xmax,p[i][0]);ymin=Math.min(ymin,p[i][1]);ymax=Math.max(ymax,p[i][1]);}projected.add(p);}
-  double span=Math.max(xmax-xmin,ymax-ymin);if(!Double.isFinite(span)||span<1e-12)throw new IOException(BAD);
+  double span=Math.max(Math.max(xmax-xmin,ymax-ymin),sharedSpan);if(!Double.isFinite(span)||span<1e-12)throw new IOException(BAD);
   double scale=(N-32)/span,cx=(xmin+xmax)/2,cy=(ymin+ymax)/2;
   double[] depth=new double[N*N];Arrays.fill(depth,Double.NEGATIVE_INFINITY);int[] rgb=new int[N*N];Arrays.fill(rgb,BG);
   int budget=0,drawn=0;double[] light=norm(new double[]{-.4,.65,1});

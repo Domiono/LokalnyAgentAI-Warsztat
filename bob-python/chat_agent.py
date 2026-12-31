@@ -831,6 +831,10 @@ class ChatAgent:
             try:answer=glb_indices059.run(self.s.w,glb_indices)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem indeksów siatek. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import glb_visual_compare062
+        visual_compare=glb_visual_compare062.request(text)
+        if visual_compare is not None:
+            return glb_visual_compare062.handle(self,visual_compare)
         import glb_preview060
         preview_glb=glb_preview060.request(text)
         if preview_glb is not None:

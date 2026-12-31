@@ -22,7 +22,7 @@ def view_axes(view):
  z=norm({"front":(0,0,1),"side":(1,0,0),"back":(0,0,-1),"top":(0,1,0),"iso":(1.7,1.15,2.4)}[view])
  up=(0,0,-1) if view=="top" else (0,1,0)
  x=norm(cross(up,z));y=cross(z,x);return x,y,z
-def raster(triangles,view,surfaces=None):
+def raster(triangles,view,surfaces=None,shared_span=None):
  if surfaces is not None and len(surfaces)!=len(triangles):raise ValueError(BAD)
  from glb_basecolor060 import color
  if not 1<=len(triangles)<=20000:raise ValueError(BAD)
@@ -31,6 +31,7 @@ def raster(triangles,view,surfaces=None):
  xs=[p[0] for t in projected for p in t];ys=[p[1] for t in projected for p in t]
  xmin,xmax,ymin,ymax=min(xs),max(xs),min(ys),max(ys)
  span=max(xmax-xmin,ymax-ymin)
+ if shared_span is not None:span=max(span,shared_span)
  if not math.isfinite(span) or span<1e-12:raise ValueError(BAD)
  scale=(N-32)/span;cx=(xmin+xmax)/2;cy=(ymin+ymax)/2
  depth=array("d",[-math.inf])*(N*N);rgb=bytearray(bytes(BG)*(N*N));budget=drawn=0
