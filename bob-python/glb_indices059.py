@@ -5,7 +5,7 @@ from glb_bounds059 import integer
 def request(text):
  m=re.fullmatch(r'(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\s+indeksy\s+siatek\s+GLB\s+w\s+pliku\s+([A-Za-z0-9_./-]{1,160}\.glb)[?!]?',text.strip())
  return m[1] if m else None
-def inspect(read,size):
+def inspect(read,size,metrics=None):
  if not 28<=size<=2**31:raise ValueError('size')
  magic,version,declared=struct.unpack('<4sII',read(0,12));n,kind=struct.unpack('<I4s',read(12,8));off=20+n
  if magic!=b'glTF' or version!=2 or declared!=size or kind!=b'JSON' or n>2000000 or n%4 or off+8>size:raise ValueError('header')
@@ -46,6 +46,7 @@ def inspect(read,size):
     else:checked+=1
     rows.append(name+f': indeksy {count}, największy {maximum}, deklarowane pozycje {verts}, poza zakresem {bad}'+(', liczba indeksów niepodzielna przez 3' if count%3 else '')+'.')
    except (ValueError,TypeError,IndexError,KeyError,struct.error,OverflowError,AttributeError):held+=1;rows.append(name+': niepotwierdzone indeksy.')
+ if metrics is not None:metrics.update(checked=checked,invalid=invalid,held=held,samples=samples)
  return '\n'.join([f'GLB: indeksowane prymitywy TRIANGLES poprawne zakresowo {checked}, błędne {invalid}, niepotwierdzone {held}. Odczytane indeksy {samples}.',*rows,'Porównuję rzeczywiste indeksy BIN z deklarowaną liczbą POSITION; nie weryfikuję geometrii pozycji, topologii, modyfikatorów ani działania modelu. Bez zmian pliku.'])
 def run(w,path):
  p=safe_path(w.root,path,{'.glb'})

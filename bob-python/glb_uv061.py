@@ -6,7 +6,7 @@ BAD="Nie potwierdziłem danych UV w pliku GLB 2.0."
 def request(text):
  m=re.fullmatch(r"(?iu)(?:sprawdź|sprawdz|pokaż|pokaz)\s+(?:mapowanie\s+|współrzędne\s+|wspolrzedne\s+)?UV(?:0)?\s+GLB\s+w\s+pliku\s+([A-Za-z0-9_./-]{1,160}\.glb)[?!]?",text.strip())
  return m[1] if m else None
-def inspect(read,size):
+def inspect(read,size,metrics=None):
  if not 28<=size<=2**31:raise ValueError(BAD)
  magic,version,declared=struct.unpack("<4sII",read(0,12));n,kind=struct.unpack("<I4s",read(12,8));off=20+n
  if magic!=b"glTF" or version!=2 or declared!=size or kind!=b"JSON" or n>2_000_000 or n%4 or off+8>size:raise ValueError(BAD)
@@ -69,6 +69,7 @@ def inspect(read,size):
     checked+=1;vertices+=count;indices+=ic;bad+=invalid;outside+=out;triangles+=ic//3;flat+=collapsed;unread_tri+=unknown
     rows.append(name+f": pary UV0 {count}, niepoprawne liczbowe {invalid}, poza 0–1 {out}; trójkąty z zerowym polem UV {collapsed}/{ic//3}, nieocenione {unknown}.")
    except (ValueError,TypeError,KeyError,IndexError,struct.error,OverflowError,AttributeError):held+=1;rows.append(name+": dane UV0 niepotwierdzone.")
+ if metrics is not None:metrics.update(checked=checked,missing=missing,held=held,vertices=vertices,bad=bad,outside=outside,triangles=triangles,flat=flat,unknown=unread_tri)
  return "\n".join([f"UV0 GLB: sprawdzone prymitywy {checked}, bez UV0 {missing}, niepotwierdzone {held}.",f"Pary UV0 {vertices}; NaN/Inf {bad}; poza 0–1 {outside}. Trójkąty o zerowym polu UV: {flat}/{triangles}; nieocenione {unread_tri}.",*rows,"Odczyt BIN: UV0 float lub znormalizowane unsigned byte/short i indeksy TRIANGLES. Poza 0–1 może być celowe przy powtarzaniu tekstury; zerowe pole nie dowodzi widocznego błędu. Nie renderuję, nie oceniam nakładania wysp ani nie zmieniam pliku."])
 def run(w,path):
  p=safe_path(w.root,path,{".glb"})

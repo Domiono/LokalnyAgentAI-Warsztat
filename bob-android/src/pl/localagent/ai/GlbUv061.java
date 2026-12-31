@@ -25,7 +25,9 @@ final class GlbUv061 {
  }
  static boolean finite(double x){return !Double.isNaN(x)&&!Double.isInfinite(x);}
  static double getUv(ByteBuffer b,int offset,int ct){return ct==5126?b.getFloat(offset):ct==5121?Byte.toUnsignedInt(b.get(offset))/255.0:Short.toUnsignedInt(b.getShort(offset))/65535.0;}
- static String inspect(FileChannel ch)throws Exception{
+ static final class Metrics { int checked,missing,held,vertices,bad,outside,triangles,flat,unknown; }
+ static String inspect(FileChannel ch)throws Exception{return inspect(ch,null);}
+ static String inspect(FileChannel ch,Metrics m)throws Exception{
   long size=ch.size();if(size<28||size>2147483648L)throw new IOException(BAD);ByteBuffer h=read(ch,0,12);if(h.getInt()!=0x46546c67||h.getInt()!=2||Integer.toUnsignedLong(h.getInt())!=size)throw new IOException(BAD);ByteBuffer j=read(ch,12,8);long n=Integer.toUnsignedLong(j.getInt());if(j.getInt()!=0x4e4f534a||n>2000000||n%4!=0||20+n+8>size)throw new IOException(BAD);long off=20+n;JSONObject doc=new JSONObject(StandardCharsets.UTF_8.newDecoder().decode(read(ch,20,(int)n)).toString());ByteBuffer bin=read(ch,off,8);long len=Integer.toUnsignedLong(bin.getInt()),base=off+8;if(bin.getInt()!=0x004e4942||len%4!=0||base+len!=size)throw new IOException(BAD);
   JSONArray bufs=doc.getJSONArray("buffers"),views=doc.getJSONArray("bufferViews"),acc=doc.getJSONArray("accessors"),meshes=doc.getJSONArray("meshes");if(bufs.length()!=1||meshes.length()>512)throw new IOException(BAD);JSONObject b=bufs.getJSONObject(0);long bs=num(b.opt("byteLength"));if(b.has("uri")||len<bs||len-bs>3)throw new IOException(BAD);
   Reader reader=new Reader(ch,base,bs,views);int checked=0,missing=0,held=0,vertices=0,indices=0,invalid=0,outside=0,triangles=0,flat=0,unknown=0;List<String> rows=new ArrayList<>();
@@ -40,6 +42,7 @@ final class GlbUv061 {
     checked++;vertices+=(int)count;indices+=ic;invalid+=bad;outside+=out;triangles+=ic/3;flat+=collapsed;unknown+=not;rows.add(name+": pary UV0 "+count+", niepoprawne liczbowe "+bad+", poza 0–1 "+out+"; trójkąty z zerowym polem UV "+collapsed+"/"+(ic/3)+", nieocenione "+not+".");
    }catch(Exception e){held++;rows.add(name+": dane UV0 niepotwierdzone.");}
   }}
+  if(m!=null){m.checked=checked;m.missing=missing;m.held=held;m.vertices=vertices;m.bad=invalid;m.outside=outside;m.triangles=triangles;m.flat=flat;m.unknown=unknown;}
   return "UV0 GLB: sprawdzone prymitywy "+checked+", bez UV0 "+missing+", niepotwierdzone "+held+".\nPary UV0 "+vertices+"; NaN/Inf "+invalid+"; poza 0–1 "+outside+". Trójkąty o zerowym polu UV: "+flat+"/"+triangles+"; nieocenione "+unknown+".\n"+String.join("\n",rows)+"\nOdczyt BIN: UV0 float lub znormalizowane unsigned byte/short i indeksy TRIANGLES. Poza 0–1 może być celowe przy powtarzaniu tekstury; zerowe pole nie dowodzi widocznego błędu. Nie renderuję, nie oceniam nakładania wysp ani nie zmieniam pliku.";
  }
 }

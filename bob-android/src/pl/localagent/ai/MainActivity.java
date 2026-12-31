@@ -2568,6 +2568,15 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
+        final String[] phoneAudit=GlbPhoneAudit062.request(text);
+        if(phoneAudit!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
+            job("Sprawdzam model i jego budżet na telefon…",()->{
+                String answer;try{Uri u=resolveAny(phoneAudit[0]);if(u==null||!projectAssetExists(phoneAudit[0]))throw new IOException(GlbPhoneAudit062.BAD);android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException(GlbPhoneAudit062.BAD);try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){answer=GlbPhoneAudit062.inspect(in.getChannel(),phoneAudit[0],Long.parseLong(phoneAudit[1]),Long.parseLong(phoneAudit[2]));}}
+                catch(Exception e){answer=GlbPhoneAudit062.BAD;}
+                final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
+            });return;
+        }
         final String glbUv=GlbUv061.request(text);
         if(glbUv!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

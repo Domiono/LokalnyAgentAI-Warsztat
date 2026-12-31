@@ -804,6 +804,12 @@ class ChatAgent:
             try:answer=glb_weights059.run(self.s.w,glb_weight)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem wag szkieletu. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
             return self.result(answer)
+        import glb_phone_audit062
+        phone_audit=glb_phone_audit062.request(text)
+        if phone_audit is not None:
+            try:answer=glb_phone_audit062.run(self.s.w,*phone_audit)
+            except (OSError,ValueError,TypeError,KeyError,IndexError,UnicodeError,OverflowError,struct.error):answer=glb_phone_audit062.BAD
+            return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_uv061
         glb_uv=glb_uv061.request(text)
         if glb_uv is not None:

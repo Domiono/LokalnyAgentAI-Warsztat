@@ -1,0 +1,1 @@
+QA: aggregate bounded GLB phone audit, exact geometry/texture/UV/index evidence and optional explicit budget.
