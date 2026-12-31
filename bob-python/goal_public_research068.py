@@ -49,8 +49,13 @@ def verify(plan,anchor):
  note=("Odczytane deklaracje są sprzeczne; zachowuję oba cytaty, nie rozstrzygam odpowiedzi." if state=="conflicting" else
        "Odczytano pasujące fragmenty, lecz nie potwierdzono aktualnego stanu." if current and full else
        "Potwierdziłem dopasowany cytat z odczytanej strony, nie jego prawdziwość ani aktualność." if full else
+       "Potwierdziłem kontekst sekcji i cytat, lecz nie samodzielny pełny dowód." if state=="contextual" else
        "Nie potwierdziłem pełnego dopasowania cytatu; nie zgaduję.")
- result=contract.step_result(step,status,{"actual_reads":verified,"full_sources":full,"comparison":comparison},note)
+ evidence={"actual_reads":verified,"full_sources":full,"comparison":comparison}
+ if not contract.bounded_json(evidence,4096) and "coverage" in comparison:
+  compact={**comparison,"coverage":{"digest":contract.digest(comparison["coverage"])}}
+  evidence["comparison"]=compact
+ result=contract.step_result(step,status,evidence,note)
  return result,quotes
 
 def cache(question,q,route,prior,now):

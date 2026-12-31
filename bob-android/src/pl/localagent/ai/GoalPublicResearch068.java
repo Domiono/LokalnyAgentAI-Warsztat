@@ -37,8 +37,10 @@ final class GoalPublicResearch068 {
   }
   String state=comparison.data.optString("state");boolean current="current".equals(step.getJSONObject("args").optString("route"));
   String status=full.length()>0&&!"conflicting".equals(state)&&!current?"verified":"inconclusive";
-  String note="conflicting".equals(state)?"Odczytane deklaracje są sprzeczne; zachowuję oba cytaty, nie rozstrzygam odpowiedzi.":current&&full.length()>0?"Odczytano pasujące fragmenty, lecz nie potwierdzono aktualnego stanu.":full.length()>0?"Potwierdziłem dopasowany cytat z odczytanej strony, nie jego prawdziwość ani aktualność.":"Nie potwierdziłem pełnego dopasowania cytatu; nie zgaduję.";
-  JSONObject result=GoalContract068.stepResult(step,status,new JSONObject().put("actual_reads",checked).put("full_sources",full).put("comparison",comparison.data),note);
+  String note="conflicting".equals(state)?"Odczytane deklaracje są sprzeczne; zachowuję oba cytaty, nie rozstrzygam odpowiedzi.":current&&full.length()>0?"Odczytano pasujące fragmenty, lecz nie potwierdzono aktualnego stanu.":full.length()>0?"Potwierdziłem dopasowany cytat z odczytanej strony, nie jego prawdziwość ani aktualność.":"contextual".equals(state)?"Potwierdziłem kontekst sekcji i cytat, lecz nie samodzielny pełny dowód.":"Nie potwierdziłem pełnego dopasowania cytatu; nie zgaduję.";
+  JSONObject evidence=new JSONObject().put("actual_reads",checked).put("full_sources",full).put("comparison",comparison.data);
+  if(!GoalContract068.bounded(evidence,4096)&&comparison.data.has("coverage")){JSONObject compact=new JSONObject(comparison.data.toString()).put("coverage",new JSONObject().put("digest",GoalContract068.digest(comparison.data.get("coverage"))));evidence.put("comparison",compact);}
+  JSONObject result=GoalContract068.stepResult(step,status,evidence,note);
   return new Verified(result,quotes);
  }
  static final class Result {final String text;final JSONObject evidence;Result(String t,JSONObject e){text=t;evidence=e;}}

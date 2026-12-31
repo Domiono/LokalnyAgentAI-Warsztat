@@ -3,6 +3,7 @@ No new web request, source title/snippet, model claim, ranking of trust or truth
 """
 from collections import defaultdict
 import goal_contract068 as contract
+import research_coverage068
 import public_web,page_evidence,research_audit059,research_checks059,research_numbers066,source_identity065
 KEY="source_synthesis068"
 
@@ -43,14 +44,17 @@ def assess(anchor,q,*,current=False,cached=False):
    if shared:related.append([i,j])
    if hosts[i]!=hosts[j] and not shared and set(parts).isdisjoint(other):distinct.append([i,j])
  proof=[{"source":i,"body_digest":contract.digest(v),"matched":len(v)} for i,v in matches.items()]
- state=("unknown" if not matches else "conflicting" if conflict else "single" if len(set(hosts.values()))==1
+ coverage,coverage_report=research_coverage068.assess(rows,q)
+ state=(("contextual" if coverage and coverage["contextual_sources"] else "unknown") if not matches else "conflicting" if conflict else "single" if len(set(hosts.values()))==1
         else "shared" if not distinct else "agreement" if agreement and [agreement[0][0],agreement[1][0]] in distinct else "diverse")
  timing="cached_not_current" if cached else "current_unconfirmed" if current else "fresh_capture_not_current_proof"
  data={"state":state,"time":timing,"full_sources":list(matches),"distinct_pairs":distinct,"repeated_pairs":repeated,"declared_related_pairs":related,"proof":proof}
+ if coverage:data["coverage"]=coverage
  pair=conflict or (agreement if state=="agreement" else None)
  if pair:
   data["comparison"]={"sources":[x[0] for x in pair],"values":[x[3] for x in pair],"quote_digests":[contract.digest(x[1]) for x in pair]}
- labels={"unknown":"Nie odnalazłem pełnego dopasowania w odczytanych cytatach.",
+ labels={"contextual":"Znalazłem pasujące fragmenty po uwzględnieniu powiązanego nagłówka sekcji. Sam akapit nie rozstrzyga całego pytania.",
+         "unknown":"Nie odnalazłem pełnego dopasowania w odczytanych cytatach.",
          "single":"Pełne dopasowanie pochodzi z jednej domeny. Nie mam drugiego odczytu do porównania.",
          "shared":"Kilka domen, ale powtórzony tekst lub deklarowane wspólne pochodzenie. Nie liczę tego jako niezależne potwierdzenie.",
          "diverse":"Różne pasujące fragmenty z różnych domen; nie rozpoznałem porównywalnego stwierdzenia, więc nie rozstrzygam zgodności.",
@@ -58,6 +62,7 @@ def assess(anchor,q,*,current=False,cached=False):
          "conflicting":"Odczytane deklaracje zawierają różne wartości w tym samym dosłownym opisie. Nie rozstrzygam, która jest prawdziwa."}
  out=["Ocena dostępnych dowodów: "+labels[state]]
  if matches:out.append("Pełne dopasowania: "+", ".join(f"[S{i}]" for i in matches)+".")
+ if coverage_report:out.append(coverage_report)
  if repeated:out.append("Powtórzony tekst: "+", ".join(f"[S{i}] i [S{j}]" for i,j in repeated)+".")
  if related:out.append("Sygnał wspólnego pochodzenia z deklaracji metadanych: "+", ".join(f"[S{i}] i [S{j}]" for i,j in related)+".")
  if pair:
@@ -70,7 +75,7 @@ def assess(anchor,q,*,current=False,cached=False):
 def attach(answer,report,state,*,current=False,cached=False):
  # An ordinary single-domain answer already says why independent
  # comparison is missing. Avoid redundant boilerplate unless current.
- if state=="single" and not current and not cached:return answer
+ if state=="single" and not current and not cached and "Dopasowanie z kontekstem sekcji" not in report:return answer
  marker="\nŹródła odczytane przez Boba:"
  parts=answer.split(marker,1)
  out=parts[0]+"\n\n"+report

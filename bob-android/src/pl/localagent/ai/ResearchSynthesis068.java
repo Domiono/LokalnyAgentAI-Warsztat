@@ -38,13 +38,16 @@ final class ResearchSynthesis068 {
   }
   JSONArray proof=new JSONArray(),fullSources=new JSONArray();Map<Integer,String> quotes=new LinkedHashMap<>();
   for(Map.Entry<Integer,List<String>> entry:matches.entrySet()){int i=entry.getKey();List<String> v=entry.getValue();fullSources.put(i);quotes.put(i,v.get(0));proof.put(new JSONObject().put("source",i).put("body_digest",GoalContract068.digest(new JSONArray(v))).put("matched",v.size()));}
-  String state=matches.isEmpty()?"unknown":conflict!=null?"conflicting":new HashSet<>(hosts.values()).size()==1?"single":distinct.isEmpty()?"shared":agree!=null&&distinct.contains(ids(agree[0].source,agree[1].source))?"agreement":"diverse";
+  ResearchCoverage068.Result coverage=ResearchCoverage068.assess(rows,q);
+  String state=matches.isEmpty()?(coverage.contextual?"contextual":"unknown"):conflict!=null?"conflicting":new HashSet<>(hosts.values()).size()==1?"single":distinct.isEmpty()?"shared":agree!=null&&distinct.contains(ids(agree[0].source,agree[1].source))?"agreement":"diverse";
   String timing=cached?"cached_not_current":current?"current_unconfirmed":"fresh_capture_not_current_proof";
   JSONObject data=new JSONObject().put("state",state).put("time",timing).put("full_sources",fullSources).put("distinct_pairs",pairs(distinct)).put("repeated_pairs",pairs(repeated)).put("declared_related_pairs",pairs(declared)).put("proof",proof);
+  if(coverage.data!=null)data.put("coverage",coverage.data);
   Value[] pair=conflict!=null?conflict:state.equals("agreement")?agree:null;
   if(pair!=null){JSONArray sources=new JSONArray(),values=new JSONArray(),digests=new JSONArray();for(Value x:pair){sources.put(x.source);values.put(x.num.label);digests.put(GoalContract068.digest(x.quote));}data.put("comparison",new JSONObject().put("sources",sources).put("values",values).put("quote_digests",digests));}
   String label;
   switch(state){
+   case "contextual":label="Znalazłem pasujące fragmenty po uwzględnieniu powiązanego nagłówka sekcji. Sam akapit nie rozstrzyga całego pytania.";break;
    case "unknown":label="Nie odnalazłem pełnego dopasowania w odczytanych cytatach.";break;
    case "single":label="Pełne dopasowanie pochodzi z jednej domeny. Nie mam drugiego odczytu do porównania.";break;
    case "shared":label="Kilka domen, ale powtórzony tekst lub deklarowane wspólne pochodzenie. Nie liczę tego jako niezależne potwierdzenie.";break;
@@ -54,6 +57,7 @@ final class ResearchSynthesis068 {
   }
   StringBuilder out=new StringBuilder("Ocena dostępnych dowodów: "+label);
   if(!matches.isEmpty()){List<String> s=new ArrayList<>();for(int i:matches.keySet())s.add("[S"+i+"]");out.append("\nPełne dopasowania: "+String.join(", ",s)+".");}
+  if(!coverage.report.isEmpty())out.append("\n").append(coverage.report);
   if(!repeated.isEmpty())out.append("\nPowtórzony tekst: "+labelPair(repeated)+".");
   if(!declared.isEmpty())out.append("\nSygnał wspólnego pochodzenia z deklaracji metadanych: "+labelPair(declared)+".");
   if(pair!=null)for(Value x:pair)out.append("\n[S"+x.source+"] "+x.num.label+": „"+x.quote+"”");
@@ -61,7 +65,7 @@ final class ResearchSynthesis068 {
   return new Result(data,quotes,out.toString());
  }
  static String attach(String answer,Result r,boolean current,boolean cached){
-  if("single".equals(r.data.optString("state"))&&!current&&!cached)return answer;
+  if("single".equals(r.data.optString("state"))&&!current&&!cached&&!r.report.contains("Dopasowanie z kontekstem sekcji"))return answer;
   String marker="\nŹródła odczytane przez Boba:";int at=answer.indexOf(marker);
   return at<0?answer+"\n\n"+r.report:answer.substring(0,at)+"\n\n"+r.report+answer.substring(at);
  }

@@ -121,10 +121,11 @@ def current(a):
   if set(r)!=keys|{"hdri_sha256","hdri_size"} or r.get("lighting")!="hdri" or not re.fullmatch("[a-f0-9]{64}",str(r.get("hdri_sha256",""))) or not isinstance(size,list) or len(size)!=2 or not all(type(v) is int for v in size) or not 4<=size[1]<=512 or size[0]!=size[1]*2:return None
  else:return None
  return {"job_id":a["job_id"],"recipe":r}
-def render_job(raw,r,engine,hdri_raw=None):
+def render_job(raw,r,engine,hdri_raw=None,*,before_compute=None):
  checked(raw,r,hdri_raw);_,m,images=scene(raw)
  exe=Path(engine).expanduser().resolve(strict=True)
  if not exe.is_file() or exe.name.lower() not in ("blender","blender.exe"):raise ValueError("Wybierz zaufany Blender.")
+ if before_compute is not None:before_compute()
  from model_profiles import available_windows_ram
  available=available_windows_ram()
  if available is not None and available<2*1024**3:raise ValueError("Za mało wolnego RAM na lokalny render.")
@@ -163,6 +164,10 @@ def render(state,request):
  if not row or json.loads(row[0])!=a or not isinstance(row[1],bytes) or sha(row[1])!=a["archive_sha256"]:raise ValueError("Zadanie renderu zmieniło się.")
  raw,r,hdri_raw=imported_full(row[1])
  if r!=p["recipe"]:raise ValueError("Recepta renderu zmieniła się.")
- png,blob,report=render_job(raw,r,engine,hdri_raw) if hdri_raw is not None else render_job(raw,r,engine)
+ from managed_engine import ManagedEngine
+ if isinstance(state.agent.model,ManagedEngine):
+  from heavy_local068 import release_owned
+  png,blob,report=render_job(raw,r,engine,hdri_raw,before_compute=lambda:release_owned(state.agent.model))
+ else:png,blob,report=render_job(raw,r,engine,hdri_raw) if hdri_raw is not None else render_job(raw,r,engine)
  if current(chat.last_anchor())!=p:raise ValueError("Zadanie zmieniło się podczas renderowania.")
  return chat.result("Blender wyrenderował rzeczywisty obraz sceny 3D 512 × 512 (Cycles CPU, "+str(report["triangles"])+" trójkątów). "+("Oświetlenie HDRI obliczone z Twojej mapy. " if hdri_raw is not None else "")+"Zachowano oryginalny model i jego materiały; to render 3D, nie zdjęcie z aparatu. ZIP zawiera obraz i raport.",anchor={"kind":"local_chat_history"},photo_image=base64.b64encode(png).decode(),model_archive=base64.b64encode(blob).decode())

@@ -1,7 +1,6 @@
 package pl.localagent.ai;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.*;
 import android.util.AtomicFile;
 import org.json.*;
@@ -31,7 +30,20 @@ public final class TestArtifactReceipt068{
   if(mode.startsWith("crash")){
    byte[] raw=fixture();write(source,raw);byte[] out=derived(raw);PngAlpha056.Decoded verified=PngAlpha056.decode(out);check(verified.w==32&&verified.h==32&&verified.opaque==1024,"independent full decode");stage("NATIVE RECEIPT FIXTURE VERIFIED");JSONObject s=ArtifactReceipt068.spec(id("a"),id("b"),id("c"),"Input.png",ArtifactPhoto.sha(raw),"Output.png",ArtifactPhoto.sha(out),out.length,verified.w,verified.h);
    ArtifactReceipt068.prepare(st,s);ArtifactReceipt068.beginWrite(st,s);stage("NATIVE RECEIPT WRITING DURABLE");
-   if(mode.equals("crash-after")){File stage=new File(root,".temp-output");write(stage,out);Files.createLink(output.toPath(),stage.toPath());check(stage.delete(),"stage removed");write(new File(root,"published-mtime.txt"),Long.toString(output.lastModified()).getBytes(StandardCharsets.UTF_8));}
+   if(mode.equals("crash-after")){
+    // Android shell_data_file forbids hard links. Exercise distinct native
+    // exclusive creation instead; no existing path can be overwritten.
+    try(java.nio.channels.FileChannel ch=java.nio.channels.FileChannel.open(output.toPath(),java.nio.file.StandardOpenOption.CREATE_NEW,java.nio.file.StandardOpenOption.WRITE)){
+     java.nio.ByteBuffer bytes=java.nio.ByteBuffer.wrap(out);while(bytes.hasRemaining())ch.write(bytes);ch.force(true);
+    }
+    check(Arrays.equals(read(output),out),"exclusive publication bytes");
+    PngAlpha056.Decoded published=PngAlpha056.decode(read(output));check(published.w==32&&published.h==32&&published.opaque==1024,"independently decoded published bytes");
+    long publishedMtime=output.lastModified();
+    try(java.nio.channels.FileChannel ignored=java.nio.channels.FileChannel.open(output.toPath(),java.nio.file.StandardOpenOption.CREATE_NEW,java.nio.file.StandardOpenOption.WRITE)){throw new AssertionError("existing output reopened for write");}
+    catch(java.nio.file.FileAlreadyExistsException expected){}
+    check(Arrays.equals(read(output),out)&&output.lastModified()==publishedMtime,"exclusive repeat rejected; output unchanged");
+    write(new File(root,"published-mtime.txt"),Long.toString(publishedMtime).getBytes(StandardCharsets.UTF_8));
+   }
    stage("NATIVE RECEIPT MARKED WRITING; ABRUPT EXIT "+mode);System.exit(73);
   }
   JSONObject row=ArtifactReceipt068.load(st),s=row.getJSONObject("spec");check("writing".equals(row.optString("phase")),"durable writing claim");if(mode.equals("recover-source-changed"))write(source,"changed original".getBytes(StandardCharsets.UTF_8));byte[] original=read(source);long before=output.exists()?output.lastModified():-1;if(output.exists()&&new File(root,"published-mtime.txt").isFile())check(before==Long.parseLong(new String(read(new File(root,"published-mtime.txt")),StandardCharsets.UTF_8)),"published mtime unchanged across process exit");

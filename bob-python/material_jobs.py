@@ -171,7 +171,7 @@ def plan_model(model,task,resolution,seed):
     if not isinstance(value,dict) or set(value)!=set(material_schema()["properties"]):raise ValueError("Nieprawidłowa odpowiedź modelu.")
     return validate({**value,"resolution":resolution,"seed":seed})
 class MaterialJobs:
-    def __init__(self,root):self.root=Path(root).resolve()
+    def __init__(self,root,*,before_compute=None):self.root=Path(root).resolve();self.before_compute=before_compute
     def prepare(self,recipe):
         validated=validate(recipe);self.root.mkdir(parents=True,exist_ok=True)
         jid=secrets.token_hex(12);job=self.root/jid;job.mkdir()
@@ -183,7 +183,10 @@ class MaterialJobs:
         if not job.is_dir() or job.is_symlink() or not (job/"material.json").is_file() or (job/"material.json").is_symlink():raise ValueError("Zadanie niedostępne.")
         return job
     def render(self,jid):
-        job=self._job(jid);recipe=json.loads((job/"material.json").read_text(encoding="utf-8"))
+        job=self._job(jid);recipe=validate(json.loads((job/"material.json").read_text(encoding="utf-8")))
+        if (job/"output").exists() or (job/"output").is_symlink():raise ValueError("Wynikowy katalog już istnieje.")
+        from heavy_local068 import large_material
+        if self.before_compute is not None and large_material(recipe["resolution"]):self.before_compute()
         report=generate(recipe,job/"output");report["directory"]=str(job/"output")
         return report
     def from_photo(self,source,resolution,roughness,strength):
@@ -191,7 +194,7 @@ class MaterialJobs:
         self.root.mkdir(parents=True,exist_ok=True)
         jid=secrets.token_hex(12);job=self.root/jid;job.mkdir()
         # The file path is supplied by the user; no automatic reads of other files.
-        report=generate_from_image(source,job/"output",resolution,roughness,strength)
+        report=generate_from_image(source,job/"output",resolution,roughness,strength,before_compute=self.before_compute)
         (job/"material.json").write_text(json.dumps({"kind":"photo_derived","source_sha256":report["source_sha256"]}),encoding="utf-8")
         report["directory"]=str(job/"output");report["job_id"]=jid
         return report

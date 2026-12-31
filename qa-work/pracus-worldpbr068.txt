@@ -1,0 +1,1 @@
+Confirm actual named-part material/physical tile and Blender output.

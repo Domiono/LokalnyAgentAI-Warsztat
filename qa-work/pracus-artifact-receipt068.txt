@@ -1,1 +1,1 @@
-Retry independent receipt only after intended marker, exact fresh-process proof mandatory.
+Retry actual receipt after durable marker and Android exclusive CREATE_NEW.

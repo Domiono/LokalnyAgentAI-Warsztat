@@ -1,6 +1,7 @@
 """Actual desktop UI, verified type-role transfer, new observations, restart."""
 import os,sys,subprocess,tempfile,shutil,json,sqlite3
 from pathlib import Path
+from contextlib import closing
 from playwright.sync_api import sync_playwright,expect
 from goal_workflow_shape_fixture068 import FILES,STEPS,MUTATION
 ROOT=Path(__file__).parent.resolve()
@@ -9,7 +10,7 @@ with tempfile.TemporaryDirectory() as td:
  for n,b in FILES.items():(d/n).write_bytes(b)
  memory=d/"memory.sqlite"
  def record(key):
-  with sqlite3.connect(memory) as db:
+  with closing(sqlite3.connect(memory)) as db:
    row=db.execute("SELECT value FROM chat_options WHERE name=?",(key,)).fetchone()
    return row[0] if row else None
  def start(browser):

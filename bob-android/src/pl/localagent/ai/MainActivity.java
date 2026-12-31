@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
     }};
     private final Map<String,String> seen=new HashMap<>();
     private static final Set<String> EXT=new HashSet<>(Arrays.asList("py","js","ts","java","kt","cpp","h","c","cs","gd","json","md","txt","toml","html","css","yaml","yml"));
-    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,projectExamples065,symptomTask066,symptomMarker066,packageImport066,compositionTask066,compositionMarker066,traceNameMarker066,traceKeywordMarker067,traceAttributeMarker067,schemaTask067,schemaMarker067,maskTask067,maskMarker067,inputTask067,inputMarker067,traceFileMarker067,conditionTask067,conditionMarker067,workflowGoal068,workflowMarker068,signalTask066,signalMarker066,nodeTask067,nodeMarker067,assetFrom061,assetTo061,assetProject061,assetSourceSha061; String repairTransfer067; boolean assetAutolocate061,assetAutoaudit061,triageRepair064,repairLesson065,codingStructure068; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
+    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,projectExamples065,symptomTask066,symptomMarker066,packageImport066,compositionTask066,compositionMarker066,traceNameMarker066,traceKeywordMarker067,traceAttributeMarker067,schemaTask067,schemaMarker067,maskTask067,maskMarker067,inputTask067,inputMarker067,traceFileMarker067,conditionTask067,conditionMarker067,workflowGoal068,workflowMarker068,signalTask066,signalMarker066,nodeTask067,nodeMarker067,assetFrom061,assetTo061,assetProject061,assetSourceSha061; String repairTransfer067,reviewMarker068; boolean assetAutolocate061,assetAutoaudit061,triageRepair064,repairLesson065,codingStructure068; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
     private interface Job {void run() throws Exception;}
 
     @Override public void onCreate(Bundle b){
@@ -346,6 +346,7 @@ public class MainActivity extends Activity {
         });
         button("Zatwierdź i wygeneruj cztery mapy",v->{if(busy||materialRecipe==null){status.setText("Najpierw przygotuj receptę.");return;}JSONObject recipe=materialRecipe;
             new AlertDialog.Builder(this).setTitle("Wygenerować materiał?").setMessage(recipe.toString()+"\nWyniki pozostaną w aplikacji, można je następnie wyeksportować.").setNegativeButton("Anuluj",null).setPositiveButton("Generuj",(d,w)->job("Generuję tekstury…",()->{
+                MaterialProtocol.validate(recipe);releaseTextForHeavyLocal068(HeavyLocalWork068.largeMaterial(recipe.getInt("resolution")));
                 File root=new File(getFilesDir(),"material-jobs");if(!root.exists()&&!root.mkdirs())throw new IOException("Nie utworzono katalogu.");
                 File target=new File(root,UUID.randomUUID().toString());MaterialEngine.write(target,recipe);materialOutput=target;prefs.edit().putString("last_material_id",target.getName()).apply();
                 android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeFile(new File(target,"basecolor.png").getAbsolutePath());if(image==null)throw new IOException("Nie odczytano podglądu.");
@@ -611,6 +612,17 @@ public class MainActivity extends Activity {
         worker.submit(()->{boolean success=false;try{op.run();success=true;}catch(Exception e){String msg="Błąd: "+String.valueOf(e.getMessage());ui(()->status.setText(msg));showChatStatus(msg);}finally{busy=false;if(success&&afterSuccess!=null)ui(afterSuccess);}});
     }
     private boolean textRunning(){java.lang.Process p=engine;return engineReady&&p!=null&&p.isAlive();}
+    /** Only the already-exclusive local job worker calls this after its own preflight. */
+    private void releaseTextForHeavyLocal068(boolean heavy)throws Exception{
+        if(!heavy)return;
+        java.lang.Process owner=engine;if(owner==null||!owner.isAlive())return;
+        if(!busy||android.os.Looper.myLooper()==android.os.Looper.getMainLooper()||conversationModelDuringCoding!=null||startupGeneration066!=null||!engineReady)
+            throw new IOException("Nie rozpocząłem ciężkiego zadania podczas pracy innego lokalnego modelu.");
+        File selected=model;stopEngineAndWait();
+        if(owner.isAlive()||engine!=null||!selected.equals(model))throw new IOException("Nie potwierdziłem zwolnienia modelu; nie uruchamiam ciężkiego zadania.");
+        showChatStatus("Model tekstowy zwolniony na czas lokalnej grafiki. Uruchomię go przy kolejnym pytaniu.");
+    }
+
     private void stopEngine(){engineReady=false;apiKey=null;java.lang.Process p=engine;if(p!=null){p.destroy();if(!p.isAlive()&&engine==p)engine=null;}}
     private void stopEngineAndWait()throws InterruptedException,IOException{
         java.lang.Process p=engine;engineReady=false;apiKey=null;
@@ -945,6 +957,7 @@ public class MainActivity extends Activity {
                 byte[] signature={(byte)137,80,78,71,13,10,26,10};if(raw.length<33||!Arrays.equals(Arrays.copyOf(raw,8),signature))throw new IOException("Nieprawidłowy PNG.");
                 android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();options.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeByteArray(raw,0,raw.length,options);
                 int width=options.outWidth,height=options.outHeight;if(width<16||height<16||width>2048||height>2048)throw new IOException("PNG musi mieć 16–2048 pikseli na bok.");
+                releaseTextForHeavyLocal068(HeavyLocalWork068.largeImport(size,width,height));
                 options.inJustDecodeBounds=false;options.inPreferredConfig=android.graphics.Bitmap.Config.ARGB_8888;
                 android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeByteArray(raw,0,raw.length,options);if(bitmap==null)throw new IOException("Nie odczytano PNG.");
                 byte[] rgb;
@@ -1785,6 +1798,7 @@ public class MainActivity extends Activity {
     }
     private void generateChatMaterial(JSONObject recipe,String note)throws Exception{
         int n=recipe.getInt("resolution");
+        MaterialProtocol.validate(recipe);releaseTextForHeavyLocal068(HeavyLocalWork068.largeMaterial(n));
         String kind=recipe.getString("kind");
         File root=new File(getFilesDir(),"material-jobs");
         if(!root.isDirectory()&&!root.mkdirs())throw new IOException("Nie utworzono katalogu.");
@@ -2604,6 +2618,24 @@ public class MainActivity extends Activity {
                     JSONObject evidence=new JSONObject().put("kind","local_chat_history");
                     ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Model gotowy.");});
                 }catch(Exception e){chatReply(MultiOutline068.BAD);}
+            });return;
+        }
+        final String[] worldPbr=WorldPbr068.request(text);
+        if(worldPbr!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(WorldPbr068.BAD);return;}
+            job("Sprawdzam rzeczywistą skalę UV i nakładam lokalny materiał…",()->{
+                try{
+                    Set<String> names=new HashSet<>();for(int i=0;i<3;i++)if(!names.add(worldPbr[i].toLowerCase(Locale.ROOT)))throw new IOException(WorldPbr068.BAD);
+                    Uri u=resolveAny(worldPbr[4]);if(u==null||!projectAssetExists(worldPbr[4]))throw new IOException(WorldPbr068.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(WorldPbr068.BAD);raw=ArtifactPhoto.readBounded(in,WorldPbr068.CAP);}
+                    byte[][] maps=new byte[3][];int remaining=WorldPbr068.CAP-raw.length;
+                    for(int i=0;i<3;i++){Uri p=resolveAny(worldPbr[i]);if(p==null||!projectAssetExists(worldPbr[i])||remaining<33)throw new IOException(WorldPbr068.BAD);
+                        try(InputStream in=getContentResolver().openInputStream(p)){if(in==null)throw new IOException(WorldPbr068.BAD);maps[i]=ArtifactPhoto.readBounded(in,remaining);}remaining-=maps[i].length;}
+                    GlbFit062.Result r=WorldPbr068.prepare(getCacheDir(),raw,maps,worldPbr[3],Double.parseDouble(worldPbr[5].replace(',','.'))/100);if(!folder.equals(tree))throw new IOException(WorldPbr068.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    JSONObject evidence=new JSONObject().put("kind","local_chat_history");
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Materiał gotowy.");});
+                }catch(Exception e){chatReply(WorldPbr068.BAD);}
             });return;
         }
         final SceneHostCompiler068.Plan sceneGoal=SceneHostCompiler068.request(text);
@@ -4437,12 +4469,16 @@ public class MainActivity extends Activity {
                 finally{if(temporary)restoreConversationModel();}
             });return;
         }
-        if(ProjectPatchTests065.request(text)){
+        if(ProjectPatchTests065.request(text)||(proposal!=null&&groupProposal==null&&!PendingContract065.request(text)&&ReviewChecks068.natural(text))){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             final Proposal draft=proposal;final List<GroupChanges.Change> group=groupProposal;final Uri folder=tree;
             if(folder==null||(draft==null)==(group==null)||(draft!=null&&(draft.old==null||draft.undoId!=null))){chatReply(ProjectPatchTests065.BAD);return;}
             job("Sprawdzam zapisane testy z całą poprawką w pamięci…",()->{
                 try{
+                    if(draft!=null){
+                        ReviewChecks068.Report cross=reviewScan068(folder,draft);
+                        if(cross!=null){if(cross.compared)draft.reviewMarker068=cross.marker;chatReply(cross.answer);return;}
+                    }
                     String project=hash(folder.toString()),raw=prefs.getString(ExampleMemory059.KEY,"{}");JSONObject data=ExampleMemory059.checked(raw);
                     Map<String,byte[]> originals=new TreeMap<>();Map<String,String> overlay=new TreeMap<>();List<GroupChanges.Change> copy=group==null?null:new ArrayList<>(group);
                     if(draft!=null){byte[] body=rawFile(draft.path);if(!hash(strictText(body)).equals(draft.old)){chatReply(ProjectPatchTests065.STALE);return;}originals.put(draft.path,body);overlay.put(draft.path,draft.text);}
@@ -4457,7 +4493,7 @@ public class MainActivity extends Activity {
                     for(Map.Entry<String,byte[]> row:originals.entrySet())if(!Arrays.equals(row.getValue(),rawFile(row.getKey()))){chatReply(ProjectPatchTests065.STALE);return;}
                     for(Map.Entry<String,byte[]> row:snapshot.entrySet())if(!Arrays.equals(row.getValue(),rawFile(row.getKey()))){chatReply(ProjectPatchTests065.STALE);return;}
                     chatReply(answer);
-                }catch(Exception e){chatReply(ProjectPatchTests065.BAD);}
+                }catch(Exception e){chatReply(ReviewChecks068.STALE.equals(e.getMessage())?(ProjectPatchTests065.request(text)?ProjectPatchTests065.STALE:ReviewChecks068.STALE):ProjectPatchTests065.BAD);}
             });return;
         }
         if(PendingContract065.request(text)){
@@ -6785,7 +6821,7 @@ public class MainActivity extends Activity {
         final String currentQuery066=clarifyLocal||writingIntent||!"chat".equals(ChatProtocol.intent(text))||DiagnosisProtocol.symptom(text)||Followup.resumePatch(text)||Followup.repairCheck(text)?null:CurrentResearch066.request(text);
         if(currentQuery066!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             researchJob("Sprawdzam bieżącą sytuację w publicznych źródłach…",()->{
-                ResearchPair062.Result result=CurrentResearch066.run(text,currentQuery066,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                GoalPublicResearch068.Result result=GoalPublicResearch068.run(text,currentQuery066,"current",anchor,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
                 return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
@@ -7806,6 +7842,45 @@ public class MainActivity extends Activity {
             return true;
         }catch(Exception e){if(stop.get()){chatReply(CodingStructure068.STOP);return true;}String msg=e instanceof NegativeLesson065.Unavailable?NegativeLesson065.UNAVAILABLE:NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:PackageImportRepair066.STALE.equals(e.getMessage())?PackageImportRepair066.STALE:observed?CodingWorkflow068.HOLD:null;if(msg==null)return false;ui(()->{if(!ChatStartup.shouldReplay(goal,chatInput.getText().toString().trim()))return;chatInput.setText("");chatAppend("user",goal);chatAppend("assistant",msg);});return true;}
     }
+    private ReviewChecks068.Report reviewScan068(Uri folder,Proposal draft)throws Exception{
+        if(folder==null||!folder.equals(tree)||proposal!=draft||groupProposal!=null||draft.old==null||draft.undoId!=null||!FunctionProbe059.safe(draft.path)||DiagnosisProtocol.testFile(draft.path))return null;
+        FileListing listing=fileListing("");if(listing.limited)return null;
+        Set<String> paths=new TreeSet<>();Map<String,String> sources=new TreeMap<>();Map<String,byte[]> marks=new TreeMap<>();long total=0;
+        for(int i=0;i<listing.paths.length();i++)paths.add(listing.paths.getString(i));
+        for(String path:paths)if(path.endsWith(".py")||path.endsWith(".gd")){
+            if(!FunctionProbe059.safe(path))return null;
+            byte[] b=rawFile(path);total+=b.length;if(sources.size()>=60||total>2000000)return null;
+            sources.put(path,strictText(b));marks.put(path,b);
+        }
+        if(!sources.containsKey(draft.path))return null;
+        String old=sources.get(draft.path),next=draft.text,project=hash(folder.toString());
+        if(!hash(old).equals(draft.old))throw new IOException(ReviewChecks068.STALE);
+        Map<String,String> overlay=Collections.singletonMap(draft.path,next);Set<String> scope=ReviewChecks068.affected(overlay.keySet(),ReviewChecks068.edges(paths,sources));if(scope.size()>8)return null;
+        Map<String,Map<String,String>> csvs=new TreeMap<>();Map<String,String> csvSnapshots=new TreeMap<>();
+        for(String path:scope){Map<String,String> cases=new TreeMap<>();csvs.put(path,cases);
+            for(String name:CodingWorkflow068.companion(path,sources.keySet())){
+                Uri u=resolveAny(name);String value=null;
+                if(u!=null){if(!projectAssetExists(name))throw new IOException(ReviewChecks068.STALE);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(ReviewChecks068.STALE);byte[] bytes=ArtifactPhoto.readBounded(in,80000);total+=bytes.length;if(total>2000000)return null;value=strictText(bytes);}}
+                csvSnapshots.put(name,value);if(value!=null)cases.put(name,value);
+            }
+        }
+        String regular=prefs.getString(ExampleMemory059.KEY,"{}"),composed=prefs.getString(HelperComposition066.KEY,"{}");
+        ReviewChecks068.Report r=ReviewChecks068.report(paths,sources,overlay,csvs,project,regular,composed);
+        FileListing live=fileListing("");
+        if(!folder.equals(tree)||proposal!=draft||groupProposal!=null||live.limited||!listing.paths.toString().equals(live.paths.toString())||!next.equals(draft.text)||!hash(old).equals(draft.old)||!regular.equals(prefs.getString(ExampleMemory059.KEY,"{}"))||!composed.equals(prefs.getString(HelperComposition066.KEY,"{}")))throw new IOException(ReviewChecks068.STALE);
+        for(String path:marks.keySet())if(!Arrays.equals(marks.get(path),rawFile(path)))throw new IOException(ReviewChecks068.STALE);
+        for(Map.Entry<String,String> e:csvSnapshots.entrySet()){
+            Uri u=resolveAny(e.getKey());if(u==null){if(e.getValue()!=null)throw new IOException(ReviewChecks068.STALE);}
+            else{if(e.getValue()==null||!projectAssetExists(e.getKey()))throw new IOException(ReviewChecks068.STALE);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null||!e.getValue().equals(strictText(ArtifactPhoto.readBounded(in,80000))))throw new IOException(ReviewChecks068.STALE);}}
+        }
+        return r;
+    }
+    private void verifyReviewChecks068(Proposal p)throws Exception{
+        if(p.reviewMarker068==null)return;
+        ReviewChecks068.Report r=reviewScan068(tree,p);
+        if(r==null||!p.reviewMarker068.equals(r.marker))throw new IOException(ReviewChecks068.STALE);
+        if(r.lost>0)throw new IOException(ReviewChecks068.BLOCK);
+    }
     private void verifyPackageImport066(Proposal p)throws Exception{
         if(p.packageImport066==null)return;
         JSONObject marker=new JSONObject(p.packageImport066);
@@ -7933,6 +8008,7 @@ public class MainActivity extends Activity {
             try{verifyInputRepair067(p);}catch(Exception e){chatReply(GodotInputRepair067.STALE);return;}
             try{verifyTraceFile067(p);}catch(NegativeLesson065.Unavailable e){chatReply(NegativeLesson065.UNAVAILABLE);return;}catch(Exception e){chatReply(NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:TraceFileRepair067.STALE);return;}
             try{verifyConditionRepair067(p);}catch(NegativeLesson065.Unavailable e){chatReply(NegativeLesson065.UNAVAILABLE);return;}catch(Exception e){chatReply(NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:TypedConditionRepair067.STALE);return;}
+            try{verifyReviewChecks068(p);}catch(Exception e){chatReply(ReviewChecks068.BLOCK.equals(e.getMessage())?ReviewChecks068.BLOCK:ReviewChecks068.STALE);return;}
             try{verifyCodingWorkflow068(p);}catch(NegativeLesson065.Unavailable e){chatReply(NegativeLesson065.UNAVAILABLE);return;}catch(Exception e){chatReply(NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:CodingWorkflow068.STALE);return;}
             try{verifyTraceName066(p);}catch(NegativeLesson065.Unavailable e){chatReply(NegativeLesson065.UNAVAILABLE);return;}catch(Exception e){chatReply(NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:TraceNameRepair066.STALE);return;}
             try{verifyGodotNode067(p);}catch(NegativeLesson065.Unavailable e){chatReply(NegativeLesson065.UNAVAILABLE);return;}catch(Exception e){chatReply(NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:GodotNodeRepair067.STALE);return;}
@@ -7942,7 +8018,7 @@ public class MainActivity extends Activity {
             try{verifyExamples(p);}
             catch(Exception e){chatReply(ExampleRepair059.OUTDATED);throw e;}
             try{verifyAssetRepair061(p);}catch(Exception e){chatReply(AssetRepair061.STALE);throw e;}
-            final boolean scoped066=p.symptomMarker066!=null||p.packageImport066!=null||p.compositionMarker066!=null||p.traceNameMarker066!=null||p.signalMarker066!=null||p.nodeMarker067!=null||p.traceKeywordMarker067!=null||p.traceAttributeMarker067!=null||p.schemaMarker067!=null||p.maskMarker067!=null||p.inputMarker067!=null||p.traceFileMarker067!=null||p.conditionMarker067!=null||p.workflowMarker068!=null||p.repairTransfer067!=null;
+            final boolean scoped066=p.symptomMarker066!=null||p.packageImport066!=null||p.compositionMarker066!=null||p.traceNameMarker066!=null||p.signalMarker066!=null||p.nodeMarker067!=null||p.traceKeywordMarker067!=null||p.traceAttributeMarker067!=null||p.schemaMarker067!=null||p.maskMarker067!=null||p.inputMarker067!=null||p.traceFileMarker067!=null||p.conditionMarker067!=null||p.workflowMarker068!=null||p.repairTransfer067!=null||p.reviewMarker068!=null;
             final Undo050.Record previousUndo066=scoped066?undoStore().load():null;
             Undo050.Record undoRecord=null;Uri u=resolveProposal066(p);
             if(scoped066&&(u==null||p.old==null)){chatReply(p.repairTransfer067!=null?ExampleRepair059.OUTDATED:p.nodeMarker067!=null?GodotNodeRepair067.STALE:p.signalMarker066!=null?GodotSignalRepair066.STALE:p.traceKeywordMarker067!=null?TraceKeywordRepair067.STALE:p.traceAttributeMarker067!=null?TraceAttributeRepair067.STALE:p.inputMarker067!=null?GodotInputRepair067.STALE:p.maskMarker067!=null?GodotMaskRepair067.STALE:p.schemaMarker067!=null?SchemaDefaultsRepair067.STALE:p.workflowMarker068!=null?CodingWorkflow068.STALE:p.conditionMarker067!=null?TypedConditionRepair067.STALE:p.traceFileMarker067!=null?TraceFileRepair067.STALE:p.traceNameMarker066!=null?TraceNameRepair066.STALE:p.compositionMarker066!=null?HelperComposition066.STALE:p.packageImport066!=null?PackageImportRepair066.STALE:SymptomRepair066.STALE);return;}
@@ -7969,6 +8045,7 @@ public class MainActivity extends Activity {
                 if(scopeError066==null)try{verifyInputRepair067(p);}catch(Exception e){scopeError066=GodotInputRepair067.STALE;}
                 if(scopeError066==null)try{verifyTraceFile067(p);}catch(NegativeLesson065.Unavailable e){scopeError066=NegativeLesson065.UNAVAILABLE;}catch(Exception e){scopeError066=NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:TraceFileRepair067.STALE;}
                 if(scopeError066==null)try{verifyConditionRepair067(p);}catch(NegativeLesson065.Unavailable e){scopeError066=NegativeLesson065.UNAVAILABLE;}catch(Exception e){scopeError066=NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:TypedConditionRepair067.STALE;}
+                if(scopeError066==null)try{verifyReviewChecks068(p);}catch(Exception e){scopeError066=ReviewChecks068.BLOCK.equals(e.getMessage())?ReviewChecks068.BLOCK:ReviewChecks068.STALE;}
                 if(scopeError066==null)try{verifyCodingWorkflow068(p);}catch(NegativeLesson065.Unavailable e){scopeError066=NegativeLesson065.UNAVAILABLE;}catch(Exception e){scopeError066=NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:CodingWorkflow068.STALE;}
                 if(scopeError066==null)try{verifyTraceName066(p);}catch(NegativeLesson065.Unavailable e){scopeError066=NegativeLesson065.UNAVAILABLE;}catch(Exception e){scopeError066=NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:TraceNameRepair066.STALE;}
                 if(scopeError066==null)try{verifyGodotNode067(p);}catch(NegativeLesson065.Unavailable e){scopeError066=NegativeLesson065.UNAVAILABLE;}catch(Exception e){scopeError066=NegativeLesson065.BLOCK.equals(e.getMessage())?NegativeLesson065.BLOCK:GodotNodeRepair067.STALE;}
@@ -8023,7 +8100,7 @@ public class MainActivity extends Activity {
     private void ghPlanFile(){if(!ghReady())return;
         if(groupProposal!=null){List<GroupChanges.Change> batch=groupProposal;if(batch.get(0).projectExamples065!=null){ghStatus.setText("Ta grupa z lokalnych testów wymaga lokalnej weryfikacji.");return;}if(batch.get(0).assetFrom063!=null){ghStatus.setText("Ta grupa lokalnych ścieżek wymaga lokalnej weryfikacji.");return;}
             job("Porównuję grupę z repozytorium…",()->{for(GroupChanges.Change c:batch)GroupChanges.check(groupStore(),c);ghShow(ghSession.planGroup(batch));});return;}
-        if(proposal==null){ghStatus.setText("Najpierw przygotuj lokalną propozycję.");return;}Proposal p=proposal;if(p.projectExamples065!=null||p.symptomMarker066!=null||p.packageImport066!=null||p.compositionMarker066!=null||p.traceNameMarker066!=null||p.signalMarker066!=null||p.nodeMarker067!=null||p.traceKeywordMarker067!=null||p.traceAttributeMarker067!=null||p.schemaMarker067!=null||p.maskMarker067!=null||p.inputMarker067!=null||p.traceFileMarker067!=null||p.conditionMarker067!=null||p.workflowMarker068!=null){ghStatus.setText("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.");return;}if(p.assetProject061!=null){ghStatus.setText("Ta poprawka lokalnej ścieżki wymaga lokalnego sprawdzenia; nie publikuję jej do repozytorium.");return;}if(p.undoId!=null){ghStatus.setText("Cofnięcie dotyczy tylko lokalnego pliku.");return;}if(p.old==null){ghStatus.setText("Ta wersja publikuje tylko zmiany istniejących plików.");return;}
+        if(proposal==null){ghStatus.setText("Najpierw przygotuj lokalną propozycję.");return;}Proposal p=proposal;if(p.projectExamples065!=null||p.symptomMarker066!=null||p.packageImport066!=null||p.compositionMarker066!=null||p.traceNameMarker066!=null||p.signalMarker066!=null||p.nodeMarker067!=null||p.traceKeywordMarker067!=null||p.traceAttributeMarker067!=null||p.schemaMarker067!=null||p.maskMarker067!=null||p.inputMarker067!=null||p.traceFileMarker067!=null||p.conditionMarker067!=null||p.workflowMarker068!=null||p.reviewMarker068!=null){ghStatus.setText("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.");return;}if(p.assetProject061!=null){ghStatus.setText("Ta poprawka lokalnej ścieżki wymaga lokalnego sprawdzenia; nie publikuję jej do repozytorium.");return;}if(p.undoId!=null){ghStatus.setText("Cofnięcie dotyczy tylko lokalnego pliku.");return;}if(p.old==null){ghStatus.setText("Ta wersja publikuje tylko zmiany istniejących plików.");return;}
         job("Porównuję z repozytorium…",()->{verifyExamples(p);String current=readFile(p.path);if(!hash(current).equals(p.old))throw new IOException("Plik zmienił się po odczycie.");ghShow(ghSession.planFile(p.path,p.text,p.oldText));});}
     private void ghInfo(){if(!ghReady())return;job("Odczyt identyfikatorów…",()->{JSONObject info=ghSession.info();ui(()->ghStatus.setText(info.toString()));});}
     private void ghWorkflows(){if(!ghReady())return;job("Odczyt workflow…",()->{JSONArray x=ghSession.workflows();ui(()->ghStatus.setText(x.toString()));});}

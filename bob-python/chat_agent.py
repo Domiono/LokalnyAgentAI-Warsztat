@@ -527,6 +527,14 @@ class ChatAgent:
         pending_control=pending_control066.request(text)
         if pending_control is not None:
             return pending_control066.handle(self,text,pending_control,a)
+        import review_checks068
+        import pending_contract065
+        if review_checks068.natural_request(text) and not pending_contract065.request(text) and self.s.w.pending and not self.s.w.groups:
+            report=review_checks068.run(self)
+            if report is None:
+                import project_patch_tests065
+                report=project_patch_tests065.run(self)
+            self.add("user",text);return self.result(report)
         import polite_read066
         read_text,hold_read=polite_read066.normalize(text)
         if hold_read:
@@ -558,6 +566,10 @@ class ChatAgent:
         multi_outline=multi_outline068.request(text)
         if multi_outline is not None:
             return multi_outline068.handle(self,multi_outline)
+        import world_pbr068
+        world_pbr=world_pbr068.request(text)
+        if world_pbr is not None:
+            return world_pbr068.handle(self,world_pbr)
         import scene_host_compiler068
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
@@ -1252,7 +1264,8 @@ class ChatAgent:
             return pending_revision065.run(self,pending_revision)
         import project_patch_tests065
         if project_patch_tests065.request(text):
-            return self.result(project_patch_tests065.run(self))
+            report=review_checks068.run(self)
+            return self.result(project_patch_tests065.STALE if report==review_checks068.STALE else report or project_patch_tests065.run(self))
         import pending_contract065
         if pending_contract065.request(text):
             return self.result(pending_contract065.run(self))

@@ -14,13 +14,13 @@ def _paeth(a,b,c):
     p=a+b-c;pa,pb,pc=abs(p-a),abs(p-b),abs(p-c)
     return a if pa<=pb and pa<=pc else b if pb<=pc else c
 
-def decode_png(path):
+def decode_png(path,*,before_pixels=None):
     path=Path(path).expanduser().resolve(strict=True)
     if not path.is_file() or path.suffix.lower()!=".png" or not 33<=path.stat().st_size<=20*1024*1024:raise ValueError("Wybierz prawidłowy plik PNG (maks. 20 MB).")
     raw=path.read_bytes()
-    return decode_png_bytes(raw)
+    return decode_png_bytes(raw,before_pixels=before_pixels)
 
-def decode_png_bytes(raw):
+def decode_png_bytes(raw,*,before_pixels=None):
     if not isinstance(raw,bytes) or not 33<=len(raw)<=20*1024*1024:raise ValueError("Nieprawidłowy rozmiar PNG.")
     if raw[:8]!=b"\x89PNG\r\n\x1a\n":raise ValueError("Nieprawidłowy PNG.")
     pos=8;w=h=channels=0;blocks=[];end=False
@@ -42,6 +42,7 @@ def decode_png_bytes(raw):
             end=True;break
         elif t[:1].isupper() and t not in (b"PLTE",):raise ValueError("Nieobsługiwany krytyczny blok PNG.")
     if not end or not blocks or not channels:raise ValueError("Niepełny PNG.")
+    if before_pixels is not None:before_pixels(w,h)
     stride=w*channels;expected=(stride+1)*h
     stream=zlib.decompressobj()
     scan=stream.decompress(b"".join(blocks),expected+1)
@@ -127,10 +128,13 @@ def tile_crossfade(raw,n):
                 result[b+z]=xpass[b+z]*(1-weight)+xpass[a+z]*weight
     return result
 
-def generate_from_image(source,out,resolution=512,roughness=.8,strength=1.5):
+def generate_from_image(source,out,resolution=512,roughness=.8,strength=1.5,*,before_compute=None):
     if type(resolution) is not int or resolution not in (256,512,1024):raise ValueError("Wybierz 256, 512 lub 1024.")
     if type(roughness) not in (int,float) or not .1<=roughness<=1 or type(strength) not in (int,float) or not .2<=strength<=4:raise ValueError("Nieprawidłowa siła/roughness.")
-    w,h,raw,sha=decode_png(source);n=resolution;period=n-1
+    from heavy_local068 import large_import
+    def before_pixels(w,h):
+        if before_compute is not None and large_import(resolution,w,h):before_compute()
+    w,h,raw,sha=decode_png(source,before_pixels=before_pixels);n=resolution;period=n-1
     crop=align_crop(w,h,raw)
     tiled=tile_crossfade(resample_crop(w,h,raw,n,crop),n)
     luminance=array("f",(.2126*tiled[i]+.7152*tiled[i+1]+.0722*tiled[i+2] for i in range(0,len(tiled),3)))
