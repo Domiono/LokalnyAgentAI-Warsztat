@@ -6,6 +6,7 @@ from pathlib import Path
 from model_profiles import PROFILES,estimated_ram,available_windows_ram
 from agent import LocalModel
 import engine_diagnostic059
+from conversation_failure070 import TextEngineUnavailable
 class ManagedEngine:
     text_available=True
     managed_coder=True
@@ -44,7 +45,7 @@ class ManagedEngine:
     def _check_ram(self,path):
         free=self.ram()
         if free is None or free<estimated_ram(path.stat().st_size):
-            raise ValueError("Nie potwierdziłem wystarczającego wolnego RAM-u dla "+path.name+". Zamknij inne aplikacje i spróbuj ponownie.")
+            raise TextEngineUnavailable("Nie potwierdziłem wystarczającego wolnego RAM-u dla "+path.name+". Zamknij inne aplikacje i spróbuj ponownie.")
     def _verify_coder(self,checkpoint=lambda:None):
         # Keep prior preference and validate a chosen file before stopping
         # chat. Only use the preinstalled 3B when no stronger file is present
@@ -121,8 +122,12 @@ class ManagedEngine:
         if compact:command.extend(["-b","128","-ub","128","-ngl","0","--chat-template-file",str(Path(__file__).with_name("bielik-chatml.jinja"))])
         try:
             checkpoint()
-            with (self.logdir/"local-agent-engine.log").open("w",encoding="utf-8") as log:
-                self.proc=self.spawn(command,stdout=log,stderr=subprocess.STDOUT)
+            try:
+                with (self.logdir/"local-agent-engine.log").open("w",encoding="utf-8") as log:
+                    self.proc=self.spawn(command,stdout=log,stderr=subprocess.STDOUT)
+            except OSError as err:
+                if temporary_coding:raise  # preserve existing coding failure contract
+                raise TextEngineUnavailable("Nie udało się uruchomić lokalnego silnika modelu.") from err
             from startup_pressure066 import StartupPressure
             pressure=StartupPressure()
             deadline=self.startup_deadline()
@@ -134,7 +139,7 @@ class ManagedEngine:
                 checkpoint();deadline.check()
                 if self.proc.poll() is not None:
                     hint=engine_diagnostic059.hint(self.logdir/"local-agent-engine.log")
-                    raise ValueError("Silnik zakończył działanie. "+hint)
+                    raise TextEngineUnavailable("Silnik zakończył działanie. "+hint)
                 low=sample_pressure()
                 healthy=self.health(port,key,min(1.5,deadline.remaining())) if self._native_health else self.health(port,key)
                 checkpoint();deadline.check()
@@ -145,7 +150,7 @@ class ManagedEngine:
                         deadline.wait(.8,checkpoint)
                         sample_pressure()
                     checkpoint();deadline.check()
-                    if self.proc.poll() is not None:raise ValueError("Silnik zakończył działanie podczas ładowania.")
+                    if self.proc.poll() is not None:raise TextEngineUnavailable("Silnik zakończył działanie podczas ładowania.")
                     break
                 deadline.wait(1,checkpoint)
             else:

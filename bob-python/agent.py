@@ -381,8 +381,9 @@ class LocalModel:
         prompt="Odpowiedz wyłącznie jednym obiektem JSON: {\"name\":\"nazwa\",\"arguments\":{...}}. Dozwolone akcje: "+json.dumps(specs,ensure_ascii=False)+'. Gdy zadanie gotowe użyj {"name":"final","arguments":{"text":"odpowiedź"}}.'
         prepared=[{"role":"system","content":messages[0]["content"]+"\n"+prompt}]+messages[1:]
         schema={"type":"object","properties":{"name":{"type":"string","enum":[x["name"] for x in specs]+["final"]},"arguments":{"type":"object","additionalProperties":True}},"required":["name","arguments"],"additionalProperties":False}
-        result=request_json(self.url,{"model":self.model,"messages":prepared,"temperature":0.1,"max_tokens":1600,"response_format":{"type":"json_object","schema":schema}},headers=headers,timeout=180)
-        message=result["choices"][0]["message"]
+        from conversation_failure070 import request_local,choice
+        result=request_local(request_json,self.url,{"model":self.model,"messages":prepared,"temperature":0.1,"max_tokens":1600,"response_format":{"type":"json_object","schema":schema}},headers=headers,timeout=180)
+        _,message=choice(result)
         return message
     def write_text(self,messages,*,grammar=None):
         key=os.environ.get("LOCAL_AGENT_API_KEY");headers={"Authorization":"Bearer "+key} if key else None
@@ -397,15 +398,22 @@ class LocalModel:
             body["max_tokens"]=84
             body["temperature"]=0.0
         if getattr(self,"managed_context",None):
-            from context_window059 import fit,tokens
+            from context_window059 import fit,tokens,LIMIT_MESSAGE,COUNT_MESSAGE
+            from conversation_failure070 import TextResponseInvalid
             port=urllib.parse.urlsplit(self.url).port
-            body=fit(request_for_model(self.url,body),self.managed_context,
-                     lambda request:tokens(port,key,request))
-        r=request_json(self.url,body,headers=headers,timeout=180)
-        if r["choices"][0].get("finish_reason")=="length":
-            raise ValueError("Model osiągnął limit przed dokończeniem tekstu. Poproś o krótszą odpowiedź.")
-        text=r["choices"][0]["message"].get("content","").strip()
-        if not text or len(text)>8000:raise ValueError("Model nie zwrócił gotowego tekstu.")
+            try:
+                body=fit(request_for_model(self.url,body),self.managed_context,
+                         lambda request:tokens(port,key,request))
+            except ValueError as err:
+                if str(err) in (LIMIT_MESSAGE,COUNT_MESSAGE):raise TextResponseInvalid(str(err)) from err
+                raise
+        from conversation_failure070 import request_local,choice,TextResponseInvalid,INVALID
+        r=request_local(request_json,self.url,body,headers=headers,timeout=180)
+        selected,message=choice(r)
+        if selected.get("finish_reason")=="length":
+            raise TextResponseInvalid("Model osiągnął limit przed dokończeniem tekstu. Poproś o krótszą odpowiedź.")
+        text=message["content"].strip()
+        if not text or len(text)>8000:raise TextResponseInvalid(INVALID)
         return text
     def edit_file(self,path,original,task,lessons,error=""):
         key=os.environ.get("LOCAL_AGENT_API_KEY")

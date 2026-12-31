@@ -400,10 +400,15 @@ class ChatAgent:
         return row[0] if row and natural_chat.named("nazywasz się "+row[0]) else natural_chat.DEFAULT_NAME
     def conversation_result069(self,writing=False):
         from warm_pressure069 import WarmPressure
+        from startup_pressure066 import Pressure
+        from startup_deadline067 import StartupTimeout
+        from conversation_failure070 import TextEngineUnavailable,TextResponseInvalid,ABSENT
+        if getattr(self.s.agent.model,"text_available",True) is False:
+            return self.result(ABSENT,anchor={"kind":"interrupted_generation"})
         try:answer=self.conversation(writing=writing)
-        except WarmPressure as held:
-            # Visible history retains the unsent text and reason. Existing
-            # interrupted-generation boundary excludes both from next prompt.
+        except (WarmPressure,Pressure,StartupTimeout,TextEngineUnavailable,TextResponseInvalid) as held:
+            # Known engine/response failure only. Preserve visible history;
+            # unconfirmed pairs stay outside the next model prompt.
             return self.result(str(held),anchor={"kind":"interrupted_generation"})
         if writing:return self.result(answer,anchor={"kind":"writing"})
         return self.result(answer)
@@ -438,12 +443,13 @@ class ChatAgent:
     def _generate_text059(model, query, messages, writing):
         def write(prepared):
             if (writing or preview_mode()) and hasattr(model, "write_text"):
-                return model.write_text(prepared)
+                from conversation_failure070 import TextResponseInvalid,INVALID
+                generated=model.write_text(prepared)
+                if not isinstance(generated,str) or not generated.strip():raise TextResponseInvalid(INVALID)
+                return generated
+            from conversation_failure070 import final_text
             reply = model.complete(prepared, [])
-            value = json.loads(reply.get("content", ""))
-            if value.get("name") != "final" or not isinstance(value.get("arguments", {}).get("text"), str):
-                raise ValueError("Model nie zwrócił odpowiedzi.")
-            return value["arguments"]["text"]
+            return final_text(reply)
         if writing:
             import writing_check059
             writer = getattr(model, "write_text", None)
@@ -616,7 +622,19 @@ class ChatAgent:
             # A legacy turn without the optional protected-key host revokes
             # old pilot activity; never restore a stale or unauthenticated goal.
             with self.db:self.db.execute("DELETE FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'")
-        text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        text=public_demo_text(text.strip())
+        import conversation_failure070
+        interrupted=conversation_failure070.boundary(self)
+        if interrupted=="orphan":
+            # A process exit or unrelated failure left the earlier user turn
+            # without a saved result. Do not invent its cause or replay it.
+            self.result(conversation_failure070.ORPHAN,anchor={"kind":"interrupted_generation"})
+        if interrupted is not None and conversation_failure070.unresolved_reference(text):
+            # Do not bypass the ordinary sensitive-context guards by writing
+            # raw credentials/private references into the interruption history.
+            self.add("user","[Pominięto prywatny zakres]" if personal_memory.sensitive(text) or project_read.scrub(text)!=text else text)
+            return self.result(conversation_failure070.UNBOUND,anchor={"kind":"interrupted_generation"})
+        previous=self.history(context_only=True);a=self.last_anchor()
         import docx_transfer069
         transfer_result=docx_transfer069.route(self,text,a)
         if transfer_result is not None:return transfer_result

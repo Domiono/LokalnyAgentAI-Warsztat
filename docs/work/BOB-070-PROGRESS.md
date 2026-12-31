@@ -6,6 +6,8 @@ The 0.70 development branch is **not a release**. The first staged change is an 
 
 Local read-controller pilot now integrated in the staging app: explicit opt-in, exact preview and separate run/cancel/resume. Actual localhost authenticated HTTP cancellation/restart completed six measured steps without repeating the first verified read, originals unchanged. Android SDK compiled 630 Java source files. Windows native handle-based local NTFS proof, native Android UI, protected-key runtime and browser DOM still pending. No claim beyond typed literal comparison.
 
+Conversation recovery on the Python/Windows host: actual photo-only (no text model) mode now preserves paired user/assistant history and clarifies unresolved follow-ups without speculative web search. Actual loopback error classification and normal successful conversation regression tests passed locally; native Android equivalent remains future work.
+
 Main architectural direction:
 - Natural-language goals with a clearly typed plan, explicit effect scope, verified tool result and recovery of only unfinished work.
 - Local-first processing for ARM64 Android with approximately 5 GiB available memory, Windows in parallel. No assumption that Linux timing or emulator RAM equals a physical phone.
