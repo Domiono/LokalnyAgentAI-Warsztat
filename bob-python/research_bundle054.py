@@ -28,6 +28,10 @@ def saved_rows(rows,q):
   if type(row.get("read_at_epoch_ms")) is int:saved["read_at_epoch_ms"]=row["read_at_epoch_ms"]
   if isinstance(row.get("source_dates065"),dict):saved["source_dates065"]=row["source_dates065"]
   if isinstance(row.get("source_identity065"),dict):saved["source_identity065"]=row["source_identity065"]
+  import section_evidence066
+  if section_evidence066.saved_label(row):
+   ctx=row["section_context066"];value=row["excerpts"][ctx["body_index"]]
+   if value in excerpts and excerpts.index(value) in saved.get("citation_indexes",[]):saved["section_context066"]={"heading":ctx["heading"],"body_index":excerpts.index(value)}
   out.append(saved);seen.add(url)
  return out
 def combine(a):
@@ -36,6 +40,11 @@ def combine(a):
  if not rows:return "Nie ma potwierdzonych zapisanych odczytów z tego researchu.",a
  links=[r["url"] for r in rows]
  out=[f"Zapisane odczyty z tego researchu: {len(rows)} źródeł. Bez ponownego wyszukiwania i bez pobierania stron."]
- for i,r in enumerate(rows,1):out.extend([f"[S{i}] {r['url']}",capture_time053.label(r),"• „"+r["excerpts"][0]+"”"])
+ for i,r in enumerate(rows,1):
+  import section_evidence066
+  out.extend([f"[S{i}] {r['url']}",capture_time053.label(r)])
+  ctx=section_evidence066.saved_label(r)
+  if ctx:out.append(ctx)
+  out.append("• „"+r["excerpts"][0]+"”")
  out.append("To zebrane wcześniej przeczytane fragmenty, nie nowe potwierdzenie. Nie oceniam automatycznie zgodności lub niezależności źródeł.")
  return "\n".join(out),{**a,"sources":links,"read_sources":rows,"research_bundle":True}

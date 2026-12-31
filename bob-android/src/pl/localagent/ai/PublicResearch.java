@@ -156,6 +156,8 @@ final class PublicResearch {
     }
    }
    if(!precise.isEmpty())evidence=new ArrayList<>(Collections.singletonList(precise));
+   String[] context066=null;
+   if(preferFull&&!official&&multi==null&&precise.isEmpty()&&(evidence.isEmpty()||ResearchPolicy.matchedTerms066(query,evidence.get(0))<ResearchPolicy.termCount066(query))){context066=SectionEvidence066.choose(page.sectionContexts066,query,body);if(context066!=null)evidence=new ArrayList<>(Collections.singletonList(context066[1]));}
    String title=page.title.isEmpty()?"Odczytana strona":page.title;
    String prefix="Próba "+attempts+"/"+candidates+" · ";
    if(evidence.isEmpty()){
@@ -170,7 +172,7 @@ final class PublicResearch {
    int matched=ResearchPolicy.matchedTerms066(query,evidence.get(0)),total=ResearchPolicy.termCount066(query);
    boolean weak=preferFull&&!official&&multi==null&&precise.isEmpty()&&total>1&&matched<total;
    String reason=ResearchPolicy.reason(query,evidence.get(0),!precise.isEmpty());
-   preview.show(page.url,title,prefix+(weak?"częściowy kandydat (bez numeru źródła)":"źródło [S"+(links.length()+1)+"]")+"\n"+reason+"\n"+evidence.get(0));
+   preview.show(page.url,title,prefix+(weak?(context066!=null?"częściowy kandydat z kontekstem sekcji (bez numeru źródła)":"częściowy kandydat (bez numeru źródła)"):"źródło [S"+(links.length()+1)+"]")+"\n"+reason+"\n"+(context066==null?"":"Nagłówek sekcji: „"+context066[0]+"”\n")+evidence.get(0));
    // Keep the exact sentences associated with the recommendation available
    // to the numbered-source and citation-verification follow-ups.
    LinkedHashSet<String> all=new LinkedHashSet<>(evidence);
@@ -188,24 +190,26 @@ final class PublicResearch {
    JSONObject source=new JSONObject().put("kind","web").put("url",page.url)
        .put("excerpts",new JSONArray(saved)).put("citation_indexes",cited)
        .put("read_at_epoch_ms",CaptureTime053.now());
+   JSONArray sourceLinks=new JSONArray();for(String[] l:page.links)sourceLinks.put(new JSONObject().put("url",l[0]).put("label",l[1]));source.put("links",sourceLinks);
+   if(context066!=null)source.put("section_context066",new JSONObject().put("heading",context066[0]).put("body_index",0));
    if(page.sourceDates065.length()>0)source.put("source_dates065",page.sourceDates065);
    if(page.sourceIdentity065.length()>0)source.put("source_identity065",page.sourceIdentity065);
    JSONArray positions=new JSONArray();
    for(int i=0;i<saved.size();i++)if(paragraphs.contains(saved.get(i)))positions.put(i);
    if(positions.length()>cited.length())source.put("body_indexes",positions);
    progress.report("Odczytano: "+host(page.url));
-   if(weak){partial.add(new Partial066(matched,source,evidence));continue;}
+   if(weak){partial.add(new Partial066(matched+(context066!=null?total:0),source,evidence));continue;}
    sources.put(source);quotes.add(evidence.get(0));satisfied.add(host(page.url));links.put(page.url);if(!precise.isEmpty()&&definitionIndex==0){definitionIndex=links.length();definition=precise;}StringBuilder line=new StringBuilder("[S"+links.length()+"] ");for(int j=0;j<evidence.size();j++){if(j>0)line.append(" • ");line.append("„").append(evidence.get(j)).append("”");}lines.add(line.toString());
   }
   ResearchStop059.check();
   int fullCount=links.length();
   partial.sort((a,b)->Integer.compare(b.score,a.score));
-  for(Partial066 item:partial){if(links.length()>=3)break;sources.put(item.source);links.put(item.source.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");lines.add("[S"+links.length()+"] "+String.join(" • ",decorated));}
+  for(Partial066 item:partial){if(links.length()>=3)break;sources.put(item.source);links.put(item.source.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");String label=SectionEvidence066.label(item.source);lines.add("[S"+links.length()+"] "+(label.isEmpty()?"":label+"\nCytat z treści: ")+String.join(" • ",decorated));}
   String coverage=ResearchCoverage054.summary(candidates,attempts,links.length(),limited,failed,irrelevant,duplicate);
   if(!failures.isEmpty())coverage+=String.join("\n",failures)+"\n";
   if(strictNumbers)coverage+="Wymagam dokładnego zapisu liczb, wersji lub dat z pytania; odrzucono "+numericSkipped+" stron bez takiego fragmentu. Nie utożsamiam innych wersji ani jednostek.\n";
   if(links.length()==0)return new Result("Wyniki wyszukiwania: "+provider+". Nie znalazłem pasującego tekstu w rzeczywiście otwartych stronach. Nie potwierdzam odpowiedzi."+(coverage.isEmpty()?"":"\n"+coverage.trim())+ResearchResume054.HINT,links,sources);
-  if(!partial.isEmpty()){coverage+="Pierwszeństwo pełnych dopasowań: "+fullCount+"; częściowe fragmenty w odpowiedzi: "+(links.length()-fullCount)+". Dopasowanie haseł nie dowodzi prawdziwości.\n";if(links.length()>fullCount)coverage+="Częściowe źródła [S"+(fullCount+1)+"]–[S"+links.length()+"] nie rozstrzygają całego pytania.\n";}
+  if(!partial.isEmpty()){coverage+="Pierwszeństwo pełnych dopasowań: "+fullCount+"; częściowe fragmenty w odpowiedzi: "+(links.length()-fullCount)+". Dopasowanie haseł nie dowodzi prawdziwości.\n";int contextual=0;for(int z=0;z<sources.length();z++)if(!SectionEvidence066.label(sources.getJSONObject(z)).isEmpty())contextual++;if(contextual>0)coverage+="Kontekst sekcji: "+contextual+" spośród częściowych odczytów. Nagłówek i cytat pokazuję osobno.\n";if(links.length()>fullCount)coverage+="Częściowe źródła [S"+(fullCount+1)+"]–[S"+links.length()+"] nie rozstrzygają całego pytania.\n";}
   Set<String> hosts=new HashSet<>();for(int i=0;i<links.length();i++)hosts.add(host(links.getString(i)));String scope=hosts.size()==1?"Jedna witryna — bez niezależnego porównania.":"Odczytane różne domeny: "+hosts.size()+". Niezależność wydawców niepotwierdzona.";String comparison=official?formatComparison(query,links,formatRows):"";StringBuilder text=new StringBuilder("Sprawdziłem publiczne strony ("+links.length()+" ze znalezionych wyników).\nZakres: "+provider+".\n"+scope+"\n"+coverage+ResearchChecks059.summary(partial.isEmpty()?quotes:quotes.subList(0,fullCount))+comparison);if(comparison.isEmpty()&&definitionIndex>0){text.append("Krótka definicja z odczytanej strony [S").append(definitionIndex).append("]: „").append(definition).append("”\n");}else if(comparison.isEmpty()){text.append("Znalezione fragmenty, nie pełne potwierdzenie:\n");for(String line:lines)text.append(line).append("\n");}else text.append("\nŹródła i odczytane fragmenty są dostępne poniżej.\n");text.append("Źródła odczytane przez Boba:");for(int i=0;i<links.length();i++)text.append("\n[S").append(i+1).append("] ").append(links.getString(i));
   return new Result(text.toString(),links,sources);
  }

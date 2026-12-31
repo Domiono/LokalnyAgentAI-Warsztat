@@ -197,7 +197,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     # Only ordinary single-facet requests are affected; specific docs and
     # definition/comparison heuristics retain their established behavior.
     keys=_terms(q)
-    import research_numbers066
+    import research_numbers066,section_evidence066
     numbers=research_numbers066.constraints(q) if prefer_full and not official else (set(),set())
     strict_numbers=any(numbers)
     numeric_skipped=0
@@ -205,7 +205,8 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         nonlocal definition
         sources.append(a);quotes.append(excerpts[0])
         if precise and definition is None:definition=(len(sources),precise)
-        lines.append(f"[S{len(sources)}] "+" • ".join("„"+x+"”" for x in excerpts))
+        context=section_evidence066.saved_label(a)
+        lines.append(f"[S{len(sources)}] "+((context+"\nCytat z treści: ") if context else "")+" • ".join("„"+x+"”" for x in excerpts))
     # Search result summaries are not used as evidence.
     for url,key in ordered:
         if attempts>=5 or len(sources)>=3 or time.monotonic()>deadline:break
@@ -255,6 +256,10 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
                 excerpts=proof[:1]
         if precise and strict_numbers and not research_numbers066.permits(precise,numbers):precise=None
         if precise:excerpts=[precise]
+        context=None
+        if prefer_full and not official and multi is None and not precise and (not excerpts or sum(_match(excerpts[0],keys)[1:])<len(keys)):
+            context=section_evidence066.select(page,q,body,keys)
+            if context:excerpts=[context[1]]
         # Attempt count and retained source numbers are distinct. An unrelated
         # page must not be mistaken for an excerpt used in the answer.
         title=public_web.clean(page.get("title",""),180) or "Odczytana strona"
@@ -268,14 +273,15 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             progress(reason+": "+_host(a["url"]))
             continue
         weak=prefer_full and not official and multi is None and not precise and len(keys)>1 and sum(_match(excerpts[0],keys)[1:])<len(keys)
-        caption="częściowy kandydat (bez numeru źródła)" if weak else f"źródło [S{len(sources)+1}]"
+        caption=("częściowy kandydat z kontekstem sekcji (bez numeru źródła)" if context else "częściowy kandydat (bez numeru źródła)") if weak else f"źródło [S{len(sources)+1}]"
         preview({"url":a["url"],"title":title,
                  "text":prefix+caption+"\n"+_reason(q,excerpts[0],precise)
-                        +"\n"+public_web.clean(excerpts[0],350)})
+                        +"\n"+(("Nagłówek sekcji: „"+context[0]+"”\n") if context else "")+public_web.clean(excerpts[0],350)})
         # Keep bounded literal evidence from this confirmed source.
         cited=list(dict.fromkeys(excerpts+a.get("comparison_evidence",[])))[:3]
         a["excerpts"]=list(dict.fromkeys(cited+a["excerpts"][:32]))[:32]
         a["citation_indexes"]=list(range(len(cited)))
+        if context:a["section_context066"]={"heading":context[0],"body_index":0}
         # Save positions, not another copy of the page. A follow-up may ask
         # about a different paragraph from the one quoted in the first answer.
         paragraphs = set(body).union(cited)
@@ -287,7 +293,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         if weak:
             # Keep candidate evidence bounded and use only if all stronger
             # candidates have been considered. Search order breaks ties.
-            partial.append((sum(_match(excerpts[0],keys)[1:]),a,excerpts,precise))
+            partial.append(((len(keys) if context else 0)+sum(_match(excerpts[0],keys)[1:]),a,excerpts,precise))
         else:retain(a,excerpts,precise)
     research_stop059.check()
     full_count=len(sources)
@@ -305,6 +311,8 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     text+=coverage
     if partial:
         text+=f"Pierwszeństwo pełnych dopasowań: {full_count}; częściowe fragmenty w odpowiedzi: {len(sources)-full_count}. Dopasowanie haseł nie dowodzi prawdziwości.\n"
+        contextual=sum(bool(section_evidence066.saved_label(a)) for a in sources)
+        if contextual:text+=f"Kontekst sekcji: {contextual} spośród częściowych odczytów. Nagłówek i cytat pokazuję osobno.\n"
         if len(sources)>full_count:text+="Częściowe źródła [S%d]–[S%d] nie rozstrzygają całego pytania.\n"%(full_count+1,len(sources))
     text+=research_checks059.summary(quotes[:full_count] if partial else quotes)
     comparison=_format_comparison(q,sources) if official else ""

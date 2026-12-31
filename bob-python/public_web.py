@@ -116,6 +116,8 @@ class Reader(HTMLParser):
     def __init__(self, tables=None):
         super().__init__(convert_charrefs=True)
         self.body=BodyCollector(body_only=True)
+        from section_evidence066 import Collector as SectionCollector
+        self.section066=SectionCollector()
         self.tables=tables
         self.tags_since_check=0
         self.hidden=0;self.hidden_tag=None;self.mode=None
@@ -131,6 +133,7 @@ class Reader(HTMLParser):
             self.tags_since_check=0
         attrs=dict(attrs);tag=tag.lower()
         self.body.handle_starttag(tag,attrs)
+        self.section066.start(tag,attrs)
         if self.tables is not None:self.tables.handle_starttag(tag,attrs)
         if self.hidden:
             if tag==self.hidden_tag:self.hidden+=1
@@ -162,6 +165,7 @@ class Reader(HTMLParser):
             self.finish();self.mode=tag;self.buf=[];self.buf_size=0
     def handle_endtag(self,tag):
         self.body.handle_endtag(tag)
+        self.section066.end(tag)
         if self.tables is not None:self.tables.handle_endtag(tag)
         if self.hidden:
             if tag==self.hidden_tag:self.hidden-=1
@@ -172,6 +176,7 @@ class Reader(HTMLParser):
         if tag==self.mode:self.finish()
     def handle_data(self,data):
         self.body.handle_data(data)
+        self.section066.data(data)
         if self.tables is not None:self.tables.handle_data(data)
         if self.hidden:return
         if self.mode and self.buf_size<1800:
@@ -233,6 +238,11 @@ def extract(raw,url,content_type="text/html"):
             seen.add(u);links.append({"url":u,"label":label})
         except (ValueError,TypeError):continue
     result={"url":url,"title":parser.title,"description":parser.desc,"headings":parser.headings,"paragraphs":paragraphs,"links":links,"evidence":list(dict.fromkeys(parser.headings+body))[:300],"table_capture":table_capture}
+    if plain:
+        import source_document066
+        result["plain_document066"]=source_document066.capture(source)
+    contexts=parser.section066.result(body,bool(parser.body.main_rows))
+    if contexts:result["section_contexts066"]=contexts
     if parser.dates:result["source_dates065"]=parser.dates
     if parser.identity:
         import source_identity065

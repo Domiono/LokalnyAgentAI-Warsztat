@@ -34,6 +34,7 @@ final class ResearchBundle054{
      }
     }
     Object time=row.opt("read_at_epoch_ms");if(time instanceof Number)saved.put("read_at_epoch_ms",time);if(row.optJSONObject("source_dates065")!=null)saved.put("source_dates065",row.getJSONObject("source_dates065"));if(row.optJSONObject("source_identity065")!=null)saved.put("source_identity065",row.getJSONObject("source_identity065"));
+    if(!SectionEvidence066.label(row).isEmpty()){JSONObject ctx=row.getJSONObject("section_context066");String v=row.getJSONArray("excerpts").getString(ctx.getInt("body_index"));JSONArray indexes=saved.optJSONArray("citation_indexes");if(indexes!=null)for(int k=0;k<indexes.length();k++){int x=indexes.optInt(k,-1);if(x>=0&&x<excerpts.length()&&v.equals(excerpts.optString(x))){saved.put("section_context066",new JSONObject().put("heading",ctx.getString("heading")).put("body_index",x));break;}}}
     out.put(saved);seen.add(url);
    }
   }return out;
@@ -44,7 +45,7 @@ final class ResearchBundle054{
   JSONArray rows=rows(a.optJSONArray("research_all"),null,a.getString("research_query"));
   if(rows.length()==0)return new Result("Nie ma potwierdzonych zapisanych odczytów z tego researchu.",a);
   JSONArray links=new JSONArray();StringBuilder b=new StringBuilder("Zapisane odczyty z tego researchu: "+rows.length()+" źródeł. Bez ponownego wyszukiwania i bez pobierania stron.");
-  for(int i=0;i<rows.length();i++){JSONObject r=rows.getJSONObject(i);String u=r.getString("url");links.put(u);b.append("\n[S").append(i+1).append("] ").append(u).append("\n").append(CaptureTime053.label(r)).append("\n• „").append(r.getJSONArray("excerpts").getString(0)).append("”");}
+  for(int i=0;i<rows.length();i++){JSONObject r=rows.getJSONObject(i);String u=r.getString("url");links.put(u);b.append("\n[S").append(i+1).append("] ").append(u).append("\n").append(CaptureTime053.label(r));String ctx=SectionEvidence066.label(r);if(!ctx.isEmpty())b.append("\n").append(ctx);b.append("\n• „").append(r.getJSONArray("excerpts").getString(0)).append("”");}
   JSONObject e=new JSONObject(a.toString()).put("sources",links).put("read_sources",rows).put("research_bundle",true);
   return new Result(b.append("\nTo zebrane wcześniej przeczytane fragmenty, nie nowe potwierdzenie. Nie oceniam automatycznie zgodności lub niezależności źródeł.").toString(),e);
  }

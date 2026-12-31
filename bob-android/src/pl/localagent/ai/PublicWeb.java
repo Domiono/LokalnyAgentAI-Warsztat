@@ -193,17 +193,18 @@ final class PublicWeb {
 
     static final class Page {
         final String url,text,title;
-        final List<String[]> links;
+        final List<String[]> links,sectionContexts066;
         final List<String> excerpts,body,formatEvidence,documentRows;
         final VisibleEvidence.TableCapture tableCapture;
         org.json.JSONObject sourceDates065=new org.json.JSONObject();
         org.json.JSONObject sourceIdentity065=new org.json.JSONObject();
+        org.json.JSONObject plainDocument066=null;
 
         Page(String url, String text, String title, List<String[]> links, List<String> excerpts,
              List<String> body, VisibleEvidence.Extraction visible, VisibleEvidence.TableCapture tables) {
             this.url=url; this.text=text; this.title=title; this.links=links;
             this.excerpts=excerpts; this.body=body; this.formatEvidence=visible.format; this.tableCapture=tables;
-            this.documentRows=visible.rows;
+            this.documentRows=visible.rows;this.sectionContexts066=visible.sections066;
         }
     }
 
@@ -230,7 +231,7 @@ final class PublicWeb {
         // Code examples in plain text must never become links or tables.
         org.jsoup.nodes.Document document=org.jsoup.nodes.Document.createShell("");
         document.body().appendText(text);
-        return extracted(url,document,ResearchStop059::check);
+        Page page=extracted(url,document,ResearchStop059::check);page.plainDocument066=SourceDocument066.capture(text);return page;
     }
 
     static Page extractPage(String url,String raw)throws IOException{

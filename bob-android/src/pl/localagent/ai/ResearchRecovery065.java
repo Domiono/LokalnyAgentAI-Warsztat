@@ -9,6 +9,19 @@ final class ResearchRecovery065{
   Set<String> visited=new LinkedHashSet<>();
   PublicResearch.Preview observe=(url,title,body)->{if(PublicResearch.resourceKey(url)!=null)visited.add(url);preview.show(url,title,body);};
   PublicResearch.Result first=PublicResearch.runMore(question,q,progress,observe,Collections.emptySet(),true);
+  if(first.links.length()>0&&first.text.contains("Zakres: "+PREFIX.substring("Wyniki wyszukiwania: ".length()))&&(!first.text.contains("Nieudane: limit")||first.text.contains("Nieudane: limit 0, błąd odczytu 0,"))){
+   String focused=ResearchFocus066.plan(q,first.readSources);
+   if(focused!=null){
+    ResearchStop059.check();progress.report("Słabe dopasowanie; zawężam zapytanie do dokładnej frazy: "+focused);
+    try{
+     JSONObject result=PublicSearch.general(focused);
+     PublicResearch.Result second=PublicResearch.readRecovery065(question,q,result,progress,(u,t,b)->observe.show(u,t,b.replace("źródło [S","odczyt [R")),visited);
+     ResearchStop059.check();
+     if(second.links.length()>0&&!second.text.contains("Pierwszeństwo pełnych dopasowań: 0;"))return new PublicResearch.Result("Dopytałem wyszukiwarkę dokładniejszą frazą: "+focused+". Pierwsza próba miała tylko częściowe dopasowania.\n"+second.text,second.links,second.readSources);
+    }catch(ResearchStop059.Cancelled e){throw e;}catch(Exception e){ResearchStop059.check();}
+    return new PublicResearch.Result("Dopytałem wyszukiwarkę dokładniejszą frazą: "+focused+". Nie uzyskałem mocniejszego odczytu; zachowuję pierwsze częściowe wyniki.\n"+first.text,first.links,first.readSources);
+   }
+  }
   if(first.links.length()>0||!first.text.startsWith(PREFIX))return first;
   Set<String> keys=PageEvidence.localKeys(q);if(keys.isEmpty()||keys.size()>PageEvidence.MAX_QUERY_TERMS||ResearchRefine061.safe(q)==null)return first;
   String scope=PublicSearchPolicy.fallbackScope(q),label=scope.equals("github")?"publicznych repozytoriach GitHub":"polskiej Wikipedii";

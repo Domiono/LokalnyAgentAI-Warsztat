@@ -23,11 +23,7 @@ final class PublicSearch {
     }
     static JSONObject search(String query)throws Exception{
         String q=PublicSearchPolicy.check(query);
-        try{
-            JSONArray rows=new JSONArray();
-            for(String[] row:PublicHtmlSearch.query(q))rows.put(new JSONObject().put("url",row[0]).put("label",row[1]).put("snippet",row[2]));
-            return new JSONObject().put("query",q).put("links",rows).put("provider","Publiczne wyniki DuckDuckGo (HTML, bez logowania)");
-        }catch(Exception unavailable){
+        try{return general(q);}catch(ResearchStop059.Cancelled e){throw e;}catch(Exception unavailable){
             String scope=PublicSearchPolicy.fallbackScope(q);
             try{
                 JSONObject limited=specialized(scope,q);
@@ -41,6 +37,11 @@ final class PublicSearch {
                 throw new IOException("Nie uzyskałem wyników ogólnych ani z dostępnych wybranych źródeł publicznych. Możesz jawnie wskazać Wikipedię lub publiczne repozytoria GitHub.");
             }
         }
+    }
+    static JSONObject general(String query)throws Exception{
+        String q=PublicSearchPolicy.check(query);JSONArray rows=new JSONArray();
+        for(String[] row:PublicHtmlSearch.query(q))rows.put(new JSONObject().put("url",row[0]).put("label",row[1]).put("snippet",row[2]));
+        return new JSONObject().put("query",q).put("links",rows).put("provider","Publiczne wyniki DuckDuckGo (HTML, bez logowania)");
     }
     static JSONObject specialized(String scope,String query)throws Exception{
         if("stack".equals(scope))return StackOverflowSearch056.search(query);

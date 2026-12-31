@@ -615,6 +615,11 @@ class ChatAgent:
         if suspect_query is not None:
             self.add("user",text)
             return self.result(diagnosis_evidence065.run(self,suspect_query))
+        import trace_name_repair066
+        trace_name=trace_name_repair066.request(text)
+        if trace_name is not None:
+            self.add("user",trace_name_repair066.LABEL)
+            return self.result(trace_name_repair066.handle(self,trace_name))
         import pasted_trace065
         pasted=pasted_trace065.request(text)
         if pasted is not None:
@@ -1965,6 +1970,11 @@ class ChatAgent:
         import web_tables055
         if web_tables055.requested(text):
             return self.result(web_tables055.result(a),anchor=a if isinstance(a,dict) and a.get("kind")=="web" else None)
+        import site_question066
+        site_question=None if natural_chat.writing(text) or natural_chat.writing_followup(text,a) else site_question066.request(text)
+        if site_question is not None:
+            answer,evidence=site_question066.run(site_question,progress,preview)
+            return self.result(answer,anchor=evidence)
         import site_explore065
         explore065=site_explore065.request(text)
         if explore065 is not None:
@@ -2125,6 +2135,13 @@ class ChatAgent:
             if progress:progress("Odczytuję ponownie wskazane źródło…")
             answer,kept=research_refresh054.run(a,refresh_index)
             return self.result(answer,anchor=kept)
+        import source_document066
+        doc_request=source_document066.request(text)
+        if doc_request is not None:
+            answer,kept=source_document066.run(a,doc_request,progress,preview)
+            return self.result(answer,anchor=kept)
+        doc_query=source_document066.follow(text)
+        if doc_query is not None:return self.result(source_document066.lines(a,doc_query),anchor=a if isinstance(a,dict) and a.get("plain_document066") else None)
         import research_source052
         source_request=research_source052.request(text)
         if source_request is not None:
@@ -2333,6 +2350,11 @@ class ChatAgent:
         learned_intent=intent_corrections066.lookup(self,text)
         if learned_intent is not None:
             return self.result(learned_intent,anchor={"kind":"local_chat_history"})
+        import current_research066
+        current_query=current_research066.request(text) if intent(text)=="chat" and not symptom(text) and not follow and not clarify_local else None
+        if current_query is not None:
+            answer,kept=current_research066.run(text,current_query,progress,preview)
+            return self.result(answer,anchor=kept)
         explicit=grounded_evidence.explicit_question(text)
         if explicit is not None:return self.grounded(text,a,explicit)
         if isinstance(a,dict) and a.get("kind") in ("web","grounded") and re.match(r"^(?:ile|czy|a bez|co wynika|jak\s+to)\b",folded(text)):
@@ -2401,6 +2423,10 @@ class ChatAgent:
                         diff="".join(difflib.unified_diff(old.splitlines(True),p["text"].splitlines(True),fromfile="przed",tofile="po"))
                         if len(diff)<=1200:answer+="\n"+diff
                     return self.result(answer,diagnosis=detail,diagnosis_details=answer,anchor=self.diagnosis_anchor(detail))
+        import godot_signal_repair066
+        if tool in ("diagnosis","programming"):
+            signal_repair=godot_signal_repair066.handle(self,text)
+            if signal_repair is not None:return self.result(signal_repair)
         import package_import_repair066
         if tool in ("diagnosis","programming") and package_import_repair066.request(text):
             repaired=package_import_repair066.handle(self)

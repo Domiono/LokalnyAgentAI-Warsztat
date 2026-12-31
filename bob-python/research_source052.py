@@ -24,5 +24,9 @@ def result(anchor,index,query):
         if query and ("citation_indexes" in source or "body_indexes" in source):
             source = {**source, "excerpts": research_audit059.passages(source)}
         answer = page_evidence.result(source, query)
+        if not query:
+            import section_evidence066
+            context=section_evidence066.saved_label(source)
+            if context:answer=context+"\n"+answer
     except (ValueError,TypeError,KeyError):return "Nie potwierdzono zapisanego odczytu tego źródła."
     return f"Źródło S{index} z ostatniego wyszukiwania.\n"+capture_time053.label(source)+"\n"+answer+"\nNie pobierałem strony ponownie; to zachowany fragment."

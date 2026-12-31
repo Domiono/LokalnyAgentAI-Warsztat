@@ -28,7 +28,8 @@ final class ResearchSource052 {
     JSONArray data=source.optJSONArray("excerpts");
     for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));
    }
-   return "Źródło S"+i+" z ostatniego wyszukiwania.\n"+CaptureTime053.label(source)+"\n"+PageEvidence.result(url,rows,request.query)+"\nNie pobierałem strony ponownie; to zachowany fragment.";
+   String context=request.query.isEmpty()?SectionEvidence066.label(source):"";
+   return "Źródło S"+i+" z ostatniego wyszukiwania.\n"+CaptureTime053.label(source)+"\n"+(context.isEmpty()?"":context+"\n")+PageEvidence.result(url,rows,request.query)+"\nNie pobierałem strony ponownie; to zachowany fragment.";
   }catch(Exception e){return "Nie potwierdzono zapisanego odczytu tego źródła.";}
  }
 }

@@ -173,18 +173,42 @@ class Workspace:
         key=digest(path+"\n"+text)[:12]
         self.pending[key]={"path":path,"old":digest(old) if old is not None else None,"text":text}
         return {"proposal":key,"path":path,"message":"Propozycja zapisana w pamięci, plik niezmieniony."}
-    def apply(self,key,journal=None):
+    def scene_signal_path(self, rel):
+        # Deliberately separate from generic tool path/EXTS: existing .tscn only.
+        from program_adapters import safe_path
+        return safe_path(self.root,rel,{".tscn"})
+    def proposal_path(self,row):
+        if row.get("signal_repair066") or row.get("undo") and row["path"].endswith(".tscn"):
+            return self.scene_signal_path(row["path"])
+        return self.path(row["path"])
+    def proposal_read(self,row):
+        p=self.proposal_path(row)
+        if p.stat().st_size>MAX_FILE:raise ValueError("Plik zbyt duży.")
+        return p.read_text(encoding="utf-8")
+    def propose_scene_signal(self,path,text,marker,old):
+        p=self.scene_signal_path(path)
+        if len(text.encode())>80000 or p.stat().st_size>80000 or p.read_bytes()!=old.encode() or marker["path"]!=path or marker["new"]!=digest(text):raise ValueError("Scena zmieniła się.")
+        key=digest(path+"\n"+text)[:12]
+        self.pending[key]={"path":path,"old":digest(old.replace("\r\n","\n").replace("\r","\n")),"text":text,"signal_repair066":marker,"exact_old":digest(old)}
+        return {"proposal":key,"path":path}
+    def apply(self,key,journal=None,final_check=None):
         row=self.pending[key]
         if row.get("undo"):
             if journal is None:raise ValueError("Brak historii cofania.")
             return journal.restore(self,key)
-        p=self.path(row["path"])
-        old=self.read(row["path"]) if p.exists() else None
+        p=self.proposal_path(row)
+        def checked_bytes():
+            if row.get("signal_repair066"):
+                from godot_signal_repair066 import read_bytes
+            else:
+                from project_audit052 import read_bytes
+            return read_bytes(self,row["path"])
+        old=self.proposal_read(row) if p.exists() else None
         if (digest(old) if old is not None else None)!=row["old"]: raise ValueError("Plik zmienił się po przeglądzie.")
         if not p.parent.is_dir(): raise ValueError("Najpierw utwórz katalog projektu.")
         if "exact_old" in row:
             from project_audit052 import read_bytes
-            if hashlib.sha256(read_bytes(self,row["path"])).hexdigest()!=row["exact_old"]:raise ValueError("Plik zmienił się po przeglądzie.")
+            if hashlib.sha256(checked_bytes()).hexdigest()!=row["exact_old"]:raise ValueError("Plik zmienił się po przeglądzie.")
         if "asset_repair061" in row:
             from asset_repair061 import validate_target
             validate_target(self.root,*row["asset_repair061"])
@@ -200,6 +224,9 @@ class Workspace:
         after=row["text"].encode("utf-8")
         nonce=None
         original=None
+        undo_before=None
+        if journal is not None and (row.get("signal_repair066") or row.get("trace_name066")):
+            undo_before=journal.db.execute("SELECT * FROM last_local_edit WHERE id=1").fetchone()
         if journal is not None:
             if old is not None:
                 from undo050 import exact
@@ -214,7 +241,7 @@ class Workspace:
             if original is not None:
                 _,live,live_id=exact(self,row["path"])
                 if live!=original or live_id!=original_id:raise ValueError("Plik zmienił się przed zapisem.")
-            elif "exact_old" in row and hashlib.sha256(read_bytes(self,row["path"])).hexdigest()!=row["exact_old"]:raise ValueError("Plik zmienił się przed zapisem.")
+            elif "exact_old" in row and hashlib.sha256(checked_bytes()).hexdigest()!=row["exact_old"]:raise ValueError("Plik zmienił się przed zapisem.")
             elif old is None and p.exists():raise ValueError("Plik powstał przed zapisem.")
             if "asset_repair061" in row:
                 validate_target(self.root,*row["asset_repair061"])
@@ -227,10 +254,22 @@ class Workspace:
                 if row.get("triage_repair064"):
                     from triage_repair064 import recheck as triage_recheck
                     triage_recheck(self,row["triage_repair064"])
+            if final_check is not None:
+                try:final_check()
+                except Exception:
+                    if (row.get("signal_repair066") or row.get("trace_name066")) and journal is not None and nonce:
+                        # Restore previous undo only if our own uncommitted record is current.
+                        with journal.db:
+                            current=journal.db.execute("SELECT nonce,state FROM last_local_edit WHERE id=1").fetchone()
+                            if current==(nonce,"prepared"):
+                                journal.db.execute("DELETE FROM last_local_edit WHERE id=1")
+                                if undo_before is not None:journal.db.execute("INSERT INTO last_local_edit VALUES(?,?,?,?,?,?,?,?)",undo_before)
+                    raise
             os.replace(name,p)
+
         finally:
             if os.path.exists(name): os.unlink(name)
-        if self.path(row["path"])!=p or not p.is_file() or p.read_bytes()!=row["text"].encode("utf-8"):
+        if self.proposal_path(row)!=p or not p.is_file() or p.read_bytes()!=row["text"].encode("utf-8"):
             raise ValueError("Nie potwierdzono zapisu po ponownym odczycie. Plik mógł się zmienić; sprawdź projekt przed ponownym zapisem.")
         if nonce:journal.verified(self,nonce,row["path"],after)
         del self.pending[key]

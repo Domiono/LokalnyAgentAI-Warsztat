@@ -61,6 +61,7 @@ final class VisibleEvidence {
  static final class Extraction {
   final List<String> rows, format, headings;
   final List<String[]> anchors;
+  List<String[]> sections066=Collections.emptyList();
   final String title;
 
   Extraction(List<String> rows, List<String> format, List<String> headings, List<String[]> anchors, String title) {
@@ -107,6 +108,7 @@ final class VisibleEvidence {
   doc.select("nav,footer,aside,header,form,[role=navigation],[role=banner],[role=contentinfo],[role=complementary]").remove();
   Element root=doc.selectFirst("main, [role=main], [itemprop=articleBody]");
   if(root==null)root=doc.body();
+  List<String[]> sections066=SectionEvidence066.collect(root,checkpoint);
   List<String> headings=new ArrayList<>();
   for(Element heading:root.select("h1,h2,h3,h4,h5,h6")){
    if(headings.size()<6){
@@ -169,7 +171,7 @@ final class VisibleEvidence {
     else if(format.size()<24)format.add(text);
    }
   }
-  priority.addAll(format);List<String> candidates=new ArrayList<>(priority);return new Extraction(new ArrayList<>(rows),new ArrayList<>(candidates.subList(0,Math.min(24,candidates.size()))),headings,anchors,title);
+  priority.addAll(format);List<String> candidates=new ArrayList<>(priority);Extraction result=new Extraction(new ArrayList<>(rows),new ArrayList<>(candidates.subList(0,Math.min(24,candidates.size()))),headings,anchors,title);result.sections066=sections066;return result;
  }
  static final int MAX_TABLES=2,MAX_ROWS_TABLE=8,MAX_COLS=6,MAX_CELL=80;
  static final class TableCapture{final List<List<List<String>>> tables;final int skipped;final boolean limited;TableCapture(List<List<List<String>>> t,int s,boolean l){tables=t;skipped=s;limited=l;}}

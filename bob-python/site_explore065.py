@@ -19,7 +19,7 @@ def plan(a,q):
   if not 1<=len(keys)<=page_evidence.MAX_QUERY_TERMS:return None
   return origin[0],keys
  except (ValueError,TypeError,KeyError):return None
-def run(a,q,progress=None,preview=None):
+def run(a,q,progress=None,preview=None,limit=5):
  p=plan(a,q)
  if p is None:return HOLD,None
  domain,keys=p;research_stop059.begin();deadline=time.monotonic()+55
@@ -37,13 +37,13 @@ def run(a,q,progress=None,preview=None):
    score=page_evidence.matches([text], keys)
    frontier.append((len(score[0][0]) if score else 0,depth,url))
  enqueue(a["links"],1)
- while frontier and tries<5 and len(rows)<3 and time.monotonic()<deadline:
+ while frontier and tries<limit and len(rows)<3 and time.monotonic()<deadline:
   research_stop059.check()
   frontier.sort(key=lambda t:(-t[0],t[1]))
   score,depth,url=frontier.pop(0);original=public_web.validate(url)
   if original in actual:continue
   actual.add(original);tries+=1
-  if progress:progress(f"Otwieram podstronę {tries}/5: {domain}")
+  if progress:progress(f"Otwieram podstronę {tries}/{limit}: {domain}")
   try:
    page=public_web.read_url(url);research_stop059.check();anchor=page_evidence.anchor(page)
    if public_web.validate(anchor["url"])[0]!=domain:continue
@@ -61,7 +61,7 @@ def run(a,q,progress=None,preview=None):
   if preview:preview({"url":anchor["url"],"title":page.get("title","") or "Odczytana podstrona","text":("Potwierdzony tekst: "+hits[0]) if hits else "Brak tekstu zawierającego wszystkie hasła."})
   if depth<2:enqueue(page.get("links"),depth+1)
  research_stop059.check()
- out=[f"Sprawdziłem podstrony wyłącznie {domain}. Próby odczytu: {tries}/5; zewnętrzna wyszukiwarka nie była użyta."]
+ out=[f"Sprawdziłem podstrony wyłącznie {domain}. Próby odczytu: {tries}/{limit}; zewnętrzna wyszukiwarka nie była użyta."]
  for i,row in enumerate(rows,1):
   out.append(f"[S{i}] {row['url']}\n"+"\n".join("• „"+v+"”" for v in row["excerpts"]))
  if not rows:return "\n".join(out+["Nie potwierdziłem pasującego tekstu. To nie oznacza braku informacji w całej witrynie."]),None

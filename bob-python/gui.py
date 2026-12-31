@@ -744,7 +744,7 @@ class State:
     def proposals(self):
         items=[]
         for key,row in self.w.pending.items():
-            try:old=self.w.read(row["path"])
+            try:old=self.w.proposal_read(row)
             except FileNotFoundError:old=""
             diff="".join(difflib.unified_diff(old.splitlines(True),row["text"].splitlines(True),fromfile="przed",tofile="po"))
             items.append({"id":key,"path":row["path"],"undo":bool(row.get("undo")),"diff":diff or "(brak różnic)"})
@@ -789,6 +789,9 @@ class State:
                 with self.m.db:self.chat.drafts.forget(key)
                 return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu."+check)
             anchor=self.chat.last_anchor()
+            import godot_signal_repair066,trace_name_repair066
+            godot_signal_repair066.verify(self.chat,self.w.pending[key])
+            trace_name_repair066.verify(self.chat,self.w.pending[key])
             import example_repair059,symptom_repair066,package_import_repair066,helper_composition066
             helper_composition066.verify(self.chat,self.w.pending[key])
             package_import_repair066.verify(self.chat,self.w.pending[key])
@@ -797,7 +800,7 @@ class State:
             example_repair059.verify(self.chat,self.w.pending[key])
             blocked,check=approval_regression065.guard(self.chat,[self.w.pending[key]])
             if blocked:return self.chat.result(check,blocked=True)
-            receipt=self.w.apply(key,self.undo)
+            receipt=self.w.apply(key,self.undo,final_check=lambda:(godot_signal_repair066.verify(self.chat,self.w.pending[key]),trace_name_repair066.verify(self.chat,self.w.pending[key])))
             history_warning=""
             try:self.edit_history.record(self.undo.scope(self.w),receipt["path"],"undo" if receipt.get("undo") else "save")
             except (ValueError,OSError,sqlite3.Error):history_warning=" Nie potwierdzono zapisu historii zmian."
@@ -848,7 +851,7 @@ class State:
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))
                 row=self.w.pending[data["id"]]
-                if row.get("project_examples065") or row.get("symptom_repair066") or row.get("package_import066") or row.get("composition066"):raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
+                if row.get("project_examples065") or row.get("symptom_repair066") or row.get("package_import066") or row.get("composition066") or row.get("signal_repair066") or row.get("trace_name066"):raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
                 import example_repair059
                 example_repair059.verify(self.chat,row)
                 if row.get("undo"):raise ValueError("Cofnięcie dotyczy tylko lokalnego pliku.")

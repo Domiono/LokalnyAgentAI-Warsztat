@@ -27,7 +27,8 @@ final class SiteExplore065{
    }catch(Exception e){continue;}
   }
  }
- static ResearchPair062.Result run(JSONObject a,String q,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{
+ static ResearchPair062.Result run(JSONObject a,String q,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{return run(a,q,progress,preview,5);}
+ static ResearchPair062.Result run(JSONObject a,String q,PublicResearch.Progress progress,PublicResearch.Preview preview,int limit)throws Exception{
   String domain;Set<String> keys;String first;
   try{
    if(a==null||!"web".equals(a.optString("kind"))||a.optJSONArray("links")==null)return new ResearchPair062.Result(HOLD,null);
@@ -38,9 +39,9 @@ final class SiteExplore065{
   List<Candidate> frontier=new ArrayList<>();Set<String> known=new HashSet<>(),actual=new HashSet<>();known.add(first);actual.add(first);
   JSONArray links=new JSONArray(),rows=new JSONArray();int tries=0;long deadline=System.nanoTime()+55_000_000_000L;
   enqueue(a.optJSONArray("links"),1,frontier,known,domain,keys);
-  while(!frontier.isEmpty()&&tries<5&&rows.length()<3&&System.nanoTime()<deadline){
+  while(!frontier.isEmpty()&&tries<limit&&rows.length()<3&&System.nanoTime()<deadline){
    ResearchStop059.check();frontier.sort(Comparator.comparingInt((Candidate c)->-c.score).thenComparingInt(c->c.depth));Candidate c=frontier.remove(0);
-   if(!actual.add(c.key))continue;tries++;progress.report("Otwieram podstronę "+tries+"/5: "+domain);
+   if(!actual.add(c.key))continue;tries++;progress.report("Otwieram podstronę "+tries+"/"+limit+": "+domain);
    PublicWeb.Page page;String key;
    try{
     page=PublicWeb.readPage(c.url);ResearchStop059.check();key=PublicResearch.resourceKey(page.url);
@@ -59,7 +60,7 @@ final class SiteExplore065{
    if(c.depth<2){JSONArray more=new JSONArray();for(String[] l:page.links)more.put(new JSONObject().put("url",l[0]).put("label",l[1]));enqueue(more,c.depth+1,frontier,known,domain,keys);}
   }
   ResearchStop059.check();
-  StringBuilder out=new StringBuilder("Sprawdziłem podstrony wyłącznie "+domain+". Próby odczytu: "+tries+"/5; zewnętrzna wyszukiwarka nie była użyta.");
+  StringBuilder out=new StringBuilder("Sprawdziłem podstrony wyłącznie "+domain+". Próby odczytu: "+tries+"/"+limit+"; zewnętrzna wyszukiwarka nie była użyta.");
   if(rows.length()==0)return new ResearchPair062.Result(out.append("\nNie potwierdziłem pasującego tekstu. To nie oznacza braku informacji w całej witrynie.").toString(),null);
   for(int i=0;i<rows.length();i++){JSONObject row=rows.getJSONObject(i);out.append("\n[S"+(i+1)+"] "+row.getString("url"));JSONArray parts=row.getJSONArray("excerpts");for(int j=0;j<parts.length();j++)out.append("\n• „"+parts.getString(j)+"”");}
   out.append("\nTo zapisane fragmenty z jednej witryny; brak niezależnego porównania.");

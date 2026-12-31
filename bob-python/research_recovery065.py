@@ -2,7 +2,7 @@
 whose actual page reads contained no useful evidence. No retries of blocked general providers.
 """
 import http.client
-import public_web,research,research_audit059,research_refine061,web_search,page_evidence,research_stop059,research_numbers066
+import public_web,research,research_audit059,research_refine061,web_search,page_evidence,research_stop059,research_numbers066,research_focus066
 PREFIX="Wyniki wyszukiwania: Publiczne wyniki DuckDuckGo (HTML, bez logowania)."
 def run(question,q,progress=None,preview=None):
  visited=[]
@@ -13,6 +13,20 @@ def run(question,q,progress=None,preview=None):
   except (ValueError,TypeError,KeyError):pass
   if preview:preview(event)
  answer,links,sources=research.run(question,q,progress=progress,preview=observe,prefer_full=True)
+ # Retry only after an actual successful general-provider read with weak
+ # evidence. Never retry a blocked or unavailable provider.
+ if links and ("Zakres: "+PREFIX.removeprefix("Wyniki wyszukiwania: ")) in answer and ("Nieudane: limit" not in answer or "Nieudane: limit 0, błąd odczytu 0," in answer):
+  focused=research_focus066.plan(q,sources)
+  if focused:
+   research_stop059.check()
+   if progress:progress("Słabe dopasowanie; zawężam zapytanie do dokładnej frazy: "+focused)
+   def retry(_):
+    return web_search.general_html(focused)
+   second,new_links,new_sources=research.run(question,q,search=retry,progress=progress,preview=lambda e:observe({**e,"text":e.get("text","").replace("źródło [S","odczyt [R")}),exclude=visited,prefer_full=True)
+   research_stop059.check()
+   if new_links and "Pierwszeństwo pełnych dopasowań: 0;" not in second:
+    return "Dopytałem wyszukiwarkę dokładniejszą frazą: "+focused+". Pierwsza próba miała tylko częściowe dopasowania.\n"+second,new_links,new_sources
+   return "Dopytałem wyszukiwarkę dokładniejszą frazą: "+focused+". Nie uzyskałem mocniejszego odczytu; zachowuję pierwsze częściowe wyniki.\n"+answer,links,sources
  if links or not answer.startswith(PREFIX):return answer,links,sources
  keys=page_evidence.local_keys(q)
  if not 1<=len(keys)<=page_evidence.MAX_QUERY_TERMS or not research_refine061.safe(q):return answer,links,sources

@@ -13,7 +13,10 @@ class AndroidApprovalWiring(unittest.TestCase):
   self.assertIn("approvalRegression065(p,null)",single)
   write=single.index("Undo050.Record undoRecord=null")
   final_write=single.index("VerifiedSave049.writeVerified")
-  for name in ("verifySymptomRepair066","verifyPackageImport066","verifyComposition066"):
+  names=["verifySymptomRepair066","verifyPackageImport066","verifyComposition066"]
+  for extra in ("verifyGodotSignal066","verifyTraceName066"):
+   if ("private void "+extra+"(") in source:names.append(extra)
+  for name in names:
    matches=[m for m in re.finditer(r"try\{"+name+r"\(p\);\}",single)]
    self.assertEqual(len(matches),2,f"Expected early and final actual call to {name}")
    self.assertLess(matches[0].start(),write)
@@ -30,4 +33,12 @@ class AndroidApprovalWiring(unittest.TestCase):
   self.assertIn("next.symptomMarker066=r.marker",source)
   self.assertIn("next.packageImport066=r.marker",source)
   self.assertIn("next.compositionMarker066=r.marker",source)
-  self.assertRegex(source,r"if\(p\.projectExamples065!=null\|\|p\.symptomMarker066!=null\|\|p\.packageImport066!=null\|\|p\.compositionMarker066!=null\)")
+  # Verify the exact remote condition by set rather than order. Appending a
+  # reviewed scoped repair must not silently remove any previous marker.
+  m=re.search(r"if\((p\.projectExamples065!=null(?:\|\|p\.[A-Za-z0-9_]+!=null)+)\)\{ghStatus\.setText",source)
+  self.assertIsNotNone(m,"Missing actual remote scoped hold")
+  guards=set(re.findall(r"p\.([A-Za-z0-9_]+)!=null",m.group(1)))
+  required={"projectExamples065","symptomMarker066","packageImport066","compositionMarker066"}
+  for marker in ("signalMarker066","traceNameMarker066"):
+   if "next."+marker+"=r.marker" in source:required.add(marker)
+  self.assertEqual(guards,required)

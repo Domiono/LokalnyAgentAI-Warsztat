@@ -34,7 +34,7 @@ final class ResearchPolicy {
      "a","e","i","o","u","y","em","ie","om","ow","ami","ach","iem","ej","ego","ych","ym","s","es"));
  private static final Set<String> FORMATS=new HashSet<>(Arrays.asList("glb","gltf"));
 
- private static Set<String> terms(String question){
+ static Set<String> terms(String question){
   Set<String> keys=new HashSet<>(Arrays.asList(fold(question).split("[^a-z0-9]+")));
   keys.removeAll(STOP);
   keys.removeIf(k->k.length()<3);
