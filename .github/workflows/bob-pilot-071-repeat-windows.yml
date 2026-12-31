@@ -1,0 +1,65 @@
+name: Bob 0.71 repeated verified method Windows DPAPI
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-repeat-method071.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  methods-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and pinned browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if ((git rev-parse 'HEAD^').Trim() -ne 'fb93a7b38a586c87269f9265ae34af8543622679') { throw 'parent mismatch' }
+          $expected=@('.github/workflows/bob-pilot-071-repeat-android.yml', '.github/workflows/bob-pilot-071-repeat-windows.yml', 'bob-android/src/pl/localagent/ai/ExperienceBank070.java', 'bob-python/bank070.py', 'qa-work/android_repeat_methods071.py', 'qa-work/pracus-repeat-method071.txt', 'qa-work/repeat-method071/TestRepeatedMethods070.java', 'qa-work/repeat-method071/locked.json', 'qa-work/repeat-method071/test_repeat070.py', 'qa-work/test_repeat_methods_windows071.py') | Sort-Object
+          $actual=@(git diff --name-only HEAD^ HEAD) | Sort-Object
+          if (($actual -join "`n") -ne ($expected -join "`n")) { throw 'unreviewed paths changed' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-repeat-method071.txt).Trim() -ne "A`tqa-work/pracus-repeat-method071.txt") { throw 'marker not newly added' }
+          $exactRoot="$env:RUNNER_TEMP/bob-repeat-exact071"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object result/exact-current-source.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-python/bank070.py").Hash -ne '562e3f463adcc3f13aa14a81cd738e6e9ef4801daa94c97bcfcd97a9e4a7a172') { throw 'product bank mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/test_repeat_methods_windows071.py").Hash -ne '4d5d3124e14f5bdd6763a330e81cec5ab9aa2d3c15e1691d6e7911b9ecf22b24') { throw 'fixture mismatch' }
+          "BOB_REPEAT071_ROOT=$exactRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows DPAPI method memory State and browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result/method-memory | Out-Null
+          $proof=(Resolve-Path result/method-memory).Path
+          $status=(Resolve-Path result).Path
+          Set-Location $env:BOB_REPEAT071_ROOT
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/qa-work"
+          Remove-Item Env:BOB_METHOD_QA_LINUX -ErrorAction SilentlyContinue
+          foreach ($case in @('test_resume_receipt070.py','test_resume_final070.py','test_resume_nonretry070.py')) {
+            python "qa-work/$case" 2>&1 | Tee-Object -Append "$proof/resume.log"
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          python qa-work/test_native_methods_http070.py 2>&1 | Tee-Object "$proof/http.log"
+          $http=$LASTEXITCODE
+          python qa-work/test_repeat_methods_windows071.py 2>&1 | Tee-Object "$proof/browser.log"
+          $browser=$LASTEXITCODE
+          "method-memory http=$http browser=$browser" | Tee-Object "$status/status.txt"
+          if ($http -or $browser) {exit 1}
+          if (-not (Select-String -Path "$proof/browser.log" -Pattern '^PASS 071 repeated independently verified method coalesced, actual persisted advisory after restart')) { throw 'missing repeat proof' }
+          if (-not (Select-String -Path "$proof/browser.log" -Pattern '^PASS 071 actual revoked exact method not re-enabled by later verified explicit teach')) { throw 'missing revoke proof' }
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows

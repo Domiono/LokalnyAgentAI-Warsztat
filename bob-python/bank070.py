@@ -138,6 +138,12 @@ class Bank:
             if self.current_checkpoint(b)!=checkpoint_raw or role_shape(b)!=shape:return None
             now=int(self.clock());r={'project':project,'shape':shape,'checkpoint_sha':raw_sha,'created':now,'expires':now+MAX_AGE}
             r={'id':c.digest(r),**r,'revoked':False}
+            # One current representative per exact role in a project. A repeat
+            # explicit teach is backed by a NEW fresh verified checkpoint, not a
+            # replay, and atomically replaces equivalent unrevoked records.
+            same=[x for x in obj['rows'] if x['project']==project and x['shape']==shape]
+            if any(x['revoked'] or x['created']>now or x['checkpoint_sha']==raw_sha for x in same):return None
+            obj['rows']=[x for x in obj['rows'] if x not in same]
             if len(obj['rows'])>=MAX_ROWS or any(x['id']==r['id'] for x in obj['rows']):return None
             obj['rows'].append(r);self._save(old,obj);return r['id']
         except (ValueError,TypeError,KeyError,OSError,AttributeError,RecursionError):return None
@@ -145,7 +151,11 @@ class Bank:
         try:
             if type(b) is not Bound or b.chat is not self.chat:return None
             shape=role_shape(b);project=b.plan['contract']['project'];raw,obj=self._load();now=int(self.clock())
-            rows=[r for r in obj['rows'] if r['project']==project and r['shape']==shape and not r['revoked'] and r['created']<=now<r['expires']]
+            same=[r for r in obj['rows'] if r['project']==project and r['shape']==shape]
+            # Do not let a legacy duplicate circumvent a method-level revoke.
+            # Ambiguous old records require explicit cleanup/new verified teach.
+            if any(r['revoked'] or r['created']>now for r in same):return None
+            rows=[r for r in same if r['created']<=now<r['expires']]
             if len(rows)!=1:return None
             # Path-free advisory, no old output or execution.
             return Preview(project,b.plan['execution_sha'],rows[0]['id'],digest_raw(raw))

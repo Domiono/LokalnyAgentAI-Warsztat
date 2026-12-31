@@ -88,14 +88,23 @@ final class ExperienceBank070{
    if(!"done".equals(row.get("phase")))return null;for(Object x:arr(row.get("steps")))if(!"verified".equals(obj(x).get("status")))return null;
    if(!Objects.equals(b.checkpoint.load(),checkpointRaw)||!fresh.verify(b,row)||!Objects.equals(b.checkpoint.load(),checkpointRaw)||!bound(b)||!role(b).equals(shape))return null;
    long now=clock.getAsLong();Map<String,Object> rec=map("project",project,"shape",shape,"checkpoint_sha",rawSha(checkpointRaw),"created",now,"expires",Math.addExact(now,MAX_AGE));
-   rec.put("id",digest(rec));rec.put("revoked",false);List<Object> rows=arr(bank.get("rows"));if(rows.size()>=MAX_ROWS)return null;
+   rec.put("id",digest(rec));rec.put("revoked",false);List<Object> rows=arr(bank.get("rows"));
+   List<Object> same=new ArrayList<>();
+   for(Object x:rows){Map<String,Object> r=obj(x);if(project.equals(r.get("project"))&&shape.equals(r.get("shape"))){
+    if(Boolean.TRUE.equals(r.get("revoked"))||n(r,"created")>now||rawSha(checkpointRaw).equals(r.get("checkpoint_sha")))return null;
+    same.add(x);
+   }}
+   rows.removeAll(same);if(rows.size()>=MAX_ROWS)return null;
    for(Object x:rows)if(rec.get("id").equals(obj(x).get("id")))return null;
    rows.add(rec);return db.cas(previous,auth.seal(bank))?s(rec,"id"):null;
   }catch(Exception e){return null;}
  }
  Preview preview(Bound b){
   try{if(!bound(b))return null;String shape=role(b),project=b.project(),raw=db.load();long now=clock.getAsLong();
-   List<Map<String,Object>> hits=new ArrayList<>();for(Object x:arr(load(raw,false).get("rows"))){Map<String,Object> r=obj(x);if(project.equals(r.get("project"))&&shape.equals(r.get("shape"))&&Boolean.FALSE.equals(r.get("revoked"))&&n(r,"created")<=now&&now<n(r,"expires"))hits.add(r);}
+   List<Map<String,Object>> hits=new ArrayList<>();for(Object x:arr(load(raw,false).get("rows"))){Map<String,Object> r=obj(x);if(project.equals(r.get("project"))&&shape.equals(r.get("shape"))){
+    if(Boolean.TRUE.equals(r.get("revoked"))||n(r,"created")>now)return null;
+    if(now<n(r,"expires"))hits.add(r);
+   }}
    if(hits.size()!=1)return null;return new Preview(project,b.execution(),s(hits.get(0),"id"),rawSha(raw));
   }catch(Exception e){return null;}
  }

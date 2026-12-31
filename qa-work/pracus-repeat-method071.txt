@@ -1,0 +1,1 @@
+One-shot 0.71 repeat-method verification: existing local methods, same project, explicit consent and revoke.
