@@ -1547,5 +1547,8 @@ def main():
     parser.add_argument("--no-browser",action="store_true");parser.add_argument("--photo-only",action="store_true")
     args=parser.parse_args()
     state=State(Workspace(args.project),Memory(args.memory),PhotoOnlyModel() if args.photo_only else LocalModel(args.port),args.github)
+    if args.photo_only:
+        from geometry_gui070 import configure_packaged_windows_geometry
+        configure_packaged_windows_geometry(state,photo_only=True)
     return serve(state,args.no_browser)
 if __name__=="__main__":main()

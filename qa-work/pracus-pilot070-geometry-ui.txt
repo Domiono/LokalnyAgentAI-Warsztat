@@ -1,1 +1,1 @@
-Stage24 exact QA-only disposable Git raw bytes and direct adb first-start prefs; real geometry gates unchanged.
+Stage25 actual packaged geometry launcher and official distributed license; native geometry independent gate.

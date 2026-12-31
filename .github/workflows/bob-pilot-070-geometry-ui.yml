@@ -24,7 +24,7 @@ jobs:
           New-Item -ItemType Directory -Force result | Out-Null
           git rev-parse HEAD | Tee-Object result/source.txt
           if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
-          if ((git rev-parse 'HEAD^') -ne 'fded9a964de2005b544e55da588eb734851b417a') { throw 'reviewed parent mismatch' }
+          if ((git rev-parse 'HEAD^') -ne 'e71dcc6a9602da4901b83de6f6db27bbcec88393') { throw 'reviewed parent mismatch' }
           git rev-parse 'HEAD^' | Tee-Object result/source-parent.txt
           # Windows checkout may transform LF. Never change its config or files.
           # Bootstrap directly from the exact committed raw Git blob; materialize
@@ -50,11 +50,16 @@ jobs:
           curl.exe --fail --location --proto '=https' --max-time 120 --max-filesize 37858374 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -o $nodeZip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ((Get-FileHash -Algorithm SHA256 $nodeZip).Hash.ToLowerInvariant() -ne '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc') { throw 'Node archive hash' }
+          # Verify actual official archive/exe/full distributed LICENSE; no LF normalization in runtime.
+          python "$qa/test_node_pin070.py" $nodeZip 2>&1 | Tee-Object "$proofDir/node-distribution-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proofDir/node-distribution-proof.txt" -Pattern '^PASS actual exact official ZIP/exe/full distributed LICENSE provision')) { throw 'missing official distribution proof' }
           python -m pip install --disable-pip-version-check playwright==1.62.0
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m playwright install chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          # No Node PATH executable for model generation; exact archive/exe/license only.
+          # Actual fixed packaged runtime in the production no-model CLI and managed launcher helper.
+          # No Node PATH executable, no arbitrary model execution.
           python "$qa/browser_geometry070.py" $nodeZip "$env:RUNNER_TEMP/geometry-engine/geometry.mjs" 2>&1 | Tee-Object "$proofDir/geometry-windows-ui.txt"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (-not (Select-String -Path "$proofDir/geometry-windows-ui.txt" -Pattern '^PASS GEOMETRY070 WINDOWS actual reviewed novel CSG')) { throw 'missing actual UI gate' }
@@ -79,7 +84,7 @@ jobs:
           mkdir -p result
           git rev-parse HEAD | tee result/source.txt
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = fded9a964de2005b544e55da588eb734851b417a
+          test "$(git rev-parse HEAD^)" = e71dcc6a9602da4901b83de6f6db27bbcec88393
           git rev-parse HEAD^ | tee result/source-parent.txt
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm

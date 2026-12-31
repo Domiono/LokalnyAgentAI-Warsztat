@@ -13,7 +13,11 @@
   "official_tag_license_url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/LICENSE",
   "official_tag_license_bytes": 157609,
   "official_tag_license_sha256": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b",
-  "license": "Node.js full tagged LICENSE including third-party notices; require exact release zip LICENSE to match or HOLD for inspection",
-  "metadata_verified": "Official manifest downloaded as small text; zip and exe byte sizes official HEAD; full small LICENSE text fetched and hashed. No binary downloaded or Windows runtime provision executed.",
-  "activation": "HOLD until explicit local verified zip provisioning and real Windows runtime and browser gate. No PATH lookup. Retain full LICENSE. Root may separately verify release signatures before packaging."
+  "license": "Full official Windows distribution LICENSE bytes, CRLF only differs from exact tagged LF; all MIT and third-party notices preserved verbatim. Runtime verifies original distributed bytes, never normalizes.",
+  "metadata_verified": "Actual official ZIP exact SHA/size, both member sizes/SHA/regular unencrypted entries independently streamed. No binary execution.",
+  "activation": "HOLD until actual verified Windows runtime and browser gate. No PATH lookup. Retain complete official distributed LICENSE.",
+  "official_distributed_license_bytes": 160555,
+  "official_distributed_license_sha256": "64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6",
+  "official_distributed_license_crc32": "f6a26326",
+  "distributed_license_lf_normalized_sha256_diagnostic_only": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b"
 }

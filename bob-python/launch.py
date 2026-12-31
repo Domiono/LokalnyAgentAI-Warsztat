@@ -2,6 +2,14 @@
 import argparse, os, secrets, socket, subprocess, sys, time, urllib.request
 from pathlib import Path
 
+def managed_gui_state(manager,project,memory_path,network=False):
+    from gui import State
+    from agent import Workspace,Memory
+    from geometry_gui070 import configure_packaged_windows_geometry
+    state=State(Workspace(project),Memory(memory_path),manager,network)
+    configure_packaged_windows_geometry(state)
+    return state
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--engine",required=True)
@@ -31,7 +39,7 @@ def main():
             # Do not block opening the UI on a multi-gigabyte model. Project
             # tools, calculators, imports and browser work without text inference;
             # ensure() still applies the full RAM/startup checks when needed.
-            state=State(Workspace(project),Memory(str(Path.home()/".local-agent-memory.sqlite")),manager,a.github)
+            state=managed_gui_state(manager,project,str(Path.home()/".local-agent-memory.sqlite"),a.github)
             return serve(state)
         finally:manager.stop()
     with socket.socket() as sock:

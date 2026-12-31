@@ -11,8 +11,12 @@ ZIP_SHA='97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc'
 ZIP_BYTES=37858374
 EXE_SHA='48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e'
 EXE_BYTES=91081032
-LICENSE_SHA='0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b'
-LICENSE_BYTES=157609
+TAG_LICENSE_SHA='0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b'
+TAG_LICENSE_BYTES=157609
+# Official Windows ZIP distributes the complete identical notices with CRLF.
+# Verify the actual distributed bytes; do not normalize at runtime.
+LICENSE_SHA='64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6'
+LICENSE_BYTES=160555
 def need(b):
  if not b:raise ValueError("Nie potwierdziłem oficjalnego lokalnego Node.js lub licencji. Warsztat pozostaje wyłączony.")
 def hfile(p,expected_size):
@@ -23,8 +27,9 @@ def hfile(p,expected_size):
    n+=len(b);need(n<=expected_size);h.update(b)
  need(n==expected_size);return h.hexdigest()
 def verify_files(root):
- root=Path(root);need(root.is_dir() and not root.is_symlink())
- node=root/'node.exe';license=root/'LICENSE'
+ from geometry_package070 import safe
+ root,_=safe(root,True);need({p.name for p in root.iterdir()}=={'node.exe','LICENSE'})
+ node=root/'node.exe';license=root/'LICENSE';safe(node);safe(license)
  need(hfile(node,EXE_BYTES)==EXE_SHA and hfile(license,LICENSE_BYTES)==LICENSE_SHA)
  return node
 def provision_local(approved_zip,approved_dest):
@@ -53,6 +58,7 @@ def verified_windows_runtime(root):
  """Trusted packaging/launcher host only. Execute only after exact file and license verification."""
  need(os.name=='nt')
  node=verify_files(root)
- r=subprocess.run([str(node.resolve()),'--version'],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=8,check=False)
+ from geometry_package070 import clean_node_env
+ r=subprocess.run([str(node.resolve()),'--version'],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=8,check=False,env=clean_node_env(),cwd=str(node.parent.resolve()))
  need(r.returncode==0 and r.stdout.decode('ascii','strict').strip()==VERSION)
  return node.resolve(),EXE_SHA

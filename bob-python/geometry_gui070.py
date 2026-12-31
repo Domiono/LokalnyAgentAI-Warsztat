@@ -1,5 +1,6 @@
 """Private localhost host-only visual form actions. Runtime installation is private packaging seam."""
-import base64,hashlib,hmac
+import base64,hashlib,hmac,os,subprocess
+from pathlib import Path
 import goal_contract068 as c
 from geometry_desktop_review070 import Review,LocalRuntime,need
 ACTIONS=("pilot070_geometry_status","pilot070_geometry_enable","pilot070_geometry_disable","pilot070_geometry_prepare","pilot070_geometry_select","pilot070_geometry_discard","pilot070_geometry_export")
@@ -11,12 +12,40 @@ def scope(state):
 def install_runtime(state,node_path,node_sha,script_path):
  # Only trusted local launcher may call; no HTTP fields point at executables.
  state._geometry070_runtime=LocalRuntime(node_path,node_sha,script_path)
-def install_verified_windows_runtime(state,protected_runtime_dir,protected_geometry_script):
+def install_verified_windows_runtime(state,protected_runtime_dir,protected_geometry_script,*,packaged_root=None):
  # Local launcher integration once exact licensed files are provisioned.
  # Do not expose this entrypoint through State.action/HTTP.
  from node_windows_pin070 import verified_windows_runtime
+ from geometry_package070 import verify_geometry_package,safe
+ if packaged_root is not None:
+  root,_=safe(packaged_root,True);geo,_=safe(root/"geometry",True)
+  need(Path(protected_runtime_dir)==geo/"node-runtime" and Path(protected_geometry_script)==geo/"geometry.mjs")
+ verify_geometry_package(protected_geometry_script)
  node,digest=verified_windows_runtime(protected_runtime_dir)
- install_runtime(state,node,digest,protected_geometry_script)
+ rt=LocalRuntime(Path(protected_runtime_dir)/"node.exe",digest,protected_geometry_script,windows_runtime=protected_runtime_dir,packaged_root=packaged_root)
+ rt.verify();state._geometry070_runtime=rt
+def configure_packaged_windows_geometry(state,*,photo_only=False):
+ # Called only by real launch hosts. No disk scan, executable or model start;
+ # verify on first explicit geometry panel status/enable.
+ if os.name!="nt":return False
+ state._geometry070_packaged_root=Path(__file__).absolute().parent
+ state._geometry070_photo_only=photo_only is True
+ return True
+def packaged_runtime(state):
+ root=getattr(state,"_geometry070_packaged_root",None)
+ rt=getattr(state,"_geometry070_runtime",None)
+ if root is None:return rt # direct isolated legacy QA host seam only
+ try:
+  from geometry_package070 import packaged_layout
+  if rt is not None:
+   need(rt.packaged_root==root);rt.verify();return rt
+  runtime,script=packaged_layout(root)
+  install_verified_windows_runtime(state,runtime,script,packaged_root=root)
+  return state._geometry070_runtime
+ except (OSError,ValueError,TypeError,subprocess.SubprocessError):
+  # Missing/tampered package affects only its own feature, not chat or peers.
+  cancel(state);state._geometry070_review=None;state._geometry070_runtime=None
+  return None
 def idle(state):
  # Host test seam for synthetic no-model fixture only. Never set by API data.
  fixture=getattr(state,"_geometry070_fixture_idle",None)
@@ -24,6 +53,9 @@ def idle(state):
  from managed_engine import ManagedEngine
  from heavy_local068 import release_owned
  model=state.agent.model
+ if getattr(state,"_geometry070_packaged_root",None) is not None and getattr(state,"_geometry070_photo_only",False) is True and getattr(model,"text_available",True) is False:
+  from model_profiles import available_windows_ram
+  free=available_windows_ram();return type(free) is int and free>=768*1024*1024
  if not isinstance(model,ManagedEngine):return False
  release_owned(model)
  return model.proc is None and model.active is None and type(free:=model.ram()) is int and free>=768*1024*1024
@@ -31,7 +63,10 @@ def cancel(state):
  p=getattr(state,"_geometry070_review",None)
  if p is not None:p.cancel()
 def action(state,name,data):
- rt=getattr(state,"_geometry070_runtime",None);p=getattr(state,"_geometry070_review",None)
+ if name=="pilot070_geometry_status":need(data=={})
+ if name=="pilot070_geometry_enable":need(data=={"confirmation":True})
+ rt=packaged_runtime(state) if name in ("pilot070_geometry_status","pilot070_geometry_enable") else getattr(state,"_geometry070_runtime",None)
+ p=getattr(state,"_geometry070_review",None)
  if name=="pilot070_geometry_status":
   need(data=={});return {"available":rt is not None,"enabled":p is not None}
  if name=="pilot070_geometry_enable":

@@ -15,13 +15,23 @@ def file_sha(p):
   for b in iter(lambda:f.read(1024*1024),b''):h.update(b)
  return h.hexdigest()
 class LocalRuntime:
- def __init__(self,node,node_sha,script):
-  self.node=Path(node);self.node_sha=node_sha;self.script=Path(script)
+ def __init__(self,node,node_sha,script,windows_runtime=None,packaged_root=None):
+  self.node=Path(node);self.node_sha=node_sha;self.script=Path(script);self.windows_runtime=Path(windows_runtime) if windows_runtime is not None else None;self.packaged_root=Path(packaged_root) if packaged_root is not None else None
+ def verify(self):
+  from geometry_package070 import verify_geometry_package,safe
+  if self.packaged_root is not None:
+   root,_=safe(self.packaged_root,True);geo,_=safe(root/"geometry",True)
+   need(self.windows_runtime==geo/"node-runtime" and self.script==geo/"geometry.mjs" and self.node==self.windows_runtime/"node.exe")
+  if self.windows_runtime is not None:
+   from node_windows_pin070 import verify_files,EXE_SHA
+   node=verify_files(self.windows_runtime);need(node.resolve()==self.node.resolve() and self.node_sha==EXE_SHA)
+  else:safe(self.node);need(file_sha(self.node)==self.node_sha)
+  verify_geometry_package(self.script);return True
  def run(self,outcome,cancelled):
-  need(not cancelled() and self.node.is_file() and not self.node.is_symlink() and file_sha(self.node)==self.node_sha)
-  need(self.script.is_file() and not self.script.is_symlink() and sha(self.script.read_bytes())==gp.ENGINE_SHA)
+  need(not cancelled());self.verify();need(not cancelled())
   source=c.canonical(outcome["geometry"]).encode();need(len(source)<=16384)
-  child=subprocess.Popen([str(self.node.resolve()),"--max-old-space-size=96",str(self.script.resolve())],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+  from geometry_package070 import clean_node_env
+  child=subprocess.Popen([str(self.node.resolve()),"--max-old-space-size=96",str(self.script.resolve())],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=clean_node_env(),cwd=str(self.script.parent.resolve()))
   end=time.monotonic()+12
   try:
    payload=source
@@ -64,6 +74,7 @@ class Review:
   try:
    need(self.current(scope) and explicit is True and not cancelled() and self.owned(epoch) and self.same(token,self.draft))
    until=self.deadline(epoch,20);self.draft=None;self.until=until
+   if isinstance(self.runtime,LocalRuntime):self.runtime.verify()
    need(confirmed_idle() is True and self.current(scope) and self.owned(epoch) and not cancelled() and self.owned(epoch))
    receipt=self.runtime.run(outcome,cancelled);need(self.current(scope) and self.owned(epoch) and not cancelled() and self.owned(epoch))
    raw,preview,proof=gp.verify(outcome,receipt)
