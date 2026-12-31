@@ -243,7 +243,16 @@ final class PublicResearch {
   Set<String> hosts=new HashSet<>();for(int i=0;i<links.length();i++)hosts.add(host(links.getString(i)));String scope=hosts.size()==1?"Jedna witryna — bez niezależnego porównania.":"Odczytane różne domeny: "+hosts.size()+". Niezależność wydawców niepotwierdzona.";String comparison=official?formatComparison(query,links,formatRows):"";StringBuilder text=new StringBuilder("Sprawdziłem publiczne strony ("+links.length()+" ze znalezionych wyników).\nZakres: "+provider+".\n"+scope+"\n"+coverage+ResearchChecks059.summary(partial.isEmpty()?quotes:quotes.subList(0,fullCount))+comparison);if(comparison.isEmpty()&&definitionIndex>0){text.append("Krótka definicja z odczytanej strony [S").append(definitionIndex).append("]: „").append(definition).append("”\n");}else if(comparison.isEmpty()){text.append("Znalezione fragmenty, nie pełne potwierdzenie:\n");for(String line:lines)text.append(line).append("\n");}else text.append("\nŹródła i odczytane fragmenty są dostępne poniżej.\n");text.append("Źródła odczytane przez Boba:");for(int i=0;i<links.length();i++)text.append("\n[S").append(i+1).append("] ").append(links.getString(i));
   return new Result(text.toString(),links,sources);
  }
- static String normalizeQuote067(String text){return text.replaceAll("(?U)\\s+"," ").trim();}
+ static String normalizeQuote067(String text){
+  // Android ICU rejects Java inline (?U). Normalize Unicode whitespace
+  // explicitly (including NBSP and NEL) without regex.
+  StringBuilder out=new StringBuilder();boolean pending=false;
+  for(int at=0;at<text.length();){int cp=text.codePointAt(at);at+=Character.charCount(cp);
+   if(Character.isWhitespace(cp)||Character.isSpaceChar(cp)||cp==0x85){pending=out.length()>0;continue;}
+   if(pending){out.append(' ');pending=false;}out.appendCodePoint(cp);
+  }
+  return out.toString();
+ }
  static boolean formatQuery(String q){Set<String> words=new HashSet<>(Arrays.asList(ResearchPolicy.fold(q).split("[^a-z0-9]+")));return words.containsAll(Arrays.asList("glb","gltf","texture"));}
  static String formatComparison(String q,JSONArray links,Map<String,List<String>> rows)throws Exception{
   if(!formatQuery(q))return "";

@@ -50,6 +50,8 @@ def prepare(rows):
             direct=follow.parse(text)
             natural=artifact.request(text)
             if natural and natural[2]:return None,AMBIG.format(i=i)
+            import file_health067
+            health=file_health067.explicit(text)
             extras=[(k,(v,)) for k,mod in (("csvstructure",csv_check053),("png",png_info052),("wav",wav_check055),("zip",zip_metadata056),("glbmeta",glb_summary053)) if (v:=mod.request(text)) is not None]
             if len(extras)>1 or direct and extras:return None,HOLD.format(i=i)
             operations=[direct] if direct else extras
@@ -58,6 +60,9 @@ def prepare(rows):
                 candidate=[(kind,(path,None) if kind=="hash" else (path,)) for kind in kinds]
                 if operations and operations!=candidate:return None,HOLD.format(i=i)
                 operations=candidate
+            if health:
+                if operations:return None,HOLD.format(i=i)
+                operations=[(k,(health[0],)) for k in health[1]]
             if operations:
                 if len({k for k,_ in operations})!=len(operations):return None,HOLD.format(i=i)
                 out.append((text,operations,None));previous_text=text if direct else None;unit_ctx=None;calc_ctx=None;continue

@@ -36,9 +36,11 @@ final class NaturalReadPlan066{
    ReadonlyFollow065.Cmd shortForm=ReadonlyFollow065.request(text);if(shortForm==null)shortForm=ReadonlyFollow065.request("A "+text);
    if(shortForm!=null){ReadonlyFollow065.Step rewritten=ReadonlyFollow065.rewrite(previous,shortForm);if(rewritten==null)return new Plan(null,hold(z+1));text=rewritten.command;}
    ReadonlyFollow065.Step direct=ReadonlyFollow065.parse(text);ArtifactIntent065.Cmd a=ArtifactIntent065.request(text);if(a!=null&&a.ambiguous)return new Plan(null,ambig(z+1));
+   ArtifactIntent065.Cmd health=FileHealth067.explicit(text);
    ArrayList<Read> ops=new ArrayList<>();maybe(ops,"csvstructure",CsvCheck053.request(text));maybe(ops,"png",PngInfo052.request(text));maybe(ops,"wav",WavCheck055.request(text));maybe(ops,"zip",ZipMetadata056.request(text));maybe(ops,"glbmeta",GlbSummary053.request(text));
    if(ops.size()>1||direct!=null&&!ops.isEmpty())return new Plan(null,hold(z+1));if(direct!=null)ops.add(new Read(direct.kind,direct.args));
    if(a!=null){ArrayList<Read> candidate=new ArrayList<>();for(String k:a.kinds)candidate.add(new Read(k,k.equals("hash")?new String[]{a.path,null}:new String[]{a.path}));if(!ops.isEmpty()&&!same(ops,candidate))return new Plan(null,hold(z+1));ops=candidate;}
+   if(health!=null){if(!ops.isEmpty())return new Plan(null,hold(z+1));for(String k:health.kinds)ops.add(new Read(k,new String[]{health.path}));}
    if(!ops.isEmpty()){Set<String> seen=new HashSet<>();for(Read r:ops)if(!seen.add(r.kind))return new Plan(null,hold(z+1));out.add(new Step(ops,null));previous=direct;unit=null;calculator=null;continue;}
    previous=null;ChatCalculator065.Cmd c=ChatCalculator065.request(text,calculator);if(c==null&&calculator!=null)c=ChatCalculator065.request("A "+text,calculator);
    if(c!=null){if(c.m.equals("chain_bad"))return new Plan(null,hold(z+1));TextWorkshop065.Result r=ChatCalculator065.run(c,calculator);out.add(new Step(new ArrayList<>(),r.text));calculator=r.anchor;unit=null;continue;}

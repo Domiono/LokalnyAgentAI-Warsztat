@@ -1,0 +1,1 @@
+0.67 actual portable HDRI scene render with two synthetic verified maps and same camera bounds.

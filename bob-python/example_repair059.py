@@ -280,6 +280,9 @@ def verify(chat,row):
         old=read_bytes(chat.s.w,path).decode("utf-8")
         probe.require(project==row["example_project"] and digest(old)==row["exact_old"])
         raw=stored(chat)
+        if row.get("repair_transfer067"):
+            import repair_transfer067
+            repair_transfer067.verify(chat,row,raw,project,old)
         if row.get("repair_lesson065"):
             import repair_lesson065 as lesson
             _,_,candidate=lesson.resolve(lesson.stored(chat),raw,project,path,"replay",old)

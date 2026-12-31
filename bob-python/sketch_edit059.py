@@ -67,6 +67,9 @@ def specification(recipe):
             return spec
     except (ValueError, KeyError, TypeError, IndexError, OverflowError):
         pass
+    from model_material067 import recover_layout
+    layout=recover_layout(recipe)
+    if layout:return layout[0]
     raise material_chat059.Invalid(CUSTOM)
 
 
@@ -149,7 +152,8 @@ def revise(recipe, change, db=None):
         spec["primary_color"] = _color(value)
     else:
         raise material_chat059.Invalid(INVALID)
-    updated = expand(spec)
+    from model_material067 import expand_spec
+    updated = expand_spec(recipe,spec)
     if _same(updated, recipe):
         raise material_chat059.Invalid(SAME)
     return updated, describe(spec, key == "pbr")

@@ -526,6 +526,10 @@ class ChatAgent:
             return self.result(creative_request066.HOLD if creative_kind066=="creative_hold" else creative_request066.MULTI)
         if creative_kind066 in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import model_material067
+        material_model= model_material067.request(text)
+        if material_model is not None:
+            return model_material067.handle(self,text,material_model,a)
         import chat_table065
         table_command=chat_table065.request(text)
         if table_command is not None:
@@ -557,10 +561,24 @@ class ChatAgent:
         if scene_job is not None:
             self.add("user",text)
             return scene_render066.handle(self,scene_job)
+        import file_health067
+        health_cmd=file_health067.request(text,a,self.project_key())
+        if health_cmd is not None:return file_health067.handle(self,text,health_cmd,a)
         import artifact_intent065
         natural_artifact=artifact_intent065.choice(text,a,self.project_key()) or artifact_intent065.request(read_text)
         if natural_artifact is not None:
             return artifact_intent065.run(self,text,natural_artifact)
+        import measurement_follow067
+        measurement_follow=measurement_follow067.request(text)
+        if measurement_follow is not None:
+            measurement_prior=measurement_follow067.previous(self,a)
+            if measurement_prior is not None:
+                return measurement_follow067.handle(self,text,measurement_follow,measurement_prior)
+            if measurement_follow[1]:
+                if measurement_follow[0] and measurement_follow067.legacy_context(self,a):
+                    import readonly_follow065
+                    return readonly_follow065.handle(self,text,("file",measurement_follow[0]),a)
+                return measurement_follow067.handle(self,text,measurement_follow,None)
         import readonly_follow065
         follow_readonly=readonly_follow065.request(text)
         if follow_readonly is not None:
@@ -799,11 +817,21 @@ class ChatAgent:
         if intent_benchmark is not None:
             self.add("user",text)
             return self.result(intent_benchmark066.run(self,intent_benchmark),anchor={"kind":"local_chat_history"})
+        import functional_model067
+        function_test=functional_model067.request(text)
+        if function_test is not None:
+            self.add("user",text)
+            return self.result(functional_model067.run(self,function_test),anchor={"kind":"local_chat_history"})
         import model_evaluation065
         evaluation=model_evaluation065.request(text)
         if evaluation is not None:
             self.add("user",text)
             return self.result(model_evaluation065.run(self,evaluation),anchor={"kind":"local_chat_history"})
+        import repair_transfer067
+        repair_transfer=repair_transfer067.request(text)
+        if repair_transfer is not None:
+            self.add("user",text)
+            return self.result(repair_transfer067.handle(self,repair_transfer),anchor={"kind":"local_chat_history"})
         import repair_lesson065
         lesson=repair_lesson065.request(text)
         if lesson is not None:

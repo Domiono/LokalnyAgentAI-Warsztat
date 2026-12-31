@@ -1,0 +1,1 @@
+Reviewed 0.67 exact dual-platform QA cases: measurement_follow067, file_health067, repairtransfer067, functionalmodel067, modelmaterial067

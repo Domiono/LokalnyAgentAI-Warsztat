@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
     }};
     private final Map<String,String> seen=new HashMap<>();
     private static final Set<String> EXT=new HashSet<>(Arrays.asList("py","js","ts","java","kt","cpp","h","c","cs","gd","json","md","txt","toml","html","css","yaml","yml"));
-    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,projectExamples065,symptomTask066,symptomMarker066,packageImport066,compositionTask066,compositionMarker066,traceNameMarker066,traceKeywordMarker067,traceAttributeMarker067,signalTask066,signalMarker066,nodeTask067,nodeMarker067,assetFrom061,assetTo061,assetProject061,assetSourceSha061; boolean assetAutolocate061,assetAutoaudit061,triageRepair064,repairLesson065; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
+    private static final class Proposal {String path,text,old,oldText,undoId,exampleProject,projectExamples065,symptomTask066,symptomMarker066,packageImport066,compositionTask066,compositionMarker066,traceNameMarker066,traceKeywordMarker067,traceAttributeMarker067,signalTask066,signalMarker066,nodeTask067,nodeMarker067,assetFrom061,assetTo061,assetProject061,assetSourceSha061; String repairTransfer067; boolean assetAutolocate061,assetAutoaudit061,triageRepair064,repairLesson065; Proposal(String p,String t,String o,String before){path=p;text=t;old=o;oldText=before;}}
     private interface Job {void run() throws Exception;}
 
     @Override public void onCreate(Bundle b){
@@ -1147,7 +1147,9 @@ public class MainActivity extends Activity {
         walk(root,prefix,0,f);return f;
     }
     private JSONArray listFiles()throws Exception{return fileListing("").paths;}
-    private void walk(Uri parent,String prefix,int depth,FileListing f)throws Exception{
+    private FileListing healthFileListing067(String name)throws Exception{FileListing f=new FileListing();walk(rootDoc(),"",0,f,name);return f;}
+    private void walk(Uri parent,String prefix,int depth,FileListing f)throws Exception{walk(parent,prefix,depth,f,null);}
+    private void walk(Uri parent,String prefix,int depth,FileListing f,String exactHealthName)throws Exception{
         if(depth>4||f.paths.length()>=100||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
         Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
         String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
@@ -1156,8 +1158,8 @@ public class MainActivity extends Activity {
             while(c.moveToNext()){
                 if(f.paths.length()>=100||f.entries++>=2000){f.limited=true;return;}
                 String name=c.getString(1);if(!allowedName(name))continue;
-                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))walk(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),prefix+name+"/",depth+1,f);
-                else if(allowedFile(name))f.paths.put(prefix+name);
+                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))walk(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),prefix+name+"/",depth+1,f,exactHealthName);
+                else if(exactHealthName==null?allowedFile(name):name.equalsIgnoreCase(exactHealthName))f.paths.put(prefix+name);
             }
         }
     }
@@ -1739,6 +1741,12 @@ public class MainActivity extends Activity {
         String original=strictText(rawFile(p.path));
         if(!hash(original).equals(p.old))throw new IOException(ExampleRepair059.OUTDATED);
         String raw=prefs.getString(ExampleMemory059.KEY,"{}");
+        if(p.repairTransfer067!=null){
+            String sourcePath=p.repairTransfer067,source=strictText(rawFile(sourcePath)),proof=prefs.getString(RepairLesson065.KEY,"{}");
+            RepairTransfer067.Result transfer=RepairTransfer067.plan(proof,raw,p.exampleProject,sourcePath,p.path,source,original);
+            if(!p.text.equals(transfer.proposal)||!source.equals(strictText(rawFile(sourcePath)))||!proof.equals(prefs.getString(RepairLesson065.KEY,"{}")))
+                throw new IOException(ExampleRepair059.OUTDATED);
+        }
         if(p.repairLesson065){
             String lessons=prefs.getString(RepairLesson065.KEY,"{}");
             RepairLesson065.Result known=RepairLesson065.resolve(lessons,raw,p.exampleProject,p.path,"replay",original);
@@ -2374,6 +2382,16 @@ public class MainActivity extends Activity {
             }
             chatAppend("assistant","creative_hold".equals(creativeKind066)?CreativeRequest066.HOLD:CreativeRequest066.MULTI);return;
         }
+        final ModelMaterial067.Cmd modelMaterial=ModelMaterial067.request(text);
+        if(modelMaterial!=null){final JSONObject materialBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(modelMaterial.bad){chatReply(ModelMaterial067.BAD);return;}
+            job("Sprawdzam i zmieniam materiały części modelu…",()->{
+                try{AbsoluteModel064.Result r=ModelMaterial067.build(getCacheDir(),modelMaterial,materialBefore);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(ModelMaterial067.HOLD.equals(e.getMessage())?ModelMaterial067.HOLD:ModelMaterial067.BAD);}
+            });return;
+        }
         final PoliteRead066.Normalized readRequest066=PoliteRead066.normalize(text);
         if(readRequest066.hold){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatReply(PoliteRead066.HOLD);return;}
         final String readText=readRequest066.text;
@@ -2438,28 +2456,88 @@ public class MainActivity extends Activity {
                 final ResultScope065.Result result=r;ui(()->{if(scopeFolder!=null&&!scopeFolder.equals(tree)){chatReply("Folder projektu zmienił się podczas odczytu.");return;}chatAppendAnchor(result.answer,null,result.keep);status.setText("Zakres sprawdzony.");});
             });return;
         }
+        final Uri healthFolder067=tree;final JSONObject healthPrior067=lastChatAnchor();
+        FileHealth067.Cmd healthCandidate067=null;
+        try{healthCandidate067=FileHealth067.request(text,healthPrior067,healthFolder067==null?null:hash(healthFolder067.toString()));}catch(Exception ignored){}
+        if(healthCandidate067!=null){
+            final FileHealth067.Cmd health=healthCandidate067;List<String> picks=null;String source=null;
+            try{if(healthFolder067!=null&&health.mode.equals("choice")){picks=FileHealth067.choices(healthPrior067,hash(healthFolder067.toString()),chatHistory);source=healthPrior067.optString("source");}
+                else if(health.mode.equals("path"))source=TextWorkshop065.digest(text);}catch(Exception ignored){}
+            final List<String> choices=picks;final String sourceHash=source;
+            hideKeyboard();chatInput.setText("");chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatną kontrolę pliku]":text);
+            if(healthFolder067==null||health.mode.equals("hold")){chatReply(FileHealth067.HOLD);return;}
+            if(health.mode.equals("choice")&&(choices==null||health.index<1||health.index>choices.size())){chatAppendAnchor(FileHealth067.HOLD,null,healthPrior067);return;}
+            job("Sprawdzam podstawową strukturę wskazanego pliku…",()->{
+                try{
+                    if(!Objects.equals(healthFolder067,tree))throw new IOException();
+                    String project=hash(healthFolder067.toString()),path=health.path;
+                    if(health.mode.equals("choice")){
+                        FileListing f=healthFileListing067(healthPrior067.optString("name"));FileLocator056.Result found=FileLocator056.locate(f.paths,f.limited,healthPrior067.optString("name"));
+                        if(!choices.equals(found.candidates)){chatReply(FileSelection067.STALE);return;}path=choices.get(health.index-1);
+                    }else if(!projectAssetExists(path)){
+                        if(!health.mode.equals("path")||path.contains("/")){chatReply(FileHealth067.HOLD);return;}
+                        FileListing f=healthFileListing067(path);FileLocator056.Result found=FileLocator056.locate(f.paths,f.limited,path);
+                        if(!found.candidates.isEmpty()){
+                            JSONObject e=new JSONObject().put("kind","project_read").put("file_health_choice067",true).put("project",project).put("name",path).put("choices",new JSONArray(found.candidates)).put("source",sourceHash);
+                            String answer="Znalazłem kilka plików o tej nazwie. Wybierz numer; wtedy wykonam podstawowe sprawdzenie.\n"+found.text;
+                            ui(()->{if(!Objects.equals(healthFolder067,tree)){chatReply(FileHealth067.HOLD);return;}chatAppendAnchor(answer,null,e);});return;
+                        }
+                        if(found.path==null){chatReply(FileHealth067.HOLD);return;}path=found.path;
+                    }
+                    if(!projectAssetExists(path)||FileHealth067.kinds(path)==null){chatReply(FileHealth067.HOLD);return;}
+                    String report=FileHealth067.report(path,(kind,args)->readLocalTool065(healthFolder067,kind,args));String answer="Podstawowe sprawdzenie pliku "+path+":\n"+report+"\n"+FileHealth067.SCOPE;
+                    JSONObject e=new JSONObject().put("kind","project_read").put("project",project);
+                    if(sourceHash!=null&&!report.contains(ReadonlyBatch065.FAIL))MeasurementFollow067.add(e,MeasurementFollow067.marker(sourceHash,FileHealth067.kinds(path),""));
+                    ui(()->{if(!Objects.equals(healthFolder067,tree)){chatReply(FileHealth067.HOLD);return;}chatAppendAnchor(answer,null,e);});
+                }catch(Exception e){chatReply(FileHealth067.HOLD);}
+            });return;
+        }
         ArtifactIntent065.Cmd pickedArtifact065=null;final Uri artifactFolder065=tree;
         try{pickedArtifact065=ArtifactIntent065.choice(text,lastChatAnchor(),artifactFolder065==null?null:hash(artifactFolder065.toString()));}catch(Exception ignored){}
         final ArtifactIntent065.Cmd artifactIntent065=pickedArtifact065==null?ArtifactIntent065.request(readText):pickedArtifact065;
         if(artifactIntent065!=null){
+            JSONObject measurementMarker067=null;
+            try{if(artifactFolder065!=null)measurementMarker067=MeasurementFollow067.evidence(chatHistory,lastChatAnchor(),hash(artifactFolder065.toString()),text,artifactIntent065);}catch(Exception ignored){}
+            final JSONObject measurementEvidence067=measurementMarker067;
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(artifactIntent065.path.isEmpty()||artifactIntent065.kinds.isEmpty()){chatReply(ArtifactIntent065.HOLD);return;}
             if(artifactFolder065==null){chatReply(ArtifactIntent065.BAD);return;}
             job("Dobieram pomiar wskazanego pliku…",()->{
                 try{
                     if(!artifactFolder065.equals(tree)||!projectAssetExists(artifactIntent065.path))throw new IOException(ArtifactIntent065.BAD);
-                    if(artifactIntent065.ambiguous){final JSONObject a=new JSONObject().put("kind","artifact_intent065").put("project",hash(artifactFolder065.toString())).put("path",artifactIntent065.path);
+                    if(artifactIntent065.ambiguous){final JSONObject a=MeasurementFollow067.add(new JSONObject().put("kind","artifact_intent065").put("project",hash(artifactFolder065.toString())).put("path",artifactIntent065.path),measurementEvidence067);
                         ui(()->{if(!artifactFolder065.equals(tree)){chatReply(ArtifactIntent065.BAD);return;}chatAppendAnchor("Rozmiar GLB może znaczyć różne rzeczy. Wybierz 1 — wymiary lokalnych siatek albo 2 — metadane pliku (w tym bajty i szacowane trójkąty).",null,a);});return;}
                     StringBuilder out=new StringBuilder();for(String kind:artifactIntent065.kinds){
                         String answer;try{answer=readLocalTool065(artifactFolder065,kind,new String[]{artifactIntent065.path,null});}catch(Exception e){answer=ArtifactIntent065.BAD;}
                         if(out.length()>0)out.append("\n");out.append("Sprawdzam ").append(ArtifactIntent065.label(kind)).append(":\n").append(answer);
                     }
-                    final JSONObject a=new JSONObject().put("kind","project_read").put("project",hash(artifactFolder065.toString()));
+                    final JSONObject a=MeasurementFollow067.add(new JSONObject().put("kind","project_read").put("project",hash(artifactFolder065.toString())),measurementEvidence067);
                     ui(()->{if(!artifactFolder065.equals(tree)){chatReply(ArtifactIntent065.BAD);return;}chatAppendAnchor(out.toString(),null,a);status.setText("Odczyt zakończony.");});
                 }catch(Exception e){chatReply(ArtifactIntent065.BAD);}
             });return;
         }
-        final ReadonlyFollow065.Cmd followReadonly065=ReadonlyFollow065.request(text);
+        final MeasurementFollow067.Cmd nextMeasurement067=MeasurementFollow067.request(text);
+        ReadonlyFollow065.Cmd explicitLegacyMeasurement067=null;
+        if(nextMeasurement067!=null){
+            final Uri folder=tree;JSONObject marker=null;try{if(folder!=null)marker=MeasurementFollow067.previous(chatHistory,lastChatAnchor(),hash(folder.toString()));}catch(Exception ignored){}
+            if(marker==null&&nextMeasurement067.explicit&&!nextMeasurement067.path.isEmpty())try{
+                if(folder!=null&&ReadonlyFollow065.previous(chatHistory,lastChatAnchor(),hash(folder.toString()))!=null)explicitLegacyMeasurement067=new ReadonlyFollow065.Cmd("file",nextMeasurement067.path);
+            }catch(Exception ignored){}
+            if(marker!=null||nextMeasurement067.explicit&&explicitLegacyMeasurement067==null){
+                final JSONObject prior=marker;hideKeyboard();chatInput.setText("");chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatny pomiar]":text);
+                if(prior==null){chatReply(MeasurementFollow067.HOLD);return;}
+                final List<String> kinds=MeasurementFollow067.kinds(prior);final String path=nextMeasurement067.path;
+                if(folder==null||!MeasurementFollow067.valid(path,kinds)){chatReply(MeasurementFollow067.BAD);return;}
+                for(String part:path.split("/",-1))if(!allowedName(part)){chatReply(MeasurementFollow067.BAD);return;}
+                job("Kontynuuję ten sam lokalny pomiar…",()->{
+                    try{if(!folder.equals(tree)||!projectAssetExists(path))throw new IOException();
+                        String result=MeasurementFollow067.report(path,kinds,(kind,args)->readLocalTool065(folder,kind,args));JSONObject e=result.equals(MeasurementFollow067.BAD)?null:MeasurementFollow067.add(new JSONObject().put("kind","project_read").put("project",hash(folder.toString())),prior);
+                        ui(()->{if(!folder.equals(tree)){chatReply(MeasurementFollow067.BAD);return;}chatAppendAnchor(result,null,e);});
+                    }catch(Exception e){chatReply(MeasurementFollow067.BAD);}
+                });return;
+            }
+        }
+        final ReadonlyFollow065.Cmd followReadonly065=explicitLegacyMeasurement067!=null?explicitLegacyMeasurement067:ReadonlyFollow065.request(text);
         if(followReadonly065!=null){
             final Uri folder=tree;ReadonlyFollow065.Step prior;
             try{prior=ReadonlyFollow065.previous(chatHistory,lastChatAnchor(),folder==null?null:hash(folder.toString()));}
@@ -3226,6 +3304,33 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(IntentBenchmark066.BAD);}
             });return;
         }
+        final String functionalModel067=FunctionalModel067.request(text);
+        if(functionalModel067!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(functionalModel067.equals("run")&&!textRunning()){chatReply(ModelEvaluation065.NO_MODEL);return;}
+            final java.lang.Process tested=engine;final int testPort=port;final String testKey=apiKey;final String filename=model==null?"":model.getName();
+            job("Sprawdzam 12 funkcjonalnych zadań modelu…",()->{
+                try{
+                    String raw=prefs.getString(FunctionalModel067.KEY,"[]");JSONArray rows=FunctionalModel067.load(raw);
+                    if(functionalModel067.equals("run")){
+                        if(!textRunning()||engine!=tested||port!=testPort)throw new IOException( FunctionalModel067.BAD);
+                        ModelProfiles profile=ModelProfiles.byFile(filename);
+                        JSONArray record=FunctionalModel067.evaluate(body->{
+                            if(!textRunning()||engine!=tested||port!=testPort||!filename.equals(model.getName()))throw new IOException(FunctionalModel067.BAD);
+                            return ModelEvaluation065.local(testPort,testKey,ModelProfiles.qwen3(filename),body);
+                        },profile==null?ModelEvaluation065.UNKNOWN:profile.name);
+                        if(!textRunning()||engine!=tested||port!=testPort||!filename.equals(model.getName())||!raw.equals(prefs.getString(FunctionalModel067.KEY,"[]")))throw new IOException(FunctionalModel067.BAD);
+                        JSONArray updated=new JSONArray().put(record);if(rows.length()>0)updated.put(rows.get(0));String value=updated.toString();FunctionalModel067.load(value);
+                        if(!prefs.edit().putString(FunctionalModel067.KEY,value).commit()){
+                            prefs.edit().putString(FunctionalModel067.KEY,raw).commit();throw new IOException(FunctionalModel067.BAD);
+                        }
+                        rows=updated;
+                    }
+                    String answer=FunctionalModel067.report(rows);
+                    ui(()->{try{chatAppendAnchor(answer,null,new JSONObject().put("kind","local_chat_history"));status.setText("Funkcjonalny test modelu zakończony.");}catch(Exception e){chatReply(FunctionalModel067.BAD);}});
+                }catch(Exception e){chatReply(FunctionalModel067.BAD);}
+            });return;
+        }
         final String modelEvaluation=ModelEvaluation065.request(text);
         if(modelEvaluation!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
@@ -3251,6 +3356,29 @@ public class MainActivity extends Activity {
                     String answer=ModelEvaluation065.report(rows);
                     ui(()->{try{chatAppendAnchor(answer,null,new JSONObject().put("kind","local_chat_history"));status.setText("Test modelu zakończony.");}catch(Exception e){chatReply(ModelEvaluation065.BAD);}});
                 }catch(Exception e){chatReply(ModelEvaluation065.BAD);}
+            });return;
+        }
+        final String[] repairTransfer=RepairTransfer067.request(text);
+        if(repairTransfer!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null||!FunctionProbe059.safe(repairTransfer[0])||!FunctionProbe059.safe(repairTransfer[1])){chatReply(RepairTransfer067.BAD);return;}
+            if(proposal!=null||groupProposal!=null){chatReply(ExampleRepair059.BUSY);return;}
+            final Uri folder=tree;
+            job("Sprawdzam czy można przenieść naprawę wzoru…",()->{
+                try{
+                    String a=repairTransfer[0],b=repairTransfer[1],project=hash(folder.toString()),proof=prefs.getString(RepairLesson065.KEY,"{}"),tests=prefs.getString(ExampleMemory059.KEY,"{}");
+                    String source=strictText(rawFile(a)),destination=strictText(rawFile(b));
+                    RepairTransfer067.Result result=RepairTransfer067.plan(proof,tests,project,a,b,source,destination);
+                    if(!folder.equals(tree)||!source.equals(strictText(rawFile(a)))||!destination.equals(strictText(rawFile(b)))||!proof.equals(prefs.getString(RepairLesson065.KEY,"{}"))||!tests.equals(prefs.getString(ExampleMemory059.KEY,"{}"))){chatReply(RepairTransfer067.STALE);return;}
+                    if(negativeBlocked065(project,b,destination,result.proposal,tests)){chatReply(NegativeLesson065.BLOCK);return;}
+                    validateCodeProposal(b,destination,result.proposal);Proposal prepared=new Proposal(b,result.proposal,hash(destination),destination);prepared.exampleProject=project;prepared.repairTransfer067=a;
+                    ui(()->{try{
+                        if(!folder.equals(tree)||proposal!=null||groupProposal!=null||!proof.equals(prefs.getString(RepairLesson065.KEY,"{}"))||!tests.equals(prefs.getString(ExampleMemory059.KEY,"{}"))){chatReply(RepairTransfer067.STALE);return;}
+                        proposal=prepared;seen.clear();pending.setText("Plik: "+b+"\nPRZED:\n"+destination+"\nPO:\n"+prepared.text);
+                        chatAppendAnchor(result.answer,null,new JSONObject().put("kind","local_chat_history"));status.setText("Poprawka czeka na zapis.");
+                    }catch(Exception e){chatReply(RepairTransfer067.BAD);}});
+                }catch(NegativeLesson065.Unavailable e){chatReply(NegativeLesson065.UNAVAILABLE);}
+                catch(Exception e){chatReply(RepairTransfer067.BAD);}
             });return;
         }
         final String[] repairLesson=RepairLesson065.request(text);
@@ -3420,11 +3548,12 @@ public class MainActivity extends Activity {
             if(folder==null){chatReply(SceneRender066.BAD);return;}
             job("Sprawdzam model i zadanie renderu sceny…",()->{
                 try{Uri uri=resolveAny(sceneRender[1]);if(uri==null||!projectAssetExists(sceneRender[1]))throw new IOException(SceneRender066.BAD);
-                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(SceneRender066.BAD);raw=ArtifactPhoto.readBounded(in,sceneRender[0].equals("prepare")?SceneRender066.CAP:ArtifactPhoto.MAX_ZIP);}
-                    SceneRender066.Result r=SceneRender066.build(getCacheDir(),raw,sceneRender);if(!folder.equals(tree))throw new IOException(SceneRender066.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(SceneRender066.BAD);raw=ArtifactPhoto.readBounded(in,sceneRender[0].startsWith("prepare")?SceneRender066.CAP:ArtifactPhoto.MAX_ZIP);}
+                    byte[] env=null;if(sceneRender[0].equals("prepare_hdri")){Uri u=resolveAny(sceneRender[3]);if(u==null||!projectAssetExists(sceneRender[3]))throw new IOException(SceneHdri067.BAD);try(InputStream in=getContentResolver().openInputStream(u)){if(in==null)throw new IOException(SceneHdri067.BAD);env=ArtifactPhoto.readBounded(in,SceneHdri067.CAP);}}
+                    SceneRender066.Result r=SceneRender066.build(getCacheDir(),raw,sceneRender,env);if(!folder.equals(tree))throw new IOException(SceneRender066.BAD);
                     String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","local_chat_history");
-                    ui(()->{chatAppendAnchor(SceneRender066.PREPARED,image,evidence,archive);status.setText("Zadanie renderu gotowe.");});
-                }catch(Exception e){chatReply(sceneRender[0].equals("prepare")?SceneRender066.BAD:SceneRender066.INVALID);}
+                    ui(()->{chatAppendAnchor(SceneRender066.PREPARED+(r.recipe.optInt("version")==2?" Dołączyłem sprawdzoną mapę HDRI; rzeczywiste oświetlenie zostanie obliczone przez Blender.":""),image,evidence,archive);status.setText("Zadanie renderu gotowe.");});
+                }catch(Exception e){chatReply(sceneRender[0].equals("prepare_hdri")?SceneHdri067.BAD:sceneRender[0].equals("prepare")?SceneRender066.BAD:SceneRender066.INVALID);}
             });return;
         }
         final String photoPath=PhotoChat059.importPath(text);

@@ -42,6 +42,7 @@ final class CreativeIntent {
     }
 
     static boolean localOnly(String text){return LOCAL_ONLY.matcher(ChatProtocol.folded(text)).find();}
+    static String creationTail(String folded){Matcher m=CREATE.matcher(folded);return m.find()?folded.substring(m.end()):null;}
     static String explicit(String text){
         String source=ChatProtocol.folded(text.trim()),t=source;
         for(int i=0;i<3;i++) {

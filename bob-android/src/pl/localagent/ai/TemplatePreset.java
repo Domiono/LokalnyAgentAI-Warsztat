@@ -27,11 +27,13 @@ final class TemplatePreset {
             "[0-9]\\s*(?:mm|cm|m)?\\s*[x×]\\s*[0-9]|\\bwymiar(?:y|ach)\\b");
     }
 
-    private static String normalized(String text) {
+    static String normalized(String text) {
         String value=CreativeIntent.LOCAL_ONLY.matcher(ChatProtocol.folded(text)).replaceAll(" ").trim();
         return CreativeRequest066.candidate(value.replaceAll("^[ ,;]+|[\\s,;]+[.!?]?$","").replaceFirst("^i\\s+",""));
     }
 
+    static String nounKind(String word){for(int i=0;i<NOUN.length;i++)if(word.matches(NOUN[i]))return KINDS[i];return null;}
+    static String sizeSuffix(String body){Matcher m=SIZE.matcher(body);if(!m.find())return "";return dimensions(m)==null?null:body.substring(m.start());}
     static String sizeNote(String text) {
         Matcher match=SIZE.matcher(normalized(text));
         if(!match.find())return "o standardowych wymiarach";

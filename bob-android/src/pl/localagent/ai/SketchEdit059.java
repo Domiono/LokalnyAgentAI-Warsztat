@@ -79,6 +79,7 @@ final class SketchEdit059 {
         }catch(Exception ignored) {
             // A valid hand-built recipe can have a different material structure.
         }
+        ModelMaterial067.Layout layout=ModelMaterial067.recoverLayout(recipe);if(layout!=null)return layout.spec;
         throw new MaterialChat059.Invalid(CUSTOM);
     }
 
@@ -195,7 +196,7 @@ final class SketchEdit059 {
             JSONArray named=TemplatePreset.namedColor(value);
             spec.put("primary_color",named!=null?named:linear(srgb));
         } else throw new MaterialChat059.Invalid(SketchPreview059.INVALID);
-        if(same(CreativeTemplates.expand(spec),recipe))throw new MaterialChat059.Invalid(SAME);
+        if(same(ModelMaterial067.expandSpec(recipe,spec),recipe))throw new MaterialChat059.Invalid(SAME);
         return spec;
     }
 
@@ -206,7 +207,7 @@ final class SketchEdit059 {
             JSONObject recipe=CreativeProtocol.validate(anchor.getJSONObject("recipe"));
             JSONObject spec=revise(recipe,change,history,root,previews);
             String previous=LocalBlender059.revision(anchor);
-            SketchPreview059.Result result=SketchPreview059.present(previews,CreativeTemplates.expand(spec),"studio",
+            SketchPreview059.Result result=SketchPreview059.present(previews,ModelMaterial067.expandSpec(recipe,spec),"studio",
                     describe(spec,change[0].equals("pbr")));
             if(result.anchor!=null)result.anchor.put("previous_sketch",previous);
             return result;

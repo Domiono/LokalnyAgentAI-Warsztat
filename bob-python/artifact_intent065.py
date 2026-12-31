@@ -43,16 +43,18 @@ def choice(text,anchor,project):
     return anchor["path"],(("glb","glbmeta")[int(m[1])-1],),False
 def run(chat,text,cmd):
     path,kinds,ambiguous=cmd
+    import measurement_follow067
+    measurement=measurement_follow067.evidence(chat,text,cmd)
     chat.add("user",text)
     if not path or not kinds:return chat.result(HOLD)
     try:safe_path(chat.s.w.root,path)
     except (ValueError,OSError):return chat.result(BAD)
     if ambiguous:
-        return chat.result("Rozmiar GLB może znaczyć różne rzeczy. Wybierz 1 — wymiary lokalnych siatek albo 2 — metadane pliku (w tym bajty i szacowane trójkąty).",anchor={"kind":"artifact_intent065","project":chat.project_key(),"path":path})
+        return chat.result("Rozmiar GLB może znaczyć różne rzeczy. Wybierz 1 — wymiary lokalnych siatek albo 2 — metadane pliku (w tym bajty i szacowane trójkąty).",anchor={"kind":"artifact_intent065","project":chat.project_key(),"path":path,**measurement})
     outputs=[]
     for kind in kinds:
         f={"csvstructure":csv_check053.run,"json":json_keys052.run,"glb":glb_bounds059.run,"glbmeta":glb_summary053.run,"png":png_info052.run,"wav":wav_check055.run,"zip":zip_metadata056.run,"hash":file_hash055.run}[kind]
         try:answer=f(chat.s.w,path,None) if kind=="hash" else f(chat.s.w,path)
         except (ValueError,OSError,TypeError,UnicodeError,OverflowError,RecursionError,AttributeError,IndexError,KeyError):answer=BAD
         outputs.append("Sprawdzam "+LABELS[kind]+":\n"+answer)
-    return chat.result("\n".join(outputs),anchor={"kind":"project_read","project":chat.project_key()})
+    return chat.result("\n".join(outputs),anchor={"kind":"project_read","project":chat.project_key(),**measurement})
