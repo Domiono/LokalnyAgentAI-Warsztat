@@ -429,6 +429,23 @@ public class MainActivity extends Activity {
         if(found.path!=null&&projectAssetExists(found.path))return new GoalFlow068.Resolution(found.path,null);
         return new GoalFlow068.Resolution(null,found.candidates);
     }
+    private List<String> goalUniqueTypes068(Uri folder,List<String> formats)throws Exception{
+        if(!Objects.equals(folder,tree)||formats==null||formats.isEmpty()||formats.size()>GoalFlow068.MAX_TARGETS)return null;
+        FileListing f=new FileListing();walkGoalTypes068(rootDoc(),"",0,f,new HashSet<>(formats));
+        if(f.limited||!Objects.equals(folder,tree))return null;
+        Map<String,String> chosen=new HashMap<>();for(int i=0;i<f.paths.length();i++){String path=f.paths.getString(i);if(chosen.put(GoalFlow068.ext(path),path)!=null)return null;}
+        ArrayList<String> result=new ArrayList<>();for(String ext:formats){String path=chosen.get(ext);if(path==null||!projectAssetExists(path))return null;result.add(path);}return result;
+    }
+    private void walkGoalTypes068(Uri parent,String prefix,int depth,FileListing f,Set<String> formats)throws Exception{
+        if(closed||appHidden||activeGoalStop068!=null&&activeGoalStop068.get()||depth>4||f.paths.length()>=100||f.dirs++>=250||f.entries>=2000){f.limited=true;return;}
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try(Cursor c=getContentResolver().query(children,cols,null,null,null)){if(c==null){f.limited=true;return;}while(c.moveToNext()){
+            if(closed||appHidden||activeGoalStop068!=null&&activeGoalStop068.get()||f.paths.length()>=100||f.entries++>=2000){f.limited=true;return;}
+            String name=c.getString(1);if(!allowedName(name))continue;String rel=prefix+name;if(GoalFlow068.autoPrivate(rel))continue;
+            if(DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))walkGoalTypes068(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)),rel+"/",depth+1,f,formats);
+            else if(formats.contains(GoalFlow068.ext(rel))&&GoalFlow068.autoLexical(rel))f.paths.put(rel);
+        }}
+    }
     private void runGoal068(GoalFlow068.Action action,Uri folder,JSONArray history,String project){
         if(busy)return;busy=true;status.setText("Przygotowuję lokalny plan…");
         final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);activeGoalStop068=stop;
@@ -437,6 +454,7 @@ public class MainActivity extends Activity {
             TextWorkshop065.Result result;
             try{
                 GoalFlow068.Host host=new GoalFlow068.Host(project,path->goalResolve068(folder,path),(kind,args)->readLocalTool065(folder,kind,args),()->folder!=null&&Objects.equals(folder,tree),new GoalReadRunner068.PrefStore(prefs),goalScopeStore068(),()->closed||appHidden||stop.get()||Thread.currentThread().isInterrupted(),(i,n)->ui(()->{status.setText("Sprawdzam lokalny krok "+i+"/"+n+"…");showChatStatus("Sprawdzam lokalny krok "+i+"/"+n+"…");}));
+                host.inventory=formats->goalUniqueTypes068(folder,formats);
                 result=GoalFlow068.run(history,action,host);
             }catch(Exception e){result=new TextWorkshop065.Result("Nie potwierdziłem lokalnego planu. Jeśli jest przerwany zapis, napisz „Wznów plan”. Niczego nie uruchamiam ponownie sam.",null);}
             final TextWorkshop065.Result done=result;

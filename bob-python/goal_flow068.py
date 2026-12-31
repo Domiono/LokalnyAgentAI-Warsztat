@@ -5,7 +5,7 @@ Only the user's exact paths, or an exact metadata candidate the user selects,
 can become tool inputs. All steps are preflighted before any content is read.
 """
 from dataclasses import dataclass
-import hashlib,re,json
+import hashlib,re,json,os
 from pathlib import Path
 from natural_chat import fold
 from personal_memory import sensitive
@@ -97,7 +97,8 @@ def interpret(text):
     t=" ".join(fold(text).split());ps=paths(text)
     # Detect a local multi-artifact goal or a request with unresolved plural
     # targets. Single exact file operations use existing 0.67 tool routes.
-    if ADVICE.search(t) or not READ_CUE.search(t) or not INSPECT_CUE.search(t) or not (len(ps)>=2 or not ps and LOCAL_CUE.search(t) and PLURAL_CUE.search(t)):return None
+    if ADVICE.search(t) or not READ_CUE.search(t) or not INSPECT_CUE.search(t) or not (len(ps)>=2 or not ps and LOCAL_CUE.search(t) and (PLURAL_CUE.search(t) or AUTO_SCOPE.search(t))):return None
+    if not ps and AUTO_SCOPE.search(t) and AUTO_NONREAD.search(t):return None
     fmts=expected_formats(text,ps)
     if ps and not all(Path(x).suffix.lower() in HEALTH for x in ps):return None
     if not ps and not fmts:return None
@@ -181,6 +182,69 @@ def anchor_for(chat,src,phase,**fields):
     # project_read marker prevents reports being passed as free model instructions.
     return {"kind":"project_read","project":chat.project_key(),"goal_flow068":True,"source068":src,"phase068":phase,**fields}
 
+AUTO_FIELD="auto_targets068"
+AUTO_SCOPE=re.compile(r"\b(?:w (?:tym |wybranym |biezacym )(?:projekcie|folderze)|z (?:tego |wybranego |biezacego )(?:projektu|folderu))\b")
+# Explicit current project is not itself authorization for a conceptual or
+# hypothetical question. Require file-target evidence or a concrete metric.
+AUTO_NONREAD=re.compile(r"\b(?:czy moge|czy mam|czy warto|czy potrafi\w*|czy umiem|nadaj\w*|obslug\w*|wyglad\w*|naturaln\w*|w przyszlosci|kiedys|hipotetycz\w*|teoretycz\w*|gdybym|gdybys|jeslibym|jak uzyc|co to znaczy)\b")
+AUTO_OBSERVABLE=re.compile(r"\b(?:plik\w*|wymiar\w*|rozdzielczosc\w*|sha-?256|sum\w* kontroln\w*|struktur\w*|metadan\w*|przester\w*|probk\w*)\b")
+
+def auto_scope(raw,goal):
+    return bool(raw and goal and not goal.targets and goal.formats and AUTO_SCOPE.search(fold(raw)) and AUTO_OBSERVABLE.search(fold(raw)) and not AUTO_NONREAD.search(fold(raw)) and not re.search(r"\b(?:podfolder\w*|podkatalog\w*|w przyszlosci|kiedys|hipotetycz\w*|teoretycz\w*|gdybym|gdybys|jeslibym|dwa|dwie|trzy|cztery|piec|szesc|kilka|paru|[2-9])\b",fold(raw)))
+AUTO_PRIVATE=re.compile(r"(?:hasl[oa]|kody[ _-]*dostepowe|dane[ _-]*dostepowe|prywatn[ye][ _-]*klucz|klucz[ey]?[ _-]*api|api[ _-]*key|access[ _-]*key|credential|token|password|secret)")
+def auto_lexical(p):
+    # Metadata is untrusted. Do not select path names with control chars,
+    # shell/markup delimiters, unsupported glyphs or trailing dot/space.
+    return lexical_path(p) and not AUTO_PRIVATE.search(fold(p)) and all(re.fullmatch(r"[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż_ .-]+",part) and part==part.strip() and not part.endswith(".") for part in p.split("/"))
+def auto_targets_valid(value,goal):
+    return isinstance(value,(list,tuple)) and 1<=len(value)<=MAX_TARGETS and all(auto_lexical(p) for p in value) and len({Path(p).suffix.lower() for p in value})==len(value) and set(Path(p).suffix.lower() for p in value)==set(goal.formats)
+def unique_types(chat,formats,cancelled=lambda:False):
+    """Metadata only. No path is chosen from incomplete inventory."""
+    root=chat.s.w.root;found={ext:[] for ext in formats};dirs=entries=0;limited=False;errors=[]
+    try:
+        if cancelled():return None
+        for base,folders,names in os.walk(root,followlinks=False,onerror=errors.append):
+            if cancelled():return None
+            dirs+=1
+            if dirs>250:limited=True;break
+            depth=len(Path(base).relative_to(root).parts);keep=[]
+            for name in sorted(folders):
+                if cancelled():return None
+                entries+=1
+                if entries>2000:limited=True;break
+                if not clean_part(name):continue
+                rel=(Path(base)/name).relative_to(root).as_posix()
+                if AUTO_PRIVATE.search(fold(rel)):continue
+                try:safe_path(root,rel,must_exist=False)
+                except (ValueError,OSError):continue
+                if (Path(base)/name).is_symlink():continue
+                if depth>=4:limited=True;continue
+                keep.append(name)
+            folders[:]=keep
+            for name in sorted(names):
+                if cancelled():return None
+                entries+=1
+                if entries>2000:limited=True;break
+                ext=Path(name).suffix.lower()
+                if ext not in found:continue
+                rel=(Path(base)/name).relative_to(root).as_posix()
+                if not auto_lexical(rel):continue
+                try:
+                    p=safe_path(root,rel)
+                    if not p.is_file() or p.is_symlink():continue
+                except (ValueError,OSError):continue
+                found[ext].append(rel)
+                if len(found[ext])>1:return None
+            if entries>2000:break
+    except (ValueError,OSError,TypeError):return None
+    if limited or errors or any(len(items)!=1 for items in found.values()):return None
+    return tuple(found[ext][0] for ext in formats)
+def auto_inventory(chat,formats):
+    import research_stop059
+    with research_stop059.local_goal_window068() as cancelled:
+        result=unique_types(chat,formats,cancelled)
+        if cancelled():raise InterruptedError("Metadata scope cancelled")
+        return result
 def restore(chat,a):
     if not isinstance(a,dict) or a.get("kind")!="project_read" or a.get("goal_flow068") is not True or a.get("project")!=chat.project_key():return None
     raw=source_text(chat,a.get("source068"));g=interpret(raw)
@@ -192,8 +256,12 @@ def restore(chat,a):
         g=Goal(mode,g.targets,g.formats)
     target_hash=a.get("target_source068")
     if target_hash:
+        if AUTO_FIELD in a:return None
         targets=target_reply(source_text(chat,target_hash))
         if g.targets or targets is None:return None
+    elif AUTO_FIELD in a:
+        if g.targets or not auto_scope(raw,g) or not auto_targets_valid(a[AUTO_FIELD],g):return None
+        targets=tuple(a[AUTO_FIELD])
     else:targets=g.targets
     return g,targets
 
@@ -219,7 +287,7 @@ def locate(chat,path):
             return None,choices
         except (ValueError,OSError,TypeError):return None,None
 
-def preflight(chat,goal,targets,overrides):
+def preflight(chat,goal,targets,overrides,exact=False):
     spec=candidates(goal,targets)
     if spec is None:return None,("metric",None,None)
     resolved={}
@@ -228,7 +296,11 @@ def preflight(chat,goal,targets,overrides):
         # by caller. Never treat a stored model-generated path as authority.
         path=overrides.get(requested,requested)
         if not lexical_path(path) or Path(path).suffix.lower()!=Path(requested).suffix.lower():return None,("resolve",requested,None)
-        current,choices=locate(chat,path)
+        if exact:
+            if path!=requested:return None,("resolve",requested,None)
+            try:safe_path(chat.s.w.root,path);current,choices=path,None
+            except (ValueError,OSError):return None,("resolve",requested,None)
+        else:current,choices=locate(chat,path)
         if current is None:return None,("resolve",requested,choices)
         resolved[requested]=current
     return [Step(k,p,resolved[p]) for k,p in spec],None
@@ -260,7 +332,7 @@ def scope_record(chat,src,plan,fields):
 def stored_scope(chat):
     row=chat.db.execute("SELECT value FROM chat_options WHERE name=?",(SCOPE_KEY,)).fetchone()
     if not row or not isinstance(row[0],str) or len(row[0].encode())>16000:return None
-    try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068"} else None
+    try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD} else None
     except (ValueError,TypeError,RecursionError):return None
 
 def execute(chat,src,steps,fields,progress=None,resume=False):
@@ -308,6 +380,7 @@ def execute(chat,src,steps,fields,progress=None,resume=False):
     good=state["next"];total=len(steps)
     heading="Odzyskałem zapisane wyniki lokalnego planu" if completed_replay else "Wznowiłem tylko niepotwierdzony i pozostałe kroki" if resume else "Wykonałem lokalny plan"
     summary=f"{heading}: {good}/{total} ma odczyt narzędzia; {total-good} niepotwierdzonych."
+    if AUTO_FIELD in fields:summary+=" Wybrałem po jednym pliku każdego wskazanego typu na podstawie metadanych wybranego projektu."
     tail="\nTo zapisane wyniki z czasu wcześniejszego odczytu. Nie powtarzałem żadnego kroku." if completed_replay else ""
     if state["phase"]!="done":
         if good<total:
@@ -336,12 +409,20 @@ def override_map(chat,a,targets):
     return result
 
 def run_goal(chat,src,goal,targets,fields,progress,resume=False):
+    if not targets and goal.mode!="clarify" and auto_scope(source_text(chat,src),goal):
+        try:exact=auto_inventory(chat,goal.formats)
+        except InterruptedError:return chat.result("Przerwałem przegląd metadanych folderu. Niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"targets",**fields))
+        if exact:
+            if candidates(goal,exact) is None:return chat.result("Znalazłem pliki, ale nie potwierdziłem pomiaru wszystkich typów w limicie sześciu kroków. Wskaż mniejszy zakres lub inny pomiar; niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"metric",**fields))
+            targets=exact;fields={**fields,AUTO_FIELD:list(exact)}
+        else:return chat.result("Nie znalazłem jednoznacznego, bezpiecznego zestawu po jednym pliku każdego wskazanego typu w wybranym projekcie. Podaj dokładne nazwy plików; niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"targets",**fields))
     question=ask(chat,src,goal,targets,fields)
     if question is not None:return question
     overrides=override_map(chat,fields,targets)
     if overrides is None:return chat.result(HOLD)
-    steps,problem=preflight(chat,goal,targets,overrides)
+    steps,problem=preflight(chat,goal,targets,overrides,exact=AUTO_FIELD in fields)
     if problem:
+        if AUTO_FIELD in fields:return chat.result(RETRY)
         if problem[0]=="metric":
             return chat.result("Nie potwierdziłem zgodności wybranego pomiaru ze wszystkimi plikami. Napisz, czy mam wykonać podstawową kontrolę każdego pliku, albo wskaż jeden konkretny parametr. Nie odczytałem żadnego pliku.",anchor=anchor_for(chat,src,"metric",**fields))
         _,requested,choices=problem
@@ -370,10 +451,14 @@ def resume_existing(chat,text,progress):
     recovered=restore(chat,a)
     chat.add("user",text)
     if not recovered:return chat.result(RETRY)
-    g,targets=recovered;fields={k:a[k] for k in ("metric_source068","target_source068","overrides068") if k in a}
+    g,targets=recovered;fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD) if k in a}
+    if AUTO_FIELD in fields:
+        try:current=auto_inventory(chat,g.formats)
+        except InterruptedError:return chat.result("Przerwałem ponowne sprawdzenie zakresu. Zapis poprzedniego planu bez zmian.")
+        if current!=targets:return chat.result(RETRY)
     overrides=override_map(chat,fields,targets)
     if overrides is None:return chat.result(RETRY)
-    steps,problem=preflight(chat,g,targets,overrides)
+    steps,problem=preflight(chat,g,targets,overrides,exact=AUTO_FIELD in fields)
     if problem or typed_plan(chat,a["source068"],steps)["plan_sha"]!=a.get("plan_sha068"):return chat.result(RETRY)
     return execute(chat,a["source068"],steps,fields,progress,resume=True)
 
@@ -444,7 +529,7 @@ def request(chat,text,a,progress=None):
     chat.add("user",text)
     if not recovered:return chat.result(HOLD)
     g,targets=recovered;src=a["source068"]
-    fields={k:a[k] for k in ("metric_source068","target_source068","overrides068") if k in a}
+    fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD) if k in a}
     if phase=="targets":
         targets=reply_paths
         if g.formats and set(Path(p).suffix.lower() for p in targets)!=set(g.formats):

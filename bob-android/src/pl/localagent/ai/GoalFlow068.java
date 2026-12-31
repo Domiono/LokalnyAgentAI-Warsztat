@@ -19,11 +19,16 @@ final class GoalFlow068{
  static class Goal{String mode,reason;List<String> targets,formats;Goal(String m,List<String> t,List<String> f,String r){mode=m;targets=t;formats=f;reason=r;}}
  static class Step{String kind,requested,path;Step(String k,String r,String p){kind=k;requested=r;path=p;}}
  static class Resolution{String path;List<String> choices;Resolution(String p,List<String> c){path=p;choices=c;}}
+ static final String AUTO_FIELD="auto_targets068";
+ static final Pattern AUTO_SCOPE=Pattern.compile("\\b(?:w (?:tym |wybranym |biezacym )(?:projekcie|folderze)|z (?:tego |wybranego |biezacego )(?:projektu|folderu))\\b");
+ static final Pattern AUTO_NONREAD=Pattern.compile("\\b(?:czy moge|czy mam|czy warto|czy potrafi\\w*|czy umiem|nadaj\\w*|obslug\\w*|wyglad\\w*|naturaln\\w*|w przyszlosci|kiedys|hipotetycz\\w*|teoretycz\\w*|gdybym|gdybys|jeslibym|jak uzyc|co to znaczy)\\b");
+ static final Pattern AUTO_OBSERVABLE=Pattern.compile("\\b(?:plik\\w*|wymiar\\w*|rozdzielczosc\\w*|sha-?256|sum\\w* kontroln\\w*|struktur\\w*|metadan\\w*|przester\\w*|probk\\w*)\\b");
+ interface TypeInventory{List<String> unique(List<String> formats)throws Exception;}
  interface Resolver{Resolution locate(String path)throws Exception;}
  interface Scope{boolean valid()throws Exception;}
  interface ScopeStore{String load()throws Exception;void save(String raw)throws Exception;void clear()throws Exception;}
  static class Host{
-  String project;Resolver resolver;ReadonlyBatch065.Reader reader;Scope scope;GoalRunner068.Store checkpoint;ScopeStore scopeStore;GoalRunner068.Cancel cancel;GoalRunner068.Progress progress;
+  String project;Resolver resolver;TypeInventory inventory;ReadonlyBatch065.Reader reader;Scope scope;GoalRunner068.Store checkpoint;ScopeStore scopeStore;GoalRunner068.Cancel cancel;GoalRunner068.Progress progress;
   Host(String p,Resolver r,ReadonlyBatch065.Reader rd,Scope sc,GoalRunner068.Store cp,ScopeStore ss,GoalRunner068.Cancel c,GoalRunner068.Progress pr){project=p;resolver=r;reader=rd;scope=sc;checkpoint=cp;scopeStore=ss;cancel=c;progress=pr;}
  }
  static class Action{Goal goal;String source;List<String> targets;JSONObject fields,keep;String direct,operation;boolean resume;Action(String a,JSONObject k){direct=a;keep=k;}Action(Goal g,String s,List<String> t,JSONObject f,boolean r){goal=g;source=s;targets=t;fields=f;resume=r;}}
@@ -55,7 +60,8 @@ final class GoalFlow068{
  }
  static Goal interpret(String text){
   if(text==null||text.trim().isEmpty())return null;String t=norm(text);List<String> ps=paths(text);
-  if(ADVICE.matcher(t).find()||!READ.matcher(t).find()||!INSPECT.matcher(t).find()||!(ps.size()>=2||ps.isEmpty()&&LOCAL.matcher(t).find()&&PLURAL.matcher(t).find()))return null;
+  if(ADVICE.matcher(t).find()||!READ.matcher(t).find()||!INSPECT.matcher(t).find()||!(ps.size()>=2||ps.isEmpty()&&LOCAL.matcher(t).find()&&(PLURAL.matcher(t).find()||AUTO_SCOPE.matcher(t).find())))return null;
+  if(ps.isEmpty()&&AUTO_SCOPE.matcher(t).find()&&AUTO_NONREAD.matcher(t).find())return null;
   String q=ArtifactIntent065.PATH.matcher(t).replaceAll(" ");List<String> fmts=new ArrayList<>();
   for(String ext:Arrays.asList(".csv",".json",".png",".wav",".zip",".glb"))if(cue(q,"(?<![a-z0-9])"+ext.substring(1)+"(?![a-z0-9])"))fmts.add(ext);
   if(fmts.isEmpty())for(String p:ps)if(!fmts.contains(ext(p)))fmts.add(ext(p));
@@ -93,16 +99,21 @@ final class GoalFlow068{
   rest=rest.replaceAll("\\b(?:te|ten|to|dwa|trzy|cztery|piec|szesc|pliki|plik|prosze|i|oraz|a|chodzi|o|jest|wlasnie|nazwa|nazwy|sa|mam|podaje|podam|wiec|w|z|dla|sprawdz|sprawdzic|sprawdzmy|najpierw)\\b"," ").trim();return rest.isEmpty()?ps:null;
  }
  static String replyMode(String text){if(!validText(text)||text.length()>120||!paths(text).isEmpty()||WRITE.matcher(norm(text)).find()||EXTERNAL.matcher(norm(text)).find())return null;String m=mode(text);if(m.equals("clarify")||m.equals("health")&&!cue(norm(text),"\\b(?:poprawn\\w*|podstawow\\w*|kontrol\\w*|sprawdz\\w* (?:wszystkie|pliki)|czy sa poprawne)\\b"))return null;return m;}
- static JSONObject fields(JSONObject a)throws Exception{JSONObject f=new JSONObject();if(a!=null)for(String k:Arrays.asList("metric_source068","target_source068","overrides068"))if(a.has(k))f.put(k,a.get(k));return f;}
+ static boolean autoScope(String raw,Goal g){return raw!=null&&g!=null&&g.targets.isEmpty()&&!g.formats.isEmpty()&&AUTO_SCOPE.matcher(norm(raw)).find()&&AUTO_OBSERVABLE.matcher(norm(raw)).find()&&!AUTO_NONREAD.matcher(norm(raw)).find()&&!cue(norm(raw),"\\b(?:podfolder\\w*|podkatalog\\w*|w przyszlosci|kiedys|hipotetycz\\w*|teoretycz\\w*|gdybym|gdybys|jeslibym|dwa|dwie|trzy|cztery|piec|szesc|kilka|paru|[2-9])\\b");}
+ static boolean autoPrivate(String path){return cue(norm(path),"(?:hasl[oa]|kody[ _-]*dostepowe|dane[ _-]*dostepowe|prywatn[ye][ _-]*klucz|klucz[ey]?[ _-]*api|api[ _-]*key|access[ _-]*key|credential|token|password|secret)");}
+ static boolean autoLexical(String path){if(!lexical(path)||autoPrivate(path))return false;for(String part:path.split("/",-1))if(!part.matches("[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż_ .-]+")||!part.equals(part.trim())||part.endsWith("."))return false;return true;}
+ static boolean autoTargetsValid(List<String> value,Goal g){if(value==null||value.isEmpty()||value.size()>MAX_TARGETS)return false;Set<String> exts=new HashSet<>();for(String p:value)if(!autoLexical(p)||!exts.add(ext(p)))return false;return exts.equals(new HashSet<>(g.formats));}
+ static JSONObject fields(JSONObject a)throws Exception{JSONObject f=new JSONObject();if(a!=null)for(String k:Arrays.asList("metric_source068","target_source068","overrides068",AUTO_FIELD))if(a.has(k))f.put(k,a.get(k));return f;}
  static JSONObject anchor(String project,String src,String phase,JSONObject fields)throws Exception{
   JSONObject a=new JSONObject().put("kind","project_read").put("project",project).put("goal_flow068",true).put("source068",src).put("phase068",phase);
   for(Iterator<String> it=fields.keys();it.hasNext();){String k=it.next();a.put(k,fields.get(k));}return a;
  }
  static Action restore(JSONArray h,JSONObject a,String project)throws Exception{
   if(a==null||project==null||!"project_read".equals(a.optString("kind"))||!a.optBoolean("goal_flow068")||!project.equals(a.optString("project")))return null;
-  String source=a.optString("source068");Goal g=interpret(MeasurementFollow067.sourceText(h,source));if(g==null||g.mode.equals("hold"))return null;
+  String source=a.optString("source068"),raw=MeasurementFollow067.sourceText(h,source);Goal g=interpret(raw);if(g==null||g.mode.equals("hold"))return null;
   JSONObject f=fields(a);if(f.has("metric_source068")){String mode=replyMode(MeasurementFollow067.sourceText(h,f.optString("metric_source068")));if(mode==null)return null;g=new Goal(mode,g.targets,g.formats,"");}
-  List<String> targets=g.targets;if(f.has("target_source068")){targets=replyTargets(MeasurementFollow067.sourceText(h,f.optString("target_source068")));if(!g.targets.isEmpty()||targets==null)return null;}
+  List<String> targets=g.targets;if(f.has("target_source068")){if(f.has(AUTO_FIELD))return null;targets=replyTargets(MeasurementFollow067.sourceText(h,f.optString("target_source068")));if(!g.targets.isEmpty()||targets==null)return null;}
+  else if(f.has(AUTO_FIELD)){JSONArray arr=f.optJSONArray(AUTO_FIELD);if(arr==null||arr.length()>MAX_TARGETS||!autoScope(raw,g))return null;targets=new ArrayList<>();for(int i=0;i<arr.length();i++){if(!(arr.get(i) instanceof String))return null;targets.add(arr.getString(i));}if(!autoTargetsValid(targets,g))return null;}
   return new Action(g,source,targets,f,false);
  }
  static Action start(String text,String project)throws Exception{
@@ -112,7 +123,7 @@ final class GoalFlow068{
   if(project==null)return new Action("Wybierz folder źródeł projektu. "+HOLD,null);
   return new Action(g,TextWorkshop065.digest(text),g.targets,new JSONObject(),false);
  }
- static JSONObject storedScope(ScopeStore store)throws Exception{String raw=store.load();if(raw==null||raw.length()>16000)return null;JSONObject a=new JSONObject(raw);for(Iterator<String> it=a.keys();it.hasNext();)if(!Arrays.asList("kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068").contains(it.next()))return null;return a;}
+ static JSONObject storedScope(ScopeStore store)throws Exception{String raw=store.load();if(raw==null||raw.length()>16000)return null;JSONObject a=new JSONObject(raw);for(Iterator<String> it=a.keys();it.hasNext();)if(!Arrays.asList("kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD).contains(it.next()))return null;return a;}
  static boolean orphanedStatus(JSONArray h,JSONObject saved)throws Exception{
   if(saved==null||h.length()==0)return false;JSONObject last=h.optJSONObject(h.length()-1);if(last==null||!"user".equals(last.optString("role"))||last.optBoolean("context_reset"))return false;
   String hash=TextWorkshop065.digest(last.optString("content"));for(String k:Arrays.asList("source068","metric_source068","target_source068"))if(hash.equals(saved.optString(k)))return true;
@@ -178,6 +189,8 @@ final class GoalFlow068{
   if(a.direct!=null)return new TextWorkshop065.Result(a.direct,a.keep);
   if(!host.scope.valid())return new TextWorkshop065.Result(HOLD,null);
   if(a.goal.mode.equals("clarify"))return answer(host,a,"metric","Rozumiem, że chodzi o lokalne pliki, ale potrzebuję jednego doprecyzowania: czy sprawdzić ich poprawność, wymiary, sumy SHA-256, strukturę czy inny konkretny parametr? Niczego jeszcze nie odczytałem.");
+  if(a.fields.has(AUTO_FIELD)){List<String> current=host.inventory==null?null:host.inventory.unique(a.goal.formats);if(host.cancel.requested())return new TextWorkshop065.Result("Przerwałem ponowne sprawdzenie zakresu. Zapis poprzedniego planu bez zmian.",null);if(!a.targets.equals(current))return new TextWorkshop065.Result(RETRY,null);}
+  if(a.targets.isEmpty()&&autoScope(MeasurementFollow067.sourceText(history,a.source),a.goal)){List<String> exact=host.inventory==null?null:host.inventory.unique(a.goal.formats);if(host.cancel.requested())return answer(host,a,"targets","Przerwałem przegląd metadanych folderu. Niczego jeszcze nie odczytałem.");if(autoTargetsValid(exact,a.goal)){if(skeleton(a.goal,exact)==null)return answer(host,a,"metric","Znalazłem pliki, ale nie potwierdziłem pomiaru wszystkich typów w limicie sześciu kroków. Wskaż mniejszy zakres lub inny pomiar; niczego jeszcze nie odczytałem.");a.targets=exact;a.fields.put(AUTO_FIELD,new JSONArray(exact));}else return answer(host,a,"targets","Nie znalazłem jednoznacznego, bezpiecznego zestawu po jednym pliku każdego wskazanego typu w wybranym projekcie. Podaj dokładne nazwy plików; niczego jeszcze nie odczytałem.");}
   if(a.targets.isEmpty()){
    List<String> types=new ArrayList<>();for(String s:a.goal.formats)types.add(s.substring(1).toUpperCase(Locale.ROOT));return answer(host,a,"targets","Rozumiem cel: "+MODES.get(a.goal.mode)+(types.isEmpty()?"":". Typy: "+String.join(", ",types))+". Podaj nazwy plików z bieżącego projektu (maks. sześć), np. „Dane.csv i Config.json”. Nie musisz formułować każdego polecenia osobno; po podaniu nazw sprawdzę je lokalnie.");
   }
@@ -191,6 +204,7 @@ final class GoalFlow068{
   Map<String,String> resolved=new LinkedHashMap<>();
   for(String target:a.targets){
    String p=overrides.containsKey(target)?overrides.get(target):target;Resolution r=host.resolver.locate(p);
+   if(a.fields.has(AUTO_FIELD)&&(!p.equals(target)||!target.equals(r.path)))return new TextWorkshop065.Result(RETRY,null);
    if(r.path==null){
     if(a.resume)return new TextWorkshop065.Result(RETRY,null);
     JSONObject e=anchor(host.project,a.source,"resolve",a.fields).put("need068",target).put("choices068",new JSONArray(r.choices==null?Collections.emptyList():r.choices));
@@ -220,6 +234,7 @@ final class GoalFlow068{
    JSONObject result=GoalContract068.stepResult(step,status,new JSONObject().put("report_sha",GoalContract068.digest(report)).put("step_sha",GoalContract068.digest(step)).put("scope","bounded_tool_report"),report);observed.put(step.optString("id"),result);return result;
   },(step,result)->observed.containsKey(step.optString("id"))&&GoalContract068.canonical(observed.get(step.optString("id"))).equals(GoalContract068.canonical(result))&&savedCheck.check(step,result),GoalContract068::validPlan,GoalContract068::validResult,savedCheck,a.resume,host.cancel,host.progress,GoalRunner068.MAX_MILLIS,android.os.SystemClock::elapsedRealtime);
   int good=state.getInt("next"),total=steps.size();String summary=(completedReplay?"Odzyskałem zapisane wyniki lokalnego planu":a.resume?"Wznowiłem tylko niepotwierdzony i pozostałe kroki":"Wykonałem lokalny plan")+": "+good+"/"+total+" ma odczyt narzędzia; "+(total-good)+" niepotwierdzonych.";
+  if(a.fields.has(AUTO_FIELD))summary+=" Wybrałem po jednym pliku każdego wskazanego typu na podstawie metadanych wybranego projektu.";
   JSONArray reports=state.getJSONArray("reports");StringBuilder out=new StringBuilder(summary);
   for(i=0;i<reports.length();i++){Step s=steps.get(i);out.append("\n").append(i+1).append(". ").append(s.path).append(" — ").append(ArtifactIntent065.label(s.kind)).append(" [odczyt]:\n").append(reports.getJSONObject(i).getJSONObject("result").getString("message"));}
   String tail=completedReplay?"\nTo zapisane wyniki z czasu wcześniejszego odczytu. Nie powtarzałem żadnego kroku.":"";
