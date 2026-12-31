@@ -41,7 +41,7 @@ jobs:
           BOB_FLOW_REQUIRE_APK: '1'
         run: |
           $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work"
-          python -m unittest -v test_program_pilot070 test_program_pilot_ui070 test_diagnostic_transport070 2>&1 | Tee-Object result/program-ui-regression.log
+          python -m unittest -v test_program_pilot070 test_program_pilot_ui070 test_diagnostic_transport070 test_program_browser_race070 2>&1 | Tee-Object result/program-ui-regression.log
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (-not (Select-String -Path result/program-ui-regression.log -Pattern '^OK$')) {throw 'unqualified unit pass required'}
           python qa-work/http_program_pilot070.py 2>&1 | Tee-Object result/program-http.log

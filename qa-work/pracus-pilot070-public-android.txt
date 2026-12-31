@@ -1,1 +1,1 @@
-Stage19 Android QA casefold unique enabled actual buttons; production unchanged.
+Stage20 exact plain approved retry scope after partial capture and restart; recheck all native gates.

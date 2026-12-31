@@ -70,8 +70,14 @@ final class PublicPilotUi070 {
    dialog.show();
   }catch(Exception e){fail();}
  }
+ static String retryMessage(JSONArray urls)throws Exception{
+  if(urls.length()<1||urls.length()>2)throw new IllegalArgumentException("Invalid retry addresses");
+  java.util.List<String> addresses=new java.util.ArrayList<>();for(int i=0;i<urls.length();i++){String u=urls.getString(i);PublicWeb.validate(new java.net.URI(u));addresses.add(u);}
+  if(new java.util.HashSet<>(addresses).size()!=addresses.size())throw new IllegalArgumentException("Duplicate retry addresses");
+  return String.join("\n",addresses);
+ }
  void retry(PublicUiScope070 s,PublicUiScope070.Bound b){
   if(h.busy()||!h.visible())return;
-  try{AndroidPublicState070 x=s.open(b,h::scope);JSONObject plan=x.prepare(true,true);AtomicBoolean used=new AtomicBoolean();new AlertDialog.Builder(a).setTitle("Ponowić tylko brakujące adresy?").setMessage(plan.getJSONArray("urls").toString()).setNegativeButton("Anuluj",null).setPositiveButton("Ponów odczyt",(d,w)->{try{if(!used.compareAndSet(false,true)||h.busy()||!h.visible()||!s.current(b,h.scope()))throw new Exception();launch(s,b,x,plan);}catch(Exception e){fail();}}).show();}catch(Exception e){fail();}
+  try{AndroidPublicState070 x=s.open(b,h::scope);JSONObject plan=x.prepare(true,true);String display=retryMessage(plan.getJSONArray("urls"));AtomicBoolean used=new AtomicBoolean();new AlertDialog.Builder(a).setTitle("Ponowić tylko brakujące adresy?").setMessage(display).setNegativeButton("Anuluj",null).setPositiveButton("Ponów odczyt",(d,w)->{try{if(!used.compareAndSet(false,true)||h.busy()||!h.visible()||!s.current(b,h.scope()))throw new Exception();launch(s,b,x,plan);}catch(Exception e){fail();}}).show();}catch(Exception e){fail();}
  }
 }

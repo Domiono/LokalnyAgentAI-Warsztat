@@ -46,7 +46,15 @@ def main():
   try:
    assert api(url,'pilot070_program_status',{},False)[0]==403
    page=browser.new_page(accept_downloads=True);errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(url)
-   page.locator('#pg070 > summary').click();expect(page.locator('#pg-enable')).to_be_visible();page.locator('#pg-enable').click();expect(page.locator('#pg-controls')).to_be_visible()
+   def exact_response(suffix):
+    return lambda r:r.request.method=='POST' and r.url.endswith('/api/pilot070_program_'+suffix)
+   with page.expect_response(exact_response('status')) as response:page.locator('#pg070 > summary').click()
+   observed=response.value;assert observed.status==200 and observed.json()=={'enabled':False,'saved':[]},(observed.status,observed.text())
+   expect(page.locator('#pg-enable')).to_be_visible();expect(page.locator('#pg-enable')).to_be_enabled()
+   with page.expect_response(exact_response('enable')) as response:page.locator('#pg-enable').click()
+   accepted=response.value;assert accepted.status==200 and accepted.json()=={'enabled':True,'saved':[]},(accepted.status,accepted.text(),page.locator('#pg-status').inner_text())
+   expect(page.locator('#pg-controls')).to_be_visible()
+   expect(page.locator('#pg-status')).to_have_text('Test lokalny włączony.')
    page.locator('#pg-goal').fill('Policz przejechane kilometry w miesiącu.');page.locator('#pg-prepare').click();expect(page.locator('#pg-form')).to_be_visible()
    page.locator('#pg-title').fill('Dystans miesięczny')
    for k,v in {'Nazwa pola 1':'Liczba dni','Minimum pola 1':'1','Maksimum pola 1':'30','Nazwa pola 2':'Kilometry dziennie','Maksimum pola 2':'1000'}.items():page.get_by_role('textbox',name=k,exact=True).fill(v)

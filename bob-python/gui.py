@@ -75,7 +75,7 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 <p>Jeśli tamto okno jest zamknięte, uruchom Boba ponownie. Wybierz ten sam projekt i tę samą bazę pamięci, aby wrócić do zapisanej rozmowy.</p>
 <p class="muted">Pełny adres daje dostęp do sesji. Zachowaj go dla siebie.</p>
 </section>
-<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><a id="work-preview-open" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Zobacz odczytaną stronę (nowa karta)</a><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div>PROGRAM_PILOT_PANEL070<details id="pilot070-read"><summary>Plan lokalny (test)</summary><button id="pilot070-enable" type="button" class="secondary">Włącz test odczytu</button><div id="pilot070-controls" hidden><label for="pilot070-goal">Cel odczytu</label><textarea id="pilot070-goal" rows="2"></textarea><label for="pilot070-rules">Warunki porównania</label><textarea id="pilot070-rules" rows="2"></textarea><button id="pilot070-prepare" type="button">Pokaż plan</button><pre id="pilot070-preview"></pre><button id="pilot070-select" type="button" hidden>Uruchom lokalnie</button><button id="pilot070-discard" type="button" hidden>Anuluj plan</button><button id="pilot070-resume" type="button" class="secondary">Wznów zapisany plan</button><button id="pilot070-stop" type="button" class="secondary" hidden>Przerwij odczyt</button><button id="pilot070-disable" type="button" class="secondary">Wyłącz test</button><p id="pilot070-status" aria-live="polite"></p></div></details><details id="pilot070-public"><summary>Plan publiczny (test)</summary><small>Test odczytu dwóch wskazanych adresów, nie pełne wyszukiwanie internetu. Tylko jawnie zatwierdzone publiczne strony, bez kont i bez wysyłania kryteriów.</small><button id="public070-enable" type="button" class="secondary">Włącz test publiczny</button><div id="public070-controls" hidden><label for="public070-url-a">Pierwszy adres HTTPS</label><input id="public070-url-a" autocomplete="off"/><label for="public070-url-b">Drugi adres HTTPS</label><input id="public070-url-b" autocomplete="off"/><label for="public070-topic">Temat porównania</label><input id="public070-topic" autocomplete="off"/><label for="public070-phrase">Dosłowny fragment (opcjonalnie)</label><input id="public070-phrase" autocomplete="off"/><details><summary>Dokładny kontekst liczby (opcjonalnie)</summary><label for="public070-before">Tekst przed liczbą</label><input id="public070-before"/><label for="public070-unit">Jednostka (np. kg)</label><input id="public070-unit"/><label for="public070-after">Tekst po jednostce</label><input id="public070-after"/></details><button id="public070-review" type="button">Pokaż zakres publiczny</button><pre id="public070-preview"></pre><button id="public070-select" hidden type="button">Odczytaj zatwierdzone adresy</button><button id="public070-recover" type="button" class="secondary">Pokaż zapisane odczyty (bez sieci)</button><button id="public070-retry" type="button" class="secondary" hidden>Sprawdź zakres ponowienia</button><button id="public070-stop" type="button" class="secondary" hidden>Przerwij publiczny odczyt</button><p id="public070-status" aria-live="polite"></p><pre id="public070-result" aria-live="polite"></pre><div id="public070-sources"></div><button id="public070-publish" hidden type="button">Zapisz odczyt w rozmowie</button><button id="public070-discard" type="button" class="secondary">Odrzuć aktywny plan</button><button id="public070-disable" type="button" class="secondary">Wyłącz test publiczny</button></div></details><details id="experience070-panel"><summary>Pamięć metod (test)</summary><button id="experience070-enable" type="button">Włącz pamięć</button><button id="experience070-offer" type="button" hidden>Zapamiętaj ostatnią sprawdzoną metodę</button><button id="experience070-list" type="button" hidden>Pokaż metody projektu</button><button id="experience070-erase" type="button" hidden>Usuń wszystkie metody z urządzenia</button><div id="experience070-rows"></div><p id="experience070-status" aria-live="polite"></p></details><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div><div id="chat-recall"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><button id="model-stop" class="secondary" type="button" title="Zatrzymaj tę odpowiedź i zwolnij model z pamięci" hidden>Przerwij odpowiedź</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section id="browser066-panel" class="card" hidden><h2>Internet Boba</h2><p class="muted">Publiczne strony i wyszukiwanie · odczyt tekstu, bez logowania i skryptów.</p><label for="browser066-address">Adres lub hasło do wyszukania</label><input id="browser066-address" autocomplete="off"/><div class="row"><button id="browser066-open">Otwórz adres</button><button id="browser066-search">Szukaj w sieci</button><button id="browser066-wiki" class="secondary">Wikipedia</button><button id="browser066-github" class="secondary">GitHub</button></div><div class="row"><button id="browser066-back" class="secondary" disabled>Wstecz</button><button id="browser066-forward" class="secondary" disabled>Dalej</button><button id="browser066-share" disabled>Do rozmowy</button><a id="browser066-visual" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Pełna strona (nowa karta)</a></div><p id="browser066-status" role="status">Wpisz publiczny adres HTTPS lub hasło.</p><div id="browser066-current" class="muted"></div><pre id="browser066-text"></pre><div id="browser066-links"></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
+<main><section class="card chat-page" id="chat-page"><div class="chat-stream" id="chat-stream"><p id="workshop-status" class="notice">Warsztat GitHub: Domiono/LokalnyAgentAI-Warsztat</p><a id="workshop-auth" href="#github-setup">Nadaj dostęp do GitHuba</a><div id="chat-history" class="chatlog" aria-live="polite"></div><details id="work-preview" hidden><summary>Podgląd pracy<span id="work-preview-live" aria-live="polite"></span></summary><p id="work-preview-status" aria-live="polite"></p><div id="work-preview-title"></div><div id="work-preview-address"></div><a id="work-preview-open" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Zobacz odczytaną stronę (nowa karta)</a><p id="work-preview-body"></p><button id="work-preview-pause" type="button" class="secondary">Wstrzymaj podgląd</button><div class="row"><button id="work-preview-prev" type="button" class="secondary" disabled>Poprzednia</button><button id="work-preview-next" type="button" class="secondary" disabled>Następna</button></div><p id="work-preview-count"></p><small>Numer w nawiasie, np. [S1], odpowiada linkowi w odpowiedzi. Pominiętych stron nie cytuję.</small></details><div id="chat-action"></div><div id="turn070-choice" aria-live="polite"></div><details id="turn070-panel"><summary>Doprecyzowanie rozmowy (test)</summary><button id="turn070-enable" type="button" class="secondary" disabled>Włącz doprecyzowanie</button><button id="turn070-disable" type="button" class="secondary" hidden disabled>Wyłącz doprecyzowanie</button><p id="turn070-status"></p></details>PROGRAM_PILOT_PANEL070<details id="pilot070-read"><summary>Plan lokalny (test)</summary><button id="pilot070-enable" type="button" class="secondary">Włącz test odczytu</button><div id="pilot070-controls" hidden><label for="pilot070-goal">Cel odczytu</label><textarea id="pilot070-goal" rows="2"></textarea><label for="pilot070-rules">Warunki porównania</label><textarea id="pilot070-rules" rows="2"></textarea><button id="pilot070-prepare" type="button">Pokaż plan</button><pre id="pilot070-preview"></pre><button id="pilot070-select" type="button" hidden>Uruchom lokalnie</button><button id="pilot070-discard" type="button" hidden>Anuluj plan</button><button id="pilot070-resume" type="button" class="secondary">Wznów zapisany plan</button><button id="pilot070-stop" type="button" class="secondary" hidden>Przerwij odczyt</button><button id="pilot070-disable" type="button" class="secondary">Wyłącz test</button><p id="pilot070-status" aria-live="polite"></p></div></details><details id="pilot070-public"><summary>Plan publiczny (test)</summary><small>Test odczytu dwóch wskazanych adresów, nie pełne wyszukiwanie internetu. Tylko jawnie zatwierdzone publiczne strony, bez kont i bez wysyłania kryteriów.</small><button id="public070-enable" type="button" class="secondary">Włącz test publiczny</button><div id="public070-controls" hidden><label for="public070-url-a">Pierwszy adres HTTPS</label><input id="public070-url-a" autocomplete="off"/><label for="public070-url-b">Drugi adres HTTPS</label><input id="public070-url-b" autocomplete="off"/><label for="public070-topic">Temat porównania</label><input id="public070-topic" autocomplete="off"/><label for="public070-phrase">Dosłowny fragment (opcjonalnie)</label><input id="public070-phrase" autocomplete="off"/><details><summary>Dokładny kontekst liczby (opcjonalnie)</summary><label for="public070-before">Tekst przed liczbą</label><input id="public070-before"/><label for="public070-unit">Jednostka (np. kg)</label><input id="public070-unit"/><label for="public070-after">Tekst po jednostce</label><input id="public070-after"/></details><button id="public070-review" type="button">Pokaż zakres publiczny</button><pre id="public070-preview"></pre><button id="public070-select" hidden type="button">Odczytaj zatwierdzone adresy</button><button id="public070-recover" type="button" class="secondary">Pokaż zapisane odczyty (bez sieci)</button><button id="public070-retry" type="button" class="secondary" hidden>Sprawdź zakres ponowienia</button><button id="public070-stop" type="button" class="secondary" hidden>Przerwij publiczny odczyt</button><p id="public070-status" aria-live="polite"></p><pre id="public070-result" aria-live="polite"></pre><div id="public070-sources"></div><button id="public070-publish" hidden type="button">Zapisz odczyt w rozmowie</button><button id="public070-discard" type="button" class="secondary">Odrzuć aktywny plan</button><button id="public070-disable" type="button" class="secondary">Wyłącz test publiczny</button></div></details><details id="experience070-panel"><summary>Pamięć metod (test)</summary><button id="experience070-enable" type="button">Włącz pamięć</button><button id="experience070-offer" type="button" hidden>Zapamiętaj ostatnią sprawdzoną metodę</button><button id="experience070-list" type="button" hidden>Pokaż metody projektu</button><button id="experience070-erase" type="button" hidden>Usuń wszystkie metody z urządzenia</button><div id="experience070-rows"></div><p id="experience070-status" aria-live="polite"></p></details><div id="chat-local"></div><details id="diagnosis-info" hidden><summary>Szczegóły diagnozy</summary><pre id="diagnosis-detail"></pre></details><div id="chat-artifact"></div><details id="chat-starters"><summary>Co możesz teraz zrobić?</summary><div id="chat-starter-options" aria-live="polite"></div><div id="chat-recall"></div></details></div><div class="composer"><div id="chat-progress" aria-live="polite">Gotowe</div><button id="research-stop" class="secondary" type="button" hidden>Przerwij odczyt</button><button id="model-stop" class="secondary" type="button" title="Zatrzymaj tę odpowiedź i zwolnij model z pamięci" hidden>Przerwij odpowiedź</button><div class="row"><textarea id="chat-input" rows="2" placeholder="Napisz wiadomość" aria-label="Wiadomość" aria-keyshortcuts="Control+Enter" aria-describedby="chat-size"></textarea><button id="chat-send" type="button" title="Wyślij (Ctrl+Enter)">↑ Wyślij</button></div><small id="chat-size" hidden></small><button class="secondary" id="chat-auto-toggle">Włącz automatyczne zadania</button></div></section><section id="browser066-panel" class="card" hidden><h2>Internet Boba</h2><p class="muted">Publiczne strony i wyszukiwanie · odczyt tekstu, bez logowania i skryptów.</p><label for="browser066-address">Adres lub hasło do wyszukania</label><input id="browser066-address" autocomplete="off"/><div class="row"><button id="browser066-open">Otwórz adres</button><button id="browser066-search">Szukaj w sieci</button><button id="browser066-wiki" class="secondary">Wikipedia</button><button id="browser066-github" class="secondary">GitHub</button></div><div class="row"><button id="browser066-back" class="secondary" disabled>Wstecz</button><button id="browser066-forward" class="secondary" disabled>Dalej</button><button id="browser066-share" disabled>Do rozmowy</button><a id="browser066-visual" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Pełna strona (nowa karta)</a></div><p id="browser066-status" role="status">Wpisz publiczny adres HTTPS lub hasło.</p><div id="browser066-current" class="muted"></div><pre id="browser066-text"></pre><div id="browser066-links"></div></section><section class="card"><h2>Projekt i narzędzia zaawansowane</h2><p id="project" class="muted">Ładowanie…</p><p id="network" class="notice"></p>
 <label for="task">Co chcesz zrobić?</label><textarea id="task" placeholder="Np. znajdź błąd w calculator.py i zaproponuj poprawkę"></textarea>
 <div class="row"><button id="send">Wyślij zadanie</button><button class="secondary" id="route-task">Dobierz narzędzie AI</button><pre id="route-result">Nie wybrano narzędzia.</pre><button id="route-use" class="secondary" disabled>Otwórz proponowane narzędzie</button><button class="secondary" id="list">Pokaż pliki</button>
 <label for="search-query">Szukaj w kodzie projektu</label><input id="search-query" placeholder="np. nazwa funkcji"/><label for="search-directory">Podkatalog (opcjonalnie)</label><input id="search-directory" placeholder="np. scripts/"/><button class="secondary" id="search-project">Szukaj fragmentu</button>
@@ -672,6 +672,7 @@ async function chatResult(r){
  if(r.plan)chatPlan(r.plan);
  if(r.material_job)materialId=r.material_job;
  if(r.history||r.plan||r.recovery||r.proposals)placeLatestReply();
+ if(r.frame||r.frame_notice)turn070Render(r);
 }
 function chatRecovery(data){
  const box=el("chat-action");box.replaceChildren();
@@ -748,7 +749,7 @@ chatSend059.addEventListener("click",async()=>{
   const perform=async lock=>{
    if(!lock){status("Bob już pracuje w innym oknie. Nie wysłałem wiadomości; tekst czeka tutaj.");return;}
    if(revision!==chatRevision059||chatField059.value!==outgoing){status("Tekst zmienił się przed wysłaniem. Wyślij go ponownie.");return;}
-   chatField059.value="";chatLength059();status("Agent pracuje…");resetPreview();
+   el("turn070-choice").replaceChildren();chatField059.value="";chatLength059();status("Agent pracuje…");resetPreview();
    let delivered=false;
    try{
     const result=await chatStream(message);delivered=true;
@@ -765,6 +766,79 @@ chatSend059.addEventListener("click",async()=>{
  }catch(error){status(error.message)}
  finally{busy=false;chatSend059.disabled=false}
 });
+function turn070Render(r){
+ const box=el("turn070-choice");box.replaceChildren();
+ const draft=r.frame_draft;if(typeof draft!=="string")return;
+ // Restore the exact user draft only if the editor is still empty. Never
+ // overwrite a newly typed draft or dispatch a selection as a new send.
+ if(!chatField059.value){chatField059.value=draft;chatLength059();}
+ if(chatField059.value.trim()!==draft)return;
+ const q=document.createElement("p");q.textContent=r.frame_notice||r.frame.question;box.append(q);
+ const choices=r.frame?.choices||[];
+ for(const item of choices){
+  if(!["new","continue","retry","cancel"].includes(item.id)||typeof item.label!=="string")continue;
+  const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=item.label;box.append(b);
+  b.onclick=async()=>{if(busy||!b.isConnected||chatField059.value.trim()!==draft){status("Tekst się zmienił. Wyślij go ponownie.");return;}busy=true;b.disabled=true;
+   try{const x=await api("turn070_choose",{token:r.frame.token,draft,choice:item.id,confirmation:true});const v=x.frame_choice;box.replaceChildren();
+    if(v.status==="historical_evidence"){const p=document.createElement("p");p.textContent=v.answer;box.append(p);chatField059.value="";}
+    else if(v.status==="retry_draft"){chatField059.value=v.draft;status("Polecenie czeka. Wyślij je ponownie, gdy chcesz.");}
+    else if(v.status==="new_draft"){status("Dopisz nowy cel wprost. Niczego nie wykonałem.");}
+    else if(v.status==="cancelled"){chatField059.value="";status("Anulowano.");}
+    chatLength059();placeLatestReply();
+   }catch(e){status(e.message)}finally{busy=false;b.disabled=false}
+  };
+ }
+ box.scrollIntoView({block:"end"});
+}
+let turn070Pending=false,turn070Known=false,turn070RefreshWanted=false,turn070Epoch=0,turn070CanEnable=false;
+function turn070Controls(){
+ el("turn070-enable").disabled=turn070Pending||!turn070Known||!turn070CanEnable;
+ el("turn070-disable").disabled=turn070Pending||!turn070Known;
+}
+function turn070Notice(message){el("turn070-status").textContent=message;}
+function turn070Apply(r){
+ if(typeof r.enabled!=="boolean"||typeof r.read_enabled!=="boolean")throw Error("Nie potwierdziłem stanu doprecyzowania.");
+ el("turn070-enable").hidden=r.enabled;el("turn070-disable").hidden=!r.enabled;
+ turn070Known=true;turn070CanEnable=r.read_enabled;
+ turn070Notice(r.read_enabled?(r.enabled?"Doprecyzowanie włączone. Nie uruchamia narzędzi.":"Doprecyzowanie wyłączone."): "Najpierw włącz test planu lokalnego, potem otwórz ten panel ponownie.");
+}
+async function turn070PanelRequest(action=null){
+ const panel=el("turn070-panel");
+ if(turn070Pending||!panel.open)return;
+ if(action){
+  const button=el(action==="turn070_enable"?"turn070-enable":"turn070-disable");
+  if(busy||!turn070Known||button.hidden||button.disabled)return;
+  busy=true;
+ }
+ turn070Pending=true;turn070Known=false;turn070Controls();
+ const epoch=turn070Epoch;
+ turn070Notice(action?"Zapisuję wybór…":"Sprawdzam stan doprecyzowania…");
+ try{
+  if(action){
+   await api(action,{confirmation:true});
+   if(action==="turn070_disable")el("turn070-choice").replaceChildren();
+  }
+  // Old status cannot update a later open panel or unlock newer controls.
+  const r=await api("turn070_status");
+  if(epoch===turn070Epoch&&panel.open)turn070Apply(r);
+ }catch(e){
+  if(epoch===turn070Epoch&&panel.open)turn070Notice(e.message||"Nie potwierdziłem stanu doprecyzowania.");
+ }finally{
+  turn070Pending=false;if(action)busy=false;turn070Controls();
+  const refresh=turn070RefreshWanted;turn070RefreshWanted=false;
+  if(refresh&&panel.open)void turn070PanelRequest();
+ }
+}
+el("turn070-panel").addEventListener("toggle",()=>{
+ turn070Epoch++;turn070Known=false;turn070Controls();
+ turn070RefreshWanted=el("turn070-panel").open&&turn070Pending;
+ if(el("turn070-panel").open){
+  turn070Notice("Sprawdzam stan doprecyzowania…");
+  if(!turn070Pending)void turn070PanelRequest();
+ }
+});
+el("turn070-enable").onclick=()=>turn070PanelRequest("turn070_enable");
+el("turn070-disable").onclick=()=>turn070PanelRequest("turn070_disable");
 let pilot070Token=null,pilot070Abort=null;
 PROGRAM_PILOT_JS070
 function pilot070State(enabled){el("pilot070-enable").hidden=enabled;el("pilot070-controls").hidden=!enabled;}
@@ -993,6 +1067,9 @@ class State:
             items.append({"id":key,"group":True,"path":"GRUPA: "+", ".join(r["path"] for r in rows),"diff":diff})
         return items
     def action(self,name,data):
+        if name in ("turn070_status","turn070_enable","turn070_disable","turn070_choose"):
+            import turn_frame_gui070
+            return turn_frame_gui070.action(self,name,data)
         import program_pilot_gui070
         if name in program_pilot_gui070.ACTIONS:return program_pilot_gui070.action(self,name,data)
         if name in ("experience070_status","experience070_enable","experience070_erase","experience070_list","experience070_offer","experience070_learn","experience070_manage","experience070_suggest","experience070_select"):

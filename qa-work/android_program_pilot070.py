@@ -37,6 +37,23 @@ def enter(label,value):
   adb('shell','input','text',shlex.quote(value[i:i+12].replace(' ','%s')));time.sleep(.15)
  wait_for(lambda r:next((n for n in r.iter('node') if n.get('content-desc')==label and n.get('text')==value),None),timeout=15)
  adb('shell','input','keyevent','4');time.sleep(.3)
+def spinner_node(root,label,selected=None):
+ matches=[n for n in root.iter('node') if n.get('class')=='android.widget.Spinner' and n.get('content-desc')==label and n.get('clickable')=='true' and visible(n)]
+ if len(matches)!=1:return None
+ n=matches[0]
+ if selected is not None and not any(x.get('text')==selected and visible(x) for x in n.iter('node')):return None
+ return n
+def spinner_choice(label,value):
+ # The preceding TextView has the same visible label but is not clickable.
+ # Select only the actual accessible Spinner, then verify its selected child.
+ exact(label,'android.widget.Spinner',True)
+ tap(wait_for(lambda r:spinner_node(r,label)))
+ def option(root):
+  matches=[n for n in root.iter('node') if n.get('class') in ('android.widget.CheckedTextView','android.widget.TextView') and n.get('text')==value and visible(n)]
+  return matches[0] if len(matches)==1 else None
+ selected=wait_for(option);capture('program-operator-popup')
+ tap(selected)
+ wait_for(lambda r:spinner_node(r,label,value));capture('program-operator-selected')
 def menu():
  tap(node('Narzędzia i ustawienia'));tap(node('Tworzenie programu (test lokalny)'))
 def draft():
@@ -44,7 +61,7 @@ def draft():
  enter('Nazwa programu','Dystans miesieczny')
  for label,value in [('Nazwa pola 1','Liczba dni'),('Minimum pola 1','1'),('Maksimum pola 1','30'),('Nazwa pola 2','Kilometry dziennie')]:enter(label,value)
  tap(exact('Całkowite pole 1',scroll=True));tap(exact('Dodaj działanie',scroll=True))
- enter('Nazwa działania 1','Kilometry razem');tap(exact('Operator działania 1',scroll=True));tap(exact('*'))
+ enter('Nazwa działania 1','Kilometry razem');spinner_choice('Operator działania 1','*')
  tap(exact('Pokaż plan'));node('Kilometry razem: Liczba dni*Kilometry dziennie');capture('program-preview')
 def export(name):
  tap(node('Zapisz źródła programu offline (ZIP)'))

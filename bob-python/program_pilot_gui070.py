@@ -42,7 +42,7 @@ def _scope(s,p):
  read_slot=getattr(read,'pending',None)
  keys=tuple(chat.db.execute("SELECT name,value FROM chat_options WHERE name IN ('public_capture_scope070_HOLD','public_capture_state070_HOLD','local_goal_pilot_active070_HOLD','local_goal_pilot_opt_in070','public_capture_opt_in070') ORDER BY name"))
  last=chat.db.execute('SELECT id,role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 1').fetchone()
- return (chat.project_key(),chat.browser_epoch068,last,id(getattr(chat,'_program_pilot070',None)),p.incarnation,program_slot,flag(s),
+ return (chat.project_key(),chat.browser_epoch068,chat.pilot_owner_epoch070,last,id(getattr(chat,'_program_pilot070',None)),p.incarnation,program_slot,flag(s),
          id(public),id(review),getattr(review,'token',None),getattr(review,'request_sha',None),id(pp),id(public_slot),public_slot[0] if public_slot else None,
          id(read),id(read_slot),contract.canonical(read_slot) if read_slot is not None else None,keys)
 def _closure(s,p):

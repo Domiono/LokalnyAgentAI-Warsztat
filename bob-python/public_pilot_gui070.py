@@ -93,10 +93,10 @@ class Host:
   with self.chat.db:self.chat.db.execute('DELETE FROM chat_options WHERE name IN (?,?)',(SCOPE,ACTIVE))
   self.p=None
  def prepare(self,data):
-  goal=typed(self.state,data);self.review=Review(secrets.token_urlsafe(24),goal,self.chat.browser_epoch068,digest(goal_record(goal)),self.now()+120000)
+  goal=typed(self.state,data);self.review=Review(secrets.token_urlsafe(24),goal,self.chat.pilot_owner_epoch070,digest(goal_record(goal)),self.now()+120000)
   return {'status':'review','token':self.review.token,'preview':goal.question+'\nWarunki: '+', '.join(c.id+': '+(''.join(c.text) if c.kind=='measure' else c.text[0]) for c in goal.criteria),'urls':list(goal.urls),'network_started':False}
  def start(self,token,progress,cancelled):
-  v=self.review;require(v is not None and type(token)is str and hmac.compare_digest(token,v.token) and v.epoch==self.chat.browser_epoch068 and v.goal.scope==self.chat.project_key() and v.request_sha==digest(goal_record(v.goal)) and self.now()<=v.expires)
+  v=self.review;require(v is not None and type(token)is str and hmac.compare_digest(token,v.token) and v.epoch==self.chat.pilot_owner_epoch070 and v.goal.scope==self.chat.project_key() and v.request_sha==digest(goal_record(v.goal)) and self.now()<=v.expires)
   import program_pilot_gui070
   program_pilot_gui070.revoke(self.chat,True)
   self.review=None

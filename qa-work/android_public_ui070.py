@@ -50,7 +50,11 @@ node('Odczyt publiczny (nie werdykt)');node('5 kg');node('brak odczytanego dowod
 row=wait_checkpoint(['captured','unavailable']);assert trace()==[A.encode(),B.encode()]
 tap(button('Zamknij'));menu();tap(exact('Odczytaj zapisany wynik'));node('5 kg')
 assert trace()==[A.encode(),B.encode()] and checkpoint()==row
-tap(button('Ponów brakujące'));node('Ponowić tylko brakujące adresy?');node(B);capture('public070-retry-review')
+tap(button('Ponów brakujące'));node('Ponowić tylko brakujące adresy?')
+retry_message=wait_for(lambda r:next((n for n in r.iter('node') if n.get('resource-id')=='android:id/message' and n.get('text')==B),None),timeout=20)
+assert retry_message.get('text')==B
+capture('public070-retry-review')
+assert trace()==[A.encode(),B.encode()] and checkpoint()==row
 tap(button('Ponów odczyt'));node('sprzeczne deklaracje');node('7 kg')
 final=wait_checkpoint(['captured','captured']);assert trace()==[A.encode(),B.encode(),B.encode()]
 assert final['slots'][0]['receipt']==row['slots'][0]['receipt']

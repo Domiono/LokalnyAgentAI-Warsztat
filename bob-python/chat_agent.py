@@ -55,7 +55,7 @@ def public_demo_text(text):
     return text
 class ChatAgent:
     def __init__(self,state):
-        self.s=state;self.db=state.m.db;self.flow=None;self.browser_epoch068=0
+        self.s=state;self.db=state.m.db;self.flow=None;self.browser_epoch068=0;self.pilot_owner_epoch070=0
         self.db.execute("CREATE TABLE IF NOT EXISTS chat_messages(id INTEGER PRIMARY KEY, role TEXT, content TEXT)")
         if "context_reset" not in [r[1] for r in self.db.execute("PRAGMA table_info(chat_messages)")]:self.db.execute("ALTER TABLE chat_messages ADD COLUMN context_reset INTEGER NOT NULL DEFAULT 0")
         self.db.execute("CREATE TABLE IF NOT EXISTS chat_runs(repo TEXT PRIMARY KEY, run_id TEXT, attempts INTEGER NOT NULL DEFAULT 0)")
@@ -310,7 +310,7 @@ class ChatAgent:
         self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('auto_workshop',?)",("on" if value else "off",));self.db.commit();return self.auto_enabled()
     def add(self,role,text,png=None,url=None,archive=None,commit=True,media_ref=None,archive_only=False):
         cursor=self.db.execute("INSERT INTO chat_messages(role,content) VALUES(?,?)",(role,str(text)[:8000]))
-        self.browser_epoch068+=1
+        self.browser_epoch068+=1;self.pilot_owner_epoch070+=1
         if role=="assistant":
             if not isinstance(png,bytes) or not 24<=len(png)<=6*1024*1024 or not png.startswith(b"\x89PNG\r\n\x1a\n"):png=None
             if not isinstance(url,str) or not re.fullmatch(r"https://github\.com/[A-Za-z0-9._-]{1,100}/[A-Za-z0-9._-]{1,100}/actions/runs/[1-9][0-9]{0,20}",url):url=None
@@ -330,13 +330,15 @@ class ChatAgent:
         if getattr(self,"_public_ui070",None) is not None or self.db.execute("SELECT 1 FROM chat_options WHERE name IN ('public_capture_scope070_HOLD','public_capture_state070_HOLD') LIMIT 1").fetchone():
             import public_pilot_gui070
             public_pilot_gui070.before_legacy_turn(self.s,False)
+        import turn_frame_gui070
+        turn_frame_gui070.invalidate(self)
         pilot=getattr(self,"_read_pilot070",None)
         if pilot is not None:pilot.before_legacy_turn()
         elif self.db.execute("SELECT 1 FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'").fetchone():
             # A legacy turn without the optional protected-key host revokes
             # old pilot activity; never restore a stale or unauthenticated goal.
             with self.db:self.db.execute("DELETE FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'")
-        self._sphere_cache068=None;self.browser_epoch068+=1;self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068','derived_follow_scope068')");self.drafts.forget();self.db.commit()
+        self._sphere_cache068=None;self.browser_epoch068+=1;self.pilot_owner_epoch070+=1;self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068','derived_follow_scope068')");self.drafts.forget();self.db.commit()
     def result(self,text,anchor=None,*,media_bytes069=None,**extra):
         import research_stop059
         research_stop059.before_save()
@@ -639,11 +641,31 @@ class ChatAgent:
             if progress:progress(manager.warning or "Przywrócono profil rozmowy.")
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
+        import conversation_failure070,turn_frame_gui070
+        frame_enabled=turn_frame_gui070.enabled(self.s)
+        if frame_enabled:
+            draft=public_demo_text(text.strip())
+            if conversation_failure070.boundary(self)=="orphan":
+                recovered=conversation_failure070.recover_verified_orphan(self,draft,progress)
+                if recovered is not None:
+                    # An actual accepted recovery is a new committed turn.
+                    import program_pilot_gui070,public_pilot_gui070
+                    program_pilot_gui070.revoke(self,False)
+                    public_pilot_gui070.before_legacy_turn(self.s,False)
+                    turn_frame_gui070.invalidate(self)
+                    pilot=getattr(self,"_read_pilot070",None)
+                    if pilot is not None:pilot.before_legacy_turn()
+                    elif self.db.execute("SELECT 1 FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'").fetchone():
+                        with self.db:self.db.execute("DELETE FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'")
+                    return recovered
+            response=turn_frame_gui070.maybe_offer(self,draft)
+            if response is not None:return response
         if getattr(self,"_public_ui070",None) is not None or self.db.execute("SELECT 1 FROM chat_options WHERE name IN ('public_capture_scope070_HOLD','public_capture_state070_HOLD') LIMIT 1").fetchone():
             import public_pilot_gui070
             public_pilot_gui070.before_legacy_turn(self.s,True)
         import program_pilot_gui070
         program_pilot_gui070.revoke(self,True)
+        turn_frame_gui070.invalidate(self)
         pilot=getattr(self,"_read_pilot070",None)
         if pilot is not None:pilot.before_legacy_turn()
         elif self.db.execute("SELECT 1 FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'").fetchone():
@@ -651,11 +673,11 @@ class ChatAgent:
             # old pilot activity; never restore a stale or unauthenticated goal.
             with self.db:self.db.execute("DELETE FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'")
         text=public_demo_text(text.strip())
-        import conversation_failure070
         interrupted=conversation_failure070.boundary(self)
         if interrupted=="orphan":
-            recovered=conversation_failure070.recover_verified_orphan(self,text,progress)
-            if recovered is not None:return recovered
+            if not frame_enabled:
+                recovered=conversation_failure070.recover_verified_orphan(self,text,progress)
+                if recovered is not None:return recovered
             # A process exit or unrelated failure left the earlier user turn
             # without a saved result. Do not invent its cause or replay it.
             self.result(conversation_failure070.ORPHAN,anchor={"kind":"interrupted_generation"})

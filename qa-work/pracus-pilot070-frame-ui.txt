@@ -1,0 +1,1 @@
+Run isolated 0.70 conversation-frame UI verification: opted-in protected read, verified historical result, inert clarification, stale peer rejection, restart and originals preserved.

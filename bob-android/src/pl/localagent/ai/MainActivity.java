@@ -49,6 +49,8 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private LinearLayout chatPanel,chatPage,chatActions,localActions,composer; private LinearLayout starterPanel; private ScrollView chatScroll,toolsScroll; private Button modelStartButton,autoEnableButton,autoSettingsButton,checkRunButton,recoveryChooseButton,recoveryStopButton; private JSONArray recoveryCandidates=new JSONArray(); private EditText chatInput; private TextView chatAction,chatModelStatus,chatSelectedModel,previewText,previewStatus; private LinearLayout previewPanel,previewContents;private Button previewToggle,previewPause,previewPrev,previewNext,previewVisual065;private TextView previewCount;private boolean previewOpen=false;private final ResearchPreviewTrace previewTrace=new ResearchPreviewTrace();private String previewLatestStatus=""; private File pendingImageExport,pendingModelExport;private String pendingImageSourceUri,pendingImageSecondUri,pendingImageThirdUri;private boolean pendingImageBoard;private byte[] pendingRecoveryCopy;private byte[] pendingResearchExport;private JSONObject pendingResearchExportContext;private int pendingResearchExportHistoryLength;private byte[] pendingTableExport;private byte[] pendingConversationExport,pendingGoalReportExport;private String pendingGoalReportProject;private JSONObject pendingGoalReportContext;private JSONObject pendingDraftPrint069;private byte[] pendingDraftPrintBytes069;private int pendingDraftPrintHistoryLength069;private JSONObject pendingTableXlsx069;private byte[] pendingTableXlsxBytes069;private int pendingTableXlsxHistoryLength069;private JSONObject pendingBundle069;private File pendingBundleFile069;private File pendingAppSource069;private JSONObject pendingAppAnchor069;private String recoverySourceUri; private volatile boolean engineReady=false;
     private BrowserPanel browserPage;
+    private LinearLayout nativeFramePanel070;
+    private long nativeFrameEpoch070=0;
     private Button resumePatchButton;private JSONArray chatHistory=new JSONArray();private final ChatFlow chatFlow=new ChatFlow();
     private String chatLastUrl;private final android.os.Handler chatTimer=new android.os.Handler(android.os.Looper.getMainLooper());
     private volatile boolean appHidden;private boolean criticalMemory;
@@ -91,6 +93,7 @@ public class MainActivity extends Activity {
         LinearLayout stream=new LinearLayout(this);stream.setOrientation(LinearLayout.VERTICAL);stream.setPadding(dp(14),dp(10),dp(14),dp(10));chatScroll.addView(stream);
         panel=stream;try{chatHistory=new JSONArray(prefs.getString("chat_history","[]"));}catch(Exception ignored){}
         chatPanel=new LinearLayout(this);chatPanel.setOrientation(LinearLayout.VERTICAL);stream.addView(chatPanel);
+        nativeFramePanel070=new LinearLayout(this);nativeFramePanel070.setOrientation(LinearLayout.VERTICAL);stream.addView(nativeFramePanel070);nativeFramePanel070.setVisibility(View.GONE);
         previewPanel=new LinearLayout(this);previewPanel.setOrientation(LinearLayout.VERTICAL);previewPanel.setPadding(dp(8),dp(6),dp(8),dp(6));previewPanel.setBackground(round(Color.rgb(38,40,44),12));stream.addView(previewPanel);previewPanel.setVisibility(View.GONE);
         previewToggle=chatButton("Podgląd pracy · odczyt tekstu",v->{previewOpen=!previewOpen;drawResearchPreview();scrollChatBottom();});previewToggle.setMaxLines(2);previewToggle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         previewPanel.addView(previewToggle);
@@ -210,10 +213,11 @@ public class MainActivity extends Activity {
         button("Nadaj dostęp do GitHuba",v->{ghToken.requestFocus();ghToken.post(()->toolsScroll.smoothScrollTo(0,ghToken.getTop()));});
         autoSettingsButton=chatButton(prefs.getBoolean("auto_workshop",false)?"Tryb automatyczny: WŁĄCZONY":"Włącz automatyczne zdjęcia i modele",v->{if(prefs.getBoolean("auto_workshop",false)){prefs.edit().putBoolean("auto_workshop",false).apply();updateAutoButton();}else autoConsent();});panel.addView(autoSettingsButton);
         button("Plan lokalny (test)",v->showNativePilot070());
+        button("Doprecyzowanie rozmowy (test)",v->showNativeFrameSettings070());
         button("Tworzenie programu (test lokalny)",v->showProgramPilot070());
         button("Plan publiczny (test)",v->showPublicPilot070());
         button("Pamięć metod (test)",v->showNativeMethods070());
-        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!prefs.edit().remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).remove(PublicUiScope070.KEY).remove(NativePublicState070.CHECKPOINT).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();chatPreviews.clear();sphereCache068.clear();resetResearchPreview();renderChat();}).show();});
+        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!retireFrameEdit070(prefs.edit()).remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).remove(PublicUiScope070.KEY).remove(NativePublicState070.CHECKPOINT).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();hideNativeFrame070();chatPreviews.clear();sphereCache068.clear();resetResearchPreview();renderChat();}).show();});
         renderChat();refreshChatActions();
         label("Model, projekt i narzędzia zaawansowane",20);
 
@@ -681,6 +685,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Tworzenie programu").setItems(new String[]{"Nowy program","Wyłącz test"},(d,w)->{if(w==0)programDraft070();else if(prefs.edit().putBoolean(ProgramReceipt070.ENABLED,false).commit()){programEpoch070++;renderChat();}}).setNegativeButton("Zamknij",null).show();
     }
     private void programDraft070(){
+        hideNativeFrame070();
         if(busy||!projectGrantValid()){showChatStatus("Wybierz folder projektu.");return;}
         final Uri folder=tree;final String before=chatHistory.toString();final long programEpoch=++programEpoch070;EditText input=new EditText(this);input.setHint("Co program ma robić?");input.setContentDescription("Cel programu");input.setText(chatInput.getText().toString().trim());
         new AlertDialog.Builder(this).setTitle("Cel programu offline").setView(input).setNegativeButton("Anuluj",null).setPositiveButton("Zaproponuj plan",(d,w)->{
@@ -742,7 +747,79 @@ public class MainActivity extends Activity {
         }
         if(matches!=1)throw new IOException();return raw;
     }
+    private boolean nativeFrameEnabled070(){return prefs.getBoolean(NativeTurnFrame070.ENABLED,false)&&prefs.getBoolean(NativeReadPilot070.ENABLED,false);}
+    private NativeTurnFrame070 nativeFrameHost070(Uri folder)throws Exception{return NativeTurnFrame070.protectedHost(nativePilotState070(false),nativePilotHost070(folder));}
+    private void hideNativeFrame070(){nativeFrameEpoch070++;if(nativeFramePanel070!=null){nativeFramePanel070.removeAllViews();nativeFramePanel070.setVisibility(View.GONE);}}
+    private SharedPreferences.Editor retireFrameEdit070(SharedPreferences.Editor edit){
+        if(prefs.getBoolean(NativeTurnFrame070.ENABLED,false)||prefs.contains(NativeTurnFrame070.KEY))edit.remove(NativeTurnFrame070.KEY).putString(NativeTurnFrame070.GEN,NativeTurnFrame070.id());
+        return edit;
+    }
+    private void showNativeFrameSettings070(){
+        hideNativeFrame070();
+        if(busy)return;showChat();checkProjectGrant();
+        if(!nativeFrameEnabled070()){
+            if(!prefs.getBoolean(NativeReadPilot070.ENABLED,false)||tree==null){showChatStatus("Najpierw wybierz projekt i włącz test planu lokalnego.");return;}
+            new AlertDialog.Builder(this).setTitle("Włączyć doprecyzowanie rozmowy?")
+                .setMessage("Przy niejasnym nawiązaniu pokażę wybór. Żaden wybór nie uruchamia narzędzi.")
+                .setNegativeButton("Nie",null).setPositiveButton("Włącz",(d,w)->{
+                    try{nativeFrameHost070(tree).enable(true);showChatStatus("Doprecyzowanie włączone.");}
+                    catch(Exception e){showChatStatus(NativeTurnFrame070.HOLD);}
+                }).show();
+        }else new AlertDialog.Builder(this).setTitle("Doprecyzowanie rozmowy")
+            .setMessage("Przy niejasnym nawiązaniu możesz wybrać nowy cel, zachowany wynik lub przerwane polecenie.")
+            .setNegativeButton("Zamknij",null).setPositiveButton("Wyłącz",(d,w)->{
+                if(retireFrameEdit070(prefs.edit()).putBoolean(NativeTurnFrame070.ENABLED,false).commit()){hideNativeFrame070();showChatStatus("Doprecyzowanie wyłączone.");}
+                else showChatStatus(NativeTurnFrame070.HOLD);
+            }).show();
+    }
+    private String frameChoiceLabel070(String choice){
+        switch(choice){case "new":return "Nowe zadanie";case "continue":return "Pokaż poprzedni potwierdzony wynik";case "retry":return "Wróć do przerwanego polecenia";case "cancel":return "Anuluj";default:return "";}
+    }
+    private void nativeFrameMessage070(String text){
+        nativeFramePanel070.setVisibility(View.VISIBLE);TextView message=new TextView(this);message.setText(text);message.setTextColor(Color.WHITE);message.setTextSize(15);message.setTextIsSelectable(true);nativeFramePanel070.addView(message);
+    }
+    private boolean nativeFrameOffer070(final String draft){
+        if(!nativeFrameEnabled070()||tree==null||!GoalFlow068.validText(draft))return false;
+        JSONObject last=AndroidReadState070.last(chatHistory),anchor=last==null?null:last.optJSONObject("anchor");
+        if(ConversationFailure070.boundary(chatHistory)==null&&(anchor==null||!NativeReadPilot070.KIND.equals(anchor.optString("kind"))))return false;
+        if(!ConversationFailure070.unresolvedReference(draft))return false;
+        if(last!=null&&"user".equals(last.optString("role"))&&((last.has("pilot070_turn")&&AndroidReadState070.retained(prefs))||(last.has(AndroidPublicState070.TURN)&&PublicUiScope070.retained(prefs)))){
+            hideKeyboard();hideNativeFrame070();nativeFrameMessage070("Nie rozstrzygam wcześniejszego planu. Wróć do jego panelu lub podaj nowy cel wprost.");scrollChatBottom();return true;
+        }
+        hideKeyboard();hideNativeFrame070();final Uri folder=tree;final String before=chatHistory.toString();final long epoch=nativeFrameEpoch070;
+        final Map<String,Object>[] view=new Map[1];
+        job("Doprecyzowuję zakres rozmowy…",()->{try{view[0]=nativeFrameHost070(folder).offer(draft,true);}catch(Exception ignored){}},()->{
+            if(epoch!=nativeFrameEpoch070||!Objects.equals(folder,tree)||!before.equals(chatHistory.toString())||!draft.equals(chatInput.getText().toString().trim()))return;
+            if(view[0]==null){nativeFrameMessage070("Nie potwierdziłem zakresu rozmowy. Podaj cel wprost.");scrollChatBottom();return;}
+            nativeFrameMessage070((String)view[0].get("question"));
+            for(Object value:Portable070.arr(view[0].get("choices"))){
+                final String choice=(String)value,label=frameChoiceLabel070(choice);if(label.isEmpty())continue;
+                Button b=chatButton(label,v->nativeFrameChoose070((String)view[0].get("token"),draft,choice,folder,before,epoch));
+                nativeFramePanel070.addView(b);
+            }
+            showChatStatus("Wybierz, do czego mam się odnieść.");scrollChatBottom();
+        });
+        return true;
+    }
+    private void nativeFrameChoose070(String token,String draft,String choice,Uri folder,String before,long epoch){
+        if(epoch!=nativeFrameEpoch070||busy||!nativeFrameEnabled070()||!Objects.equals(folder,tree)||!before.equals(chatHistory.toString())||!draft.equals(chatInput.getText().toString().trim()))return;
+        final Map<String,Object>[] result=new Map[1];
+        job("Sprawdzam wybrany zakres…",()->{try{result[0]=nativeFrameHost070(folder).choose(token,draft,choice,true);}catch(Exception ignored){}},()->{
+            if(epoch!=nativeFrameEpoch070||!Objects.equals(folder,tree)||!before.equals(chatHistory.toString())||!draft.equals(chatInput.getText().toString().trim()))return;
+            hideNativeFrame070();if(result[0]==null){nativeFrameMessage070("Zakres rozmowy się zmienił. Wyślij pytanie ponownie.");scrollChatBottom();return;}
+            String resultStatus=(String)result[0].get("status");
+            switch(resultStatus){
+                case "historical_evidence":chatInput.setText("");nativeFrameMessage070((String)result[0].get("answer"));showChatStatus("Pokazuję poprzedni wynik.");break;
+                case "retry_draft":chatInput.setText((String)result[0].get("draft"));showChatStatus("Polecenie czeka. Wyślij je ponownie, gdy chcesz.");break;
+                case "new_draft":showChatStatus("Dopisz nowy cel wprost. Niczego nie wykonałem.");break;
+                case "cancelled":chatInput.setText("");showChatStatus("Anulowano.");break;
+                default:showChatStatus(NativeTurnFrame070.HOLD);
+            }
+            scrollChatBottom();
+        });
+    }
     private void showNativePilot070(){
+        hideNativeFrame070();
         if(busy)return;showChat();
         if(!prefs.getBoolean(NativeReadPilot070.ENABLED,false)){
             new AlertDialog.Builder(this).setTitle("Włączyć test planu lokalnego?")
@@ -869,6 +946,7 @@ public class MainActivity extends Activity {
     }
     private ResearchStop059 publicPilotActive070;
     private void showPublicPilot070(){
+        hideNativeFrame070();
         if(busy)return;checkProjectGrant();showChat();
         new PublicPilotUi070(this,prefs,new PublicPilotUi070.Host(){
             public boolean busy(){return busy;}
@@ -1477,7 +1555,7 @@ public class MainActivity extends Activity {
         }
         if(request==PICK_TREE){
             String resume=pendingCodingFolderText;pendingCodingFolderText=null;
-            try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if((flags&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0)throw new IOException("Nie udostępniono odczytu folderu.");getContentResolver().takePersistableUriPermission(uri,flags);if(!Objects.equals(tree,uri)&&PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);if(!Objects.equals(tree,uri)&&AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");tree=uri;previousProjectUnavailable=false;prefs.edit().putString("tree",uri.toString()).apply();proposal=null;groupProposal=null;pending.setText("Brak zmian.");refreshProjectSelection();if(ChatStartup.shouldReplay(resume,chatInput.getText().toString().trim()))chatSend();}
+            try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if((flags&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0)throw new IOException("Nie udostępniono odczytu folderu.");getContentResolver().takePersistableUriPermission(uri,flags);if(!Objects.equals(tree,uri)&&PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);if(!Objects.equals(tree,uri)&&AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");if(!Objects.equals(tree,uri)&&(nativeFrameEnabled070()||prefs.contains(NativeTurnFrame070.KEY))){if(!retireFrameEdit070(prefs.edit()).commit())throw new IOException(NativeTurnFrame070.HOLD);hideNativeFrame070();}tree=uri;previousProjectUnavailable=false;prefs.edit().putString("tree",uri.toString()).apply();proposal=null;groupProposal=null;pending.setText("Brak zmian.");refreshProjectSelection();if(ChatStartup.shouldReplay(resume,chatInput.getText().toString().trim()))chatSend();}
             catch(Exception e){status.setText("Nie uzyskano dostępu do folderu.");}
         }else if(request==PICK_MODEL){
             File target=new File(getFilesDir(),"model.gguf");
@@ -3826,6 +3904,13 @@ public class MainActivity extends Activity {
         }catch(Exception e){return false;}
         if(route==null)return false;
         try{
+            if(nativeFrameEnabled070()){
+                if("hold".equals(route.kind)){showChatStatus(OrphanRecovery070.HOLD);return true;}
+                if(PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);
+                programEpoch070++;
+                if(!retireFrameEdit070(prefs.edit()).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).commit())throw new IOException(NativeTurnFrame070.HOLD);
+                hideNativeFrame070();
+            }
             hideKeyboard();chatInput.setText("");
             if("hold".equals(route.kind)){
                 publishConversationFailure070(ConversationFailure070.ORPHAN);chatAppend("user",text);publishConversationFailure070(OrphanRecovery070.HOLD);return true;
@@ -3837,10 +3922,21 @@ public class MainActivity extends Activity {
             return true;
         }catch(Exception e){showChatStatus(OrphanRecovery070.HOLD);return true;}
     }
-    private void chatSend(){if(busy){if(pilotStop070!=null){String next=chatInput.getText().toString().trim();try{ChatProtocol.validateText(next);if(!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");pilotNext070=next;pilotStop070.set(true);showChatStatus("Wstrzymuję plan i przejdę do nowej wiadomości.");}catch(Exception e){showChatStatus(e.getMessage());}return;}showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);if(PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);if(AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+    private void chatSend(){if(busy){if(pilotStop070!=null){String next=chatInput.getText().toString().trim();try{ChatProtocol.validateText(next);if(nativeFrameEnabled070()&&GoalFlow068.validText(next)&&ConversationFailure070.unresolvedReference(next)){showChatStatus("Trwa odczyt. Pytanie czeka w polu rozmowy; poczekaj lub użyj przycisku Przerwij odczyt.");return;}if(!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");pilotNext070=next;pilotStop070.set(true);showChatStatus("Wstrzymuję plan i przejdę do nowej wiadomości.");}catch(Exception e){showChatStatus(e.getMessage());}return;}showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}
         String recoveryBoundary070=ConversationFailure070.boundary(chatHistory);
+        final boolean frameEnabled070=nativeFrameEnabled070();
+        if(frameEnabled070&&"orphan".equals(recoveryBoundary070)&&runOrphanRecovery070(text))return;
+        if(nativeFrameOffer070(text))return;
+        hideNativeFrame070();
+        try{
+            if(PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);
+            programEpoch070++;
+            if(nativeFrameEnabled070()||prefs.contains(NativeTurnFrame070.KEY)){
+                if(!retireFrameEdit070(prefs.edit()).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).commit())throw new IOException(NativeTurnFrame070.HOLD);
+            }else if(AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");
+        }catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         if("orphan".equals(recoveryBoundary070)){
-            if(runOrphanRecovery070(text))return;
+            if(!frameEnabled070&&runOrphanRecovery070(text))return;
             publishConversationFailure070(ConversationFailure070.ORPHAN);
             if(!"interrupted".equals(ConversationFailure070.boundary(chatHistory)))return;
         }
