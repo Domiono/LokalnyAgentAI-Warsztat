@@ -955,7 +955,8 @@ class PhotoOnlyModel:
     text_available=False
     def complete(self,*args,**kwargs):raise ValueError("Tryb tylko obrazów. Uruchom aplikację z modelem tekstowym, aby programować i tworzyć recepty 3D.")
 def serve(state,no_browser=False):
-    with HTTPServer(("127.0.0.1",0),Handler) as server:
+    from idle_release065 import IdleHTTPServer
+    with IdleHTTPServer(("127.0.0.1",0),Handler) as server:
         server.state=state;url=f"http://127.0.0.1:{server.server_port}/#{state.token}"
         print("Otwórz ten prywatny lokalny adres:",url,flush=True)
         if not no_browser:webbrowser.open(url)

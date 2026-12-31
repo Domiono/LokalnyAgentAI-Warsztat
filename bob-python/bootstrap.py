@@ -1,5 +1,5 @@
 """Portable Windows setup, with explicit model download and local folder selection."""
-import hashlib, os, sys, urllib.request, subprocess
+import hashlib, http.client, os, sys, urllib.request, subprocess
 from pathlib import Path
 from model_profiles import PROFILES, estimated_ram, available_windows_ram
 ROOT=Path(__file__).resolve().parent
@@ -10,24 +10,19 @@ def sha(path):
         for chunk in iter(lambda:f.read(1024*1024),b""):h.update(chunk)
     return h.hexdigest()
 def download_model(target, profile):
-    partial=target.with_suffix(".part")
-    if target.exists():raise FileExistsError("Model już istnieje. Nie nadpisano pliku.")
-    h=hashlib.sha256(); total=0
-    target.parent.mkdir(parents=True,exist_ok=True)
-    req=urllib.request.Request(profile.url,headers={"User-Agent":"LocalAgentSetup/0.5"})
+    from model_transfer065 import download
+    last=[0]
+    def progress(total,size):
+        if total-last[0]>=50*1024*1024:
+            print(f"Model: {total//1024//1024} / {size//1024//1024} MiB",flush=True);last[0]=total
     try:
-        with urllib.request.urlopen(req,timeout=60) as response,partial.open("wb") as file:
-            while True:
-                block=response.read(1024*1024)
-                if not block:break
-                file.write(block);h.update(block);total+=len(block)
-                if total>profile.size:raise ValueError("Pobrano zbyt duży plik.")
-                if total%(50*1024*1024)<len(block):print(f"Model: {total//1024//1024} / {profile.size//1024//1024} MiB",flush=True)
-        if total!=profile.size or h.hexdigest()!=profile.sha:raise ValueError("Nieprawidłowa suma SHA-256 lub rozmiar modelu.")
-        if target.exists():raise FileExistsError("Model pojawił się w trakcie pobierania.")
-        os.replace(partial,target)
-    finally:
-        if partial.exists():partial.unlink()
+        return download(target,profile,open_url=urllib.request.urlopen,progress=progress)
+    except (OSError,http.client.HTTPException) as exc:
+        from model_transfer065 import partial_path
+        part=partial_path(target)
+        if part.is_file() and not Path(target).exists() and not isinstance(exc,FileExistsError):
+            raise OSError(f"Pobieranie nieukończone. Częściowy plik zachowany do wznowienia ({part.stat().st_size} B).") from exc
+        raise
 def main():
     print("Lokalny Agent AI 0.48 — przenośna wersja Windows")
     if os.name=="nt":
@@ -64,10 +59,11 @@ def main():
         if input("Kontynuować mimo ryzyka powolnego działania/braku pamięci? [TAK/NIE] ").strip().upper()!="TAK":return 0
     if not model.is_file():
         if custom:raise ValueError("Nie znaleziono wybranego modelu.")
-        if input(f"Pobrać bezpłatny {profile.label} ({profile.size/1e9:.2f} GB) z Hugging Face? [TAK/NIE] ").strip().upper()!="TAK":
+        if input(f"Pobrać lub wznowić bezpłatny {profile.label} ({profile.size/1e9:.2f} GB) z Hugging Face? [TAK/NIE] ").strip().upper()!="TAK":
             print("Model niepobrany. Uruchom ponownie po jego dostarczeniu.");return 0
         import shutil
-        if shutil.disk_usage(ROOT).free<profile.size+256*1024**2:raise ValueError("Za mało wolnego miejsca.")
+        from model_transfer065 import remaining_bytes
+        if shutil.disk_usage(ROOT).free<remaining_bytes(model,profile.size):raise ValueError("Za mało wolnego miejsca.")
         download_model(model,profile)
     if not custom:
         print("Sprawdzam model (SHA-256)…",flush=True)
@@ -82,9 +78,10 @@ def main():
         if not coder_path.exists() and not use_existing_large:
             if available is not None and available<estimated_ram(coder.size):
                 print("Profil kodowania 4B wymaga około 6,2 GiB wolnego RAM-u. Możesz dodać go następnym razem.")
-            elif input("Pobrać dodatkowy Qwen3 4B do kodowania (2,50 GB; testowy profil, RAM ok. 6,2 GiB)? [TAK/NIE] ").strip().upper()=="TAK":
+            elif input("Pobrać lub wznowić dodatkowy Qwen3 4B do kodowania (2,50 GB; testowy profil, RAM ok. 6,2 GiB)? [TAK/NIE] ").strip().upper()=="TAK":
                 import shutil
-                if shutil.disk_usage(ROOT).free<coder.size+256*1024**2:raise ValueError("Za mało wolnego miejsca.")
+                from model_transfer065 import remaining_bytes
+                if shutil.disk_usage(ROOT).free<remaining_bytes(coder_path,coder.size):raise ValueError("Za mało wolnego miejsca.")
                 download_model(coder_path,coder)
     default_project=ROOT/"Projekty"
     project_input=input("Folder projektu (Enter = własny pusty folder Projekty): ").strip().strip('"')

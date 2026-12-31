@@ -425,6 +425,10 @@ class ChatAgent:
         read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
+        import artifact_intent065
+        natural_artifact=artifact_intent065.choice(text,a,self.project_key()) or artifact_intent065.request(text)
+        if natural_artifact is not None:
+            return artifact_intent065.run(self,text,natural_artifact)
         import readonly_follow065
         follow_readonly=readonly_follow065.request(text)
         if follow_readonly is not None:
@@ -557,6 +561,10 @@ class ChatAgent:
             self.add("user",label.get(saved_examples[0],text))
             answer=example_memory059.handle(self,saved_examples)
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
+        import tool_selfcheck065
+        if tool_selfcheck065.request(text):
+            self.add("user",text)
+            return self.result(tool_selfcheck065.run(),anchor={"kind":"local_chat_history"})
         import model_evaluation065
         evaluation=model_evaluation065.request(text)
         if evaluation is not None:
@@ -888,6 +896,10 @@ class ChatAgent:
         if division:
             return self.result(division_trace059.run(self.s.w,division),
                                anchor={"kind":"project_read","project":self.project_key()})
+        import pending_revision065
+        pending_revision=pending_revision065.request(text)
+        if pending_revision is not None:
+            return pending_revision065.run(self,pending_revision)
         import project_patch_tests065
         if project_patch_tests065.request(text):
             return self.result(project_patch_tests065.run(self))
@@ -1010,6 +1022,10 @@ class ChatAgent:
         bound_pbr=glb_pbr_bind065.request(text)
         if bound_pbr is not None:
             return glb_pbr_bind065.handle(self,bound_pbr)
+        import glb_texture_reduce065
+        reduced_textures=glb_texture_reduce065.request(text)
+        if reduced_textures is not None:
+            return glb_texture_reduce065.handle(self,reduced_textures)
         import glb_fit062
         fit_glb=glb_fit062.request(text)
         if fit_glb is not None:
@@ -2004,6 +2020,11 @@ class ChatAgent:
         if web_search.ambiguous_source(text):return self.result("Wybierz jedno źródło: publiczne repozytoria GitHub, Wikipedia, Stack Overflow albo ogólne wyszukiwanie.")
         # A plain creative-text request is never an implicit web search.
         if natural_chat.writing(text) or natural_chat.writing_followup(text,a):return self.result(self.conversation(writing=True),anchor={"kind":"writing"})
+        import research_claim065
+        claim065=research_claim065.request(text)
+        if claim065 is not None:
+            answer,evidence=research_claim065.run(claim065,progress=progress,preview=preview)
+            return self.result(answer,anchor=evidence if evidence is not None else a)
         explicit_research=research.explicit_read_query(text)
         if explicit_research is not None:
             if not explicit_research:return self.result("Podaj publiczny temat bez prywatnych danych i ścieżek plików.")

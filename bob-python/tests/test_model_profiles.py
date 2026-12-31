@@ -4,6 +4,10 @@ from unittest.mock import patch
 from model_profiles import PROFILES, ModelProfile, estimated_ram
 from bootstrap import download_model
 
+class FullResponse(io.BytesIO):
+    status=200
+    headers={}
+
 class ModelProfilesTest(unittest.TestCase):
     def test_distinct_models(self):
         self.assertEqual(PROFILES["3"].size,2104932800)
@@ -22,7 +26,7 @@ class ModelProfilesTest(unittest.TestCase):
         profile=ModelProfile("test","test.gguf","https://example.invalid",len(data),hashlib.sha256(data).hexdigest())
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/profile.filename
-            with patch("bootstrap.urllib.request.urlopen",return_value=io.BytesIO(data)):
+            with patch("bootstrap.urllib.request.urlopen",return_value=FullResponse(data)):
                 download_model(p,profile)
             self.assertEqual(p.read_bytes(),data)
             self.assertFalse(p.with_suffix(".part").exists())
@@ -31,7 +35,7 @@ class ModelProfilesTest(unittest.TestCase):
         profile=ModelProfile("test","test.gguf","https://example.invalid",8,"0"*64)
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/profile.filename
-            with patch("bootstrap.urllib.request.urlopen",return_value=io.BytesIO(b"GGUFtest")):
+            with patch("bootstrap.urllib.request.urlopen",return_value=FullResponse(b"GGUFtest")):
                 with self.assertRaises(ValueError):download_model(p,profile)
             self.assertFalse(p.exists())
             self.assertFalse(p.with_suffix(".part").exists())

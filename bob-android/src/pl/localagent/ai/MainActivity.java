@@ -537,9 +537,9 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Model programistyczny")
             .setMessage(String.format(Locale.ROOT,"Mogę użyć lżejszego Qwen3 4B do kodowania (plik %.2f GB, RAM ok. %.2f GiB; profil testowy). Pobiorę go tylko za Twoją zgodą. Bielik pozostanie modelem rozmowy.",profile.size/1e9,ModelProfiles.estimatedRam(profile.size)/1073741824.0))
             .setNegativeButton("Później",null).setPositiveButton("Pobierz model kodowania",(d,w)->job("Pobieram model kodowania…",()->{
-                if(new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes()<profile.size+256L*1024*1024)throw new IOException("Za mało wolnego miejsca w pamięci telefonu.");
-                HttpURLConnection c=(HttpURLConnection)new URL(profile.url).openConnection();c.setConnectTimeout(20000);c.setReadTimeout(60000);
-                try(InputStream in=c.getInputStream()){copyModel(in,target,profile);}finally{c.disconnect();}
+                stopEngineAndWait();
+                ModelSwitch065.requireRam(availableRam(), profile.size);
+                downloadPinnedModel065(profile);
                 showChatStatus("Model kodowania zapisany. Bielik pozostał wybranym modelem rozmowy.");
             },()->{if(ChatStartup.shouldReplay(resumeText,chatInput.getText().toString().trim()))chatSend();})).show();
     }
@@ -637,16 +637,14 @@ public class MainActivity extends Activity {
             job("Uruchamianie lokalnego modelu…",()->activateChosenModel(target),resume);return;
         }
         String advice=ModelProfiles.preview(profile.filename)?" To opcjonalny tryb rozmowy, bez samodzielnych narzędzi modelu. Większy model może wymagać zamknięcia innych aplikacji.":profile==ModelProfiles.SEVEN?" Model 7B może nie zmieścić się w wolnej pamięci telefonu.":"";
-        new AlertDialog.Builder(this).setTitle("Włącz rozmowę").setMessage("Pobrać bezpłatny model "+profile.name+"? "+String.format(Locale.ROOT,"%.2f GB.",profile.size/1e9)+" Najlepiej przez Wi-Fi. Po pobraniu uruchomię go automatycznie."+advice).setNegativeButton("Anuluj",(d,w)->showChatStatus("Model niepobrany. Zdjęcia i tekstury nadal działają.")).setPositiveButton("Pobierz i uruchom",(d,w)->job("Pobieranie…",()->{
+        new AlertDialog.Builder(this).setTitle("Włącz rozmowę").setMessage("Pobrać bezpłatny model "+profile.name+"? "+String.format(Locale.ROOT,"%.2f GB.",profile.size/1e9)+" Najlepiej przez Wi-Fi. Jeśli jest plik częściowy, spróbuję wznowić. Po pobraniu uruchomię go automatycznie."+advice).setNegativeButton("Anuluj",(d,w)->showChatStatus("Model niepobrany. Zdjęcia i tekstury nadal działają.")).setPositiveButton("Pobierz i uruchom",(d,w)->job("Pobieranie…",()->{
             stopEngineAndWait();
             // The user may leave the confirmation visible while other apps
             // allocate RAM. Recheck before any multi-GB network transfer.
             if(target.isFile()){activateChosenModel(target);return;}
             ModelSwitch065.requireRam(availableRam(),profile.size);
             showChatStatus("Pobieram wybrany model. Zostaw aplikację otwartą.");
-            if(new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes()<profile.size+256L*1024*1024)throw new IOException("Za mało wolnego miejsca.");
-            HttpURLConnection c=(HttpURLConnection)new URL(profile.url).openConnection();c.setConnectTimeout(20000);c.setReadTimeout(60000);
-            try(InputStream in=c.getInputStream()){copyModel(in,target,profile);}finally{c.disconnect();}
+            downloadPinnedModel065(profile);
             activateChosenModel(target);
         },resume)).show();
     }
@@ -780,6 +778,17 @@ public class MainActivity extends Activity {
             Runnable install=()->job("Importowanie modelu do prywatnego katalogu…",()->{stopEngine();try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Nie otwarto pliku.");copyModel(in,target,null);selectModel(target);}ensureEngine();});
             if(target.isFile())new AlertDialog.Builder(this).setTitle("Zastąpić model domyślny aplikacji?").setMessage("Oryginalny plik pozostanie nienaruszony.").setNegativeButton("Nie",null).setPositiveButton("Tak",(a,b)->install.run()).show();else install.run();
         }
+    }
+    private void downloadPinnedModel065(ModelProfiles profile)throws Exception{
+        if(new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes()<ModelTransfer065.remaining(getFilesDir(),profile))throw new IOException("Za mało wolnego miejsca do pobrania pozostałej części modelu.");
+        final long[] last={ModelTransfer065.existingPrefix(new File(getFilesDir(),profile.filename),profile.size)};
+        if(last[0]>0)showChatStatus("Wznawiam pobieranie modelu od "+last[0]/1024/1024+" MiB.");
+        ModelTransfer065.download(getFilesDir(),profile,(n,total)->{
+            if(n-last[0]>=50L*1024*1024||n<last[0]){
+                last[0]=n;
+                showChatStatus("Pobieranie modelu: "+n/1024/1024+" / "+total/1024/1024+" MiB.");
+            }
+        });
     }
     private void copyModel(InputStream in,File target,ModelProfiles profile)throws Exception{
         File part=new File(getFilesDir(),"model.partial");MessageDigest sum=MessageDigest.getInstance("SHA-256");long n=0,last=0;
@@ -1924,16 +1933,42 @@ public class MainActivity extends Activity {
     private String readLocalTool065(Uri folder,String kind,String[] args)throws Exception{
         if(folder==null||!folder.equals(tree))throw new IOException(ReadonlyBatch065.FAIL);
         String path=args[0];Uri u=resolveAny(path);if(u==null||!projectAssetExists(path))throw new IOException(ReadonlyBatch065.FAIL);
+        if(kind.equals("glbmeta"))return GlbSummary053.report(programAdapters().glb(path));
         if(kind.equals("json"))return path+": "+JsonKeys052.check(strictText(rawFile(path)))+" Nie zapisałem zmian ani nie ujawniam wartości.";
         if(kind.equals("glb")){android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException(ReadonlyBatch065.FAIL);try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){return GlbBounds059.inspect(in.getChannel());}}
+        if(kind.equals("zip")){android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(u,"r");if(fd==null)throw new IOException(ArtifactIntent065.BAD);try(FileInputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)){return ZipMetadata056.report(in.getChannel());}}
         try(InputStream in=getContentResolver().openInputStream(u)){
             if(in==null)throw new IOException(ReadonlyBatch065.FAIL);
+            if(kind.equals("csvstructure"))return CsvCheck053.report(strictText(ArtifactPhoto.readBounded(in,MAX_FILE)));
+            if(kind.equals("wav"))return WavCheck055.report(ArtifactPhoto.readBounded(in,WavCheck055.LIMIT));
+            if(kind.equals("png")){long size=-1;try(Cursor c=getContentResolver().query(u,new String[]{DocumentsContract.Document.COLUMN_SIZE},null,null,null)){if(c!=null&&c.moveToFirst()&&!c.isNull(0))size=c.getLong(0);}if(size<0)throw new IOException(ArtifactIntent065.BAD);return PngInfo052.report(PngInfo052.read(in),size);}
             if(kind.equals("csv"))return CsvStats054.report(strictText(ArtifactPhoto.readBounded(in,80000)),args[1]);
             if(kind.equals("hash"))return FileHash055.report(in,args[1]);
         }throw new IOException(ReadonlyBatch065.FAIL);
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
         final String readText=PoliteRead063.canonical(text);
+        ArtifactIntent065.Cmd pickedArtifact065=null;final Uri artifactFolder065=tree;
+        try{pickedArtifact065=ArtifactIntent065.choice(text,lastChatAnchor(),artifactFolder065==null?null:hash(artifactFolder065.toString()));}catch(Exception ignored){}
+        final ArtifactIntent065.Cmd artifactIntent065=pickedArtifact065==null?ArtifactIntent065.request(text):pickedArtifact065;
+        if(artifactIntent065!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(artifactIntent065.path.isEmpty()||artifactIntent065.kinds.isEmpty()){chatReply(ArtifactIntent065.HOLD);return;}
+            if(artifactFolder065==null){chatReply(ArtifactIntent065.BAD);return;}
+            job("Dobieram pomiar wskazanego pliku…",()->{
+                try{
+                    if(!artifactFolder065.equals(tree)||!projectAssetExists(artifactIntent065.path))throw new IOException(ArtifactIntent065.BAD);
+                    if(artifactIntent065.ambiguous){final JSONObject a=new JSONObject().put("kind","artifact_intent065").put("project",hash(artifactFolder065.toString())).put("path",artifactIntent065.path);
+                        ui(()->{if(!artifactFolder065.equals(tree)){chatReply(ArtifactIntent065.BAD);return;}chatAppendAnchor("Rozmiar GLB może znaczyć różne rzeczy. Wybierz 1 — wymiary lokalnych siatek albo 2 — metadane pliku (w tym bajty i szacowane trójkąty).",null,a);});return;}
+                    StringBuilder out=new StringBuilder();for(String kind:artifactIntent065.kinds){
+                        String answer;try{answer=readLocalTool065(artifactFolder065,kind,new String[]{artifactIntent065.path,null});}catch(Exception e){answer=ArtifactIntent065.BAD;}
+                        if(out.length()>0)out.append("\n");out.append("Sprawdzam ").append(ArtifactIntent065.label(kind)).append(":\n").append(answer);
+                    }
+                    final JSONObject a=new JSONObject().put("kind","project_read").put("project",hash(artifactFolder065.toString()));
+                    ui(()->{if(!artifactFolder065.equals(tree)){chatReply(ArtifactIntent065.BAD);return;}chatAppendAnchor(out.toString(),null,a);status.setText("Odczyt zakończony.");});
+                }catch(Exception e){chatReply(ArtifactIntent065.BAD);}
+            });return;
+        }
         final ReadonlyFollow065.Cmd followReadonly065=ReadonlyFollow065.request(text);
         if(followReadonly065!=null){
             final Uri folder=tree;ReadonlyFollow065.Step prior;
@@ -2334,6 +2369,13 @@ public class MainActivity extends Activity {
         if(Undo050.requested(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);prepareUndo();return;}
         String syntaxPath=StaticCheck051.requested(text);
         if(syntaxPath!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);checkLocalSyntax(syntaxPath);return;}
+        if(ToolSelfcheck065.request(text)){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Sprawdzam rzeczywiste lokalne funkcje na danych próbnych…",()->{
+                String answer=ToolSelfcheck065.run(getCacheDir());
+                ui(()->{try{chatAppendAnchor(answer,null,new JSONObject().put("kind","local_chat_history"));status.setText("Autotest zakończony.");}catch(Exception e){chatReply("Nie potwierdziłem wyniku autotestu.");}});
+            });return;
+        }
         final String modelEvaluation=ModelEvaluation065.request(text);
         if(modelEvaluation!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
@@ -2946,6 +2988,39 @@ public class MainActivity extends Activity {
             reviewDivisionReport(division);
             return;
         }
+        final PendingRevision065.Cmd pendingRevision=PendingRevision065.request(text);
+        if(pendingRevision!=null){
+            final Proposal draft=proposal;final Uri folder=tree;
+            if(folder==null||groupProposal!=null||draft==null||draft.old==null||draft.undoId!=null||draft.exampleProject!=null||draft.assetFrom061!=null||draft.assetTo061!=null||draft.assetAutolocate061||draft.assetAutoaudit061||draft.triageRepair064||!FunctionProbe059.safe(draft.path)){
+                hideKeyboard();chatInput.setText("");chatAppend("user",text);chatReply(PendingRevision065.BAD);return;
+            }
+            boolean temporary="model".equals(pendingRevision.mode)&&previewModel();
+            if(temporary&&textRunning()){job("Zwalniam model rozmowy…",()->stopEngineAndWait(),()->{if(ChatStartup.shouldReplay(text,chatInput.getText().toString().trim()))chatSend();});return;}
+            final ModelProfiles coder=temporary?chooseCodingProfile():null;final File codingTarget=coder==null?null:new File(getFilesDir(),coder.filename);
+            if(temporary&&(!coderInstalled(coder)||!CodingProfilePolicy.fits(coder,availableRam()))){offerCodingDownload(text);return;}
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Dopracowuję oczekującą propozycję…",()->{
+                try{
+                    byte[] original=rawFile(draft.path);String source=strictText(original),current=draft.text,old=draft.old;
+                    if(!hash(source).equals(old)){chatReply(PendingRevision065.STALE);return;}
+                    String next;
+                    if("exact".equals(pendingRevision.mode))next=PendingRevision065.exact(current,pendingRevision);
+                    else{
+                        if(temporary)enterCodingModel(codingTarget);else ensureEngine();
+                        JSONObject choice=request("http://127.0.0.1:"+port+"/v1/chat/completions",PendingRevision065.requestBody(draft.path,current,pendingRevision.a),true).getJSONArray("choices").getJSONObject(0);
+                        if("length".equals(choice.optString("finish_reason")))throw new IOException(PendingRevision065.HOLD);
+                        JSONObject value=new JSONObject(choice.getJSONObject("message").getString("content"));
+                        if(value.length()!=1||!(value.opt("text") instanceof String))throw new IOException(PendingRevision065.HOLD);next=value.getString("text");
+                    }
+                    validateCodeProposal(draft.path,current,next);validateCodeProposal(draft.path,source,next);
+                    if(draft.path.toLowerCase(Locale.ROOT).endsWith(".py")&&!"ok".equals(PythonLexical063.scan(next).status))throw new IOException(PendingRevision065.HOLD);
+                    if(!folder.equals(tree)||proposal!=draft||groupProposal!=null||!current.equals(draft.text)||!old.equals(draft.old)||!Arrays.equals(original,rawFile(draft.path))){chatReply(PendingRevision065.STALE);return;}
+                    Proposal change=new Proposal(draft.path,next,old,source);JSONObject evidence=new JSONObject().put("kind","patch").put("project",hash(folder.toString())).put("path",change.path).put("old",old).put("new",hash(next));
+                    ui(()->{if(!folder.equals(tree)||proposal!=draft){chatReply(PendingRevision065.STALE);return;}proposal=change;pending.setText("Plik: "+change.path+"\nPRZED:\n"+source+"\nPO:\n"+next);chatAppendAnchor("Przygotowałem nową wersję poprawki w "+change.path+". Zastąpiłem tylko propozycję, nie plik. Przejrzyj ją ponownie i sprawdź testy przed zapisem. Sprawdzenie składni ograniczone; nie uruchomiłem kodu.",null,evidence);refreshChatActions();});
+                }catch(Exception e){chatReply(PendingRevision065.HOLD);}
+                finally{if(temporary)restoreConversationModel();}
+            });return;
+        }
         if(ProjectPatchTests065.request(text)){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             final Proposal draft=proposal;final List<GroupChanges.Change> group=groupProposal;final Uri folder=tree;
@@ -3228,6 +3303,18 @@ public class MainActivity extends Activity {
                     String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
                     ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Kopia z PBR gotowa.");});
                 }catch(Exception e){chatReply(GlbPbrBind065.BAD);}
+            });return;
+        }
+        final String[] reducedTextures=GlbTextureReduce065.request(text);
+        if(reducedTextures!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
+            if(folder==null){chatReply(GlbTextureReduce065.BAD);return;}
+            job("Zmniejszam osadzone PNG bez zmiany geometrii…",()->{
+                try{Uri uri=resolveAny(reducedTextures[0]);if(uri==null||!projectAssetExists(reducedTextures[0]))throw new IOException(GlbTextureReduce065.BAD);
+                    byte[] raw;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException(GlbTextureReduce065.BAD);raw=ArtifactPhoto.readBounded(in,GlbTextureReduce065.CAP);}
+                    GlbFit062.Result r=GlbTextureReduce065.optimize(getCacheDir(),raw,Integer.parseInt(reducedTextures[1]));if(!folder.equals(tree))throw new IOException(GlbTextureReduce065.BAD);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(folder.toString()));
+                    ui(()->{chatAppendAnchor(r.answer,image,evidence,archive);status.setText("Kopia z mniejszymi teksturami gotowa.");});
+                }catch(Exception e){chatReply(GlbTextureReduce065.SAME.equals(e.getMessage())?GlbTextureReduce065.SAME:GlbTextureReduce065.BAD);}
             });return;
         }
         final String[] fitGlb=GlbFit062.request(text);
@@ -4911,6 +4998,14 @@ public class MainActivity extends Activity {
         }
         final String[] specialized=PublicSearchPolicy.specializedQuery(text);
         if(specialized!=null){chatInput.setText("");chatAppend("user",text);job("Wyszukuję w wybranym publicznym źródle…",()->{String answer;JSONObject searchAnchor=null;try{JSONObject found=PublicSearch.specialized(specialized[0],specialized[1]);answer=PublicSearch.format(found);searchAnchor=new JSONObject().put("kind","search").put("query",found.getString("query")).put("links",found.getJSONArray("links")).put("scope",specialized[0]);}catch(Exception e){answer="Nie udało się wyszukać w tym źródle: "+e.getMessage()+". Nie będę zgadywać.";}final String result=answer;final JSONObject evidence=searchAnchor;ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Wyszukiwanie zakończone.");});});return;}
+        final String[] claim065=writingIntent?null:ResearchClaim065.request(text);
+        if(claim065!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(claim065.length!=2){chatAppendAnchor(ResearchClaim065.HOLD,null,anchor);return;}
+            researchJob("Weryfikuję publiczne stwierdzenie…",()->{
+                ResearchPair062.Result result=ResearchClaim065.run(claim065,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
+                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+            });return;
+        }
         final String explicitResearch=writingIntent?null:ResearchPolicy.explicitReadQuery(text);
         if(explicitResearch!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);

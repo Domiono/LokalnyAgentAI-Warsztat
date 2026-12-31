@@ -18,6 +18,7 @@ class ManagedEngine:
         self.health=health or self._health
         self.proc=None;self.client=None;self.active=None;self.logdir=Path(logdir or Path.cwd())
         self.warning=None
+        self.use_serial=0
         self._mark(self.preferred)
     @staticmethod
     def _mode(path):
@@ -96,6 +97,7 @@ class ManagedEngine:
             raise
     def ensure(self):
         if self.client is None or self.proc is None or self.proc.poll() is not None:self.start(self.preferred)
+        self.use_serial+=1
         return self.client
     def is_ready(self):
         return bool(self.proc is not None and self.proc.poll() is None and self.client is not None)
