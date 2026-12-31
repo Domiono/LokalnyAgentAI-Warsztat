@@ -74,11 +74,11 @@ send(ASK,"Nie potwierdziłem programu","apppreview064-empty",False)
 send(Q,"Utworzyłem działający lokalnie kalkulator","apppreview064-created",False)
 raw=adb("exec-out","cat","/sdcard/Documents/BobQA/proba.html")
 send_text(ASK)
-node("Podgląd programu (offline)")
+node("Podgląd programu (offline)");capture("apppreview064-opened")
 def webfields(r):
  web=next((x for x in r.iter("node") if x.get("class")=="android.webkit.WebView"),None)
  if web is None:return None
- fields=[n for n in web.iter("node") if n.get("class")=="android.widget.EditText"]
+ fields=[n for n in web.iter("node") if n.get("class")=="android.widget.EditText" and n.get("enabled")=="true"]
  return fields if fields else None
 def fill_web(i,value):
  field=wait_for(lambda r:webfields(r)[i] if webfields(r) and len(webfields(r))>i else None)

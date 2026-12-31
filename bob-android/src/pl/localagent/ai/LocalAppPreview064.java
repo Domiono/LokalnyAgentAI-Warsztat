@@ -4,7 +4,7 @@ import java.util.*;
 import org.json.*;
 import android.app.*;
 import android.webkit.*;
-import android.util.Base64;
+import java.nio.charset.StandardCharsets;
 final class LocalAppPreview064{
  static final String HOLD="Nie potwierdziłem programu do podglądu. Utwórz kalkulator lub formularz w rozmowie; nie uruchamiam obcego ani zmienionego HTML.";
  static boolean request(String t){return Arrays.asList("pokaz jak dziala","pokaz ten program","pokaz podglad programu","otworz podglad programu","uruchom ten program").contains(NaturalChat.fold(t).replaceAll("\\s+"," ").replaceFirst("[ .!?]+$",""));}
@@ -21,10 +21,16 @@ final class LocalAppPreview064{
   view.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
    @Override public boolean shouldOverrideUrlLoading(WebView v,String url){return true;}
-   @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return new WebResourceResponse("text/plain","utf-8",new ByteArrayInputStream(new byte[0]));}
+   @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
+    // The verified in-memory main document has no remote origin. Allow WebView's
+    // initial about:blank/data document only; all subresources and every network
+    // or file request still receive an empty response.
+    if(r.isForMainFrame()&&"GET".equals(r.getMethod())&&("about:blank".equals(r.getUrl().toString())||"data".equals(r.getUrl().getScheme())))return new WebResourceResponse("text/html","utf-8",new ByteArrayInputStream(raw));
+    return new WebResourceResponse("text/plain","utf-8",new ByteArrayInputStream(new byte[0]));
+   }
   });
   android.widget.LinearLayout panel=new android.widget.LinearLayout(activity);panel.addView(view,new android.widget.LinearLayout.LayoutParams(-1,(int)(420*activity.getResources().getDisplayMetrics().density)));
   AlertDialog dialog=new AlertDialog.Builder(activity).setTitle("Podgląd programu (offline)").setMessage("Tryb próbny, bez zapisu i eksportu CSV.").setView(panel).setPositiveButton("Zamknij",null).create();
-  dialog.setOnDismissListener(d->{view.stopLoading();view.destroy();});dialog.show();view.loadData(Base64.encodeToString(raw,Base64.NO_WRAP),"text/html","base64");
+  dialog.setOnDismissListener(d->{view.stopLoading();view.destroy();});dialog.show();view.loadDataWithBaseURL(null,new String(raw,StandardCharsets.UTF_8),"text/html","UTF-8",null);
  }
 }
