@@ -1,0 +1,74 @@
+name: Bob 070 disposable geometry WebView native smoke
+on:
+  push:
+    branches: [bob/geometry-native070-probe]
+    paths: ['.github/workflows/bob-geometry-native070.yml']
+permissions:
+  contents: read
+jobs:
+  geometry-native:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/geometry-native070-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Require only first addition of exact one-shot workflow
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status "$BEFORE" "$AFTER")" = "$(printf 'A\t.github/workflows/bob-geometry-native070.yml')"
+      - name: Exact source and isolated SDK35
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          manager="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit)"
+          export PATH="$(dirname "$manager"):$PATH"
+          echo "$(dirname "$manager")" >> "$GITHUB_PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+      - name: Rebuild pinned official dependency and unsigned fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=docs/work/architecture070/prototypes
+          (cd "$base/geometry"; python3 fetch_dependency.py)
+          (cd "$base/geometry-native"; sha256sum -c MANIFEST.sha256)
+          export BOB_GEOMETRY_QA_DIR="$RUNNER_TEMP/geometry-qa"
+          bash "$base/geometry-native/build.sh" 2>&1 | tee result/build.txt
+      - name: Real isolated WebView instrumentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/geometry-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/geometry-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_GEOMETRY_QA_DIR="$RUNNER_TEMP/geometry-qa"
+          export RESULT_DIR="$PWD/result"
+          echo no | avdmanager create avd --force -n geometryqa -p "$ANDROID_AVD_HOME/geometryqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd geometryqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none -memory 4096 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1
+          adb shell input keyevent 82
+          sleep 12
+          bash docs/work/architecture070/prototypes/geometry-native/run-native.sh
+      - name: Exact bounded proof
+        if: always()
+        run: python docs/work/architecture070/prototypes/geometry-native/emit-proof.py result geometry-native
