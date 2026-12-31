@@ -133,6 +133,9 @@ class ChatAgent:
                     if raw[0]==rows[-1][0] and raw[0]>reset_floor and a.get("kind")=="docx_transfer069":
                         import docx_transfer069
                         if docx_transfer069.valid_plan(a):row["docx_import069"]={"id":raw[0],"mode":a["mode"]}
+                    if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="local_bundle069":
+                        import local_bundle069
+                        if a.get("project")==self.project_key() and local_bundle069.metadata(a):row["local_bundle069"]={"id":raw[0]}
                     if raw[0]>reset_floor and row.get("has_archive") and a.get("kind")=="native_form069":
                         import native_form_intent069
                         if native_form_intent069.active(a):
@@ -240,8 +243,16 @@ class ChatAgent:
     def download_archive066(self,mid):
         if type(mid) is not int or mid<1:raise ValueError("Nieprawidłowe archiwum.")
         # Only an existing visible history row (or its existing media ref).
-        row=self.db.execute("SELECT CASE WHEN typeof(p.archive)='blob' AND length(p.archive) BETWEEN 1 AND 8388608 THEN p.archive END FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) WHERE m.id=?",(mid,)).fetchone()
+        row=self.db.execute("SELECT CASE WHEN typeof(p.archive)='blob' AND length(p.archive) BETWEEN 1 AND 8388608 THEN p.archive END,p.png IS NOT NULL,a.detail FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) LEFT JOIN chat_anchors a ON a.message_id=m.id WHERE m.id=?",(mid,)).fetchone()
         if not row or not row[0]:raise ValueError("Archiwum niedostępne.")
+        try:a=json.loads(row[2])
+        except (ValueError,TypeError):a=None
+        if isinstance(a,dict) and a.get("kind")=="local_bundle069":
+            import local_bundle069
+            visible=self.db.execute("SELECT 1 FROM chat_messages WHERE id=? AND role='assistant' AND id>(SELECT COALESCE(MAX(id),0) FROM chat_messages WHERE context_reset=1) AND id IN (SELECT id FROM chat_messages ORDER BY id DESC LIMIT 40)",(mid,)).fetchone()
+            if row[1] or not visible or a.get("project")!=self.project_key() or not local_bundle069.valid_archive(row[0],a):raise ValueError("Nie potwierdziłem lokalnej kopii ZIP.")
+        elif not row[1] and (not isinstance(a,dict) or a.get("kind") not in ("docx_program069","native_form069","native_calc069","native_timer069","native_composed_form069")):
+            raise ValueError("Archiwum niedostępne.")
         return row[0]
     def download_app069(self,mid,apk=False):
         if type(mid) is not int or mid<1 or type(apk) is not bool:raise ValueError("Nieprawidłowy plik aplikacji.")
@@ -360,6 +371,10 @@ class ChatAgent:
             archive_only=app_adapter.valid_archive(archive,anchor)
             if not archive_only:
                 archive=None;anchor=None;text="Nie potwierdziłem przygotowanego archiwum aplikacji. Nie udostępniam wyniku."
+        if isinstance(anchor,dict) and anchor.get("kind")=="local_bundle069":
+            import local_bundle069
+            archive_only=local_bundle069.valid_archive(archive,anchor)
+            if not archive_only:archive=None;anchor=None;text=local_bundle069.BAD
         with self.db:
             mid=self.add("assistant",text,png,url,archive,commit=False,archive_only=archive_only)
             if anchor:
@@ -644,6 +659,9 @@ class ChatAgent:
         if import_policy is not None:
             self.add("user",text)
             return self.result(import_policy069.handle(self,import_policy),anchor={"kind":"project_read","project":self.project_key()})
+        import local_bundle069
+        bundle_result=local_bundle069.route(self,text,a)
+        if bundle_result is not None:return bundle_result
         import goal_flow068
         goal_result=goal_flow068.request(self,text,a,progress)
         if goal_result is not None:return goal_result
@@ -2960,8 +2978,8 @@ class ChatAgent:
                 if self.s.repo is None:return self.result("Do zdjęcia nie potrzebujesz folderu. Połącz GitHub, a potem ponów prośbę.")
                 return self.result("Do zdjęcia nie potrzebujesz folderu projektu. Wpisz ponownie: "+fixed+". Następnie zatwierdź zadanie przyciskiem.")
         import godot_node_repair067,animation_name_goal068
-        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069,esm_link_goal069,js_numeric_goal069,mutable_default_goal069,cwd_path_goal069,type_cycle_goal069,godot_start_goal069
-        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) or js_numeric_goal069.request(text) or mutable_default_goal069.request(text) or cwd_path_goal069.request(text) or type_cycle_goal069.request(text) or godot_start_goal069.request(text) else intent(text)
+        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069,esm_link_goal069,js_numeric_goal069,mutable_default_goal069,cwd_path_goal069,type_cycle_goal069,godot_start_goal069,android_activity_goal069
+        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) or js_numeric_goal069.request(text) or mutable_default_goal069.request(text) or cwd_path_goal069.request(text) or type_cycle_goal069.request(text) or godot_start_goal069.request(text) or android_activity_goal069.request(text) else intent(text)
         if tool=="photo_clarify":return self.result("Chcesz wygenerować nowy obraz czy pokazać zrzut rzeczywistego błędu?")
         if tool=="confirm_hint":
             if self.flow and self.flow.get("plan_id") and self.s.repo:
@@ -3003,6 +3021,9 @@ class ChatAgent:
             if node_repair is not None:return self.result(node_repair)
             animation_repair=animation_name_goal068.handle(self,text)
             if animation_repair is not None:return self.result(animation_repair)
+        if android_activity_goal069.request(text):
+            activity_repair=android_activity_goal069.handle(self,text)
+            if activity_repair is not None:return self.result(activity_repair)
         if godot_start_goal069.request(text):
             godot_start=godot_start_goal069.handle(self,text)
             if godot_start is not None:return self.result(godot_start)

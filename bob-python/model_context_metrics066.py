@@ -20,6 +20,7 @@ def request(text):
  if re.fullmatch(r"(?:podaj|pokaz|sprawdz) (?:parametry|metadane|statystyki) (?:tego|ostatniego) modelu(?: 3d)?",t):return "all"
  return None
 def previous(chat,a):
+ if isinstance(a,dict) and a.get("kind")=="local_bundle069":return None
  row=chat.db.execute("SELECT id,role FROM chat_messages ORDER BY id DESC LIMIT 1").fetchone()
  if not row or row[1]!="assistant":return None
  mid=row[0]

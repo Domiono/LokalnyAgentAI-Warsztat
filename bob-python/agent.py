@@ -225,8 +225,14 @@ class Workspace:
         key=digest(path+"\n"+text)[:12]
         self.pending[key]={"path":path,"old":digest(old.replace("\r\n","\n").replace("\r","\n")),"text":text,"android_theme069":marker,"exact_old":digest(old)}
         return {"proposal":key,"path":path}
+    def propose_android_activity069(self,path,text,marker,old):
+        p=self.android_manifest_path(path)
+        if len(text.encode())>80000 or p.stat().st_size>80000 or p.read_bytes()!=old.encode() or marker["path"]!=path or marker["new"]!=digest(text):raise ValueError("Manifest zmienił się.")
+        key=digest(path+"\n"+text)[:12]
+        self.pending[key]={"path":path,"old":digest(old.replace("\r\n","\n").replace("\r","\n")),"text":text,"android_activity069":marker,"exact_old":digest(old)}
+        return {"proposal":key,"path":path}
     def proposal_path(self,row):
-        if row.get("android_theme069") or row.get("undo") and row["path"].endswith("AndroidManifest.xml"):
+        if row.get("android_theme069") or row.get("android_activity069") or row.get("undo") and row["path"].endswith("AndroidManifest.xml"):
             return self.android_manifest_path(row["path"])
         if row.get("input_repair067") or row.get("godot_start069") or row.get("undo") and row["path"]=="project.godot":
             if row["path"]!="project.godot":raise ValueError("Niedozwolona konfiguracja.")
@@ -251,7 +257,7 @@ class Workspace:
             return journal.restore(self,key)
         p=self.proposal_path(row)
         def checked_bytes():
-            if row.get("android_theme069"):
+            if row.get("android_theme069") or row.get("android_activity069"):
                 from android_theme_goal069 import read_bytes
             elif (row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067") or row.get("godot_start069")):
                 from godot_signal_repair066 import read_bytes
@@ -280,7 +286,7 @@ class Workspace:
         nonce=None
         original=None
         undo_before=None
-        if journal is not None and ((row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067") or row.get("typed_condition067") or row.get("coding_workflow068") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068") or row.get("android_theme069") or row.get("android_id069") or row.get("esm_link069") or row.get("js_numeric069") or row.get("mutable_default069") or row.get("cwd_path069") or row.get("type_cycle069") or row.get("godot_start069")):
+        if journal is not None and ((row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067") or row.get("typed_condition067") or row.get("coding_workflow068") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068") or row.get("android_theme069") or row.get("android_activity069") or row.get("android_id069") or row.get("esm_link069") or row.get("js_numeric069") or row.get("mutable_default069") or row.get("cwd_path069") or row.get("type_cycle069") or row.get("godot_start069")):
             undo_before=journal.db.execute("SELECT * FROM last_local_edit WHERE id=1").fetchone()
         if journal is not None:
             if old is not None:
@@ -311,11 +317,11 @@ class Workspace:
                         from triage_repair064 import recheck as triage_recheck
                         triage_recheck(self,row["triage_repair064"])
                 if final_check is not None:final_check()
-                if (row.get("repair_transfer067") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068") or row.get("android_theme069") or row.get("android_id069") or row.get("esm_link069") or row.get("js_numeric069") or row.get("mutable_default069") or row.get("cwd_path069") or row.get("type_cycle069") or row.get("godot_start069")) and original is not None:
+                if (row.get("repair_transfer067") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068") or row.get("android_theme069") or row.get("android_activity069") or row.get("android_id069") or row.get("esm_link069") or row.get("js_numeric069") or row.get("mutable_default069") or row.get("cwd_path069") or row.get("type_cycle069") or row.get("godot_start069")) and original is not None:
                     _,live,live_id=exact(self,row["path"])
                     if live!=original or live_id!=original_id:raise ValueError("Plik zmienił się przed zapisem.")
             except Exception:
-                if ((row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067") or row.get("typed_condition067") or row.get("coding_workflow068") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068") or row.get("android_theme069") or row.get("android_id069") or row.get("esm_link069") or row.get("js_numeric069") or row.get("mutable_default069") or row.get("cwd_path069") or row.get("type_cycle069") or row.get("godot_start069")) and journal is not None and nonce:
+                if ((row.get("signal_repair066") or row.get("mask_repair067") or row.get("input_repair067")) or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067") or row.get("schema_defaults067") or row.get("trace_file067") or row.get("repair_transfer067") or row.get("typed_condition067") or row.get("coding_workflow068") or row.get("package_import066") or row.get("review_checks068") or row.get("goal_repair_follow068") or row.get("android_theme069") or row.get("android_activity069") or row.get("android_id069") or row.get("esm_link069") or row.get("js_numeric069") or row.get("mutable_default069") or row.get("cwd_path069") or row.get("type_cycle069") or row.get("godot_start069")) and journal is not None and nonce:
                     # Restore previous undo only if our own uncommitted record is current.
                     with journal.db:
                         current=journal.db.execute("SELECT nonce,state FROM last_local_edit WHERE id=1").fetchone()

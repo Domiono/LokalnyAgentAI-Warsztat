@@ -1,1 +1,1 @@
-Reviewed per-invocation repeated Godot resource lookups and fresh scope validation native QA
+Retry exact full 30 scene ART, verify each actual remote fixture hash before launch; production unchanged

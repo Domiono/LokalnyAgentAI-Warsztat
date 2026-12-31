@@ -38,6 +38,8 @@ def save(root,name,raw):
  except FileExistsError:raise
  except OSError as e:raise RuntimeError("Nie potwierdziłem zapisu; sprawdź nowy plik w folderze projektu przed ponowieniem.") from e
 def latest(chat):
+ a=chat.last_anchor()
+ if isinstance(a,dict) and a.get("kind")=="local_bundle069":return None
  row=chat.db.execute("SELECT p.archive FROM chat_messages m JOIN chat_media p ON p.message_id=m.id WHERE m.id=(SELECT MAX(id) FROM chat_messages) AND m.role='assistant' AND length(p.archive)>0 AND length(p.archive)<=?",(MAX_ZIP,)).fetchone()
  return row[0] if row else None
 def handle(chat,name,archive):

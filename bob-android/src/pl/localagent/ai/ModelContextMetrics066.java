@@ -22,6 +22,7 @@ final class ModelContextMetrics066{
  }
  static boolean explicit(String t){return Pattern.compile("\\b(?:modelu?|glb|siatka|siatki)\\b").matcher(NaturalChat.fold(t)).find();}
  static String previous(JSONArray history,JSONObject a){
+  if(a!=null&&"local_bundle069".equals(a.optString("kind")))return "";
   JSONObject row=history.optJSONObject(history.length()-1);if(row==null||!"assistant".equals(row.optString("role")))return null;
   String archive=row.optString("archive");
   if(a!=null&&("model_metrics066".equals(a.optString("kind"))||KINDS.contains(a.optString("kind"))&&a.has("status_archive067"))){
