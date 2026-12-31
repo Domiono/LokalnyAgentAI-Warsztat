@@ -1,0 +1,13 @@
+VALID_RENDER {"authentic_photo": false, "byte_sha256": "3d5d8a2a46e1bca49c8f8b3d29210e1786f72d3fa004c23e7299d6a581320b44", "channels": 3, "height": 512, "luma_stddev": 84.626, "max_rgb": [251, 244, 237], "min_rgb": [0, 0, 0], "photorealism": "unverified", "pixel_count": 262144, "prompt_adherence": "unverified", "reason": null, "rgb_sha256": "9b78261f0f4f7e0d4f7796dadf3a3889dc750aebf57fb587fb7aac5d121c33a1", "schema": "bob.image.output.1", "status": "candidate", "structural": "verified", "width": 512} seconds 0.5255
+OPAQUE_RGBA exact RGB PASS
+HELD truncated old=ACCEPTED new=PNG_STRUCTURE_OR_PROFILE:truncated
+HELD crc_bad old=ACCEPTED new=PNG_STRUCTURE_OR_PROFILE:crc
+HELD wrong_dimensions old=HELD new=PNG_STRUCTURE_OR_PROFILE:DIMENSIONS
+HELD invalid_deflate old=ACCEPTED new=PNG_STRUCTURE_OR_PROFILE:Error -3 while decompressing data: incorrect header check
+HELD empty_idat old=ACCEPTED new=PNG_STRUCTURE_OR_PROFILE:inflate
+HELD transparent old=ACCEPTED new=NON_OPAQUE
+HELD partial_alpha old=ACCEPTED new=NON_OPAQUE
+HELD constant_rgb old=ACCEPTED new=constant_pixels
+HELD trailing_bytes old=ACCEPTED new=PNG_STRUCTURE_OR_PROFILE:incomplete
+HELD gray_profile old=ACCEPTED new=PNG_STRUCTURE_OR_PROFILE:COLOR_PROFILE
+TOTAL 10 invalid held; old accepted 9 peak_rss_kb 21692
