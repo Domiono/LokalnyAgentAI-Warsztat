@@ -1,0 +1,207 @@
+name: Bob Android 0.62 in-place upgrade compatibility QA
+on:
+  push:
+    branches: [bob/pracus-0.62]
+    paths: ['qa-work/pracus-final062.txt']
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ac2b887024406ecf3ccd1d3a24e63dfa3dc69a8d
+          path: upgrade-base
+          persist-credentials: false
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          # Exact previously released 0.61 production source; only versions, disposable
+          # test folder picker and test debuggable flag differ in ephemeral QA builds.
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass testonly -keypass testonly >/dev/null 2>&1
+          export BOB_REPO="$PWD"
+          for ver in 61 62; do
+            if [ "$ver" = 61 ]; then cd "$BOB_REPO/upgrade-base/bob-android"; else cd "$BOB_REPO/bob-android"; fi
+            VER="$ver" python3 - <<'PYCODE'
+          import os
+          from pathlib import Path
+          v=os.environ['VER']
+          p=Path('AndroidManifest.xml');s=p.read_text()
+          assert s.count('versionCode="50"')==1 and s.count('versionName="0.50"')==1
+          s=s.replace('versionCode="50"','versionCode="'+v+'"').replace('versionName="0.50"','versionName="0.'+v+'"').replace('<application','<application android:debuggable="true"',1);p.write_text(s)
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          needle='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(needle)==1
+          s=s.replace(needle,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags(')
+          p.write_text(s)
+          PYCODE
+            bash build-unsigned.sh > "/tmp/bob-build-$ver.log" 2>&1
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:testonly --ks-key-alias qa --out "/tmp/QA-$ver.apk" Bob-AI-unsigned.apk
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "/tmp/QA-$ver.apk" >> "/tmp/bob-build-$ver.log"
+          done
+          rm -f /tmp/ephemeral-qa.p12
+      - name: Boot emulator and verify in-place update
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build-61.log /tmp/bob-build-62.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-61.apk
+          cat > ui_test.py <<'PYCODE'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          from pathlib import Path
+          OUT=Path('result');OUT.mkdir(exist_ok=True)
+          def adb(*a,timeout=40):return subprocess.check_output(['adb',*a],timeout=timeout)
+          def dump():
+           adb('shell','uiautomator','dump','/sdcard/bob-ui.xml',timeout=40)
+           return adb('shell','cat','/sdcard/bob-ui.xml').decode('utf-8','replace')
+          launcher_dialog_dismissed=False
+          def wait_for(predicate,timeout=120):
+           global launcher_dialog_dismissed
+           until=time.monotonic()+timeout;last=''
+           while time.monotonic()<until:
+            try:
+             last=dump();root=ET.fromstring(last)
+             if not launcher_dialog_dismissed and any("Pixel Launcher isn't responding" in n.get('text','') for n in root.iter('node')):
+              close=next((n for n in root.iter('node') if n.get('text','')=='Close app'),None)
+              if close is not None:
+               (OUT/'launcher-anr.xml').write_text(last);tap(close);launcher_dialog_dismissed=True;time.sleep(5);continue
+             v=predicate(root)
+             if v is not None and v is not False:return v
+            except Exception:pass
+            time.sleep(2)
+           (OUT/'last-ui.xml').write_text(last)
+           try:(OUT/'last-screen.png').write_bytes(adb('exec-out','screencap','-p'))
+           except Exception:pass
+           (OUT/'grounded-errors.log').write_bytes(adb('logcat','-d','-s','BobGrounded:W'))
+           raise RuntimeError('Expected UI not found')
+          def node(text):return wait_for(lambda r:next((n for n in r.iter('node') if text in n.get('text','') or text in n.get('content-desc','')),None))
+          def tap(n):
+           a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')));assert c>a and d>b;adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+          def capture(name):
+           xml=dump();(OUT/(name+'.xml')).write_text(xml);(OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','mkdir','-p','/sdcard/Documents/BobQA')
+          fixtures={'probe.json':b'{"upgrade":true}','probe.py':b'print(1)\n'}
+          for name,data in fixtures.items():
+           local=OUT/name;local.write_bytes(data);adb('push',str(local),'/sdcard/Documents/BobQA/'+name)
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          def send_text(value):
+           import shlex
+           def field(r):return next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None)
+           for attempt in range(4):
+            chat=wait_for(field);tap(chat);time.sleep(.8)
+            adb('shell','input','keycombination','113','29');adb('shell','input','keyevent','67');time.sleep(.5)
+            current=wait_for(field).get('text','')
+            if current not in ('','Napisz wiadomość'):
+             adb('shell','input','keyevent','123')
+             for _ in range(len(current)+4):adb('shell','input','keyevent','67')
+             time.sleep(.6)
+            try:
+             wait_for(lambda r: field(r) if field(r) is not None and field(r).get('text','') in ('','Napisz wiadomość') else None,timeout=8)
+             for char in value:
+              adb('shell','input','text',shlex.quote('%s' if char==' ' else char));time.sleep(.10)
+             wait_for(lambda r: field(r) if field(r) is not None and field(r).get('text')==value else None,timeout=10)
+             tap(node('↑'));return
+            except Exception:
+             capture('input-retry-'+str(attempt))
+           raise RuntimeError('Could not enter exact test request')
+          def reveal(text):
+           for _ in range(8):
+            root=ET.fromstring(dump())
+            found=next((n for n in root.iter('node') if text in n.get('text','')),None)
+            if found is not None:return found
+            scroll=next(n for n in root.iter('node') if n.get('class')=='android.widget.ScrollView')
+            a,b,c,d=map(int,re.findall(r'\d+',scroll.get('bounds','')));assert d-b>100
+            x=(a+c)//2;adb('shell','input','swipe',str(x),str(b+30),str(x),str(d-30),'450');time.sleep(1)
+           capture('unrevealed');raise RuntimeError('Missing actual chat text: '+text)
+          tap(node('Projekt:'))
+          folder=node('BobQA');capture('saf-picker')
+          chooser=wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None),timeout=45)
+          tap(chooser)
+          confirmation=wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None),timeout=35)
+          tap(confirmation)
+          node('Projekt: BobQA');capture('saf-granted')
+          send_text('Nazywasz sie Orion');reveal('Orion')
+          send_text('Zapamietaj ze lubie zielone kubki');reveal('zielone kubki');capture('upgrade-old')
+          def run_as(*a):return adb('shell','run-as','pl.localagent.ai.bob',*a)
+          run_as('sh','-c',"'printf QA_MODEL_MARKER > files/model.partial'")
+          marker=run_as('sha256sum','files/model.partial')
+          before=adb('shell','dumpsys','package','pl.localagent.ai.bob').decode()
+          assert 'versionCode=61' in before,before[:2000]
+          adb('shell','am','force-stop','pl.localagent.ai.bob')
+          adb('install','-r','/tmp/QA-62.apk')
+          after=adb('shell','dumpsys','package','pl.localagent.ai.bob').decode()
+          assert 'versionCode=62' in after,after[:2000]
+          assert run_as('sha256sum','files/model.partial')==marker
+          adb('shell','am','start','-W','-n','pl.localagent.ai.bob/pl.localagent.ai.MainActivity')
+          node('Projekt: BobQA');reveal('zielone kubki');capture('upgrade-history')
+          send_text('Jak masz na imie?');reveal('Mam na imię Orion')
+          send_text('Co pamietasz?');reveal('zielone kubki')
+          send_text('Sprawdz skladnie probe.json');reveal('Składnia poprawna');capture('upgrade-new')
+          send_text('Przelicz 200 bar na MPa');reveal('200 bar = 20 MPa.');capture('upgrade-units')
+          send_text('Znajdz polecenia do WebP');reveal('Pasujące przykładowe polecenia: 1');capture('upgrade-search')
+          send_text('Pokaz nowe polecenia do githuba');reveal('Przeczytaj zgłoszenie 125644');capture('upgrade-oldcatalog')
+          send_text('Pokaz nowe polecenia');reveal('20 nowych funkcji i poprawek Boba 0.62');capture('upgrade-newcatalog')
+          send_text('Pokaz polecenia 0.61 do plikow');reveal('Sprawdź UV GLB w pliku model.glb');capture('upgrade-061category')
+          send_text('Pokaz polecenia 0.62 do plikow');reveal('Zapisz punkt kontrolny kodu projektu');capture('upgrade-newcategory')
+          send_text('Ile RAM zuzywa Bob?');reveal('RAM');capture('upgrade-ram')
+          send_text('Dodaj zadanie do projektu: Popraw model drzewa');reveal('nr 1');capture('upgrade-task')
+          send_text('Zapisz punkt kontrolny kodu projektu');reveal('Zapisano punkt kontrolny: 1');capture('upgrade-checkpoint')
+          send_text('Pokaz zadania projektu');reveal('Popraw model drzewa');capture('upgrade-task-list')
+          send_text('Co zmienilo sie w kodzie projektu?');reveal('dodane 0, usunięte 0, zmienione 0, bez zmian 1');capture('upgrade-checkpoint-compare')
+          assert adb('exec-out','cat','/sdcard/Documents/BobQA/probe.json')==fixtures['probe.json']
+          assert run_as('sha256sum','files/model.partial')==marker
+          (OUT/'version-proof.txt').write_text('0.61 versionCode=61 -> 0.62 versionCode=62, same ephemeral QA signature; model marker only.')
+          print('PASS actual Android 0.61 to 0.62 in-place update with same ephemeral signature; persisted SAF grant, name, memory, history and partial model marker unchanged; no inference')
+          PYCODE
+          python3 ui_test.py | tee result/ui-result.log
+      - name: Preserve observable test output only, not APK or key
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bob-android-candidate-upgradecompat062
+          path: result/
+          retention-days: 1
+          if-no-files-found: warn
+
+

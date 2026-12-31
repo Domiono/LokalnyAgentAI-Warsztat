@@ -1,0 +1,1 @@
+Final Bob 0.62: 20 individually verified improvements, integration, migration and exact source snapshot.
