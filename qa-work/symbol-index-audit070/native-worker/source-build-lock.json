@@ -1,0 +1,238 @@
+{
+  "tree-sitter-cpp/LICENSE": {
+    "bytes": 1080,
+    "sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+  },
+  "tree-sitter-cpp/src/parser.c": {
+    "bytes": 17299078,
+    "sha256": "2a35a43b4af6c9f7b69624ac00c2c50808912591450dc79c05dea03ac1bae814"
+  },
+  "tree-sitter-cpp/src/scanner.c": {
+    "bytes": 5169,
+    "sha256": "cf60387d290271f4d2fb558d0569b2b9ef879cb72206a9df5cc73b0b1a4b20ff"
+  },
+  "tree-sitter-cpp/src/tree_sitter/alloc.h": {
+    "bytes": 985,
+    "sha256": "b29c1c9fb7cc82f58c84b376df1297d6e2737a1d655fd356db0859e3c29c2fea"
+  },
+  "tree-sitter-cpp/src/tree_sitter/parser.h": {
+    "bytes": 7039,
+    "sha256": "a1f6ef161fbaf48a0e10fca90ef5290a062462b307b3898aa562993853b9f80a"
+  },
+  "tree-sitter-gdscript/LICENSE": {
+    "bytes": 1080,
+    "sha256": "d724405ce238a22c0d35769c5a36b386ad5958192efe8bbb304fb2896254575f"
+  },
+  "tree-sitter-gdscript/src/parser.c": {
+    "bytes": 2271100,
+    "sha256": "cc18c78720d6dfc8951e3132e1d3abeeb241b1c16c3ecdd54ff8551ad2017f04"
+  },
+  "tree-sitter-gdscript/src/scanner.c": {
+    "bytes": 21754,
+    "sha256": "175188924474f3265c49ac364695036136eb69ced21ac5e6a23e3a9d9c4a2e75"
+  },
+  "tree-sitter-gdscript/src/tree_sitter/alloc.h": {
+    "bytes": 985,
+    "sha256": "b29c1c9fb7cc82f58c84b376df1297d6e2737a1d655fd356db0859e3c29c2fea"
+  },
+  "tree-sitter-gdscript/src/tree_sitter/parser.h": {
+    "bytes": 7039,
+    "sha256": "a1f6ef161fbaf48a0e10fca90ef5290a062462b307b3898aa562993853b9f80a"
+  },
+  "tree-sitter-kotlin/LICENSE": {
+    "bytes": 1101,
+    "sha256": "0eea8dc45e89deeb03c7799bbbc7b4688f365fb274562f4540ecfebdea82e727"
+  },
+  "tree-sitter-kotlin/src/parser.c": {
+    "bytes": 22443237,
+    "sha256": "9ff65161845b9e9c9d62c12e9a4e4b8d8628bdc31c681ec7e6b4bd3bd6444cb3"
+  },
+  "tree-sitter-kotlin/src/scanner.c": {
+    "bytes": 15179,
+    "sha256": "164c2bb928d23765ed38c3a322deaef9b52d6e147cec7cdf45add90d4fa6101c"
+  },
+  "tree-sitter-kotlin/src/tree_sitter/alloc.h": {
+    "bytes": 985,
+    "sha256": "b29c1c9fb7cc82f58c84b376df1297d6e2737a1d655fd356db0859e3c29c2fea"
+  },
+  "tree-sitter-kotlin/src/tree_sitter/parser.h": {
+    "bytes": 7039,
+    "sha256": "a1f6ef161fbaf48a0e10fca90ef5290a062462b307b3898aa562993853b9f80a"
+  },
+  "tree-sitter/LICENSE": {
+    "bytes": 1088,
+    "sha256": "1af0790543fffac99dd3bd290bf83ca963f4f8029065eb6f35638f4df863ae8e"
+  },
+  "tree-sitter/tree_sitter/core/lib/include/tree_sitter/api.h": {
+    "bytes": 47452,
+    "sha256": "937c5389713f99318ac7adbdb3a95e9976bbd211e35e37ed5df878f29aa86c30"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/alloc.c": {
+    "bytes": 1542,
+    "sha256": "c7d15b9015568f439af4adf28ead9e2bd14901221819276727c11227a29576da"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/alloc.h": {
+    "bytes": 919,
+    "sha256": "2ad7cc5391be8043ffdcc111b9b21b7767f592790fc8389acb6fcee7fd1acb61"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/array.h": {
+    "bytes": 10445,
+    "sha256": "2ee1350009660a2dd5d116f9e9644d280f1703ef1c7b460d9d46a7f3dee1c816"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/atomic.h": {
+    "bytes": 1384,
+    "sha256": "bbc630cb913ac64274ce4412bc9d504174220323993f306ded74abe502867e74"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/clock.h": {
+    "bytes": 3543,
+    "sha256": "abd8fa83a805900f8e03b8b2b1abd47f9c7b8252f4401485c060348c407f5448"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/error_costs.h": {
+    "bytes": 294,
+    "sha256": "0e8d1a21e0d60981e762989108231df6610d95591892f631c6c78a9ef831a2ab"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/get_changed_ranges.c": {
+    "bytes": 16548,
+    "sha256": "337fd1af9c62987345d4a2b29bdfe8596ccb21c9a621cac6fc537c8c843ea058"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/get_changed_ranges.h": {
+    "bytes": 836,
+    "sha256": "f394bd0b6fce006be460fd16cbea3cc96e248c810a4d97e8830463c29c85e4a5"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/host.h": {
+    "bytes": 520,
+    "sha256": "e1982b9795b9c52b5ab564d8b9876189d65a97ca02f78351e1740b0985992fd2"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/language.c": {
+    "bytes": 8526,
+    "sha256": "4d9a84865d12e92364d6b7250e66b850d960e36931b2ab17e9847e5e10be8557"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/language.h": {
+    "bytes": 8339,
+    "sha256": "56e32fb53672609be6e8bfa7e6d0f92ef463fd53d2be910d169a07ee5f03df1b"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/length.h": {
+    "bytes": 1275,
+    "sha256": "7fc186fb4bf50233059e8be9ca68efe95e66d34ced4b8a8f38f14497352faeb1"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/lexer.c": {
+    "bytes": 15124,
+    "sha256": "56a418eb47351b85d8f73729fa756765e2d9b3c6873d6be8f240a2e7fad22431"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/lexer.h": {
+    "bytes": 1263,
+    "sha256": "7d76308f7a2d3246a3e28fb27698be928f848130d1bfacc39f9f623127671b74"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/lib.c": {
+    "bytes": 280,
+    "sha256": "6bca070a6a70740c8e8af244af8a7311dbea09fbb60372376f5260facaf785f0"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/node.c": {
+    "bytes": 25429,
+    "sha256": "bfe9c7867881142600ad48570ef345dbb2b25319e61e1e08c7a15cc519dcb6a6"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/parser.c": {
+    "bytes": 79051,
+    "sha256": "2323c6ddf34f2b4430dde7492834f13683579278ce509a835c6d6bd90be87515"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/parser.h": {
+    "bytes": 7624,
+    "sha256": "180b893c8734778fd32f372dfbc27bd6ad1cd2221f26150b31256ff6716320d2"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/point.h": {
+    "bytes": 1307,
+    "sha256": "0929027be2ff54627be560f3bafc1af59e81ac6d5a8d5864455601a0dbee50ff"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/portable/endian.h": {
+    "bytes": 6856,
+    "sha256": "61f1ea13901973c37e44c3cd2459b13d771546149c1cac2e993451835a65ea30"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/query.c": {
+    "bytes": 149384,
+    "sha256": "b2a0f2204cfa050b072b510a8299f919c2ec38ae1495c76174990ee2cafae707"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/reduce_action.h": {
+    "bytes": 772,
+    "sha256": "8f40396e431d7ff558694ca248eed1332b6cf6f7e6255f06cddfde78020bd308"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/reusable_node.h": {
+    "bytes": 2747,
+    "sha256": "10be747ea4c733ca181dc43d55d155ac8e5b8caa247079621cca0ce633347bfb"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/stack.c": {
+    "bytes": 28636,
+    "sha256": "f70b7e5823e82901801193562908037db4c1a73721e48da0fe54cdb2a6b5856d"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/stack.h": {
+    "bytes": 4872,
+    "sha256": "13a2fb028036cf889fa92d55c3d7c0b57ba368a274f20a1961e695207cf3b91c"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/subtree.c": {
+    "bytes": 34540,
+    "sha256": "ec4c8ca9e9957ab1effcf1ba36d6820b751c2ded0276e2d332c787eabb1265c8"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/subtree.h": {
+    "bytes": 12518,
+    "sha256": "9380a9984a3a071d6a32ed05f7fad8b8853afa991f0a36cc29ccb90f1e3a1a0f"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/tree.c": {
+    "bytes": 5272,
+    "sha256": "ef55fd2d34daad7e43605ba0469f6c67a9afb31963077e9c73f2fb0478e254bb"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/tree.h": {
+    "bytes": 663,
+    "sha256": "60591fb35ca078a8bb323004ece0377ac4f4c6cdbd3c4473af6e2b97186e024b"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/tree_cursor.c": {
+    "bytes": 22965,
+    "sha256": "8d94832d6d68784252b2ff4c8abf9c37dd1672d2af9c4ab5588f342ed44b106e"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/tree_cursor.h": {
+    "bytes": 1285,
+    "sha256": "3e8d9671ab1397bcaeb3e0cbf153a61a99e214782b43c09e5cde5a01e8283a1a"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/ts_assert.h": {
+    "bytes": 205,
+    "sha256": "ac1ec4b7ba388a9d8708feeb6c5c766b2927cecfd6db644b939772e1dc086526"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/unicode.h": {
+    "bytes": 1634,
+    "sha256": "6cf0ec5a54e72644e506cca20b854dc7c49249cb1cff0d806635a10c8efba340"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/unicode/LICENSE": {
+    "bytes": 21001,
+    "sha256": "6a18c5fac70d7860b57f5b72b4e2c9a1ba6b3d2741eef7ff9767c5379364f10d"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/unicode/ptypes.h": {
+    "bytes": 72,
+    "sha256": "a87e9710c9cad7b08a945f4fb8b9d4629189897cc535f8ac927640c210a94b69"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/unicode/umachine.h": {
+    "bytes": 14865,
+    "sha256": "2d79c0903d9e73e247b948bc0a12b6a785257ca0273bddab56fb59561f8d7391"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/unicode/urename.h": {
+    "bytes": 72,
+    "sha256": "a87e9710c9cad7b08a945f4fb8b9d4629189897cc535f8ac927640c210a94b69"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/unicode/utf.h": {
+    "bytes": 72,
+    "sha256": "a87e9710c9cad7b08a945f4fb8b9d4629189897cc535f8ac927640c210a94b69"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/unicode/utf16.h": {
+    "bytes": 23878,
+    "sha256": "c370d9069f37fad2b53981c06dc648bbc21923db1655517a31bb237df4fba041"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/unicode/utf8.h": {
+    "bytes": 31698,
+    "sha256": "39651224b2ca2452359c7f3339f3cc0a841fe7db64f8a00c9c5ec19c0389645c"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/wasm_store.c": {
+    "bytes": 62327,
+    "sha256": "bb3434364fd50960a2c0936e211f66c9fa005a0dcea26de63692ebae3ae33c83"
+  },
+  "tree-sitter/tree_sitter/core/lib/src/wasm_store.h": {
+    "bytes": 1137,
+    "sha256": "4f70d0500b0775e5d862a8e7d191b3853d73378c65e020e01767838a18debe0e"
+  }
+}

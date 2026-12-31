@@ -1,0 +1,37 @@
+"""INERT PROPOSAL; root-approved disposable emulator only. No app installation."""
+import base64,hashlib,json,os,pathlib,re,subprocess,uuid
+from elf_gate070 import check
+ROOT=pathlib.Path(__file__).resolve().parent
+def run(*args,stdin=None,timeout=20,allow_error=False):
+ p=subprocess.run(['adb','-s',serial,*args],input=stdin,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
+ if not allow_error and p.returncode:raise RuntimeError('adb step failed: '+str(p.returncode))
+ return p
+if os.environ.get('BOB_DISPOSABLE_EMULATOR')!='1':raise RuntimeError('disposable emulator authorization required')
+serial=os.environ['ANDROID_SERIAL']
+if not re.fullmatch(r'emulator-[0-9]{4,6}',serial):raise RuntimeError('not disposable emulator')
+if run('shell','getprop','ro.kernel.qemu').stdout.strip()!=b'1':raise RuntimeError('not emulator')
+if run('shell','getprop','ro.product.cpu.abi').stdout.strip()!=b'x86_64':raise RuntimeError('unexpected ABI')
+page=run('shell','getconf','PAGE_SIZE').stdout.strip()
+if page not in (b'4096',b'16384'):raise RuntimeError('page size')
+for abi in ('x86_64','arm64-v8a'):
+ p=ROOT/'built-android'/abi/'parser_worker070'
+ print(abi,check(p.read_bytes(),abi))
+p=ROOT/'built-android/x86_64/parser_worker070'
+remote='/data/local/tmp/bob-symbol-070-'+uuid.uuid4().hex
+run('shell','mkdir',remote)
+try:
+ run('push',str(p),remote+'/parser')
+ run('shell','chmod','700',remote+'/parser')
+ for v in json.loads((ROOT/'native-vectors.json').read_text()):
+  raw=base64.b64decode(v['input_b64'],validate=True) if v['input_b64'] is not None else bytes([v['input_repeat']['byte']])*v['input_repeat']['count']
+  if len(raw)!=v['input_bytes'] or hashlib.sha256(raw).hexdigest()!=v['input_sha256']:raise RuntimeError('input lock')
+  if v['lang'] not in ('cpp','kotlin','gdscript'):raise RuntimeError('language')
+  r=run('shell','-T',remote+'/parser',v['lang'],stdin=raw,timeout=5,allow_error=True)
+  if (r.returncode,r.stdout and len(r.stdout) or 0,hashlib.sha256(r.stdout).hexdigest())!=(v['returncode'],v['stdout_bytes'],v['stdout_sha256']):raise RuntimeError('actual native output mismatch')
+  if r.stderr:raise RuntimeError('unexpected stderr')
+  print('PASS',v['lang'],v['input_sha256'],r.returncode,v['stdout_sha256'])
+ print('ACTUAL x86_64 emulator vectors; OS page size',page.decode(),'; arm64 ELF only')
+finally:
+ # Only scratch path generated here, no user data or app touched.
+ run('shell','rm','-f',remote+'/parser')
+ run('shell','rmdir',remote)

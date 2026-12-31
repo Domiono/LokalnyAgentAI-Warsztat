@@ -1,0 +1,91 @@
+{
+  "files": {
+    "DESIGN.md": {
+      "bytes": 5190,
+      "sha256": "7894dccaf9c56b93530641af5ef7b8fd8ba5e03d4f14ef002ec46458acbe4a7b"
+    },
+    "android_shell_gate070.py.proposal": {
+      "bytes": 2473,
+      "sha256": "3d5b3f7ffec7982be7bc743c002547d9bbbfc05b0cb906d21ffa0ae1bf89b762"
+    },
+    "build_android070.sh.proposal": {
+      "bytes": 1150,
+      "sha256": "764d1528378addc95814058bbeda5a5b05379f4656ca2d005502a89463e83625"
+    },
+    "build_worker.sh": {
+      "bytes": 670,
+      "sha256": "4bbf323efa11c062d5b43de1bedef6c6fbadc99b2e9dcffa32afc00b8d4443e9"
+    },
+    "elf-proof.log": {
+      "bytes": 843,
+      "sha256": "3fe96bd08cf1f94728ff6496b91d7278a709243bb9ade127735c231d8bb62875"
+    },
+    "elf_gate070.py": {
+      "bytes": 1362,
+      "sha256": "495d4cdc7177780c617aa036da8f4f5c52fbd5eb07daee6c3a92fa5fcc0942e9"
+    },
+    "licenses/tree-sitter-cpp.LICENSE.txt": {
+      "bytes": 1080,
+      "sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+    },
+    "licenses/tree-sitter-gdscript.LICENSE.txt": {
+      "bytes": 1080,
+      "sha256": "d724405ce238a22c0d35769c5a36b386ad5958192efe8bbb304fb2896254575f"
+    },
+    "licenses/tree-sitter-kotlin.LICENSE.txt": {
+      "bytes": 1101,
+      "sha256": "0eea8dc45e89deeb03c7799bbbc7b4688f365fb274562f4540ecfebdea82e727"
+    },
+    "licenses/tree-sitter.LICENSE.txt": {
+      "bytes": 1088,
+      "sha256": "1af0790543fffac99dd3bd290bf83ca963f4f8029065eb6f35638f4df863ae8e"
+    },
+    "licenses/unicode.LICENSE.txt": {
+      "bytes": 21001,
+      "sha256": "6a18c5fac70d7860b57f5b72b4e2c9a1ba6b3d2741eef7ff9767c5379364f10d"
+    },
+    "native-proof-final.log": {
+      "bytes": 1310,
+      "sha256": "2948d6810f5636adf34a206a4c1dff2b76f76fe7fec88c789e948182c63dadeb"
+    },
+    "native-vectors.json": {
+      "bytes": 3885,
+      "sha256": "5c1afcb072bb34d6fd6fb012e92352483f1718cd4f05f4bd19afa2321f0b93a5"
+    },
+    "native_adapter070.py": {
+      "bytes": 3483,
+      "sha256": "4bae01b85383dc01af5d13d09b269b29eb6ba1eee739c73079aa3f2d02d7ad9c"
+    },
+    "parser_worker070.c": {
+      "bytes": 3257,
+      "sha256": "ba9ed475d33adb40239b1fd8905ff517eb823c0d1e16256fc2bf64e26f1e5510"
+    },
+    "pins.json": {
+      "bytes": 4904,
+      "sha256": "80f23986b115fe14457e6a482e4d769e8e0e91b6dbbf3c4bdd483c8fb0b92950"
+    },
+    "prepare_sources070.py": {
+      "bytes": 2458,
+      "sha256": "f193f1fd4edc99b9a65736fc7002b9bd712e3a04c5ed38396a6a8c66699bcadf"
+    },
+    "source-build-lock.json": {
+      "bytes": 9277,
+      "sha256": "9469b6ced6fa99db97563b76e6b80a9ab753ec8e3cdb8621202feda041b1d1f7"
+    },
+    "test_native_worker070.py": {
+      "bytes": 4286,
+      "sha256": "035e5072a01eb921046e4fc10718ff0aa1db8e61686e72d768b03c1ce92de8d7"
+    },
+    "upstream-headers.json": {
+      "bytes": 3618,
+      "sha256": "6390c61fab18f4b24a76c68f7b4847e162f71c37bec215cf6078765e489094d0"
+    }
+  },
+  "locked_source_rebuild": {
+    "files": 59,
+    "reproducible_elf_sha256": "c333d9693a8ca7cd4442500ad10fd63bf5bce987ef8e0860e5a204917d86a0de",
+    "vectors": "10/10 PASS"
+  },
+  "previous_symbol_index_manifest_sha256": "770ed3a054f77b3cefc29f720525927248a105c41cf2de2b2c11f8cce97f836f",
+  "status": "HOLD; actual Linux native worker + synthetic evidence only"
+}

@@ -1,0 +1,16 @@
+test_actual_multilang (__main__.Test.test_actual_multilang) ... <scratch>/symbol_index070.py:69: DeprecationWarning: Use the progress_callback in parse()
+  p.timeout_micros=min(500000,remaining)
+ok
+test_ambiguity_and_unknown (__main__.Test.test_ambiguity_and_unknown) ... ok
+test_caps_and_parse (__main__.Test.test_caps_and_parse) ... ok
+test_fresh_no_stale_result (__main__.Test.test_fresh_no_stale_result) ... ok
+test_scale_and_repeated_caps (__main__.Test.test_scale_and_repeated_caps) ... ok
+test_scope_and_bytes (__main__.Test.test_scope_and_bytes) ... ok
+test_secret_and_symlink (__main__.Test.test_secret_and_symlink) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.343s
+
+OK
+MEASURE 10 17 9 actual index sec 0.0215 RSS KiB 26828
+SCALE 90 1203174 0.1061 RSS KiB 27468

@@ -1,0 +1,41 @@
+{
+  "base_audit_commit": "c1a71b7b863a61b071709afc81d66daf61d315e4",
+  "evidence_private": {
+    "android-first-job164265694955.log": "f51606532c98b7f45689b6715ac5ce67199572b888c2bef017266f0d36e1f8c2",
+    "local-materializer-proof.log": "441cc692bc97c9aab6afd24c91f395653f1426463ed06ba7afb0bdc61365a96c",
+    "test_materializer070.py": "8d99288d9600cd0fc93f4c1ed61e28d5379f157bee11dbaf5810d8bb3eff459a",
+    "windows-first-job164265694719.log": "5232013f255a32d2a79588d3beb22fd2578e783c9d14912fe50ff814e842e3d2"
+  },
+  "files": {
+    ".github/workflows/bob-document-flow-audit070.yml": {
+      "after_sha256": "52bd4b6f57739b5a6c8e931f5d3cf7d0447981fd12d1222206354e920008f077",
+      "before_sha256": "c01ac6aa96ff72ec100cb114f210b9807ba1b51d966a16b82a59733f2eb57d3c",
+      "bytes": 10142
+    },
+    "qa-work/document-flow-audit070/AUDIT-FILES.json": {
+      "after_sha256": "e17b0e602531d62fd3d06432ae9e69ff752ab04293eff38ed04be6492becb027",
+      "before_sha256": "5c457142e8744f4cea60e7ac4c59222033bd97e37a126d5b631d82fbe43d7057",
+      "bytes": 7598
+    },
+    "qa-work/document-flow-audit070/bob-document-flow-audit070.yml.proposal": {
+      "after_sha256": "52bd4b6f57739b5a6c8e931f5d3cf7d0447981fd12d1222206354e920008f077",
+      "before_sha256": "c01ac6aa96ff72ec100cb114f210b9807ba1b51d966a16b82a59733f2eb57d3c",
+      "bytes": 10142
+    },
+    "qa-work/document-flow-audit070/emit_document_proof070.py": {
+      "after_sha256": "7c0b494c014ba334533f200d742d59123a9f9c2e99978f6832a24c40254cd05a",
+      "before_sha256": null,
+      "bytes": 1646
+    },
+    "qa-work/document-flow-audit070/materialize_git070.py": {
+      "after_sha256": "7b9421d9ad38b6020e3539e42b280ae0fc85c8e66750148e240c2ee5baef213d",
+      "before_sha256": null,
+      "bytes": 4801
+    }
+  },
+  "notes": "5 QA-only paths, no production or original lock/test assertion changes, root review before activation; first failures before actual build/UI",
+  "original_base_lock_sha256": "93f019e8419b55ffb38e5d277a2c6acd346dded6b36b5be1563e23981ac0cb4b",
+  "patch_sha256": "c500428cb2c3b97703c2db15978c6801a4278b61f74d6772651908113266979c",
+  "secondary_base_commit": "28158ab41c79069b97938b6628dbee20b57a7364",
+  "secondary_base_tree": "7312308558b0ff28ee36c065be1b77afc3bd7747"
+}

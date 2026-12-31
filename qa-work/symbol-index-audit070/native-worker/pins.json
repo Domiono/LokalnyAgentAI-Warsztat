@@ -1,0 +1,98 @@
+[
+  {
+    "package": "tree-sitter",
+    "version": "0.25.2",
+    "source": {
+      "filename": "tree-sitter-0.25.2.tar.gz",
+      "size": 177961,
+      "digests": {
+        "blake2b_256": "667c0350cfc47faadc0d3cf7d8237a4e34032b3014ddf4a12ded9933e1648b55",
+        "md5": "eecf939b67e42a74c9655f2fb8d41cff",
+        "sha256": "fe43c158555da46723b28b52e058ad444195afd1db3ca7720c59a254544e9c20"
+      },
+      "url": "https://files.pythonhosted.org/packages/66/7c/0350cfc47faadc0d3cf7d8237a4e34032b3014ddf4a12ded9933e1648b55/tree-sitter-0.25.2.tar.gz"
+    },
+    "wheel": {
+      "filename": "tree_sitter-0.25.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "size": 635418,
+      "digests": {
+        "blake2b_256": "39d1b95f545e9fc5001b8a78636ef942a4e4e536580caa6a99e73dd0a02e87aa",
+        "md5": "1a07202800b81ac49a2a16394a199ede",
+        "sha256": "b43a9e4c89d4d0839de27cd4d6902d33396de700e9ff4c5ab7631f277a85ead9"
+      },
+      "url": "https://files.pythonhosted.org/packages/39/d1/b95f545e9fc5001b8a78636ef942a4e4e536580caa6a99e73dd0a02e87aa/tree_sitter-0.25.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
+    }
+  },
+  {
+    "package": "tree-sitter-cpp",
+    "version": "0.23.4",
+    "source": {
+      "filename": "tree_sitter_cpp-0.23.4.tar.gz",
+      "size": 940358,
+      "digests": {
+        "blake2b_256": "202c4dd63d705a8933543cad9b92ff31be849b164fec91a6eb63475ebc9ce668",
+        "md5": "de36ffb3a04f45596e4ec9a2271bb2ea",
+        "sha256": "6a59c4cebb1ad1dc2e8d586cf8a72b39d21b8108b7b139d089719e81a339e41d"
+      },
+      "url": "https://files.pythonhosted.org/packages/20/2c/4dd63d705a8933543cad9b92ff31be849b164fec91a6eb63475ebc9ce668/tree_sitter_cpp-0.23.4.tar.gz"
+    },
+    "wheel": {
+      "filename": "tree_sitter_cpp-0.23.4-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "size": 316110,
+      "digests": {
+        "blake2b_256": "6a4d23e390234d2acd351f5563b1079c515d7c1fe13ddb7392cee543be74dda3",
+        "md5": "4f7736cac13de5519e831ffd5701e97d",
+        "sha256": "773d2cafc08bbc0f998687fa33f42f378c1a371cdb582870c4d13abb06092706"
+      },
+      "url": "https://files.pythonhosted.org/packages/6a/4d/23e390234d2acd351f5563b1079c515d7c1fe13ddb7392cee543be74dda3/tree_sitter_cpp-0.23.4-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+    }
+  },
+  {
+    "package": "tree-sitter-kotlin",
+    "version": "1.1.0",
+    "source": {
+      "filename": "tree_sitter_kotlin-1.1.0.tar.gz",
+      "size": 1095728,
+      "digests": {
+        "blake2b_256": "58bbbdab3665eeca21246130eec79c76e42456cfa72d59606266ecdbf37f9a96",
+        "md5": "b7eb6baac40705a80630133bc152d50e",
+        "sha256": "322a35bdae75e25ae64dae6027be609c5422fab282084117816c4ebcda6168da"
+      },
+      "url": "https://files.pythonhosted.org/packages/58/bb/bdab3665eeca21246130eec79c76e42456cfa72d59606266ecdbf37f9a96/tree_sitter_kotlin-1.1.0.tar.gz"
+    },
+    "wheel": {
+      "filename": "tree_sitter_kotlin-1.1.0-cp39-abi3-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "size": 339269,
+      "digests": {
+        "blake2b_256": "65bd0f3aac45eb88b6b3173ac9c23bc41d8865943cbbe1caaafc001cd1b73c90",
+        "md5": "3f5b0431d12593dd73f8027b62e07da7",
+        "sha256": "9a92afe24b634cf914c5812af0f5c53184b1c18bdf6ee5505c83afac81f6bf6c"
+      },
+      "url": "https://files.pythonhosted.org/packages/65/bd/0f3aac45eb88b6b3173ac9c23bc41d8865943cbbe1caaafc001cd1b73c90/tree_sitter_kotlin-1.1.0-cp39-abi3-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+    }
+  },
+  {
+    "package": "tree-sitter-gdscript",
+    "version": "6.1.0",
+    "source": {
+      "filename": "tree_sitter_gdscript-6.1.0.tar.gz",
+      "size": 107803,
+      "digests": {
+        "blake2b_256": "d561d681398e5551b27b3ae32026665392f41f8ca2764847acecc727312e462e",
+        "md5": "08828514f262f35a2807fa6447b33286",
+        "sha256": "33c4406a47ca5e3c436849d2a9b878a161b6f4fda305cf5620f60abebf5acf9e"
+      },
+      "url": "https://files.pythonhosted.org/packages/d5/61/d681398e5551b27b3ae32026665392f41f8ca2764847acecc727312e462e/tree_sitter_gdscript-6.1.0.tar.gz"
+    },
+    "wheel": {
+      "filename": "tree_sitter_gdscript-6.1.0-cp39-abi3-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "size": 76616,
+      "digests": {
+        "blake2b_256": "e696f724d35e7dcb443f6c8b3bb73e8a211d96abed8d829078511cfa9af8b2b6",
+        "md5": "27edd51b22bac17d776e978c5a77ffad",
+        "sha256": "85558120e50ee87b6847bb81273f7a5c8fadcbc7d4ee531701f8ed403d8de33c"
+      },
+      "url": "https://files.pythonhosted.org/packages/e6/96/f724d35e7dcb443f6c8b3bb73e8a211d96abed8d829078511cfa9af8b2b6/tree_sitter_gdscript-6.1.0-cp39-abi3-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+    }
+  }
+]

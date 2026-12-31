@@ -1,0 +1,25 @@
+test_actual_process_limits (__main__.NativeCases.test_actual_process_limits) ... ok
+test_actual_worker_holds (__main__.NativeCases.test_actual_worker_holds) ... ok
+test_fresh_mixed_symbols (__main__.NativeCases.test_fresh_mixed_symbols) ... ok
+test_malformed_protocol (__main__.NativeCases.test_malformed_protocol) ... ok
+test_original_parity (__main__.NativeCases.test_original_parity) ... test_actual_multilang (test_symbol_index070.Test.test_actual_multilang) ... ok
+test_ambiguity_and_unknown (test_symbol_index070.Test.test_ambiguity_and_unknown) ... ok
+test_caps_and_parse (test_symbol_index070.Test.test_caps_and_parse) ... ok
+test_fresh_no_stale_result (test_symbol_index070.Test.test_fresh_no_stale_result) ... ok
+test_scale_and_repeated_caps (test_symbol_index070.Test.test_scale_and_repeated_caps) ... ok
+test_scope_and_bytes (test_symbol_index070.Test.test_scope_and_bytes) ... ok
+test_secret_and_symlink (test_symbol_index070.Test.test_secret_and_symlink) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 2.863s
+
+OK
+ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.215s
+
+OK
+MEASURE 10 17 9 actual index sec 0.0921 RSS KiB 32300
+SCALE 90 1203174 1.1137 RSS KiB 32300
+HOST_RSS_KIB 32300 MAX_CHILD_RSS_KIB 32300

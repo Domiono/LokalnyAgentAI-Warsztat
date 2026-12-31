@@ -1,0 +1,20 @@
+#!/bin/sh
+# INERT PROPOSAL. Root approval required; already installed exact NDK only.
+set -eu
+cd "$(dirname "$0")"
+: "${ANDROID_NDK_HOME:?explicit audited NDK root required}"
+grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.0\.12433566[[:space:]]*$' "$ANDROID_NDK_HOME/source.properties"
+B="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+C=source/tree-sitter/tree_sitter/core/lib
+for pair in x86_64:x86_64-linux-android arm64-v8a:aarch64-linux-android; do
+ A=${pair%%:*};T=${pair#*:};CC="$B/${T}26-clang"
+ OUT="built-android/$A";mkdir -p "$OUT"
+ "$CC" -std=c11 -O2 -D_DEFAULT_SOURCE -fPIC -I "$C/include" -I "$C/src" -c "$C/src/lib.c" -o "$OUT/core.o"
+ for g in cpp kotlin gdscript; do
+  G="source/tree-sitter-$g/src"
+  "$CC" -std=c11 -O2 -fPIC -I "$G" -c "$G/parser.c" -o "$OUT/$g-parser.o"
+  "$CC" -std=c11 -O2 -fPIC -I "$G" -c "$G/scanner.c" -o "$OUT/$g-scanner.o"
+ done
+ "$CC" -std=c11 -O2 -fPIE -pie -Wall -Wextra -Werror -I "$C/include" parser_worker070.c "$OUT"/*.o -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 -Wl,-z,noexecstack -o "$OUT/parser_worker070"
+ python elf_gate070.py "$OUT/parser_worker070" "$A"
+done

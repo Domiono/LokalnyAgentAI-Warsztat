@@ -1,0 +1,207 @@
+{
+  "qa-work/document-flow-corrective-audit070/COPY-MAP.json": {
+    "bytes": 2707,
+    "git_blob_sha1": "db71f0658e4d2c788cebf307eebfa27407449e37",
+    "sha256": "5a48f4843593b7dcf6003db04d92402b5ea7f65c169f2a3ad6a53dd23657d41f"
+  },
+  "qa-work/document-flow-corrective-audit070/copy/AUDIT-FILES.json": {
+    "bytes": 7598,
+    "git_blob_sha1": "1e01272e18ea1e089ec6593316927814b7a9d13e",
+    "sha256": "e17b0e602531d62fd3d06432ae9e69ff752ab04293eff38ed04be6492becb027"
+  },
+  "qa-work/document-flow-corrective-audit070/copy/bob-document-flow-audit070.yml.proposal": {
+    "bytes": 10142,
+    "git_blob_sha1": "896516c0a25284380f34dac37e3e1c2dfdddae09",
+    "sha256": "52bd4b6f57739b5a6c8e931f5d3cf7d0447981fd12d1222206354e920008f077"
+  },
+  "qa-work/document-flow-corrective-audit070/copy/emit_document_proof070.py": {
+    "bytes": 1646,
+    "git_blob_sha1": "5af933666f4daf0bac90fd8f06d2d2131f4d6e31",
+    "sha256": "7c0b494c014ba334533f200d742d59123a9f9c2e99978f6832a24c40254cd05a"
+  },
+  "qa-work/document-flow-corrective-audit070/copy/materialize_git070.py": {
+    "bytes": 4801,
+    "git_blob_sha1": "ef0e550c4611faf414ecd59359df1a86ff1bad6b",
+    "sha256": "7b9421d9ad38b6020e3539e42b280ae0fc85c8e66750148e240c2ee5baef213d"
+  },
+  "qa-work/document-flow-corrective-audit070/local-materializer-proof.log": {
+    "bytes": 1833,
+    "git_blob_sha1": "003a5265348a20ae9bb52d2fe6ff6396055706aa",
+    "sha256": "441cc692bc97c9aab6afd24c91f395653f1426463ed06ba7afb0bdc61365a96c"
+  },
+  "qa-work/document-flow-corrective-audit070/manifest.json": {
+    "bytes": 2256,
+    "git_blob_sha1": "b7b895669ad41fa9eab8d20b1f3c49d2646d3e3e",
+    "sha256": "3423bcc040f0bae61ad0ff5717254c98bfd1a1cfc68f2955f5522fa5bfde6fac"
+  },
+  "qa-work/document-flow-corrective-audit070/test_materializer070.py": {
+    "bytes": 3247,
+    "git_blob_sha1": "0d51d238690eef81097b3089cc7b17669673bbd7",
+    "sha256": "8d99288d9600cd0fc93f4c1ed61e28d5379f157bee11dbaf5810d8bb3eff459a"
+  },
+  "qa-work/symbol-index-audit070/AUDIT-FILES.json": {
+    "bytes": 4821,
+    "git_blob_sha1": "687c45e418bc4be0dfa4794f4ee4708a4a6d1bf3",
+    "sha256": "9bf09915c414d8063b82457252b39c5074b07e0fd592c069efc3a7036b3ebc17"
+  },
+  "qa-work/symbol-index-audit070/host-index/DESIGN.md": {
+    "bytes": 4970,
+    "git_blob_sha1": "dc0ade4a2cd19eadc5134bc2744f1b0d2b5bc374",
+    "sha256": "e91f524420dc0525ad01636be554e59f005ca7a5b36b36bbdc00ef628fb8ac11"
+  },
+  "qa-work/symbol-index-audit070/host-index/licenses.json": {
+    "bytes": 936,
+    "git_blob_sha1": "9707a7cb8bfb5e2d1523b7a84cc88cb5c7bbaa6e",
+    "sha256": "54772f7274ac0608a4e4d90e103c5cc37dcacadaa3f47e541eff631b76903ffe"
+  },
+  "qa-work/symbol-index-audit070/host-index/licenses/tree_sitter-0.25.2.dist-info.LICENSE.txt": {
+    "bytes": 1088,
+    "git_blob_sha1": "fd49b6ecaf742f1252c3f83b93d2b1651ae31411",
+    "sha256": "1af0790543fffac99dd3bd290bf83ca963f4f8029065eb6f35638f4df863ae8e"
+  },
+  "qa-work/symbol-index-audit070/host-index/licenses/tree_sitter_cpp-0.23.4.dist-info.LICENSE.txt": {
+    "bytes": 1080,
+    "git_blob_sha1": "4b52d191cead337b11e274b79459a86f1b5a7779",
+    "sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+  },
+  "qa-work/symbol-index-audit070/host-index/licenses/tree_sitter_gdscript-6.1.0.dist-info.LICENSE.txt": {
+    "bytes": 1080,
+    "git_blob_sha1": "ff8ed93cb0dd57d68feeefe4829dbc9083584b5e",
+    "sha256": "d724405ce238a22c0d35769c5a36b386ad5958192efe8bbb304fb2896254575f"
+  },
+  "qa-work/symbol-index-audit070/host-index/licenses/tree_sitter_kotlin-1.1.0.dist-info.LICENSE.txt": {
+    "bytes": 1101,
+    "git_blob_sha1": "4e8c9b38350135b69d7137e508d29e8980794569",
+    "sha256": "0eea8dc45e89deeb03c7799bbbc7b4688f365fb274562f4540ecfebdea82e727"
+  },
+  "qa-work/symbol-index-audit070/host-index/manifest.json": {
+    "bytes": 2787,
+    "git_blob_sha1": "e79349c9e4af99aa512990c55f4c672fff885d04",
+    "sha256": "770ed3a054f77b3cefc29f720525927248a105c41cf2de2b2c11f8cce97f836f"
+  },
+  "qa-work/symbol-index-audit070/host-index/pins.json": {
+    "bytes": 4904,
+    "git_blob_sha1": "0c8c5a315dc1f38944da7224cc3888ea79eec30b",
+    "sha256": "80f23986b115fe14457e6a482e4d769e8e0e91b6dbbf3c4bdd483c8fb0b92950"
+  },
+  "qa-work/symbol-index-audit070/host-index/symbol_index070.py": {
+    "bytes": 12577,
+    "git_blob_sha1": "33110e2821fdc0702247be3f46dd0b1f1283064e",
+    "sha256": "48e7da47b746424e32f9411caad9e6e41014063e1a0f37911f344a4abfb3a2f2"
+  },
+  "qa-work/symbol-index-audit070/host-index/test-final.log": {
+    "bytes": 822,
+    "git_blob_sha1": "f48e80e919cf99f1dc70a0656934b52792fea014",
+    "sha256": "7d4c8d59d7bfe899fe2a6f9091db4487243395891f9f7fcba3e6dfc72baf6ed9"
+  },
+  "qa-work/symbol-index-audit070/host-index/test_symbol_index070.py": {
+    "bytes": 5737,
+    "git_blob_sha1": "26fc18753c82686f2624b09952b5e69ca85592cf",
+    "sha256": "f1eb9e1df4c457e1f1a276e7fc785e9fd02bf14def17bfa440207ef1c59ab898"
+  },
+  "qa-work/symbol-index-audit070/native-worker/DESIGN.md": {
+    "bytes": 5190,
+    "git_blob_sha1": "b54c3000bbf52b0a12afd18279b1934fef6de005",
+    "sha256": "7894dccaf9c56b93530641af5ef7b8fd8ba5e03d4f14ef002ec46458acbe4a7b"
+  },
+  "qa-work/symbol-index-audit070/native-worker/android_shell_gate070.py.proposal": {
+    "bytes": 2473,
+    "git_blob_sha1": "28f64604e9422ffd57ec8ddb251cf3d361368dae",
+    "sha256": "3d5b3f7ffec7982be7bc743c002547d9bbbfc05b0cb906d21ffa0ae1bf89b762"
+  },
+  "qa-work/symbol-index-audit070/native-worker/build_android070.sh.proposal": {
+    "bytes": 1150,
+    "git_blob_sha1": "e0ac0af6a1c4f3519db2f045d53d94ea89ad52e3",
+    "sha256": "764d1528378addc95814058bbeda5a5b05379f4656ca2d005502a89463e83625"
+  },
+  "qa-work/symbol-index-audit070/native-worker/build_worker.sh": {
+    "bytes": 670,
+    "git_blob_sha1": "604ac5212da0b18b1033609a9d6e75ac9a862237",
+    "sha256": "4bbf323efa11c062d5b43de1bedef6c6fbadc99b2e9dcffa32afc00b8d4443e9"
+  },
+  "qa-work/symbol-index-audit070/native-worker/elf-proof.log": {
+    "bytes": 843,
+    "git_blob_sha1": "be529e9a89b266f3595c50412bd27463bc342324",
+    "sha256": "3fe96bd08cf1f94728ff6496b91d7278a709243bb9ade127735c231d8bb62875"
+  },
+  "qa-work/symbol-index-audit070/native-worker/elf_gate070.py": {
+    "bytes": 1362,
+    "git_blob_sha1": "479aa911702cb11afcdf86ef385cd1b159756687",
+    "sha256": "495d4cdc7177780c617aa036da8f4f5c52fbd5eb07daee6c3a92fa5fcc0942e9"
+  },
+  "qa-work/symbol-index-audit070/native-worker/licenses/tree-sitter-cpp.LICENSE.txt": {
+    "bytes": 1080,
+    "git_blob_sha1": "4b52d191cead337b11e274b79459a86f1b5a7779",
+    "sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+  },
+  "qa-work/symbol-index-audit070/native-worker/licenses/tree-sitter-gdscript.LICENSE.txt": {
+    "bytes": 1080,
+    "git_blob_sha1": "ff8ed93cb0dd57d68feeefe4829dbc9083584b5e",
+    "sha256": "d724405ce238a22c0d35769c5a36b386ad5958192efe8bbb304fb2896254575f"
+  },
+  "qa-work/symbol-index-audit070/native-worker/licenses/tree-sitter-kotlin.LICENSE.txt": {
+    "bytes": 1101,
+    "git_blob_sha1": "4e8c9b38350135b69d7137e508d29e8980794569",
+    "sha256": "0eea8dc45e89deeb03c7799bbbc7b4688f365fb274562f4540ecfebdea82e727"
+  },
+  "qa-work/symbol-index-audit070/native-worker/licenses/tree-sitter.LICENSE.txt": {
+    "bytes": 1088,
+    "git_blob_sha1": "fd49b6ecaf742f1252c3f83b93d2b1651ae31411",
+    "sha256": "1af0790543fffac99dd3bd290bf83ca963f4f8029065eb6f35638f4df863ae8e"
+  },
+  "qa-work/symbol-index-audit070/native-worker/licenses/unicode.LICENSE.txt": {
+    "bytes": 21001,
+    "git_blob_sha1": "2e01e368768a4b992e22f98c05ead747134492a6",
+    "sha256": "6a18c5fac70d7860b57f5b72b4e2c9a1ba6b3d2741eef7ff9767c5379364f10d"
+  },
+  "qa-work/symbol-index-audit070/native-worker/manifest.json": {
+    "bytes": 3265,
+    "git_blob_sha1": "71b2f8d0aa611f0bfb7873110f8ba015b6aa4c0f",
+    "sha256": "33564b2489bea119515088cce305a8d08592d17f19894d8b6754288add8bc60e"
+  },
+  "qa-work/symbol-index-audit070/native-worker/native-proof-final.log": {
+    "bytes": 1310,
+    "git_blob_sha1": "c3434524397329508d15fe90538621f30bbaddac",
+    "sha256": "2948d6810f5636adf34a206a4c1dff2b76f76fe7fec88c789e948182c63dadeb"
+  },
+  "qa-work/symbol-index-audit070/native-worker/native-vectors.json": {
+    "bytes": 3885,
+    "git_blob_sha1": "6ad7c4f0e3cb884f7ba70364decdfd689faf3131",
+    "sha256": "5c1afcb072bb34d6fd6fb012e92352483f1718cd4f05f4bd19afa2321f0b93a5"
+  },
+  "qa-work/symbol-index-audit070/native-worker/native_adapter070.py": {
+    "bytes": 3483,
+    "git_blob_sha1": "2364e8a15b2e469e8be4eccc12dd93c7f9f0ec33",
+    "sha256": "4bae01b85383dc01af5d13d09b269b29eb6ba1eee739c73079aa3f2d02d7ad9c"
+  },
+  "qa-work/symbol-index-audit070/native-worker/parser_worker070.c": {
+    "bytes": 3257,
+    "git_blob_sha1": "c3b57ff8916865bab7ea019f5a077c68adbddf62",
+    "sha256": "ba9ed475d33adb40239b1fd8905ff517eb823c0d1e16256fc2bf64e26f1e5510"
+  },
+  "qa-work/symbol-index-audit070/native-worker/pins.json": {
+    "bytes": 4904,
+    "git_blob_sha1": "0c8c5a315dc1f38944da7224cc3888ea79eec30b",
+    "sha256": "80f23986b115fe14457e6a482e4d769e8e0e91b6dbbf3c4bdd483c8fb0b92950"
+  },
+  "qa-work/symbol-index-audit070/native-worker/prepare_sources070.py": {
+    "bytes": 2458,
+    "git_blob_sha1": "53623fc6ca581c79e13d64eb11feb1c0b1b95e4f",
+    "sha256": "f193f1fd4edc99b9a65736fc7002b9bd712e3a04c5ed38396a6a8c66699bcadf"
+  },
+  "qa-work/symbol-index-audit070/native-worker/source-build-lock.json": {
+    "bytes": 9277,
+    "git_blob_sha1": "813ab46a201ffd5a1864bcd889152678673cb088",
+    "sha256": "9469b6ced6fa99db97563b76e6b80a9ab753ec8e3cdb8621202feda041b1d1f7"
+  },
+  "qa-work/symbol-index-audit070/native-worker/test_native_worker070.py": {
+    "bytes": 4286,
+    "git_blob_sha1": "b10db1ae780208f68a3129dd2f347f04dc3aac80",
+    "sha256": "035e5072a01eb921046e4fc10718ff0aa1db8e61686e72d768b03c1ce92de8d7"
+  },
+  "qa-work/symbol-index-audit070/native-worker/upstream-headers.json": {
+    "bytes": 3618,
+    "git_blob_sha1": "c85328d2413c65553f878f821dd7a2471a7500dc",
+    "sha256": "6390c61fab18f4b24a76c68f7b4847e162f71c37bec215cf6078765e489094d0"
+  }
+}

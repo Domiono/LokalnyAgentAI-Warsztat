@@ -1,0 +1,41 @@
+{
+  "copy_map": {
+    ".github/workflows/bob-document-flow-audit070.yml": {
+      "after_sha256": "52bd4b6f57739b5a6c8e931f5d3cf7d0447981fd12d1222206354e920008f077",
+      "before_sha256": "c01ac6aa96ff72ec100cb114f210b9807ba1b51d966a16b82a59733f2eb57d3c",
+      "bytes": 10142,
+      "from": "qa-work/document-flow-corrective-audit070/copy/bob-document-flow-audit070.yml.proposal"
+    },
+    "qa-work/document-flow-audit070/AUDIT-FILES.json": {
+      "after_sha256": "e17b0e602531d62fd3d06432ae9e69ff752ab04293eff38ed04be6492becb027",
+      "before_sha256": "5c457142e8744f4cea60e7ac4c59222033bd97e37a126d5b631d82fbe43d7057",
+      "bytes": 7598,
+      "from": "qa-work/document-flow-corrective-audit070/copy/AUDIT-FILES.json"
+    },
+    "qa-work/document-flow-audit070/bob-document-flow-audit070.yml.proposal": {
+      "after_sha256": "52bd4b6f57739b5a6c8e931f5d3cf7d0447981fd12d1222206354e920008f077",
+      "before_sha256": "c01ac6aa96ff72ec100cb114f210b9807ba1b51d966a16b82a59733f2eb57d3c",
+      "bytes": 10142,
+      "from": "qa-work/document-flow-corrective-audit070/copy/bob-document-flow-audit070.yml.proposal"
+    },
+    "qa-work/document-flow-audit070/emit_document_proof070.py": {
+      "after_sha256": "7c0b494c014ba334533f200d742d59123a9f9c2e99978f6832a24c40254cd05a",
+      "before_sha256": null,
+      "bytes": 1646,
+      "from": "qa-work/document-flow-corrective-audit070/copy/emit_document_proof070.py"
+    },
+    "qa-work/document-flow-audit070/materialize_git070.py": {
+      "after_sha256": "7b9421d9ad38b6020e3539e42b280ae0fc85c8e66750148e240c2ee5baef213d",
+      "before_sha256": null,
+      "bytes": 4801,
+      "from": "qa-work/document-flow-corrective-audit070/copy/materialize_git070.py"
+    }
+  },
+  "exact_original_audit_commit": "c1a71b7b863a61b071709afc81d66daf61d315e4",
+  "exact_original_audit_tree": "a364cf63b98c8a6de9f6d7dbaa226e7574ac373f",
+  "exact_secondary_base_commit": "28158ab41c79069b97938b6628dbee20b57a7364",
+  "exact_secondary_base_tree": "7312308558b0ff28ee36c065be1b77afc3bd7747",
+  "note": "Root approval required before creating separate corrected execution commit from original document audit commit; then copy exactly five paths, verify exact hashes, change explicit marker only once when authorized. Preserve original BASE-FILES, prior immutable audit tree, all tests and source locks. Actual first failures were CRLF on Windows and missing base dependency Android, before any app building/UI. Raw runner logs are not published; exact private hashes recorded in manifest.",
+  "source_manifest_sha256": "3423bcc040f0bae61ad0ff5717254c98bfd1a1cfc68f2955f5522fa5bfde6fac",
+  "status": "HOLD; no active workflow or marker, no raw runner logs or binary"
+}

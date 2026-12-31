@@ -1,0 +1,30 @@
+[
+  {
+    "package": "tree_sitter-0.25.2.dist-info",
+    "license_sha256": "1af0790543fffac99dd3bd290bf83ca963f4f8029065eb6f35638f4df863ae8e",
+    "bytes": 1088,
+    "license": "MIT",
+    "first_line": "The MIT License (MIT)"
+  },
+  {
+    "package": "tree_sitter_cpp-0.23.4.dist-info",
+    "license_sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1",
+    "bytes": 1080,
+    "license": "MIT",
+    "first_line": "The MIT License (MIT)"
+  },
+  {
+    "package": "tree_sitter_gdscript-6.1.0.dist-info",
+    "license_sha256": "d724405ce238a22c0d35769c5a36b386ad5958192efe8bbb304fb2896254575f",
+    "bytes": 1080,
+    "license": "MIT",
+    "first_line": "The MIT License (MIT)"
+  },
+  {
+    "package": "tree_sitter_kotlin-1.1.0.dist-info",
+    "license_sha256": "0eea8dc45e89deeb03c7799bbbc7b4688f365fb274562f4540ecfebdea82e727",
+    "bytes": 1101,
+    "license": "MIT",
+    "first_line": "The MIT License (MIT)"
+  }
+]

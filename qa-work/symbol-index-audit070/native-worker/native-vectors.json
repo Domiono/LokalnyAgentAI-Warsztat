@@ -1,0 +1,105 @@
+[
+  {
+    "lang": "cpp",
+    "input_b64": "I2luY2x1ZGUgImxvYWQuaCIKbmFtZXNwYWNlIHNob3AgeyBpbnQgcHJpY2UoaW50IG4pIHsgcmV0dXJuIHRvdGFsKG4pOyB9IH0K",
+    "input_repeat": null,
+    "input_sha256": "1016dbdf406f484ac428f180d47ea64977d1723829b5eee1c9a33f35a06c721a",
+    "input_bytes": 75,
+    "returncode": 0,
+    "stdout_sha256": "635ad73a277437fe6b481aecd0101a207b99d10d3ebb8c55ef59987b4f2834b2",
+    "stdout_bytes": 732
+  },
+  {
+    "lang": "cpp",
+    "input_b64": "aW50IHdvcmtlcigpe2NvbnN0IGNoYXIqIHg9UiIocHJpY2UoOTkpKSI7IHJldHVybiBwcmljZSgyKTt9Cg==",
+    "input_repeat": null,
+    "input_sha256": "261e6e7d276d82925f3ac67c52a83a57bde1c03dbb1e68e806ba5acf170e9917",
+    "input_bytes": 61,
+    "returncode": 0,
+    "stdout_sha256": "98e521c0a17d8d4cf6e84209e73d5e5fadbc5f23bf311751fe08eb1c21055163",
+    "stdout_bytes": 703
+  },
+  {
+    "lang": "kotlin",
+    "input_b64": "cGFja2FnZSB3b3Jrc2hvcC51aQppbXBvcnQgd29ya3Nob3AuY29yZS53ZWlnaHQgYXMgY29tcHV0ZQpmdW4gc2hvdygpOiBJbnQgPSBjb21wdXRlKDMpCg==",
+    "input_repeat": null,
+    "input_sha256": "01d25b056e8681fa768266aae0fa0bb54ce22d0f0b0afc2d8aab748d8e7b6f3d",
+    "input_bytes": 88,
+    "returncode": 0,
+    "stdout_sha256": "72e44002f0b56a32516f5508803cda1691f1a8c781f4d6b25ba5c54b44782706",
+    "stdout_bytes": 643
+  },
+  {
+    "lang": "kotlin",
+    "input_b64": "cGFja2FnZSB3b3Jrc2hvcApmdW4gbGFiZWwoKTogU3RyaW5nID0gIsW7w7PFgsSHIgo=",
+    "input_repeat": null,
+    "input_sha256": "1b84be600c5d9745db02c47224efa08ba9ef8dc17be0c4d9901acac5a8dfe183",
+    "input_bytes": 50,
+    "returncode": 0,
+    "stdout_sha256": "83197701b612f428984832e1367a3b8c609319334d4b5cfee4ad2a3e44e79cc7",
+    "stdout_bytes": 370
+  },
+  {
+    "lang": "gdscript",
+    "input_b64": "ZXh0ZW5kcyBOb2RlCmNvbnN0IENPUkUgPSBwcmVsb2FkKCJyZXM6Ly9nYW1lL0xvYWQuZ2QiKQpmdW5jIHNob3coKToKICAgIHJldHVybiBDT1JFLndlaWdodCgzKQo=",
+    "input_repeat": null,
+    "input_sha256": "a001911e0f9c82a157649936063c81cd3fc5c7d87ca0274e983c57b410cfe03c",
+    "input_bytes": 95,
+    "returncode": 0,
+    "stdout_sha256": "fc43e6ccee16906a1cb93c211a72500ca099483868974ffde4bba726f5cce874",
+    "stdout_bytes": 573
+  },
+  {
+    "lang": "gdscript",
+    "input_b64": "ZXh0ZW5kcyBOb2RlCmZ1bmMgbGFiZWwoKToKICAgIHJldHVybiAixbvDs8WCxIciCg==",
+    "input_repeat": null,
+    "input_sha256": "35bda7d33051f0962ab995d9ef47bb39450f6f4fd567db88c6eaabdf0cb3c7a9",
+    "input_bytes": 49,
+    "returncode": 0,
+    "stdout_sha256": "8c51987ece8db1fe5d3342f56cd5d70b017871aea08c069333c745aaf0c93262",
+    "stdout_bytes": 276
+  },
+  {
+    "lang": "cpp",
+    "input_b64": "aW50IGJyb2tlbig=",
+    "input_repeat": null,
+    "input_sha256": "5f27a52874c77d1c2b326ef5ef21ac3f63c1580905be84d6e376d71e6acfa5c2",
+    "input_bytes": 11,
+    "returncode": 65,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 0
+  },
+  {
+    "lang": "kotlin",
+    "input_b64": "ZnVuIGluY29tcGxldGUo",
+    "input_repeat": null,
+    "input_sha256": "e0aa512e60fef6f7948689a9b4bb124f0383eb70c7aca71f7f25213d2f47659e",
+    "input_bytes": 15,
+    "returncode": 65,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 0
+  },
+  {
+    "lang": "gdscript",
+    "input_b64": "ZnVuYyBiYWQo",
+    "input_repeat": null,
+    "input_sha256": "07544f5dcc94890403be6f6449de44de09ee5a81be3dfa258f6d16e31b759f15",
+    "input_bytes": 9,
+    "returncode": 65,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 0
+  },
+  {
+    "lang": "cpp",
+    "input_b64": null,
+    "input_repeat": {
+      "byte": 120,
+      "count": 80001
+    },
+    "input_sha256": "5ea4b6fb627ccbb89376ee898cd8a3679b2f68cb653fb817c593a884de7f1a46",
+    "input_bytes": 80001,
+    "returncode": 65,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 0
+  }
+]
