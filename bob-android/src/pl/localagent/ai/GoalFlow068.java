@@ -183,8 +183,15 @@ final class GoalFlow068{
  }
  static Action request(JSONArray h,JSONObject a,String text,String project,ScopeStore store,ScopeStore workflow)throws Exception{
   String t=norm(text).replaceFirst("[ .!?]+$","");
+  if(GoalSelectiveRecheck069.looks(text)){
+   if(GoalSelectiveRecheck069.parse(text)==null||a==null)return new Action(GoalSelectiveRecheck069.HOLD,a);
+   Action task=new Action((Goal)null,text,Collections.emptyList(),new JSONObject(),false);task.operation="goal_selective_recheck";task.keep=a;return task;
+  }
+  if(a!=null&&GoalSelectiveRecheck069.KEY.equals(a.optString("kind"))&&GoalConclusion068.request(text)){
+   Action task=new Action((Goal)null,text,Collections.emptyList(),new JSONObject(),false);task.operation="selective_conclusion";task.keep=a;return task;
+  }
   if(GoalAcceptance069.looks(text)){
-   if(GoalAcceptance069.parse(text)==null||a==null||!Arrays.asList("done","paused").contains(a.optString("phase068")))return new Action(GoalAcceptance069.HOLD,a);
+   if(GoalAcceptance069.parse(text)==null||a==null||!Arrays.asList("done","paused").contains(a.optString("phase068"))&&!GoalSelectiveRecheck069.KEY.equals(a.optString("kind")))return new Action(GoalAcceptance069.HOLD,a);
    Action task=new Action((Goal)null,text,Collections.emptyList(),new JSONObject(),false);task.operation="goal_acceptance";task.keep=a;return task;
   }
   if(GoalRecheck069.request(text)&&(a!=null&&a.optBoolean("goal_flow068")||t.contains("plan"))){Action task=new Action((Goal)null,"",Collections.emptyList(),new JSONObject(),false);task.operation="recheck_goal";task.keep=a;return task;}
@@ -329,7 +336,9 @@ final class GoalFlow068{
 
   if("propose_revision".equals(a.operation))return GoalRevision068.propose(history,a,host);
   if("confirm_revision".equals(a.operation))return GoalRevision068.confirm(history,a,host);
-  if("goal_acceptance".equals(a.operation)){Evidence e=savedEvidence(history,a,host);List<GoalAcceptance069.Criterion> criteria=GoalAcceptance069.parse(a.source);return new TextWorkshop065.Result(e==null||criteria==null?GoalAcceptance069.HOLD:GoalAcceptance069.render(criteria,e.steps,e.reports),e==null?null:a.keep);}
+  if("goal_selective_recheck".equals(a.operation))return GoalSelectiveRecheck069.run(history,a,host);
+  if("selective_conclusion".equals(a.operation)){Evidence e=GoalSelectiveRecheck069.evidence(history,a.keep,host);return new TextWorkshop065.Result(e==null?GoalSelectiveRecheck069.HOLD:"Wnioski z ostatniej wybranej kontroli:\n"+GoalConclusion068.render(e.steps,e.reports).replace("Możesz wznowić plan.","Możesz ponownie zlecić wybrane pomiary."),e==null?null:a.keep);}
+  if("goal_acceptance".equals(a.operation)){Evidence e=a.keep!=null&&GoalSelectiveRecheck069.KEY.equals(a.keep.optString("kind"))?GoalSelectiveRecheck069.evidence(history,a.keep,host):savedEvidence(history,a,host);List<GoalAcceptance069.Criterion> criteria=GoalAcceptance069.parse(a.source);return new TextWorkshop065.Result(e==null||criteria==null?GoalAcceptance069.HOLD:GoalAcceptance069.render(criteria,e.steps,e.reports),e==null?null:a.keep);}
   if("explain_previous".equals(a.operation))return explainPrevious(history,a,host);
   if("follow_repair".equals(a.operation))return followRepair(history,a,host);
   if("goal_report".equals(a.operation))return GoalReport068.handle(a.keep,host.project,savedEvidence(history,a,host));

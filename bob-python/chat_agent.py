@@ -641,6 +641,11 @@ class ChatAgent:
         import review_propose066
         review_path=review_propose066.request(text)
         if review_path is not None:return review_propose066.handle(self,text,review_path)
+        import source_rejection069
+        exclusion=source_rejection069.request(text)
+        if exclusion is not None:
+            self.add("user",text)
+            return source_rejection069.handle(self,exclusion,a,progress,preview)
         import source_memory067
         source_memory=source_memory067.request(text)
         if source_memory is not None:
@@ -727,6 +732,10 @@ class ChatAgent:
         scene_goal=scene_host_compiler068.request(text)
         if scene_goal is not None:
             return scene_host_compiler068.handle(self,text,scene_goal)
+        import perforated_panel069
+        perforated_panel=perforated_panel069.request(text)
+        if perforated_panel is not None:
+            return perforated_panel069.handle(self,text,perforated_panel)
         import hollow_loft069
         hollow_loft=hollow_loft069.request(text)
         if hollow_loft is not None:
@@ -2883,8 +2892,8 @@ class ChatAgent:
                 if self.s.repo is None:return self.result("Do zdjęcia nie potrzebujesz folderu. Połącz GitHub, a potem ponów prośbę.")
                 return self.result("Do zdjęcia nie potrzebujesz folderu projektu. Wpisz ponownie: "+fixed+". Następnie zatwierdź zadanie przyciskiem.")
         import godot_node_repair067,animation_name_goal068
-        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069,esm_link_goal069,js_numeric_goal069
-        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) or js_numeric_goal069.request(text) else intent(text)
+        import mouse_filter_goal069,android_theme_goal069,android_id_goal069,java_import_group069,esm_link_goal069,js_numeric_goal069,mutable_default_goal069
+        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) or js_numeric_goal069.request(text) or mutable_default_goal069.request(text) else intent(text)
         if tool=="photo_clarify":return self.result("Chcesz wygenerować nowy obraz czy pokazać zrzut rzeczywistego błędu?")
         if tool=="confirm_hint":
             if self.flow and self.flow.get("plan_id") and self.s.repo:
@@ -2926,6 +2935,9 @@ class ChatAgent:
             if node_repair is not None:return self.result(node_repair)
             animation_repair=animation_name_goal068.handle(self,text)
             if animation_repair is not None:return self.result(animation_repair)
+        if mutable_default_goal069.request(text):
+            mutable_repair=mutable_default_goal069.handle(self,text)
+            if mutable_repair is not None:return self.result(mutable_repair)
         if js_numeric_goal069.request(text):
             js_numeric=js_numeric_goal069.handle(self,text)
             if js_numeric is not None:return self.result(js_numeric)

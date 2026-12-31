@@ -22,7 +22,11 @@ final class PageEvidence {
     static final String SHORTEN = "Podaj najwyżej osiem różnych haseł. Sprawdzę je wszystkie.";
     private static final Set<String> STOP = new HashSet<>(Arrays.asList(
         "co","to","jest","na","tej","stronie","o","dla","czy","jak","i","w","z","ze","sie","od","do","a","mi","tam","podaj"));
-    private static final Pattern LOCAL_WORDS = Pattern.compile(
+    private static final String SYMBOL="(?<![a-z0-9_])(?:c\\+\\+|[cf]#)(?:[0-9]{2})?(?![a-z0-9_+#])";
+    private static final Pattern SYMBOL_FULL=Pattern.compile(SYMBOL),RESEARCH_WORDS=Pattern.compile(SYMBOL+"|[a-z0-9]+");
+    static boolean symbol(String word){return SYMBOL_FULL.matcher(word).matches();}
+    static Set<String> researchWords(String text){Set<String> out=new HashSet<>();Matcher m=RESEARCH_WORDS.matcher(fold(text));while(m.find())out.add(m.group());return out;}
+    private static final Pattern LOCAL_WORDS = Pattern.compile(SYMBOL+"|"+
         "(?<![a-z0-9])([-+−±]?(?:[0-9]{1,3}(?:[ '’][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)*)"
         + "(?:\\s*(kib|mib|gib|kb|mb|gb|tb|mhz|ghz|hz|fps|ms|s|kg|km|zl|pln|%)(?![a-z0-9/]))?"
         + "(?![a-z0-9])|[a-z0-9]+");

@@ -35,9 +35,9 @@ final class ResearchPolicy {
  private static final Set<String> FORMATS=new HashSet<>(Arrays.asList("glb","gltf"));
 
  static Set<String> terms(String question){
-  Set<String> keys=new HashSet<>(Arrays.asList(fold(question).split("[^a-z0-9]+")));
+  Set<String> keys=PageEvidence.researchWords(question);
   keys.removeAll(STOP);
-  keys.removeIf(k->k.length()<3);
+  keys.removeIf(k->k.length()<3&&!PageEvidence.symbol(k));
   return keys;
  }
  private static boolean identifier(String key){
@@ -65,7 +65,7 @@ final class ResearchPolicy {
   }
  }
  private static Match match(String row,Set<String> keys){
-  Set<String> words=new HashSet<>(Arrays.asList(fold(row).split("[^a-z0-9]+")));
+  Set<String> words=PageEvidence.researchWords(row);
   return match(row, keys, words, null, true);
  }
  // Local history can span paragraphs. Return exactly which terms appear in
@@ -78,6 +78,7 @@ final class ResearchPolicy {
   Set<String> missing=new HashSet<>(),initials=new HashSet<>();
   boolean needsFormat=false,hasFormat=false,needsId=false,hasId=false,missingNumber=false;
   Match result=new Match();
+  if(standalone)for(String key:keys)if(PageEvidence.symbol(key)&&!words.contains(key)){if(found!=null)found.clear();return result;}
   for(String key:keys){
    boolean format=FORMATS.contains(key),id=identifier(key);
    needsFormat|=format; needsId|=id;
@@ -136,7 +137,7 @@ final class ResearchPolicy {
    List<String> eligible=new ArrayList<>();
    for(String row:rows.subList(0,Math.min(300,rows.size()))){
     if(row==null)continue;
-    Set<String> words=new HashSet<>(Arrays.asList(fold(row).split("[^a-z0-9]+")));
+    Set<String> words=PageEvidence.researchWords(row);
     Set<String> found=new HashSet<>();
     coverage(keys,words,found,true);
     if(found.equals(keys))eligible.add(row);

@@ -57,11 +57,11 @@ def query(text):
     return q
 
 def _terms(question):
-    return {k for k in re.findall(r"[a-z0-9]+",web_search.fold(question)) if len(k)>=3} - STOP
+    return {k for k in web_terms059.research_words(question) if len(k)>=3 or web_terms059.symbol(k)} - STOP
 
 
 def _match(row, keys):
-    words = set(re.findall(r"[a-z0-9]+", web_search.fold(row)))
+    words = web_terms059.research_words(row)
     exact, similar = web_terms059.match(keys, words)
     score = sum(6 if k in web_terms059.FORMATS else 2 for k in exact)
     return score + len(similar), len(exact), len(similar)
@@ -113,7 +113,7 @@ def _facets(question, rows):
         eligible = []
         for row in rows[:300]:
             if not isinstance(row,str):continue
-            words = set(re.findall(r"[a-z0-9]+",web_search.fold(row)))
+            words = web_terms059.research_words(row)
             exact, similar = web_terms059.match(keys, words)
             if exact | similar == keys:
                 eligible.append(row)

@@ -30,6 +30,15 @@ final class NegativeLesson065 {
  }
  static String sha(String s)throws Exception{return ExampleMemory059.digest(s);}
  static String key(String project,String path)throws Exception{return RepairLesson065.key(project,path);}
+ /** Lookup may be requested by reviewed Java/JS repairs as well as Python/GDScript.
+  * The negative lesson writer remains limited to proven Python/GDScript cases.
+  * This is a read-only key lookup, not permission to learn or write other files. */
+ static String lookupKey(String project,String path)throws Exception{
+  if(FunctionProbe059.safe(path))return key(project,path);
+  need(project!=null&&ExampleMemory059.SHA.matcher(project).matches()&&ProjectRoutines065.safePath(path)
+    &&(path.endsWith(".java")||path.endsWith(".js")));
+  return sha(project+"\n"+path);
+ }
  static String proof(String tests,String project,String path)throws Exception{return RepairLesson065.proof(tests,project,path).getString(0);}
  static boolean failed(String out){
   Matcher m=Pattern.compile("^Testy poprawki .+?: przed (\\d+)/(\\d+), po (\\d+)/(\\d+); poprawione \\d+; regresje (\\d+); niepotwierdzone (\\d+)\\.").matcher(out);
@@ -50,7 +59,11 @@ final class NegativeLesson065 {
  }
  interface Reader{String read(String path)throws Exception;}
  static boolean blocked(String raw,String project,String path,String old,String next,String tests,Reader reader)throws Exception{
-  JSONArray r=load(raw).optJSONArray(key(project,path));if(r==null||!r.getString(0).equals(sha(old))||!r.getString(1).equals(sha(next))||!r.getString(2).equals(proof(tests,project,path)))return false;
+  JSONArray r=load(raw).optJSONArray(lookupKey(project,path));if(r==null)return false;
+  // No valid learning writer can create a Java/JS negative CSV row. If
+  // storage nevertheless contains one, fail closed rather than bypass it.
+  need(FunctionProbe059.safe(path));
+  if(!r.getString(0).equals(sha(old))||!r.getString(1).equals(sha(next))||!r.getString(2).equals(proof(tests,project,path)))return false;
   String csvPath=r.getString(3),csv;try{csv=reader.read(csvPath);}catch(Exception e){throw new Unavailable();}
   if(!sha(csv).equals(r.getString(4)))return false;
   boolean known=failed(CsvPatchCompare063.compare(path,old,next,csv));

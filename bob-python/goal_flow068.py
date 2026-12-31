@@ -791,10 +791,22 @@ def explain_previous(chat,a):
 def request(chat,text,a,progress=None):
     if not isinstance(text,str):return None
     t=" ".join(fold(text).split()).rstrip(" .!?")
+    import goal_selective_recheck069 as selective
+    if selective.looks(text):
+        chat.add("user",text if valid_text(text) else "[Pominięto prywatny zakres]")
+        return selective.run(chat,text,a,progress)
+    if isinstance(a,dict) and a.get("kind")==selective.KEY:
+        import goal_conclusion068 as selective_conclusion
+        if selective_conclusion.request(text):
+            chat.add("user",text);e=selective.evidence(chat,a)
+            return chat.result(("Wnioski z ostatniej wybranej kontroli:\n"+selective_conclusion.render(*e).replace("Możesz wznowić plan.","Możesz ponownie zlecić wybrane pomiary.")) if e else selective.HOLD,anchor=a if e else None)
     import goal_acceptance069 as acceptance
     if acceptance.looks(text):
         criteria=acceptance.parse(text) if valid_text(text) else None
         chat.add("user",text if valid_text(text) else "[Pominięto prywatne kryteria]")
+        if criteria and isinstance(a,dict) and a.get("kind")==selective.KEY:
+            evidence=selective.evidence(chat,a)
+            return chat.result(acceptance.render(criteria,*evidence) if evidence else acceptance.HOLD,anchor=a if evidence else None)
         if not criteria or not isinstance(a,dict) or a.get("phase068") not in ("done","paused"):
             return chat.result(acceptance.HOLD,anchor=a)
         evidence=saved_evidence(chat,a)
