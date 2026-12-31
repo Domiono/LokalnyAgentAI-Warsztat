@@ -1867,6 +1867,20 @@ public class MainActivity extends Activity {
             proposeByExamples(repairFile,null,null);return;
         }
         if(ProjectRegression059.request(text)){runProjectExamples(text);return;}
+        final String checkpoint=ProjectCheckpoint062.request(text);
+        if(checkpoint!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(tree==null){chatReply("Wybierz folder źródeł projektu.");return;}
+            final Uri folder=tree;
+            job("Sprawdzam lokalne sumy kodu projektu…",()->{
+                try{FileListing listing=fileListing("");List<String> paths=new ArrayList<>();for(int i=0;i<listing.paths.length();i++)paths.add(listing.paths.getString(i));
+                    JSONObject now=ProjectCheckpoint062.snapshot(this::rawFile,paths,listing.limited);
+                    if(!folder.equals(tree))throw new IOException(ProjectCheckpoint062.BAD);
+                    String raw=prefs.getString(ProjectCheckpoint062.KEY,"{}");ProjectCheckpoint062.Result r=ProjectCheckpoint062.apply(raw,hash(folder.toString()),checkpoint,now);
+                    String answer=r.answer;if(r.raw!=null&&(!raw.equals(prefs.getString(ProjectCheckpoint062.KEY,"{}"))||!prefs.edit().putString(ProjectCheckpoint062.KEY,r.raw).commit()))answer=ProjectCheckpoint062.BAD;
+                    String result=answer;JSONObject evidence=new JSONObject().put("kind","local_chat_history");ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
+                }catch(Exception e){chatReply(ProjectCheckpoint062.BAD);}
+            });return;
+        }
         ProjectTasks062.Command projectTask=ProjectTasks062.request(text);
         if(projectTask!=null){hideKeyboard();chatInput.setText("");
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}

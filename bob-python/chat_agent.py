@@ -451,6 +451,11 @@ class ChatAgent:
             self.add("user",text)
             return self.result(project_regression059.run(self),
                                anchor={"kind":"project_read","project":self.project_key()})
+        import project_checkpoint062
+        checkpoint=project_checkpoint062.request(text)
+        if checkpoint is not None:
+            self.add("user",text)
+            return self.result(project_checkpoint062.handle(self,checkpoint),anchor={"kind":"local_chat_history"})
         import project_tasks062
         task_command=project_tasks062.request(text)
         if task_command is not None:
