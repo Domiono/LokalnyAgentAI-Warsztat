@@ -2259,6 +2259,18 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result.answer,result.image,result.anchor);status.setText("Szkic 3D");});
             });return;
         }
+        final List<String[]> absoluteLayout=AbsoluteModel064.request(text);
+        if(absoluteLayout!=null){
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(absoluteLayout.isEmpty()){chatReply(AbsoluteModel064.HELP);return;}
+            job("Buduję model według wymiarów…",()->{
+                try{
+                    AbsoluteModel064.Result r=AbsoluteModel064.build(getCacheDir(),absoluteLayout);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(AbsoluteModel064.BAD);}
+            });return;
+        }
         final List<String[]> assembly=SketchAssembly062.request(text);
         if(assembly!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);

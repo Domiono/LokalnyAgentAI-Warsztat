@@ -617,6 +617,10 @@ class ChatAgent:
         clone=sketch_clone061.request(text)
         if clone is not None:
             return sketch_clone061.handle(self,clone)
+        import absolute_model064
+        custom_layout=absolute_model064.request(text)
+        if custom_layout is not None:
+            return absolute_model064.handle(self,custom_layout)
         import sketch_assembly062
         assembly=sketch_assembly062.request(text)
         if assembly is not None:
