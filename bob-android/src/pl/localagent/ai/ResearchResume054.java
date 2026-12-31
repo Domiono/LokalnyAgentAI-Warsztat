@@ -40,6 +40,11 @@ final class ResearchResume054 {
             JSONObject a=row.optJSONObject("anchor");
             if(a==null||!"research".equals(a.optString("kind")))continue;
             if(!(a.opt("research_query") instanceof String))break;
+            if(a.optBoolean(ResearchCheckpoint068.KEY)){
+                ResearchBundle054.Result kept=ResearchCheckpoint068.result(a);
+                if(kept.evidence!=null)return new ResearchBundle054.Result("Przywróciłem ukończone odczyty przerwanego researchu, bez internetu.\n"+kept.text,kept.evidence);
+                break;
+            }
             if(confirmed&&emptyAttempt(a)) {
                 skipped=true;
                 continue;

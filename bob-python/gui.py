@@ -190,6 +190,8 @@ function autoLabel(v){autoWorkshop=v;document.getElementById("chat-auto-toggle")
 document.getElementById("chat-auto-toggle").onclick=async()=>{if(busy)return;if(!autoWorkshop&&!confirm("Włączyć automatyczne zdjęcia i modele w publicznym, sprawdzonym warsztacie GitHub? Opis i wynik są publiczne. Tylko recepty, bez zmian main i bez płatnych usług."))return;try{const r=await api("chat_auto",{enabled:!autoWorkshop});autoLabel(r.auto_workshop)}catch(e){status(e.message)}};
 const el=id=>document.getElementById(id);
 let busy=false;let ghConnected=false;let currentProposals=[];
+let chatEpoch068=BOB_CHAT_EPOCH068;
+function chatSnapshot068(r){if(r&&Array.isArray(r.history)&&Number.isSafeInteger(r.chat_epoch068)&&r.chat_epoch068>=0){if(r.chat_epoch068>=chatEpoch068){chatRender(r.history);chatEpoch068=r.chat_epoch068}return true}return false}
 let expired059=false;
 function sessionLost059(){
  expired059=true;
@@ -262,7 +264,7 @@ async function chatStream(text){
  if(!token||expired059)throw sessionLost059();
  const control=new AbortController();
  try{
- const response=await fetch("/api/chat_stream",{method:"POST",signal:control.signal,headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify({text}),credentials:"omit",cache:"no-store"});
+ const response=await fetch("/api/chat_stream",{method:"POST",signal:control.signal,headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify({text,turn_epoch068:chatEpoch068}),credentials:"omit",cache:"no-store"});
  if(response.status===403)throw sessionLost059();
  if(!response.ok){let v=await response.json();throw Error(v.error||"Błąd "+response.status)}
  const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",result=null;
@@ -289,7 +291,7 @@ function answer(s){el("answer").textContent=s;el("answer").classList.remove("mut
 function render(items){
  currentProposals=items;
  const local=el("chat-local");local.replaceChildren();
- for(const item of items){const card=document.createElement("div");card.className="proposal";const title=document.createElement("p");title.textContent=item.undo?"Cofnięcie gotowe do zatwierdzenia":"Poprawka gotowa do zapisania";card.append(title);const detail=document.createElement("details");const summary=document.createElement("summary");summary.textContent="Szczegóły: "+item.path;detail.append(summary);const diff=document.createElement("pre");diff.textContent=item.diff;detail.append(diff);card.append(detail);const yes=document.createElement("button");yes.textContent=item.undo?"Cofnij poprawkę":item.group?"Zapisz grupę":"Zapisz poprawkę";yes.onclick=async()=>{if(busy||!confirm((item.undo?"Przywrócić oryginalną treść w ":"Zapisać zmianę w ")+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history)chatRender(r.history);status(r.blocked?"Zapis zatrzymany.":item.undo?"Cofnięto poprawkę.":"Zapisano poprawkę.")}catch(e){status(e.message)}};card.append(yes);const no=document.createElement("button");no.textContent="Odrzuć";no.className="secondary";no.onclick=async()=>{if(busy)return;try{render((await api("discard",{id:item.id})).proposals);status("Odrzucono.")}catch(e){status(e.message)}};card.append(no);local.append(card)}
+ for(const item of items){const card=document.createElement("div");card.className="proposal";const title=document.createElement("p");title.textContent=item.undo?"Cofnięcie gotowe do zatwierdzenia":"Poprawka gotowa do zapisania";card.append(title);const detail=document.createElement("details");const summary=document.createElement("summary");summary.textContent="Szczegóły: "+item.path;detail.append(summary);const diff=document.createElement("pre");diff.textContent=item.diff;detail.append(diff);card.append(detail);const yes=document.createElement("button");yes.textContent=item.undo?"Cofnij poprawkę":item.group?"Zapisz grupę":"Zapisz poprawkę";yes.onclick=async()=>{if(busy||!confirm((item.undo?"Przywrócić oryginalną treść w ":"Zapisać zmianę w ")+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history&&!chatSnapshot068(r))chatRender(r.history);status(r.blocked?"Zapis zatrzymany.":item.undo?"Cofnięto poprawkę.":"Zapisano poprawkę.")}catch(e){status(e.message)}};card.append(yes);const no=document.createElement("button");no.textContent="Odrzuć";no.className="secondary";no.onclick=async()=>{if(busy)return;try{render((await api("discard",{id:item.id})).proposals);status("Odrzucono.")}catch(e){status(e.message)}};card.append(no);local.append(card)}
  const box=el("proposals");box.replaceChildren();
  if(!items.length){box.textContent="Brak zmian do zatwierdzenia.";return;}
  for(const item of items){
@@ -297,7 +299,7 @@ function render(items){
   const title=document.createElement("strong");title.textContent=item.path;block.append(title);
   const pre=document.createElement("pre");pre.textContent=item.diff;block.append(pre);
   const approve=document.createElement("button");approve.textContent=item.undo?"Zatwierdź cofnięcie":item.group?"Zatwierdź całą grupę":"Zatwierdź zapis";
-  approve.addEventListener("click",async()=>{if(busy||!confirm((item.undo?"Przywrócić oryginalną treść w ":"Zapisać zmianę w ")+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history)chatRender(r.history);status(r.blocked?"Zapis zatrzymany.":item.group?"Zapisano całą grupę.":"Zapisano plik.");}catch(e){status(e.message)}});block.append(approve);
+  approve.addEventListener("click",async()=>{if(busy||!confirm((item.undo?"Przywrócić oryginalną treść w ":"Zapisać zmianę w ")+item.path+"?"))return;try{const r=await api("apply",{id:item.id});render(r.proposals);if(r.history&&!chatSnapshot068(r))chatRender(r.history);status(r.blocked?"Zapis zatrzymany.":item.group?"Zapisano całą grupę.":"Zapisano plik.");}catch(e){status(e.message)}});block.append(approve);
   const reject=document.createElement("button");reject.textContent="Odrzuć";reject.className="secondary";
   reject.addEventListener("click",async()=>{if(busy)return;try{render((await api("discard",{id:item.id})).proposals);status("Odrzucono propozycję.");}catch(e){status(e.message)}});block.append(reject);
   if(ghConnected&&!item.undo){const stage=document.createElement("button");stage.className="secondary";stage.textContent=item.group?"Przygotuj wspólny commit GitHub":"Przygotuj nową gałąź GitHub";stage.addEventListener("click",async()=>{if(busy)return;try{showPlan(await api("gh_plan_file",{id:item.id}));}catch(e){el("ghstatus").textContent=e.message;}});block.append(stage)}
@@ -562,7 +564,7 @@ async function chatResult(r){
  if(r.poll_status)status(r.poll_status);
  if(r.recovery_done||(r.run_id&&!r.recovery))el("chat-action").replaceChildren();
  if(r.recovery)chatRecovery(r.recovery);
- if(r.history)chatRender(r.history);
+ if(r.history&&!chatSnapshot068(r))chatRender(r.history);
  if(r.recovery_copy&&r.recovery_copy.name==="Bob-kopia-odzyskiwania.zip"&&typeof r.recovery_copy.data==="string"&&r.recovery_copy.data.length<140000){
   const node=el("chat-history").lastElementChild;if(node){const link=document.createElement("a");link.textContent="Pobierz kopię odzyskiwania (ZIP)";link.download=r.recovery_copy.name;link.href="data:application/zip;base64,"+r.recovery_copy.data;node.append(link);}
  }
@@ -643,23 +645,30 @@ chatSend059.addEventListener("click",async()=>{
  if(busy||!message)return;
  if(chatLength059()>8000){status("Wiadomość jest za długa. Skróć ją przed wysłaniem.");return;}
  busy=true;chatSend059.disabled=true;
- chatField059.value="";chatLength059();
- status("Agent pracuje…");resetPreview();
- let delivered=false;
  try{
-  const result=await chatStream(message);delivered=true;
-  await chatResult(result);status(result.poll_status||"Gotowe.");
- }catch(error){
-  if(!delivered&&revision===chatRevision059&&!chatField059.value){
-   chatField059.value=outgoing;chatLength059();
-  }
-  status(error.message);
-  try{chatRender((await api("chat_history")).history)}catch(_){}
- }finally{busy=false;chatSend059.disabled=false}
+  const perform=async lock=>{
+   if(!lock){status("Bob już pracuje w innym oknie. Nie wysłałem wiadomości; tekst czeka tutaj.");return;}
+   if(revision!==chatRevision059||chatField059.value!==outgoing){status("Tekst zmienił się przed wysłaniem. Wyślij go ponownie.");return;}
+   chatField059.value="";chatLength059();status("Agent pracuje…");resetPreview();
+   let delivered=false;
+   try{
+    const result=await chatStream(message);delivered=true;
+    await chatResult(result);status(result.poll_status||"Gotowe.");
+   }catch(error){
+    if(!delivered&&revision===chatRevision059&&!chatField059.value){chatField059.value=outgoing;chatLength059();}
+    status(error.message);
+    try{const r=await api("chat_history");if(!chatSnapshot068(r))chatRender(r.history)}catch(_){}
+   }
+  };
+  if(navigator.locks&&typeof navigator.locks.request==="function")
+   await navigator.locks.request("bob-local-chat068",{ifAvailable:true},perform);
+  else await perform(true); // server epoch also refuses any stale queued send
+ }catch(error){status(error.message)}
+ finally{busy=false;chatSend059.disabled=false}
 });
-el("chat-clear").addEventListener("click",async()=>{if(!busy&&confirm("Wyczyścić lokalną historię rozmowy?")){await api("chat_clear");resetPreview();++previewSession;previewCache.clear();chatRender([])}});
+el("chat-clear").addEventListener("click",async()=>{if(!busy&&confirm("Wyczyścić lokalną historię rozmowy?")){const r=await api("chat_clear");resetPreview();++previewSession;previewCache.clear();if(Number.isSafeInteger(r.chat_epoch068))chatEpoch068=r.chat_epoch068;chatRender([])}});
 window.setInterval(async()=>{if(busy||!ghConnected)return;busy=true;try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}},30000);
-api("chat_history").then(r=>{chatRender(r.history);autoLabel(r.auto_workshop)}).catch(e=>status(e.message));
+api("chat_history").then(r=>{if(!chatSnapshot068(r))chatRender(r.history);autoLabel(r.auto_workshop)}).catch(e=>status(e.message));
 api("gh_startup").then(r=>{if(r.info)connected(r.info);else {el("workshop-status").textContent=r.public_ok?"Warsztat GitHub gotowy (odczyt). Nadaj dostęp raz, aby zlecać zadania.":"Warsztat skonfigurowany. Nie potwierdzono połączenia; nadaj dostęp poniżej.";}}).catch(()=>{});
 let suggestion=null;
 el("route-task").addEventListener("click",async()=>{if(busy)return;busy=true;status("Dobieram narzędzie…");try{suggestion=await api("route_task",{task:el("task").value.trim()});el("route-result").textContent=suggestion.label+"\\n"+suggestion.reason;el("route-use").disabled=suggestion.destination==="none";status("Propozycja narzędzia.")}catch(e){suggestion=null;el("route-use").disabled=true;status(e.message)}finally{busy=false}});
@@ -1000,12 +1009,13 @@ class State:
         if name=="close":return {"closed":True}
         raise ValueError("Nieznane działanie.")
 
-def browser_media_result066(result):
+def browser_media_result066(result,epoch=None):
     if not isinstance(result,dict):return result
     result=dict(result)
     if "history" in result:
         result.pop("model_archive",None);result.pop("photo_image",None)
-    if isinstance(result.get("chat"),dict):result["chat"]=browser_media_result066(result["chat"])
+        if epoch is not None:result["chat_epoch068"]=epoch
+    if isinstance(result.get("chat"),dict):result["chat"]=browser_media_result066(result["chat"],epoch)
     return result
 
 class Handler(BaseHTTPRequestHandler):
@@ -1029,7 +1039,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers();self.wfile.write(raw);return
         if not self.safe_host() or self.path!="/":return self.output(404,{"error":"Nie znaleziono."})
         s=self.server.state
-        self.output(200,PAGE.replace("NONCE",s.nonce).encode(),"text/html; charset=utf-8",s.nonce)
+        self.output(200,PAGE.replace("NONCE",s.nonce).replace("BOB_CHAT_EPOCH068",str(s.chat.browser_epoch068)).encode(),"text/html; charset=utf-8",s.nonce)
     def do_POST(self):
         s=self.server.state
         if not self.safe_host() or not hmac.compare_digest(self.headers.get("X-Agent-Token",""),s.token):return self.output(403,{"error":"Brak dostępu."})
@@ -1042,7 +1052,15 @@ class Handler(BaseHTTPRequestHandler):
             body=json.loads(self.rfile.read(n))
             if not isinstance(body,dict):raise ValueError("Nieprawidłowe dane.")
             name=self.path[5:]
-            if name=="chat_stream":return self.stream_chat(s,body)
+            if name=="chat_stream":
+                # Single-threaded server cannot accept a second task during
+                # computation. A browser queued from an old turn is rejected
+                # before calling any model, parser, or file-writing adapter.
+                if "turn_epoch068" in body and (type(body["turn_epoch068"]) is not int or body["turn_epoch068"]!=s.chat.browser_epoch068):
+                    return self.output(409,{"error":"Rozmowa zmieniła się w innym oknie. Nie wykonałem wiadomości. Sprawdź historię i wyślij ponownie."})
+                s.chat.browser_epoch068+=1
+                return self.stream_chat(s,body)
+            if name=="chat_send":s.chat.browser_epoch068+=1
             if name=="chat_archive":
                 archive=s.chat.download_archive066(body.get("id"))
                 try:return self.output(200,archive,"application/zip")
@@ -1050,7 +1068,8 @@ class Handler(BaseHTTPRequestHandler):
             result=s.action(name,body)
             # Browser obtains persisted media via chat_media, never inline
             # result ZIP/PNG copies. Keep direct State.action callers intact.
-            self.output(200,browser_media_result066(result))
+            if name=="chat_clear":result={**result,"chat_epoch068":s.chat.browser_epoch068}
+            self.output(200,browser_media_result066(result,s.chat.browser_epoch068))
             if name=="close":threading.Thread(target=self.server.shutdown,daemon=True).start()
         except (ValueError,KeyError,OSError,GitHubError) as exc:self.output(400,{"error":str(exc)[:500]})
         except Exception as exc:self.output(500,{"error":"Błąd modelu lub programu: "+str(exc)[:400]})
@@ -1072,14 +1091,16 @@ class Handler(BaseHTTPRequestHandler):
                 return disconnected or research_stop059.closed(self.connection)
             with research_stop059.observe(emit,closed), model_stop059.observe(emit,closed):
                 result=s.chat.send(body.get("text",""),progress=lambda msg:update({"progress":msg}),preview=lambda page:update({"preview":page}))
-            emit({"result":browser_media_result066(result)})
+            emit({"result":browser_media_result066(result,s.chat.browser_epoch068)})
         except model_stop059.Cancelled as cancelled:
             s.chat.result(str(cancelled),anchor={"kind":"interrupted_generation"})
         except (startup_pressure066.Pressure,startup_deadline067.StartupTimeout) as interrupted_start:
             result=s.chat.result(str(interrupted_start),anchor={"kind":"interrupted_generation"})
-            emit({"result":result})
-        except research_stop059.Cancelled:
-            s.chat.result(research_stop059.MESSAGE)
+            emit({"result":browser_media_result066(result,s.chat.browser_epoch068)})
+        except research_stop059.Cancelled as cancelled:
+            import research_checkpoint068
+            text,anchor=research_checkpoint068.result(getattr(cancelled,"checkpoint",None))
+            s.chat.result(text or research_stop059.MESSAGE,anchor=anchor)
         except Exception as exc:emit({"error":str(exc)[:400]})
         finally:self.close_connection=True
 

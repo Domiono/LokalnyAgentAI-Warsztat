@@ -185,7 +185,6 @@ final class PublicResearch {
    boolean mirrored067=false;
    if(!freshness&&preferFull&&!official&&multi==null&&precise.isEmpty()&&!weak)for(String old:quotes)if(normalizeQuote067(old).equals(normalizeQuote067(evidence.get(0)))){mirrored067=true;break;}
    String reason=ResearchPolicy.reason(query,evidence.get(0),!precise.isEmpty());
-   preview.show(page.url,title,prefix+(weak?(context066!=null?"częściowy kandydat z kontekstem sekcji (bez numeru źródła)":"częściowy kandydat (bez numeru źródła)"):(mirrored067?"powtórzony cytat, kandydat rezerwowy (bez numeru źródła)":freshness?"kandydat do porównania daty (bez numeru źródła)":"źródło [S"+(links.length()+1)+"]"))+"\n"+reason+"\n"+(context066==null?"":"Nagłówek sekcji: „"+context066[0]+"”\n")+evidence.get(0));
    // Keep the exact sentences associated with the recommendation available
    // to the numbered-source and citation-verification follow-ups.
    LinkedHashSet<String> all=new LinkedHashSet<>(evidence);
@@ -210,6 +209,8 @@ final class PublicResearch {
    JSONArray positions=new JSONArray();
    for(int i=0;i<saved.size();i++)if(paragraphs.contains(saved.get(i)))positions.put(i);
    if(positions.length()>cited.length())source.put("body_indexes",positions);
+   ResearchStop059.rememberPublic068(source);
+   preview.show(page.url,title,prefix+(weak?(context066!=null?"częściowy kandydat z kontekstem sekcji (bez numeru źródła)":"częściowy kandydat (bez numeru źródła)"):(mirrored067?"powtórzony cytat, kandydat rezerwowy (bez numeru źródła)":freshness?"kandydat do porównania daty (bez numeru źródła)":"źródło [S"+(links.length()+1)+"]"))+"\n"+reason+"\n"+(context066==null?"":"Nagłówek sekcji: „"+context066[0]+"”\n")+evidence.get(0));
    progress.report("Odczytano: "+host(page.url));
    if(weak){partial.add(new Partial066(matched+(context066!=null?total:0),source,evidence));continue;}
    if(freshness){fresh067.add(new Fresh067(source,evidence,precise));continue;}

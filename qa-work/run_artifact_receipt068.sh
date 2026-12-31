@@ -7,7 +7,7 @@ tmp=$(mktemp -d);remote=/data/local/tmp/bob-receipt068-qa.apk; data=/data/local/
 trap 'adb shell rm -rf "$remote" "$data" >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/classes" "$tmp/dex"
 AJ="$ANDROID_HOME/platforms/android-35/android.jar"
-j="${JSOUP_JAR:-$ANDROID_HOME/jsoup-1.24.1.jar}"
+j="${JSOUP_JAR:-$here/bob-android/vendor/jsoup-1.24.1.jar}"
 if [[ ! -f "$j" ]]; then
  j="$tmp/jsoup-1.24.1.jar"
  curl --fail --location --retry 2 --max-time 60 https://repo.maven.apache.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar -o "$j"

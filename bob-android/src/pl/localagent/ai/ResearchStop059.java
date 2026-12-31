@@ -11,6 +11,10 @@ final class ResearchStop059 {
     private static final ThreadLocal<ResearchStop059> CURRENT = new ThreadLocal<>();
     private static final int RUNNING = 0, STOPPING = 1, FINISHED = 2;
     private final AtomicInteger state = new AtomicInteger(RUNNING);
+    private ResearchCheckpoint068 publicCapture068;
+    static void publicCheckpoint068(String q){ResearchStop059 run=CURRENT.get();if(run!=null)run.publicCapture068=new ResearchCheckpoint068(q);}
+    static void rememberPublic068(org.json.JSONObject source){ResearchStop059 run=CURRENT.get();if(run!=null&&run.publicCapture068!=null)run.publicCapture068.remember(source);}
+    org.json.JSONObject partial068(){return publicCapture068==null?null:publicCapture068.anchor();}
 
     static final class Cancelled extends RuntimeException {
         Cancelled() { super(MESSAGE); }

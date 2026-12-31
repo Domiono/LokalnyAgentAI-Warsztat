@@ -278,9 +278,6 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         mirrored=not freshness and prefer_full and not official and multi is None and not precise and not weak and any(
             public_web.clean(excerpts[0],350)==public_web.clean(v,350) for v in quotes)
         caption=("częściowy kandydat z kontekstem sekcji (bez numeru źródła)" if context else "częściowy kandydat (bez numeru źródła)") if weak else ("powtórzony cytat, kandydat rezerwowy (bez numeru źródła)" if mirrored else "kandydat do porównania daty (bez numeru źródła)" if freshness else f"źródło [S{len(sources)+1}]")
-        preview({"url":a["url"],"title":title,
-                 "text":prefix+caption+"\n"+_reason(q,excerpts[0],precise)
-                        +"\n"+(("Nagłówek sekcji: „"+context[0]+"”\n") if context else "")+public_web.clean(excerpts[0],350)})
         # Keep bounded literal evidence from this confirmed source.
         cited=list(dict.fromkeys(excerpts+a.get("comparison_evidence",[])))[:3]
         a["excerpts"]=list(dict.fromkeys(cited+a["excerpts"][:32]))[:32]
@@ -292,6 +289,10 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         positions = [i for i, line in enumerate(a["excerpts"]) if line in paragraphs]
         if len(positions) > len(cited):
             a["body_indexes"] = positions
+        research_stop059.remember_public068(a)
+        preview({"url":a["url"],"title":title,
+                 "text":prefix+caption+"\n"+_reason(q,excerpts[0],precise)
+                        +"\n"+(("Nagłówek sekcji: „"+context[0]+"”\n") if context else "")+public_web.clean(excerpts[0],350)})
         research_stop059.check()
         progress("Odczytano: "+_host(a["url"]))
         if weak:

@@ -55,7 +55,7 @@ def public_demo_text(text):
     return text
 class ChatAgent:
     def __init__(self,state):
-        self.s=state;self.db=state.m.db;self.flow=None
+        self.s=state;self.db=state.m.db;self.flow=None;self.browser_epoch068=0
         self.db.execute("CREATE TABLE IF NOT EXISTS chat_messages(id INTEGER PRIMARY KEY, role TEXT, content TEXT)")
         if "context_reset" not in [r[1] for r in self.db.execute("PRAGMA table_info(chat_messages)")]:self.db.execute("ALTER TABLE chat_messages ADD COLUMN context_reset INTEGER NOT NULL DEFAULT 0")
         self.db.execute("CREATE TABLE IF NOT EXISTS chat_runs(repo TEXT PRIMARY KEY, run_id TEXT, attempts INTEGER NOT NULL DEFAULT 0)")
@@ -225,6 +225,7 @@ class ChatAgent:
         self.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES('auto_workshop',?)",("on" if value else "off",));self.db.commit();return self.auto_enabled()
     def add(self,role,text,png=None,url=None,archive=None,commit=True,media_ref=None):
         cursor=self.db.execute("INSERT INTO chat_messages(role,content) VALUES(?,?)",(role,str(text)[:8000]))
+        self.browser_epoch068+=1
         if role=="assistant":
             if not isinstance(png,bytes) or not 24<=len(png)<=6*1024*1024 or not png.startswith(b"\x89PNG\r\n\x1a\n"):png=None
             if not isinstance(url,str) or not re.fullmatch(r"https://github\.com/[A-Za-z0-9._-]{1,100}/[A-Za-z0-9._-]{1,100}/actions/runs/[1-9][0-9]{0,20}",url):url=None
@@ -238,7 +239,7 @@ class ChatAgent:
         self.db.execute("DELETE FROM chat_anchors WHERE message_id NOT IN (SELECT id FROM chat_messages)")
         if commit:self.db.commit()
         return cursor.lastrowid
-    def clear(self):self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068','derived_follow_scope068')");self.drafts.forget();self.db.commit()
+    def clear(self):self.browser_epoch068+=1;self.db.execute("DELETE FROM chat_messages");self.db.execute("DELETE FROM chat_media_refs");self.db.execute("DELETE FROM chat_media");self.db.execute("DELETE FROM chat_anchors");self.db.execute("DELETE FROM chat_options WHERE name IN ('local_goal_checkpoint068','goal_flow_scope068','derived_follow_scope068')");self.drafts.forget();self.db.commit()
     def result(self,text,anchor=None,**extra):
         import research_stop059
         research_stop059.before_save()
@@ -566,6 +567,10 @@ class ChatAgent:
         multi_outline=multi_outline068.request(text)
         if multi_outline is not None:
             return multi_outline068.handle(self,multi_outline)
+        import mesh_pivot068
+        pivot=mesh_pivot068.request(text)
+        if pivot is not None:
+            return mesh_pivot068.handle(self,pivot)
         import world_pbr068
         world_pbr=world_pbr068.request(text)
         if world_pbr is not None:
@@ -2683,6 +2688,9 @@ class ChatAgent:
             repaired=symptom_repair066.handle(self,text)
             if isinstance(repaired,tuple):return self.result(repaired[0],anchor=repaired[1])
             if repaired is not None:return self.result(repaired)
+        import config_key_goal068
+        config_goal=config_key_goal068.request(self,text,tool,progress)
+        if config_goal is not None:return config_goal
         import coding_goal_host068
         goal_coding=coding_goal_host068.request(self,text,tool,progress)
         if goal_coding is not None:return goal_coding

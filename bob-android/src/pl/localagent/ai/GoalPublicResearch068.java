@@ -62,7 +62,7 @@ final class GoalPublicResearch068 {
  static Result run(String question,String q,String route,JSONObject prior,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{
   JSONObject plan=envelope(question,q,route,false);if(plan==null)return new Result(HOLD,null);
   Result saved=cache(question,q,route,prior,CaptureTime053.now());if(saved!=null)return saved;
-  ResearchStop059.check();progress.report("Cel: potwierdzenie publicznego odczytu źródeł.");
+  ResearchStop059.check();ResearchStop059.publicCheckpoint068(q);progress.report("Cel: potwierdzenie publicznego odczytu źródeł.");
   String answer;JSONObject anchor;
   if("current".equals(route)){ResearchPair062.Result fresh=CurrentResearch066.run(question,q,progress,preview);answer=fresh.text;anchor=fresh.evidence;}
   else{PublicResearch.Result fresh=ResearchRecovery065.run(question,q,progress,preview);answer=fresh.text;anchor=ResearchMore054.anchor(q,fresh,Collections.emptySet(),1);}

@@ -86,7 +86,7 @@ def run(question,q,route,prior=None,*,progress=None,preview=None,now=None):
  if plan is None:return HOLD,None
  hit=cache(question,q,route,prior,capture_time053.now_ms() if now is None else now)
  if hit is not None:return hit
- research_stop059.begin();research_stop059.check()
+ research_stop059.begin();research_stop059.check();research_stop059.public_checkpoint068(q)
  # Existing source-reading, focused retry, bilingual and fallback tools remain
  # the sole network executor. No callback from model/data may expand scope.
  if progress:progress("Cel: potwierdzenie publicznego odczytu źródeł.")

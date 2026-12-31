@@ -46,6 +46,11 @@ def latest(db, confirmed=False):
             continue
         if not isinstance(a.get("research_query"), str):
             break
+        import research_checkpoint068
+        if a.get(research_checkpoint068.KEY) is True:
+            text,kept=research_checkpoint068.result(a)
+            if kept:return "Przywróciłem ukończone odczyty przerwanego researchu, bez internetu.\n"+text,kept
+            break
         if confirmed and _empty_attempt(a):
             skipped = True
             continue

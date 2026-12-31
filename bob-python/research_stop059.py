@@ -36,11 +36,14 @@ class _Stream:
         self.disconnected = disconnected
         self.active = False
         self.cancelled = False
+        self.public_capture068 = None
 
     def check(self):
         if self.active and (self.cancelled or self.disconnected()):
             self.cancelled = True
-            raise Cancelled(MESSAGE)
+            error=Cancelled(MESSAGE)
+            error.checkpoint=self.public_capture068.anchor() if self.public_capture068 else None
+            raise error
 
 
 @contextmanager
@@ -63,6 +66,17 @@ def begin():
         stream.emit({"research_active": True})
     stream.check()
 
+
+def public_checkpoint068(q):
+    stream=_current.get()
+    if stream is not None:
+        from research_checkpoint068 import Capture
+        stream.public_capture068=Capture(q)
+
+def remember_public068(row):
+    stream=_current.get()
+    if stream is not None and stream.public_capture068 is not None:
+        stream.public_capture068.remember(row)
 
 def check():
     stream = _current.get()

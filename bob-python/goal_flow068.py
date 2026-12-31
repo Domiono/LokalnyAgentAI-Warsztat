@@ -19,6 +19,7 @@ import goal_contract068 as contract
 import goal_revision068 as revision
 import goal_metric_preference068 as pref
 import goal_workflow_shape068 as shape
+import semantic_file_scope068 as sem
 import goal_runner068 as lifecycle
 from goal_read_runner068 import ChatStore
 from readonly_batch065 import FAIL
@@ -115,22 +116,23 @@ def interpret(text):
         return Goal("reuse",targets,tuple(dict.fromkeys(Path(p).suffix.lower() for p in targets)))
     # Detect a local multi-artifact goal or a request with unresolved plural
     # targets. Single exact file operations use existing 0.67 tool routes.
-    comparison=bool(HASH_CUE.search(t) and COMPARISON_REF.search(t))
+    comparison=bool(HASH_CUE.search(t) and COMPARISON_REF.search(t));family=sem.infer(text) if not ps else None
     if (READ_CUE.search(t) or comparison) and INSPECT_CUE.search(t) and any(PRIVATE_PATH.search(fold(p)) for p in ps):return Goal("hold",(),(),"scope")
-    if ADVICE.search(t) or not (READ_CUE.search(t) or comparison) or not INSPECT_CUE.search(t) or not (len(ps)>=2 or comparison and len(ps)==1 or not ps and LOCAL_CUE.search(t) and (PLURAL_CUE.search(t) or AUTO_SCOPE.search(t))):return None
+    if ADVICE.search(t) or not (family or (READ_CUE.search(t) or comparison) and INSPECT_CUE.search(t) and (len(ps)>=2 or comparison and len(ps)==1 or not ps and LOCAL_CUE.search(t) and (PLURAL_CUE.search(t) or AUTO_SCOPE.search(t)))):return None
     if NONREAD.search(t) or re.match(r'^\s*["„«`]',text):return Goal("hold",(),(),"scope")
     if not ps and AUTO_SCOPE.search(t) and AUTO_NONREAD.search(t):return None
     fmts=expected_formats(text,ps)
+    if not fmts and family:fmts=(sem.supported(family),)
     if ps and not all(Path(x).suffix.lower() in HEALTH for x in ps):return None
     if not ps and not fmts:return None
     # Existing literal read plans and specialized exact commands own their
     # established semantics; a fallback must not replace their evidence.
     import readonly_batch065, json_schema056, measurement_follow067, project_routines065, portable_routines067, intent_retrieve066, review_propose066, file_hash055
     if file_hash055.request(text) is not None or readonly_batch065.request(text) is not None or json_schema056.request(text) is not None or measurement_follow067.request(text) is not None or project_routines065.request(text) is not None or portable_routines067.request(text) is not None or intent_retrieve066.request(text) is not None or review_propose066.request(text) is not None:return None
-    if re.match(r"^(?:sprawdz(?: mi)?|przeanalizuj(?: mi)?) plik\b",t):return None
+    if not family and re.match(r"^(?:sprawdz(?: mi)?|przeanalizuj(?: mi)?) plik\b",t):return None
     clean=NEGATED.sub(" ",t)
     clean=re.sub(r"\bwykonaj (?:lokalne |podstawowe )?(?:sprawdzenie|analize|kontrole)\b","sprawdz",clean)
-    if not valid_text(text) or WRITE.search(clean) or EXTERNAL.search(clean) or SECOND_ACTION.search(clean):return Goal("hold",(),(),"mixed")
+    if not valid_text(text) or WRITE.search(clean) or EXTERNAL.search(clean) or SECOND_ACTION.search(clean) or family and sem.mixed(clean):return Goal("hold",(),(),"mixed")
     if len(ps)>MAX_TARGETS:return Goal("hold",(),(),"limit")
     if any(not lexical_path(x) for x in ps):return Goal("hold",(),(),"scope")
     if comparison:
@@ -212,6 +214,8 @@ def anchor_for(chat,src,phase,**fields):
     return {"kind":"project_read","project":chat.project_key(),"goal_flow068":True,"source068":src,"phase068":phase,**fields}
 
 AUTO_FIELD="auto_targets068"
+FAMILY_OPTIONS="family_options068"
+FAMILY_CHOICE="family_choice_source068"
 AUTO_SCOPE=re.compile(r"\b(?:w (?:tym |wybranym |biezacym )(?:projekcie|folderze)|z (?:tego |wybranego |biezacego )(?:projektu|folderu))\b")
 # Explicit current project is not itself authorization for a conceptual or
 # hypothetical question. Require file-target evidence or a concrete metric.
@@ -219,7 +223,7 @@ AUTO_NONREAD=re.compile(r"\b(?:czy moge|czy mam|czy warto|czy potrafi\w*|czy umi
 AUTO_OBSERVABLE=re.compile(r"\b(?:plik\w*|wymiar\w*|rozdzielczosc\w*|sha-?256|sum\w* kontroln\w*|struktur\w*|metadan\w*|przester\w*|probk\w*)\b")
 
 def auto_scope(raw,goal):
-    return bool(raw and goal and not goal.targets and goal.formats and AUTO_SCOPE.search(fold(raw)) and AUTO_OBSERVABLE.search(fold(raw)) and not AUTO_NONREAD.search(fold(raw)) and not re.search(r"\b(?:podfolder\w*|podkatalog\w*|w przyszlosci|kiedys|hipotetycz\w*|teoretycz\w*|gdybym|gdybys|jeslibym|dwa|dwie|trzy|cztery|piec|szesc|kilka|paru|[2-9])\b",fold(raw)))
+    return bool(raw and goal and not goal.targets and goal.formats and AUTO_SCOPE.search(fold(raw)) and (AUTO_OBSERVABLE.search(fold(raw)) or sem.infer(raw)) and not AUTO_NONREAD.search(fold(raw)) and not re.search(r"\b(?:podfolder\w*|podkatalog\w*|w przyszlosci|kiedys|hipotetycz\w*|teoretycz\w*|gdybym|gdybys|jeslibym|dwa|dwie|trzy|cztery|piec|szesc|kilka|paru|[2-9])\b",fold(raw)))
 AUTO_PRIVATE=re.compile(r"(?:hasl[oa]|kody[ _-]*dostepowe|dane[ _-]*dostepowe|prywatn[ye][ _-]*klucz|klucz[ey]?[ _-]*api|api[ _-]*key|access[ _-]*key|credential|token|password|secret)")
 def auto_lexical(p):
     # Metadata is untrusted. Do not select path names with control chars,
@@ -328,14 +332,22 @@ def restore(chat,a):
             return Goal(mode,g.targets,g.formats),g.targets
         return g,g.targets
     metric=a.get("metric_source068")
+    family=sem.infer(raw);family_options=a.get(FAMILY_OPTIONS)
+    if family_options is not None and not sem.valid_choices(family,family_options):return None
+    if FAMILY_CHOICE in a and family_options is None:return None
     target_hash=a.get("target_source068")
     if target_hash:
-        if AUTO_FIELD in a:return None
+        if AUTO_FIELD in a or family_options is not None:return None
         targets=target_reply(source_text(chat,target_hash))
         if g.targets or targets is None:return None
     elif AUTO_FIELD in a:
         if g.targets or not auto_scope(raw,g) or not auto_targets_valid(a[AUTO_FIELD],g):return None
         targets=tuple(a[AUTO_FIELD])
+        if family:
+            if family_options is None:return None
+            answer=source_text(chat,a.get(FAMILY_CHOICE)) if FAMILY_CHOICE in a else None
+            index=family_selection(answer) if answer else 1 if len(family_options)==1 else None
+            if index is None or not 1<=index<=len(family_options) or targets!=(family_options[index-1],):return None
     else:targets=g.targets
     if metric:
         reply=source_text(chat,metric)
@@ -348,6 +360,12 @@ def restore(chat,a):
             if mode is None:return None
             g=Goal(mode,g.targets,g.formats)
     return g,targets
+
+def family_selection(text):
+    if not isinstance(text,str):return None
+    t=" ".join(fold(text).split()).rstrip(" .!?")
+    if re.fullmatch(r"[1-9]|10",t):return int(t)
+    return selection.request(text)
 
 def ask(chat,src,goal,targets,fields):
     if goal.mode=="reuse":
@@ -433,7 +451,7 @@ def scope_record(chat,src,plan,fields):
 def stored_scope(chat):
     row=chat.db.execute("SELECT value FROM chat_options WHERE name=?",(SCOPE_KEY,)).fetchone()
     if not row or not isinstance(row[0],str) or len(row[0].encode())>16000:return None
-    try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD,"reuse_record068","reuse_confirm068",revision.KEY} else None
+    try:a=json.loads(row[0]);return a if isinstance(a,dict) and set(a)<= {"kind","project","goal_flow068","source068","plan_sha068","metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068",revision.KEY} else None
     except (ValueError,TypeError,RecursionError):return None
 
 def execute(chat,src,steps,fields,progress=None,resume=False):
@@ -481,7 +499,8 @@ def execute(chat,src,steps,fields,progress=None,resume=False):
     good=state["next"];total=len(steps)
     heading="Odzyskałem zapisane wyniki lokalnego planu" if completed_replay else "Wznowiłem tylko niepotwierdzony i pozostałe kroki" if resume else "Wykonałem lokalny plan"
     summary=f"{heading}: {good}/{total} ma odczyt narzędzia; {total-good} niepotwierdzonych."
-    if AUTO_FIELD in fields:summary+=" Wybrałem po jednym pliku każdego wskazanego typu na podstawie metadanych wybranego projektu."
+    if FAMILY_OPTIONS in fields:summary+=" Zakres ustaliłem na podstawie rzeczywistych metadanych wybranego projektu"+(" i wybranej przez Ciebie opcji." if FAMILY_CHOICE in fields else ".")
+    elif AUTO_FIELD in fields:summary+=" Wybrałem po jednym pliku każdego wskazanego typu na podstawie metadanych wybranego projektu."
     tail="\nTo zapisane wyniki z czasu wcześniejszego odczytu. Nie powtarzałem żadnego kroku." if completed_replay else ""
     if state["phase"]!="done":
         if good<total:
@@ -529,7 +548,19 @@ def override_map(chat,a,targets):
 
 def run_goal(chat,src,goal,targets,fields,progress,resume=False):
     if not targets and goal.mode not in ("clarify","hash_expected") and auto_scope(source_text(chat,src),goal):
-        try:exact=auto_inventory(chat,goal.formats)
+        family=sem.infer(source_text(chat,src))
+        try:
+            if family:
+                options=sem.scan(chat,family)
+                if options is None:return chat.result("Nie potwierdziłem kompletnej, bezpiecznej listy plików w tym zakresie. Podaj dokładną nazwę lub zawęź folder; niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"targets",**fields))
+                if not options:return chat.result("Nie znalazłem dostępnych plików tego rodzaju w wybranym zakresie. Nie odczytałem żadnego pliku.",anchor=anchor_for(chat,src,"targets",**fields))
+                if not any(Path(path).suffix.lower()==sem.supported(family) for path in options):return chat.result("Znalazłem pliki tego rodzaju, ale żaden format nie ma potwierdzonego lokalnego pomiaru. Nie odczytałem treści.",anchor=anchor_for(chat,src,"targets",**fields))
+                if len(options)>1:
+                    labels=[f"{i}. {path} — {sem.label(family,path)}" for i,path in enumerate(options,1)]
+                    return chat.result("Znalazłem kilka plików pasujących do opisu. Który sprawdzić? "+"; ".join(labels)+". Niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"family",**{**fields,FAMILY_OPTIONS:options}))
+                if Path(options[0]).suffix.lower()!=sem.supported(family):return chat.result("Znalazłem "+options[0]+", ale dostępne lokalne narzędzie nie obsługuje tego formatu. Nie odczytałem treści.")
+                exact=tuple(options);fields={**fields,FAMILY_OPTIONS:options}
+            else:exact=auto_inventory(chat,goal.formats)
         except InterruptedError:return chat.result("Przerwałem przegląd metadanych folderu. Niczego jeszcze nie odczytałem.",anchor=anchor_for(chat,src,"targets",**fields))
         if exact:
             if candidates(goal,exact) is None:return chat.result("Znalazłem pliki, ale nie potwierdziłem pomiaru wszystkich typów w limicie sześciu kroków. Wskaż mniejszy zakres lub inny pomiar; niczego jeszcze nie odczytałem.")
@@ -570,9 +601,14 @@ def resume_existing(chat,text,progress):
     recovered=restore(chat,a)
     chat.add("user",text)
     if not recovered:return chat.result(RETRY)
-    g,targets=recovered;fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,"reuse_record068","reuse_confirm068",revision.KEY) if k in a}
+    g,targets=recovered;fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068",revision.KEY) if k in a}
     if AUTO_FIELD in fields:
-        try:current=auto_inventory(chat,g.formats)
+        try:
+            if FAMILY_OPTIONS in fields:
+                current=sem.scan(chat,sem.infer(source_text(chat,a["source068"])))
+                if current!=fields[FAMILY_OPTIONS]:return chat.result(RETRY)
+                current=targets
+            else:current=auto_inventory(chat,g.formats)
         except InterruptedError:return chat.result("Przerwałem ponowne sprawdzenie zakresu. Zapis poprzedniego planu bez zmian.")
         if current!=targets:return chat.result(RETRY)
     overrides=override_map(chat,fields,targets)
@@ -595,7 +631,7 @@ def orphaned_checkpoint_status(chat,text,scope):
         if not restore(chat,scope):return None
     except (ValueError,TypeError,KeyError,OSError):return None
     last=chat.db.execute("SELECT role,content,context_reset FROM chat_messages ORDER BY id DESC LIMIT 1").fetchone()
-    sources={scope[k] for k in ("source068","metric_source068","target_source068","reuse_confirm068") if isinstance(scope.get(k),str)}
+    sources={scope[k] for k in ("source068","metric_source068","target_source068",FAMILY_CHOICE,"reuse_confirm068") if isinstance(scope.get(k),str)}
     rev=scope.get(revision.KEY)
     if isinstance(rev,dict) and isinstance(rev.get("confirm_sha"),str):sources.add(rev["confirm_sha"])
     pairs=scope.get("overrides068",[])
@@ -682,7 +718,8 @@ def request(chat,text,a,progress=None):
     if status_request(text):
         recovered=restore(chat,a);chat.add("user",text)
         if recovered is None:return chat.result(HOLD)
-        if phase=="targets":answer="Czekam na nazwy plików do tego lokalnego celu. Żaden odczyt jeszcze się nie rozpoczął."
+        if phase=="family":answer="Czekam na wybór jednego rzeczywistego pliku z metadanych projektu. Niczego jeszcze nie odczytałem."
+        elif phase=="targets":answer="Czekam na nazwy plików do tego lokalnego celu. Żaden odczyt jeszcze się nie rozpoczął."
         elif phase=="revision_confirm":answer="Czekam na Twój wybór, czy poprawić niepotwierdzony plik. Zachowany plan bez zmian."
         elif phase=="reuse_confirm":answer="Czekam na Twój wybór, czy wykonać zapamiętaną kontrolę. Żaden odczyt jeszcze się nie rozpoczął."
         elif phase=="hash_expected":answer="Czekam na oczekiwaną sumę SHA-256. Niczego jeszcze nie odczytałem."
@@ -701,14 +738,23 @@ def request(chat,text,a,progress=None):
     if choose is None and re.fullmatch(r"[1-9]|10",t):choose=int(t)
     metric_response=phase=="metric" and not reply_paths and (choose is not None or re.fullmatch(r"(?:wybieram |wybierz )?[1-3]",t) or metric_reply(text) is not None or pref.correction_like(text))
     expected_response=phase=="hash_expected" and (exact_expected(text) is not None or re.fullmatch(r"[a-f0-9]{1,128}",t) or t.startswith("oczekiwana suma"))
-    if not ((phase=="targets" and reply_paths) or metric_response or expected_response or (phase=="resolve" and (reply_paths or choose is not None)) or (phase=="paused" and retry)):return start_if_goal(chat,text,progress)
+    if not ((phase=="targets" and reply_paths) or metric_response or expected_response or (phase=="family" and choose is not None) or (phase=="resolve" and (reply_paths or choose is not None)) or (phase=="paused" and retry)):return start_if_goal(chat,text,progress)
     if phase=="paused" and retry:return resume_existing(chat,text,progress)
     recovered=restore(chat,a)
     chat.add("user",text if valid_text(text) else "[Pominięto prywatny cel]")
     if not recovered:return chat.result(HOLD)
     g,targets=recovered;src=a["source068"]
-    fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,"reuse_record068","reuse_confirm068",revision.KEY) if k in a}
-    if phase=="targets":
+    fields={k:a[k] for k in ("metric_source068","target_source068","overrides068",AUTO_FIELD,FAMILY_OPTIONS,FAMILY_CHOICE,"reuse_record068","reuse_confirm068",revision.KEY) if k in a}
+    if phase=="family":
+        family=sem.infer(source_text(chat,src));options=fields.get(FAMILY_OPTIONS)
+        if family is None or not sem.valid_choices(family,options) or not isinstance(choose,int) or not 1<=choose<=len(options):return chat.result(HOLD,anchor=a)
+        try:actual=sem.scan(chat,family)
+        except InterruptedError:return chat.result("Przerwałem sprawdzanie metadanych. Niczego jeszcze nie odczytałem.",anchor=a)
+        if actual!=options:return chat.result("Lista plików zmieniła się od pytania. Nie zgaduję wyboru; ponów cel. Niczego jeszcze nie odczytałem.")
+        path=options[choose-1]
+        if Path(path).suffix.lower()!=sem.supported(family):return chat.result("Dla tego formatu nie mam potwierdzonego lokalnego pomiaru. Wybierz inny wskazany plik; nie odczytałem treści.",anchor=a)
+        targets=(path,);fields[AUTO_FIELD]=[path];fields[FAMILY_CHOICE]=sha(text)
+    elif phase=="targets":
         targets=reply_paths
         if g.formats and set(Path(p).suffix.lower() for p in targets)!=set(g.formats):
             return chat.result("Potrzebuję nazw plików zgodnych z poprzednim celem: "+", ".join(x[1:].upper() for x in g.formats)+". Nie odczytałem jeszcze plików.",anchor=a)

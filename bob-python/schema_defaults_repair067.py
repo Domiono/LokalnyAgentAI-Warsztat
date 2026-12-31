@@ -101,6 +101,10 @@ def handle(chat,text):
 def verify(chat,row):
  m=row.get("schema_defaults067")
  if m is None:return
- try:r=scan(chat,m["task"])
+ try:
+  if m.get("kind")=="config_key068":
+   import config_key_goal068
+   r=config_key_goal068.scan(chat,m["task"],True)
+  else:r=scan(chat,m["task"])
  except Exception as e:raise ValueError(STALE) from e
- if r[3]!=m or r[1]!=row.get("path") or r[2]!=row.get("text"):raise ValueError(STALE)
+ if r is None or r[3]!=m or r[1]!=row.get("path") or r[2]!=row.get("text"):raise ValueError(STALE)
