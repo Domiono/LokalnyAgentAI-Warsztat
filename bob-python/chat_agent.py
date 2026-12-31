@@ -420,6 +420,8 @@ class ChatAgent:
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
         text=public_demo_text(text.strip());previous=self.history(context_only=True);a=self.last_anchor()
+        import polite_read063
+        read_text=polite_read063.canonical(text)
         if explicit_creative(text) in ("image","image_real") and photo_chat059.sensitive(text):
             return self.result(photo_chat059.PRIVATE)
         import godot_performance059
@@ -783,7 +785,7 @@ class ChatAgent:
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem deklaracji Animation w wybranym pliku Godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import scene_summary053
-        scene=scene_summary053.request(text)
+        scene=scene_summary053.request(read_text)
         if scene is not None:
             try:answer=scene_summary053.run(self.s.w,scene)
             except (OSError,ValueError,TypeError):answer="Nie potwierdziłem zasobów wskazanej sceny Godot."
@@ -807,7 +809,7 @@ class ChatAgent:
             except (OSError,ValueError,TypeError,KeyError,IndexError,UnicodeError,OverflowError,struct.error):answer=glb_texture_compare061.BAD
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import glb_texture058
-        glb_tex=glb_texture058.request(text)
+        glb_tex=glb_texture058.request(read_text)
         if glb_tex is not None:
             try:answer=glb_texture058.run(self.s.w,glb_tex)
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem budżetu tekstur. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
@@ -819,7 +821,7 @@ class ChatAgent:
             except (OSError,ValueError,TypeError,UnicodeError):answer="Nie potwierdziłem wag szkieletu. Wymagany poprawny GLB 2.0 z osadzonymi danymi BIN."
             return self.result(answer)
         import glb_phone_audit062
-        phone_audit=glb_phone_audit062.request(text)
+        phone_audit=glb_phone_audit062.request(read_text)
         if phone_audit is not None:
             try:answer=glb_phone_audit062.run(self.s.w,*phone_audit)
             except (OSError,ValueError,TypeError,KeyError,IndexError,UnicodeError,OverflowError,struct.error):answer=glb_phone_audit062.BAD
@@ -979,7 +981,7 @@ class ChatAgent:
             except (OSError,ValueError,UnicodeError):answer="Nie potwierdziłem mapowania; wybierz folder zawierający project.godot."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_phone_ready062
-        if godot_phone_ready062.request(text):
+        if godot_phone_ready062.request(read_text):
             try:answer=godot_phone_ready062.run(self.s.w)
             except (OSError,ValueError,TypeError,UnicodeError):answer=godot_phone_ready062.BAD
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
@@ -991,12 +993,12 @@ class ChatAgent:
         if startup_plan062.request(text):
             return self.result(startup_plan062.handle(self),anchor={"kind":"local_chat_history"})
         import godot_startup062
-        if godot_startup062.request(text):
+        if godot_startup062.request(read_text):
             try:answer=godot_startup062.run(self.s.w)
             except (OSError,ValueError,TypeError,UnicodeError):answer=godot_startup062.BAD
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import godot_android_export061
-        if godot_android_export061.request(text):
+        if godot_android_export061.request(read_text):
             try:answer=godot_android_export061.run(self.s.w)
             except (OSError,ValueError,TypeError,UnicodeError):answer=godot_android_export061.BAD
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
@@ -1018,7 +1020,7 @@ class ChatAgent:
             except (OSError,ValueError,TypeError,UnicodeError):return self.result(requirements_repair062.BAD)
             return self.result(requirements_repair062.answer(extra))
         import python_startup062
-        py_entry=python_startup062.request(text)
+        py_entry=python_startup062.request(read_text)
         if py_entry is not None:
             try:answer=python_startup062.run(self.s.w,py_entry)
             except (OSError,ValueError,UnicodeError):answer=python_startup062.BAD
@@ -1173,7 +1175,7 @@ class ChatAgent:
         if pbr_preview is not None:
             return pbr_project_preview062.handle(self,pbr_preview)
         import pbr_project_audit062
-        pbr_folder=pbr_project_audit062.request(text)
+        pbr_folder=pbr_project_audit062.request(read_text)
         if pbr_folder is not None:
             try:answer=pbr_project_audit062.run(self.s.w,pbr_folder)
             except (OSError,ValueError,TypeError,zlib.error):answer=pbr_project_audit062.BAD
@@ -1279,7 +1281,7 @@ class ChatAgent:
             except (OSError,ValueError,UnicodeError):answer="Nie udało się potwierdzić zasobów. Wybierz folder z project.godot i podaj istniejący skrypt."
             return self.result(answer,anchor={"kind":"project_read","project":self.project_key()})
         import crash_compare062
-        logs=crash_compare062.request(text)
+        logs=crash_compare062.request(read_text)
         if logs is not None:
             evidence={"kind":"project_read","project":self.project_key()}
             try:

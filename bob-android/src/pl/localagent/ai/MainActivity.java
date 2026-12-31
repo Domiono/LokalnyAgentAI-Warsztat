@@ -1841,6 +1841,7 @@ public class MainActivity extends Activity {
         return false;
     }
     private void chatSend(){if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}resetResearchPreview();
+        final String readText=PoliteRead063.canonical(text);
         GodotPerformance059.Request perf=GodotPerformance059.request(text,lastChatAnchor());
         if(perf!=null){
             final JSONObject before=lastChatAnchor();
@@ -2539,7 +2540,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String scenePath=SceneSummary053.request(text);
+        final String scenePath=SceneSummary053.request(readText);
         if(scenePath!=null){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
@@ -2583,7 +2584,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String glbTex=GlbTexture058.request(text);
+        final String glbTex=GlbTexture058.request(readText);
         if(glbTex!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam pamięć tekstur osadzonych w GLB…",()->{
@@ -2601,7 +2602,7 @@ public class MainActivity extends Activity {
                 final String result=answer;final JSONObject evidence=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,evidence);status.setText("Odczyt zakończony.");});
             });return;
         }
-        final String[] phoneAudit=GlbPhoneAudit062.request(text);
+        final String[] phoneAudit=GlbPhoneAudit062.request(readText);
         if(phoneAudit!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam model i jego budżet na telefon…",()->{
@@ -2917,7 +2918,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(GodotPhoneReady062.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(GodotPhoneReady062.request(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam projekt przed wydaniem na telefon…",()->{
                 String answer;
@@ -2954,7 +2955,7 @@ public class MainActivity extends Activity {
                 String result=answer;ui(()->{try{chatAppendAnchor(result,null,new JSONObject().put("kind","local_chat_history"));status.setText("Plan gotowy.");}catch(Exception e){chatReply(StartupPlan062.HOLD);}});
             });return;
         }
-        if(GodotStartup062.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(GodotStartup062.request(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam zależności startowe Godot…",()->{
                 String answer;
@@ -2963,7 +2964,7 @@ public class MainActivity extends Activity {
                 final String result=answer;JSONObject anchorRead=new JSONObject().put("kind","project_read").put("project",hash(tree.toString()));ui(()->{chatAppendAnchor(result,null,anchorRead);status.setText("Odczyt zakończony.");});
             });return;
         }
-        if(GodotAndroidExport061.request(text)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
+        if(GodotAndroidExport061.request(readText)){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam jawne ustawienia eksportu Android…",()->{
                 String answer;
@@ -3002,7 +3003,7 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(RequirementsRepair062.BAD);}
             });return;
         }
-        final String pyEntry=PythonStartup062.request(text);
+        final String pyEntry=PythonStartup062.request(readText);
         if(pyEntry!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam zależności startowe Python…",()->{
@@ -3349,7 +3350,7 @@ public class MainActivity extends Activity {
                 }catch(Exception e){chatReply(PbrProjectPreview062.BAD);}
             });return;
         }
-        final String pbrFolder=PbrProjectAudit062.request(text);
+        final String pbrFolder=PbrProjectAudit062.request(readText);
         if(pbrFolder!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Sprawdzam rzeczywiste mapy materiału PBR…",()->{
@@ -3540,7 +3541,7 @@ public class MainActivity extends Activity {
                 ui(()->{chatAppendAnchor(result,null,sampleAnchor);status.setText("Sprawdzanie zakończone.");});
             });return;
         }
-        final String[] crashLogs=CrashCompare062.request(text);
+        final String[] crashLogs=CrashCompare062.request(readText);
         if(crashLogs!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
             if(tree==null){chatAppend("assistant","Wybierz folder źródeł projektu.");return;}
             job("Porównuję markery awarii w logach…",()->{
