@@ -1,0 +1,12 @@
+test_authority_and_pruning (__main__.T.test_authority_and_pruning) ... ok
+test_exact_artifacts (__main__.T.test_exact_artifacts) ... ok
+test_forge_and_actual_clear_replay (__main__.T.test_forge_and_actual_clear_replay) ... ok
+test_general_dag_unseen (__main__.T.test_general_dag_unseen) ... ok
+test_invalid_runtime_and_graph (__main__.T.test_invalid_runtime_and_graph) ... ok
+test_real_chat_preview_export (__main__.T.test_real_chat_preview_export) ... ok
+test_stale_expiry_cancel_and_project (__main__.T.test_stale_expiry_cancel_and_project) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 2.042s
+
+OK
