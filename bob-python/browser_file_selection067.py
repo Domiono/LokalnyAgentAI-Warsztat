@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as td:
    def send(text,result,name):
     page.locator('#chat-input').fill(text);page.locator('#chat-send').click();last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(result);expect(page.locator('#chat-send')).to_be_enabled();page.screenshot(path=str(ROOT/name));return last
    for i,(q,expected) in enumerate(STEPS):
-    if i==5:p=d/"c/settings.json";p.parent.mkdir();p.write_bytes(b"{}")
+    if i==5:new_file=d/"c/settings.json";new_file.parent.mkdir();new_file.write_bytes(b"{}")
     reply=send(q,expected,"fileselection067-"+str(i)+".png")
     if i==2:expect(reply).to_contain_text("bez odczytu treści i zmian")
    assert original=={name:(d/name).read_bytes() for name in files}

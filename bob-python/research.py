@@ -145,7 +145,7 @@ def _format_comparison(query,sources):
     return (f"Jeśli chcesz łatwo przenieść model razem z teksturami, wybrałbym GLB. Pakuje obsługiwane tekstury i siatkę w jeden plik [S{blender[0]}]. "
             f"Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury. Zachowaj powiązane pliki [S{blender[0]}]. "
             f"Dokumentacja Godota opisuje oddzielny eksport tekstur [S{godot[0]}]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n")
-def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=None,prefer_full=False):
+def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=None,prefer_full=False,freshness=False):
     import research_resume054
     progress=progress or (lambda text:None)
     preview=preview or (lambda event:None)
@@ -192,12 +192,12 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     failures=[]
     candidates=len(ordered);limited=failed=irrelevant=duplicate=0
     wanted_hosts={_host(url) for url,_ in ordered} if official else set()
-    quotes=[];partial=[];mirrors067=[]
+    quotes=[];partial=[];mirrors067=[];fresh067=[]
     # Weak one-word matches must not monopolize all three retained slots.
     # Only ordinary single-facet requests are affected; specific docs and
     # definition/comparison heuristics retain their established behavior.
     keys=_terms(q)
-    import research_numbers066,section_evidence066
+    import research_numbers066,section_evidence066,source_freshness067
     numbers=research_numbers066.constraints(q) if prefer_full and not official else (set(),set())
     strict_numbers=any(numbers)
     numeric_skipped=0
@@ -275,9 +275,9 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         weak=prefer_full and not official and multi is None and not precise and len(keys)>1 and sum(_match(excerpts[0],keys)[1:])<len(keys)
         # A copied passage is not new evidence. Reserve slots for a genuinely
         # different full body passage and only fall back to mirrors at the end.
-        mirrored=prefer_full and not official and multi is None and not precise and not weak and any(
+        mirrored=not freshness and prefer_full and not official and multi is None and not precise and not weak and any(
             public_web.clean(excerpts[0],350)==public_web.clean(v,350) for v in quotes)
-        caption=("częściowy kandydat z kontekstem sekcji (bez numeru źródła)" if context else "częściowy kandydat (bez numeru źródła)") if weak else ("powtórzony cytat, kandydat rezerwowy (bez numeru źródła)" if mirrored else f"źródło [S{len(sources)+1}]")
+        caption=("częściowy kandydat z kontekstem sekcji (bez numeru źródła)" if context else "częściowy kandydat (bez numeru źródła)") if weak else ("powtórzony cytat, kandydat rezerwowy (bez numeru źródła)" if mirrored else "kandydat do porównania daty (bez numeru źródła)" if freshness else f"źródło [S{len(sources)+1}]")
         preview({"url":a["url"],"title":title,
                  "text":prefix+caption+"\n"+_reason(q,excerpts[0],precise)
                         +"\n"+(("Nagłówek sekcji: „"+context[0]+"”\n") if context else "")+public_web.clean(excerpts[0],350)})
@@ -298,9 +298,17 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
             # Keep candidate evidence bounded and use only if all stronger
             # candidates have been considered. Search order breaks ties.
             partial.append(((len(keys) if context else 0)+sum(_match(excerpts[0],keys)[1:]),a,excerpts,precise))
+        elif freshness:fresh067.append((a,excerpts,precise))
         elif mirrored:mirrors067.append((a,excerpts,precise))
         else:retain(a,excerpts,precise)
     research_stop059.check()
+    if freshness:
+        # Scan the existing five-page bound, then prioritize valid date
+        # declarations within full matches. No metadata can promote weak text.
+        for a,excerpts,precise in sorted(fresh067,key=lambda item:source_freshness067.rank(item[0]),reverse=True):
+            if any(public_web.clean(excerpts[0],350)==public_web.clean(v,350) for v in quotes):
+                mirrors067.append((a,excerpts,precise))
+            elif len(sources)<3:retain(a,excerpts,precise)
     retained_mirrors=min(len(mirrors067),max(0,3-len(sources)))
     for a,excerpts,precise in mirrors067[:retained_mirrors]:retain(a,excerpts,precise)
     full_count=len(sources)
@@ -316,6 +324,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
     if len(hosts)==1:text+="Jedna witryna — bez niezależnego porównania.\n"
     else:text+="Odczytane różne domeny: "+str(len(hosts))+". Niezależność wydawców niepotwierdzona.\n"
     text+=coverage
+    if freshness:text+="Porównano daty deklarowane przez strony w dostępnych odczytach. Pierwszeństwo nowszych poprawnych deklaracji wśród pełnych dopasowań; data nie potwierdza aktualności zdarzeń.\n"
     if mirrors067:text+=f"Powtórzone dosłowne cytaty: {len(mirrors067)}; zachowane rezerwowo: {retained_mirrors}. Pierwszeństwo mają różne fragmenty. Różny tekst nie dowodzi niezależności źródeł.\n"
     if partial:
         text+=f"Pierwszeństwo pełnych dopasowań: {full_count}; częściowe fragmenty w odpowiedzi: {len(sources)-full_count}. Dopasowanie haseł nie dowodzi prawdziwości.\n"

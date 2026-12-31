@@ -51,6 +51,15 @@ class Browser066:
   op=data.get('op')
   try:
    if op=='view':return self.view()
+   if op=='source067':
+    import browser_source067
+    # Only currently displayed assistant result; no browser action for an
+    # arbitrary caller-supplied URL or a stale chat bubble.
+    current=chat.db.execute("SELECT id,role FROM chat_messages ORDER BY id DESC LIMIT 1").fetchone()
+    if not current or current[1]!="assistant" or type(data.get("message")) is not int or data["message"]!=current[0]:raise ValueError("Wybierz bieżące źródło.")
+    saved=browser_source067.snapshot(chat.last_anchor(),data.get("number"),data.get("url"))
+    if saved is None:raise ValueError("Nie potwierdziłem źródła.")
+    return self.push(saved)
    if op=='open':return self.open(data.get('address'))
    if op=='search':return self.search(data.get('scope'),data.get('query'))
    if op=='link':

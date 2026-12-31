@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as td:
   url=p.stdout.readline().strip().split("adres: ",1)[1]
   with sync_playwright() as pw:
    browser=pw.chromium.launch(executable_path=shutil.which("chromium") or shutil.which("google-chrome"),headless=True,args=["--no-sandbox"] if os.name!="nt" else [])
-   page=browser.new_page(viewport={'width':480,'height':920});page.goto(url);expect.set_options(timeout=60000)
+   page=browser.new_page(viewport={'width':480,'height':920});page.on("dialog",lambda x:x.accept());page.goto(url);expect.set_options(timeout=60000)
    for i,(q,expected) in enumerate(STEPS):
     before=page.locator('#chat-history .bubble').count()
     page.locator('#chat-input').fill(q);page.locator('#chat-send').click()

@@ -1,0 +1,3 @@
+FILES={"main.py":b"from invoice import Invoice\nprint(Invoice().amount(100, 8))\n","invoice.py":b"class Invoice:\n    def calculate(self, price, tax):\n        return price + tax\n    def amount(self, price, tax):\n        return self.calcuate(price, tax)\n"}
+TASK='Napraw ten błąd\nTraceback (most recent call last):\n  File "/private_example/main.py", line 2, in <module>\n    print(Invoice().amount(100, 8))\n  File "/private_example/invoice.py", line 5, in amount\n    return self.calcuate(price, tax)\nAttributeError: \'Invoice\' object has no attribute \'calcuate\'. Did you mean: \'calculate\'?'
+EXPECTED=FILES["invoice.py"].replace(b"calcuate",b"calculate")

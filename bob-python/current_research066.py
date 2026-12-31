@@ -35,7 +35,7 @@ def request(text):
 def run(text,q,progress=None,preview=None):
  # Freshness hint applies only to provider query, never to body matching.
  target=q+(" aktualnosci" if not fold(text).startswith("czy ") else " aktualny stan")
- answer,links,sources=research.run(text,q,search=lambda _:web_search.search(target),progress=progress,preview=preview,prefer_full=True)
+ answer,links,sources=research.run(text,q,search=lambda _:web_search.search(target),progress=progress,preview=preview,prefer_full=True,freshness=True)
  anchor=research_more054.anchor(q,links,sources)
  headline="To pytanie dotyczy bieżącej sytuacji. Sprawdziłem publiczne wyniki; data odczytu nie potwierdza aktualności zdarzeń."
  if not links:return "To pytanie dotyczy bieżącej sytuacji. Nie potwierdziłem aktualnych informacji.\n"+answer,anchor

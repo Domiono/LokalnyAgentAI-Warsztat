@@ -1,0 +1,1 @@
+QA-only targeted teardown retry: text versions, calculator chain, file selection. All product assertions retained.

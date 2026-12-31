@@ -55,6 +55,9 @@ final class PublicResearch {
   progress.report("Czytam zapisane wyniki…");
   return readResults(query,query,saved,progress,preview,Collections.emptySet());
  }
+ static Result readFresh067(String question,String query,JSONObject result,Progress progress,Preview preview)throws Exception{
+  return readResults(question,query,result,progress,preview,Collections.emptySet(),PublicWeb::readPage,true,true);
+ }
  static Result readRecovery065(String question,String query,JSONObject result,Progress progress,Preview preview,Set<String> exclude)throws Exception{
   return readResults(question,query,result,progress,preview,exclude,PublicWeb::readPage,true);
  }
@@ -67,11 +70,19 @@ final class PublicResearch {
  }
  static Result readResults(String question,String query,JSONObject result,Progress progress,
                            Preview preview,Set<String> exclude,Reader reader,boolean preferFull)throws Exception{
+  return readResults(question,query,result,progress,preview,exclude,reader,preferFull,false);
+ }
+ static Result readResults(String question,String query,JSONObject result,Progress progress,
+                           Preview preview,Set<String> exclude,Reader reader,boolean preferFull,boolean freshness)throws Exception{
+
   String provider=result.optString("provider","Publiczne wyniki");
   provider=provider.substring(0,Math.min(180,provider.length()));
   List<String> quotes=new ArrayList<>(),lines=new ArrayList<>();
   class Partial066 {final int score;final JSONObject source;final List<String> evidence;Partial066(int s,JSONObject a,List<String> e){score=s;source=a;evidence=e;}}
   List<Partial066> partial=new ArrayList<>(),mirrors067=new ArrayList<>();
+  class Fresh067{final JSONObject row;final List<String> evidence;final String precise;Fresh067(JSONObject r,List<String> e,String p){row=r;evidence=e;precise=p;}}
+  List<Fresh067> fresh067=new ArrayList<>();
+
   JSONArray rows=result.optJSONArray("links"),links=new JSONArray(),sources=new JSONArray();
   Set<String> actual=new HashSet<>(),blockedHosts=new HashSet<>();
   int attempts=0,definitionIndex=0;
@@ -172,9 +183,9 @@ final class PublicResearch {
    int matched=ResearchPolicy.matchedTerms066(query,evidence.get(0)),total=ResearchPolicy.termCount066(query);
    boolean weak=preferFull&&!official&&multi==null&&precise.isEmpty()&&total>1&&matched<total;
    boolean mirrored067=false;
-   if(preferFull&&!official&&multi==null&&precise.isEmpty()&&!weak)for(String old:quotes)if(normalizeQuote067(old).equals(normalizeQuote067(evidence.get(0)))){mirrored067=true;break;}
+   if(!freshness&&preferFull&&!official&&multi==null&&precise.isEmpty()&&!weak)for(String old:quotes)if(normalizeQuote067(old).equals(normalizeQuote067(evidence.get(0)))){mirrored067=true;break;}
    String reason=ResearchPolicy.reason(query,evidence.get(0),!precise.isEmpty());
-   preview.show(page.url,title,prefix+(weak?(context066!=null?"częściowy kandydat z kontekstem sekcji (bez numeru źródła)":"częściowy kandydat (bez numeru źródła)"):(mirrored067?"powtórzony cytat, kandydat rezerwowy (bez numeru źródła)":"źródło [S"+(links.length()+1)+"]"))+"\n"+reason+"\n"+(context066==null?"":"Nagłówek sekcji: „"+context066[0]+"”\n")+evidence.get(0));
+   preview.show(page.url,title,prefix+(weak?(context066!=null?"częściowy kandydat z kontekstem sekcji (bez numeru źródła)":"częściowy kandydat (bez numeru źródła)"):(mirrored067?"powtórzony cytat, kandydat rezerwowy (bez numeru źródła)":freshness?"kandydat do porównania daty (bez numeru źródła)":"źródło [S"+(links.length()+1)+"]"))+"\n"+reason+"\n"+(context066==null?"":"Nagłówek sekcji: „"+context066[0]+"”\n")+evidence.get(0));
    // Keep the exact sentences associated with the recommendation available
    // to the numbered-source and citation-verification follow-ups.
    LinkedHashSet<String> all=new LinkedHashSet<>(evidence);
@@ -201,10 +212,21 @@ final class PublicResearch {
    if(positions.length()>cited.length())source.put("body_indexes",positions);
    progress.report("Odczytano: "+host(page.url));
    if(weak){partial.add(new Partial066(matched+(context066!=null?total:0),source,evidence));continue;}
+   if(freshness){fresh067.add(new Fresh067(source,evidence,precise));continue;}
    if(mirrored067){mirrors067.add(new Partial066(total,source,evidence));continue;}
    sources.put(source);quotes.add(evidence.get(0));satisfied.add(host(page.url));links.put(page.url);if(!precise.isEmpty()&&definitionIndex==0){definitionIndex=links.length();definition=precise;}StringBuilder line=new StringBuilder("[S"+links.length()+"] ");for(int j=0;j<evidence.size();j++){if(j>0)line.append(" • ");line.append("„").append(evidence.get(j)).append("”");}lines.add(line.toString());
   }
   ResearchStop059.check();
+  if(freshness){
+   fresh067.sort((a,b)->SourceFreshness067.rank(b.row).compareTo(SourceFreshness067.rank(a.row)));
+   for(Fresh067 item:fresh067){
+    boolean mirror=false;for(String old:quotes)if(normalizeQuote067(old).equals(normalizeQuote067(item.evidence.get(0)))){mirror=true;break;}
+    if(mirror){mirrors067.add(new Partial066(0,item.row,item.evidence));continue;}
+    if(links.length()>=3)continue;
+    sources.put(item.row);links.put(item.row.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");lines.add("[S"+links.length()+"] "+String.join(" • ",decorated));
+    if(!item.precise.isEmpty()&&definitionIndex==0){definitionIndex=links.length();definition=item.precise;}
+   }
+  }
   int retainedMirrors067=Math.min(mirrors067.size(),Math.max(0,3-links.length()));
   for(int z=0;z<retainedMirrors067;z++){Partial066 item=mirrors067.get(z);sources.put(item.source);links.put(item.source.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");lines.add("[S"+links.length()+"] "+String.join(" • ",decorated));}
   int fullCount=links.length();
@@ -212,6 +234,7 @@ final class PublicResearch {
   for(Partial066 item:partial){if(links.length()>=3)break;sources.put(item.source);links.put(item.source.getString("url"));quotes.add(item.evidence.get(0));List<String> decorated=new ArrayList<>();for(String excerpt:item.evidence)decorated.add("„"+excerpt+"”");String label=SectionEvidence066.label(item.source);lines.add("[S"+links.length()+"] "+(label.isEmpty()?"":label+"\nCytat z treści: ")+String.join(" • ",decorated));}
   String coverage=ResearchCoverage054.summary(candidates,attempts,links.length(),limited,failed,irrelevant,duplicate);
   if(!failures.isEmpty())coverage+=String.join("\n",failures)+"\n";
+  if(freshness)coverage+="Porównano daty deklarowane przez strony w dostępnych odczytach. Pierwszeństwo nowszych poprawnych deklaracji wśród pełnych dopasowań; data nie potwierdza aktualności zdarzeń.\n";
   if(!mirrors067.isEmpty())coverage+="Powtórzone dosłowne cytaty: "+mirrors067.size()+"; zachowane rezerwowo: "+retainedMirrors067+". Pierwszeństwo mają różne fragmenty. Różny tekst nie dowodzi niezależności źródeł.\n";
 
   if(strictNumbers)coverage+="Wymagam dokładnego zapisu liczb, wersji lub dat z pytania; odrzucono "+numericSkipped+" stron bez takiego fragmentu. Nie utożsamiam innych wersji ani jednostek.\n";

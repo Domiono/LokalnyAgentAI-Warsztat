@@ -21,7 +21,7 @@ final class CurrentResearch066{
   String target=q+(ResearchPolicy.fold(text).startsWith("czy ")?" aktualny stan":" aktualnosci");
   PublicResearch.Result r;
   progress.report("Szukam bieżących publicznych informacji…");ResearchStop059.check();
-  try{org.json.JSONObject result=PublicSearch.search(target);ResearchStop059.check();r=PublicResearch.readRecovery065(text,q,result,progress,preview,Collections.emptySet());}
+  try{org.json.JSONObject result=PublicSearch.search(target);ResearchStop059.check();r=PublicResearch.readFresh067(text,q,result,progress,preview);}
   catch(ResearchStop059.Cancelled e){throw e;}catch(Exception e){ResearchStop059.check();r=new PublicResearch.Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać.",new org.json.JSONArray(),new org.json.JSONArray());}
 
   org.json.JSONObject anchor=ResearchMore054.anchor(q,r,Collections.emptySet(),1);

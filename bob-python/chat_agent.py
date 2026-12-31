@@ -144,6 +144,10 @@ class ChatAgent:
                         if manifest:row["research_report"]=manifest
                     if links:
                         row["sources"]=[url for _,url in links];row["source_numbers"]=[number for number,_ in links]
+                        if raw[0]==rows[-1][0] and raw[0]>reset_floor and a.get("kind")=="research":
+                            import browser_source067
+                            ready=[n for n,u in links if browser_source067.snapshot(a,n,u) is not None]
+                            if ready:row["saved_browser067"]=ready;row["saved_browser_message067"]=raw[0]
                     if raw[0]==rows[-1][0] and raw[0]>reset_floor:
                         if a.get("kind")=="local_app064" and a.get("project")==self.project_key():row["local_app064"]=True;row["local_app_auto064"]=a.get("preview") is True
                         if a.get("kind")=="silhouette_glb" and a.get("project")==self.project_key():row["silhouette_glb"]=True
@@ -648,6 +652,16 @@ class ChatAgent:
         if suspect_query is not None:
             self.add("user",text)
             return self.result(diagnosis_evidence065.run(self,suspect_query))
+        import trace_keyword_repair067
+        trace_keyword=trace_keyword_repair067.request(text)
+        if trace_keyword is not None:
+            self.add("user",trace_keyword_repair067.LABEL)
+            return self.result(trace_keyword_repair067.handle(self,trace_keyword))
+        import trace_attribute_repair067
+        trace_attribute=trace_attribute_repair067.request(text)
+        if trace_attribute is not None:
+            self.add("user",trace_attribute_repair067.LABEL)
+            return self.result(trace_attribute_repair067.handle(self,trace_attribute))
         import trace_name_repair066
         trace_name=trace_name_repair066.request(text)
         if trace_name is not None:
@@ -2119,12 +2133,15 @@ class ChatAgent:
             import research_reuse067
             reused=research_reuse067.answer(a,refined)
             if reused is not None:return self.result(reused,anchor=a)
+            import research_linkfacet067
+            linked,linked_anchor,attempted=research_linkfacet067.run(a,refined,aspect,progress,preview)
+            if linked is not None:return self.result(linked,anchor=linked_anchor)
             root,q,site=refined
             if site:
                 answer,links,sources=site_research055.run(site,q,progress=progress,preview=preview)
                 evidence=site_research055.anchor(site,q,links,sources) if links else a
             else:
-                answer,links,sources=research.run(q,q,progress=progress,preview=preview)
+                answer,links,sources=research.run(q,q,progress=progress,preview=preview,exclude=attempted)
                 evidence=research_more054.anchor(q,links,sources) if links else a
             if links:evidence["research_topic061"]=root
             return self.result(answer,anchor=evidence)

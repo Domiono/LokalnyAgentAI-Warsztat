@@ -177,7 +177,8 @@ function browser066Draw(r){
  for(const [i,row] of r.entry.links.entries()){const b=document.createElement("button");b.className="secondary";b.textContent=row.label+" · "+row.url;b.onclick=()=>browser066Act("link",{index:i+1,id:r.entry.id});links.append(b)}}
 }
 async function browser066Act(op,data={}){if(busy)return;busy=true;const entry=browser066Entry;el("browser066-status").textContent="Pracuję…";try{const r=await api("browser066",{op,id:entry?entry.id:null,...data});browser066Draw(r);if(r.chat){showTools(false);resetPreview();await chatResult(r.chat);status("Przeniesiono zapisany odczyt.")}}catch(e){el("browser066-status").textContent=e.message}finally{busy=false}}
-function browser066Show(){if(busy)return;if(browser066Open){showTools(false);return}toolsOpen=false;browser066Open=true;toolsPage.hidden=true;el("chat-page").hidden=true;el("browser066-panel").hidden=false;el("browser066-toggle").textContent="Czat";el("tools-toggle").textContent="Narzędzia";browser066Act("view")}
+function browser066ShowPanel(){toolsOpen=false;browser066Open=true;toolsPage.hidden=true;el("chat-page").hidden=true;el("browser066-panel").hidden=false;el("browser066-toggle").textContent="Czat";el("tools-toggle").textContent="Narzędzia"}
+function browser066Show(){if(busy)return;if(browser066Open){showTools(false);return}browser066ShowPanel();browser066Act("view")}
 document.getElementById("browser066-toggle").onclick=browser066Show;
 document.getElementById("browser066-open").onclick=()=>browser066Act("open",{address:el("browser066-address").value});
 for(const [id,scope] of [["search","web"],["wiki","wiki"],["github","github"]])document.getElementById("browser066-"+id).onclick=()=>browser066Act("search",{scope,query:el("browser066-address").value});
@@ -505,7 +506,7 @@ function chatRender(rows){
  el("chat-starters").open=false;el("chat-starter-options").replaceChildren();el("chat-recall").replaceChildren();
  const box=el("chat-history");box.replaceChildren();if(!(rows||[]).length){let welcome=document.createElement("h2");welcome.textContent="Cześć! W czym mogę pomóc?";box.append(welcome);}
  for(const row of rows||[]){const node=document.createElement("div");node.className="bubble "+(row.role==="user"?"user":"assistant");const msg=document.createElement("div");msg.textContent=row.content;const sources=Array.isArray(row.sources)?row.sources.filter(u=>typeof u==="string"&&u.startsWith("https://")).slice(0,9):[];if(sources.length){const marker="Źródła odczytane przez Boba:";const idx=msg.textContent.indexOf(marker);if(idx>=0)msg.textContent=msg.textContent.slice(0,idx).trim();}node.append(msg);
-  if(sources.length){for(const [i,url] of sources.entries()){const number=Number.isInteger(row.source_numbers?.[i])&&row.source_numbers[i]>0?row.source_numbers[i]:i+1;const button=document.createElement("button");button.className="secondary";button.textContent="Otwórz źródło "+number+" · "+new URL(url).hostname;button.title=url;button.onclick=async()=>{if(busy)return;busy=true;el("chat-send").disabled=true;status("Odczytuję źródło…");resetPreview();try{const r=await api("chat_send",{text:"Otwórz "+url});await chatResult(r);status("Gotowe.")}catch(e){status(e.message)}finally{busy=false;el("chat-send").disabled=false}};node.append(button);const visual=document.createElement("a");visual.textContent="Zobacz stronę S"+number+" (nowa karta)";visual.href=url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=url;node.append(visual);}}
+  if(sources.length){for(const [i,url] of sources.entries()){const number=Number.isInteger(row.source_numbers?.[i])&&row.source_numbers[i]>0?row.source_numbers[i]:i+1;const button=document.createElement("button");button.className="secondary";button.textContent="Otwórz źródło "+number+" · "+new URL(url).hostname;button.title=url;button.onclick=async()=>{if(busy)return;busy=true;el("chat-send").disabled=true;status("Odczytuję źródło…");resetPreview();try{const r=await api("chat_send",{text:"Otwórz "+url});await chatResult(r);status("Gotowe.")}catch(e){status(e.message)}finally{busy=false;el("chat-send").disabled=false}};node.append(button);const visual=document.createElement("a");visual.textContent="Zobacz stronę S"+number+" (nowa karta)";visual.href=url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=url;node.append(visual);if(Array.isArray(row.saved_browser067)&&row.saved_browser067.includes(number)&&Number.isInteger(row.saved_browser_message067)){const saved=document.createElement("button");saved.className="secondary";saved.textContent="Zachowany odczyt S"+number+" w WWW";saved.onclick=()=>{if(busy||node!==box.lastElementChild)return;browser066ShowPanel();browser066Act("source067",{message:row.saved_browser_message067,number,url})};node.append(saved);}}}
   if(Array.isArray(row.unread_feed_links)){for(const entry of row.unread_feed_links.slice(0,5)){if(!Number.isInteger(entry.number)||entry.number<1||entry.number>5||typeof entry.url!=="string"||!entry.url.startsWith("https://"))continue;const visual=document.createElement("a");visual.textContent="Zobacz artykuł "+entry.number+" (nieodczytany, nowa karta)";visual.href=entry.url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=entry.url;visual.onclick=ev=>{if(busy||node!==box.lastElementChild)ev.preventDefault()};node.append(visual);}}
   if(Array.isArray(row.tool_catalog058)){for(const entry of row.tool_catalog058.slice(0,8)){if(typeof entry.label!=="string"||typeof entry.message!=="string"||entry.message.length>300)continue;const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=entry.label;button.onclick=()=>{if(busy||node!==box.lastElementChild)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=entry.message;input.focus();status("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");};node.append(button);}}
   if(row.local_photo)chatPhotoDraft(node,row.local_photo);
@@ -807,6 +808,9 @@ class State:
                 with self.m.db:self.chat.drafts.forget(key)
                 return self.chat.result("Zapisano zatwierdzoną grupę zmian. Nie uruchamiałem projektu."+check)
             anchor=self.chat.last_anchor()
+            import trace_keyword_repair067,trace_attribute_repair067
+            trace_keyword_repair067.verify(self.chat,self.w.pending[key])
+            trace_attribute_repair067.verify(self.chat,self.w.pending[key])
             import godot_node_repair067
             godot_node_repair067.verify(self.chat,self.w.pending[key])
             import godot_signal_repair066,trace_name_repair066
@@ -820,7 +824,7 @@ class State:
             example_repair059.verify(self.chat,self.w.pending[key])
             blocked,check=approval_regression065.guard(self.chat,[self.w.pending[key]])
             if blocked:return self.chat.result(check,blocked=True)
-            receipt=self.w.apply(key,self.undo,final_check=lambda:(godot_node_repair067.verify(self.chat,self.w.pending[key]),godot_signal_repair066.verify(self.chat,self.w.pending[key]),trace_name_repair066.verify(self.chat,self.w.pending[key])))
+            receipt=self.w.apply(key,self.undo,final_check=lambda:(trace_keyword_repair067.verify(self.chat,self.w.pending[key]),trace_attribute_repair067.verify(self.chat,self.w.pending[key]),godot_node_repair067.verify(self.chat,self.w.pending[key]),godot_signal_repair066.verify(self.chat,self.w.pending[key]),trace_name_repair066.verify(self.chat,self.w.pending[key])))
             history_warning=""
             try:self.edit_history.record(self.undo.scope(self.w),receipt["path"],"undo" if receipt.get("undo") else "save")
             except (ValueError,OSError,sqlite3.Error):history_warning=" Nie potwierdzono zapisu historii zmian."
@@ -871,7 +875,7 @@ class State:
                     for r in rows:verify(self.w,r)
                     return self.repo.describe(self.repo.plan_group([{"path":r["path"],"old":r["text"],"content":r["new_text"]} for r in rows]))
                 row=self.w.pending[data["id"]]
-                if row.get("project_examples065") or row.get("symptom_repair066") or row.get("package_import066") or row.get("composition066") or row.get("signal_repair066") or row.get("trace_name066") or row.get("node_repair067"):raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
+                if row.get("project_examples065") or row.get("symptom_repair066") or row.get("package_import066") or row.get("composition066") or row.get("signal_repair066") or row.get("trace_name066") or row.get("node_repair067") or row.get("trace_keyword067") or row.get("trace_attribute067"):raise ValueError("Ta poprawka z lokalnych testów wymaga lokalnej weryfikacji.")
                 import example_repair059
                 example_repair059.verify(self.chat,row)
                 if row.get("undo"):raise ValueError("Cofnięcie dotyczy tylko lokalnego pliku.")
