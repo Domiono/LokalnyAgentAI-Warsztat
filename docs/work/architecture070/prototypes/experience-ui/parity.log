@@ -1,0 +1,2 @@
+PASS Python actual SQLite / fresh controller: consent, stale source, scope/key loss, exact expiry, revoke/CAS/delete, old data intact
+PASS JVM actual controller / exact Python card and consent parity: scope/key loss, expiry/revocation/delete, stale snapshot/source, no automatic authority

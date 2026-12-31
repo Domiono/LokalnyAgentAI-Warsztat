@@ -1,0 +1,23 @@
+{
+  "status": "HOLD",
+  "baseline_ref": "585aa1aca374452701db42b87dd046553fb8e31a",
+  "audit_ref": "1551b436d246490cdeb329c41551e15e8c822ab0",
+  "bank_manifest_sha256": "856e91ffc5916e9745d295e4e4bf9281056836ae9ba3bdb9d48deec52023a934",
+  "bank_java_manifest_sha256": "0418e0fa97faf23146fd69bf492f24ea86011bc8112cbdfe3ee2990107583cd5",
+  "files": {
+    "experience_ui070.py": "1c06a6c35c5a32f4e08cfe29859fedea9d63b8145082bcea2487adfc54f8bbed",
+    "experience_panel070.js": "15541cb8e7b4e952caeb5ee5d8cdac99808de8b861abdd83cb1c4048debc4662",
+    "java/pl/localagent/ai/ExperienceUi070.java": "08d91131622e6568a38011c777b8d078a2a7476ec7cc1c57bc86e22ec6a8566d",
+    "java/pl/localagent/ai/ExperiencePanel070.java": "a1ad0a6b7780ad835369cbff7107d99f154839db653a84c7ea7d1b3c7452ec84",
+    "java/pl/localagent/ai/TestExperienceUi070.java": "1eb45736fc6d29eab7db433b3482c4f79c73e4efcbbdcd6323de85bb52866da6",
+    "parity_ui070.py": "10d0be3d8c09f3faef1d0f549efc7ad70c57b5839f07d02b4050219a145e69aa",
+    "parity.log": "5d366a9118eca2a041fa17ef938679c072ecae62e66ccab4ee404d0b3350dca3",
+    "android-compile.log": "c3a1c45ee9e488706ea1e5875cea0887c7cd28cbefe2709adcfdc3d51d901632",
+    "js-check.log": "91132a0d693475a2d055c151fe7db8193fe36fb2c1c0a224ba697d69e7e57f2e",
+    "README.md": "5166d7abb2ddfb91562794b671adfd68ed737ac3a0f774956b8120318b196238"
+  },
+  "native_ui": "NOT RUN",
+  "python_sqlite_jvm": "PASS",
+  "sdk35_compile": "PASS",
+  "node_syntax": "PASS"
+}
