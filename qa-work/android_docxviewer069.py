@@ -16,7 +16,7 @@ adb("shell","am","start","-W","-n",pkg+"/.ViewerActivity")
 def exact(root,txt,package=None):
  return next((n for n in root.iter("node") if n.get("text")==txt and (package is None or n.get("package")==package)),None)
 def choose(name):
- tap(wait_for(lambda r:exact(r,"Otwórz dokument DOCX",pkg)))
+ tap(wait_for(lambda r:next((n for n in r.iter("node") if n.get("package")==pkg and n.get("class")=="android.widget.Button" and n.get("text","").casefold()=="Otwórz dokument DOCX".casefold()),None)))
  # Browse Downloads via the ordinary system picker, never inject a URI into the app.
  def first(r):
   for n in r.iter("node"):

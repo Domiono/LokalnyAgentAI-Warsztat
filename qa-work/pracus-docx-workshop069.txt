@@ -1,1 +1,2 @@
 Reviewed exact fixed synthetic DOCX Android viewer, actual offline build with native SAF QA. No user documents.
+Actual viewer UI was present; QA-only button text casefold retry of uppercase Android native Button label. All actual DOCX file/rejection assertions retained.

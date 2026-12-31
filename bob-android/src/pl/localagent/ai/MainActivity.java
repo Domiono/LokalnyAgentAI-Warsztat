@@ -3310,6 +3310,15 @@ public class MainActivity extends Activity {
                 }catch(Exception e){String msg=e.getMessage();chatReply(msg!=null&&(msg.startsWith("Nie zwężę")||msg.startsWith("Blat ma już"))?msg:naturalModel.mode.equals("edit")?NaturalModel064.HOLD:NaturalModel064.BAD);}
             });return;
         }
+        final LiftSupport069.Cmd liftSupport=LiftSupport069.request(text);
+        if(liftSupport!=null){final JSONObject partBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            job("Dopasowuję wszystkie podpory i sprawdzam kontakty…",()->{
+                try{AbsoluteModel064.Result r=LiftSupport069.build(getCacheDir(),liftSupport,partBefore);
+                    String image=ChatMedia.save(chatMediaDir(),r.png),archive=ChatMedia.saveLocalArchive(chatMediaDir(),r.archive);
+                    ui(()->{chatAppendAnchor(r.answer,image,r.anchor,archive);status.setText("Model gotowy.");});
+                }catch(Exception e){chatReply(LiftSupport069.BAD);}
+            });return;
+        }
         final PartEdit067.Cmd namedPart=PartEdit067.request(text);
         if(namedPart!=null){final JSONObject partBefore=lastChatAnchor();hideKeyboard();chatInput.setText("");chatAppend("user",text);
             job("Sprawdzam zmianę części i kontakty geometrii…",()->{
@@ -7207,7 +7216,7 @@ public class MainActivity extends Activity {
         if(!writingIntent&&(Followup.repairCheck(text)||(Followup.explainPatch(text)&&anchor!=null&&"patch".equals(anchor.optString("kind"))))){continueLocalPatch(text,anchor);return;}
         final int followSize=writingIntent?0:Followup.materialSize(text);
         if(followSize>0&&(anchor==null||!"material".equals(anchor.optString("kind")))){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Który materiał mam wygenerować w tej rozdzielczości?");return;}
-        String intent=writingIntent?"writing":followSize>0?"material":(GodotNodeRepair067.request(text)||AnimationNameGoal068.request(text))?"diagnosis":ChatProtocol.intent(text);
+        String intent=writingIntent?"writing":followSize>0?"material":(GodotNodeRepair067.request(text)||AnimationNameGoal068.request(text)||GodotMouseFilter069.request(text))?"diagnosis":ChatProtocol.intent(text);
         // Follow-ups about the next step are answered from verified task state,
         // not guessed by the small language model.
         if(!writingIntent&&CreativeIntent.nextStep(text)){
@@ -7267,7 +7276,7 @@ public class MainActivity extends Activity {
             offlineChat(text,offlineKind);return;
         }
         boolean skipSymptom066=text.equals(symptomSkip066);symptomSkip066=null;
-        if(!skipSymptom066&&tree!=null&&("programming".equals(intent)||"diagnosis".equals(intent))&&(GodotNodeRepair067.request(text)||AnimationNameGoal068.request(text)||GodotSignalRepair066.request(text)||GodotMissingSignal068.request(text)||PackageImportRepair066.request(text)||SymptomRepair066.request(text)&&(!"{}".equals(prefs.getString(ExampleMemory059.KEY,"{}"))||!"{}".equals(prefs.getString(HelperComposition066.KEY,"{}")))) ){symptomRepair066(text);return;}
+        if(!skipSymptom066&&tree!=null&&("programming".equals(intent)||"diagnosis".equals(intent))&&(GodotNodeRepair067.request(text)||AnimationNameGoal068.request(text)||GodotSignalRepair066.request(text)||GodotMissingSignal068.request(text)||GodotMouseFilter069.request(text)||PackageImportRepair066.request(text)||SymptomRepair066.request(text)&&(!"{}".equals(prefs.getString(ExampleMemory059.KEY,"{}"))||!"{}".equals(prefs.getString(HelperComposition066.KEY,"{}")))) ){symptomRepair066(text);return;}
         boolean skipCodingGoal068=text.equals(codingGoalSkip068);codingGoalSkip068=null;
         Boolean localCodingGoal068=CodingGoalHost068.authority(text,intent);
         if(!skipCodingGoal068&&tree!=null&&localCodingGoal068!=null){runCodingGoal068(text,localCodingGoal068);return;}
@@ -8292,7 +8301,7 @@ public class MainActivity extends Activity {
         try{
             GodotSignalRepair066.Result r=signalScan066(folder,text);if(r==null)return false;found=true;
             final Proposal next;
-            boolean missing=r.marker!=null&&r.marker.startsWith("missing_signal068:");
+            boolean mouse=r.marker!=null&&r.marker.startsWith("mouse_filter069:"),missing=r.marker!=null&&(r.marker.startsWith("missing_signal068:")||mouse);
             boolean allow=!missing||Boolean.TRUE.equals(CodingGoalHost068.authority(text,"diagnosis"));
             if(r.next!=null&&allow){
                 String old=strictText(rawSceneRef(r.path));validateCodeProposal(r.path,old,r.next);
@@ -8300,7 +8309,7 @@ public class MainActivity extends Activity {
                 if(live==null||!r.marker.equals(live.marker)||!r.next.equals(live.next))throw new IOException(GodotSignalRepair066.STALE);
                 next=new Proposal(r.path,r.next,hash(old),old);next.signalTask066=text;next.signalMarker066=r.marker;
             }else next=null;
-            ui(()->{if(!ChatStartup.shouldReplay(text,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",text);if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant",GodotSignalRepair066.STALE);return;}if(next!=null){proposal=next;pending.setText("Plik: "+next.path+"\nPRZED:\n"+next.oldText+"\nPO:\n"+next.text);}chatAppend("assistant",r.answer+(missing?(allow?" Zatwierdź jedno połączenie.":" Tylko sprawdziłem; nie zapisałem pliku."):""));refreshChatActions();});
+            ui(()->{if(!ChatStartup.shouldReplay(text,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",text);if(!folder.equals(tree)||proposal!=null||groupProposal!=null){chatAppend("assistant",GodotSignalRepair066.STALE);return;}if(next!=null){proposal=next;pending.setText("Plik: "+next.path+"\nPRZED:\n"+next.oldText+"\nPO:\n"+next.text);}chatAppend("assistant",r.answer+(missing?(allow?(mouse?" Zatwierdź zmianę odbioru kliknięcia.":" Zatwierdź jedno połączenie."):" Tylko sprawdziłem; nie zapisałem pliku."):""));refreshChatActions();});
             return true;
         }catch(Exception e){if(!found&&!GodotSignalRepair066.STALE.equals(e.getMessage()))return false;ui(()->{if(!ChatStartup.shouldReplay(text,chatInput.getText().toString().trim()))return;hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant",GodotSignalRepair066.STALE.equals(e.getMessage())?GodotSignalRepair066.STALE:GodotSignalRepair066.HOLD);});return true;}
     }
@@ -8456,7 +8465,7 @@ public class MainActivity extends Activity {
         job("Szukam źródła problemu…",()->{
             if(GodotNodeRepair067.request(text)&&tryGodotNode067(folder,text))return;
             if(AnimationNameGoal068.request(text)&&tryGodotNode067(folder,text,true))return;
-            if((GodotSignalRepair066.request(text)||GodotMissingSignal068.request(text))&&tryGodotSignal066(folder,text))return;
+            if((GodotSignalRepair066.request(text)||GodotMissingSignal068.request(text)||GodotMouseFilter069.request(text))&&tryGodotSignal066(folder,text))return;
             if(PackageImportRepair066.request(text)&&tryPackageImport066(folder,text))return;
             if(SymptomRepair066.request(text)&&tryComposition066(folder,text))return;
             SymptomRepair066.Result r;

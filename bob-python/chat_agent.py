@@ -763,6 +763,10 @@ class ChatAgent:
         if model_description is not None:
             self.add("user",text)
             return natural_model064.handle(self,model_description,a)
+        import lift_support069
+        lift_support=lift_support069.request(text)
+        if lift_support is not None:
+            return lift_support069.handle(self,text,lift_support,a)
         import part_edit067
         part_edit=part_edit067.request(text)
         if part_edit is not None:
@@ -2714,7 +2718,8 @@ class ChatAgent:
                 if self.s.repo is None:return self.result("Do zdjęcia nie potrzebujesz folderu. Połącz GitHub, a potem ponów prośbę.")
                 return self.result("Do zdjęcia nie potrzebujesz folderu projektu. Wpisz ponownie: "+fixed+". Następnie zatwierdź zadanie przyciskiem.")
         import godot_node_repair067,animation_name_goal068
-        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) else intent(text)
+        import mouse_filter_goal069
+        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) else intent(text)
         if tool=="photo_clarify":return self.result("Chcesz wygenerować nowy obraz czy pokazać zrzut rzeczywistego błędu?")
         if tool=="confirm_hint":
             if self.flow and self.flow.get("plan_id") and self.s.repo:

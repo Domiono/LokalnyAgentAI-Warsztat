@@ -52,7 +52,7 @@ final class GodotSignalRepair066 {
  static Result scan(Set<String> paths,Map<String,String> sources,String project,String text)throws Exception{
   List<Hit> hits=new ArrayList<>();List<String> files=new ArrayList<>();boolean uncertain=false;
   if(request(text))for(Map.Entry<String,String> e:sources.entrySet()){if(!e.getKey().endsWith(".tscn")||!e.getValue().contains("[connection "))continue;try{for(Hit h:inspect(e.getValue(),sources,text)){hits.add(h);files.add(e.getKey());}}catch(IOException|RuntimeException ex){uncertain=true;}}
-  if(hits.isEmpty()&&!uncertain)return GodotMissingSignal068.request(text)?GodotMissingSignal068.scan(paths,sources,project,text):null;
+  if(hits.isEmpty()&&!uncertain){Result missing=GodotMissingSignal068.request(text)?GodotMissingSignal068.scan(paths,sources,project,text):null,mouse=GodotMouseFilter069.request(text)?GodotMouseFilter069.scan(paths,sources,project,text):null;if(missing!=null&&mouse!=null)return new Result(HOLD,null,null,null);return missing!=null?missing:mouse;}
   if(uncertain||hits.size()!=1)return new Result(HOLD,null,null,null);
   Hit h=hits.get(0);String p=files.get(0);if(!inspect(h.next,sources,text).isEmpty())return new Result(HOLD,null,null,null);
   StringBuilder marks=new StringBuilder(project).append('\n').append(text).append('\n');for(String q:paths)marks.append(q).append('\n');for(Map.Entry<String,String> e:sources.entrySet())marks.append(e.getKey()).append('=').append(hash(e.getValue())).append('\n');
