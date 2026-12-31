@@ -6,7 +6,8 @@ assert os.getenv("BOB_DISPOSABLE_HISTORY")=="1"
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bob-python"))
-from project_checkpoint_fixture062 import BEFORE,AFTER,EXPECTED,verify\nFILES=BEFORE
+from project_checkpoint_fixture062 import BEFORE,AFTER,EXPECTED,verify
+FILES=BEFORE
 adb("shell","mkdir","-p","/sdcard/Documents/BobQA")
 for name,body in FILES.items():
  f=OUT/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(body);adb("shell","mkdir","-p","/sdcard/Documents/BobQA/"+str(Path(name).parent));adb("push",str(f),"/sdcard/Documents/BobQA/"+name)
