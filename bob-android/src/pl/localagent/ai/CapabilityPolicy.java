@@ -23,8 +23,8 @@ final class CapabilityPolicy {
         if("material".equals(topic))return "Tak. Mogę lokalnie tworzyć tekstury PBR, np. cegłę, beton i drewno, z czterema mapami. Nie potrzebuję do tego modelu tekstowego ani GitHuba.";
         if("photo".equals(topic))return "Mogę przygotować zadanie generatora zdjęć w warsztacie GitHub i pokazać zweryfikowany wynik w czacie. "+online;
         if("model".equals(topic)){
-            if(preview)return "Mogę sam przygotować proste modele 3D, np. ławkę, stół i latarnię, ze sprawdzonych szablonów. Renderowanie wymaga warsztatu GitHub. "+online;
-            return "Mogę przygotowywać proste modele 3D w Blenderze; renderowanie odbywa się w warsztacie GitHub. "+(!running?engine+start+" ":"")+online;
+            if(preview)return "Mogę lokalnie tworzyć proste własne modele GLB z części, także stół z opisu wymiarów i kolorów, oraz pokazać uproszczony podgląd bez GitHuba. Złożone dowolne modele nie są jeszcze obsługiwane. Realistyczny render wymaga dodatkowego narzędzia. "+online;
+            return "Mogę lokalnie tworzyć proste własne modele GLB z części i wybranych opisów, a także przygotować zadanie dla Blendera. Złożone dowolne modele nie są jeszcze obsługiwane. "+(!running?engine+start+" ":"")+online;
         }
         if("code".equals(topic)){
             if(preview)return "Tak. Opisz problem i wybierz folder projektu. Kilka rozpoznanych prostych usterek poprawiam bez modelu. Jeśli potrzebny jest Qwen Coder 7B, użyję go tymczasowo, o ile jest zapisany i mieści się w RAM-ie. Bielik pozostanie modelem rozmowy. Zmiany tylko do przeglądu.";

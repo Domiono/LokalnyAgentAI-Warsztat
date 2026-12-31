@@ -22,8 +22,8 @@ def answer(topic,engine,preview,repo,auto=False,platform="windows",managed=False
     if topic=="material":return "Tak. Mogę lokalnie tworzyć tekstury PBR, np. cegłę, beton i drewno, z czterema mapami. Nie potrzebuję do tego modelu tekstowego ani GitHuba."
     if topic=="photo":return "Mogę przygotować zadanie generatora zdjęć w warsztacie GitHub i pokazać zweryfikowany wynik w czacie. "+online
     if topic=="model":
-        if preview:return "Mogę sam przygotować proste modele 3D, np. ławkę, stół i latarnię, ze sprawdzonych szablonów. Renderowanie wymaga warsztatu GitHub. "+online
-        return "Mogę przygotowywać proste modele 3D w Blenderze; renderowanie odbywa się w warsztacie GitHub. "+(engine_line+" " if engine=="offline" else "")+online
+        if preview:return "Mogę lokalnie tworzyć proste własne modele GLB z części, także stół z opisu wymiarów i kolorów, oraz pokazać uproszczony podgląd bez GitHuba. Złożone dowolne modele nie są jeszcze obsługiwane. Realistyczny render wymaga dodatkowego narzędzia. "+online
+        return "Mogę lokalnie tworzyć proste własne modele GLB z części i wybranych opisów, a także przygotować zadanie dla Blendera. Złożone dowolne modele nie są jeszcze obsługiwane. "+(engine_line+" " if engine=="offline" else "")+online
     if topic=="code":
         if preview and managed:return "Tak. Opisz problem w wybranym folderze. Jeśli zapisany model kodowania Qwen3 4B lub Qwen Coder 7B mieści się w RAM-ie, użyję go tylko na czas programowania. Zmiany do przeglądu."
         if preview:return "Ten profil rozmowy służy do prób rozmowy. Do proponowania kodu wybierz inny profil."

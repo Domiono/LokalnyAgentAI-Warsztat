@@ -1,0 +1,1 @@
+0.64 actual scene model budget from preceding GLB

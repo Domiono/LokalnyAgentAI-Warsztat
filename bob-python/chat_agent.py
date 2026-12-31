@@ -434,7 +434,12 @@ class ChatAgent:
         if calc is not None:
             self.add("user",text)
             return calculator_app064.handle(self,calc)
-        import project_model_save064
+        import model_scene_budget064,project_model_save064
+        model_budget=model_scene_budget064.request(text)
+        if model_budget is not None:
+            archive=project_model_save064.latest(self)
+            self.add("user",text)
+            return model_scene_budget064.handle(self,model_budget,archive)
         model_save=project_model_save064.request(text)
         if model_save is not None:
             archive=project_model_save064.latest(self)

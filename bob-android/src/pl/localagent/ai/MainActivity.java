@@ -1878,6 +1878,18 @@ public class MainActivity extends Activity {
                 catch(Exception e){chatReply(created?"Nie potwierdziłem zapisu; sprawdź nowy plik przed ponowieniem.":CalculatorApp064.BAD);}
             });return;
         }
+        final long[] modelBudget=ModelSceneBudget064.request(text);
+        if(modelBudget!=null){JSONObject prior=chatHistory.optJSONObject(chatHistory.length()-1);final String archiveName=prior!=null&&"assistant".equals(prior.optString("role"))?prior.optString("archive"):"";
+            hideKeyboard();chatInput.setText("");chatAppend("user",text);
+            if(!ChatMedia.validArchiveName(archiveName)){chatReply(ModelSceneBudget064.BAD);return;}
+            job("Sprawdzam rzeczywisty model i obciążenie sceny…",()->{
+                try{File archiveFile=new File(chatMediaDir(),archiveName);if(!archiveFile.isFile()||archiveFile.length()>ArtifactPhoto.MAX_ZIP)throw new IOException(ModelSceneBudget064.BAD);
+                    byte[] archive;try(InputStream in=new FileInputStream(archiveFile)){archive=ArtifactPhoto.readBounded(in,ArtifactPhoto.MAX_ZIP);}
+                    if(!archiveName.equals(ArtifactPhoto.sha(archive)+".zip"))throw new IOException(ModelSceneBudget064.BAD);
+                    chatReply(ModelSceneBudget064.report(getCacheDir(),archive,modelBudget[0],modelBudget[1]));
+                }catch(Exception e){chatReply(ModelSceneBudget064.BAD);}
+            });return;
+        }
         final String projectModelName=ProjectModelSave064.request(text);
         if(projectModelName!=null){JSONObject prior=chatHistory.optJSONObject(chatHistory.length()-1);final String archiveName=prior!=null&&"assistant".equals(prior.optString("role"))?prior.optString("archive"):"";
             hideKeyboard();chatInput.setText("");chatAppend("user",text);final Uri folder=tree;
