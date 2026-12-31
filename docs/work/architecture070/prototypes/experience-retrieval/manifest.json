@@ -1,0 +1,21 @@
+{
+  "status": "HOLD_NO_GAIN",
+  "lock_sha256": "5771623b8016e79470317b7fad9f53e79e97f9a0d73f4ad15eb9dd56e5faf440",
+  "audit_ref": "c67787e7a57f25343e2a9443a27439a4db493226",
+  "dependencies": {
+    "recovery070/learning/knowledge070.py": "4680ec6751efb75f9180ff15fb95aa06aa1ec89438001a2438d44c5616fed23f",
+    "recovery070/experience-private/private_experience070.py": "561e6655b1d69e823c1f1ba658c8445b3ef006db029bc6a70228fbd0e147e038",
+    "recovery070/experience-private/test_private070.py": "6b321155dce8df3c6911b61a19666265235755f95e7351ebbaf9874adad8961d",
+    "recovery070/experience-bank/bank070.py": "0076866d10fdf55b13f1c2a57fd0f54d8bdce900b5ce0e8cb89397f8033d2449",
+    "recovery070/experience-state/experience_state070.py": "f084142554193fcff4064bd76160234154d8ec1f685ccf09ac7fee576434220e"
+  },
+  "files": {
+    "locked.json": "5771623b8016e79470317b7fad9f53e79e97f9a0d73f4ad15eb9dd56e5faf440",
+    "preregister.sha256": "0c4b029420d34531de94f6b38ba6f1b59e621c19a10c73d48503a263c74851ca",
+    "citation_experience070.py": "6f4d434c7dc8c06747edd7c9f9a9144f04afbe4298c491595756d116f682ca07",
+    "test_retrieval070.py": "90873b7e6b65508500b75adcbe3479c8edb17afe5661581d751bba17469fde3e",
+    "actual.log": "41f02706e0ddca70093ba8431995533511abb8f8ada6bf1d812d376fdde42e71",
+    "result.json": "7c6da1091e34c98c3bd402c79bc1bd5dcb27b335eae5d7321607266e90e7839e",
+    "README.md": "701589cb0e9a872360a807ddc4c27e8de9463d60643cd30332d6fcffbe47c833"
+  }
+}
