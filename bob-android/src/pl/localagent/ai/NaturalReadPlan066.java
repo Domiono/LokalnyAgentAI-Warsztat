@@ -48,9 +48,14 @@ final class NaturalReadPlan066{
   }catch(Exception e){return new Plan(null,hold(z+1));}
   return new Plan(out,null);
  }
- static ReadonlyBatch065.Result execute(Plan p,ReadonlyBatch065.Reader reader){
+ static String report(Step s,ReadonlyBatch065.Reader reader){
+  if(s.ops.isEmpty())return s.answer;
+  ArrayList<String> values=new ArrayList<>();for(Read r:s.ops){String answer;try{answer=reader.read(r.kind,r.args);if(answer==null||answer.length()>1000)answer=ReadonlyBatch065.FAIL;}catch(Exception e){answer=ReadonlyBatch065.FAIL;}values.add(answer);}return String.join("\n",values);
+ }
+ static ReadonlyBatch065.Result execute(Plan p,ReadonlyBatch065.Reader reader){return execute(p,reader,new ArrayList<>());}
+ static ReadonlyBatch065.Result execute(Plan p,ReadonlyBatch065.Reader reader,List<String> reports){
   StringBuilder out=new StringBuilder("Wyniki kolejnych lokalnych odczytów:");boolean project=false;int i=0;
-  for(Step s:p.steps){out.append("\n").append(++i).append(". ");if(s.ops.isEmpty()){out.append(s.answer);continue;}project=true;ArrayList<String> values=new ArrayList<>();for(Read r:s.ops){String answer;try{answer=reader.read(r.kind,r.args);if(answer==null||answer.length()>1000)answer=ReadonlyBatch065.FAIL;}catch(Exception e){answer=ReadonlyBatch065.FAIL;}values.add(answer);}out.append(String.join("\n",values));}
+  for(Step s:p.steps){String value=report(s,reader);reports.add(value);out.append("\n").append(++i).append(". ").append(value);if(!s.ops.isEmpty())project=true;}
   out.append("\nKażdy krok ma osobny wynik. Nie uruchamiałem kodu ani sieci i nie zmieniałem plików.");return new ReadonlyBatch065.Result(out.toString(),null,project);
  }
 }

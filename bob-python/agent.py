@@ -225,7 +225,7 @@ class Workspace:
         nonce=None
         original=None
         undo_before=None
-        if journal is not None and (row.get("signal_repair066") or row.get("trace_name066")):
+        if journal is not None and (row.get("signal_repair066") or row.get("trace_name066") or row.get("node_repair067")):
             undo_before=journal.db.execute("SELECT * FROM last_local_edit WHERE id=1").fetchone()
         if journal is not None:
             if old is not None:
@@ -257,7 +257,7 @@ class Workspace:
             if final_check is not None:
                 try:final_check()
                 except Exception:
-                    if (row.get("signal_repair066") or row.get("trace_name066")) and journal is not None and nonce:
+                    if (row.get("signal_repair066") or row.get("trace_name066") or row.get("node_repair067")) and journal is not None and nonce:
                         # Restore previous undo only if our own uncommitted record is current.
                         with journal.db:
                             current=journal.db.execute("SELECT nonce,state FROM last_local_edit WHERE id=1").fetchone()

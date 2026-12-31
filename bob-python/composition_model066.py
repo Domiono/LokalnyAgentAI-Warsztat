@@ -14,7 +14,9 @@ RELATIONS=[
  ("top",re.compile(rf"na (?:srodku )?(?:czesci )?({ID})")),
  ("legs",re.compile(rf"pod czterema naroznikami (?:czesci )?({ID}) odsun ({N}) cm")),
  ("row",re.compile(rf"w rzedzie ([2-8]) na (?:czesci )?({ID}) wzdluz ([xy]) odstep ({N}) cm")),
- ("ring",re.compile(rf"w okregu ([3-8]) na (?:czesci )?({ID}) promien ({N}) cm"))
+ ("ring",re.compile(rf"w okregu ([3-8]) na (?:czesci )?({ID}) promien ({N}) cm")),
+ ("pair",re.compile(rf"po dwoch stronach (?:czesci )?({ID}) wzdluz ([xy]) odsun ({N}) cm")),
+ ("bridge",re.compile(rf"na obu (?:czesciach )?({ID})"))
 ]
 HELP=("Zbuduj model 3D z układu: brązowa bryła blat 80x50x4 cm na wysokości 70 cm; czarna bryła noga 5x5x70 cm pod czterema narożnikami blat odsuń 3 cm; czerwony walec kubek 10x10x15 cm na środku blat. "
       "Możesz również opisać grupę: w rzędzie 3 na części blat wzdłuż X odstęp 20 cm albo w okręgu 6 na części blat promień 15 cm. Podaj wymiary, nazwę i kolor każdej grupy; maks. 12 końcowych brył.")
@@ -35,7 +37,7 @@ def request(text):
 
 def layout_recipe(rows):
  if not 2<=len(rows)<=12:raise ValueError(BAD)
- placed={};groups=set();absolute=[];root=None;root_supported=False
+ placed={};groups=set();pairs={};absolute=[];root=None;root_supported=False
  def num(v):return float(v.replace(",","."))  # cm
  def place(name,shape,color,w,d,h,x,y,z):
   if name in placed or len(absolute)>=12 or (name in groups and name!=current_name):raise ValueError(BAD)
@@ -52,7 +54,18 @@ def layout_recipe(rows):
    if root is not None:raise ValueError(BAD)
    root=name;z=0 if kind=="ground" else num(args[0]);root_supported=z==0
    place(name,shape,color,W,D,H,0,0,z);continue
-  parent=args[0] if kind in ("top","legs") else args[1]
+  if kind=="bridge":
+   pair=args[0]
+   if pair not in pairs or shape!="box":raise ValueError(BAD)
+   left,right,base=pairs[pair];a,b,base=placed[left],placed[right],placed[base]
+   # Both full rectangular top faces on the same height; bridge stays inside original support footprint.
+   if abs(a[5]+a[2]-b[5]-b[2])>1e-7:raise ValueError(BAD)
+   lx=min(a[3]-a[0]/2,b[3]-b[0]/2);hx=max(a[3]+a[0]/2,b[3]+b[0]/2)
+   ly=min(a[4]-a[1]/2,b[4]-b[1]/2);hy=max(a[4]+a[1]/2,b[4]+b[1]/2)
+   x,y=(lx+hx)/2,(ly+hy)/2
+   if W<hx-lx-1e-8 or D<hy-ly-1e-8 or abs(x-base[3])+W/2>base[0]/2+1e-8 or abs(y-base[4])+D/2>base[1]/2+1e-8:raise ValueError(BAD)
+   place(name,shape,color,W,D,H,x,y,a[5]+a[2]);continue
+  parent=args[0] if kind in ("top","legs","pair") else args[1]
   if parent not in placed:raise ValueError(BAD)
   pw,pd,ph,px,py,pz,ps=placed[parent]
   if ps!="box":raise ValueError(BAD)
@@ -67,6 +80,14 @@ def layout_recipe(rows):
    for k,(sx,sy) in enumerate(((-1,-1),(1,-1),(-1,1),(1,1))):
     x,y=px+sx*ox,py+sy*oy;check_fit(x,y);place(name+"_"+str(k+1),shape,color,W,D,H,x,y,0)
    root_supported=True
+  elif kind=="pair":
+   axis=args[1];inset=num(args[2]);offset=(pw/2-W/2 if axis=="x" else pd/2-D/2)-inset
+   if shape!="box" or axis not in ("x","y") or inset<0 or 2*offset<=(W if axis=="x" else D)+1e-8:raise ValueError(BAD)
+   members=[]
+   for k,sign in enumerate((-1,1)):
+    x=px+(sign*offset if axis=="x" else 0);y=py+(sign*offset if axis=="y" else 0)
+    check_fit(x,y);child=name+"_"+str(k+1);place(child,shape,color,W,D,H,x,y,pz+ph);members.append(child)
+   pairs[name]=(*members,parent)
   elif kind in ("row","ring"):
    count=int(args[0]);pitch=num(args[-1])
    if not pitch>0:raise ValueError(BAD)

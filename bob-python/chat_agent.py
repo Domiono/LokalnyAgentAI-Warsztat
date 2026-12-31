@@ -486,6 +486,9 @@ class ChatAgent:
         import review_propose066
         review_path=review_propose066.request(text)
         if review_path is not None:return review_propose066.handle(self,text,review_path)
+        import plan_step067
+        replay_step=plan_step067.request(text)
+        if replay_step is not None:return plan_step067.handle(self,text,replay_step,a)
         import natural_read_plan066
         read_plan=natural_read_plan066.request(text)
         if read_plan is not None:
@@ -2083,6 +2086,9 @@ class ChatAgent:
         if aspect is not None and isinstance(a,dict) and a.get("kind") in ("research","search"):
             refined=research_refine061.plan(a,aspect)
             if refined is None:return self.result(research_refine061.HOLD,anchor=a)
+            import research_reuse067
+            reused=research_reuse067.answer(a,refined)
+            if reused is not None:return self.result(reused,anchor=a)
             root,q,site=refined
             if site:
                 answer,links,sources=site_research055.run(site,q,progress=progress,preview=preview)
@@ -2412,7 +2418,8 @@ class ChatAgent:
                 fixed,_=photo_prompt(prior)
                 if self.s.repo is None:return self.result("Do zdjęcia nie potrzebujesz folderu. Połącz GitHub, a potem ponów prośbę.")
                 return self.result("Do zdjęcia nie potrzebujesz folderu projektu. Wpisz ponownie: "+fixed+". Następnie zatwierdź zadanie przyciskiem.")
-        tool="material" if follow=="material_size" else intent(text)
+        import godot_node_repair067
+        tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) else intent(text)
         if tool=="photo_clarify":return self.result("Chcesz wygenerować nowy obraz czy pokazać zrzut rzeczywistego błędu?")
         if tool=="confirm_hint":
             if self.flow and self.flow.get("plan_id") and self.s.repo:
@@ -2449,6 +2456,9 @@ class ChatAgent:
                         diff="".join(difflib.unified_diff(old.splitlines(True),p["text"].splitlines(True),fromfile="przed",tofile="po"))
                         if len(diff)<=1200:answer+="\n"+diff
                     return self.result(answer,diagnosis=detail,diagnosis_details=answer,anchor=self.diagnosis_anchor(detail))
+        if tool in ("diagnosis","programming"):
+            node_repair=godot_node_repair067.handle(self,text)
+            if node_repair is not None:return self.result(node_repair)
         import godot_signal_repair066
         if tool in ("diagnosis","programming"):
             signal_repair=godot_signal_repair066.handle(self,text)

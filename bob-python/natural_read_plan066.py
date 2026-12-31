@@ -71,25 +71,34 @@ def prepare(rows):
         except (ValueError,TypeError,ArithmeticError,OverflowError,RecursionError):return None,HOLD.format(i=i)
         return None,HOLD.format(i=i)
     return out,None
-def execute(chat,text,steps):
-    # Reject unsafe path for whole plan before reading any file. Missing ordinary
-    # paths are reported independently when the actual read is attempted.
+def safe(chat,steps):
     for _,ops,_ in steps:
         for _,args in ops:
             try:safe_path(chat.s.w.root,args[0],must_exist=False)
-            except (ValueError,OSError):return chat.result(PRIVATE)
+            except (ValueError,OSError):return False
+    return True
+def step_report(chat,step):
+    _,ops,answer=step
+    if not ops:return answer
     tools={"csv":old.csv_stats054.run,"json":artifact.json_keys052.run,"hash":artifact.file_hash055.run,"glb":artifact.glb_bounds059.run,"csvstructure":artifact.csv_check053.run,"png":artifact.png_info052.run,"wav":artifact.wav_check055.run,"zip":artifact.zip_metadata056.run,"glbmeta":artifact.glb_summary053.run}
+    messages=[]
+    for kind,args in ops:
+        try:out=tools[kind](chat.s.w,*args)
+        except (ValueError,OSError,TypeError,UnicodeError,ArithmeticError,RecursionError,AttributeError,IndexError,KeyError):out=old.FAIL
+        messages.append(out[:1000] if isinstance(out,str) and len(out)<=1000 else old.FAIL)
+    return "\n".join(messages)
+def execute(chat,text,steps):
+    if not safe(chat,steps):return chat.result(PRIVATE)
     result=["Wyniki kolejnych lokalnych odczytów:"]
-    for i,(command,ops,answer) in enumerate(steps,1):
-        if not ops:result.append(f"{i}. {answer}");continue
-        messages=[]
-        for kind,args in ops:
-            try:out=tools[kind](chat.s.w,*args)
-            except (ValueError,OSError,TypeError,UnicodeError,ArithmeticError,RecursionError,AttributeError,IndexError,KeyError):out=old.FAIL
-            messages.append(out[:1000] if isinstance(out,str) and len(out)<=1000 else old.FAIL)
-        result.append(f"{i}. "+("\n".join(messages)))
+    reports=[]
+    for i,step in enumerate(steps,1):
+        report=step_report(chat,step);reports.append(report)
+        result.append(f"{i}. {report}")
     result.append("Każdy krok ma osobny wynik. Nie uruchamiałem kodu ani sieci i nie zmieniałem plików.")
-    return chat.result("\n".join(result),anchor={"kind":"project_read","project":chat.project_key()} if any(ops for _,ops,_ in steps) else None)
+    import plan_step067
+    # Anchor retains only bounded digests, not duplicate contents, and is
+    # valid only while exact user plan remains in current conversation.
+    return chat.result("\n".join(result),anchor=plan_step067.anchor(chat.project_key(),text,reports))
 def handle(chat,text,rows):
     steps,error=prepare(rows)
     chat.add("user","[Pominięto prywatny plan]" if error==PRIVATE else text)

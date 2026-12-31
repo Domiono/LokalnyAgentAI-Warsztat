@@ -9,13 +9,13 @@ ID=r"[a-z0-9_-]{1,25}"
 HEAD=re.compile(r"(?:zrob|stworz|zbuduj|wymodeluj|przygotuj) (?:mi )?(?:prosty |wlasny )?model 3d(?: [a-z0-9_-]+){1,6}")
 ROOT=re.compile(rf"(?:niech )?({ID}) (?:to|ma byc|bedzie) (.+)")
 ACT=r"(?:postaw|poloz|umiesc|ustaw|dodaj|daj)"
-PLACED=re.compile(rf"(na|pod) (?:srodku )?({ID}) {ACT} (.+)")
+PLACED=re.compile(rf"(na obu|na|pod) (?:srodku )?({ID}) {ACT} (.+)")
 COLOR={"bial":"biala","czarn":"czarna","szar":"szara","czerwon":"czerwona","niebiesk":"niebieska","zielon":"zielona","brazow":"brazowa","zolt":"zolta"}
 MATERIAL={"drewnian":"wood","metalow":"metal","kamienn":"stone","tkaninow":"fabric"}
 SHAPES={"plyta":"bryla","plyte":"bryla","plyty":"bryla","plyta":"bryla","deska":"bryla","deske":"bryla","deski":"bryla","deska":"bryla","bryla":"bryla","bryle":"bryla","bryly":"bryla","prostopadloscian":"bryla","prostopadlosciany":"bryla","noga":"bryla","nogi":"bryla","noge":"bryla","walec":"walec","walce":"walec","kula":"kula","kule":"kula","kuli":"kula","stozek":"stozek","stozki":"stozek"}
 COUNTS={"dwa":2,"dwie":2,"trzy":3,"cztery":4,"piec":5,"szesc":6,"siedem":7,"osiem":8,**{str(i):i for i in range(2,9)}}
 ADJ_END=r"(?:a|e|y|i|a?ego|ej|ym|ych|u)?"
-DESC=re.compile(rf"(?:(\w+) )?({'|'.join(COLOR)}){ADJ_END} (?:(?:({'|'.join(MATERIAL)}){ADJ_END}) )?({'|'.join(SHAPES)})(?: o nazwie ({ID}))?\s*,?\s*(.+)")
+DESC=re.compile(rf"(?:(\w+) )?({'|'.join(COLOR)}){ADJ_END} (?:(?:({'|'.join(MATERIAL)}){ADJ_END}) )?({'|'.join(SHAPES)})\b(?: o nazwie ({ID}))?\s*,?\s*(.+)")
 DIMS=[
  (re.compile(rf"(?:o wymiarach )?({N})\s*(?:na|x|×)\s*({N})\s*(?:na|x|×)\s*({N})\s*cm"),"triple"),
  (re.compile(rf"(?:(?:o szerokosci|szerokosc) )({N}) cm,? (?:o )?(?:glebokosci|glebokosc) ({N}) cm(?:,? i|,) (?:o )?(?:wysokosci|wysokosc|grubosci|grubosc) ({N}) cm"),"triple"),
@@ -28,8 +28,9 @@ RAISED=re.compile(rf",?\s*(?:ze spodem|spod) ({N}) cm (?:nad ziemia|nad podloga|
 LEGS=re.compile(rf",?\s*po jednej w kazdym narozniku,? ({N}) cm od krawedzi")
 ROW=re.compile(rf",?\s*w rzedzie wzdluz (szerokosci|glebokosci) co ({N}) cm")
 RING=re.compile(rf",?\s*w okregu o promieniu ({N}) cm")
-ALIASES={"podstawie":"podstawa","podstawy":"podstawa","podstawa":"podstawa","blacie":"blat","blatem":"blat","blatu":"blat","polce":"polka","polka":"polka","polki":"polka","platformie":"platforma","platforma":"platforma","platformy":"platforma"}
-HELP=("Opisz każdą część osobnym zdaniem, np. „Zrób model 3D stojaka. Podstawa to szara płyta o szerokości 60 cm, głębokości 40 cm i grubości 5 cm, na ziemi. Na podstawie postaw czerwony walec o nazwie slupek, o średnicy 12 cm i wysokości 35 cm.” Możesz podać także cztery nogi pod narożnikami, rząd lub okrąg. Nie zgaduję pominiętych wymiarów ani szczegółów.")
+PAIR=re.compile(rf",?\s*(po lewej i prawej stronie|z przodu i z tylu),? ({N}) cm od krawedzi")
+ALIASES={"podstawie":"podstawa","podstawy":"podstawa","podstawa":"podstawa","blacie":"blat","blatem":"blat","blatu":"blat","polce":"polka","polka":"polka","polki":"polka","platformie":"platforma","platforma":"platforma","platformy":"platforma","bokach":"boki","wspornikach":"wsporniki","slupkach":"slupki"}
+HELP=("Opisz każdą część osobnym zdaniem, np. „Zrób model 3D stojaka. Podstawa to szara płyta o szerokości 60 cm, głębokości 40 cm i grubości 5 cm, na ziemi. Na podstawie postaw czerwony walec o nazwie slupek, o średnicy 12 cm i wysokości 35 cm.” Możesz podać także cztery nogi pod narożnikami, rząd, okrąg lub dwie płyty po bokach z płytą ułożoną na obu. Nie zgaduję pominiętych wymiarów ani szczegółów.")
 BAD="Nie utworzyłem modelu z opisu. Sprawdź niepowtarzalne nazwy, kompletne wymiary, dopasowanie na podstawie i brak przenikania. Nie pomijam nierozpoznanych szczegółów. "+HELP
 def request(text):
  t=" ".join(fold(text).split()).rstrip(" .!?")
@@ -75,8 +76,12 @@ def request(text):
    q=LEGS.fullmatch(rest)
    if count!=4 or not q:return ()
    kind,args="legs",(parent,q[1])
+  elif relation=="na obu":
+   if count!=1 or rest:return ()
+   kind,args="bridge",(parent,)
   elif relation=="na":
    if count==1 and not rest:kind,args="top",(parent,)
+   elif count==2 and (q:=PAIR.fullmatch(rest)):kind,args="pair",(parent,"x" if q[1]=="po lewej i prawej stronie" else "y",q[2])
    elif count>=2 and (q:=ROW.fullmatch(rest)):kind,args="row",(str(count),parent,"x" if q[1]=="szerokosci" else "y",q[2])
    elif count>=3 and (q:=RING.fullmatch(rest)):kind,args="ring",(str(count),parent,q[1])
    else:return ()
@@ -86,7 +91,7 @@ def request(text):
  # Resolve explicit dependencies rather than requiring exact order of clauses.
  pending=list(rows);out=[];done=set()
  while pending:
-  ready=next((r for r in pending if r[6] in ("ground","raised") or (r[7][0] if r[6] in ("top","legs") else r[7][1]) in done),None)
+  ready=next((r for r in pending if r[6] in ("ground","raised") or (r[7][0] if r[6] in ("top","legs","pair","bridge") else r[7][1]) in done),None)
   if ready is None:return ()
   out.append(ready);done.add(ready[2]);pending.remove(ready)
  return out
@@ -114,5 +119,6 @@ def handle(chat,rows):
   r,png,archive,report=build(rows);anchor,_=prepare(chat,r)
   if not current(chat,anchor):return chat.result(BAD)
   w,h,d=report["dimensions_m"]
-  return chat.result(f"Zbudowałem model z opisu: {report['parts']} części, {w*100:.1f} × {d*100:.1f} × {h*100:.1f} cm, {report['triangles']} trójkątów. Wymiary i rozmieszczenie wynikają z podanych zdań. Płyty, deski i nogi to bryły prostokątne; materiały są proceduralne. Rzeczywisty GLB i edytowalna recepta w ZIP. To szkic, nie fotorealizm ani ocena nośności.",anchor=anchor,photo_image=base64.b64encode(png).decode(),model_archive=base64.b64encode(archive).decode())
+  support=" Sprawdziłem wspólny poziom i pełne pokrycie obu prostokątnych podpór." if any(q[6]=="bridge" for q in rows) else ""
+  return chat.result(f"Zbudowałem model z opisu: {report['parts']} części, {w*100:.1f} × {d*100:.1f} × {h*100:.1f} cm, {report['triangles']} trójkątów. Wymiary i rozmieszczenie wynikają z podanych zdań.{support} Płyty, deski i nogi to bryły prostokątne; materiały są proceduralne. Rzeczywisty GLB i edytowalna recepta w ZIP. To szkic, nie fotorealizm ani ocena nośności.",anchor=anchor,photo_image=base64.b64encode(png).decode(),model_archive=base64.b64encode(archive).decode())
  except (ValueError,TypeError,KeyError,OSError,OverflowError):return chat.result(BAD)
