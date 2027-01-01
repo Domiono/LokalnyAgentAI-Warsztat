@@ -24,7 +24,7 @@ def verify(text):
   g=r['generation'];expected=f'SPAWN gen={g} mode={mode} parent={o[0]} self={w[0]} child={c[0]}\nGO gen={g} child={c[0]}\nREAPED gen={g} child={c[0]} phase=0 exit={exitval} signal=0\n'
   assert r['receipt']==expected
   log=r['engine_log'];assert isinstance(log,str) and 0<len(log.encode())<=65536 and 'synthetic' not in log and 'CANNOT LINK EXECUTABLE' not in log and 'model loaded' not in log and "couldn't bind HTTP server socket" not in log and 'exiting due to HTTP server error' not in log
-  if mode=='version':assert '7b923e60a' in log
+  if mode=='version':assert log=='version: 1.2.0-dev (build 1, commit 7b923e6)\nbuilt with Clang 19.0.1 for Android x86_64\n'
   else:assert "invalid magic characters: 'NOPE', expected 'GGUF'" in log and 'exiting due to model loading error' in log
  return {'status':'PASS_actual_pinned_x86_server_no_weights_owner_waitpid','proof':d,'arm64_runtime':False,'physical_s25':False,'owner_death_unproven':True}
 if __name__=='__main__':print(json.dumps(verify(Path(sys.argv[1]).read_text()),indent=2,sort_keys=True))

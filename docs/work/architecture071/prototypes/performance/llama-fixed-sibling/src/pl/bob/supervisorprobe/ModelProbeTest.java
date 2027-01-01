@@ -4,6 +4,8 @@ import android.app.*;import android.content.*;import android.os.*;import android
 public final class ModelProbeTest extends Instrumentation{
  static final long CAP=393216,FLOOR=524288,INITIAL=1048576;
  static long peak,minFree=Long.MAX_VALUE;
+ /** Exact observed version for full source SHA and pinned NDK verified at build. */
+ static boolean exactVersion(String text){return "version: 1.2.0-dev (build 1, commit 7b923e6)\nbuilt with Clang 19.0.1 for Android x86_64\n".equals(text);}
  static void sample(Context c,Owned.Id... ids)throws Exception{
   long f=Owned.available(c);minFree=Math.min(minFree,f);Owned.need(f>=FLOOR,"guest free floor");
   Owned.Id me=Owned.identity(android.os.Process.myPid());Owned.need(me!=null,"owner");long total=me.hwm;
@@ -43,7 +45,7 @@ public final class ModelProbeTest extends Instrumentation{
    String want="SPAWN gen="+gen+" mode="+mode+" parent="+owner.pid+" self="+wrapper.pid+" child="+child.pid+"\nGO gen="+gen+" child="+child.pid+"\nREAPED gen="+gen+" child="+child.pid+" phase=0 exit="+expected+" signal=0\n";
    Owned.need(exact.equals(want),"exact native generation/waitpid receipt");
    Owned.gone(wrapper,2000);Owned.gone(child,2000);Owned.need(Owned.live(owner),"owner survived");sample(c);
-   String text=Owned.read(log,65536);Owned.need(mode.equals("version")?text.contains("7b923e60a")&&!text.contains("synthetic"):text.contains("invalid magic characters: 'NOPE', expected 'GGUF'")&&text.contains("exiting due to model loading error"),"real pinned engine diagnostic");
+   String text=Owned.read(log,65536);Owned.need(mode.equals("version")?exactVersion(text):text.contains("invalid magic characters: 'NOPE', expected 'GGUF'")&&text.contains("exiting due to model loading error"),"real pinned engine diagnostic");
    Owned.need(!text.contains("couldn't bind HTTP server socket")&&!text.contains("exiting due to HTTP server error")&&!text.contains("CANNOT LINK EXECUTABLE")&&!text.contains("model loaded"),"invalid path not proven");
    if(mode.equals("invalid"))Owned.need(invalid.length()==4&&Owned.read(invalid,4).equals("NOPE"),"invalid fixture unchanged");
    else Owned.need(!invalid.exists(),"no fixture for version");
