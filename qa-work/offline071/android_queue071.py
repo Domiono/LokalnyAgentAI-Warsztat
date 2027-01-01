@@ -1,7 +1,7 @@
 """Disposable emulator gate. First transition reachable; second deliberately forced old scope.
 Requires exact inject_queue071 and reviewed provider-cut inject on private test APK.
 """
-import os,time,shlex,json,xml.etree.ElementTree as ET
+import os,time,shlex,json,atexit,xml.etree.ElementTree as ET
 from android_controls import adb,capture,node,tap,wait_for,last_turn,OUT
 from android_input065 import send_exact
 from fixtures070 import files
@@ -16,6 +16,11 @@ def item(key):
 def history():return item('chat_history') or []
 def log():return adb('logcat','-d','-s','BobCeiling071:I')
 def attempts():return log().count(b'QA_PUBLIC_ENTER')
+# Preserve durable native trace even if a later visual assertion fails.
+@atexit.register
+def save_trace071():
+ try:(OUT/'queue071-modes.log').write_bytes(log())
+ except Exception:pass
 def marker(text,count=1,timeout=80):
  t=time.monotonic()+timeout
  while time.monotonic()<t:
@@ -44,16 +49,16 @@ adb('shell','am','start','-W','-n',ACT);time.sleep(5)
 tap(node('Projekt:'));tap(wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None)));tap(wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None)));node('Projekt: BobQA')
 adb('logcat','-c')
 # Actual independent tools pilot is standard, whilst next typed chat preselected local.
-tap(node('Ta wiadomość: standardowo'));node('Ta wiadomość: lokalnie');plan(True);marker('QA_PILOT_FIRST_VERIFIED STANDARD');confirmed_prefix();assert attempts()==0
+tap(node('Ta wiadomość: standardowo'));node('Ta wiadomość: lokalnie');plan(True);marker('QA_PILOT_FIRST_VERIFIED STANDARD');confirmed_prefix();assert attempts()==0;before_standard=history()
 # Busy selector cannot widen or change the pending mode.
 tap(node('Ta wiadomość: lokalnie'));node('Zakres nowej wiadomości wybierz po jego zakończeniu.');node('Ta wiadomość: lokalnie')
-send_exact(LOCAL);node('Wstrzymuję plan');marker('QA_PILOT_CALLBACK old=STANDARD next=LOCAL_ONLY selected=LOCAL_ONLY');node('Ta wiadomość jest lokalna');last_turn('Ta wiadomość jest lokalna',submitted=LOCAL);assert attempts()==0;assert_revoke();node('Ta wiadomość: standardowo');capture('queue071-standard-local')
+send_exact(LOCAL);marker('QA_PILOT_CALLBACK old=STANDARD next=LOCAL_ONLY selected=LOCAL_ONLY');node('Ta wiadomość jest lokalna');last_turn('Ta wiadomość jest lokalna',submitted=LOCAL);assert history()[:-2]==before_standard and len(history())==len(before_standard)+2;assert attempts()==0;assert_revoke();node('Ta wiadomość: standardowo');capture('queue071-standard-local')
 # Forced old local worker: synthetic injection ONLY changes old native worker capture.
 # User still sees and queues an explicit STANDARD new chat. Actual queue/revoke/old scoped callback unchanged.
 plan(False);marker('QA_PILOT_FIRST_VERIFIED LOCAL_ONLY');confirmed_prefix();before=history();assert attempts()==0;node('Ta wiadomość: standardowo')
-send_exact(STD);node('Wstrzymuję plan');marker('QA_PILOT_CALLBACK old=LOCAL_ONLY next=STANDARD selected=STANDARD');node('Polecenie czeka. Sprawdź zakres i wyślij ponownie.');edit(STD);assert history()==before;assert_revoke();assert attempts()==0;capture('queue071-held-standard')
+send_exact(STD);marker('QA_PILOT_CALLBACK old=LOCAL_ONLY next=STANDARD selected=STANDARD');node('Polecenie czeka. Sprawdź zakres i wyślij ponownie.');edit(STD);assert history()==before;assert_revoke();assert attempts()==0;capture('queue071-held-standard')
 # Fresh genuine user send (without changing text): only now one public lower-executor entry.
-tap(node('↑'));node('QA transport cut');last_turn('QA transport cut',submitted=STD);assert attempts()==1;capture('queue071-fresh-standard')
+tap(node('↑'));node('QA transport cut');last_turn('QA transport cut',submitted=STD);assert history()[:-2]==before and len(history())==len(before)+2;assert attempts()==1;capture('queue071-fresh-standard')
 for p,b in ORIG.items():assert adb('exec-out','cat',DATA+'/'+p)==b
 assert b'.gguf' not in adb('shell','run-as',PKG,'ls','files');(OUT/'queue071-modes.log').write_bytes(log())
 print('PASS reachable STANDARD pilot→LOCAL correction and forced old LOCAL boundary→retained STANDARD draft→fresh real send exactly once; real read prefix, old checkpoint revoked, sources unchanged')

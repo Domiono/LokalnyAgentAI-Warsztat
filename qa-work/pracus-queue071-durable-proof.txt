@@ -1,0 +1,1 @@
+0.71 isolated exact product queue native proof; remove only transient status timing assertion, preserve actual durable callback/history/transport; bounded wait for stop
