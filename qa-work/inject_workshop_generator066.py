@@ -4,9 +4,11 @@ from pathlib import Path
 assert os.environ.get("BOB_TEST_ONLY")=="1" and sys.argv[1:]==["--test-only"]
 p=Path(__file__).resolve().parents[1]/"bob-android/src/pl/localagent/ai/MainActivity.java"
 s=p.read_text(encoding="utf-8")
-needle='''        if(!busy)ghStartup();'''
-replace='''        if(new File(getFilesDir(),"qa-workshop-generator066").isFile()){
-            job("QA warsztat",()->{
+needle='''        TurnCeiling071.require(TurnCeiling071.Effect.REMOTE);
+        String token=workshop.load();'''
+replace='''        TurnCeiling071.require(TurnCeiling071.Effect.REMOTE);
+        if(new File(getFilesDir(),"qa-workshop-generator066").isFile()){
+                android.util.Log.i("BobWorkshop066QA","QA_WORKSHOP_EXPLICIT_ENTER");
                 ghSession=new GitHubControl("Example","Workshop",new GitHubControl.Transport(){
                     public JSONObject call(String method,String path,JSONObject data)throws Exception{
                         if(!"GET".equals(method)||!path.startsWith("/repos/Example/Workshop"))throw new IOException("QA forbids writes");
@@ -18,8 +20,9 @@ replace='''        if(new File(getFilesDir(),"qa-workshop-generator066").isFile(
                         }finally{c.disconnect();}
                     }
                 },makeStore());
-                ui(()->{workshopStatus.setText("QA warsztat gotowy");status.setText("QA warsztat gotowy");showChatStatus("QA warsztat gotowy");});
-            });
-        }else if(!busy)ghStartup();'''
+                ui(()->{workshopStatus.setText("QA warsztat gotowy");ghStatus.setText("QA warsztat gotowy");status.setText("QA warsztat gotowy");showChatStatus("QA warsztat gotowy");refreshChatActions();});
+                return;
+        }
+        String token=workshop.load();'''
 assert s.count(needle)==1 and "qa-workshop-generator066" not in s
 p.write_text(s.replace(needle,replace),encoding="utf-8")
