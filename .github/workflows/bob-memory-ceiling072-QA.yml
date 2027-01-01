@@ -1,0 +1,188 @@
+name: Bob 0.72 stage9 memory ceiling focused Android QA
+on:
+  push:
+    branches: [bob/qa-final-memory-ceiling072]
+    paths: ['qa-work/pracus-memory-ceiling072-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-final-memory-ceiling072' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      BOB_CASES: required_context072
+      BOB_INJECTS: inject_required_context072.py
+      BOB_RUNTIME: none
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check KVM and SDK, compile test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          parent='966c62f79c2f19dc84ffdf05579a5f2ef748a001'
+          [[ "$parent" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD^)" = "$parent"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-memory-ceiling072-QA.txt)" = "$(printf 'A\tqa-work/pracus-memory-ceiling072-QA.txt')"
+          mkdir -p result
+          test "$(git rev-parse "${parent}^{tree}")" = 72024c0656a3dffaf7b7007f1fb02d463672eba2
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          python3 - "$PWD" "$PWD" 7fd8a04f200e5554fa31a8d88349ba35d21f498a454961be25f8b9addbd698ba aa096e85f2f244ccdd4671b6fa5f2efbac0eab97ad41e77d4da15a276a8ed27a 5404 <<'PYEXACT' | tee result/source-proof.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,expected_delta,expected_projection,expected_count= sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{64}',expected_delta) and re.fullmatch('[a-f0-9]{64}',expected_projection) and expected_count.isascii() and expected_count.isdecimal(),'unresolved exact release pins')
+          raw_delta=git('diff','--no-renames','--name-status','-z','HEAD^','HEAD')
+          need(sha(raw_delta)==expected_delta,'reviewed exact delta status/path list mismatch')
+          changed=set(x.decode('utf-8','strict') for x in git('diff','--no-renames','--name-only','-z','HEAD^','HEAD').split(b'\0') if x)
+          base=pathlib.Path(source).resolve(strict=True)
+          hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file required')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          projected={k:v for k,v in hashes.items() if k not in changed}
+          need(len(projected)==int(expected_count) and manifest(projected)==expected_projection,'unchanged source projection mismatch')
+          print(json.dumps({'status':'PASS_EXACT_RELEASE_PROJECTION','delta_sha256':sha(raw_delta),'projected_count':len(projected),'projected_sha256':manifest(projected),'tracked_count':len(hashes),'full_source_manifest_sha256':manifest(hashes)},sort_keys=True))
+          PYEXACT
+          echo '5fd15a31d9c56a9b92dde5100d84773a4ee10770277c688042b3f27ec37b1a0b  qa-work/android_required_context072.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo 'adca4d494caa0465480e4a08922d6de06ce8a0c996601dcb187b4fb742992ae1  qa-work/inject_required_context072.py' | sha256sum -c - | tee -a result/source-proof.txt
+          echo '8ab7edfe265bf99272770f2d9294ad3f17c25c68ca1a00bc17584e317a692ef5  qa-work/pracus-memory-ceiling072-QA.txt' | sha256sum -c - | tee -a result/source-proof.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          archive="$RUNNER_TEMP/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/final-geometry-assets" "$PWD" | tee result/geometry-assets.log
+          printf 'Synthetic QA injector: %s\n' "$BOB_INJECTS" | tee result/qa-injections.txt
+          for fixture in $BOB_INJECTS; do if [[ "$fixture" != "none" ]]; then sha256sum "qa-work/$fixture" | tee -a result/qa-injections.txt; BOB_TEST_ONLY=1 python3 "qa-work/$fixture" --test-only; fi; done
+          cd bob-android
+          python3 - <<'PY2'
+          from pathlib import Path
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PY2
+          # Update version metadata only in disposable emulator build.
+          test "$(grep -o 'versionCode="50"' AndroidManifest.xml | wc -l)" = 1
+          test "$(grep -o 'versionName="0.50"' AndroidManifest.xml | wc -l)" = 1
+          sed -i 's/versionCode="50"/versionCode="72"/;s/versionName="0.50"/versionName="0.72"/' AndroidManifest.xml
+          grep -q 'versionCode="72"' AndroidManifest.xml
+          grep -q 'versionName="0.72"' AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          mkdir -p result ../result
+          git diff --stat | tee -a ../result/qa-injections.txt
+          sha256sum AndroidManifest.xml src/pl/localagent/ai/MainActivity.java | tee -a ../result/qa-injections.txt
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1 || { cp /tmp/bob-build.log result/; tail -100 /tmp/bob-build.log; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+          cd ..
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify /tmp/QA-ONLY.apk
+          sha256sum /tmp/QA-ONLY.apk > result/qa-apk-proof.txt
+          python3 - <<'PYGEOMETRY' | tee result/geometry-apk-assets.txt
+          import hashlib,json,zipfile
+          from pathlib import Path
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          with zipfile.ZipFile('/tmp/QA-ONLY.apk') as z:
+           for n,h in m.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+             print(n,h,len(b))
+          PYGEOMETRY
+      - name: Actual API35 context and memory scope UI only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          emulator -avd bobqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; if [ -d group-output ]; then if [ -d result ]; then mv result group-output/interrupted || true; fi; mv group-output result || true; fi; mkdir -p result; tail -100 /tmp/emulator.log > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install /tmp/QA-ONLY.apk
+          export BOB_DISPOSABLE_HISTORY=1
+          # This VM has only disposable QA data; never clear a physical device.
+          adb get-serialno | grep -q '^emulator-'
+          mv result group-output
+          test_failed=0
+          mkdir -p group-output/native-runtime
+          for name in $BOB_CASES; do
+            adb shell cmd statusbar collapse || true
+            adb shell am force-stop pl.localagent.ai.bob
+            adb shell pm clear pl.localagent.ai.bob | grep -q Success
+            adb shell rm -rf /sdcard/Documents/BobQA
+            adb logcat -c
+            mkdir -p result
+            set +e
+            if [[ "$name" = required_context072 ]]; then export PYTHONPATH="$PWD/bob-python:$PWD/qa-work"; fi
+            python3 "qa-work/android_${name}.py" 2>&1 | tee result/ui.txt
+            rc=${PIPESTATUS[0]}
+            if [[ "$name" = required_context072 && "$rc" = 0 ]]; then
+              if ! grep -q '^PASS actual Android UI combined context and current owner:' result/ui.txt || ! grep -q '^PASS actual Android UI synthetic transport:' result/ui.txt; then rc=1; fi
+            fi
+            if [[ "$rc" = 0 ]]; then
+              if [[ -f result/required-context072-trace.txt ]]; then
+                cp result/required-context072-trace.txt group-output/native-runtime/context072-trace.txt
+              else
+                rc=1
+              fi
+            fi
+            set -e
+            adb logcat -d -s AndroidRuntime:E > result/android-runtime.log || true
+            echo "$name ui=$rc" | tee -a group-output/status.txt
+            if [ "$rc" != "0" ]; then test_failed=1; fi
+            mv result "group-output/$name"
+          done
+          mv group-output result
+          test "$test_failed" = 0
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
