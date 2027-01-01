@@ -21,8 +21,18 @@ with tempfile.TemporaryDirectory() as td:
   try:
    proof={}
    for i,(q,e) in enumerate(STEPS):
-    if i==3:close(child,page);child,page=start(browser)
+    if i==3:
+     close(child,page);child,page=start(browser)
+     # Startup history loads asynchronously. Confirm the exact three
+     # persisted pairs and learned selection before sending another turn.
+     prior=page.locator('#chat-history .bubble')
+     expect(prior).to_have_count(2*i)
+     for j,(old_q,old_e) in enumerate(STEPS[:i]):
+      expect(prior.nth(2*j)).to_have_text(old_q)
+      expect(prior.nth(2*j+1)).to_contain_text(old_e)
+     assert raw()==proof['raw']
     if i==6:(d/'c').mkdir();(d/'c/settings.json').write_bytes(b'{}')
+    expect(page.locator('#chat-history .bubble')).to_have_count(2*i)
     before=page.locator('#chat-history .bubble').count();page.locator('#chat-input').fill(q);expect(page.locator('#chat-input')).to_have_value(q);page.locator('#chat-send').click();expect(page.locator('#chat-history .bubble')).to_have_count(before+2)
     last=page.locator('#chat-history .bubble').last;expect(last).to_contain_text(e);expect(page.locator('#chat-history .bubble').nth(-2)).to_have_text(q);expect(page.locator('#chat-send')).to_be_enabled()
     verify(i,last.inner_text(),raw(),proof);page.screenshot(path=str(ROOT/f'filechoice069-{i}.png'))
