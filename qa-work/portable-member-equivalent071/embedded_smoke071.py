@@ -1,6 +1,21 @@
 """Run by actual extracted bundled python.exe on authorized Windows only."""
 import base64,ctypes,hashlib,http.client,io,json,os,platform,struct,subprocess,sys,threading,zipfile
 from pathlib import Path
+import re,traceback
+stage='interpreter'
+STAGES=frozenset(('interpreter','imports','vc_runtime','source_templates','dpapi','state_owner','http_page','http_unauthorized','http_chat_history','http_calculation','geometry_status','geometry_enable','geometry_prepare','geometry_select','geometry_export','geometry_repeat_held','geometry_final','cleanup','llama_version','sd_help','network_audit'))
+def diag_hook(kind,value,tb):
+ # Report only fixed synthetic stage, bounded code filenames and line numbers.
+ # Never emit exception value, traceback source code, tokens, paths, or raw logs.
+ files=[]
+ for f in traceback.extract_tb(tb)[-8:]:
+  n=Path(f.filename).name
+  if not re.fullmatch(r'[A-Za-z0-9_ .-]{1,80}\.py',n):n='other.py'
+  files.append({'file':n,'line':min(max(f.lineno,1),100000)})
+ name=kind.__name__
+ if not re.fullmatch(r'[A-Za-z0-9_]{1,80}',name):name='Exception'
+ print('BOB071_DIAG '+json.dumps({'stage':stage if stage in STAGES else 'interpreter','exception_type':name,'frames':files},sort_keys=True),file=sys.stderr,flush=True)
+sys.excepthook=diag_hook
 assert os.name=='nt' and struct.calcsize('P')==8 and sys.version_info[:3]==(3,12,10)
 app=Path(sys.argv[1]).resolve();scratch=Path(sys.argv[2]).resolve()
 assert Path(sys.executable).resolve()==(app/'python/python.exe').resolve()
@@ -18,13 +33,16 @@ def audit(event,args):
  if event=='socket.getaddrinfo' and args[0] not in ('127.0.0.1',None):
   events['blocked_nonloopback']+=1;raise RuntimeError('DNS forbidden in synthetic smoke')
 sys.addaudithook(audit)
+stage='imports'
 import launch,gui,geometry_package070,geometry_gui070,document_graph070,collection_graph071,workshop,turn_ceiling071,program_pilot_panel070
 from agent import Workspace,Memory
 from idle_release065 import IdleHTTPServer
 for mod in (launch,gui,geometry_package070,geometry_gui070,document_graph070,collection_graph071,workshop,turn_ceiling071,program_pilot_panel070):
  assert Path(mod.__file__).resolve().is_relative_to(app)
+stage='vc_runtime'
 ctypes.WinDLL('msvcp140.dll') # actual bootstrap's required DLL
 # Actual selected source template bytes, generated local source only (not APK).
+stage='source_templates'
 doc={'platform':'android','network':'none','title':'QA Dokument','nodes':[{'id':'source','op':'file','label':'Dane','format':'text'},{'id':'rows','op':'lines','input':'source'},{'id':'count','op':'count','input':'rows'}],'outputs':[{'ref':'count','label':'Liczba','export':'none'}]}
 coll={'platform':'android_records','network':'none','title':'QA Rejestr','fields':[{'id':'amount','label':'Kwota','type':'liczba'}],'parameters':[],'nodes':[{'id':'total','op':'sum','input':'records','field':'amount'}],'outputs':[{'ref':'total','label':'Suma','export':'none'}]}
 d=document_graph070.source_archive(doc);c=collection_graph071.source_archive(coll)
@@ -32,6 +50,7 @@ assert document_graph070.source_goal(d)==doc and collection_graph071.source_goal
 with zipfile.ZipFile(io.BytesIO(d)) as z:assert len(z.namelist())==7 and z.testzip() is None
 with zipfile.ZipFile(io.BytesIO(c)) as z:assert len(z.namelist())==6 and z.testzip() is None
 # Actual local DPAPI current Windows account, only a new synthetic file/token, no real credentials.
+stage='dpapi'
 cred=workshop.WindowsCredential(scratch/'synthetic.dpapi')
 token='github_pat_'+'BOB_QA_SYNTHETIC_NOT_A_REAL_CREDENTIAL'
 assert not cred.path.exists() and cred.load() is None
@@ -40,6 +59,7 @@ try:
 finally:cred.clear()
 assert not cred.path.exists()
 # Actual selected launcher/controller and real loopback handler with no external browser dependency.
+stage='state_owner'
 project=scratch/'project';project.mkdir();(project/'keep.txt').write_bytes(b'untouched')
 memory=Memory(str(scratch/'synthetic.sqlite'));state=gui.State(Workspace(project),memory,gui.PhotoOnlyModel(),False)
 assert state.credential.path.is_relative_to(scratch)
@@ -58,35 +78,62 @@ def request(server,action=None,body=None,authorized=True):
   return r.status,dict(r.getheaders()),data if action is None else json.loads(data)
  finally:conn.close()
 with IdleHTTPServer(('127.0.0.1',0),gui.Handler) as server:
- server.state=state;th=threading.Thread(target=server.serve_forever,daemon=True);th.start()
- try:
-  code,h,page=request(server);assert code==200 and b'PROGRAM_PILOT_PANEL070' not in page and b'pilot070_geometry_status' in page and 'Content-Security-Policy' in h
-  code,_,_=request(server,'chat_history',authorized=False);assert code==403
-  code,_,data=request(server,'chat_history');assert code==200 and data['history']==[]
-  code,_,data=request(server,'chat_send',{'text':'Oblicz 10+2*3','network_ceiling071':'local_only'});assert code==200 and '= 16' in data['answer'] and data['network_ceiling071']=='local_only'
-  code,_,data=request(server,'pilot070_geometry_status');assert code==200 and data=={'available':True,'enabled':False}
-  code,_,data=request(server,'pilot070_geometry_enable',{'confirmation':True});assert code==200 and data=={'enabled':True}
-  code,_,draft=request(server,'pilot070_geometry_prepare',{'form':form});assert code==200 and draft['saved'] is False
-  assert [x.name for x in project.iterdir()]==['keep.txt']
-  code,_,review=request(server,'pilot070_geometry_select',{'token':draft['token'],'confirmation':True});assert code==200 and review['saved'] is False and '272' in review['summary']
-  png=base64.b64decode(review['preview64'],validate=True);assert png[:8]==b'\x89PNG\r\n\x1a\n'
-  payload={'token':review['token'],'sha':review['sha'],'confirmation':True}
-  code,_,result=request(server,'pilot070_geometry_export',payload);assert code==200 and result['project_written'] is False
-  glb=base64.b64decode(result['glb64'],validate=True);digest=hashlib.sha256(glb).hexdigest()
-  assert digest==result['sha']==review['sha']=='960d0950888523d90de888c6f9076ec2e311f690d46e02c3dfbca3cab7f6f274'
-  assert struct.unpack_from('<4sII',glb)==(b'glTF',2,len(glb))
-  code,_,_=request(server,'pilot070_geometry_export',payload);assert code in (400,409,422)
-  assert [x.name for x in project.iterdir()]==['keep.txt'] and (project/'keep.txt').read_bytes()==b'untouched'
-  rt=state._geometry070_runtime;assert rt.node.resolve()==(app/'geometry/node-runtime/node.exe').resolve()
+ server.state=state;errors=[];outputs={}
+ # The HTTPServer stays on the exact SQLite/State creation thread, as in gui.serve.
+ # Only the synthetic HTTP client runs on a separate thread.
+ def client():
+  global stage
+  try:
+   stage='http_page'
+   code,h,page=request(server);assert code==200 and b'PROGRAM_PILOT_PANEL070' not in page and b'pilot070_geometry_status' in page and 'Content-Security-Policy' in h
+   stage='http_unauthorized'
+   code,_,_=request(server,'chat_history',authorized=False);assert code==403
+   stage='http_chat_history'
+   code,_,data=request(server,'chat_history');assert code==200 and data['history']==[]
+   stage='http_calculation'
+   code,_,data=request(server,'chat_send',{'text':'Oblicz 10+2*3','network_ceiling071':'local_only'});assert code==200 and '= 16' in data['answer'] and data['network_ceiling071']=='local_only'
+   stage='geometry_status'
+   code,_,data=request(server,'pilot070_geometry_status');assert code==200 and data=={'available':True,'enabled':False}
+   stage='geometry_enable'
+   code,_,data=request(server,'pilot070_geometry_enable',{'confirmation':True});assert code==200 and data=={'enabled':True}
+   stage='geometry_prepare'
+   code,_,draft=request(server,'pilot070_geometry_prepare',{'form':form});assert code==200 and draft['saved'] is False
+   assert [x.name for x in project.iterdir()]==['keep.txt']
+   stage='geometry_select'
+   code,_,review=request(server,'pilot070_geometry_select',{'token':draft['token'],'confirmation':True});assert code==200 and review['saved'] is False and '272' in review['summary']
+   png=base64.b64decode(review['preview64'],validate=True);assert png[:8]==b'\x89PNG\r\n\x1a\n'
+   payload={'token':review['token'],'sha':review['sha'],'confirmation':True}
+   stage='geometry_export'
+   code,_,result=request(server,'pilot070_geometry_export',payload);assert code==200 and result['project_written'] is False
+   glb=base64.b64decode(result['glb64'],validate=True);digest=hashlib.sha256(glb).hexdigest()
+   assert digest==result['sha']==review['sha']=='960d0950888523d90de888c6f9076ec2e311f690d46e02c3dfbca3cab7f6f274'
+   assert struct.unpack_from('<4sII',glb)==(b'glTF',2,len(glb))
+   stage='geometry_repeat_held'
+   code,_,_=request(server,'pilot070_geometry_export',payload);assert code in (400,409,422)
+   assert [x.name for x in project.iterdir()]==['keep.txt'] and (project/'keep.txt').read_bytes()==b'untouched'
+   stage='geometry_final'
+   rt=state._geometry070_runtime;assert rt.node.resolve()==(app/'geometry/node-runtime/node.exe').resolve()
+   outputs['digest']=digest
+  except BaseException as ex:errors.append(ex.with_traceback(ex.__traceback__))
+  finally:server.shutdown()
+ th=threading.Thread(target=client,daemon=True);th.start()
+ try:server.serve_forever()
  finally:
-  server.shutdown();th.join(5);assert not th.is_alive();memory.db.close()
+  th.join(5);memory.db.close()
+ if errors:raise errors[0]
+ stage='cleanup'
+ assert not th.is_alive() and set(outputs)=={'digest'}
+ digest=outputs['digest']
 # Fixed no-weight diagnostics only: actual PE loader and help/version, no inference/generation.
 def diagnostic(exe,arg,phrases,allowed):
  r=subprocess.run([str(exe),arg],cwd=str(exe.parent),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=20,check=False)
  need=r.returncode in allowed and 0<len(r.stdout)<512*1024 and all(phrase in r.stdout.lower() for phrase in phrases)
  assert need,'native diagnostic failed: '+exe.name
  return {'exit':r.returncode,'output_bytes':len(r.stdout),'output_sha256':hashlib.sha256(r.stdout).hexdigest()}
+stage='llama_version'
 llama=diagnostic(app/'llama/llama-server.exe','--version',(b'version:',b'7b923e60a'),(0,))
+stage='sd_help'
 sd=diagnostic(app/'sd/sd-cli.exe','--help',(b'usage',b'--model'),(0,1))
+stage='network_audit'
 assert events['blocked_nonloopback']==0 and events['loopback_connects']>=9
 print(json.dumps({'status':'PASS_ACTUAL_EXTRACTED_WINDOWS_PORTABLE_RUNTIME','embedded_python':platform.python_version(),'python_x64':True,'selected_imports':True,'msvcp140_loaded':True,'document_source_archive':{'members':7,'sha256':hashlib.sha256(d).hexdigest()},'collection_source_archive':{'members':6,'sha256':hashlib.sha256(c).hexdigest()},'synthetic_dpapi_roundtrip_deleted':True,'real_local_http':True,'unauthenticated_held':True,'local_calculation':16,'real_packaged_node_geometry':{'triangles':272,'glb_sha256':digest,'one_use_export':True},'llama_version_no_weights':llama,'sd_help_no_weights':sd,'network_audit':events,'project_unchanged':True,'no_model_inference':True,'browser_ui_not_exercised_here':True},sort_keys=True))
