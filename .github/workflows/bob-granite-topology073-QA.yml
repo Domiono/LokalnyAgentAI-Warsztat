@@ -1,0 +1,330 @@
+name: Bob 0.73 Granite synthetic two-owner process topology only
+on:
+  push:
+    branches: [bob/qa-granite-topology073]
+    paths: ['qa-work/pracus-granite-topology073.txt']
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-granite-topology073' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.before == '966c62f79c2f19dc84ffdf05579a5f2ef748a001' && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Synthetic exact initial child exec, same-cgroup and OOM rejection
+        shell: bash
+        env:
+          REVIEWED_GRANITE_TOPOLOGY_073: "yes"
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d "$RUNNER_TEMP/bob073-topology.XXXXXXXX")
+          trap 'rm -rf -- "$d"' EXIT
+          cat > "$d/topology_host.py" <<'BOB073_TOPOLOGY_TOPOLOGY_HOST_PY'
+          """One reviewed synthetic topology experiment only."""
+          import hashlib,json,os,pathlib,selectors,shutil,subprocess,sys,tempfile,time,uuid
+          IMAGE='docker.io/library/python@sha256:139b4d7d7a59d354cc889099e972f4b3e1652b71ee03209024e74c76660d8ac7'
+          CONFIG='sha256:979e616872f487315bfcbf0363702aec93e81d3caa74ffd134082fa0e0631c68'
+          CAP=3758096384
+          NEG=96*1024**2
+          def need(v,m):
+              if not v:raise RuntimeError(m)
+          def docker(*args,timeout=30,check=True):
+              return subprocess.run(['docker',*args],text=True,capture_output=True,timeout=timeout,check=check)
+          def inspect(cid):
+              x=json.loads(docker('inspect',cid).stdout);need(len(x)==1 and x[0]['Id']==cid,'container identity');return x[0]
+          def available():return int(next(x.split()[1] for x in pathlib.Path('/proc/meminfo').read_text().splitlines() if x.startswith('MemAvailable:')))*1024
+          def host_gate():
+              need(os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_OS')=='Linux' and os.environ.get('RUNNER_ARCH')=='X64' and os.environ.get('REVIEWED_GRANITE_TOPOLOGY_073')=='yes','reviewed hosted x64 only')
+              need(pathlib.Path('/sys/fs/cgroup/cgroup.controllers').is_file(),'cgroup v2')
+              need(available()>=CAP+1024**3 and shutil.disk_usage(os.environ['RUNNER_TEMP']).free>=6*1024**3,'host reserve')
+              info=json.loads(docker('info','--format','{{json .}}').stdout);need(info['CgroupVersion']=='2' and info['OSType']=='linux' and info['Architecture']=='x86_64','Docker cgroup2 x64')
+          def clean(label,cid):
+              q=docker('container','ls','-a','--no-trunc','--filter','label='+label,'--format','{{.ID}}')
+              ids=[x for x in q.stdout.splitlines() if x];need(len(ids)<=1,'ambiguous cleanup')
+              if ids:
+                  x=ids[0];j=inspect(x)
+                  need((cid is None or cid==x) and j['Name']=='/'+label and j['Image']==CONFIG and label in j['Config']['Labels'],'cleanup owner')
+                  docker('rm','-f',x)
+              need(not docker('container','ls','-a','--no-trunc','--filter','label='+label,'--format','{{.ID}}').stdout.strip(),'cleanup unverified')
+          def live(cid,row,cap,child_code,nonce,mode,owner=None,child_owner=None):
+              state=inspect(cid)['State'];pid=state['Pid'];need(state['Running'] and type(pid) is int and pid>0,'not live')
+              p=pathlib.Path('/proc')/str(pid)
+              start=lambda f:(f/'stat').read_text().rsplit(')',1)[1].split()[19]
+              st=start(p);fd=os.pidfd_open(pid,0);cdf=None
+              try:
+                  rel=(p/'cgroup').read_text().strip();need(rel.startswith('0::/') and '\n' not in rel,'actual cgroup')
+                  cg=(pathlib.Path('/sys/fs/cgroup')/rel[4:]).resolve(strict=True);need(cg.is_relative_to('/sys/fs/cgroup') and cg.name in {cid,'docker-'+cid+'.scope'},'scope owner')
+                  v=lambda n:(cg/n).read_text().strip()
+                  need(v('memory.max')==str(cap) and v('memory.swap.max')=='0' and v('memory.oom.group')=='0' and v('pids.max')=='64','actual hard cap')
+                  ids={int(x) for x in v('cgroup.procs').split()}
+                  ready=row['phase'] in ('READY','LIVE')
+                  need(pid in ids and len(ids)==(2 if ready else 1),'exact host PID set')
+                  child=None;childproof=False
+                  if ready:
+                      cpid=next(x for x in ids if x!=pid);cp=pathlib.Path('/proc')/str(cpid);cst=start(cp);cdf=os.pidfd_open(cpid,0)
+                      fields=dict(s.split(':',1) for s in (cp/'status').read_text().splitlines() if ':' in s)
+                      need(int(fields['PPid'])==pid and fields['Uid'].split()==['65534']*4 and fields['NoNewPrivs'].strip()=='1' and int(fields['Seccomp_filters'])>=2,'actual child scope')
+                      ns=int(fields['NSpid'].split()[-1]);need(set(row['pids'])=={1,ns},'namespace PID binding')
+                      need((cp/'cgroup').read_text().strip()==rel,'same exact cgroup')
+                      procargs=(cp/'cmdline').read_bytes().split(b'\0');need(procargs[-1]==b'' and len(procargs)==7 and procargs[1:]==[b'-I',b'-c',child_code.encode(),mode.encode(),nonce.encode(),b''],'exact initial child exec argv')
+                      pe=(p/'exe').stat();ce=(cp/'exe').stat();need((pe.st_dev,pe.st_ino)==(ce.st_dev,ce.st_ino),'exact image executable identity')
+                      child=(cpid,cst);need(child_owner is None or child_owner==child,'child changed')
+                      need(start(cp)==cst,'child exit/race');import select;need(not select.select([cdf],[],[],0)[0],'child no longer live')
+                      childproof=True
+                  else:need(row['pids']==[1],'parent sole after reap')
+                  events={k:int(n) for k,n in (s.split() for s in v('memory.events').splitlines())};peak=int(v('memory.peak'))
+                  need(events==row['events'] and set(events)=={'high','low','max','oom','oom_group_kill','oom_kill','sock_throttled'} and row['peak']<=peak<=cap,'actual events/peak')
+                  if row['phase']=='REJECTED':need(events['oom']>=1 and events['oom_kill']>=1,'actual kernel OOM kill')
+                  else:need(all(n==0 for n in events.values()),'no memory events')
+                  need(row['cap']==cap and row['swap']==row['group']==0 and row['parent_filters']>=2,'worker limits')
+                  reserve=available();need(reserve>=1024**3,'available reserve')
+                  again=inspect(cid)['State'];need(again['Running'] and again['Pid']==pid and start(p)==st and (owner is None or owner==(pid,st)),'owner changed')
+                  import select;need(not select.select([fd],[],[],0)[0],'parent exited')
+                  return (pid,st),child,{'peak':peak,'events':events,'available':reserve,'pids_count':len(ids),'same_cgroup_child_exec_verified':childproof}
+              finally:
+                  if cdf is not None:os.close(cdf)
+                  os.close(fd)
+          def first(p):
+              until=time.monotonic()+25
+              with selectors.DefaultSelector() as s:
+                  s.register(p.stdout,selectors.EVENT_READ,'stdout');s.register(p.stderr,selectors.EVENT_READ,'stderr')
+                  out=b'';err=b''
+                  while time.monotonic()<until:
+                      for k,_ in s.select(timeout=.25):
+                          b=os.read(k.fileobj.fileno(),4096)
+                          if not b:s.unregister(k.fileobj);continue
+                          if k.data=='stdout':out+=b
+                          else:err+=b
+                          need(len(out)<=8192 and len(err)<=16384,'bounded output')
+                      if b'\n' in out:
+                          row,rest=out.split(b'\n',1);need(not rest and not err,'unexpected output')
+                          return json.loads(row)
+                      need(p.poll() is None,'worker exited before handshake')
+              raise RuntimeError('stage timeout')
+          def send(p,w,n):
+              p.stdin.write((w+' '+n+'\n').encode());p.stdin.flush()
+          def stage(mode,parent,child):
+              host_gate();cap=CAP if mode=='normal' else NEG;nonce=uuid.uuid4().hex;label='bob-topology-073-'+uuid.uuid4().hex;cid=None;p=None
+              try:
+                  cid=docker('create','--pull=never','--platform=linux/amd64','--name',label,'--label',label,'--network=none','--cgroupns=private','--ipc=none','--user=65534:65534','--cap-drop=ALL','--security-opt=no-new-privileges:true','--read-only','--memory',str(cap),'--memory-swap',str(cap),'--cpus=2','--pids-limit=64','--restart=no','--log-driver=none','--no-healthcheck','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777','--env','HOME=/tmp','--env','PYTHONDONTWRITEBYTECODE=1','-i','--entrypoint','/usr/local/bin/python',IMAGE,'-I','-c',parent,mode,nonce,child).stdout.strip()
+                  need(len(cid)==64 and all(t in '0123456789abcdef' for t in cid),'container ID')
+                  j=inspect(cid);h=j['HostConfig']
+                  need(j['Image']==CONFIG and j['Config']['User']=='65534:65534' and label in j['Config']['Labels'],'actual identity')
+                  need(h['Memory']==h['MemorySwap']==cap and h['NetworkMode']=='none' and h['CgroupnsMode']=='private' and h['ReadonlyRootfs'] and not h['Privileged'] and h['CapDrop']==['ALL'],'Docker limits')
+                  need(h['PidsLimit']==64 and h['NanoCpus']==2000000000 and not h.get('Binds') and not h.get('Devices') and not h.get('PortBindings') and not h.get('CapAdd'),'devices/ports')
+                  need(all(m['Type']=='tmpfs' and m['Destination']=='/tmp' and not m.get('Source') for m in j['Mounts']),'no bind/volume')
+                  keys={x.split('=',1)[0] for x in j['Config']['Env']};need(keys<={'PATH','LANG','GPG_KEY','PYTHON_VERSION','PYTHON_SHA256','HOME','PYTHONDONTWRITEBYTECODE'},'unexpected env')
+                  p=subprocess.Popen(['docker','start','-ai',cid],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+                  ready=first(p);need(ready['phase']=='READY' and ready['nonce']==nonce and ready['mode']==mode and all(ready['child'][k] for k in ('threads','fork_denied','spawn_denied','no_new_privs')),'ready binding')
+                  owner,cowner,ext0=live(cid,ready,cap,child,nonce,mode)
+                  send(p,'START',nonce)
+                  result=first(p)
+                  if mode=='normal':
+                      need(result['phase']=='LIVE' and result['nonce']==nonce and result['mode']==mode and result['child_live']['bytes']==16*1024**2 and result['child_live']['touched_pages']==4096,'live proof')
+                      _,_,ext1=live(cid,result,cap,child,nonce,mode,owner,cowner);send(p,'ACK',nonce)
+                      final=first(p);need(final['phase']=='REAPED' and final['nonce']==nonce and final['mode']==mode and final['child_exit']==0 and final['accepted'] is True,'reaped proof')
+                      exitcode=0;oom=False
+                  else:
+                      need(result['phase']=='REJECTED' and result['nonce']==nonce and result['mode']==mode and result['child_exit']==-9 and result['accepted'] is False,'negative rejection')
+                      final=result;ext1=None;exitcode=42;oom=True
+                  _,_,ext2=live(cid,final,cap,child,nonce,mode,owner)
+                  send(p,'FINAL',nonce);out,err=p.communicate(timeout=10);end=inspect(cid)['State']
+                  need(not out and not err and p.returncode==exitcode and not end['Running'] and end['ExitCode']==exitcode and end['OOMKilled']==oom,'terminal acceptance')
+              except Exception as x:
+                  end=inspect(cid)['State'] if cid else {}
+                  print(json.dumps({'status':'HOLD_TOPOLOGY','mode':mode,'error_type':type(x).__name__,'terminal':{k:end.get(k) for k in ('Running','ExitCode','OOMKilled')}}),flush=True)
+                  raise RuntimeError('topology gate failed; no retry') from None
+              finally:
+                  if p is not None and p.poll() is None:p.kill();p.wait()
+                  clean(label,cid)
+              for r in (ready,result,final):r.pop('nonce',None)
+              return {'mode':mode,'ready':ready,'live':result,'final':final,'external_ready':ext0,'external_live':ext1,'external_final':ext2,'terminal_exit':exitcode,'oom_killed':oom,'cleanup':True}
+          def main(parent,child):
+              host_gate()
+              with tempfile.TemporaryDirectory(prefix='bob-topology-073-',dir=os.environ['RUNNER_TEMP']) as d:
+                  cfg=pathlib.Path(d)/'docker-config';cfg.mkdir();os.environ['DOCKER_CONFIG']=str(cfg)
+                  prior=docker('image','inspect',IMAGE,check=False).returncode==0
+                  try:
+                      docker('pull','--platform=linux/amd64',IMAGE,timeout=90);im=json.loads(docker('image','inspect',IMAGE).stdout)[0]
+                      need(im['Id']==CONFIG and im['Architecture']=='amd64' and im['Os']=='linux','pinned image')
+                      normal=stage('normal',parent,child);print(json.dumps({'status':'PASS_SYNTHETIC_NORMAL','proof':normal},sort_keys=True),flush=True)
+                      negative=stage('negative',parent,child);print(json.dumps({'status':'PASS_SYNTHETIC_OOM_REJECTION','proof':negative},sort_keys=True),flush=True)
+                  finally:
+                      if not prior:docker('image','rm',IMAGE,check=False)
+              print(json.dumps({'status':'PASS_SYNTHETIC_TOPOLOGY_ONLY','private_cleanup':not pathlib.Path(d).exists()},sort_keys=True))
+          if __name__=='__main__':main(pathlib.Path(sys.argv[1]).read_text(),pathlib.Path(sys.argv[2]).read_text())
+          BOB073_TOPOLOGY_TOPOLOGY_HOST_PY
+          printf "%s  %s\n" "459d308ab5bc501693d1687017a0269ec512c335ecb94815d6ca0b7c92b026d8" "$d/topology_host.py" | sha256sum -c -
+          cat > "$d/topology_parent.py" <<'BOB073_TOPOLOGY_TOPOLOGY_PARENT_PY'
+          """Research-only additive x86-64 seccomp for one Python inference PID.
+          No child process or exec; ordinary native threads remain allowed.
+          """
+          import ctypes, errno, os, platform
+          from pathlib import Path
+          C=ctypes.CDLL(None,use_errno=True)
+          C.prctl.argtypes=[ctypes.c_int,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong]
+          C.prctl.restype=ctypes.c_int
+          class Insn(ctypes.Structure):
+              _fields_=[("code",ctypes.c_ushort),("jt",ctypes.c_ubyte),("jf",ctypes.c_ubyte),("k",ctypes.c_uint32)]
+          class Program(ctypes.Structure):
+              _fields_=[("len",ctypes.c_ushort),("filter",ctypes.POINTER(Insn))]
+          def status(name):
+              return next(s.split(":",1)[1].strip() for s in Path("/proc/self/status").read_text().splitlines() if s.startswith(name+":"))
+          def checked(v,msg):
+              if not v:raise RuntimeError(msg)
+          def install():
+              checked(platform.machine()=="x86_64" and ctypes.sizeof(ctypes.c_void_p)==8,"x86_64 ABI only")
+              prior=int(status("Seccomp_filters"))
+              # Linux classic BPF: load W absolute, jump EQ/JSET, RET K.
+              # seccomp_data nr=0, arch=4, argv[0] low word=16 (little endian x86_64).
+              # Bad architecture/x32 syscalls fail closed. Native thread clone has
+              # CLONE_THREAD; kernel enforces required VM/SIGHAND semantics.
+              LD=0x20; EQ=0x15; JS=0x45; RET=0x06
+              KILL=0x80000000; ALLOW=0x7fff0000; ERR=0x00050000
+              rows=[(LD,0,0,4),(EQ,1,0,0xc000003e),(RET,0,0,KILL),
+                    (LD,0,0,0),(JS,0,1,0x40000000),(RET,0,0,KILL)]
+              for nr in (57,58,59,322): # fork, vfork, execve, execveat
+                  rows.extend([(EQ,0,1,nr),(RET,0,0,ERR|errno.EPERM)])
+              # glibc's clone3 thread creation must fall back to clone.
+              rows.extend([(EQ,0,1,435),(RET,0,0,ERR|errno.ENOSYS)])
+              rows.extend([(EQ,0,3,56),(LD,0,0,16),(JS,1,0,0x00010000),
+                           (RET,0,0,ERR|errno.EPERM),(RET,0,0,ALLOW)])
+              filters=(Insn*len(rows))(*(Insn(*r) for r in rows))
+              p=Program(len(rows),filters)
+              # No root/CAP_SYS_ADMIN needed, monotonic additive kernel filter.
+              checked(C.prctl(38,1,0,0,0)==0,"PR_SET_NO_NEW_PRIVS failed")
+              if C.prctl(22,2,ctypes.addressof(p),0,0)!=0:
+                  raise OSError(ctypes.get_errno(),"PR_SET_SECCOMP failed")
+              checked(status("NoNewPrivs")=="1" and int(status("Seccomp_filters"))==prior+1,"filter installation unproved")
+              return prior+1
+          
+          # Exact prior filter shape, only leave execve/execveat available for direct initial exec.
+          def install_child():
+              checked(platform.machine()=="x86_64" and ctypes.sizeof(ctypes.c_void_p)==8,"x86_64 ABI only")
+              prior=int(status("Seccomp_filters"))
+              # Linux classic BPF: load W absolute, jump EQ/JSET, RET K.
+              # seccomp_data nr=0, arch=4, argv[0] low word=16 (little endian x86_64).
+              # Bad architecture/x32 syscalls fail closed. Native thread clone has
+              # CLONE_THREAD; kernel enforces required VM/SIGHAND semantics.
+              LD=0x20; EQ=0x15; JS=0x45; RET=0x06
+              KILL=0x80000000; ALLOW=0x7fff0000; ERR=0x00050000
+              rows=[(LD,0,0,4),(EQ,1,0,0xc000003e),(RET,0,0,KILL),
+                    (LD,0,0,0),(JS,0,1,0x40000000),(RET,0,0,KILL)]
+              for nr in (57,58): # fork/vfork blocked; exec allowed for trusted direct initial executable
+                  rows.extend([(EQ,0,1,nr),(RET,0,0,ERR|errno.EPERM)])
+              # glibc's clone3 thread creation must fall back to clone.
+              rows.extend([(EQ,0,1,435),(RET,0,0,ERR|errno.ENOSYS)])
+              rows.extend([(EQ,0,3,56),(LD,0,0,16),(JS,1,0,0x00010000),
+                           (RET,0,0,ERR|errno.EPERM),(RET,0,0,ALLOW)])
+              filters=(Insn*len(rows))(*(Insn(*r) for r in rows))
+              p=Program(len(rows),filters)
+              # No root/CAP_SYS_ADMIN needed, monotonic additive kernel filter.
+              checked(C.prctl(38,1,0,0,0)==0,"PR_SET_NO_NEW_PRIVS failed")
+              if C.prctl(22,2,ctypes.addressof(p),0,0)!=0:
+                  raise OSError(ctypes.get_errno(),"PR_SET_SECCOMP failed")
+              checked(status("NoNewPrivs")=="1" and int(status("Seccomp_filters"))==prior+1,"filter installation unproved")
+              return prior+1
+          
+          """Trusted Python PID1 + one exact trusted initial child exec; no model."""
+          import json,os,socket,subprocess,sys,time,select
+          from pathlib import Path
+          CG=Path('/sys/fs/cgroup')
+          CAP=3758096384
+          NEG=96*1024**2
+          def need(v,m):
+              if not v:raise RuntimeError(m)
+          def cv(n):return (CG/n).read_text().strip()
+          def snap(ids,cap,negative=False):
+              ev={k:int(v) for k,v in (s.split() for s in cv('memory.events').splitlines())}
+              need(set(ev)=={'high','low','max','oom','oom_group_kill','oom_kill','sock_throttled'},'events schema')
+              if negative:need(ev['oom']>=1 and ev['oom_kill']>=1,'actual OOM event absent')
+              else:need(all(x==0 for x in ev.values()),'memory events')
+              peak=int(cv('memory.peak'));need(peak<=cap,'peak bound')
+              need({int(x) for x in cv('cgroup.procs').split()}==set(ids),'exact PID set')
+              return {'events':ev,'peak':peak,'cap':cap,'swap':0,'group':0,'pids':sorted(ids),'parent_filters':int(status('Seccomp_filters'))}
+          def emit(o):print(json.dumps(o,separators=(',',':'),sort_keys=True),flush=True)
+          def permit(word,nonce):
+              need(sys.stdin.buffer.readline(64)==(word+' '+nonce+'\n').encode(),'host permit')
+          def child_send(p,w,nonce):
+              p.stdin.write((w+' '+nonce+'\n').encode());p.stdin.flush()
+          def child_read(p,timeout):
+              ready=select.select([p.stdout],[],[],timeout)[0];need(bool(ready),'child timeout')
+              b=p.stdout.readline(4097);need(b.endswith(b'\n') and len(b)<=4096,'bounded child output')
+              return json.loads(b)
+          def main():
+              mode,nonce,child=sys.argv[1:];need(mode in ('normal','negative') and len(nonce)==32,'args')
+              cap=CAP if mode=='normal' else NEG
+              need(os.getpid()==1 and os.getuid()==os.geteuid()==65534,'PID1 owner')
+              need(Path('/proc/self/cgroup').read_text().strip()=='0::/' and cv('memory.max')==str(cap) and cv('memory.swap.max')=='0' and cv('memory.oom.group')=='0' and cv('pids.max')=='64','hard cap')
+              need(os.statvfs('/').f_flag&os.ST_RDONLY and os.statvfs(CG).f_flag&os.ST_RDONLY,'readonly')
+              need(set(x.name for x in Path('/sys/class/net').iterdir())=={'lo'},'network none')
+              with socket.socket() as s:
+                  s.settimeout(1);need(s.connect_ex(('192.0.2.1',443)) in (101,113),'no route')
+              need(int(status('CapEff'),16)==0 and status('NoNewPrivs')=='1' and not Path('/var/run/docker.sock').exists(),'no privileges')
+              snap([1],cap)
+              # One direct trusted image executable; child additive seccomp before initial exec.
+              p=subprocess.Popen([sys.executable,'-I','-c',child,mode,nonce],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,preexec_fn=install_child)
+              install()  # parent strictly no further processes or exec
+              try:
+                  row=child_read(p,10);need(row['phase']=='CHILD_READY' and row['nonce']==nonce and row['pid']==p.pid and row['threads'] and row['fork_denied'] and row['spawn_denied'] and row['no_new_privs'] and row['filters']>=2,'child bound checks')
+                  row.pop('nonce')
+                  emit({'phase':'READY','nonce':nonce,'mode':mode,'child':row,**snap([1,p.pid],cap)})
+                  permit('START',nonce);child_send(p,'RUN',nonce)
+                  if mode=='normal':
+                      live=child_read(p,10);need(live['phase']=='CHILD_LIVE' and live['nonce']==nonce and live['bytes']==16*1024**2 and live['touched_pages']==4096,'live child allocation')
+                      live.pop('nonce')
+                      emit({'phase':'LIVE','nonce':nonce,'mode':mode,'child_live':live,**snap([1,p.pid],cap)})
+                      permit('ACK',nonce);child_send(p,'STOP',nonce)
+                      out,err=p.communicate(timeout=10);need(p.returncode==0 and not out and not err,'child clean exit')
+                      emit({'phase':'REAPED','nonce':nonce,'mode':mode,'child_exit':0,'accepted':True,**snap([1],cap)})
+                      permit('FINAL',nonce);os._exit(0)
+                  else:
+                      out,err=p.communicate(timeout=15);need(p.returncode==-9 and not out and not err,'actual child kernel kill required')
+                      emit({'phase':'REJECTED','nonce':nonce,'mode':mode,'child_exit':-9,'accepted':False,**snap([1],cap,True)})
+                      permit('FINAL',nonce);os._exit(42)
+              finally:
+                  if p.poll() is None:p.kill();p.wait()
+          if __name__=='__main__':main()
+          BOB073_TOPOLOGY_TOPOLOGY_PARENT_PY
+          printf "%s  %s\n" "14d1400c6109a72da6a6e759c6e3004699621f01048dfbef9f90537e2383d40e" "$d/topology_parent.py" | sha256sum -c -
+          cat > "$d/topology_child.py" <<'BOB073_TOPOLOGY_TOPOLOGY_CHILD_PY'
+          """Synthetic only, no network/weights/runtime."""
+          import errno,json,os,subprocess,sys,threading
+          from pathlib import Path
+          def need(v,m):
+              if not v:raise RuntimeError(m)
+          def status(n):
+              return next(s.split(':',1)[1].strip() for s in Path('/proc/self/status').read_text().splitlines() if s.startswith(n+':'))
+          def controls():
+              out=[];t=threading.Thread(target=lambda:out.append(1));t.start();t.join(2)
+              need(out==[1] and not t.is_alive(),'native thread')
+              try:
+                  p=os.fork()
+                  if p==0:os._exit(7)
+                  os.waitpid(p,0)
+                  raise RuntimeError('fork not denied')
+              except PermissionError as e:need(e.errno==errno.EPERM,'fork errno')
+              try:
+                  p=subprocess.Popen([sys.executable,'-I','-c','raise SystemExit(7)'])
+                  p.wait(timeout=2);raise RuntimeError('spawn not denied')
+              except PermissionError as e:need(e.errno==errno.EPERM,'spawn errno')
+              return {'threads':True,'fork_denied':True,'spawn_denied':True,'filters':int(status('Seccomp_filters')),'no_new_privs':status('NoNewPrivs')=='1'}
+          def emit(o):print(json.dumps(o,separators=(',',':'),sort_keys=True),flush=True)
+          def main():
+              mode,nonce=sys.argv[1:];need(mode in ('normal','negative','local'),'mode')
+              p=controls();need(p['filters']>=1 and p['no_new_privs'],'child filter')
+              if mode=='local':
+                  emit(p);return
+              need(os.getpid()>1 and os.getppid()==1 and os.getuid()==os.geteuid()==65534,'child owner')
+              emit({'phase':'CHILD_READY','nonce':nonce,'pid':os.getpid(),**p})
+              need(sys.stdin.buffer.readline(64)==('RUN '+nonce+'\n').encode(),'run binding')
+              n=(16 if mode=='normal' else 192)*1024**2
+              b=bytearray(n)
+              for i in range(0,n,4096):b[i]=1
+              if mode=='negative':raise RuntimeError('deliberate OOM did not occur')
+              emit({'phase':'CHILD_LIVE','nonce':nonce,'bytes':n,'touched_pages':sum(b[i] for i in range(0,n,4096))})
+              need(sys.stdin.buffer.readline(64)==('STOP '+nonce+'\n').encode(),'stop binding')
+          if __name__=='__main__':main()
+          BOB073_TOPOLOGY_TOPOLOGY_CHILD_PY
+          printf "%s  %s\n" "09ae2c1aa82cd19c95f14460e94b86d4c7ddbd0e7672e854a73d503e6635b1c6" "$d/topology_child.py" | sha256sum -c -
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/topology_host.py" "$d/topology_parent.py" "$d/topology_child.py"

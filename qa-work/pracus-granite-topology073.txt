@@ -1,0 +1,1 @@
+Granite stage0 synthetic two-owner exact initial child exec and OOM rejection; no model, runtime, wheel, private data, or deployment.
