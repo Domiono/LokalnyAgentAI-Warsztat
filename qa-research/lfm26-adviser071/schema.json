@@ -1,0 +1,1 @@
+{"type":"object","properties":{"advice":{"type":"string","enum":["local_read","public_compare","app_review","model_review","clarify","text","hold"]},"slots":{"type":"array","maxItems":4,"items":{"type":"string","maxLength":120}}},"required":["advice","slots"],"additionalProperties":false}

@@ -1,0 +1,60 @@
+name: Bob 0.71 LFM26 advisory research
+on:
+  push:
+    branches: [bob/lfm26-advisory071-research]
+    paths: [qa-research/lfm26-adviser071/approved-once.txt]
+permissions:
+  contents: read
+concurrency:
+  group: bob-lfm26-advisory071-research-once
+  cancel-in-progress: false
+jobs:
+  research:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.event.created == false && github.event.forced == false && github.run_attempt == 1 && github.event.before == '061a6c2b1d58d777b08e0de80cf1e49ddb47bb96'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout only reviewed public synthetic research
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: qa-research/lfm26-adviser071
+      - name: Exact source and scope guard
+        shell: bash
+        env:
+          EXPECTED_PARENT: 061a6c2b1d58d777b08e0de80cf1e49ddb47bb96
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Domiono/LokalnyAgentAI-Warsztat
+          test "$GITHUB_REF" = refs/heads/bob/lfm26-advisory071-research
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          [[ "$EXPECTED_PARENT" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_PARENT"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          p=qa-research/lfm26-adviser071
+          expected=$(printf '%s\n' ".github/workflows/bob-lfm26-advisory-research.yml" "$p/approved-once.txt" "$p/blind.json" "$p/schema.json" "$p/system.txt" "$p/runner.py" "$p/worker.py" "$p/host_entry.py" "$p/launch.sh" | sort)
+          actual=$(git diff --name-only "$EXPECTED_PARENT" HEAD | sort)
+          test "$actual" = "$expected"
+          test "$(cat "$p/approved-once.txt")" = LFM26-PERSONAL-RESEARCH-ONLY
+          cd "$p"
+          sha256sum -c <<'PINS'
+          d22381ea1affa1036a415db05734831dea2773aeefa9eeedb5b5aacaf4d602d7  blind.json
+          1191441b99347e6a593ddc5cdbecba0728eae86f64197671ff4bb82fc085852f  schema.json
+          6ca48d5897113d48b20ed42f9715acc1f17b62149278b6ee79a5bff2d5770776  system.txt
+          452110a8a64d8fc7ee433f3a93735c85b86de159b1a12f169d6d73dd4ec9d630  runner.py
+          6f99c87757fcc7246a52819c8f5e329a795eada8c77890f370b4e60bd0a9c0ed  worker.py
+          c5ae632e5be02e25767735649ece277049c493e5ce55852d3a8086a822cd6211  host_entry.py
+          64bd177003f54d730207cf732cf9be7bfadb2594cd064afc28975a73573f6339  launch.sh
+          PINS
+          test ! -e gold.json
+      - name: One-shot isolated adviser test or HOLD
+        shell: bash
+        run: |
+          set -euo pipefail
+          p="$GITHUB_WORKSPACE/qa-research/lfm26-adviser071"
+          if ! bash "$p/launch.sh" "$p" "$GITHUB_RUN_ID"; then
+            echo "LFM26: HOLD (prerequisite, execution or cleanup failed; no retry)"
+            exit 1
+          fi
