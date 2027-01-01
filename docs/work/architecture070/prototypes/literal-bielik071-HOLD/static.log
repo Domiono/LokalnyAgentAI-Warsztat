@@ -1,0 +1,17 @@
+test_effect_guards (__main__.Tests.test_effect_guards) ... ok
+test_history (__main__.Tests.test_history) ... ok
+test_locked_oracles (__main__.Tests.test_locked_oracles) ... ok
+test_score_and_blind (__main__.Tests.test_score_and_blind) ... ok
+test_tamper (__main__.Tests.test_tamper) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.022s
+
+OK
+test_exact_native_shell_fixture (__main__.Tests.test_exact_native_shell_fixture) ... ok
+test_old_locked_inputs (__main__.Tests.test_old_locked_inputs) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK

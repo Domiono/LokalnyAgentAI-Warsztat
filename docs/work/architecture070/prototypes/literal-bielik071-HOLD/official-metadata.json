@@ -1,0 +1,17 @@
+{
+  "status": "PUBLIC_METADATA_VERIFIED_NO_WEIGHTS",
+  "model": "speakleash/Bielik-1.5B-v3.0-Instruct-GGUF",
+  "revision": "d3f43577b7b23c3e8a9671e1b35d26d74736277f",
+  "api_metadata": {"bytes":2100,"sha256":"5f5707695b8103cf61e20645945f3341d16bef61bc89bea7b7aaa5c071c72e73","license":"apache-2.0"},
+  "file": "Bielik-1.5B-v3.0-Instruct.Q8_0.gguf",
+  "weight_bytes":1699568288,
+  "weight_sha256":"014fc8a22eb85c557e395476071bacd14dd8c8a69dedb96e5dd17e8bb7cee9c3",
+  "raw_lfs_pointer":{"bytes":135,"sha256":"c933898d13dea34151c172b5a3bb72bc5a22737747266efe9e1d947c1b980617","git_blob":"41118b4c8835e90a5d920a3a6102ad3f7437e794"},
+  "raw_card":{"bytes":4297,"sha256":"a72b1df457f7a17c4120cb2e6263fda5ff4c5469593c0944182422bf8e1312e3","git_blob":"64eb3f1607350b540adc7bdc5c76edab2770abb5","license_declaration":"apache-2.0"},
+  "base_model":"speakleash/Bielik-1.5B-v3.0-Instruct",
+  "base_revision_observed":"1907cec498b762e8223b7cffc2b8f279c417a44d",
+  "base_api_metadata":{"bytes":3119,"sha256":"574328b12428112d7a97098c4af26e252dd7e425ebb50db83103ad9dd05973be","license":"apache-2.0","tokenizer_config_git_blob":"d8df8a4191a8620c4fc82bb322cba5f860b98a84","tokenizer_config_listed_bytes":2010},
+  "license_file": "No separate LICENSE file listed in either repository; publisher model card and API both declare Apache-2.0. No redistribution of weights.",
+  "base_raw_access":"HTTP 401 on exact base README.md; stop, no attempt to bypass or claim independent base tokenizer bytes. Native template proof uses previously observed exact embedded GGUF native neutral prompt/token hashes instead.",
+  "native_neutral_reference":{"prompt_sha256":"9121f18fc1f979bef4156d2f04e4cd83be2d140c4f2bf85ea6badad6c363cd1c","tokens_sha256":"8be53de243449487abf2ae4f133b16ec31a3393afe603c2869dfca41461b19d6","prompt_tokens":699,"prior_raw_proof_sha256":"28b329abf7ceca181688c453aac0f045d88a98c10871008bb5ed06ab9eb151fb"}
+}

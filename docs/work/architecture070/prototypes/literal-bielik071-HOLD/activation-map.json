@@ -1,0 +1,16 @@
+{
+  "status": "HOLD_NO_LAUNCH",
+  "audit_path": "docs/work/architecture070/prototypes/literal-bielik071-HOLD",
+  "reviewed_branch_only": "bob/literal-bielik071-probe",
+  "workflow_target": ".github/workflows/literal-bielik071-probe.yml",
+  "marker_target": "qa-work/literal-bielik071-probe.txt",
+  "marker_text": "RUN_ONCE_LITERAL071_BIELIK_PAIRED_SYNTHETIC_RESEARCH\n",
+  "marker_sha256": "8bfecd6eb09beb3915791e9271b4aa8e600a1bba079e4b803cd60bd64ab70cc5",
+  "placeholder_names": [
+    "EXPECTED_AUDIT_PARENT_REVIEW_REQUIRED",
+    "EXPECTED_AUDIT_TREE_REVIEW_REQUIRED",
+    "EXPECTED_PROPOSAL_PATH_REVIEW_REQUIRED",
+    "EXPECTED_PROPOSAL_MANIFEST_REVIEW_REQUIRED"
+  ],
+  "inert_workflow_sha256": "8c3287082b56f815729c8012469bc4159fda00a9708864f364d43fb5b16d9542"
+}
