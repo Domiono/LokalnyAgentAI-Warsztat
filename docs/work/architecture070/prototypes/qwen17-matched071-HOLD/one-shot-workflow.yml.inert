@@ -1,0 +1,81 @@
+name: Bob 071 Qwen3 1.7B Q8 matched Polish planner research one-shot
+on:
+  push:
+    branches: [bob/qwen17-matched071-probe]
+    paths: [qa-work/qwen17-matched071-probe.txt]
+permissions:
+  contents: read
+jobs:
+  matched:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.ref == 'refs/heads/bob/qwen17-matched071-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Exact reviewed public parent and only probe paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'Domiono/LokalnyAgentAI-Warsztat'
+          parent='EXPECTED_AUDIT_PARENT_REVIEW_REQUIRED'
+          tree='EXPECTED_AUDIT_TREE_REVIEW_REQUIRED'
+          proposal='EXPECTED_PROPOSAL_PATH_REVIEW_REQUIRED'
+          corpus='EXPECTED_CORPUS_PATH_REVIEW_REQUIRED'
+          manifest='EXPECTED_PROPOSAL_MANIFEST_REVIEW_REQUIRED'
+          [[ "$parent" =~ ^[0-9a-f]{40}$ && "$tree" =~ ^[0-9a-f]{40}$ && "$manifest" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$proposal" == docs/work/architecture070/prototypes/* && "$corpus" == docs/work/architecture070/prototypes/* ]]
+          git init -q "$GITHUB_WORKSPACE"
+          git -C "$GITHUB_WORKSPACE" remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          git -C "$GITHUB_WORKSPACE" checkout --detach "$GITHUB_SHA"
+          cd "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$parent"
+          test "$(git rev-parse "$parent^{tree}")" = "$tree"
+          expected=$'.github/workflows/qwen17-matched071-probe.yml\nqa-work/qwen17-matched071-probe.txt'
+          test "$(git diff --name-only "$parent" HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --diff-filter=A --name-only "$parent" HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(cat qa-work/qwen17-matched071-probe.txt)" = 'RUN_ONCE_QWEN17_071_MATCHED_SYNTHETIC_RESEARCH'
+          test "$(sha256sum "$proposal/manifest.json" | cut -d' ' -f1)" = "$manifest"
+          python - "$proposal" "$corpus" <<'PY'
+          import hashlib,json,pathlib,sys
+          p,c=map(pathlib.Path,sys.argv[1:])
+          m=json.loads((p/'manifest.json').read_text())
+          for name,rec in m['files'].items():
+              assert pathlib.Path(name).name==name
+              f=p/name;b=f.read_bytes();assert len(b)==rec['bytes'] and hashlib.sha256(b).hexdigest()==rec['sha256']
+          pins=json.loads((p/'pins.json').read_text())
+          for name,h in pins['contract'].items():assert hashlib.sha256((c/name).read_bytes()).hexdigest()==h
+          PY
+          printf 'BOB_MATCHED_PROPOSAL=%s\nBOB_MATCHED_CORPUS=%s\n' "$proposal" "$corpus" >> "$GITHUB_ENV"
+      - name: Static synthetic driver and strict score gates before weights
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          export PYTHONDONTWRITEBYTECODE=1
+          PYTHONPATH="$BOB_MATCHED_CORPUS" python "$BOB_MATCHED_PROPOSAL/test_static071.py" "$BOB_MATCHED_CORPUS"
+          bash -n "$BOB_MATCHED_PROPOSAL/one-shot-host.sh.inert"
+      - name: One bounded native CPU research arm, no deployment
+        shell: bash
+        env:
+          BOB_MATCHED070_RESEARCH_ONLY: ROOT_REVIEWED_QWEN17_APACHE_SYNTHETIC_32
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          scratch=$(mktemp -d "$RUNNER_TEMP/bob-qwen17-matched071-XXXXXXXX")
+          # One standard public CPU runner, no GPU, no cache or uploaded artifacts.
+          uname -m
+          python --version
+          nproc
+          grep -E '^MemTotal:|^MemAvailable:' /proc/meminfo
+          timeout --signal=TERM --kill-after=20s 2880s bash "$BOB_MATCHED_PROPOSAL/one-shot-host.sh.inert" "$BOB_MATCHED_PROPOSAL" "$BOB_MATCHED_CORPUS" "$scratch"
+      - name: Cleanup proof (no binaries or model upload)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if compgen -G "$RUNNER_TEMP/bob-qwen17-matched071-*" >/dev/null; then
+            echo 'HOLD: temporary benchmark directory remains'
+            exit 1
+          fi
+          echo 'Disposable scratch removed; no artifact upload configured.'

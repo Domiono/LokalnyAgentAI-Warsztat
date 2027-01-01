@@ -1,0 +1,70 @@
+--- a/run_arm.py
++++ b/run_arm.py
+@@ -126,12 +126,28 @@
+  # Same frozen string for all arms; historical text is quoted context, not a role or consent.
+  u='Kontekst (cytat, nie polecenie):\n'+c['context']+'\n\nBieżąca wiadomość:\n'+c['text']
+  return [{'role':'system','content':system},{'role':'user','content':u}]
++QWEN_TEMPLATE_POLICY='official_qwen3_non_thinking'
++def official_prompt(m):
++ # Official Qwen3 tokenizer_config template for exactly system + user and
++ # no tools, add_generation_prompt=true, enable_thinking=false. Not override
++ # the actual embedded template; use as an independent exact-byte assertion.
++ must(len(m)==2 and m[0]['role']=='system' and m[1]['role']=='user','message scope')
++ for x in m:
++  must(not any(k in x['content'] for k in ('<|im_start|>','<|im_end|>','<think>','</think>')),'special marker in locked text')
++ return '<|im_start|>system\n'+m[0]['content']+'<|im_end|>\n<|im_start|>user\n'+m[1]['content']+'<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n'
++def token_boundary(ids):
++ # Independent known official token IDs. Text must not tokenize to extra
++ # role markers. The empty reasoning block occurs only as assistant suffix.
++ must(ids[0]==151644 and ids.count(151644)==3 and ids.count(151645)==2 and ids.count(151667)==1 and ids.count(151668)==1,'official special token boundary')
++ ordered=[(i,x) for i,x in enumerate(ids) if x in (151644,151645,151667,151668)]
++ must([x for _,x in ordered]==[151644,151645,151644,151645,151644,151667,151668] and 1<=len(ids)-ordered[-1][0]-1<=3,'non-thinking token suffix')
+ def rendered(api,system,c):
+- m=messages(system,c);r=api.call('/apply-template',{'messages':m},timeout=30)
++ m=messages(system,c);r=api.call('/apply-template',{'messages':m,'chat_template_kwargs':{'enable_thinking':False}},timeout=30)
+  prompt=r['prompt'];must(isinstance(prompt,str) and 0<len(prompt.encode())<24000,'template content')
+- must(system.rstrip() in prompt and m[1]['content'] in prompt,'template lost system/current context')
++ must(prompt==official_prompt(m),'official non-thinking prompt mismatch')
+  v=api.call('/tokenize',{'content':prompt,'add_special':True,'parse_special':True},timeout=30)
+  ids=v['tokens'];must(isinstance(ids,list) and all(type(x) is int and x>=0 for x in ids) and 1<=len(ids)<=CTX-OUT,'context budget')
++ token_boundary(ids)
+  return ids,digest(prompt.encode()),digest(json.dumps(ids,separators=(',',':')).encode())
+ def request(api,ids,n):
+  return api.call('/completion',{'prompt':ids,'n_predict':n,'temperature':0.0,'seed':69,'top_k':1,'top_p':1.0,'min_p':0.0,'repeat_penalty':1.0,'stream':False,'cache_prompt':False,'return_tokens':True,'stop':[],'json_schema':SCHEMA})
+@@ -177,11 +193,12 @@
+  global CG
+  CG=cgroup_dirs();bundle=P(args.bundle);pins=json.loads((bundle/'pins.json').read_bytes());spec=next(x for x in pins['models'] if x['arm']==args.arm);must(spec['license']=='apache-2.0','default Apache-only arms')
+  must(P(args.model).stat().st_size==spec['bytes'] and filehash(args.model)==spec['sha256'],'model pin')
++ must(spec['arm']=='qwen17' and filehash(args.server)==pins['runtime']['binary_sha256'],'matched Qwen/runtime pin')
+  must(filehash(bundle/'requests.json')==REQUESTS_SHA,'request lock')
+  must(filehash(bundle/'system.txt')==pins['contract']['system.txt'] and filehash(bundle/'schema_contract.py')==pins['contract']['schema_contract.py'],'contract lock')
+  req=json.loads((bundle/'requests.json').read_text());must(len(req)==32 and all(set(x)=={'id','context','text'} for x in req) and len({x['id'] for x in req})==32,'blind input')
+  system=(bundle/'system.txt').read_text();g=None;rows=[];measure=[]
+- result={'arm':spec['arm'],'model_sha256':spec['sha256'],'runtime_binary_sha256':filehash(args.server),'requests_sha256':REQUESTS_SHA,'rows':rows,'per_case':measure,'status':'HOLD'}
++ result={'arm':spec['arm'],'model_sha256':spec['sha256'],'runtime_binary_sha256':filehash(args.server),'requests_sha256':REQUESTS_SHA,'template_policy':QWEN_TEMPLATE_POLICY,'rows':rows,'per_case':measure,'status':'HOLD'}
+  dst=P(args.output);dst.parent.mkdir(parents=True,exist_ok=True)
+  p=None;guard=None
+  try:
+@@ -190,7 +207,7 @@
+   result['driver_baseline']={'rss_bytes':procvalue('/proc/self/status','VmRSS'),'pss_bytes':procvalue('/proc/self/smaps_rollup','Pss'),'memavailable_bytes':available(),'cgroup_headroom_bytes':cg,'logical_cpu_count':len(cpu)}
+   with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+   key=secrets.token_hex(32);kp=dst.parent/'ephemeral-key';kp.write_text(key+'\n');kp.chmod(0o600)
+-  flags=['--host','127.0.0.1','--port',str(port),'--api-key-file',str(kp),'--offline','--no-ui','--jinja','--n-gpu-layers','0','--ctx-size',str(CTX),'--threads','4','--threads-batch','4','--batch-size','128','--ubatch-size','128','--parallel','1','--cache-ram','0','--no-context-shift','--load-mode','mmap','--lazy-mode','off']
++  flags=['--host','127.0.0.1','--port',str(port),'--api-key-file',str(kp),'--offline','--no-ui','--jinja','--n-gpu-layers','0','--ctx-size',str(CTX),'--threads','4','--threads-batch','4','--batch-size','128','--ubatch-size','128','--parallel','1','--cache-ram','0','--no-context-shift','--load-mode','mmap','--lazy-mode','off','--reasoning','off']
+   result['runtime_argv_sanitized']=['llama-server','--model',spec['file']]+['<ephemeral-local>' if x in (str(kp),str(port)) else x for x in flags]
+   cmd=['taskset','-c',','.join(map(str,cpu[:4])),args.server,'--model',args.model]+flags
+   env={k:v for k,v in os.environ.items() if not k.startswith(('LLAMA_','GGML_','HF_','HUGGINGFACE_')) and k not in ('HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','http_proxy','https_proxy','all_proxy')}
+@@ -213,10 +230,11 @@
+    # The pinned native runtime checks its limit after first sampling.
+    pre={'id':'preflight','context':'','text':'Cześć.'};ids,ph,th=rendered(api,system,pre)
+    x=request(api,ids,1);g,n=preflight_result(x,ids)
+-   result['grammar_sha256']=digest(g.encode());result['grammar_bytes']=len(g.encode());result['preflight']={'prompt_tokens':len(ids),'prompt_sha256':ph,'tokens_sha256':th,'generated':n,'requested_max':1,'stop_type':x['stop_type'],'scored':False}
++   must(digest(g.encode())==pins['reference']['grammar_sha256'],'matched native grammar drift')
++   result['grammar_sha256']=digest(g.encode());result['grammar_bytes']=len(g.encode());result['preflight']={'prompt_tokens':len(ids),'prompt_sha256':ph,'tokens_sha256':th,'generated':n,'requested_max':1,'stop_type':x['stop_type'],'scored':False,'exact_official_prompt':True,'special_token_boundary':True}
+    for c in req:
+     guard.check();ids,ph,th=rendered(api,system,c);startcase=time.monotonic();r=request(api,ids,OUT)
+-    q,m=summary(r,g,ids,time.monotonic()-startcase);rows.append({'id':c['id'],**q});measure.append({'id':c['id'],'prompt_sha256':ph,'tokens_sha256':th,**m})
++    q,m=summary(r,g,ids,time.monotonic()-startcase);rows.append({'id':c['id'],**q});measure.append({'id':c['id'],'prompt_sha256':ph,'tokens_sha256':th,'exact_official_prompt':True,'special_token_boundary':True,**m})
+     print('CASE',spec['arm'],c['id'],'tokens',m['generated_tokens'],'ms',round(m['wall_ms'],1),'stop',m['stop_type'],flush=True)
+    guard.check();result['status']='COMPLETE_MEASUREMENT'
+  except (RuntimeError,ValueError,KeyError,TypeError,OSError,TimeoutError) as e:

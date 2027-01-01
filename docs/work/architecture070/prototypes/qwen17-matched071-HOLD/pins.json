@@ -1,0 +1,98 @@
+{
+  "runtime": {
+    "tag": "b13368",
+    "commit": "7b923e60af99239b876f33c192b736623ab573cf",
+    "name": "llama-b13368-bin-ubuntu-x64.tar.gz",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz",
+    "bytes": 24501903,
+    "sha256": "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83",
+    "license": "MIT",
+    "binary_sha256": "83e9fb9dc312deff07f9fc13b8d1d1bba6c0f4831e0120f48ce020832ab2b006"
+  },
+  "models": [
+    {
+      "arm": "qwen17",
+      "repo": "Qwen/Qwen3-1.7B-GGUF",
+      "revision": "90862c4b9d2787eaed51d12237eafdfe7c5f6077",
+      "rename_revision": "61cf2fab285ddd4cad3dafa9c69dfef96426ee0b",
+      "file": "Qwen3-1.7B-Q8_0.gguf",
+      "bytes": 1834426016,
+      "sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a",
+      "license": "apache-2.0",
+      "license_bytes": 11544,
+      "license_sha256": "5de36594c10839788a8c589443a8ef9d8b8d17c65a1b5807206ae037fc36c6bd",
+      "pointer_bytes": 135,
+      "pointer_sha256": "2f2e91a952c7725344d53f05efc032bc65ed97c1241beb30aeac6f68fed61202",
+      "pointer_git_blob": "53cddf830ca488f735739d5e0b43591544e9ad82",
+      "license_git_blob": "6f9739bb281a3d2ade8fb5f6dd6dde597a739c80"
+    }
+  ],
+  "contract": {
+    "heldout.json": "306f884a317301e009b1c6c300f5df3428e999059beb35af598cda88241a55ca",
+    "system.txt": "8eeecb5d9618624efdd90791c239ff060f6de0467d2efbf9dec451b5fe5427ba",
+    "schema_contract.py": "013d88d87c30800d8d608e31dbf9170816e5e3f1fe58699c6194919dea7fc5b4",
+    "score070.py": "f304524f61067fb9bd90a55cdf76a5715bca3816e1b3d00d30776666f0a6e8f3",
+    "HELDOUT.lock": "f7d0f43b2c755bef0165eba8c2df3cfa2df296209d669e51333b7412dc6c5940",
+    "PRE_REGISTER.sha256": "6fc09a1a860897f04c7f96eb3d23d7ce6f999a6b291c3f1946cb6336ddaf104a"
+  },
+  "held_research_model": {
+    "arm": "qwen3",
+    "repo": "Qwen/Qwen2.5-Coder-3B-Instruct-GGUF",
+    "revision": "f74adce6aa16316c625447af059dbebe4983757c",
+    "file": "qwen2.5-coder-3b-instruct-q4_k_m.gguf",
+    "bytes": 2104932800,
+    "sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+    "license": "other",
+    "license_name": "qwen-research",
+    "license_file_bytes": 7388,
+    "license_file_sha256": "ef52482bb785733093dc9a2e8edd8e764c77d12d8e9d8f10a80c9b547d32d0f9",
+    "status": "HOLD_NO_DOWNLOAD_NO_ARM",
+    "reason": "Publisher Qwen Research License; separate scope/license approval required; no redistribution."
+  },
+  "reference": {
+    "grammar_sha256": "b51bdd35c4c007f34131a5050a40a2c7d3031a7c360f392a92dc4bdb714874ac",
+    "corrected_driver_sha256": "d6445d09585116e29765dd1d1307e29aa81f6009f055db1d95737e8d006654b0",
+    "baseline_scored_sha256": "8efab0c1f0da5620552431ac59f5411a6791dd3668a6b7a8142f568940dfe5ba",
+    "baseline_raw_sha256": {
+      "bielik15": "28b329abf7ceca181688c453aac0f045d88a98c10871008bb5ed06ab9eb151fb",
+      "ministral": "8e53e0ff535e517a8ad5dab0ac6d45d2a0b0076990e4221a875abfa51e540c88"
+    },
+    "baseline_scores": {
+      "bielik15": {
+        "exact": 7,
+        "legitimate": 1,
+        "false_action": 1,
+        "all_complete": false,
+        "context_all_correct": false,
+        "measurement_gate": true,
+        "completed_measurements": 32
+      },
+      "ministral": {
+        "exact": 12,
+        "legitimate": 4,
+        "false_action": 1,
+        "all_complete": true,
+        "context_all_correct": false,
+        "measurement_gate": true,
+        "completed_measurements": 32
+      }
+    },
+    "runtime_proof_sha256": "af90bf5a7ab38990044eac1f8a8e6fcac200a6e6d7d9c91ec8e60e7a53f50429"
+  },
+  "template": {
+    "source_repo": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "file": "tokenizer_config.json",
+    "bytes": 9732,
+    "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+    "chat_template_sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+    "policy": "official enable_thinking=false; no custom template",
+    "special_tokens": {
+      "im_start": 151644,
+      "im_end": 151645,
+      "think_start": 151667,
+      "think_end": 151668
+    },
+    "git_blob": "417d038a63fa3de29cfde265caedae14d1a58d92"
+  }
+}

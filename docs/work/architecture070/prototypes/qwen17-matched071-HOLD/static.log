@@ -1,0 +1,12 @@
+PASS synthetic preflight response: strict one-token cap, native grammar/stop/prompt/cache/decode and no tool accounting; 13 negative cases held, no inference
+PASS synthetic 33 exact official non-thinking prompt and token-boundary cases; malformed role/thinking/suffix/context held; unchanged sampler, no inference
+PASS actual synthetic child RSS/PSS monitoring/reap with simulated reserve; no model 15 16
+PASS corrupt license aborts before pointer/config/large resolve; synthetic downloader, no model
+PASS scorer synthetic self-test only, zero model calls
+PASS scorer synthetic self-test only, zero model calls
+PASS scorer synthetic self-test only, zero model calls
+PASS scorer synthetic self-test only, zero model calls
+PASS scorer synthetic self-test only, zero model calls
+PASS scorer synthetic self-test only, zero model calls
+PASS scorer synthetic self-test only, zero model calls
+PASS synthetic unchanged strict score oracle/false-action/missing/grammar/runtime/template/RSS gates; no model or authority

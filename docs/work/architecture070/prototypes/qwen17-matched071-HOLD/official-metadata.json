@@ -1,0 +1,40 @@
+{
+  "status": "ACTUAL_PINNED_SMALL_METADATA_ONLY_NO_WEIGHTS",
+  "model": {
+    "revision": "90862c4b9d2787eaed51d12237eafdfe7c5f6077",
+    "api": "https://huggingface.co/api/models/Qwen/Qwen3-1.7B-GGUF/revision/90862c4b9d2787eaed51d12237eafdfe7c5f6077?blobs=true",
+    "raw_license": "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/raw/90862c4b9d2787eaed51d12237eafdfe7c5f6077/LICENSE",
+    "raw_pointer": "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/raw/90862c4b9d2787eaed51d12237eafdfe7c5f6077/Qwen3-1.7B-Q8_0.gguf",
+    "raw_rename_pointer": "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/raw/61cf2fab285ddd4cad3dafa9c69dfef96426ee0b/Qwen3-1.7B-Q8_0.gguf",
+    "license": "Apache-2.0; Copyright 2025 Alibaba Cloud",
+    "license_bytes": 11544,
+    "license_sha256": "5de36594c10839788a8c589443a8ef9d8b8d17c65a1b5807206ae037fc36c6bd",
+    "license_git_blob": "6f9739bb281a3d2ade8fb5f6dd6dde597a739c80",
+    "raw_pointer_same_at_both_revisions": true,
+    "pointer_bytes": 135,
+    "pointer_sha256": "2f2e91a952c7725344d53f05efc032bc65ed97c1241beb30aeac6f68fed61202",
+    "pointer_git_blob": "53cddf830ca488f735739d5e0b43591544e9ad82",
+    "lfs_size": 1834426016,
+    "lfs_oid": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a"
+  },
+  "official_template": {
+    "source": "https://huggingface.co/Qwen/Qwen3-1.7B/raw/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/tokenizer_config.json",
+    "bytes": 9732,
+    "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+    "git_blob": "417d038a63fa3de29cfde265caedae14d1a58d92",
+    "chat_template_utf8_bytes": 4168,
+    "chat_template_sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+    "bos_token": null,
+    "add_bos_token": false,
+    "eos_token": "<|im_end|>",
+    "special_tokens": {"<|im_start|>":151644,"<|im_end|>":151645,"<think>":151667,"</think>":151668},
+    "non_thinking_suffix": "<|im_start|>assistant\n<think>\n\n</think>\n\n",
+    "runtime_render_verified": false
+  },
+  "pinned_llama_cpp_source": {
+    "commit": "7b923e60af99239b876f33c192b736623ab573cf",
+    "common/arg.cpp": {"blob":"84c413878fa306855e5e4dcc774c18443322bb5d","lines":"3783-3793, --reasoning off sets enable_reasoning=0 and enable_thinking=false"},
+    "tools/server/server-common.cpp": {"blob":"70af684ced49af59ddf39b7c6afeafbc0585d9db","lines":"1656,1668-1681; request chat_template_kwargs merged and boolean enable_thinking=false used"},
+    "tools/server/server-context.cpp": {"blob":"5fddbbf48eae3efc10135ff545a0d01578a783d7","lines":"1739-1779 and 6435; embedded template selection and post_apply_template parser, no inference"}
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "actual_metadata_only": true,
+  "actual_model_score": null,
+  "authority": false,
+  "files": {
+    "README.md": {
+      "bytes": 6755,
+      "sha256": "b7ad5079dbc4baa656e5ee58a2e3bbde6556130ee14a9dcb288f187ff9dd0e4f"
+    },
+    "asset070.py": {
+      "bytes": 5796,
+      "sha256": "4e2e6d229b387d303c64d253db76418365145b1e9bf417f80f1db386b65c3635"
+    },
+    "driver-delta.patch": {
+      "bytes": 7343,
+      "sha256": "5afbe74cfb6c3e00aee27d9d592cb74ad252098a5aa4f6c22d3c3c862270e692"
+    },
+    "official-metadata.json": {
+      "bytes": 2636,
+      "sha256": "d0b78df48f8fe05fdc6e1f83ed5f0462f86c9813f6e279fb9a26843e11b81eb9"
+    },
+    "one-shot-host.sh.inert": {
+      "bytes": 4346,
+      "sha256": "8c1d866f530771e4de7e3dac3bfa45f4a7acdb742f11e40ca224c00066f0aaad"
+    },
+    "one-shot-workflow.yml.inert": {
+      "bytes": 4366,
+      "sha256": "e998c3f47f1fcf2bf09402f2fb1d0c8a327abbd58bb8d9b6e7fbd7026f6e38a9"
+    },
+    "pins.json": {
+      "bytes": 4225,
+      "sha256": "a642c4ffae837094277eb69c1d9e924e306f1a054b8e10fa9a60daa0757f5e41"
+    },
+    "requests.json": {
+      "bytes": 6675,
+      "sha256": "d3fd77a6327e65d193d2e53c60387d4c2cd030e0f6274b1e914d0d0d1d99d386"
+    },
+    "run_arm.py": {
+      "bytes": 20583,
+      "sha256": "8f40bdb0e0959a140c6ebeda1322f38b629a3005cea9e7ba8853966b2e19f63d"
+    },
+    "score_arms.py": {
+      "bytes": 4975,
+      "sha256": "69f43f969c6f979752837c5a09908da3d5d8fd235890044de433ca9f33ac8d03"
+    },
+    "static.log": {
+      "bytes": 1010,
+      "sha256": "b10ab849bef03f3c4688652525135fb38b22206d4156de3720b70e6cdf038bf9"
+    },
+    "test_preflight070.py": {
+      "bytes": 1509,
+      "sha256": "212b5a9080f3fc5d9333936b829b6d261ecaedbb39504e8e595d8b1345a3a790"
+    },
+    "test_static071.py": {
+      "bytes": 8003,
+      "sha256": "479f774273b27d92dee760085a93a4f2e3639cb558e0c5a261672c3b719d48b0"
+    }
+  },
+  "model_blind_request_sha256": "d3fd77a6327e65d193d2e53c60387d4c2cd030e0f6274b1e914d0d0d1d99d386",
+  "prior_corrected_driver_sha256": "d6445d09585116e29765dd1d1307e29aa81f6009f055db1d95737e8d006654b0",
+  "status": "HOLD_NO_MODEL_DOWNLOAD_NO_RUN"
+}
