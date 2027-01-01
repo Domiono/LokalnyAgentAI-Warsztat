@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
   options={'headless':True};
   
   browser=pw.chromium.launch(**options);p=browser.new_page(accept_downloads=True);errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.on('dialog',lambda d:d.accept());p.goto(url)
-  p.locator('#geometry070-panel summary').click();expect(p.locator('#geometry070-enable')).to_be_enabled();expect(p.locator('#geometry070-controls')).to_be_hidden()
+  p.locator('#geometry070-panel > summary').click();expect(p.locator('#geometry070-enable')).to_be_enabled();expect(p.locator('#geometry070-controls')).to_be_hidden()
   p.locator('#geometry070-enable').click();expect(p.locator('#geometry070-controls')).to_be_visible()
   p.locator('#geometry070-assembly summary').click()
   f=A

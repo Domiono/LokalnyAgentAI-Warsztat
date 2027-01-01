@@ -1,0 +1,77 @@
+name: Bob 0.71 geometry Windows corrected QA locator
+on:
+  push:
+    branches: [bob/assembly071-win-qa-retry]
+    paths: ['qa-work/pracus-assembly071-win-qa-retry.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  geometry-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and official scoped local dependencies
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if ((git rev-parse 'HEAD^') -ne 'd47a9d7f1cf8e0654a470fd4aa86f421004ec1f7') { throw 'reviewed parent mismatch' }
+          git rev-parse 'HEAD^' | Tee-Object result/source-parent.txt
+          $expected=@('.github/workflows/bob-pilot-071-assembly-win-qa-retry.yml', 'qa-work/geometry071/browser_assembly_native071.py', 'qa-work/pracus-assembly071-win-qa-retry.txt') | Sort-Object
+          $actual=@(git diff --name-only HEAD^ HEAD) | Sort-Object
+          if (($actual -join "`n") -ne ($expected -join "`n")) { throw 'unreviewed paths changed' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-assembly071-win-qa-retry.txt).Trim() -ne "A`tqa-work/pracus-assembly071-win-qa-retry.txt") { throw 'marker not newly added' }
+          # Windows checkout may transform LF. Never change its config or files.
+          # Bootstrap directly from the exact committed raw Git blob; materialize
+          # isolated source and independently verify every tracked Git object.
+          $proofDir=(Resolve-Path result).Path
+          $ref="$PWD/qa-work/geometry070/reference/geometry/geometry.mjs"
+          (Get-FileHash -Algorithm SHA256 $ref).Hash.ToLowerInvariant() | Out-File -Encoding utf8 "$proofDir/reference-before-sha.txt"
+          $exactRoot="$env:RUNNER_TEMP/geometry-exact-source"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object "$proofDir/exact-git-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $actual=(Get-FileHash -Algorithm SHA256 "$exactRoot/qa-work/geometry070/reference/geometry/geometry.mjs").Hash.ToLowerInvariant()
+          $actual | Out-File -Encoding utf8 "$proofDir/reference-after-sha.txt"
+          if ($actual -ne 'f525bd0c345aa9346268e32586afb85cea4b283594e64883bf4ed634ee21f80a') { throw 'audited reference checkout bytes' }
+          if ((Get-FileHash "$exactRoot/bob-python/assembly_mesh071.py").Hash -ne '5d2469ee2d99002936590a8e1e399043844b43d4c6705157a780800cc1651e46') { throw 'tracked assembly bytes mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/assembly_review071.py").Hash -ne '1594dd500dbe947ea282ec6646404b9200424e5bf188c117ac1626611de4262a') { throw 'tracked assembly bytes mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/geometry071/browser_assembly_native071.py").Hash -ne 'b97f5f6ee58f587f744df684c341c4ef89edf43fb1c5ce4b7caab9171c472f83') { throw 'tracked assembly bytes mismatch' }
+          $qa="$exactRoot/qa-work/geometry070"
+          $env:PYTHONPATH="$exactRoot/qa-work/geometry071;$qa;$exactRoot/bob-python;$exactRoot/qa-work"
+          Push-Location $exactRoot
+          $archive="$env:RUNNER_TEMP/manifold-3d-4.0.0.tgz"
+          curl.exe --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o $archive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python "$qa/provision_geometry_ci070.py" desktop "$qa/reference" $archive "$env:RUNNER_TEMP/geometry-engine" "$exactRoot" | Tee-Object "$proofDir/geometry-assets.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $nodeZip="$env:RUNNER_TEMP/node-v24.24.0-win-x64.zip"
+          curl.exe --fail --location --proto '=https' --max-time 120 --max-filesize 37858374 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -o $nodeZip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash -Algorithm SHA256 $nodeZip).Hash.ToLowerInvariant() -ne '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc') { throw 'Node archive hash' }
+          # Verify actual official archive/exe/full distributed LICENSE; no LF normalization in runtime.
+          python "$qa/test_node_pin070.py" $nodeZip 2>&1 | Tee-Object "$proofDir/node-distribution-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proofDir/node-distribution-proof.txt" -Pattern '^PASS actual exact official ZIP/exe/full distributed LICENSE provision')) { throw 'missing official distribution proof' }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Actual fixed packaged runtime in the production no-model CLI and managed launcher helper.
+          # No Node PATH executable, no arbitrary model execution.
+          python "$exactRoot/qa-work/geometry071/browser_assembly_native071.py" $nodeZip "$env:RUNNER_TEMP/geometry-engine/geometry.mjs" 2>&1 | Tee-Object "$proofDir/geometry-windows-ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proofDir/geometry-windows-ui.txt" -Pattern '^PASS ASSEMBLY071 WINDOWS actual production launcher and Chromium')) { throw 'missing actual UI gate' }
+          'PASS exact source, verified Node Windows standalone, multi-solid named component revision and exact downloadable GLB via Chromium' | Out-File -Encoding utf8 "$proofDir/status.txt"
+          Pop-Location
+      - name: Exact bounded proof only
+        if: always()
+        run: python qa-work/geometry070/emit_geometry_proof070.py result geometry-windows
