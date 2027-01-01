@@ -1,0 +1,2 @@
+Bob AI 0.71: reviewed isolated ARM64 CPU-only diffusion compile feasibility.
+No model weights, no OpenCL, no device execution, no release, no artifacts.
