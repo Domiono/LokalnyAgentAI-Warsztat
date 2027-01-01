@@ -1,0 +1,198 @@
+# Inert: root must bind exact source commit/tree, QA parent and branch before activation.
+name: Bob 073 exact chat source to host APK and viewer acceptance
+on:
+  push:
+    branches: [bob/docx-chain073-native-probe]
+    paths: ['qa-work/docx-chain073/activation.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  SOURCE_COMMIT: 690a1b9ba0815aecc81e8846a4dd425e572707fd
+  SOURCE_TREE: 838dddc4a474ddddeaf83c96d52569d461afc460
+  EXPECTED_QA_PARENT: fe079e08da76bf025e8112628e667ea66f45390d
+  EXPECTED_QA_BRANCH: bob/docx-chain073-native-probe
+  MAP_SHA: b3022b4b8cc00bcb828264ace1256dc2afec2819ebd92bc626f6f384b03ace92
+jobs:
+  native:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact source and prepare disposable APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa="$PWD/qa-work/docx-chain073"
+          work="$RUNNER_TEMP/docxchain073-exact"
+          proof="$RUNNER_TEMP/docxchain073-proof"
+          mkdir "$proof"
+          python3 - "$qa" <<'PYBIND' | tee "$proof/binding.json"
+          import hashlib,json,os,pathlib,re,subprocess,sys
+          qa=pathlib.Path(sys.argv[1])
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          def git(*args):return subprocess.check_output(['git',*args],timeout=30).decode('utf-8','strict').strip()
+          expected={'materialize_exact073.py': '31081f81e0385028be78187e868d7d2d135a04d3f882465f829a32eb903bd0b6', 'projected-map.json': 'b3022b4b8cc00bcb828264ace1256dc2afec2819ebd92bc626f6f384b03ace92', 'chain_data073.py': 'b77e4e1ec22c5fdac59f4f5095ed8f1ae8bf7da161dddf85ec00b775b8f4985e', 'build_chain073.py': '094fe50b41ad0e2aa3f6b0576ff84519b82aa04cd41e97e2afa72ef98e72d730', 'android_chain_chat073.py': '07ae18040d5a3975c96769535604f8a567e1a690a389f1288672b312bccaee64', 'android_chain_viewer073.py': 'ec2a2f8084830f233d696a781949480565c8826ae3d08dbc8e0303063fc77a1a', 'test_jvm_reader073.py': '56a5e563dcc0618e741a18ac16b27c9e215bdd20e4f5c184dcc65f46d08f7c2e'}
+          parent=os.environ['EXPECTED_QA_PARENT'];source=os.environ['SOURCE_COMMIT'];tree=os.environ['SOURCE_TREE'];branch=os.environ['EXPECTED_QA_BRANCH'];head=os.environ['GITHUB_SHA']
+          assert all(re.fullmatch('[a-f0-9]{40}',x) for x in (head,parent,source,tree))
+          event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+          assert event['before']==parent and event['after']==head and event['ref']==os.environ['GITHUB_REF']=='refs/heads/'+branch
+          assert event['created'] is False and event['forced'] is False and event['deleted'] is False
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD')==head
+          assert git('rev-list','--parents','-n1',head).split()==[head,parent]
+          assert git('rev-list','--parents','-n1',parent).split()==[parent,source]
+          assert git('rev-parse',source+'^{tree}')==tree
+          prefix='qa-work/docx-chain073/'
+          assert set(git('diff','--no-renames','--name-status',source,parent).splitlines())=={'A\t'+prefix+n for n in expected}
+          assert set(git('diff','--no-renames','--name-status',parent,head).splitlines())=={'A\t.github/workflows/docx-chain073-native.yml','A\t'+prefix+'activation.txt'}
+          for n,d in expected.items():
+           f=qa/n;assert f.is_file() and not f.is_symlink() and sha(f.read_bytes())==d,n
+          assert expected['projected-map.json']==os.environ['MAP_SHA']
+          print(json.dumps({'status':'PASS_EXACT_NATIVE_QA_BINDING','head':head,'parent':parent,'source':source,'tree':tree,'branch':branch,'event_before':event['before'],'fixture_hashes':expected},sort_keys=True))
+          PYBIND
+          echo 'binding=0' > "$proof/status-steps.txt"
+          python3 "$qa/materialize_exact073.py" --commit "$SOURCE_COMMIT" --tree "$SOURCE_TREE" --map "$qa/projected-map.json" --map-sha "$MAP_SHA" --out "$work" | tee "$proof/source.json"
+          echo 'source=0' >> "$proof/status-steps.txt"
+          # Only named QA-only harnesses copied after exact proof. Production source unchanged in repo.
+          cp "$qa/chain_data073.py" "$qa/build_chain073.py" "$qa/android_chain_chat073.py" "$qa/android_chain_viewer073.py" "$qa/test_jvm_reader073.py" "$work/qa-work/"
+          sha256sum "$qa/"{chain_data073.py,build_chain073.py,android_chain_chat073.py,android_chain_viewer073.py,test_jvm_reader073.py} | sed "s@$qa/@@g" > "$proof/fixture-hashes.txt"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          test -n "${JAVA_HOME_21_X64:-}" && export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || "$tool" --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || "$tool" --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          "$tool" --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          # Same pinned geometry asset provision as final 0.72 R2 native QA.
+          archive="$RUNNER_TEMP/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          cd "$work"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/docxchain073-geometry" "$PWD" | tee "$proof/geometry.log"
+          cd bob-android
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('AndroidManifest.xml');s=p.read_text()
+          assert s.count('versionCode="50"')==1 and s.count('versionName="0.50"')==1 and s.count('<application android:label')==1
+          p.write_text(s.replace('versionCode="50"','versionCode="73"').replace('versionName="0.50"','versionName="0.73"').replace('<application android:label','<application android:debuggable="true" android:label'))
+          PY
+          bash build-unsigned.sh > "$proof/build.log" 2>&1 || { tail -100 "$proof/build.log"; exit 1; }
+          apk="$RUNNER_TEMP/docxchain073-qa.apk"
+          kdir="$(mktemp -d)" ; trap 'rm -rf "$kdir"' EXIT
+          secret="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$kdir/qa.p12" -storetype PKCS12 -storepass "$secret" -keypass "$secret" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$kdir/qa.p12" --ks-pass pass:"$secret" --ks-key-alias qa --out "$apk" Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          rm -rf "$kdir";unset secret
+          sha256sum "$apk" | cut -d' ' -f1 > "$proof/qa-apk-sha.txt"
+          echo 'build-sign-verify=0' >> "$proof/status-steps.txt"
+          printf '%s\n' "BOB_CHAIN_WORK=$work" "BOB_CHAIN_PROOF=$proof" "BOB_CHAIN_APK=$apk" >> "$GITHUB_ENV"
+      - name: Actual fresh chats, host APK from exact saved source, and independent installed viewer SAF
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME_21_X64/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/docxchain073-user" ANDROID_AVD_HOME="$RUNNER_TEMP/docxchain073-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1 BOB_TEST_ONLY=1
+          echo no | avdmanager create avd --force -n docxchain073 -p "$ANDROID_AVD_HOME/docxchain073.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd docxchain073 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none >/tmp/docxchain073-emulator.log 2>&1 &
+          ep=$!
+          cleanup(){
+            rc=$?
+            trap - EXIT
+            rm -f "$RUNNER_TEMP/docxchain073-saf-source.zip" "$RUNNER_TEMP/docxchain073-generated-qa.apk"
+            kill "$ep" || true
+            tail -100 /tmp/docxchain073-emulator.log > "$BOB_CHAIN_PROOF/emulator.log" || true
+            if [[ -d "$RUNNER_TEMP/docxchain073-ui/result" ]]; then
+              find "$RUNNER_TEMP/docxchain073-ui/result" -maxdepth 1 -type f \( -name '*.png' -o -name '*.xml' -o -name '*.txt' \) -size -5M -exec cp '{}' "$BOB_CHAIN_PROOF/" ';' || true
+            fi
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$BOB_CHAIN_APK"
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          qa_out="$RUNNER_TEMP/docxchain073-ui";mkdir "$qa_out";cd "$qa_out"
+          mkdir -p result
+          export BOB_CHAIN_SAVED_SOURCE="$RUNNER_TEMP/docxchain073-saf-source.zip"
+          export BOB_DOCX_QA_APK="$RUNNER_TEMP/docxchain073-generated-qa.apk"
+          test ! -e "$BOB_CHAIN_SAVED_SOURCE" && test ! -e "$BOB_DOCX_QA_APK"
+          python3 "$BOB_CHAIN_WORK/qa-work/android_chain_chat073.py" 2>&1 | tee "$BOB_CHAIN_PROOF/chat-ui.txt"
+          test -z "$(adb shell pm list packages pl.bob.docxviewer | tr -d '\r')"
+          echo 'chat-source-saf=0' >> "$BOB_CHAIN_PROOF/status-steps.txt"
+          python3 "$BOB_CHAIN_WORK/qa-work/build_chain073.py" --root "$BOB_CHAIN_WORK" --source "$BOB_CHAIN_SAVED_SOURCE" --apk "$BOB_DOCX_QA_APK" | tee "$BOB_CHAIN_PROOF/viewer-build.json"
+          echo 'host-build-exact-source=0' >> "$BOB_CHAIN_PROOF/status-steps.txt"
+          python3 "$BOB_CHAIN_WORK/qa-work/test_jvm_reader073.py" --root "$BOB_CHAIN_WORK" | tee "$BOB_CHAIN_PROOF/jvm-reader.json"
+          echo 'jvm-reader=0' >> "$BOB_CHAIN_PROOF/status-steps.txt"
+          python3 "$BOB_CHAIN_WORK/qa-work/android_chain_viewer073.py" 2>&1 | tee "$BOB_CHAIN_PROOF/viewer-ui.txt"
+          test "$(adb shell pm list packages pl.bob.docxviewer | tr -d '\r')" = package:pl.bob.docxviewer
+          echo 'native-viewer-saf=0' >> "$BOB_CHAIN_PROOF/status-steps.txt"
+          # Synthetic XML/png/text evidence only; never export source ZIP, input DOCX, APK or keys.
+          find result -type f \( -name '*.png' -o -name '*.xml' -o -name '*.txt' \) -size -5M -exec cp '{}' "$BOB_CHAIN_PROOF/" ';'
+          echo 'PASS actual clean read/create distinction, typo source SAF export, independent host APK build and actual installed disposable viewer reads fresh nonce/rejects malformed input. No phone compiler or release APK.' > "$BOB_CHAIN_PROOF/status.txt"
+      - name: Emit exact bounded synthetic proof even on failure
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYPROOF'
+          import base64,hashlib,json,os,pathlib,re
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'docxchain073-proof'
+          allowed=['binding.json','source.json','status-steps.txt','status.txt','chat-ui.txt','viewer-build.json','jvm-reader.json','viewer-ui.txt','fixture-hashes.txt','qa-apk-sha.txt','geometry.log','build.log','emulator.log']
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          rows={};budget=384*1024
+          for name in allowed:
+           p=root/name
+           if not p.is_file() or p.is_symlink():
+            rows[name]={'status':'missing'};continue
+           n=p.stat().st_size
+           if n>128*1024 or n>budget:
+            rows[name]={'status':'bounded_hold','bytes':n};continue
+           b=p.read_bytes()
+           if len(b)!=n:raise RuntimeError('proof changed')
+           try:b.decode('utf-8','strict')
+           except UnicodeError:rows[name]={'status':'non_utf8','bytes':n,'sha256':sha(b)};continue
+           hx=sha(b);encoded=base64.b64encode(b).decode('ascii');chunks=[encoded[i:i+2500] for i in range(0,len(encoded),2500)] or ['']
+           rows[name]={'status':'emitted','bytes':n,'sha256':hx,'chunks':len(chunks)}
+           budget-=n
+           for i,chunk in enumerate(chunks,1):print(f'BOB073_LOG {name} {hx} {n} {i}/{len(chunks)} {chunk}')
+          media={}
+          if root.is_dir():
+           for item in sorted(root.iterdir(),key=lambda x:x.name):
+            if item.name in allowed or not item.is_file() or item.is_symlink() or item.suffix.lower() not in ('.png','.xml','.txt') or not re.fullmatch(r'[A-Za-z0-9._-]{1,120}',item.name):continue
+            if len(media)>=40:break
+            n=item.stat().st_size
+            if n>5*1024*1024:continue
+            b=item.read_bytes()
+            if len(b)!=n:raise RuntimeError('UI proof changed')
+            media[item.name]={'bytes':n,'sha256':sha(b)}
+          proof={'head':os.environ.get('GITHUB_SHA'),'parent':os.environ.get('EXPECTED_QA_PARENT'),'source':os.environ.get('SOURCE_COMMIT'),'tree':os.environ.get('SOURCE_TREE'),'files':rows,'ui_artifact_hashes':media}
+          raw=(json.dumps(proof,sort_keys=True,separators=(',',':'))+'\n').encode()
+          print('BOB073_PROOF '+sha(raw)+' '+str(len(raw))+' '+base64.b64encode(raw).decode('ascii'))
+          PYPROOF
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: docx-chain073-native-proof
+          path: ${{ runner.temp }}/docxchain073-proof/
+          retention-days: 2
