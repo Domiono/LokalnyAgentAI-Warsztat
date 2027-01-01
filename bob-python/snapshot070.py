@@ -9,7 +9,7 @@ from program_adapters import clean_part
 class Hold(ValueError): pass
 def identity(st):
     return st.st_dev,st.st_ino,st.st_mode,st.st_size,st.st_mtime_ns,st.st_ctime_ns
-def permitted(root,relative,limit=4*1024*1024,checkpoint=lambda _:None):
+def permitted(root,relative,limit=4*1024*1024,checkpoint=lambda _:None,expected_root=None):
     if os.name!='posix' or not all(hasattr(os,n) for n in ('O_NOFOLLOW','O_DIRECTORY','O_NONBLOCK')):
         raise Hold('bezpieczny odczyt tego środowiska nie został potwierdzony')
     if type(relative) is not str or len(relative)>200 or ':' in relative or '\\' in relative:
@@ -20,14 +20,16 @@ def permitted(root,relative,limit=4*1024*1024,checkpoint=lambda _:None):
     if type(limit) is not int or not 1<=limit<=4*1024*1024:raise Hold('limit')
     # selected root is trusted host path, canonical before opening; reject a
     # swapped root by checking device/inode from opened handle.
-    base=Path(root).resolve(strict=True); root_before=base.stat()
+    selected=Path(root);base=selected.resolve(strict=True);root_before=base.stat()
+    if expected_root is not None and (type(expected_root) is not tuple or len(expected_root)!=2 or not all(type(x) is int for x in expected_root) or base!=selected or (root_before.st_dev,root_before.st_ino)!=expected_root):raise Hold('zmieniony zatwierdzony folder')
     if not stat.S_ISDIR(root_before.st_mode):raise Hold('folder')
     dflags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW
     fflags=os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK
     dirs=[]; fd=None
     try:
         rfd=os.open(base,dflags);dirs.append(rfd)
-        if (os.fstat(rfd).st_dev,os.fstat(rfd).st_ino)!=(root_before.st_dev,root_before.st_ino):raise Hold('zmieniony folder')
+        opened=os.fstat(rfd);actual=(opened.st_dev,opened.st_ino)
+        if actual!=(root_before.st_dev,root_before.st_ino) or (expected_root is not None and actual!=expected_root):raise Hold('zmieniony folder')
         checkpoint('root-opened')
         for part in parts[:-1]:
             dirs.append(os.open(part,dflags,dir_fd=dirs[-1]))

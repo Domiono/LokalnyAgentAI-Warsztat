@@ -1128,6 +1128,7 @@ class ChatAgent:
             return self.result(answer,anchor=evidence)
         import project_diagnose065
         if project_diagnose065.request(text):
+            self.add("user","[Pominięto prywatny zakres]" if personal_memory.sensitive(text) or project_read.scrub(text)!=text else text)
             return self.result(project_diagnose065.run(self,text),anchor={"kind":"project_read","project":self.project_key()})
         import diagnosis_evidence065
         suspect_query=diagnosis_evidence065.request(text)

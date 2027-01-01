@@ -7,7 +7,7 @@ import ctypes, hashlib, os
 from pathlib import Path
 from program_adapters import clean_part
 class Hold(ValueError): pass
-def permitted(root,relative,limit=4*1024*1024,checkpoint=lambda _:None):
+def permitted(root,relative,limit=4*1024*1024,checkpoint=lambda _:None,expected_root=None):
     if os.name!='nt':raise Hold('wymaga Windows')
     from ctypes import wintypes as W
     if type(relative) is not str or len(relative)>200 or ':' in relative or '\\' in relative:
@@ -51,6 +51,9 @@ def permitted(root,relative,limit=4*1024*1024,checkpoint=lambda _:None):
     selected=Path(root)
     if not selected.is_absolute() or len(selected.drive)!=2 or k.GetDriveTypeW(selected.anchor)!=3:raise Hold('pilot tylko lokalny dysk NTFS')
     base=selected.resolve(strict=True)
+    def selected_identity():
+        st=base.stat(follow_symlinks=False);return (st.st_dev,st.st_ino)
+    if expected_root is not None and (type(expected_root) is not tuple or len(expected_root)!=2 or not all(type(x) is int for x in expected_root) or base!=selected or selected_identity()!=expected_root):raise Hold('zmieniony zatwierdzony folder')
     if len(base.drive)!=2 or k.GetDriveTypeW(base.anchor)!=3:raise Hold('pilot tylko lokalny dysk NTFS')
     try:
         dh=open_handle(base,True);ri=info(dh)
@@ -65,6 +68,9 @@ def permitted(root,relative,limit=4*1024*1024,checkpoint=lambda _:None):
         if actual.startswith('\\\\?\\unc\\'):actual='\\\\'+actual[8:]
         elif actual.startswith('\\\\?\\'):actual=actual[4:]
         if actual!=expected:raise Hold('folder zmienił się')
+        # The exact no-delete, non-reparse root handle is held. Confirm the
+        # same host-selected identity before opening any child or source file.
+        if expected_root is not None and selected_identity()!=expected_root:raise Hold('zmieniony zatwierdzony folder')
         checkpoint('root-opened')
         held=[(dh,rootpath)]
         p=base;current=rootpath
