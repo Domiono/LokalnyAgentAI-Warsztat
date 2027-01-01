@@ -1,0 +1,1 @@
+Synthetic-only isolated Docker capacity test; no model, wheel, private data, or deployment.

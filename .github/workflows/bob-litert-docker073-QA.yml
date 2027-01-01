@@ -1,0 +1,151 @@
+name: Bob 0.73 synthetic Docker isolation only
+on:
+  push:
+    branches: [bob/qa-litert-docker073]
+    paths: ['qa-work/pracus-litert-docker073.txt']
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-litert-docker073' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.before == '966c62f79c2f19dc84ffdf05579a5f2ef748a001' && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Synthetic-only no secrets or model/runtime downloads
+        shell: bash
+        env:
+          REVIEWED_SYNTHETIC_073: "yes"
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d "$RUNNER_TEMP/bob073-code.XXXXXXXX")
+          trap 'rm -rf -- "$d"' EXIT
+          cat > "$d/probe_host.py" <<'BOB073_PROBE_HOST_PY'
+          """Only a frozen synthetic source proposal, no acquisition or model inference.
+          Requires an independently authorized public standard runner activation.
+          """
+          import json, os, pathlib, shutil, subprocess, sys, tempfile, uuid
+          IMAGE="docker.io/library/python@sha256:139b4d7d7a59d354cc889099e972f4b3e1652b71ee03209024e74c76660d8ac7"
+          CONFIG="sha256:979e616872f487315bfcbf0363702aec93e81d3caa74ffd134082fa0e0631c68"
+          CAP=3758096384
+          def need(v,what):
+              if not v: raise RuntimeError(what)
+          def docker(*args,timeout=30,input=None,check=True):
+              return subprocess.run(["docker",*args],input=input,text=True,capture_output=True,timeout=timeout,check=check)
+          def inspect(cid):
+              x=json.loads(docker("inspect",cid).stdout)
+              need(len(x)==1 and x[0]["Id"]==cid,"container identity")
+              return x[0]
+          def host_preflight():
+              need(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("RUNNER_OS")=="Linux" and os.environ.get("RUNNER_ARCH")=="X64","hosted x64 only")
+              need(os.environ.get("REVIEWED_SYNTHETIC_073")=="yes","explicit synthetic activation only")
+              need(pathlib.Path("/sys/fs/cgroup/cgroup.controllers").is_file(),"host cgroup v2 required")
+              mem=int(next(x.split()[1] for x in pathlib.Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:")))*1024
+              need(mem>=CAP+1024**3,"host reserve")
+              need(shutil.disk_usage(os.environ["RUNNER_TEMP"]).free>=6*1024**3,"private disk reserve")
+              info=json.loads(docker("info","--format","{{json .}}").stdout)
+              need(info["CgroupVersion"]=="2" and info["OSType"]=="linux" and info["Architecture"]=="x86_64","Docker cgroup2 x64")
+              # Only use existing Docker daemon. No sudo, daemon edits, host cgroup writes.
+              print(json.dumps({"host_mem_available":mem,"free_disk":shutil.disk_usage(os.environ["RUNNER_TEMP"]).free,
+                  "docker_server":info["ServerVersion"],"cgroup_driver":info["CgroupDriver"]}))
+          def run(code):
+              host_preflight()
+              cid=None
+              label="bob-synthetic-073-"+uuid.uuid4().hex
+              with tempfile.TemporaryDirectory(prefix="bob-docker-public-",dir=os.environ["RUNNER_TEMP"]) as d:
+                  # Docker client config directory contains no credentials.
+                  os.environ["DOCKER_CONFIG"]=d
+                  prior=docker("image","inspect",IMAGE,check=False).returncode==0
+                  try:
+                      docker("pull","--platform=linux/amd64",IMAGE,timeout=90)
+                      im=json.loads(docker("image","inspect",IMAGE).stdout)[0]
+                      need(im["Id"]==CONFIG and im["Architecture"]=="amd64" and im["Os"]=="linux","image digest/config")
+                      cid=docker("create","--pull=never","--platform=linux/amd64","--name",label,"--label",label,
+                          "--network=none","--cgroupns=private","--ipc=none","--user=65534:65534",
+                          "--cap-drop=ALL","--security-opt=no-new-privileges:true","--read-only",
+                          "--memory",str(CAP),"--memory-swap",str(CAP),"--cpus=2","--pids-limit=64",
+                          "--restart=no","--log-driver=none","--no-healthcheck",
+                          "--tmpfs","/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777",
+                          "--env","HOME=/tmp","--env","PYTHONDONTWRITEBYTECODE=1","-i",
+                          "--entrypoint","/usr/local/bin/python",IMAGE,"-I","-").stdout.strip()
+                      need(len(cid)==64 and all(x in "0123456789abcdef" for x in cid),"invalid container id")
+                      j=inspect(cid); h=j["HostConfig"]
+                      need(j["Image"]==CONFIG and j["Config"]["User"]=="65534:65534" and label in j["Config"]["Labels"],"owner mismatch")
+                      need(h["Memory"]==h["MemorySwap"]==CAP and h["NetworkMode"]=="none" and h["CgroupnsMode"]=="private" and h["ReadonlyRootfs"] and not h["Privileged"] and h["CapDrop"]==["ALL"],"Docker constraints")
+                      need(h["PidsLimit"]==64 and h["NanoCpus"]==2000000000 and not h.get("Binds") and not h.get("Mounts") and not h.get("Devices") and not h.get("PortBindings") and not h.get("CapAdd"),"unexpected devices/mounts/ports")
+                      # Image ENV + two explicit variables only; never pass host environment.
+                      keys={x.split("=",1)[0] for x in j["Config"]["Env"]}
+                      need(keys <= {"PATH","LANG","GPG_KEY","PYTHON_VERSION","PYTHON_SHA256","HOME","PYTHONDONTWRITEBYTECODE"},"unexpected env key")
+                      proc=docker("start","-ai",cid,input=code,check=False,timeout=45)
+                      end=inspect(cid)["State"]
+                      need(proc.returncode==0 and end["ExitCode"]==0 and not end["Running"] and not end["OOMKilled"],"probe failed: "+proc.stderr[-900:])
+                      output=json.loads(proc.stdout)
+                      need(output["result"]=="PASS" and output["memory.max"]==CAP and output["memory.oom.group"]==1,"probe evidence")
+                      print(json.dumps(output,sort_keys=True))
+                  finally:
+                      if cid and len(cid)==64 and all(x in "0123456789abcdef" for x in cid):
+                          docker("rm","-f",cid)
+                          need(docker("inspect",cid,check=False).returncode!=0,"container cleanup")
+                          print("owned container removed")
+                      if not prior:
+                          docker("image","rm",IMAGE,check=False)
+          if __name__=="__main__":
+              run(pathlib.Path(sys.argv[1]).read_text())
+          BOB073_PROBE_HOST_PY
+          printf "%s  %s\n" "460c3ae57db19ba0497a63431b7dea1d99a87b11dfd2b39c3de32ae3b880c99b" "$d/probe_host.py" | sha256sum -c -
+          cat > "$d/probe_container.py" <<'BOB073_PROBE_CONTAINER_PY'
+          """Synthetic-only test. Executed as unprivileged container PID 1 (no model/runtime)."""
+          import ctypes, json, os, platform, socket, subprocess, sys
+          from pathlib import Path
+          C=Path("/sys/fs/cgroup")
+          CAP=3758096384
+          def need(test,reason):
+              if not test: raise RuntimeError(reason)
+          def val(key): return (C/key).read_text().strip()
+          def events(): return {k:int(v) for k,v in (x.split() for x in val("memory.events").splitlines())}
+          def main():
+              need(os.getuid()==65534 and os.geteuid()==65534 and os.getpid()==1,"nonroot private PID namespace required")
+              status=dict(s.split(":",1) for s in Path("/proc/self/status").read_text().splitlines() if ":" in s)
+              need(int(status["CapEff"].strip(),16)==0 and status["NoNewPrivs"].strip()=="1","privileges")
+              need(Path("/proc/self/cgroup").read_text().strip()=="0::/","private cgroup namespace")
+              need(val("memory.max")==str(CAP) and val("memory.swap.max")=="0","memory/swap cap")
+              need(val("memory.oom.group")=="1","group OOM policy absent")
+              need(int(val("pids.max"))==64 and val("cpu.max").split()==["200000","100000"],"resource limits")
+              need(int(val("memory.current"))<128*1024*1024,"unexpected initial memory")
+              need(os.statvfs("/").f_flag & os.ST_RDONLY,"root not readonly")
+              need(os.statvfs(C).f_flag & os.ST_RDONLY,"cgroup not readonly")
+              need(set(p.name for p in Path("/sys/class/net").iterdir())=={"lo"},"network")
+              need(not Path("/var/run/docker.sock").exists() and not Path("/input").exists(),"unexpected host mount")
+              # Outbound attempt to reserved TEST-NET address, not a real service.
+              with socket.socket() as sock:
+                  sock.settimeout(1)
+                  result=sock.connect_ex(("192.0.2.1",443))
+                  need(result in (101,113),"not proven locally unroutable")
+              with socket.socket() as sock:
+                  sock.bind(("127.0.0.1",0)); need(sock.getsockname()[0]=="127.0.0.1","loopback")
+              initial=events()
+              baseline=int(val("memory.current"))
+              p=subprocess.Popen([sys.executable,"-c","import sys; x=bytearray(16*1024**2); print('ready',flush=True); sys.stdin.read()"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+              try:
+                  need(p.stdout.readline()=="ready\n","child allocation")
+                  own=bytearray(16*1024**2)
+                  current=int(val("memory.current")); peak=int(val("memory.peak"))
+                  need(current>=baseline+24*1024**2 and current<=peak<=CAP,"aggregate charge not observed")
+                  pids={int(x) for x in val("cgroup.procs").split()}; need(pids=={os.getpid(),p.pid},"unexpected tasks")
+              finally:
+                  if p.stdin: p.stdin.close()
+                  if p.wait(timeout=5): raise RuntimeError("child did not finish")
+              final=events()
+              need(final==initial and final.get("oom",1)==0 and final.get("oom_kill",1)==0,"OOM/events changed")
+              need({int(x) for x in val("cgroup.procs").split()}=={os.getpid()},"child leak")
+              libc=ctypes.CDLL(None); libc.gnu_get_libc_version.restype=ctypes.c_char_p
+              need(sys.version_info[:3]==(3,12,16) and platform.machine()=="x86_64","base runtime")
+              glibc=libc.gnu_get_libc_version().decode()
+              need(tuple(map(int,glibc.split(".")))>=(2,27),"manylinux glibc")
+              print(json.dumps({"result":"PASS","python":platform.python_version(),"glibc":glibc,"uid":os.getuid(),
+                  "memory.max":CAP,"memory.swap.max":0,"memory.oom.group":1,"aggregate_current":current,
+                  "aggregate_peak":peak,"baseline":baseline,"events":final,"network_errno":result,
+                  "children_reaped":True,"network":"lo only","root_readonly":True}))
+          if __name__=="__main__": main()
+          BOB073_PROBE_CONTAINER_PY
+          printf "%s  %s\n" "bc2dfdf9ef1a3091c452db2ba262072f3bc27be65c17308069f4b586e6a8b97d" "$d/probe_container.py" | sha256sum -c -
+          python3 "$d/probe_host.py" "$d/probe_container.py"
