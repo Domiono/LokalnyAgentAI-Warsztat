@@ -1,0 +1,158 @@
+name: Bob 0.73 direct Windows ordinary and protected migrations
+on:
+  push:
+    branches: [bob/windows-migration073-probe]
+    paths: ['qa-work/pracus-windows-migration073.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-windows-migration073-once
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  BASELINE_REF: '966c62f79c2f19dc84ffdf05579a5f2ef748a001'
+  BOB_BASELINE_VERSION: '72'
+jobs:
+  ordinary:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/windows-migration073-probe' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: 966c62f79c2f19dc84ffdf05579a5f2ef748a001
+          path: upgrade-base
+          persist-credentials: false
+          fetch-depth: 1
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='b92eb31155eb43e899087cafdc1bfe5563b0d075'
+          $parentTree='32b42010ed545b7a5acb5bbc0a56206e908c4247'
+          $base='bb9a813e7617f70026051bad1a55baf434d5a2d0'
+          $baseTree='5301889ce5331c47d252d31ec7c0ce3e9627e6c3'
+          $evt=Get-Content -Raw -LiteralPath $env:GITHUB_EVENT_PATH | ConvertFrom-Json
+          if ($parent -notmatch '^[a-f0-9]{40}$' -or $parentTree -notmatch '^[a-f0-9]{40}$' -or $evt.before -ne $parent -or $evt.after -ne $env:GITHUB_SHA -or (git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA -or (git rev-parse 'HEAD^').Trim() -ne $parent) { throw 'reviewed activation/parent mismatch' }
+          if ((git rev-parse "$parent^{tree}").Trim() -ne $parentTree -or (git rev-parse 'HEAD^^').Trim() -ne $base -or (git rev-parse "$base^{tree}").Trim() -ne $baseTree) { throw 'immutable product/parent tree mismatch' }
+          $expectedDelta=@("A`t.github/workflows/bob-windows-migration-073.yml","A`tqa-work/pracus-windows-migration073.txt")
+          $actualDelta=@(git diff --name-status --no-renames HEAD^ HEAD | Sort-Object -CaseSensitive)
+          if ($LASTEXITCODE -ne 0 -or ($actualDelta -join "`n") -cne ($expectedDelta -join "`n")) { throw 'migration activation delta mismatch' }
+          $expectedSource=@("A`tbob-python/browser_upgrade073.py","A`tbob-python/migration_backend073.py","A`tbob-python/migration_fixture073.py","A`tqa-work/windows_protected_upgrade073.py")
+          $actualSource=@(git diff --name-status --no-renames $base $parent | Sort-Object -CaseSensitive)
+          if ($LASTEXITCODE -ne 0 -or ($actualSource -join "`n") -cne ($expectedSource -join "`n")) { throw 'source-only QA delta mismatch' }
+          python -c "import hashlib,subprocess; assert hashlib.sha256(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/pracus-windows-migration073.txt'])).hexdigest()=='39210af47909404aa8fc755b9535b34c32dfac832596233314e13b78d100567e'"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git rev-parse 'HEAD^' | Tee-Object "$proof/source-parent.txt"
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git -C upgrade-base rev-parse HEAD).Trim() -ne '966c62f79c2f19dc84ffdf05579a5f2ef748a001' -or (git -C upgrade-base rev-parse 'HEAD^{tree}').Trim() -ne '72024c0656a3dffaf7b7007f1fb02d463672eba2') { throw 'Incorrect immediate baseline source/tree' }
+          "Baseline $env:BASELINE_REF; current $(git rev-parse HEAD)" | Set-Content result/version-proof.txt
+          $checkout="$PWD"
+          $exactRoot="$env:RUNNER_TEMP/bob-current-exact"
+          $exactBase="$env:RUNNER_TEMP/bob-baseline-exact"
+          $materialize="import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))"
+          python -c $materialize $checkout $exactRoot $env:GITHUB_SHA | Tee-Object "$proof/exact-current-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c $materialize "$checkout/upgrade-base" $exactBase $env:BASELINE_REF | Tee-Object "$proof/exact-baseline-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $verify="import pathlib as p,sys,hashlib as h,json; root=p.Path(sys.argv[1]); skip=set(sys.argv[3:]); m={f.relative_to(root).as_posix():h.sha256(f.read_bytes()).hexdigest() for f in root.rglob('*') if f.is_file() and f.relative_to(root).as_posix() not in skip}; d=h.sha256((json.dumps(m,sort_keys=True,indent=2,ensure_ascii=False)+'\n').encode()).hexdigest(); assert (len(m),d)==(int(sys.argv[2].split(':')[0]),sys.argv[2].split(':')[1]); print('PASS exact projected map',len(m),d)"
+          python -c $verify $exactRoot "5414:1927dafcb71320c627b3df0af9165d9c5c1c5de6ecb15b9700fb8b0a3eb8bbfd" ".github/workflows/bob-windows-migration-073.yml" "qa-work/pracus-windows-migration073.txt" | Tee-Object "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c $verify $exactBase "5404:aa096e85f2f244ccdd4671b6fa5f2efbac0eab97ad41e77d4da15a276a8ed27a" | Tee-Object -Append "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$exactRoot/bob-python/browser_upgrade073.py").Hash.ToLowerInvariant() -ne "392c2a628e7fe1e9b660efcce7a2a068b30e972fd57e78117d28a3e26c05fe93") { throw 'exact QA source changed' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$exactRoot/bob-python/migration_backend073.py").Hash.ToLowerInvariant() -ne "eb3f3042e99b5bac2dfeb49fcf467eac96d41416c31d8357b864d4201544400a") { throw 'exact QA source changed' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$exactRoot/bob-python/migration_fixture073.py").Hash.ToLowerInvariant() -ne "52fb3f12c6eb790e02c911f2dd95d763fbe5f01e5537bb74f85c15b5fcfd5194") { throw 'exact QA source changed' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$exactRoot/qa-work/windows_protected_upgrade073.py").Hash.ToLowerInvariant() -ne "a578543eec24ed25a86234c6ea9548cf3bd64098e15b5ef4ae60aec2524bdb5d") { throw 'exact QA source changed' }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BOB_BASELINE_PYTHON = "$exactBase/bob-python"
+          cd "$exactRoot/bob-python"
+          python migration_backend073.py 2>&1 | Tee-Object "$proof/migration-backend.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python browser_upgrade073.py 2>&1 | Tee-Object "$proof/migration.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item upgrade073*.png "$proof/" -ErrorAction Stop
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
+      - name: Remove disposable source copies
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($n in @('bob-current-exact','bob-baseline-exact')) { if (Test-Path "$env:RUNNER_TEMP/$n") { Remove-Item -Recurse -Force -LiteralPath "$env:RUNNER_TEMP/$n" } }
+  protected:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/windows-migration073-probe' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: 966c62f79c2f19dc84ffdf05579a5f2ef748a001
+          path: upgrade-base
+          persist-credentials: false
+          fetch-depth: 1
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='b92eb31155eb43e899087cafdc1bfe5563b0d075'
+          $parentTree='32b42010ed545b7a5acb5bbc0a56206e908c4247'
+          $base='bb9a813e7617f70026051bad1a55baf434d5a2d0'
+          $baseTree='5301889ce5331c47d252d31ec7c0ce3e9627e6c3'
+          $evt=Get-Content -Raw -LiteralPath $env:GITHUB_EVENT_PATH | ConvertFrom-Json
+          if ($parent -notmatch '^[a-f0-9]{40}$' -or $parentTree -notmatch '^[a-f0-9]{40}$' -or $evt.before -ne $parent -or $evt.after -ne $env:GITHUB_SHA -or (git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA -or (git rev-parse 'HEAD^').Trim() -ne $parent) { throw 'reviewed activation/parent mismatch' }
+          if ((git rev-parse "$parent^{tree}").Trim() -ne $parentTree -or (git rev-parse 'HEAD^^').Trim() -ne $base -or (git rev-parse "$base^{tree}").Trim() -ne $baseTree) { throw 'immutable product/parent tree mismatch' }
+          $expectedDelta=@("A`t.github/workflows/bob-windows-migration-073.yml","A`tqa-work/pracus-windows-migration073.txt")
+          $actualDelta=@(git diff --name-status --no-renames HEAD^ HEAD | Sort-Object -CaseSensitive)
+          if ($LASTEXITCODE -ne 0 -or ($actualDelta -join "`n") -cne ($expectedDelta -join "`n")) { throw 'migration activation delta mismatch' }
+          $expectedSource=@("A`tbob-python/browser_upgrade073.py","A`tbob-python/migration_backend073.py","A`tbob-python/migration_fixture073.py","A`tqa-work/windows_protected_upgrade073.py")
+          $actualSource=@(git diff --name-status --no-renames $base $parent | Sort-Object -CaseSensitive)
+          if ($LASTEXITCODE -ne 0 -or ($actualSource -join "`n") -cne ($expectedSource -join "`n")) { throw 'source-only QA delta mismatch' }
+          python -c "import hashlib,subprocess; assert hashlib.sha256(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/pracus-windows-migration073.txt'])).hexdigest()=='39210af47909404aa8fc755b9535b34c32dfac832596233314e13b78d100567e'"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git rev-parse 'HEAD^' | Tee-Object "$proof/source-parent.txt"
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git -C upgrade-base rev-parse HEAD).Trim() -ne '966c62f79c2f19dc84ffdf05579a5f2ef748a001' -or (git -C upgrade-base rev-parse 'HEAD^{tree}').Trim() -ne '72024c0656a3dffaf7b7007f1fb02d463672eba2') { throw 'Incorrect immediate baseline source/tree' }
+          "Baseline $env:BASELINE_REF; current $(git rev-parse HEAD)" | Set-Content result/version-proof.txt
+          $checkout="$PWD"
+          $exactRoot="$env:RUNNER_TEMP/bob-current-exact"
+          $exactBase="$env:RUNNER_TEMP/bob-baseline-exact"
+          $materialize="import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))"
+          python -c $materialize $checkout $exactRoot $env:GITHUB_SHA | Tee-Object "$proof/exact-current-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c $materialize "$checkout/upgrade-base" $exactBase $env:BASELINE_REF | Tee-Object "$proof/exact-baseline-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $verify="import pathlib as p,sys,hashlib as h,json; root=p.Path(sys.argv[1]); skip=set(sys.argv[3:]); m={f.relative_to(root).as_posix():h.sha256(f.read_bytes()).hexdigest() for f in root.rglob('*') if f.is_file() and f.relative_to(root).as_posix() not in skip}; d=h.sha256((json.dumps(m,sort_keys=True,indent=2,ensure_ascii=False)+'\n').encode()).hexdigest(); assert (len(m),d)==(int(sys.argv[2].split(':')[0]),sys.argv[2].split(':')[1]); print('PASS exact projected map',len(m),d)"
+          python -c $verify $exactRoot "5414:1927dafcb71320c627b3df0af9165d9c5c1c5de6ecb15b9700fb8b0a3eb8bbfd" ".github/workflows/bob-windows-migration-073.yml" "qa-work/pracus-windows-migration073.txt" | Tee-Object "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c $verify $exactBase "5404:aa096e85f2f244ccdd4671b6fa5f2efbac0eab97ad41e77d4da15a276a8ed27a" | Tee-Object -Append "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$exactRoot/bob-python/browser_upgrade073.py").Hash.ToLowerInvariant() -ne "392c2a628e7fe1e9b660efcce7a2a068b30e972fd57e78117d28a3e26c05fe93") { throw 'exact QA source changed' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$exactRoot/bob-python/migration_backend073.py").Hash.ToLowerInvariant() -ne "eb3f3042e99b5bac2dfeb49fcf467eac96d41416c31d8357b864d4201544400a") { throw 'exact QA source changed' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$exactRoot/bob-python/migration_fixture073.py").Hash.ToLowerInvariant() -ne "52fb3f12c6eb790e02c911f2dd95d763fbe5f01e5537bb74f85c15b5fcfd5194") { throw 'exact QA source changed' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$exactRoot/qa-work/windows_protected_upgrade073.py").Hash.ToLowerInvariant() -ne "a578543eec24ed25a86234c6ea9548cf3bd64098e15b5ef4ae60aec2524bdb5d") { throw 'exact QA source changed' }
+          $env:BOB_DISPOSABLE_HISTORY='1'
+          $env:PYTHONPATH="$exactRoot/bob-python;$exactRoot/qa-work"
+          if (Test-Path Env:BOB_METHOD_QA_LINUX) { throw 'Native DPAPI only' }
+          python "$exactRoot/qa-work/windows_protected_upgrade073.py" $exactBase $exactRoot 2>&1 | Tee-Object "$proof/migration.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
+      - name: Remove disposable source copies
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($n in @('bob-current-exact','bob-baseline-exact')) { if (Test-Path "$env:RUNNER_TEMP/$n") { Remove-Item -Recurse -Force -LiteralPath "$env:RUNNER_TEMP/$n" } }
