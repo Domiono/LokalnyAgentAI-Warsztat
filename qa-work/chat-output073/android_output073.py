@@ -66,7 +66,7 @@ server=ThreadingHTTPServer(('127.0.0.1',PORT),Handler);thread=threading.Thread(t
 try:
  adb('reverse','tcp:'+str(PORT),'tcp:'+str(PORT));adb('shell','run-as',PKG,'mkdir','-p','files');adb('shell','run-as',PKG,'touch','files/qa-chat-output073');pid=start();assert state()=={'history':[],'selected':PROFILE}
  assert adb('exec-out','run-as',PKG,'cat','files/'+PROFILE)==RAW
- tap(node('Włącz rozmowę'));node('Model działa lokalnie.');owner=wait_child(pid,True);await_trace('QA_SPAWN alive=true',1)
+ tap(wait_for(lambda r:next((n for n in r.iter('node') if n.get('package')==PKG and n.get('class')=='android.widget.Button' and n.get('text')=='Włącz rozmowę' and n.get('enabled')=='true' and n.get('clickable')=='true'),None)));node('Model działa lokalnie.');owner=wait_child(pid,True);await_trace('QA_SPAWN alive=true',1)
  before=[]
  for mode,question,answer in CASES:
   with lock:active=(mode,question,answer);blocked.clear();release.clear()
