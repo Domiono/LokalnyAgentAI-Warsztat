@@ -1,0 +1,37 @@
+{
+  "excluded_gitlinks": {
+    "examples/server/frontend": "8e7c11505925c0dbf9aaea56a3a5058b8690d66b",
+    "thirdparty/libwebm": "5bf12267eea773a32fcf4949de52b0add158a8d5",
+    "thirdparty/libwebp": "0c9546f7efc61eac7f79ae115c3f99c91c21c443"
+  },
+  "ggml": {
+    "commit": "d25b121ce1d6ae0c7e62ad080460d9fc1e46dd93",
+    "license_sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+    "tree": "8f497c9219381341e62b66f03da962d47001ffae",
+    "url": "https://github.com/leejet/ggml.git"
+  },
+  "ndk": {
+    "bytes": 738633529,
+    "official_sha1": "5107f898313790e449e87eee2183d9a20602dee9",
+    "sha256": "753611f410d002cfcd3f3dc2ef49aad532089d3180b436c060a90bf0fcb64df2",
+    "toolchain_sha256": {
+      "build/cmake/android-legacy.toolchain.cmake": "be4ed442df676e42f3477b922fe9e13652f54c3aabefa584181cdc065d607b87",
+      "build/cmake/android.toolchain.cmake": "98f1804e1a06e1d20a50933d2ea437fe43017fc6d1e4f6bc2d2838f6bbd44b4c",
+      "toolchains/llvm/prebuilt/linux-x86_64/bin/clang-21": "ad535f0b6fc303edba958b51636169ff0291c6e36463236c99ff8abcaa34247c",
+      "toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf": "ef9d7956a96a76fe58e9dc532736a87873454739d154c1217b94249fb36fb5f1"
+    },
+    "url": "https://dl.google.com/android/repository/android-ndk-r30-linux.zip",
+    "version": "30.0.16248370"
+  },
+  "sd": {
+    "commit": "b7a74e68d7409924f57fb52d3d721772d1084853",
+    "license_sha256": "b53fa08f515cb5a6fff7b9fd8fcd0961a4b80df29d74372d25e1f9171aa042ee",
+    "tree": "ead833b4d8da7311f08369f7034b0372a2f6f6a2",
+    "url": "https://github.com/leejet/stable-diffusion.cpp.git"
+  },
+  "vendor_notices": {
+    "thirdparty/LICENSE.darts_clone.txt": "155f59997298ee336602c49f9c1110f268ac394ca2197eb02647a3555935ad52",
+    "thirdparty/oniguruma/COPYING": "0dff717fb611b9c9bd9776a5df9c4e029030f8dbc023b77f3678cf495495b933",
+    "thirdparty/utf8proc/LICENSE.md": "767edbcafb23016d7f203aaf2cbdef5690ad58bcede52ee241427dcb816cd644"
+  }
+}

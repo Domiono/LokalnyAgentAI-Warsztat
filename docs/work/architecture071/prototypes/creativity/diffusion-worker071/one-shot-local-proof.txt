@@ -1,0 +1,11 @@
+PASS 2 exact source trees, tracked bytes, licenses, gitlink exclusion
+{"actual_resource_tests": [{"elapsed_ms": 245, "peak_sampled_rss_kib": 30396, "reason": "exit", "returncode": 0, "scenario": "short"}, {"elapsed_ms": 218, "peak_sampled_rss_kib": 65724, "reason": "rss", "returncode": -9, "scenario": "large"}, {"elapsed_ms": 410, "peak_sampled_rss_kib": 5780, "reason": "timeout", "returncode": -9, "scenario": "wait"}], "negative_elf": 10, "status": "PASS host synthetic resource + static parser tests ONLY", "structural_fixture_positive": 2}
+official SDK archive fixture bytes 250 vendor SHA1 50c72101d9c4335580b4ee33777c5a7cae82b88a observed SHA256 36511bd109d08f4e5c107c6cbc66c903b4ac2ac30272a1390a3f9bd03b380c54
+official SDK archive fixture bytes 251 vendor SHA1 faa3e1ac4dbf325821930a9ff9cd7c28615bf551 observed SHA256 9e897d075520e55ed5caf27878a4ce5eda39f06756e39a832a98ddf28d843fa5
+official SDK archive fixture bytes 250 vendor SHA1 e14c1ec467b914737d82694c0a6a1809ad22a96b observed SHA256 0d5ae4fc896410c9ad333608b8140d08066494dc6fbc68b8a86b1c969846d0e2
+official SDK archive fixture bytes 337 vendor SHA1 4631f3a60e555595b958d2a9ef10c4f76dc6e9f3 observed SHA256 dbe3df7cd86592be9ff2e5159da101cb030ca96cbd0a407f04c8e459db515798
+official SDK archive fixture bytes 245 vendor SHA1 4e801ba954e2623b3be5f84b051e368a4614235e observed SHA256 77ba0082f43d1d577e7a48c59d01c9d9382abd1831c5c0602e9737e9bfe8c001
+official SDK archive fixture bytes 150 vendor SHA1 06eaa1444ee897a460a44b166e8ba36566aba8fc observed SHA256 2fe06b0926ccfd8b3c3a0c8e53f06d010c6ebc0c3adbc2a542256b80298490f2
+official SDK archive fixture bytes 245 vendor SHA1 6551c725ea7f10d5b98fa0c462d0038e970dbe5c observed SHA256 cd4a844ecd7de7f84f09db4024992daafb1431569cf893c960292967a381c492
+PASS actual ZIP guard 1 synthetic archive extract/7 negatives; synthetic native proof parser positive/9 negatives only; NOT actual Android runtime
+PASS actual scoped cleanup, idempotent, unrelated preserved, symlink and invalid ID held

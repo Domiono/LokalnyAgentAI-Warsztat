@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# INERT native QA proposal; root must explicitly review exact free disposable emulator workflow.
+# Only x86_64 API35 disposable emulator; no physical user device.
+set -euo pipefail
+umask 077
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+scratch=$(realpath -- "$1")
+sdk=$(realpath -- "$2")
+worker=$(realpath -- "$3")
+[[ -d "$scratch" && "$worker" == "$scratch"/build-cpu/bob-sd-worker && -f "$worker" ]]
+python3 "$here/verify_elf.py" "$worker" emulator-x64
+sdkjar="$sdk/platforms/android-35/android.jar"
+bt="$sdk/build-tools/36.0.0"
+adb="$sdk/platform-tools/adb"
+test -x "$bt/aapt2" && test -x "$bt/d8" && test -x "$bt/zipalign" && test -x "$bt/apksigner" && test -x "$adb"
+echo '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  '"$sdkjar" | sha256sum -c -
+grep -Fx 'Pkg.Revision=36.0.0' "$bt/source.properties"
+# Record actual SDK tools and use only fixed current trusted runner SDK installation.
+sha256sum "$bt/aapt2" "$bt/d8" "$bt/zipalign" "$bt/apksigner" "$adb"
+device=$("$adb" devices | awk '/^emulator-[0-9]+[[:space:]]+device$/{print $1}')
+[[ "$device" =~ ^emulator-[0-9]+$ ]]
+test "$("$adb" devices | awk 'NR>1 && NF>=2{n++} END{print n+0}')" = 1
+d=("$adb" -s "$device")
+test "$("${d[@]}" shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+test "$("${d[@]}" shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+test "$("${d[@]}" shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+mkdir "$scratch/apkqa"
+qa="$scratch/apkqa"
+package=pl.bob.diffusionqa071
+# Fresh disposable emulator package only; don't replace/uninstall an existing app.
+test -z "$("${d[@]}" shell pm list packages "$package" | tr -d '\r')"
+mkdir "$qa/classes" "$qa/dex"
+javac -source 8 -target 8 -cp "$sdkjar" -d "$qa/classes" "$here/TestActivity.java"
+mapfile -t classes < <(find "$qa/classes" -type f -name '*.class' | sort)
+test "${#classes[@]}" -ge 1
+"$bt/d8" --min-api 35 --lib "$sdkjar" --output "$qa/dex" "${classes[@]}"
+"$bt/aapt2" link -I "$sdkjar" --manifest "$here/AndroidManifest.xml" -o "$qa/unsigned.apk"
+python3 - "$qa" "$worker" <<'PY'
+import pathlib,sys,zipfile,hashlib
+q=pathlib.Path(sys.argv[1]);w=pathlib.Path(sys.argv[2])
+with zipfile.ZipFile(q/'unsigned.apk','a') as z:
+ z.write(q/'dex/classes.dex','classes.dex',compress_type=zipfile.ZIP_STORED)
+ z.write(w,'lib/x86_64/libbob-sd-worker.so',compress_type=zipfile.ZIP_STORED)
+with zipfile.ZipFile(q/'unsigned.apk') as z:
+ assert z.read('lib/x86_64/libbob-sd-worker.so')==w.read_bytes()
+ assert z.testzip() is None
+PY
+"$bt/zipalign" -P 16 -f 4 "$qa/unsigned.apk" "$qa/aligned.apk"
+# Ephemeral QA-only key in scratch, no user's key, no release/signing service.
+pw=$(python3 -c 'import secrets; print(secrets.token_hex(24))')
+export BOB_TEST_KEY_PASSWORD="$pw"
+keytool -genkeypair -keystore "$qa/test-only.p12" -storetype PKCS12 -storepass:env BOB_TEST_KEY_PASSWORD -keypass:env BOB_TEST_KEY_PASSWORD -alias bob_test_only -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Bob Disposable QA' >/dev/null 2>&1
+"$bt/apksigner" sign --ks "$qa/test-only.p12" --ks-pass env:BOB_TEST_KEY_PASSWORD --key-pass env:BOB_TEST_KEY_PASSWORD --out "$qa/test.apk" "$qa/aligned.apk"
+unset BOB_TEST_KEY_PASSWORD pw
+"$bt/apksigner" verify --verbose "$qa/test.apk"
+"$bt/zipalign" -c -P 16 -v 4 "$qa/test.apk"
+# Actual installed APK is permissionless and exact native member bytes.
+"$bt/aapt2" dump permissions "$qa/test.apk" | tee "$qa/permissions.txt"
+if grep -E 'uses-permission' "$qa/permissions.txt"; then exit 1;fi
+python3 - "$qa/test.apk" "$worker" <<'PY'
+import pathlib,sys,zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+ assert z.read('lib/x86_64/libbob-sd-worker.so')==pathlib.Path(sys.argv[2]).read_bytes() and z.testzip() is None
+PY
+hash=$(sha256sum "$worker"|cut -d' ' -f1)
+bytes=$(stat -c%s "$worker")
+"${d[@]}" install "$qa/test.apk"
+trap '"${d[@]}" uninstall "$package" >/dev/null' EXIT
+"${d[@]}" shell am start -n "$package/.TestActivity"
+proof="$qa/proof.txt"
+for _ in $(seq 1 50);do
+ if "${d[@]}" shell run-as "$package" cat files/proof.txt > "$proof" 2>/dev/null;then break;fi
+ sleep 2
+done
+cat "$proof"
+grep -Fx "worker_sha256=$hash" "$proof"
+grep -Fx "worker_bytes=$bytes" "$proof"
+grep -Fx 'abi=x86_64' "$proof"
+grep -E '^PASS actual no-weight worker missing new_sd_ctx=null generate_image=false images=null count=0 errors=[1-9][0-9]* loader=[0-9]+ version=[0-9]+ maxrss_kib=[0-9]+ elapsed_ms=[0-9]+ output=none$' "$proof"
+grep -E '^PASS actual no-weight worker empty_gguf new_sd_ctx=null generate_image=false images=null count=0 errors=[1-9][0-9]* loader=[0-9]+ version=[0-9]+ maxrss_kib=[0-9]+ elapsed_ms=[0-9]+ output=none$' "$proof"
+test "$(grep -c '^HOLD private_fixture_scope output=none$' "$proof")" = 3
+grep -Fx 'HOLD unsupported_mode output=none' "$proof"
+python3 "$here/verify_native_proof.py" "$proof" "$hash" "$bytes"
+grep -Fx 'PASS permissionless native QA: actual missing/empty model load held, null generation held, corrupt/symlink/existing/unsupported held, no result written' "$proof"
+"${d[@]}" uninstall "$package"
+test -z "$("${d[@]}" shell pm list packages "$package" | tr -d '\r')"
+trap - EXIT
+echo 'PASS actual emulator worker negative runtime only; no weights, no inference, no device/S25 claim; no artifacts'

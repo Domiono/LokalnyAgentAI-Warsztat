@@ -1,0 +1,13 @@
+PASS 2 exact source trees, tracked bytes, licenses, gitlink exclusion
+972ba3e01beadfbd1402058018e7e259861a68c6e8de4c4d20b3db979aa3c29d  worker-host.o
+                 U free_sd_ctx
+                 U free_sd_images
+                 U generate_image
+                 U new_sd_ctx
+                 U sd_ctx_params_init
+                 U sd_img_gen_params_init
+PASS actual shared worker host scope: private directory, missing, exact empty GGUF, permissions, hardlink, symlink, corrupt, existing output
+{"actual_resource_tests": [{"elapsed_ms": 184, "peak_sampled_rss_kib": 30384, "reason": "exit", "returncode": 0, "scenario": "short"}, {"elapsed_ms": 65, "peak_sampled_rss_kib": 68260, "reason": "rss", "returncode": -9, "scenario": "large"}, {"elapsed_ms": 419, "peak_sampled_rss_kib": 5784, "reason": "timeout", "returncode": -9, "scenario": "wait"}], "negative_elf": 10, "status": "PASS host synthetic resource + static parser tests ONLY", "structural_fixture_positive": 2}
+4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  android-35/android.jar
+1
+PASS Java SDK35 actual compile, no emulator; all shell syntax valid

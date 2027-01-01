@@ -1,0 +1,16 @@
+{
+  "metadata": {
+    "repository": "https://dl.google.com/android/repository/repository2-1.xml",
+    "repository_sha256": "2bc88b47f725b3c9085e88b7e7e43ec2a9164a51bbea40130d33f1b6bea4806e",
+    "system_image_repository": "https://dl.google.com/android/repository/sys-img/google_apis/sys-img2-1.xml",
+    "system_image_repository_sha256": "ef65a22dfa163f80268897659e6769cb09dca63084ba8ccc0da5c2d8f68066f9"
+  },
+  "archives": [
+    {"name":"platform","url":"https://dl.google.com/android/repository/platform-35_r02.zip","bytes":64273788,"official_sha1":"0bb560a90a7a2cbd0dd8348224d518b638fe7949","destination":"platforms/android-35","revision":"2","max_unpacked":536870912},
+    {"name":"build-tools","url":"https://dl.google.com/android/repository/build-tools_r36_linux.zip","bytes":63737259,"official_sha1":"b0b6376977657e8ad9b969bacf4093601da2c6fb","destination":"build-tools/36.0.0","revision":"36.0.0","max_unpacked":536870912},
+    {"name":"platform-tools","url":"https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip","bytes":9571024,"official_sha1":"e1579b288a7ae4e9bc28dedec6a154d78b3c04ed","destination":"platform-tools","revision":"37.0.3","max_unpacked":134217728},
+    {"name":"emulator","url":"https://dl.google.com/android/repository/emulator-linux_x64-16970787.zip","bytes":350068887,"official_sha1":"5f7314368fc6c05c937f6991bb4106214dc389e7","destination":"emulator","revision":"37.3.10","max_unpacked":2147483648},
+    {"name":"system-image","url":"https://dl.google.com/android/repository/sys-img/google_apis/x86_64-35_r09.zip","bytes":1738815903,"official_sha1":"0103e6dab21290c4b9d16550a3ce99476f884eef","destination":"system-images/android-35/google_apis/x86_64","revision":"9","max_unpacked":16106127360}
+  ],
+  "platform_jar_sha256":"4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b"
+}
