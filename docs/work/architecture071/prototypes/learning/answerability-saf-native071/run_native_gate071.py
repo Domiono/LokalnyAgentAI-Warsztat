@@ -1,7 +1,7 @@
 """Inert QA proposal. Disposable API35 emulator only. No user files or production app.
 Requires exact standalone QA APK installed by reviewed runner; no network/storage permissions.
 """
-import os,subprocess,tempfile,time,json,hashlib,re,xml.etree.ElementTree as ET
+import os,subprocess,tempfile,time,json,hashlib,re,shlex,xml.etree.ElementTree as ET
 from pathlib import Path
 P=Path(__file__).resolve().parent;PKG='pl.bob.safqa071';ACT=PKG+'/pl.localagent.ai.SafGateActivity071';ROOT='/sdcard/Documents/BobEvidenceQA071'
 assert os.getenv('BOB_DISPOSABLE_HISTORY')=='1','explicit disposable emulator only'
@@ -13,8 +13,8 @@ assert adb('get-serialno').strip().startswith(b'emulator-');assert adb('shell','
 installed=adb('shell','pm','path',PKG).decode().splitlines();assert len(installed)==1 and installed[0].startswith('package:')
 apk_sha=os.environ.get('BOB_QA_APK_SHA256','');assert re.fullmatch('[a-f0-9]{64}',apk_sha)
 assert hashlib.sha256(adb('exec-out','cat',installed[0][len('package:'):])).hexdigest()==apk_sha,'installed exact QA APK mismatch'
-assert adb('shell','run-as',PKG,'sh','-c','test ! -e no_backup/qa-proof.json && echo clean').strip()==b'clean','refuse existing QA state'
-assert adb('shell','sh','-c',f'test ! -e {ROOT} && echo clean').strip()==b'clean','refuse existing fixture folder'
+assert adb('shell','run-as',PKG,'sh','-c',shlex.quote('test ! -e no_backup/qa-proof.json && echo clean')).strip()==b'clean','refuse existing QA state'
+assert adb('shell','sh','-c',shlex.quote(f'test ! -e {ROOT} && echo clean')).strip()==b'clean','refuse existing fixture folder'
 locked=P/'assets/root-locked.json';assert hashlib.sha256(locked.read_bytes()).hexdigest()=='185d10367f150d365b5f9262327ae1ee644872b9010de735ca052e24f23488ef'
 x=json.loads(locked.read_text());files={f'docs/{project}/{name}':text.encode() for project,docs in x['projects'].items() for name,text in docs.items()};assert len(files)==7
 other={'token.md':b'# Synthetic denied file\nPrad: 999 A\n','.hidden/hidden.md':b'# Synthetic hidden file\nPrad: 998 A\n','image.png':b'SYNTHETIC NOT READ\n'}
@@ -79,7 +79,7 @@ removed='docs/root_a/a.md';adb('shell','rm',ROOT+'/'+removed);adb('shell','am','
 # Exact synthetic bytes; deliberately removed fixture is the only expected missing source.
 for n,b in {**files,**other}.items():
  if n!=removed:assert adb('exec-out','cat',ROOT+'/'+n)==b,n
-assert adb('shell','sh','-c',f'test ! -e {ROOT}/{removed} && echo absent').strip()==b'absent'
+assert adb('shell','sh','-c',shlex.quote(f'test ! -e {ROOT}/{removed} && echo absent')).strip()==b'absent'
 raw=adb('exec-out','run-as',PKG,'cat','no_backup/qa-proof.json');assert len(raw)<49152;proof=json.loads(raw);events=[r['event'] for r in proof]
 assert events.count('cohort')==2 and events.count('build')==1 and events.count('reopen')==1 and 'approval_hold' in events and 'scope_hold' in events and events[-2:]==['forgot','grant_revoked'] and 'failure' not in events
 cases={q['id']:q for q in x['holdout']}

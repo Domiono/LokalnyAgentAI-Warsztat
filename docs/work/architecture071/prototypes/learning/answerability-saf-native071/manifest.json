@@ -22,7 +22,7 @@
     },
     "build_native_gate071.sh": {
       "bytes": 4676,
-      "sha256": "daf4c992b77bfee915a4f26a9b9a41f7d18fad0b5400fd94d12001e0d22e626e"
+      "sha256": "fc7e4b0e31d45ad51e1c9bd31e1be02f8a0bbe2ac678ca370bbd455b93a6e1fc"
     },
     "compile-proof.log": {
       "bytes": 456,
@@ -41,8 +41,8 @@
       "sha256": "c8e54672b2aab0af5145974175580f96dc8e63844b421116e5a42cd749077611"
     },
     "run_native_gate071.py": {
-      "bytes": 8851,
-      "sha256": "7d78ef0c869a14c0b41761ff487a09fa7910ff1293f3ccbc1eea9cc2d227066e"
+      "bytes": 8896,
+      "sha256": "96f50f6987f9c1dcec929a0ed814a7695ebb4c5f942e23aecfa33d50611f8ea3"
     },
     "signature-proof.log": {
       "bytes": 946,
