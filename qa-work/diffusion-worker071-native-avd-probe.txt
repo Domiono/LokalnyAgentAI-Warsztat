@@ -1,0 +1,1 @@
+Bob 071 x86-only no-weight worker direct AOSP extracted-image AVD QA (first attempt; no generation).
