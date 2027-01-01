@@ -165,6 +165,8 @@ adb('shell','wm','size','1080x2400');adb('shell','wm','density','240');adb('shel
 before,initial=prefs(allow_absent=True);flag=None if initial is None else initial.find("boolean[@name='local_geometry_pilot_opt_in070']")
 assert flag is None or flag.get('value')=='false'
 menu();node('Włączyć lokalny warsztat 3D?');tap(button('Włącz'));node('Nowy model')
+# Enabling opens this very workshop dialog; explicitly close it before prepare reopens it.
+node('Warsztat 3D lokalnie');tap(button('ZAMKNIJ'));node('Narzędzia i ustawienia');assert not names()
 prepare();audit(save('Bob-compound-qa1.glb'),ORIG,'source.glb');assert len(names())==1
 prepare();compound(True);assert len(names())==1;audit(save('Bob-compound-qa2.glb'),ORIG,'rollback.glb')
 prepare();compound();tap(button('Odrzuć'));wait_for(lambda r:find(r,'Zweryfikowany model 3D'),timeout=30);assert len(names())==2;audit(save('Bob-compound-qa3.glb'),ORIG,'discard.glb')

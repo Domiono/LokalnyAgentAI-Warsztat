@@ -20,14 +20,14 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
  try:
   url=proc.stdout.readline().decode().strip().split()[-1];assert url.startswith('http://127.0.0.1:')
   browser=pw.chromium.launch(headless=True);p=browser.new_page(accept_downloads=True);errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.on('dialog',lambda d:d.accept());p.goto(url)
-  p.locator('#geometry070-panel summary').click();expect(p.locator('#geometry070-enable')).to_be_enabled();expect(p.locator('#geometry070-controls')).to_be_hidden()
-  p.locator('#geometry070-enable').click();expect(p.locator('#geometry070-controls')).to_be_visible();p.locator('#geometry070-assembly summary').click()
+  p.locator('#geometry070-panel > summary').click();expect(p.locator('#geometry070-enable')).to_be_enabled();expect(p.locator('#geometry070-controls')).to_be_hidden()
+  p.locator('#geometry070-enable').click();expect(p.locator('#geometry070-controls')).to_be_visible();p.locator('#geometry070-assembly > summary').click()
   for q in SOURCE['assembly']:fill_part(p,q)
   for i,e in enumerate(SOURCE['contacts']):
    p.locator('#geometry070-contact-add').click();fill_contact(p.locator('#geometry070-contact-list fieldset').nth(i),e)
   resp(p,'pilot070_geometry_prepare',lambda:p.locator('#geometry070-assembly-prepare').click())
   original=resp(p,'pilot070_geometry_select',lambda:p.locator('#geometry070-select').click());assert original['assembly'] and len(original['assembly_parts'])==3
-  expect(p.locator('#geometry070-preview')).to_be_visible();old_preview=p.locator('#geometry070-preview').get_attribute('src');p.locator('#geometry070-revision summary').click()
+  expect(p.locator('#geometry070-preview')).to_be_visible();old_preview=p.locator('#geometry070-preview').get_attribute('src');p.locator('#geometry070-revision > summary').click()
   compound_fields(p,bad=True);d=resp(p,'pilot072_geometry_compound_prepare',lambda:p.locator('#geometry070-compound-prepare').click());assert d['material_names']==['left'] and d['new_parts']==['right'] and d['replaced_parts']==['central']
   resp(p,'pilot072_geometry_compound_select',lambda:p.locator('#geometry070-compound-select').click(),400);expect(p.locator('#geometry070-compound')).to_be_hidden();assert p.locator('#geometry070-preview').get_attribute('src')==old_preview
   compound_fields(p);resp(p,'pilot072_geometry_compound_prepare',lambda:p.locator('#geometry070-compound-prepare').click());candidate=resp(p,'pilot072_geometry_compound_select',lambda:p.locator('#geometry070-compound-select').click());expect(p.locator('#geometry070-save')).to_be_hidden();assert p.locator('#geometry070-preview').get_attribute('src')==old_preview

@@ -2,13 +2,18 @@
 import hashlib,json,os,re,subprocess,sys
 from pathlib import Path,PurePosixPath
 BASE='06a4453d88844f3fd8e9092c0d3f667f1b8ef180'
+FAILED='a81d15ecf54ee8d1f965f44bcddfbd86e394794c'
+FAILED_MAP='f6abfeee69cb68a93747a769e50c582310d41dad839e1f563277f33bffe3c94b'
+QA_FIX={'qa-work/geometry072/browser_compound_windows072.py','qa-work/geometry072/android_compound072.py'}
 BASE_MAP='d6e6ea360d076cdf9a623499a2d52ed01a273284a0498fe04795482a7378e10a'
-MAP_SHA='f6abfeee69cb68a93747a769e50c582310d41dad839e1f563277f33bffe3c94b'
-OVERLAY_MAP='f77b3a55e3b31cc37139e3ad4b1dfe05eedd988948d16982aca50548e38a2406'
+MAP_SHA='7426b0704f40a5055ef5d843e8de29bd78136bc929caa2f89d323441b0ef260b'
+OVERLAY_MAP='3359b750b135b210aeac6749cc6d2e9b08a503289040671de22f69b976c872e6'
 PREFIX='qa-work/compound-geometry072-overlay/'
-MARKER='qa-work/compound-geometry072-native-probe.txt'
-WORKFLOW='.github/workflows/bob-compound-geometry072-native-probe.yml'
-BRANCH='refs/heads/bob/compound-geometry072-native-probe'
+OLD_MARKER='qa-work/compound-geometry072-native-probe.txt'
+OLD_WORKFLOW='.github/workflows/bob-compound-geometry072-native-probe.yml'
+MARKER='qa-work/compound-geometry072-native-ui-probe.txt'
+WORKFLOW='.github/workflows/bob-compound-geometry072-native-ui-probe.yml'
+BRANCH='refs/heads/bob/compound-geometry072-native-ui-probe'
 def need(ok,msg):
  if not ok:raise RuntimeError(msg)
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -82,10 +87,15 @@ def extract(repo,head,dest):
 def main(repo,dest,head):
  repo=Path(repo).resolve(strict=True);dest=Path(dest).resolve();need(not dest.exists() and dest.parent.is_dir() and repo not in dest.parents,'isolated empty output required')
  need(os.environ.get('GITHUB_REPOSITORY')=='Domiono/LokalnyAgentAI-Warsztat' and os.environ.get('GITHUB_REF')==BRANCH and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.environ.get('GITHUB_SHA')==head and re.fullmatch('[a-f0-9]{40}',head),'one-shot source scope')
- event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes());need(event.get('before')==BASE and event.get('after')==head and event.get('ref')==BRANCH and event.get('created') is False and event.get('forced') is False and event.get('deleted') is False and event.get('repository',{}).get('private') is False,'exact non-created, non-forced public push event')
- need(git(repo,'rev-parse','HEAD').strip().decode()==head and git(repo,'rev-list','--parents','-n1',head).decode().split()==[head,BASE],'exact direct parent');before=git(repo,'status','--porcelain','--untracked-files=no')
- rows=checked_map(git_blob(repo,head+':'+PREFIX+'copy-map.json'));payloads={PREFIX+'payload/'+x.get('copy',x.get('patch')) for x in rows};allowed=payloads|{PREFIX+'copy-map.json',PREFIX+'materialize.py',MARKER,WORKFLOW};changed=git(repo,'diff','--name-status','--no-renames',BASE,head).decode().splitlines();need(len(changed)==len(allowed) and set(changed)=={'A\t'+n for n in allowed},'only exact QA additions allowed')
+ event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes());need(event.get('before')==FAILED and event.get('after')==head and event.get('ref')==BRANCH and event.get('created') is False and event.get('forced') is False and event.get('deleted') is False and event.get('repository',{}).get('private') is False,'exact non-created, non-forced public push event')
+ need(git(repo,'rev-parse','HEAD').strip().decode()==head and git(repo,'rev-list','--parents','-n1',head).decode().split()==[head,FAILED] and git(repo,'rev-list','--parents','-n1',FAILED).decode().split()==[FAILED,BASE],'exact direct parent');before=git(repo,'status','--porcelain','--untracked-files=no')
+ rows=checked_map(git_blob(repo,head+':'+PREFIX+'copy-map.json'));prior_raw=git_blob(repo,FAILED+':'+PREFIX+'copy-map.json');need(sha(prior_raw)==FAILED_MAP,'exact prior map');prior=json.loads(prior_raw)['source'];need(len(prior)==len(rows)==17,'prior rows')
+ need({a['dest'] for a,b in zip(rows,prior) if a!=b}==QA_FIX and all(a['dest']==b['dest'] and (a==b or {k:v for k,v in a.items() if k not in ('sha256','bytes')}=={k:v for k,v in b.items() if k not in ('sha256','bytes')}) for a,b in zip(rows,prior)),'only two QA fixture bytes may change')
+ payloads={PREFIX+'payload/'+x.get('copy',x.get('patch')) for x in rows};original=payloads|{PREFIX+'copy-map.json',PREFIX+'materialize.py',OLD_MARKER,OLD_WORKFLOW};allowed=original|{MARKER,WORKFLOW}
+ olddelta=git(repo,'diff','--name-status','--no-renames',BASE,FAILED).decode().splitlines();need(len(olddelta)==21 and set(olddelta)=={'A\t'+n for n in original},'exact original QA-only failed commit')
+ newdelta=git(repo,'diff','--name-status','--no-renames',FAILED,head).decode().splitlines();want={'A\t'+MARKER,'A\t'+WORKFLOW,'M\t'+PREFIX+'copy-map.json','M\t'+PREFIX+'materialize.py'}|{'M\t'+PREFIX+'payload/'+x['copy'] for x in rows if x['dest'] in QA_FIX};need(len(newdelta)==6 and set(newdelta)==want,'exact six-path QA correction')
+ changed=git(repo,'diff','--name-status','--no-renames',BASE,head).decode().splitlines();need(len(changed)==23 and set(changed)=={'A\t'+n for n in allowed},'only exact QA additions allowed')
  m=extract(repo,BASE,dest);out=apply_overlay(dest,m,rows,lambda n:git_blob(repo,head+':'+PREFIX+'payload/'+n))
  need(git(repo,'rev-parse','HEAD').strip().decode()==head and git(repo,'status','--porcelain','--untracked-files=no')==before,'checkout changed')
- print(json.dumps({'status':'PASS_EXACT_DISPOSABLE_OVERLAY','head':head,'base':BASE,'base_tree':git(repo,'rev-parse',BASE+'^{tree}').strip().decode(),'base_paths':len(m),'base_manifest_sha256':BASE_MAP,'overlay_paths':len(out),'overlay_manifest_sha256':sha(manifest(out)),'copy_map_sha256':MAP_SHA,'remote_qa_additions':len(allowed),'checkout_unchanged':True},sort_keys=True),flush=True)
+ print(json.dumps({'status':'PASS_EXACT_DISPOSABLE_OVERLAY','head':head,'base':BASE,'base_tree':git(repo,'rev-parse',BASE+'^{tree}').strip().decode(),'base_paths':len(m),'base_manifest_sha256':BASE_MAP,'overlay_paths':len(out),'overlay_manifest_sha256':sha(manifest(out)),'copy_map_sha256':MAP_SHA,'remote_qa_additions':len(allowed),'corrected_qa_paths':len(newdelta),'failed_parent':FAILED,'product_payloads_unchanged':True,'checkout_unchanged':True},sort_keys=True),flush=True)
 if __name__=='__main__':main(*sys.argv[1:])

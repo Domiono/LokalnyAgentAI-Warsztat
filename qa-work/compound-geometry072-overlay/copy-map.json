@@ -127,8 +127,8 @@
     {
       "dest": "qa-work/geometry072/android_compound072.py",
       "local_source": "qa-work/android_compound072.py.proposal",
-      "sha256": "eaacf29235a6b9ca0fc74688d5df75d4963fa712f7749641f84033bb4ca6b11b",
-      "bytes": 13644,
+      "sha256": "76b6c33fcd7306fb58c3bde254a64428a2fdc7cf92efc9dc46e787070799ac45",
+      "bytes": 13838,
       "base_sha256": null,
       "copy": "qa-work/geometry072/android_compound072.py"
     },
@@ -143,8 +143,8 @@
     {
       "dest": "qa-work/geometry072/browser_compound_windows072.py",
       "local_source": "qa-work/browser_compound_windows072.py.proposal",
-      "sha256": "96d3cc085f5937e9c114dcebe148fe34b822e5a13ddcf4e3aca5a43aaefc2322",
-      "bytes": 5135,
+      "sha256": "d1efefc5f7eeb1311bae498307d945948640dd56f0287dfaccc8d3b28048669d",
+      "bytes": 5141,
       "base_sha256": null,
       "copy": "qa-work/geometry072/browser_compound_windows072.py"
     }

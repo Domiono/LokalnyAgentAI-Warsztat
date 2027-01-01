@@ -1,0 +1,1 @@
+QA-only exact prior failure correction: direct child selectors and close actual enabled workshop dialog before opening assembly. Product payloads unchanged.
