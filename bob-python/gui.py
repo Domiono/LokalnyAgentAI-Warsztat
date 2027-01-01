@@ -90,7 +90,7 @@ main .chat-page{height:100%;box-sizing:border-box;display:flex;flex-direction:co
 <label for="ghrepo">Repozytorium</label><input id="ghrepo" value="LokalnyAgentAI-Warsztat" placeholder="nazwa repozytorium"/>
 <p><a target="_blank" rel="noopener noreferrer" id="ghauthorize" href="https://github.com/settings/personal-access-tokens/new?name=LokalnyAgentAI&amp;description=Warsztat+AI&amp;target_name=Domiono&amp;expires_in=90&amp;contents=write&amp;actions=write&amp;pull_requests=write">1. Otwórz GitHub i nadaj dostęp</a></p><label for="ghtoken">2. Klucz dostępu</label><input id="ghtoken" type="password" autocomplete="off"/>
 <label><input id="ghrememberkey" type="checkbox" checked/> Zapamiętaj dostęp do warsztatu na tym urządzeniu</label><button id="ghconnect">3. Połącz GitHub</button><button class="secondary" id="ghdisconnect">Rozłącz</button>
-<p id="ghstatus" class="notice">Niepołączono.</p><div id="ghplan"></div>
+<button class="secondary" id="ghstartup">Sprawdź / przywróć warsztat GitHub (online)</button><p id="ghstatus" class="notice">Niepołączono. Nie sprawdzałem sieci.</p><div id="ghplan"></div>
 <label for="ghbranch">Gałąź agenta</label><select id="ghbranch"></select>
 <button class="secondary" id="ghpr">Przygotuj draft PR</button>
 <label for="ghworkflow">Istniejący workflow</label><select id="ghworkflow"></select>
@@ -987,7 +987,7 @@ el("experience070-erase").onclick=async()=>{if(busy||!confirm("Usunąć wszystki
 el("chat-clear").addEventListener("click",async()=>{if(!busy&&confirm("Wyczyścić lokalną historię rozmowy?")){const r=await api("chat_clear");resetPreview();++previewSession;previewCache.clear();if(Number.isSafeInteger(r.chat_epoch068))chatEpoch068=r.chat_epoch068;chatRender([])}});
 window.setInterval(async()=>{if(busy||!ghConnected)return;busy=true;try{await chatResult(await api("chat_poll"))}catch(e){status(e.message)}finally{busy=false}},30000);
 api("chat_history").then(r=>{if(!chatSnapshot068(r))chatRender(r.history);autoLabel(r.auto_workshop)}).catch(e=>status(e.message));
-api("gh_startup").then(r=>{if(r.info)connected(r.info);else {el("workshop-status").textContent=r.public_ok?"Warsztat GitHub gotowy (odczyt). Nadaj dostęp raz, aby zlecać zadania.":"Warsztat skonfigurowany. Nie potwierdzono połączenia; nadaj dostęp poniżej.";}}).catch(()=>{});
+el("ghstartup").onclick=async()=>{if(busy)return;busy=true;try{const r=await api("gh_startup",{confirmation:true});if(r.info)connected(r.info);else{el("workshop-status").textContent=r.public_ok?"Warsztat GitHub gotowy (odczyt). Nadaj dostęp raz, aby zlecać zadania.":"Warsztat skonfigurowany. Nie potwierdzono połączenia; nadaj dostęp poniżej.";}}catch(e){status(e.message)}finally{busy=false}};
 let suggestion=null;
 el("route-task").addEventListener("click",async()=>{if(busy)return;busy=true;status("Dobieram narzędzie…");try{suggestion=await api("route_task",{task:el("task").value.trim()});el("route-result").textContent=suggestion.label+"\\n"+suggestion.reason;el("route-use").disabled=suggestion.destination==="none";status("Propozycja narzędzia.")}catch(e){suggestion=null;el("route-use").disabled=true;status(e.message)}finally{busy=false}});
 el("route-use").addEventListener("click",()=>{if(busy||!suggestion)return;if(el("task").value.trim()!==suggestion.prompt){status("Opis zmienił się. Dobierz narzędzie ponownie.");return}const id={model3d:"creative-task",material:"material-task",image:"photo-task",chat:"chat-input"}[suggestion.destination];if(!id)return;const target=el(id);if(target.value.trim()&&target.value.trim()!==suggestion.prompt){status("Pole zawiera już własny tekst. Nie zastępuję go.");return}if(id==="chat-input")showTools(false);target.value=suggestion.prompt;target.dispatchEvent(new Event("input",{bubbles:true}));target.scrollIntoView({behavior:"smooth",block:"center"});target.focus();status("Wstawiłem opis. Sam zdecyduj, czy go wysłać.")});
@@ -1088,7 +1088,7 @@ from task_router import route as route_task
 class State:
     def __init__(self, workspace, memory, model, network=False):
         self.w=workspace;self.m=memory;self.agent=Agent(workspace,memory,model,network)
-        self.repo=None;self.journal=Journal(memory.db);self.credential=WindowsCredential();self.startup_checked=False
+        self.repo=None;self.journal=Journal(memory.db);self.credential=WindowsCredential()
         from heavy_local068 import release_owned
         self.creative=CreativeJobs(Path.home()/"LocalAgent"/"creative-jobs",before_compute=lambda:release_owned(self.agent.model))
         self.photos=PhotoJobs(Path.home()/"LocalAgent"/"photo-jobs")
@@ -1253,9 +1253,11 @@ class State:
         if name=="remember":
             self.m.add(data["task"],data["lesson"]);return {"saved":True}
         if name=="gh_startup":
+            # Online status/reconnect is a distinct, explicit tools action.
+            if data!={"confirmation":True}:raise ValueError("Najpierw wybierz sprawdzenie warsztatu online.")
+            from turn_ceiling071 import require,Effect
+            require(Effect.REMOTE)
             if self.repo:return {"info":self.repo.info()}
-            if self.startup_checked:return {"public_ok":False}
-            self.startup_checked=True
             token=self.credential.load()
             if token:
                 try:

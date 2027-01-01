@@ -2,7 +2,7 @@ name: Bob 0.71 explicit local-only Windows browser
 on:
   push:
     branches: [bob/pracus-0.71]
-    paths: ['qa-work/pracus-offline071-source-complete.txt']
+    paths: ['qa-work/pracus-offline071-explicit-workshop.txt']
 permissions:
   contents: read
 env:
@@ -24,16 +24,19 @@ jobs:
           New-Item -ItemType Directory -Force result | Out-Null
           git rev-parse HEAD | Tee-Object result/source.txt
           if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'source mismatch' }
-          if ((git rev-parse 'HEAD^').Trim() -ne '4164de50b4e965b03b1c595c35add489739158ae') { throw 'parent mismatch' }
-          $expected=@('.github/workflows/bob-pilot-071-offline-android.yml', '.github/workflows/bob-pilot-071-offline-windows.yml', 'bob-android/src/pl/localagent/ai/TurnCeiling071.java', 'bob-python/turn_ceiling071.py', 'qa-work/pracus-offline071-source-complete.txt') | Sort-Object
+          if ((git rev-parse 'HEAD^').Trim() -ne '59312cbd7ba19fba196e569b93b192b25e696a09') { throw 'parent mismatch' }
+          $expected=@('.github/workflows/bob-pilot-071-offline-android.yml', '.github/workflows/bob-pilot-071-offline-windows.yml', 'bob-android/src/pl/localagent/ai/MainActivity.java', 'bob-python/gui.py', 'qa-work/offline071/android_startup_network071.py', 'qa-work/offline071/inject_startup071.py', 'qa-work/offline071/startup-node071.js', 'qa-work/offline071/trace-startup.py', 'qa-work/pracus-offline071-explicit-workshop.txt') | Sort-Object
           $actual=@(git diff --name-only HEAD^ HEAD) | Sort-Object
           if (($actual -join "`n") -ne ($expected -join "`n")) { throw 'unreviewed paths changed' }
-          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-offline071-source-complete.txt).Trim() -ne "A`tqa-work/pracus-offline071-source-complete.txt") { throw 'marker not newly added' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-offline071-explicit-workshop.txt).Trim() -ne "A`tqa-work/pracus-offline071-explicit-workshop.txt") { throw 'marker not newly added' }
           $exactRoot="$env:RUNNER_TEMP/bob-offline-exact071"
           python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object result/exact-current-source.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ((Get-FileHash "$exactRoot/bob-python/turn_ceiling071.py").Hash -ne '948b045aae5e5ca4d3f5928121c1190d2e21913429d763e86bd7ecd86ce0439b') { throw 'scope mismatch' }
           if ((Get-FileHash "$exactRoot/qa-work/offline071/browser071.py").Hash -ne '90e68606bc65c1c4fde6186ebe564378da6b17a8ebdff0be3110847b7120bd03') { throw 'fixture mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/gui.py").Hash -ne '7591173e06e68767acde7fdcdd6031e96d762d03005697f2a20ca53e9567d772') { throw 'startup scope source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/offline071/trace-startup.py").Hash -ne '37f0a1db2ef77fdf5f2350087f9fbadc556afd6b26832390675c91ccac2b7413') { throw 'startup scope source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/offline071/startup-node071.js").Hash -ne '8b5c37df6fe6cdc0b27e6869211325c28555a57eddc4a7ccd24ea2e0ebc7baa3') { throw 'startup scope source mismatch' }
           "BOB_OFFLINE071_ROOT=$exactRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           python -m pip install --disable-pip-version-check playwright==1.62.0
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -50,6 +53,10 @@ jobs:
           python -m unittest -v test071 heldout071 http071 test_program_pilot070 test_program_pilot_ui070 test_diagnostic_transport070 test_program_browser_race070 2>&1 | Tee-Object "$proof/review.log"
           if ($LASTEXITCODE) { exit 1 }
           node qa-work/offline071/ui071.js bob-python/gui.py 2>&1 | Tee-Object "$proof/js.log"
+          if ($LASTEXITCODE) { exit 1 }
+          python qa-work/offline071/trace-startup.py fixed 2>&1 | Tee-Object "$proof/startup-fixed.log"
+          if ($LASTEXITCODE) { exit 1 }
+          python qa-work/offline071/trace-startup.py explicit 2>&1 | Tee-Object "$proof/startup-explicit.log"
           if ($LASTEXITCODE) { exit 1 }
           python qa-work/offline071/browser071.py 2>&1 | Tee-Object "$proof/browser.log"
           if ($LASTEXITCODE) { exit 1 }

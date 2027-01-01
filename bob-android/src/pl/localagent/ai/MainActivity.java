@@ -262,7 +262,8 @@ public class MainActivity extends Activity {
         button("1. Otwórz GitHub i nadaj dostęp",v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(WorkshopSetup.URL)));}catch(Exception e){status.setText("Otwórz ustawienia GitHuba w przeglądarce.");}});
         ghToken=input("2. Klucz dostępu",true);ghToken.setSaveEnabled(false);ghToken.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         rememberWorkshop=new CheckBox(this);rememberWorkshop.setText("Zapamiętaj dostęp do warsztatu na tym telefonie");rememberWorkshop.setChecked(true);panel.addView(rememberWorkshop);
-        ghStatus=label("Niepołączono.",14);ghStatus.setTextIsSelectable(true);
+        ghStatus=label("Niepołączono. Nie sprawdzałem sieci.",14);ghStatus.setTextIsSelectable(true);
+        button("Sprawdź / przywróć warsztat GitHub (online)",v->ghStartup());
         button("3. Połącz GitHub",v->ghConnect());
         button("Rozłącz GitHub",v->{if(!busy){ghSession=null;ghPlan=null;chatFlow.disconnect();try{workshop.clear();ghStatus.setText("Rozłączono. Dostęp usunięty z telefonu.");}catch(Exception ex){ghStatus.setText("Rozłączono. Nie potwierdzono usunięcia zapamiętanego klucza.");}workshopStatus.setText("Warsztat wybrany. Nadaj dostęp.");refreshChatActions();}});
         button("Przygotuj publikację propozycji na nowej gałęzi",v->ghPlanFile());
@@ -416,7 +417,7 @@ public class MainActivity extends Activity {
             if(dest.equals("chat"))showChatStatus("Wstawiłem opis. Sam zdecyduj, czy go wysłać.");else status.setText("Wstawiłem opis. Sam zdecyduj, czy go wysłać.");
         });
 
-        if(!busy)ghStartup();
+        // No network or remembered GitHub credential probe during app startup.
     }
     private android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private void sketchCommand(JSONObject expected,String text){
@@ -10427,7 +10428,8 @@ public class MainActivity extends Activity {
         public boolean wasAbandoned(String r,JSONObject row){return prefs.getBoolean(abandonKey(r,row),false);}
         public void abandonDispatch(String r,JSONObject row)throws Exception{if(!prefs.edit().putBoolean(abandonKey(r,row),true).remove("gh_dispatch_pending/"+r).commit())throw new IOException("Nie zapisano przerwania sprawdzania.");}
     };}
-    private void ghStartup(){job("Sprawdzam warsztat GitHub…",()->{
+    private void ghStartup(){if(busy)return;if(ghSession!=null){ghInfo();return;}job("Sprawdzam warsztat GitHub…",()->{
+        TurnCeiling071.require(TurnCeiling071.Effect.REMOTE);
         String token=workshop.load();
         if(token!=null)try{
             ghSession=new GitHubControl(WorkshopSetup.OWNER,WorkshopSetup.REPO,new GitHubControl.Http(token),makeStore());

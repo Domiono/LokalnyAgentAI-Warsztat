@@ -2,7 +2,7 @@ name: Bob 0.71 explicit local-only scoped Android
 on:
   push:
     branches: [bob/pracus-0.71]
-    paths: ['qa-work/pracus-offline071-source-complete.txt']
+    paths: ['qa-work/pracus-offline071-explicit-workshop.txt']
 permissions:
   contents: read
 env:
@@ -25,14 +25,16 @@ jobs:
           mkdir -p result
           git rev-parse HEAD | tee result/source.txt
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 4164de50b4e965b03b1c595c35add489739158ae
-          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-offline-android.yml' '.github/workflows/bob-pilot-071-offline-windows.yml' 'bob-android/src/pl/localagent/ai/TurnCeiling071.java' 'bob-python/turn_ceiling071.py' 'qa-work/pracus-offline071-source-complete.txt' | LC_ALL=C sort)
+          test "$(git rev-parse HEAD^)" = 59312cbd7ba19fba196e569b93b192b25e696a09
+          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-offline-android.yml' '.github/workflows/bob-pilot-071-offline-windows.yml' 'bob-android/src/pl/localagent/ai/MainActivity.java' 'bob-python/gui.py' 'qa-work/offline071/android_startup_network071.py' 'qa-work/offline071/inject_startup071.py' 'qa-work/offline071/startup-node071.js' 'qa-work/offline071/trace-startup.py' 'qa-work/pracus-offline071-explicit-workshop.txt' | LC_ALL=C sort)
           test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
-          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-offline071-source-complete.txt)" = "$(printf 'A\tqa-work/pracus-offline071-source-complete.txt')"
-          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = f10951423a5b2bbcf926850a0197e4ff8855bba439f1d3dca8ee577434279484
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-offline071-explicit-workshop.txt)" = "$(printf 'A\tqa-work/pracus-offline071-explicit-workshop.txt')"
+          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = 82a9208ac00afd49e155fcc9ec792e738ba7836722bbdc1bc1516563d99205f8
           test "$(sha256sum bob-android/src/pl/localagent/ai/TurnCeiling071.java | cut -d' ' -f1)" = d96afbbdbc01113d57d4fec7980ec8261a648464da516235dbf59d9d1d1810fb
           test "$(sha256sum qa-work/offline071/inject_boundary071.py | cut -d' ' -f1)" = c84d210fd1503f0399addeb878197a6b2eeb35b7c0cd5dbb40f2a768f707f697
           test "$(sha256sum qa-work/offline071/inject_queue071.py | cut -d' ' -f1)" = cde16ed5d23f1d7373f87c7e687946a5bd67cccca432da77c36277f1c70c7948
+          test "$(sha256sum qa-work/offline071/inject_startup071.py | cut -d' ' -f1)" = c304d657136744f7020146074236c3a5441f3cb3d8cc5cc2e6dc30671ffe2af0
+          test "$(sha256sum qa-work/offline071/android_startup_network071.py | cut -d' ' -f1)" = 7a4ededba8e9fe439b2b2fcf4f73e83b63e607199bd25606d500e34adc66725a
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
           tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
@@ -67,6 +69,7 @@ jobs:
           PY
           python3 qa-work/offline071/inject_boundary071.py bob-android
           python3 qa-work/offline071/inject_queue071.py bob-android
+          python3 qa-work/offline071/inject_startup071.py bob-android
           sed -i 's/versionCode="50"/versionCode="71"/;s/versionName="0.50"/versionName="0.71"/' bob-android/AndroidManifest.xml
           sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
           git diff --stat | tee -a result/qa-injections.txt
@@ -106,13 +109,16 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb install "$RUNNER_TEMP/Bob-QA.apk"
+          python3 qa-work/offline071/android_startup_network071.py 2>&1 | tee result/native-startup-ui.txt
+          grep -q '^PASS native app startup and first local turn zero direct GitHub transport' result/native-startup-ui.txt
+          adb shell pm clear pl.localagent.ai.bob
           adb logcat -c
           python3 qa-work/offline071/android_ceiling_boundary071.py 2>&1 | tee result/native-ceiling-ui.txt
           grep -q '^PASS native UI typed mode' result/native-ceiling-ui.txt
           adb shell pm clear pl.localagent.ai.bob
           python3 qa-work/offline071/android_queue071.py 2>&1 | tee result/native-queue-ui.txt
           grep -q '^PASS reachable STANDARD pilot' result/native-queue-ui.txt
-          echo 'PASS actual emulator local-only reachability; queue ordinary and separately forced internal boundary' > result/status.txt
+          echo 'PASS actual emulator explicit workshop startup, local-only reachability; queue ordinary and separately forced internal boundary' > result/status.txt
       - name: Emit exact bounded QA proof to logs only
         if: always()
         run: python qa-work/emit_pilot070_proof.py result read-android
