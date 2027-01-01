@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Inert source proposal: exact already-provisioned disposable SDK/emulator only.
+# No SDK download, no NDK, no models, no product signing.
+set -euo pipefail
+umask 077
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+[[ "$#" = 2 && "${BOB_PROOF_HARNESS_EPHEMERAL:-}" = 1 ]]
+sdk=$(realpath -- "$1");scratch=$(realpath -- "$2")
+[[ -d "$sdk" && -d "$scratch" && ! -L "$scratch" && "$scratch" != / ]]
+# Only new private directory inside independently owned scratch.
+qa=$(mktemp -d "$scratch/proofharness071.XXXXXXXX")
+cleanup(){ local rc=$?;set +e;[[ -d "$qa" && "$qa" == "$scratch"/proofharness071.* ]] && rm -rf -- "$qa";return "$rc"; }
+trap cleanup EXIT
+bt="$sdk/build-tools/36.0.0";jar="$sdk/platforms/android-35/android.jar";adb="$sdk/platform-tools/adb"
+check(){ [[ "$(sha256sum "$1"|awk '{print $1}')" == "$2" ]]; }
+check "$jar" 4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b
+check "$bt/aapt2" 1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7
+check "$bt/d8" b773a721be3d4988dea9660815a9e441b76100e5b0f5c72b5893cfadadc76c6f
+check "$bt/lib/d8.jar" 4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240
+check "$bt/zipalign" c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a
+check "$bt/apksigner" b47549e373b895ce6ca620d0c7887e674d9615ffa837a86ac601dcfd04adb0f0
+check "$bt/lib/apksigner.jar" 3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec
+check "$adb" 7c8042370cb04ad0f6ead179174d8cc52f119ffbcafdefe6db9a4db49b731f95
+mkdir "$qa/classes" "$qa/dex"
+javac -source 8 -target 8 -cp "$jar" -d "$qa/classes" "$here/ProofActivity.java"
+mapfile -t classes < <(find "$qa/classes" -type f -name '*.class' | sort)
+[[ "${#classes[@]}" = 1 ]]
+"$bt/d8" --min-api 35 --lib "$jar" --output "$qa/dex" "${classes[@]}"
+"$bt/aapt2" link -I "$jar" --manifest "$here/AndroidManifest.xml" -o "$qa/unsigned.apk"
+python3 - "$qa" <<'PY'
+import pathlib,zipfile,sys
+d=pathlib.Path(sys.argv[1])
+with zipfile.ZipFile(d/'unsigned.apk','a') as z:z.write(d/'dex/classes.dex','classes.dex',compress_type=zipfile.ZIP_STORED)
+with zipfile.ZipFile(d/'unsigned.apk') as z:
+ assert z.testzip() is None and set(z.namelist())=={'AndroidManifest.xml','resources.arsc','classes.dex'}
+ assert z.read('classes.dex')==(d/'dex/classes.dex').read_bytes()
+PY
+"$bt/zipalign" -f 4 "$qa/unsigned.apk" "$qa/aligned.apk"
+# Only ephemeral private synthetic QA key, never user or release key.
+export BOB_PROBE_PASSWORD;BOB_PROBE_PASSWORD=$(python3 -c 'import secrets;print(secrets.token_hex(24))')
+keytool -genkeypair -keystore "$qa/test-only.p12" -storetype PKCS12 -storepass:env BOB_PROBE_PASSWORD -keypass:env BOB_PROBE_PASSWORD -alias bob_test_only -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Bob Disposable QA' >/dev/null 2>&1
+"$bt/apksigner" sign --ks "$qa/test-only.p12" --ks-pass env:BOB_PROBE_PASSWORD --key-pass env:BOB_PROBE_PASSWORD --out "$qa/test.apk" "$qa/aligned.apk"
+unset BOB_PROBE_PASSWORD
+"$bt/apksigner" verify --verbose "$qa/test.apk"
+"$bt/aapt2" dump badging "$qa/test.apk" > "$qa/badging.txt";cat "$qa/badging.txt"
+grep -Fx 'application-debuggable' "$qa/badging.txt"
+grep -F "package: name='pl.bob.proofharnessqa071'" "$qa/badging.txt"
+"$bt/aapt2" dump permissions "$qa/test.apk" | tee "$qa/permissions.txt"
+if grep -E 'uses-permission' "$qa/permissions.txt";then exit 1;fi
+python3 - "$qa" <<'PY'
+import pathlib,zipfile,sys
+d=pathlib.Path(sys.argv[1])
+with zipfile.ZipFile(d/'test.apk') as z:
+ assert z.testzip() is None and z.read('classes.dex')==(d/'dex/classes.dex').read_bytes()
+ assert not any(n.startswith(('lib/','assets/')) for n in z.namelist())
+PY
+python3 "$here/native_transport.py" "$adb" "$qa/test.apk" "$qa"
+echo 'PASS disposable Java-only proof transport; no weights or child/native proof; owned scratch cleanup'

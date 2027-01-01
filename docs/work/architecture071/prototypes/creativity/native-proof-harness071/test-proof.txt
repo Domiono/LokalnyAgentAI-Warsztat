@@ -1,0 +1,18 @@
+test_duplicate_log (__main__.Proof.test_duplicate_log) ... ok
+test_expected (__main__.Proof.test_expected) ... ok
+test_failed_stage (__main__.Proof.test_failed_stage) ... ok
+test_fake_log_tag (__main__.Proof.test_fake_log_tag) ... ok
+test_guard_source (__main__.Proof.test_guard_source) ... ok
+test_malformed_xml (__main__.Proof.test_malformed_xml) ... ok
+test_missing_ui (__main__.Proof.test_missing_ui) ... ok
+test_other_package (__main__.Proof.test_other_package) ... ok
+test_own_uid (__main__.Proof.test_own_uid) ... ok
+test_reordered_log (__main__.Proof.test_reordered_log) ... ok
+test_wrong_bytes (__main__.Proof.test_wrong_bytes) ... ok
+test_wrong_log_pid (__main__.Proof.test_wrong_log_pid) ... ok
+test_wrong_pid (__main__.Proof.test_wrong_pid) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.011s
+
+OK
