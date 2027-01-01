@@ -1,0 +1,167 @@
+# INERT. Root must bind reviewed source commit/tree, QA parent and branch.
+name: Bob 073 selected Python signature graph actual Windows
+on:
+  push:
+    branches: [bob/python-signature-graph073-native-probe]
+    paths: ['qa-work/python-signature-graph073/activation.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  SOURCE_COMMIT: 9b6fe5cb0ef2ab3f737bd0fdb21c3fc9d1cf7ab0
+  SOURCE_TREE: 99c095b58514dc654587e3f35367d78c5a410769
+  EXPECTED_QA_PARENT: 79ff6a2085646e32bd365661d414bed0603bc7c5
+  EXPECTED_QA_BRANCH: bob/python-signature-graph073-native-probe
+  MAP_SHA: cbb4ed9e5715e9cebab28d7b1bcd35fcac96f8b2e9590a772a99c326266edf84
+jobs:
+  native-windows:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact source and QA ancestry, raw Git bytes only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $qa=Join-Path $env:RUNNER_TEMP 'signature-graph073-fixtures'
+          $work=Join-Path $env:RUNNER_TEMP 'signature-graph073-exact'
+          $proof=Join-Path $env:RUNNER_TEMP 'signature-graph073-proof'
+          New-Item -ItemType Directory -Path $proof | Out-Null
+          @'
+          import os,sys,re,hashlib,json,pathlib,subprocess
+          qa=pathlib.Path(sys.argv[1]);sha=lambda b:hashlib.sha256(b).hexdigest()
+          def git(*args):return subprocess.check_output(['git',*args],timeout=30).decode('utf-8','strict').strip()
+          expected={'projected-map.json': 'cbb4ed9e5715e9cebab28d7b1bcd35fcac96f8b2e9590a772a99c326266edf84', 'independent-fixtures.json': '263d6fb84cce561a7a2a0f2e09e7d59685cafc861d663b5363684f3022a604d5', 'materialize_exact073.py': 'dce70fef928c5235730d87746f944126da91174700a7bd57ed53e1c4de2c305b', 'windows_root_binding073.py': 'fb457148f42dd5c3c5d6e0d9a00556d89180168a367fc87e983e5b9cc6f34c7b', 'browser_signature_graph073.py': 'a5465e2ea63aaed33da5a2dd92ec68b682ebe9aced2a2b9167ca5b408b8ce86a', 'emit_proof073.py': '61aded66e6c9a233d317a598e474d7dca015db9b06ed7a8c2a59925043be7472'}
+          parent=os.environ['EXPECTED_QA_PARENT'];source=os.environ['SOURCE_COMMIT'];tree=os.environ['SOURCE_TREE'];branch=os.environ['EXPECTED_QA_BRANCH'];head=os.environ['GITHUB_SHA']
+          assert all(re.fullmatch('[a-f0-9]{40}',x) for x in (head,parent,source,tree))
+          event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+          assert event['before']==parent and event['after']==head and event['ref']==os.environ['GITHUB_REF']=='refs/heads/'+branch
+          assert event['created'] is False and event['forced'] is False and event['deleted'] is False
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD')==head
+          assert git('rev-list','--parents','-n1',head).split()==[head,parent] and git('rev-list','--parents','-n1',parent).split()==[parent,source]
+          assert git('rev-parse',source+'^{tree}')==tree
+          prefix='qa-work/python-signature-graph073/'
+          assert set(git('diff','--no-renames','--name-status',source,parent).splitlines())=={'A\t'+prefix+n for n in expected}
+          assert set(git('diff','--no-renames','--name-status',parent,head).splitlines())=={'A\t.github/workflows/python-signature-graph073-windows.yml','A\t'+prefix+'activation.txt'}
+          # Never trust Windows checkout line endings. Copy exact QA blobs
+          # from bound immutable Git head, verify each BEFORE execution.
+          assert not qa.exists();qa.mkdir(parents=True)
+          for n,d in expected.items():
+           b=subprocess.check_output(['git','cat-file','blob',head+':'+prefix+n],timeout=30)
+           assert sha(b)==d,n
+           f=qa/n;assert not f.exists();f.write_bytes(b)
+           assert sha(f.read_bytes())==d,n
+          assert expected['projected-map.json']==os.environ['MAP_SHA'] and expected['independent-fixtures.json']=='263d6fb84cce561a7a2a0f2e09e7d59685cafc861d663b5363684f3022a604d5'
+          assert os.name=='nt' and sys.version_info>=(3,11)
+          print(json.dumps({'status':'PASS_EXACT_WINDOWS_QA_BINDING','head':head,'parent':parent,'source':source,'tree':tree,'branch':branch,'event_before':event['before'],'fixture_hashes':expected,'actual_os':sys.platform},sort_keys=True))
+          '@ | python - "$qa" | Tee-Object -FilePath "$proof/binding.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          'binding=0' | Set-Content -Encoding utf8 "$proof/status-steps.txt"
+          python "$qa/materialize_exact073.py" --commit $env:SOURCE_COMMIT --tree $env:SOURCE_TREE --map "$qa/projected-map.json" --map-sha $env:MAP_SHA --out $work | Tee-Object -FilePath "$proof/source.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          'source=0' | Add-Content -Encoding utf8 "$proof/status-steps.txt"
+          "BOB_SIGNATURE_WORK=$work" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "BOB_SIGNATURE_PROOF=$proof" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Actual Windows selected-root replacement, live handles and old diagnostics
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $qa=Join-Path $env:RUNNER_TEMP 'signature-graph073-fixtures'
+          $source=$env:BOB_SIGNATURE_WORK; $proof=$env:BOB_SIGNATURE_PROOF
+          $env:PYTHONPATH=Join-Path $source 'bob-python'
+          python "$qa/windows_root_binding073.py" 2>&1 | Tee-Object -FilePath "$proof/windows-root.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          'native-root-identity=0' | Add-Content -Encoding utf8 "$proof/status-steps.txt"
+          python "$source/qa-work/test_snapshot_windows070.py" 2>&1 | Tee-Object -FilePath "$proof/legacy-root.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          'legacy-root=0' | Add-Content -Encoding utf8 "$proof/status-steps.txt"
+          Push-Location "$source/bob-python"
+          try { python -m unittest discover -s tests -p test_project_diagnose065.py -v 2>&1 | Tee-Object -FilePath "$proof/legacy-diagnosis.txt"; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+          finally { Pop-Location }
+          'legacy-diagnosis=0' | Add-Content -Encoding utf8 "$proof/status-steps.txt"
+      - name: Actual Chromium existing authenticated GUI, unchanged independent projects
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          # Same pinned QA-only Playwright dependency as prior standard public Windows gates.
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $qa=Join-Path $env:RUNNER_TEMP 'signature-graph073-fixtures'
+          $source=$env:BOB_SIGNATURE_WORK; $proof=$env:BOB_SIGNATURE_PROOF
+          python "$qa/browser_signature_graph073.py" --source "$source" --map "$qa/projected-map.json" --fixtures "$qa/independent-fixtures.json" --proof-dir "$proof" 2>&1 | Tee-Object -FilePath "$proof/browser.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $result=Get-Content -LiteralPath "$proof/browser.json" -Raw | ConvertFrom-Json
+          if (-not $result.native_windows -or -not $result.actual_browser -or -not $result.browser_version -or $result.source_paths -ne 5410 -or $result.records.Count -ne 4 -or $result.project_writes -or $result.model_used -or -not $result.sensitive_history.raw_marker_absent) { throw 'Invalid actual native proof' }
+          'native-browser=0' | Add-Content -Encoding utf8 "$proof/status-steps.txt"
+          @'
+          import hashlib,json,pathlib,sys
+          source=pathlib.Path(sys.argv[1]);m=json.loads(pathlib.Path(sys.argv[2]).read_bytes())
+          assert len(m)==5410 and all(hashlib.sha256((source/n).read_bytes()).hexdigest()==v for n,v in m.items())
+          print(json.dumps({'status':'PASS_ALL_EXACT_SOURCE_BYTES_AFTER_NATIVE_QA','paths':len(m)}))
+          '@ | python - "$source" "$qa/projected-map.json" | Tee-Object -FilePath "$proof/source-recheck.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          'source-recheck=0' | Add-Content -Encoding utf8 "$proof/status-steps.txt"
+          'PASS actual Windows explicit local project diagnoses, exact ordinary/redacted history, native root identity, no project writes or arbitrary execution' | Set-Content -Encoding utf8 "$proof/status.txt"
+      - name: Clean exact disposable materialized source
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $work=Join-Path $env:RUNNER_TEMP 'signature-graph073-exact'
+          $proof=Join-Path $env:RUNNER_TEMP 'signature-graph073-proof'
+          if (-not (Test-Path -LiteralPath $proof)) { New-Item -ItemType Directory -Path $proof | Out-Null }
+          $qa=Join-Path $env:RUNNER_TEMP 'signature-graph073-fixtures'
+          foreach ($dir in @($work,$qa)) {
+            if (Test-Path -LiteralPath $dir) {
+              $item=Get-Item -LiteralPath $dir -Force
+              if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Unexpected scratch root; HOLD cleanup' }
+              Remove-Item -LiteralPath $dir -Recurse -Force
+            }
+            if (Test-Path -LiteralPath $dir) { throw 'Scratch cleanup failed' }
+          }
+          '{"status":"PASS_DISPOSABLE_EXACT_SOURCE_CLEANUP","materialized_source_absent":true,"materialized_fixtures_absent":true}' | Set-Content -Encoding utf8 "$proof/cleanup.json"
+          'cleanup=0' | Add-Content -Encoding utf8 "$proof/status-steps.txt"
+      - name: Emit exact bounded synthetic proof
+        if: always()
+        shell: pwsh
+        run: |
+          $proof=Join-Path $env:RUNNER_TEMP 'signature-graph073-proof'
+          @'
+          """Bounded exact text proof and synthetic screenshot hashes. No executable or tokens."""
+          import argparse,base64,hashlib,json,os,re
+          from pathlib import Path
+          p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);a=p.parse_args();root=a.root;sha=lambda b:hashlib.sha256(b).hexdigest()
+          allowed=['binding.json','source.json','status-steps.txt','status.txt','windows-root.json','legacy-root.txt','legacy-diagnosis.txt','browser.json','source-recheck.json','cleanup.json']
+          rows={};budget=384*1024
+          for n in allowed:
+           f=root/n
+           if not f.is_file() or f.is_symlink():rows[n]={'status':'missing'};continue
+           size=f.stat().st_size
+           if size>128*1024 or size>budget:rows[n]={'status':'bounded_hold','bytes':size};continue
+           b=f.read_bytes();assert len(b)==size
+           try:b.decode('utf-8','strict')
+           except UnicodeError:rows[n]={'status':'non_utf8','bytes':size,'sha256':sha(b)};continue
+           digest=sha(b);encoded=base64.b64encode(b).decode('ascii');chunks=[encoded[i:i+2500] for i in range(0,len(encoded),2500)] or [''];rows[n]={'status':'emitted','bytes':size,'sha256':digest,'chunks':len(chunks)};budget-=size
+           for i,c in enumerate(chunks,1):print(f'BOB073_LOG {n} {digest} {size} {i}/{len(chunks)} {c}')
+          media={}
+          if root.is_dir():
+           for f in sorted(root.iterdir(),key=lambda x:x.name):
+            if len(media)>=12:break
+            if f.is_file() and not f.is_symlink() and f.suffix=='.png' and re.fullmatch(r'[A-Za-z0-9._-]{1,120}',f.name) and 0<f.stat().st_size<=5*1024*1024:
+             b=f.read_bytes();media[f.name]={'bytes':len(b),'sha256':sha(b)}
+          proof={'head':os.getenv('GITHUB_SHA'),'parent':os.getenv('EXPECTED_QA_PARENT'),'source':os.getenv('SOURCE_COMMIT'),'tree':os.getenv('SOURCE_TREE'),'files':rows,'ui_artifact_hashes':media};raw=(json.dumps(proof,sort_keys=True,separators=(',',':'))+'\n').encode();print('BOB073_PROOF '+sha(raw)+' '+str(len(raw))+' '+base64.b64encode(raw).decode('ascii'))
+          '@ | python - --root "$proof"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: python-signature-graph073-windows-native-proof
+          path: ${{ runner.temp }}/signature-graph073-proof/
+          retention-days: 2
