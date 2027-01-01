@@ -1,0 +1,1 @@
+Bob 0.73 disposable suspended drafting and verified local read QA only; no product release.
