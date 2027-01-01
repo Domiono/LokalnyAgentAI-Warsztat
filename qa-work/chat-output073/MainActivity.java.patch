@@ -1,0 +1,52 @@
+--- a/bob-android/src/pl/localagent/ai/MainActivity.java
++++ b/bob-android/src/pl/localagent/ai/MainActivity.java
+@@ -2077,6 +2077,9 @@
+         return conversationRequest(body,null);
+     }
+     private JSONObject conversationRequest(JSONObject body,RequiredContext072.Requirement required)throws Exception {
++        return conversationRequest(body,required,null);
++    }
++    private JSONObject conversationRequest(JSONObject body,RequiredContext072.Requirement required,ChatOutputRetry073.Check retry073)throws Exception {
+         final String base="http://127.0.0.1:"+port;
+         if(ModelProfiles.qwen3(model.getName()))body.put("chat_template_kwargs",new JSONObject().put("enable_thinking",false));
+         int capacity=ModelProfiles.compact(model.getName())?2048:3072;
+@@ -2085,7 +2088,13 @@
+                 candidate->ContextWindow059.tokens(candidate,(path,payload)->request(base+path,payload,true)),required);}
+         catch(RequiredContext072.Held held){throw new ConversationFailure070.Invalid(held.getMessage(),held);}
+         catch(IOException known){if(ContextWindow059.LIMIT_MESSAGE.equals(known.getMessage())||ContextWindow059.COUNT_MESSAGE.equals(known.getMessage()))throw new ConversationFailure070.Invalid(known.getMessage(),known);throw known;}
+-        try{return request(base+"/v1/chat/completions",bounded,true);}
++        try{
++            JSONObject first=request(base+"/v1/chat/completions",bounded,true);
++            if(retry073==null)return first;
++            return ChatOutputRetry073.recover(first,bounded,capacity,(path,payload)->request(base+path,payload,true),retry073,
++                    ()->showChatStatus("Model osiągnął limit. Jedna ponowna próba z większym miejscem na odpowiedź…"));
++        }
++        catch(ConversationFailure070.Known known){throw known;}
+         catch(JSONException invalid){throw new ConversationFailure070.Invalid(ConversationFailure070.INVALID,invalid);}
+         catch(IOException transport){throw ConversationFailure070.transport(transport);}
+     }
+@@ -9324,7 +9333,9 @@
+                 final JSONObject directAnchor=change==null||change.old==null||tree==null?null:new JSONObject().put("kind","patch").put("project",hash(tree.toString())).put("path",change.path).put("old",change.old).put("new",hash(change.text));
+                 ui(()->{response.setText(result);if(batch!=null)pending.setText(groupPreview(batch));else if(change==null)pending.setText("Brak zmian.");else pending.setText("Plik: "+change.path+"\nPRZED:\n"+change.oldText+"\nPO:\n"+change.text);chatAppendAnchor(directAnchor==null?result:"Przygotowałem poprawkę w "+change.path+". Zatwierdź ją po przeglądzie. Nie zapisałem pliku. Możesz do niej wrócić po ponownym uruchomieniu.",null,directAnchor);status.setText("Zadanie zakończone.");});return;
+             }
+-            final ModelStop059 turn059 = new ModelStop059(engine);
++            final java.lang.Process chatOwner073=engine;final File chatModel073=model;final int chatPort073=port;final String chatKey073=apiKey;
++            final long chatForeground073=setupForeground072.get();
++            final ModelStop059 turn059 = new ModelStop059(chatOwner073);
+             ui(()->{
+                 activeGeneration=turn059;
+                 modelStopButton.setText("Przerwij odpowiedź");
+@@ -9341,7 +9352,12 @@
+                 JSONArray required072=DraftContext072.bind(context,payload059,text,writing059,memory072);
+                 WritingCheck059.Generator checkedWriter059 = request059 -> {
+                     turn059.check();
+-                    return ConversationFailure070.responseText(conversationRequest(request059));
++                    ChatOutputRetry073.Check retry073=(!writing059&&!temporaryCoding&&"chat".equals(intent))?()->{
++                        turn059.check();
++                        if(closed||appHidden||criticalMemory||chatForeground073!=setupForeground072.get()||engine!=chatOwner073||!Objects.equals(model,chatModel073)||port!=chatPort073||!Objects.equals(apiKey,chatKey073)||!textRunning()||previewMemoryLow065()||availableRam()<=StartupPressure066.FLOOR)
++                            throw new ConversationFailure070.Invalid(ChatOutputRetry073.LIMIT);
++                    }:null;
++                    return ConversationFailure070.responseText(conversationRequest(request059,null,retry073));
+                 };
+                 boolean constrained059 = writing059 && model != null && ModelProfiles.BIELIK_SMALL.filename.equals(model.getName())
+                         && model.length() == ModelProfiles.BIELIK_SMALL.size;
