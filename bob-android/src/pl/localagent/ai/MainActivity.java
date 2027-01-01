@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
     private long nativeFrameEpoch070=0;
     private Button resumePatchButton;private JSONArray chatHistory=new JSONArray();private final ChatFlow chatFlow=new ChatFlow();
     private String chatLastUrl;private final android.os.Handler chatTimer=new android.os.Handler(android.os.Looper.getMainLooper());
-    private volatile boolean appHidden;private boolean criticalMemory;
+    private volatile boolean appHidden;private volatile boolean criticalMemory;
     private long hiddenSince;
     private volatile long lastModelUse065=-1;
     private final Runnable idleRelease=()->checkIdleRelease();
@@ -148,6 +148,11 @@ public class MainActivity extends Activity {
         researchStopButton.setVisibility(View.GONE);
         composer.addView(researchStopButton);
         modelStopButton=chatButton("Przerwij odpowiedź",v->{
+            StartupCancel066 preload=setupStartup072;
+            if(preload!=null&&activeStartup066==preload){
+                if(preload.requestCooperative(engine)){modelStopButton.setEnabled(false);modelStopButton.setText("Przerywam ładowanie modelu…");}
+                return;
+            }
             if((activeStartup066!=null&&activeStartup066.request(engine))||
                     (activeGeneration!=null&&activeGeneration.request(engine))){
                 modelStopButton.setEnabled(false);
@@ -437,6 +442,9 @@ public class MainActivity extends Activity {
     private ModelStop059 activeGeneration;
     private StartupCancel066 activeStartup066;
     private volatile StartupCancel066 startupGeneration066;
+    private volatile StartupCancel066 setupStartup072;
+    private final java.util.concurrent.atomic.AtomicLong setupForeground072=new java.util.concurrent.atomic.AtomicLong();
+
     private Button researchStopButton;
     private java.util.concurrent.atomic.AtomicBoolean activeGoalStop068;
     private GoalFlow068.ScopeStore goalScopeStore068(){return new GoalFlow068.ScopeStore(){
@@ -1349,7 +1357,7 @@ public class MainActivity extends Activity {
         chatTimer.postDelayed(chatTick,returning?0:30000);
     }
     @Override protected void onStop(){
-        super.onStop();nativeReadForeground071.revoke();resetBrowserReview071();programEpoch070++;appHidden=true;hiddenSince=idleNow065();if(publicPilotActive070!=null)publicPilotActive070.request();
+        super.onStop();nativeReadForeground071.revoke();setupForeground072.incrementAndGet();resetBrowserReview071();programEpoch070++;appHidden=true;hiddenSince=idleNow065();if(publicPilotActive070!=null)publicPilotActive070.request();cancelHiddenSetup072();
         if(geometryPilot070!=null)geometryPilot070.stop();
         chatTimer.removeCallbacks(chatTick);
         suspendChatPreviews065();suspendMaterialToolsPreview068();scheduleIdleRelease065();
@@ -1363,7 +1371,7 @@ public class MainActivity extends Activity {
             suspendChatPreviews065();suspendMaterialToolsPreview068();
         }
         if(level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL||level>=android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE){
-            criticalMemory=true;if(geometryPilot070!=null)geometryPilot070.stop();scheduleIdleRelease065();
+            criticalMemory=true;cancelHiddenSetup072();if(geometryPilot070!=null)geometryPilot070.stop();scheduleIdleRelease065();
         }
     }
     private long idleNow065(){return android.os.SystemClock.elapsedRealtime();}
@@ -1461,34 +1469,36 @@ public class MainActivity extends Activity {
     private void downloadConfirm(ModelProfiles profile){downloadConfirm(profile,null);}
     private void downloadConfirm(ModelProfiles profile,String resumeText){
         if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}
+        final long foreground=setupForeground072.get();
         File target=new File(getFilesDir(),profile.filename);
         if(!target.isFile()&&!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){showChatStatus(TurnCeiling071.MESSAGE+" Model nie jest zainstalowany.");return;}
         java.lang.Process owned=engine;
         if(ModelSwitch065.releaseBeforeCheck(owned!=null&&owned.isAlive(),model.equals(target),textRunning(),target.isFile())){
             // User explicitly chose a different profile. Do not compare it with
             // available RAM that excludes memory tied up by the old model.
-            job("Sprawdzam pamięć po zwolnieniu modelu…",()->stopEngineAndWait(),()->downloadConfirm(profile,resumeText));
+            job("Sprawdzam pamięć po zwolnieniu modelu…",()->stopEngineAndWait(),()->{if(!closed&&!appHidden&&foreground==setupForeground072.get())downloadConfirm(profile,resumeText);else showChatStatus("Wybierz model ponownie. Nie uruchomiłem nowego modelu.");});
             return;
         }
         if(warnLowRam(target.isFile()?target.length():profile.size,resumeText,!target.isFile()))return;
-        Runnable resume=()->{if(ChatStartup.shouldReplay(resumeText,chatInput.getText().toString().trim()))chatSend();};
+        final java.util.concurrent.atomic.AtomicBoolean activated=new java.util.concurrent.atomic.AtomicBoolean(false);
+        Runnable resume=()->{if(SetupLoad072.mayReplay(activated.get(),closed,appHidden,foreground,setupForeground072.get())&&ChatStartup.shouldReplay(resumeText,chatInput.getText().toString().trim()))chatSend();};
         if(target.isFile()){
-            job("Uruchamianie lokalnego modelu…",()->activateChosenModel(target),resume);return;
+            job("Uruchamianie lokalnego modelu…",()->activated.set(activateChosenModel(target)),resume);return;
         }
         String advice=ModelProfiles.preview(profile.filename)?" To opcjonalny tryb rozmowy, bez samodzielnych narzędzi modelu. Większy model może wymagać zamknięcia innych aplikacji.":profile==ModelProfiles.SEVEN?" Model 7B może nie zmieścić się w wolnej pamięci telefonu.":"";
         new AlertDialog.Builder(this).setTitle("Włącz rozmowę").setMessage("Pobrać bezpłatny model "+profile.name+"? "+String.format(Locale.ROOT,"%.2f GB.",profile.size/1e9)+" Najlepiej przez Wi-Fi. Jeśli jest plik częściowy, spróbuję wznowić. Po pobraniu uruchomię go automatycznie."+advice).setNegativeButton("Anuluj",(d,w)->showChatStatus("Model niepobrany. Zdjęcia i tekstury nadal działają.")).setPositiveButton("Pobierz i uruchom",(d,w)->job("Pobieranie…",()->{
             stopEngineAndWait();
             // The user may leave the confirmation visible while other apps
             // allocate RAM. Recheck before any multi-GB network transfer.
-            if(target.isFile()){activateChosenModel(target);return;}
+            if(target.isFile()){activated.set(activateChosenModel(target));return;}
             ModelSwitch065.requireRam(availableRam(),profile.size);
             showChatStatus("Pobieram wybrany model. Zostaw aplikację otwartą.");
             downloadPinnedModel065(profile);
-            activateChosenModel(target);
+            activated.set(activateChosenModel(target));
         },resume)).show();
     }
-    private void activateChosenModel(File target)throws Exception{
-        if(model.equals(target)&&textRunning()){ensureEngine();return;}
+    private boolean activateChosenModel(File target)throws Exception{
+        if(model.equals(target)&&textRunning()){ensureEngine();return true;}
         stopEngineAndWait();
         if(!target.isFile())throw new IOException("Nie ma zapisanego modelu. Poprzedni wybór zachowany.");
         ModelSwitch065.requireRam(availableRam(),target.length());
@@ -1497,8 +1507,9 @@ public class MainActivity extends Activity {
         // On startup failure retain the previous selection and downloaded file.
         model=target;
         try{
-            ensureEngine();
-            rememberSelectedModel(target);
+            String stopped=runSetupStartup072();
+            if(stopped!=null){model=previous;showSetupStopped072(stopped);return false;}
+            rememberSelectedModel(target);return true;
         }catch(Exception e){
             model=previous;
             throw e;
@@ -1725,14 +1736,44 @@ public class MainActivity extends Activity {
     }
     private void startEngine(){
         if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}
-        if(!model.isFile()){
+        File target=model;
+        if(!target.isFile()){
             if(previewModel()){downloadConfirm(ModelProfiles.byFile(model.getName()));return;}
             File fallback=new File(getFilesDir(),"model.gguf");
-            if(fallback.isFile()){stopEngine();selectModel(fallback);}
+            if(fallback.isFile())target=fallback;
             else{chooseInitialModel(null);return;}
         }
-        if(warnLowRam(model.length(),null,false))return;
-        job("Uruchamianie lokalnego modelu…",()->ensureEngine());
+        if(warnLowRam(target.length(),null,false))return;
+        final File chosen=target;
+        job("Uruchamianie lokalnego modelu…",()->{
+            if(!chosen.equals(model)){activateChosenModel(chosen);return;}
+            String stopped=runSetupStartup072();if(stopped!=null)showSetupStopped072(stopped);
+        });
+    }
+    private void cancelHiddenSetup072(){
+        StartupCancel066 ticket=setupStartup072;
+        SetupLoad072.hiddenPressure(ticket,engine,appHidden,criticalMemory);
+    }
+    private void showSetupStopped072(String message){showChatStatus(message);ui(()->status.setText(message));}
+    /** Explicit preloading only: no user prompt was sent. Selection is committed by caller only on readiness. */
+    private String runSetupStartup072()throws Exception{
+        if(textRunning()){ensureEngine();return null;}
+        final StartupCancel066 ticket=new StartupCancel066();
+        if(startupGeneration066!=null||conversationModelDuringCoding!=null)throw new IOException("Trwa inne ładowanie modelu.");
+        startupGeneration066=ticket;setupStartup072=ticket;cancelHiddenSetup072();
+        ui(()->{if(setupStartup072==ticket){activeStartup066=ticket;modelStopButton.setText("Przerwij ładowanie modelu");modelStopButton.setEnabled(true);modelStopButton.setVisibility(View.VISIBLE);}});
+        Exception failure=null;
+        try{ticket.check();ensureEngine();}catch(Exception e){failure=e;}
+        final boolean cancelled=ticket.finish();setupStartup072=null;startupGeneration066=null;
+        ui(()->{if(activeStartup066==ticket){activeStartup066=null;modelStopButton.setVisibility(View.GONE);}});
+        if(cancelled){
+            String message="Ładowanie modelu przerwane. Wybrany model i plik pozostają bez zmian. Włącz rozmowę ponownie, gdy chcesz.";
+            try{stopEngineAndWait();}
+            catch(InterruptedException e){Thread.currentThread().interrupt();message="Ładowanie przerwane. Nie potwierdziłem zwolnienia procesu modelu; nie uruchamiam drugiego.";}
+            catch(IOException|RuntimeException e){message="Ładowanie przerwane. Nie potwierdziłem zwolnienia procesu modelu; nie uruchamiam drugiego.";}
+            return message;
+        }
+        if(failure!=null)throw failure;return null;
     }
     // Only cold ordinary chat/writing, never coding, download or project writes.
     /** Confirm existing process health only before a new ordinary turn.
