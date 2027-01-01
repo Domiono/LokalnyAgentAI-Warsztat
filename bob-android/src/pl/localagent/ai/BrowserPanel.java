@@ -23,7 +23,7 @@ final class BrowserPanel extends LinearLayout {
  private final Button share,external,back,forward066;private final ArrayDeque<Entry> history=new ArrayDeque<>(),future066=new ArrayDeque<>();
  private Entry current;private boolean loading=false,closed=false;
  // Optional audited host review, default OFF; ordinary browser unchanged.
- private NativeBrowserReview070 review070;private BrowserReviewUi071 reviewUi071;private BrowserReviewUi071.Owner owner071;private Button reviewButton071;
+ private NativeBrowserReview070 review070;private BrowserReviewUi071 reviewUi071;private BrowserReviewUi071.Owner owner071;private Button reviewButton071,scopeButton072;
  BrowserPanel(Activity a,ToChat callback){super(a);host=a;this.callback=callback;setOrientation(VERTICAL);setBackgroundColor(Color.rgb(20,21,24));setPadding(dp(12),dp(8),dp(12),dp(8));
   TextView heading=text("Internet Boba",20);heading.setTypeface(null,android.graphics.Typeface.BOLD);addView(heading);
   TextView hint=text("Publiczne strony i wyszukiwanie. Tryb tekstowy, bez logowania i skryptów.",13);addView(hint);
@@ -34,6 +34,7 @@ final class BrowserPanel extends LinearLayout {
   LinearLayout src=new LinearLayout(a);addView(src);src.addView(button("Wikipedia",v->search("wiki")),new LayoutParams(0,-2,1));src.addView(button("GitHub",v->search("github")),new LayoutParams(0,-2,1));src.addView(button("Sieć",v->search("web")),new LayoutParams(0,-2,1));
   Button searchExternal=button("Otwórz wizualną przeglądarkę Boba",v->{String value=field.getText().toString().trim();try{openVisual(value.isEmpty()?"":VisualWebPolicy.input(value));}catch(Exception e){say(e.getMessage());}});addView(searchExternal);
   reviewButton071=button("Przegląd cytatów (test)",v->{if(!loading&&reviewUi071!=null)reviewUi071.menu();});reviewButton071.setVisibility(View.GONE);addView(reviewButton071);
+  scopeButton072=button("WWW: standardowo",v->changeScope072());scopeButton072.setVisibility(View.GONE);addView(scopeButton072);
   message=text("Wpisz adres publicznej strony lub wybierz źródło wyszukiwania.",13);message.setTextColor(Color.rgb(166,198,189));addView(message);
   scroll=new ScrollView(a);scroll.setFillViewport(true);addView(scroll,new LayoutParams(-1,0,1));LinearLayout content=new LinearLayout(a);content.setOrientation(VERTICAL);scroll.addView(content);body=text("",16);body.setTextIsSelectable(true);content.addView(body);links=new LinearLayout(a);links.setOrientation(VERTICAL);content.addView(links);
   LinearLayout actions=new LinearLayout(a);addView(actions);back=button("Wstecz",v->goBack());forward066=button("Dalej",v->goForward066());share=button("Do rozmowy",v->{Entry e=current;if(!loading&&e!=null)callback.accept(e.address,e.text,e.evidence);});external=button("Pełna strona",v->{Entry e=current;if(!loading&&e!=null&&"web".equals(e.evidence.optString("kind")))try{openVisual(VisualWebPolicy.validate(e.address).toString());}catch(Exception ex){say(ex.getMessage());}});actions.addView(back,new LayoutParams(0,-2,1));actions.addView(forward066,new LayoutParams(0,-2,1));actions.addView(share,new LayoutParams(0,-2,1));actions.addView(external,new LayoutParams(0,-2,1));refresh();
@@ -42,7 +43,7 @@ final class BrowserPanel extends LinearLayout {
  private TextView text(String s,int size){TextView v=new TextView(host);v.setText(s);v.setTextColor(Color.WHITE);v.setTextSize(size);v.setPadding(dp(5),dp(6),dp(5),dp(6));return v;}
  private Button button(String s,View.OnClickListener fn){Button b=new Button(host);b.setText(s);b.setAllCaps(false);b.setOnClickListener(fn);return b;}
  private void say(String s){message.setText(s==null?"Nie udało się wykonać operacji.":s);}
- private void refresh(){if(reviewButton071!=null)reviewButton071.setEnabled(!loading);back.setEnabled(!loading&&!history.isEmpty());forward066.setEnabled(!loading&&!future066.isEmpty());share.setEnabled(!loading&&current!=null);external.setEnabled(!loading&&current!=null&&"web".equals(current.evidence.optString("kind")));}
+ private void refresh(){refreshCeiling072();if(reviewButton071!=null)reviewButton071.setEnabled(!loading);back.setEnabled(!loading&&!history.isEmpty());forward066.setEnabled(!loading&&!future066.isEmpty());share.setEnabled(!loading&&current!=null);external.setEnabled(!loading&&current!=null&&"web".equals(current.evidence.optString("kind")));}
  void openVisual(String u){try(TurnCeiling071.Scope scoped=reviewScope071()){if(loading)return;if(!TurnCeiling071.permits(TurnCeiling071.Effect.PUBLIC_READ)){say(TurnCeiling071.MESSAGE);return;}try{host.startActivityForResult(new Intent(host,VisualBrowserActivity.class).putExtra("address",u),VISUAL_REQUEST);}catch(Exception e){say("Nie udało się otworzyć wizualnej przeglądarki.");}}}
  void openFromVisual(String address){open(address);} // address handoff is a fresh read, not visual DOM capture.
  // Host-only integration points. Expose exact returned preview in a review
@@ -51,7 +52,12 @@ final class BrowserPanel extends LinearLayout {
   if(loading||closed||next==null||review070!=null)throw new IllegalStateException("Public review unavailable");
   next.guard();review070=next;if(current!=null)next.navigateDisplayed(current);
  }
- void installReview071(BrowserReviewUi071.Owner owner){owner071=owner;reviewUi071=new BrowserReviewUi071(host,this,owner);reviewButton071.setVisibility(View.VISIBLE);}
+ void installReview071(BrowserReviewUi071.Owner owner){owner071=owner;reviewUi071=new BrowserReviewUi071(host,this,owner);reviewButton071.setVisibility(View.VISIBLE);scopeButton072.setVisibility(View.VISIBLE);refreshCeiling072();}
+ boolean scopeReady072(){return !loading&&!closed&&owner071!=null&&getVisibility()==View.VISIBLE;}
+ void refreshCeiling072(){if(scopeButton072!=null&&owner071!=null){scopeButton072.setText(BrowserScope072.label(owner071.ceiling()));scopeButton072.setEnabled(!loading&&!closed);}}
+ private void changeScope072(){if(!scopeReady072()){say("Trwa operacja lub przeglądarka jest niedostępna.");return;}try{
+  TurnCeiling071.Mode expected=owner071.ceiling();owner071.changeCeiling072(expected,BrowserScope072.opposite(expected));refreshCeiling072();say(owner071.ceiling()==TurnCeiling071.Mode.LOCAL_ONLY?"Tryb lokalny WWW i następnej wiadomości. Zachowane cytaty pozostają dostępne.":"Zakres standardowy WWW i następnej wiadomości. Nie uruchomiłem połączenia.");
+ }catch(Exception held){refreshCeiling072();say("Nie potwierdzono zmiany zakresu.");}}
  NativeBrowserReview070 currentReview071(){return review070;}
  private TurnCeiling071.Scope reviewScope071(){return TurnCeiling071.enter(owner071==null?TurnCeiling071.current():owner071.ceiling());}
  void reviewMessage071(String msg){say(msg);}

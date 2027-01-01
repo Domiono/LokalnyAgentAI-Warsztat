@@ -48,6 +48,7 @@ final class NativeBrowserReview070 {
   req(b.getString("topic_sha").equals(GoalContract068.digest(url))&&s.getString("origin_sha").equals(GoalContract068.digest(new JSONObject().put("url",url).put("raw_sha",s.getString("raw_sha")))));
   JSONArray rows=s.getJSONArray("rows");req(rows.length()>0&&rows.length()<=24);return s;
  }
+ synchronized void scopeChanged072()throws Exception{guard();change();}
  private void change(){revision++;pending=null;pendingOpen=null;linkOffer=null;linkScope=null;follow=null;offerToken=null;followToken=null;followSha=null;typedReview=null;}
  synchronized Open prepareOpen(String address,boolean explicitUser)throws Exception{
   guard();req(explicitUser);String url=BrowserPolicy.address(address);PublicWeb.validate(new java.net.URI(url));

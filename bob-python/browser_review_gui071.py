@@ -119,6 +119,8 @@ def action_scoped(state,data):
  if op=='review_disable':
   require(set(data)=={'op','session','confirmation'} and data['confirmation'] is True);close(state);return {'enabled':False,'pins':[],'result':None}
  d={k:v for k,v in data.items() if k not in ('op','session')}
+ if op=='review_scope_changed072':
+  require(set(d)=={'confirmation'} and d['confirmation'] is True);b.change();return b.summary()
  if op=='review_pin':
   require(set(d)=={'id'});p=b.offer_pin(d['id'],explicit_event=True);b.held_offer=None;b.held_follow=None;b.held_typed=None;return p
  if op=='review_pin_approve':require(set(d)=={'token','display_sha','confirmation'} and d['confirmation'] is True);b.approve_pin(d['token'],d['display_sha'],explicit_event=True);return b.summary()

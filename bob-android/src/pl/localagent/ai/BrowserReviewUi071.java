@@ -6,7 +6,7 @@ import java.util.*;
 import org.json.*;
 /** Explicit dialogs, exact owner/entry/token selection. Never execute page instructions. */
 final class BrowserReviewUi071 {
- interface Owner{TurnCeiling071.Mode ceiling();long epoch();NativeBrowserReview070 enable(long expectedEpoch)throws Exception;}
+ interface Owner{TurnCeiling071.Mode ceiling();void changeCeiling072(TurnCeiling071.Mode expected,TurnCeiling071.Mode selected)throws Exception;long epoch();NativeBrowserReview070 enable(long expectedEpoch)throws Exception;}
  private final Activity host;private final BrowserPanel panel;private final Owner owner;
  BrowserReviewUi071(Activity a,BrowserPanel p,Owner o){host=a;panel=p;owner=o;}
  private void hold(){panel.reviewMessage071("Nie potwierdzono operacji przeglądu.");}
