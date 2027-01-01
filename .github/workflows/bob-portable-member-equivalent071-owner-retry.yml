@@ -1,0 +1,77 @@
+name: Bob 0.71 member-equivalent portable Windows smoke owner-thread QA retry
+on:
+  push:
+    branches: [bob/portable-member-equivalent071-owner-retry]
+    paths: ['qa-work/pracus-portable-member-equivalent071-owner-retry.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-portable-member-equivalent071-owner-retry-first
+  cancel-in-progress: false
+jobs:
+  exact:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/portable-member-equivalent071-owner-retry' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          path: probe
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          path: product
+          ref: 06a4453d88844f3fd8e9092c0d3f667f1b8ef180
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify exact branch scope, reconstruct ephemeral members, Windows runtime smoke
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $probe=(Resolve-Path probe).Path
+          $product=(Resolve-Path product).Path
+          $parent='7a0e26de762ea480151bf62acbb28f52905635ea'
+          $tree='ce4a2317f6f7f99378d1754cb1f904ca8e85dcd5'
+          $final='06a4453d88844f3fd8e9092c0d3f667f1b8ef180'
+          $failed='8261c6c571fa9e7c9c7a08b36a07d2eaca9b958c'
+          $failedTree='e81c3711360013206db02a8a639bd6c980035d75'
+          if ($parent -notmatch '^[a-f0-9]{40}$' -or $tree -notmatch '^[a-f0-9]{40}$') { throw 'unbound source-only pins' }
+          if ((git -C $probe rev-parse HEAD).Trim() -ne $env:GITHUB_SHA -or (git -C $probe rev-parse 'HEAD^').Trim() -ne $parent -or (git -C $probe rev-parse 'HEAD^^').Trim() -ne $failed -or (git -C $probe rev-parse "$failed^{tree}").Trim() -ne $failedTree -or (git -C $probe rev-parse "$parent^{tree}").Trim() -ne $tree) { throw 'exact probe parent/tree required' }
+          if ((git -C $product rev-parse HEAD).Trim() -ne $final -or (git -C $product rev-parse 'HEAD^{tree}').Trim() -ne 'a58676523a7608eceee10f4575ce3ae963971ac5') { throw 'exact released source' }
+          $activation=@("A`t.github/workflows/bob-portable-member-equivalent071-owner-retry.yml","A`tqa-work/pracus-portable-member-equivalent071-owner-retry.txt") | Sort-Object
+          if (((git -C $probe diff --no-renames --name-status HEAD^ HEAD | Sort-Object) -join "`n") -cne ($activation -join "`n")) { throw 'activation only exact workflow+marker' }
+          $overlay='qa-work/portable-member-equivalent071'
+          $files=@('embedded_smoke071.py','smoke_extracted_windows071.py','manifest.sha256')
+          $expected=$files | ForEach-Object {"M`t$overlay/$_"} | Sort-Object
+          if (((git -C $probe diff --no-renames --name-status HEAD^^ HEAD^ | Sort-Object) -join "`n") -cne ($expected -join "`n")) { throw 'source-only overlay scope' }
+          $raw="$env:RUNNER_TEMP/portable071-raw"
+          $source="$env:RUNNER_TEMP/portable071-source"
+          $ephemeral="$env:RUNNER_TEMP/portable071-ephemeral"
+          New-Item -ItemType Directory $raw,$ephemeral | Out-Null
+          @'
+          import hashlib,pathlib,subprocess,sys
+          repo,overlay,dest,parent=sys.argv[1:]
+          base=pathlib.Path(dest)
+          def get(n):return subprocess.check_output(['git','-C',repo,'cat-file','blob',parent+':'+overlay+'/'+n],timeout=30)
+          raw=get('manifest.sha256')
+          assert hashlib.sha256(raw).hexdigest()=='69a422f4d971d108c0d514087d4417e9054a400c822799116883be58dea54869'
+          expected={'README.md','windows-member-plan071.json','reconstruct_ephemeral071.py','smoke_extracted_windows071.py','embedded_smoke071.py'}
+          seen=set()
+          for line in raw.decode('ascii').splitlines():
+           h,n=line.split('  ',1);assert n in expected and n not in seen;seen.add(n);b=get(n);assert hashlib.sha256(b).hexdigest()==h
+           (base/n).write_bytes(b)
+          assert seen==expected
+          '@ | python - $probe $overlay $raw $parent
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $sourceProof="$raw/source-proof.json"
+          python -c "import hashlib,subprocess,sys; b=subprocess.check_output(['git','-C',sys.argv[1],'cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']); assert hashlib.sha256(b).hexdigest()=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4'; exec(compile(b,'exact-final-git-source','exec'))" $product $source $final | Tee-Object -FilePath $sourceProof
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $sourceSHA=(Get-FileHash $sourceProof -Algorithm SHA256).Hash.ToLowerInvariant()
+          python "$raw/reconstruct_ephemeral071.py" --plan "$raw/windows-member-plan071.json" --source $source --source-proof $sourceProof --source-proof-sha $sourceSHA --directory $ephemeral | Tee-Object -FilePath "$raw/equivalence-proof.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $proof=Get-Content "$raw/equivalence-proof.json" -Raw | ConvertFrom-Json
+          if ($proof.status -ne 'PASS_EPHEMERAL_MEMBER_EQUIVALENCE' -or $proof.member_count -ne 770 -or $proof.outer_release_package_identity -ne 'NOT_ASSERTED' -or $proof.payload_upload -ne $false -or $proof.ephemeral_package_sha256 -ne '2b5f54894406a38ef9453b6df570cd876600593ccb7d8802b1ab636d78afc566' -or $proof.ephemeral_proof_sha256 -ne '54d7dd6e050a8d114525da26a7b443747a94bbab0831454582619c83da47df15') { throw 'member equivalence gate' }
+          python "$raw/smoke_extracted_windows071.py" --archive "$ephemeral/LokalnyAgentAI-0.71-Windows-x64-portable.zip" --proof "$ephemeral/windows-portable-member-proof071.json" --plan "$raw/windows-member-plan071.json" --package-sha $proof.ephemeral_package_sha256 --proof-sha $proof.ephemeral_proof_sha256
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Write-Host 'PASS exact outer delivered ZIP re-reconstructed and actual ephemeral Windows runtime; no payload upload.'

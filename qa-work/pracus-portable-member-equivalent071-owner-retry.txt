@@ -1,0 +1,1 @@
+Bob 0.71 owner-thread QA correction probe; exact prior delivered package and proof only; no payload upload.
