@@ -22,7 +22,11 @@ cmake -S engine -B build-engine -G Ninja -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmak
  -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_UI=OFF \
  -DCMAKE_EXE_LINKER_FLAGS='-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384'
 cmake --build build-engine --target llama-server -j 3 >build/llama-build.log 2>&1 || { tail -100 build/llama-build.log;exit 1; }
-cp build-engine/bin/llama-server build/lib/x86_64/libagent_server.so
+# The pinned Release build emitted non-loadable debug sections >128 MiB.
+# Preserve the original size ceiling and audit mapped byte equality after debug-only stripping.
+"$CC/llvm-readelf" -h -lW -d build-engine/bin/llama-server >build/llama-before-strip.elf.txt
+"$CC/llvm-strip" --strip-debug -o build/lib/x86_64/libagent_server.so build-engine/bin/llama-server
+python3 verify_strip.py build-engine/bin/llama-server build/lib/x86_64/libagent_server.so >build/strip-proof.json
 for abi in x86_64 aarch64;do
  out=build/cross/libbob_model_supervisor-arm64.so; [[ "$abi" != x86_64 ]] || out=build/lib/x86_64/libbob_model_supervisor.so
  "$CC/$abi-linux-android28-clang" -std=c11 -O2 -Wall -Wextra -Werror -fPIE -pie -Wl,-z,relro,-z,now -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 model_supervisor.c -o "$out"
