@@ -1,0 +1,1 @@
+Reviewed synthetic native capability literal test only.
