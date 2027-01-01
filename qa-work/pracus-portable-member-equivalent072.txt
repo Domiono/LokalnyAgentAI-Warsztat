@@ -1,0 +1,1 @@
+One-shot public Windows x64 exact stage8 portable reconstruction + no-model runtime gate; no upload, no rerun.
