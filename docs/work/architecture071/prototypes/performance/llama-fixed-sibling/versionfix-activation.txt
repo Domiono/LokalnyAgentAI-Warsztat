@@ -1,0 +1,4 @@
+QA-only exact anchored version diagnostic repair
+failed-head=18f628c219c41b715b8e803cd59eddb5ae5ce7d6
+failed-run=53073138433
+source-manifest=a407468dbba76840f76dd02f2b1bad2bf277f4eba4078be6670d815207aa18ab
