@@ -1,0 +1,161 @@
+name: Bob 0.72 explicit local menu native and Windows QA
+on:
+  push:
+    branches: [bob/local-menu072-native-windows-probe]
+    paths: ['qa-work/pracus-local-menu072-native-windows.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-local-menu072-native-windows-once
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  MENU_PACKAGE_SHA: f402ad43eb270734282393d344fc34141d864e18bc51981b6bc22e39f7e47425
+  MENU_PARENT: d22171ccc103ce520b235f046bcc99591ff3fd0b
+  MENU_PARENT_TREE: afcd046aa24714c0fced68572b290deeab9cb159
+jobs:
+  menu-windows:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/local-menu072-native-windows-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source and reviewed QA-only overlay
+        shell: pwsh
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/local-menu072/prepare_gate072.py']);assert hashlib.sha256(b).hexdigest()=='b754de73ae944a1cbddbbca9b41f2fc279ccd9d5569ef18b38b4e4c63fe6feaa';exec(compile(b,'exact-reviewed-preflight','exec'))" "$PWD" "$env:RUNNER_TEMP/menu-win-source" "$env:RUNNER_TEMP/menu-win-package" $env:BEFORE $env:AFTER $env:MENU_PARENT $env:MENU_PARENT_TREE $env:MENU_PACKAGE_SHA | Tee-Object result/exact-source.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows Chromium authenticated menu and native NTFS proof
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $proof=(Resolve-Path result).Path
+          $src="$env:RUNNER_TEMP/menu-win-source"; $pkg="$env:RUNNER_TEMP/menu-win-package"
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PYTHONPATH="$src/bob-python;$pkg/tests"
+          $env:BOB_MENU_PROOF=$proof
+          python "$pkg/tests/windows_menu072.py" *> "$env:RUNNER_TEMP/menu-win-raw.log"
+          $rc=$LASTEXITCODE
+          if($rc -ne 0){ python "$pkg/sanitize_failure072.py" "$env:RUNNER_TEMP/menu-win-raw.log" "$proof/windows-first-failure.txt"; "HOLD Windows actual UI failed (exit $rc); no deployment" | Out-File -Encoding utf8 "$proof/status.txt"; exit $rc }
+          if(!(Test-Path "$proof/windows-menu-proof.json")){throw 'actual Windows proof missing'}
+          "PASS actual Windows Chromium universal manual menu; no prereads, explicit choice, stale/replay/new project held" | Out-File -Encoding utf8 "$proof/status.txt"
+      - name: Bounded synthetic exact result proof only
+        if: always()
+        shell: pwsh
+        run: |
+          git diff --exit-code HEAD -- bob-android bob-python
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python qa-work/local-menu072/emit_menu_proof072.py result windows
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+  menu-android:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/local-menu072-native-windows-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source and reviewed QA-only overlay
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/local-menu072/prepare_gate072.py']);assert hashlib.sha256(b).hexdigest()=='b754de73ae944a1cbddbbca9b41f2fc279ccd9d5569ef18b38b4e4c63fe6feaa';exec(compile(b,'exact-reviewed-preflight','exec'))" "$PWD" "$RUNNER_TEMP/menu-android-source" "$RUNNER_TEMP/menu-android-package" "$BEFORE" "$AFTER" "$MENU_PARENT" "$MENU_PARENT_TREE" "$MENU_PACKAGE_SHA" | tee result/exact-source.txt
+      - name: Pinned local SDK, JVM parity and disposable Android QA build
+        shell: bash
+        timeout-minutes: 26
+        run: |
+          set -euo pipefail
+          proof="$PWD/result";src="$RUNNER_TEMP/menu-android-source";pkg="$RUNNER_TEMP/menu-android-package"
+          test -c /dev/kvm; sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool";echo "$(dirname "$tool")" >> "$GITHUB_PATH";export PATH="$(dirname "$tool"):$PATH"
+          test -n "$JAVA_HOME_21_X64";export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa_json="$RUNNER_TEMP/json-20240303.jar"
+          curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c
+          cd "$src"
+          archive="$RUNNER_TEMP/geometry-manifold4.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/menu-geometry-assets" "$PWD" | tee "$proof/geometry-assets.log"
+          common="$ANDROID_HOME/platforms/android-35/android.jar:$src/bob-android/vendor/jsoup-1.24.1.jar"
+          mkdir -p "$RUNNER_TEMP/menu-classes" "$RUNNER_TEMP/menu-fixture-classes"
+          find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/menu-sources.txt"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/menu-classes" @"$RUNNER_TEMP/menu-sources.txt" 2>&1 | tee "$proof/java-compile.log"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$qa_json:$RUNNER_TEMP/menu-classes:$common" -d "$RUNNER_TEMP/menu-fixture-classes" "$pkg/tests/TestLocalChoice072.java"
+          java -Xmx128m -cp "$qa_json:$RUNNER_TEMP/menu-classes:$RUNNER_TEMP/menu-fixture-classes:$common" pl.localagent.ai.TestLocalChoice072 | tee "$proof/jvm-proof.log"
+          grep -q '^PASS JVM one-use' "$proof/jvm-proof.log"
+          BOB_DISPOSABLE_HISTORY=1 python3 "$pkg/inject_native_qa072.py" "$src" | tee "$proof/inject-proof.txt"
+          echo '17b207dc5ca4906b409b822f5f5c7e368c1201a955b8b6b6aee7184c63fde6fd  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c
+          echo '9fc40c2270e61a31c25442f57e4fd2f309c57f2c7fbfeacbaa722175f13d295e  bob-android/src/pl/localagent/ai/PythonCallHost072.java' | sha256sum -c
+          sed -i 's/versionCode="50"/versionCode="71"/;s/versionName="0.50"/versionName="0.71"/' bob-android/AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
+          grep -q 'versionCode="71"' bob-android/AndroidManifest.xml
+          grep -q 'android:debuggable="true"' bob-android/AndroidManifest.xml
+          sha256sum bob-android/AndroidManifest.xml | tee "$proof/qa-manifest.sha256"
+          bash bob-android/build-unsigned.sh 2>&1 | tee "$proof/build.log"
+          keydir="$(mktemp -d "$RUNNER_TEMP/menu-qa-sign.XXXXXX")";trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-menu-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-menu-QA.apk"
+          rm -rf "$keydir";trap - EXIT
+          sha256sum "$RUNNER_TEMP/Bob-menu-QA.apk" | tee "$proof/qa-apk.sha256"
+      - name: Actual Android API35 selection, old owner/project hold and one-use read
+        shell: bash
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          proof="$PWD/result";src="$RUNNER_TEMP/menu-android-source";pkg="$RUNNER_TEMP/menu-android-package"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-menu-android-user" ANDROID_AVD_HOME="$RUNNER_TEMP/bob-menu-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1 PYTHONPATH="$src/bob-python:$src/qa-work:$pkg/tests"
+          echo no | avdmanager create avd --force -n bobmenuqa -p "$ANDROID_AVD_HOME/bobmenuqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobmenuqa -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/menu-emulator.log" 2>&1 &
+          ep=$!;trap 'kill "$ep" || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90);do test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 && break;sleep 4;done
+          test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1
+          adb get-serialno |grep -q '^emulator-'
+          adb shell getprop ro.build.version.sdk | tr -d '\r' | tee "$proof/api.txt"
+          adb shell getprop ro.product.cpu.abi | tr -d '\r' | tee "$proof/abi.txt"
+          grep -qx 35 "$proof/api.txt";grep -qx x86_64 "$proof/abi.txt"
+          adb shell input keyevent 82;sleep 12
+          if adb shell pm path pl.localagent.ai.bob |grep -q '^package:';then echo 'HOLD unexpected app';exit 1;fi
+          adb install "$RUNNER_TEMP/Bob-menu-QA.apk";adb logcat -c
+          run="$RUNNER_TEMP/menu-fixture-run";mkdir "$run";cd "$run"
+          set +e;timeout 720 python3 "$pkg/tests/android_menu072.py" > "$proof/ui.log" 2>&1;rc=$?;set -e
+          adb logcat -d -s BobLocalTool072:I > "$proof/native-events.log" || true
+          adb logcat -d -b crash > "$proof/crash.log" || true
+          if [[ -d result ]];then mkdir -p "$proof/ui-proof";find result -maxdepth 1 -type f \( -name '*.json' -o -name '*.txt' -o -name '*.xml' \) -exec cp {} "$proof/ui-proof/" \;;fi
+          test "$rc" = 0;test ! -s "$proof/crash.log"
+          grep -q '^PASS actual Android universal menu' "$proof/ui.log"
+          test -f "$proof/ui-proof/manual-menu-events.json";test -f "$proof/ui-proof/manual-menu-answer.txt"
+          echo 'PASS actual Android manual menu; no prereads, stale owner/project callbacks and replay held, exact selected four sources' > "$proof/status.txt"
+          adb uninstall pl.localagent.ai.bob
+      - name: Bounded synthetic exact proof only
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD -- bob-android bob-python
+          python3 qa-work/local-menu072/emit_menu_proof072.py result android
