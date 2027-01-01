@@ -1,0 +1,127 @@
+{
+  "holdout_author": "root",
+  "frozen_candidate_sha256": "9c9c887adc81cd5313f2bf0092c063a04bf62d8ee052c9116d2ac7422ddc7460",
+  "goal": "Możesz mi pomóc z tym projektem?",
+  "files_sha256": {
+    "taxi.py": "a8dfea4e9c44a2b2d21f55da039c1faf0b98097e0a1e0af249d561ad09b65c45",
+    "trip.py": "b9c76bc9d614e25dde21efafc75a4c8c9f165df6f1ab7ab86d9da7e20d66bbc3",
+    "report.py": "30d021f6936fe789eb2c0b7c8620fe669d4b98d904cc067b3d99703b42754817",
+    "notes.py": "3a5225a07370b31868dbd234a674726f100456b0a423ff040d73e145522f5aae"
+  },
+  "status": "PASS_MANUAL_ONLY",
+  "run_count": 1,
+  "html_menu_present": true,
+  "csp_no_unsafe_eval": true,
+  "startup_events": [],
+  "initial": {
+    "status": 200,
+    "terminal_count": 1,
+    "frames": [],
+    "result": {
+      "answer": "Nie mam teraz dostępnego modelu tekstowego. Nie wygenerowałem odpowiedzi. Włącz model rozmowy i wyślij to pytanie ponownie.",
+      "proposals": [],
+      "network_ceiling071": "local_only"
+    },
+    "events": [],
+    "file_sha": {
+      "taxi.py": "a8dfea4e9c44a2b2d21f55da039c1faf0b98097e0a1e0af249d561ad09b65c45",
+      "trip.py": "b9c76bc9d614e25dde21efafc75a4c8c9f165df6f1ab7ab86d9da7e20d66bbc3",
+      "report.py": "30d021f6936fe789eb2c0b7c8620fe669d4b98d904cc067b3d99703b42754817",
+      "notes.py": "3a5225a07370b31868dbd234a674726f100456b0a423ff040d73e145522f5aae"
+    }
+  },
+  "menu": {
+    "status": 200,
+    "tool_held": false,
+    "choice": {
+      "label": "Sprawdź połączenia funkcji Python",
+      "note": "Narzędzie lokalne (nie wymaga modelu): sprawdza proste wywołania funkcji Python w 3–8 widocznych plikach jednego folderu. Tylko odczyt, bez internetu, uruchamiania kodu i zapisu.",
+      "project": "project",
+      "actions": [
+        "inspect",
+        "cancel"
+      ]
+    },
+    "events": [],
+    "file_sha": {
+      "taxi.py": "a8dfea4e9c44a2b2d21f55da039c1faf0b98097e0a1e0af249d561ad09b65c45",
+      "trip.py": "b9c76bc9d614e25dde21efafc75a4c8c9f165df6f1ab7ab86d9da7e20d66bbc3",
+      "report.py": "30d021f6936fe789eb2c0b7c8620fe669d4b98d904cc067b3d99703b42754817",
+      "notes.py": "3a5225a07370b31868dbd234a674726f100456b0a423ff040d73e145522f5aae"
+    }
+  },
+  "selection": {
+    "status": 200,
+    "answer": "Powiązane wywołania Python (kontrola statyczna). Błędne wiązania argumentów w sprawdzonym zakresie: 2.\nreport.py:3 → taxi.py:1 (fare → ride): brakuje argumentu distance.\ntrip.py:2 → taxi.py:1 (cost → ride): nieznany argument per_km.\nPotwierdziłem konflikt argumentów w tym prostym zapisie, nie przyczynę całej awarii. Nie uruchomiłem kodu ani nie zmieniłem projektu. To kontrola jawnych importów i prostych wywołań, nie pełny parser Pythona.",
+    "error": null,
+    "proposals": [],
+    "events": [
+      "scan",
+      "snapshot_read:notes.py",
+      "snapshot_read:report.py",
+      "snapshot_read:taxi.py",
+      "snapshot_read:trip.py",
+      "snapshot_read:notes.py",
+      "snapshot_read:report.py",
+      "snapshot_read:taxi.py",
+      "snapshot_read:trip.py"
+    ],
+    "file_sha": {
+      "taxi.py": "a8dfea4e9c44a2b2d21f55da039c1faf0b98097e0a1e0af249d561ad09b65c45",
+      "trip.py": "b9c76bc9d614e25dde21efafc75a4c8c9f165df6f1ab7ab86d9da7e20d66bbc3",
+      "report.py": "30d021f6936fe789eb2c0b7c8620fe669d4b98d904cc067b3d99703b42754817",
+      "notes.py": "3a5225a07370b31868dbd234a674726f100456b0a423ff040d73e145522f5aae"
+    }
+  },
+  "history": [
+    {
+      "role": "user",
+      "content": "Możesz mi pomóc z tym projektem?"
+    },
+    {
+      "role": "assistant",
+      "content": "Nie mam teraz dostępnego modelu tekstowego. Nie wygenerowałem odpowiedzi. Włącz model rozmowy i wyślij to pytanie ponownie."
+    },
+    {
+      "role": "user",
+      "content": "Sprawdź połączenia funkcji Python (tylko odczyt wybranego projektu)."
+    },
+    {
+      "role": "assistant",
+      "content": "Powiązane wywołania Python (kontrola statyczna). Błędne wiązania argumentów w sprawdzonym zakresie: 2.\nreport.py:3 → taxi.py:1 (fare → ride): brakuje argumentu distance.\ntrip.py:2 → taxi.py:1 (cost → ride): nieznany argument per_km.\nPotwierdziłem konflikt argumentów w tym prostym zapisie, nie przyczynę całej awarii. Nie uruchomiłem kodu ani nie zmieniłem projektu. To kontrola jawnych importów i prostych wywołań, nie pełny parser Pythona."
+    }
+  ],
+  "last_anchor": {
+    "kind": "project_read",
+    "project": "1c639985a4a73221d43b421d6ce5c8ba16f562e94f937697c062e37b77617c83",
+    "plan_sha": "e7c100f458d1df7ac954735cbd60182c89d79f1a6a2e7cd5aca8f1d077c7dca5"
+  },
+  "exact_diagnostics": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "all_originals_unchanged": true,
+  "menu_zero_source_reads": true,
+  "new_tool_zero_prechoice_dispatch": true,
+  "explicit_successful_choice_posts": 1,
+  "no_candidate": true,
+  "final_file_sha": {
+    "taxi.py": "a8dfea4e9c44a2b2d21f55da039c1faf0b98097e0a1e0af249d561ad09b65c45",
+    "trip.py": "b9c76bc9d614e25dde21efafc75a4c8c9f165df6f1ab7ab86d9da7e20d66bbc3",
+    "report.py": "30d021f6936fe789eb2c0b7c8620fe669d4b98d904cc067b3d99703b42754817",
+    "notes.py": "3a5225a07370b31868dbd234a674726f100456b0a423ff040d73e145522f5aae"
+  },
+  "final_events": [
+    "scan",
+    "snapshot_read:notes.py",
+    "snapshot_read:report.py",
+    "snapshot_read:taxi.py",
+    "snapshot_read:trip.py",
+    "snapshot_read:notes.py",
+    "snapshot_read:report.py",
+    "snapshot_read:taxi.py",
+    "snapshot_read:trip.py"
+  ]
+}
