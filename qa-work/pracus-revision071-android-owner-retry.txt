@@ -1,0 +1,1 @@
+Stage11 Android QA-only owner lifecycle correction; exact product unchanged. One standard visible historical review owner; explicit exit clears owner; new local-only scope holds public read.
