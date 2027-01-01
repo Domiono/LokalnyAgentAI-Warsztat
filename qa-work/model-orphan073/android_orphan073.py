@@ -14,17 +14,38 @@ def mark(q,count=1,timeout=45):
   if x.count(q)>=count:return x
   time.sleep(.2)
  raise AssertionError('missing import marker '+q)
-def snapshot():
- if b'shared_prefs' not in private('ls','-a') or b'private_agent.xml' not in private('ls','-a','shared_prefs'):return {'selected':None,'legacy':None,'registry':[],'history':[]}
- r=ET.fromstring(adb('exec-out','run-as',PKG,'cat','shared_prefs/private_agent.xml'))
+def pref_xml(allow_absent=False):
+ # A fresh default-profile start or invalid prejournal input need not write
+ # any preferences. Missing is allowed only at these explicit no-write phases.
+ # Directory proof must succeed; an empty/merged shell error is never absence.
+ def entries(path=None):
+  raw=private('ls','-a',*([path] if path else [])).decode('utf-8','strict')
+  names=set(raw.split());assert {'.','..'}<=names and not any('ls:' in n or 'Permission' in n for n in names),'unconfirmed preference directory listing'
+  return names
+ root=entries();assert 'files' in root,'app-private root not verified'
+ names=entries('shared_prefs') if 'shared_prefs' in root else set()
+ assert 'private_agent.xml.bak' not in names and 'private_agent.xml.tmp' not in names,'ambiguous preference backup/temporary file'
+ if 'private_agent.xml' not in names:
+  print('QA_PREF_XML directory='+('present' if 'shared_prefs' in root else 'absent')+' file=absent backup=absent fresh='+str(allow_absent).lower(),flush=True)
+  assert allow_absent,'preferences unexpectedly absent after required journal write';return None
+ print('QA_PREF_XML directory=present file=present backup=absent',flush=True)
+ r=ET.fromstring(adb('exec-out','run-as',PKG,'cat','shared_prefs/private_agent.xml'));assert r.tag=='map' and all(n.get('name') for n in r),'invalid preferences root'
+ keys=[n.get('name') for n in r];assert len(keys)==len(set(keys)),'duplicate preference entries'
+ return r
+def snapshot(allow_absent=False):
+ r=pref_xml(allow_absent)
+ if r is None:return {'selected':None,'legacy':None,'registry':[],'history':[]}
  def val(name,default,tag):
-  q=r.find(tag+"[@name='"+name+"']")
-  return default if q is None else q.text if tag=='string' else q.get('value')
+  q=next((x for x in r if x.get('name')==name),None)
+  if q is None:return default
+  assert q.tag==tag,'wrong preference type';return q.text if tag=='string' else q.get('value')
  return {'selected':val('selected_model',None,'string'),'legacy':val('use7b',None,'boolean'),'registry':json.loads(val('imported_model_registry072','[]','string')),'history':json.loads(val('chat_history','[]','string'))}
-def journal():
- r=ET.fromstring(adb('exec-out','run-as',PKG,'cat','shared_prefs/private_agent.xml'))
- q=r.find("string[@name='model_import_journal073']")
- return None if q is None else q.text
+def journal(allow_absent=False):
+ r=pref_xml(allow_absent)
+ if r is None:return None
+ q=next((x for x in r if x.get('name')=='model_import_journal073'),None)
+ if q is None:return None
+ assert q.tag=='string' and q.text,'invalid journal entry';return q.text
 def digest_journal():
  q=journal();assert q is not None
  return hashlib.sha256(q.encode('ascii')).hexdigest()
@@ -84,17 +105,19 @@ def stop_idle(pid):
  adb('shell','am','start','-W','-f','0x20000000','-n',ACT);check_alive(pid,'idle-return')
 def restart():
  adb('shell','am','force-stop',PKG);return start()
+fresh_no_write=True
 @atexit.register
 def preserve():
  try:(OUT/'import072-last-trace.log').write_text(trace(),encoding='utf-8')
  except Exception:pass
- try:save('import072-last-state.json',snapshot())
+ try:save('import072-last-state.json',snapshot(allow_absent=fresh_no_write))
  except Exception:pass
-install_files();pid=init();before=snapshot();old();assert before['history']==[] and candidates()==[]
+install_files();pid=init();before=snapshot(allow_absent=True);old();assert before['history']==[] and candidates()==[]
 # Real healthy old synthetic process stays resident during invalid/cancelled copy.
 private('touch','files/qa-import-ready072');start_button();mark('QA_HEALTH_OK');oldchild=wait_child(pid,True);node('Model działa lokalnie.')
-choose('qa-bad072.gguf');mark('QA_IMPORT_FINISHED selected=false',1);old();assert snapshot()==before and candidates()==[] and child(pid)==oldchild
-assert journal() is None;capture('import072-invalid-held');invalid_child=child(pid)
+choose('qa-bad072.gguf');mark('QA_IMPORT_FINISHED selected=false',1);old();assert snapshot(allow_absent=True)==before and candidates()==[] and child(pid)==oldchild
+assert journal(allow_absent=True) is None;capture('import072-invalid-held');invalid_child=child(pid)
+fresh_no_write=False
 private('touch','files/qa-import-hold-copy072');choose('qa-large072.gguf');mark('QA_COPY_FIRST')
 tap(node('Przerwij import/ładowanie modelu'));mark('QA_IMPORT_FINISHED selected=false',2)
 node('Import lub ładowanie przerwane.');old();assert snapshot()==before and candidates()==[] and child(pid)==oldchild
@@ -150,7 +173,8 @@ legacy='.import-'+'a'*32+'.part';private('touch','files/'+legacy);review();node(
 chat();choose('qa-good072.gguf');node('Zachowano niedokończony import.');assert legacy in candidates() and snapshot()==later and journal() is None and child(pid) is None
 capture('import073-legacy-held');(OUT/'import073-complete-trace.log').write_text(trace(),encoding='utf-8');save('import073-legacy-held.json',{'legacy':legacy,'unchanged':True,'journal_absent':True})
 # Independent disposable reset only after recording earlier proof. Preactivation-mark crash remains HOLD.
-adb('shell','am','force-stop',PKG);adb('shell','pm','clear',PKG);pid=init();initial=snapshot();old();assert candidates()==[]
+adb('shell','am','force-stop',PKG);adb('shell','pm','clear',PKG);fresh_no_write=True;pid=init();initial=snapshot(allow_absent=True);old();assert candidates()==[]
+fresh_no_write=False
 private('touch','files/qa-import-hold-activation073');choose('qa-good072.gguf');mark('QA_ACTIVATION_POSSIBLE')
 assert child(pid) is None;adb('shell','am','force-stop',PKG);pid=start();assert snapshot()==initial and child(pid) is None
 uncertain=candidates();assert len(uncertain)==1 and uncertain[0].startswith('imported-')
