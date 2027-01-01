@@ -73,7 +73,13 @@ def request(server,action=None,body=None,authorized=True):
   else:
    headers={'Content-Type':'application/json'}
    if authorized:headers['X-Agent-Token']=state.token
-   conn.request('POST','/api/'+action,json.dumps(body or {}).encode(),headers)
+   # Auth denial is checked before body reading; avoid an unread payload on
+   # connection close in the explicit missing-token/no-body probe.
+   if not authorized:
+    assert body is None and action=='chat_history'
+    headers['Content-Length']='0'
+    conn.request('POST','/api/'+action,b'',headers)
+   else:conn.request('POST','/api/'+action,json.dumps(body or {}).encode(),headers)
   r=conn.getresponse();data=r.read(8*1024*1024+1);assert len(data)<=8*1024*1024
   return r.status,dict(r.getheaders()),data if action is None else json.loads(data)
  finally:conn.close()
@@ -87,9 +93,9 @@ with IdleHTTPServer(('127.0.0.1',0),gui.Handler) as server:
    stage='http_page'
    code,h,page=request(server);assert code==200 and b'PROGRAM_PILOT_PANEL070' not in page and b'pilot070_geometry_status' in page and 'Content-Security-Policy' in h
    stage='http_unauthorized'
-   code,_,_=request(server,'chat_history',authorized=False);assert code==403
+   code,_,denial=request(server,'chat_history',authorized=False);assert code==403 and denial=={'error':'Brak dostępu.'}
    stage='http_chat_history'
-   code,_,data=request(server,'chat_history');assert code==200 and data['history']==[]
+   code,_,data=request(server,'chat_history');assert code==200 and data['history']==[] and data['chat_epoch068']==0
    stage='http_calculation'
    code,_,data=request(server,'chat_send',{'text':'Oblicz 10+2*3','network_ceiling071':'local_only'});assert code==200 and '= 16' in data['answer'] and data['network_ceiling071']=='local_only'
    stage='geometry_status'
