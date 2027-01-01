@@ -1,0 +1,1 @@
+Bob 0.73 exact member-equivalent Windows portable runtime; stage6 bb9a813e7617f70026051bad1a55baf434d5a2d0
