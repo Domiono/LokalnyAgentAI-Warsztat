@@ -3150,6 +3150,9 @@ public class MainActivity extends Activity {
     }
     private void exportChatModel(File f){if(busy||!f.isFile()||programProtectedArchive071(f))return;pendingModelExport=f;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("application/zip");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"LokalnyAgentAI-model3D.zip");startActivityForResult(intent,PICK_CHAT_MODEL);}
     private void exportChatImage(File f,String source,String second,String third,boolean board){if(busy||!f.isFile())return;pendingImageExport=f;pendingImageSourceUri=source;pendingImageSecondUri=second;pendingImageThirdUri=third;pendingImageBoard=board;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("image/png");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,board?"Bob-porownanie.png":second!=null&&third==null?"Bob-roznice.png":source==null?"LokalnyAgentAI-obraz.png":"Bob-kopia.png");startActivityForResult(intent,PICK_CHAT_IMAGE);}
+    private void acceptedUserCeiling071(){
+        if(chatInput!=null&&chatInput.length()==0){boolean restricted=TurnCeiling071.current()==TurnCeiling071.Mode.LOCAL_ONLY;if(restricted){nextCeiling071=TurnCeiling071.Mode.STANDARD;drawCeiling071();}if(ceilingStatus071!=null){ceilingStatus071.setText(restricted?"Ostatnia wysłana: lokalnie.":"Ostatnia wysłana: standardowo.");ceilingStatus071.setVisibility(View.VISIBLE);}}
+    }
     private void chatAppend(String role,String content){chatAppendMedia(role,content,null,null);}
     private void chatAppendMedia(String role,String content,String image,String url){chatAppendMedia(role,content,image,url,null);}
     private void chatAppendMedia(String role,String content,String image,String url,String archive){try{
@@ -3159,7 +3162,7 @@ public class MainActivity extends Activity {
         JSONArray previous=chatHistory;
         chatHistory=ChatProtocol.append(chatHistory,role,content);if("assistant".equals(role)){JSONObject row=ChatMedia.attach(chatHistory.getJSONObject(chatHistory.length()-1),image,url);if(ChatMedia.validArchiveName(archive))row.put("archive",archive);}
         prefs.edit().putString("chat_history",chatHistory.toString()).apply();if(!appendPlainRender065(previous))renderChat();
-        if("user".equals(role)&&chatInput!=null&&chatInput.length()==0){boolean restricted=TurnCeiling071.current()==TurnCeiling071.Mode.LOCAL_ONLY;if(restricted){nextCeiling071=TurnCeiling071.Mode.STANDARD;drawCeiling071();}if(ceilingStatus071!=null){ceilingStatus071.setText(restricted?"Ostatnia wysłana: lokalnie.":"Ostatnia wysłana: standardowo.");ceilingStatus071.setVisibility(View.VISIBLE);}}
+        if("user".equals(role))acceptedUserCeiling071();
     }catch(Exception e){status.setText("Nie zapisano historii.");}}
     private void generateChatMaterial(JSONObject recipe)throws Exception{
         generateChatMaterial(recipe,"");
@@ -6094,6 +6097,7 @@ public class MainActivity extends Activity {
                 if (!edit.commit()) throw new IOException("Zapis niepotwierdzony.");
                 chatHistory = next;
                 chatInput.setText("");
+                acceptedUserCeiling071();
                 renderChat();
             } catch (Exception unavailable) {
                 showChatStatus("Nie udało się potwierdzić zapisu pamięci.");
