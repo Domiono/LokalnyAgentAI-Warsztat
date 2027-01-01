@@ -1,0 +1,93 @@
+# INERT TEMPLATE. Root substitutes only exact four audit-parent/base placeholders.
+name: Bob 071 LiteRT CPU native arithmetic standard emulator loader closure correction
+on:
+  push:
+    branches: ['bob/litert-cpu071-native-loader-probe']
+    paths: ['qa-work/litert-cpu071-native-loader-probe.txt']
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  AUDIT: docs/work/architecture071/prototypes/creativity/litert-cpu071-native
+jobs:
+  native:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.ref == 'refs/heads/bob/litert-cpu071-native-loader-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact source-only audit and local non-runtime checks before network
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Domiono/LokalnyAgentAI-Warsztat
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/bob/litert-cpu071-native-loader-probe
+          python3 -c 'import json,os; r=json.load(open(os.environ["GITHUB_EVENT_PATH"],encoding="utf-8"))["repository"]; assert r["full_name"]=="Domiono/LokalnyAgentAI-Warsztat" and r["private"] is False'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 92c22d311ff767ff8cd8d8b98cbac094ed7f5d05
+          test "$(git rev-parse HEAD^^)" = 60a9f1ac8a0fc5e89fcc57ce3a75a98121c6f456
+          test "$(git rev-parse "$(git rev-parse HEAD^)^{tree}")" = 1c158d1fbdddc0a91456a1c1804b63628acd06bc
+          test "$(git rev-parse "$(git rev-parse HEAD^^)^{tree}")" = 0da1fea62189e89867d2d1109c46b0b7b3170f63
+          printf 'exact reviewed source=%s\n' "$GITHUB_SHA"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-litert-cpu071-native-loader.yml\nA\tqa-work/litert-cpu071-native-loader-probe.txt')"
+          echo 'a8df05c0b6b965be5414a34f6ce7e7fe09a98b9b617a396a76b7a8717add0a36  qa-work/litert-cpu071-native-loader-probe.txt' | sha256sum -c -
+          echo '87fc7607ddd3d4f7eaf421afa5b7c933ed5fc7f93bd20c55741e7edc9e360dd6  '"$AUDIT/manifest.sha256" | sha256sum -c -
+          (
+            cd "$AUDIT"
+            sha256sum -c manifest.sha256
+            expected=$(awk '{print $2}' manifest.sha256; echo manifest.sha256)
+            actual=$(find . -maxdepth 1 -type f -printf '%f\n')
+            test "$(printf '%s\n' "$expected" | sort)" = "$(printf '%s\n' "$actual" | sort)"
+            test -z "$(find . -mindepth 1 -maxdepth 1 ! -type f -print)"
+          )
+          # Exactly nine QA-only changed paths; previous native arithmetic/SDK/worker gates preserved.
+          expected=$(printf 'M\t%s/README.md\nM\t%s/boot_standard.sh\nA\t%s/emulator-deps-actual-proof.json\nA\t%s/emulator-deps-pins.json\nM\t%s/manifest.sha256\nM\t%s/prepare_standard_sdk.sh\nA\t%s/provision_emulator_deps.py\nM\t%s/run_probe.sh\nA\t%s/test_emulator_deps.py\n' "$AUDIT" "$AUDIT" "$AUDIT" "$AUDIT" "$AUDIT" "$AUDIT" "$AUDIT" "$AUDIT" "$AUDIT")
+          test "$(git diff --name-status HEAD^^ HEAD^)" = "$expected"
+          test -z "$(git status --porcelain)"
+          bash -n "$AUDIT/build_native.sh" "$AUDIT/prepare_standard_sdk.sh" "$AUDIT/boot_standard.sh" "$AUDIT/native_qa.sh" "$AUDIT/run_probe.sh" "$AUDIT/scratch_cleanup.sh" "$AUDIT/test_cleanup.sh"
+          python3 "$AUDIT/test_arithmetic.py"
+          python3 "$AUDIT/test_probe_guards.py"
+          python3 "$AUDIT/test_emulator_deps.py"
+          bash "$AUDIT/test_cleanup.sh"
+      - name: Exact ARM64 crosslink and actual x86 API35 CPU arithmetic native smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Domiono/LokalnyAgentAI-Warsztat
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/bob/litert-cpu071-native-loader-probe
+          python3 -c 'import json,os; r=json.load(open(os.environ["GITHUB_EVENT_PATH"],encoding="utf-8"))["repository"]; assert r["full_name"]=="Domiono/LokalnyAgentAI-Warsztat" and r["private"] is False'
+          umask 077
+          source "$AUDIT/scratch_cleanup.sh"
+          scratch=$(owned_scratch)
+          test ! -e "$scratch" && test ! -L "$scratch"
+          mkdir -m 700 -- "$scratch"
+          trap 'cleanup_scratch' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          bash "$AUDIT/run_probe.sh" "$scratch"
+          test -z "$(git status --porcelain)"
+          cleanup_scratch
+          trap - EXIT INT TERM
+          echo 'PASS exact CPU LiteRT scoped native proof; owned scratch removed; no binaries uploaded'
+      - name: Always verify scoped runner cleanup
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Do not source unverified audit code on a failed parent/manifest guard.
+          [[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ && "${GITHUB_RUN_ATTEMPT:-}" =~ ^[0-9]+$ && -n "${RUNNER_TEMP:-}" ]]
+          root=$(realpath -- "$RUNNER_TEMP")
+          [[ -d "$root" && "$root" != / ]]
+          scratch="$root/bob-litert-cpu071-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -L "$scratch"
+          if [[ -e "$scratch" ]];then
+            test -d "$scratch"
+            rm -rf --one-file-system -- "$scratch"
+          fi
+          test ! -e "$scratch" && test ! -L "$scratch"
+          echo 'PASS owned scratch absent'
