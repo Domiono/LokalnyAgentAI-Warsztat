@@ -46,7 +46,7 @@ HOLD="Rozdzielmy przygotowanie programu od innych działań. Nie uruchamiam inst
 NO_INSTALL="Przygotowanie APK to nie to samo co zainstalowanie aplikacji. Nie instaluję jej automatycznie na Twoim urządzeniu."
 def recognized_anchor(a):
  return isinstance(a,dict) and set(a)=={"kind","source_sha","archive_sha","build_state"} and a.get("kind")==KIND and a.get("build_state") in ("source_ready","apk_ready") and isinstance(a.get("source_sha"),str) and re.fullmatch(r"[a-f0-9]{64}",a["source_sha"]) is not None and isinstance(a.get("archive_sha"),str) and re.fullmatch(r"[a-f0-9]{64}",a["archive_sha"]) is not None
-def classify(text,prior=None):
+def classify(text,prior=None,*,verified_program=False):
  if not isinstance(text,str) or not text.strip() or len(text)>400:return None
  t=" ".join(fold(text).split()).rstrip(" .!?")
  t=LEAD.sub("",t,count=1)
@@ -54,7 +54,7 @@ def classify(text,prior=None):
  personal=bool(PERSON.match(body));body=PERSON.sub("",body,count=1)
  # Recipient after the verb is also concrete polite execution.
  personal=personal or bool(re.match(rf"{MAKE} (?:mi|dla mnie)\b",body))
- active=recognized_anchor(prior)
+ active=recognized_anchor(prior) or verified_program is True
  planned=prior==PLAN
  unhandled=prior==UNSUPPORTED
  scope=active or planned

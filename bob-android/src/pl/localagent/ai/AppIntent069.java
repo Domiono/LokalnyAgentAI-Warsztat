@@ -46,14 +46,15 @@ final class AppIntent069{
  static boolean planIs(JSONObject a,boolean supported){return a!=null&&a.length()==3&&PLAN_KIND.equals(a.optString("kind"))&&(supported?"docx_text_viewer":"unsupported").equals(a.optString("app"))&&"information_only".equals(a.optString("phase"));}
  static boolean secret(String text){return PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text);}
  static String safeText(String text){return secret(text)?"[Pominięto prywatny zakres aplikacji]":text;}
- static String classify(String text,JSONObject prior){
+ static String classify(String text,JSONObject prior){return classify(text,prior,false);}
+ static String classify(String text,JSONObject prior,boolean verifiedProgram){
   if(text==null||text.trim().isEmpty()||text.length()>400)return null;
   String t=NaturalChat.fold(text).replaceAll("[\\p{Z}\\s]+"," ").replaceAll("[ .!?]+$","");
   t=LEAD.matcher(t).replaceFirst("");
   Matcher m=MODAL.matcher(t);boolean modal=m.lookingAt();String body=modal?t.substring(m.end()):t;
   boolean personal=prefix(PERSON,body);body=PERSON.matcher(body).replaceFirst("");
   personal=personal||prefix(PERSON_AFTER,body);
-  boolean active=active(prior),planned=planIs(prior,true),unhandled=planIs(prior,false),scope=active||planned,contextual=scope||unhandled;
+  boolean active=active(prior)||verifiedProgram,planned=planIs(prior,true),unhandled=planIs(prior,false),scope=active||planned,contextual=scope||unhandled;
   if(contextual&&(match(USER_INSTALL,body)||match(INSTALL,body)))return "install_info";
   if(contextual&&(match(TEST,body)||match(TEST_Q,body)))return "test";
   if(match(APK_CAP,t))return scope?"build_info":unhandled?"other":"generic_info";

@@ -704,6 +704,23 @@ async function chatResult(r){
  if(r.material_job)materialId=r.material_job;
  if(r.history||r.plan||r.recovery||r.proposals)placeLatestReply();
  if(r.frame||r.frame_notice)turn070Render(r);
+ programHandoff071Render(r.program_handoff071);
+}
+function programHandoff071Render(info){
+ const old=el("chat-action").querySelector("[data-program-handoff071]");if(old)old.remove();
+ if(!info||typeof info.token!=="string"||!Array.isArray(info.actions))return;
+ const box=document.createElement("div");box.dataset.programHandoff071="1";el("chat-action").append(box);
+ for(const action of info.actions){
+  if(!["build","download"].includes(action))continue;
+  const b=document.createElement("button");b.type="button";b.textContent=action==="build"?"Zbuduj lokalny APK testowy":"Pobierz te źródła ZIP";box.append(b);
+  b.onclick=async()=>{if(busy||!b.isConnected||!token||expired059)return;busy=true;for(const x of box.querySelectorAll("button"))x.disabled=true;
+   try{const r=await fetch("/api/pilot071_program_handoff_select",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Token":token},body:JSON.stringify({token:info.token,action,confirmation:true}),credentials:"omit",cache:"no-store"});
+    if(r.status===403)throw sessionLost059();
+    if(!r.ok||!r.headers.get("Content-Type").startsWith("application/zip")){const x=await r.json();throw Error(x.message||x.error||"Nie potwierdziłem wyniku.");}
+    const u=URL.createObjectURL(await r.blob()),a=document.createElement("a");a.href=u;a.download=action==="build"?"Bob-program-test-build.zip":"Bob-program-source.zip";a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);status(action==="build"?"Pobrano testowy pakiet APK. Nie instaluję.":"Pobrano potwierdzone źródła.");
+   }catch(e){status(e.message)}finally{busy=false;box.remove();}
+  };
+ }
 }
 function chatRecovery(data){
  const box=el("chat-action");box.replaceChildren();
@@ -1476,6 +1493,10 @@ class Handler(BaseHTTPRequestHandler):
             body=json.loads(self.rfile.read(n))
             if not isinstance(body,dict):raise ValueError("Nieprawidłowe dane.")
             name=self.path[5:]
+            if name=="pilot071_program_handoff_select":
+                import program_handoff071
+                result=program_handoff071.select(s,body)
+                return self.output(200,result["archive"],"application/zip") if "archive" in result else self.output(200,result)
             if name in ("pilot070_program_download","pilot070_program_build"):
                 import program_pilot_gui070 as pg
                 if name.endswith("_download"):return self.output(200,pg.download(s,body),"application/zip")

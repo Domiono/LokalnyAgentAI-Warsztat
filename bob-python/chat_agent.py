@@ -708,6 +708,9 @@ class ChatAgent:
         import native_form_intent069
         form_result=native_form_intent069.route(self,text,a)
         if form_result is not None:return form_result
+        import program_handoff071
+        handoff=program_handoff071.route(self,text,a)
+        if handoff is not None:return handoff
         import app_intent069
         app_result=app_intent069.route(self,text,a)
         if app_result is not None:return app_result

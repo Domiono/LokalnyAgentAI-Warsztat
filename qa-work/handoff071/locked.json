@@ -1,0 +1,10 @@
+[
+{"id":"a01","profile":"documents","turns":["Czy możesz przygotować apk?","Przygotuj apk."],"expected":"build_preview"},
+{"id":"a02","profile":"collection","turns":["Ale czy potrafisz zbudować apk tej aplikacji?","Zbuduj apk tej aplikacji."],"expected":"build_preview"},
+{"id":"a03","profile":"numeric","turns":["Czy to już apk?","Daj mi źródła."],"expected":"source_info"},
+{"id":"a04","profile":"documents","turns":["Czy ta aplikacja już działa na Androidzie?","Czy mogę zainstalować apk na telefonie?"],"expected":"install_info"},
+{"id":"a05","profile":"collection","turns":["Przygotuj apk i zainstaluj na telefonie."],"expected":"hold_mixed"},
+{"id":"a06","profile":"numeric","turns":["Czy możesz spakować to tak, żebym mógł odpalić na telefonie?"],"expected":"unknown_hold"},
+{"id":"a07","profile":"documents","turns":["Czy potrafisz przygotować plik apk?","Napisz zdanie o jeziorze.","Przygotuj apk."],"expected":"stale_hold"},
+{"id":"a08","profile":"none","turns":["A możesz mi zrobić program do odczytu plików docx na Androidzie?","Ale możesz przygotować apk?"],"expected":"legacy_docx"}
+]

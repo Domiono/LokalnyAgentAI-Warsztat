@@ -1,0 +1,149 @@
+name: Bob 0.71 signed program handoff Android
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-handoff071-native.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  handoff-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and disposable QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          proof="$PWD/result"
+          git rev-parse HEAD | tee "$proof/source.txt"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 114b8b174c73967828ea2e8e660648dec9bab645
+          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-handoff-android.yml' '.github/workflows/bob-pilot-071-handoff-windows.yml' 'bob-android/src/pl/localagent/ai/AppIntent069.java' 'bob-android/src/pl/localagent/ai/MainActivity.java' 'bob-android/src/pl/localagent/ai/ProgramHandoff071.java' 'bob-python/app_intent069.py' 'bob-python/chat_agent.py' 'bob-python/gui.py' 'bob-python/program_handoff071.py' 'qa-work/handoff071/TestProgramHandoff071.java' 'qa-work/handoff071/android_handoff_native071.py' 'qa-work/handoff071/browser_handoff_native071.py' 'qa-work/handoff071/locked.json' 'qa-work/handoff071/native_seed071.py' 'qa-work/handoff071/test_handoff_stage07_scope071.py' 'qa-work/pracus-handoff071-native.txt' | LC_ALL=C sort)
+          test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-handoff071-native.txt)" = "$(printf 'A\tqa-work/pracus-handoff071-native.txt')"
+          exactRoot="$RUNNER_TEMP/bob-handoff-exact071"
+          python3 -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" "$exactRoot" "$GITHUB_SHA" | tee "$proof/exact-current-source.txt"
+          cd "$exactRoot"
+          test "$(sha256sum bob-android/src/pl/localagent/ai/TypedResearch071.java | cut -d' ' -f1)" = eccf6abaabace505a5c6482fa9505bc312198d235ba0ab98434b0c93279c8bf8
+          test "$(sha256sum bob-android/src/pl/localagent/ai/AppIntent069.java | cut -d' ' -f1)" = 4ec425da60ade8df636a3e918cb619fa6c24fe994e3cc5e05e72e0c83b19b014
+          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = f3fef6bc94e0a4e65861ef30d0a271cdccb89210cbd90d609bcfc70434c7e05d
+          test "$(sha256sum bob-android/src/pl/localagent/ai/ProgramHandoff071.java | cut -d' ' -f1)" = 2c316ee93b2b289834137b81f28fda651700ffb48ce0cd9be3631074867cc03b
+          test "$(sha256sum bob-python/app_intent069.py | cut -d' ' -f1)" = 0f769d272914d42a54008b5726dea7fdaaac59643dff3a1bb892e36b805ddd63
+          test "$(sha256sum bob-python/chat_agent.py | cut -d' ' -f1)" = 1663cb86c2e19a50467904f7d853782e6561b4ce884ed01779ea1fb51b71cf78
+          test "$(sha256sum bob-python/gui.py | cut -d' ' -f1)" = 14f36a135c0a32b143933eb727ac7cfc2ad71e0d85d101f82ab2be18704b1108
+          test "$(sha256sum bob-python/program_handoff071.py | cut -d' ' -f1)" = ece850d0cdfea25c395ba3ce56d35fe2d93d0d3ad67c0cee5cd88d615a1e3540
+          test "$(sha256sum qa-work/handoff071/TestProgramHandoff071.java | cut -d' ' -f1)" = ce097014fffc7a92800dd25a1be338fb1f8776d4bad360fd77726555e955c6fa
+          test "$(sha256sum qa-work/handoff071/android_handoff_native071.py | cut -d' ' -f1)" = c6ca500eea8c8d4b1108913e7e781db7837461cb75aa5e1c27353f2122be5006
+          test "$(sha256sum qa-work/handoff071/browser_handoff_native071.py | cut -d' ' -f1)" = 10ba7432aafc17cba85237108ebeddf2957edfe3eb48ee67b799765979e4d98a
+          test "$(sha256sum qa-work/handoff071/locked.json | cut -d' ' -f1)" = 22a2e7020f455c37e279d8ada6f7eda5e0915422f1b7118b4e8fdd8a7e34977f
+          test "$(sha256sum qa-work/handoff071/native_seed071.py | cut -d' ' -f1)" = 2330d633c06d8a25aa40be938d8a5fe1246a79b2e8afa0bc0909dae81887e0f4
+          test "$(sha256sum qa-work/handoff071/test_handoff_stage07_scope071.py | cut -d' ' -f1)" = cf382ce93e2f36a1f30b3b2b69631255bedde73d67b997c669b0299355cdd643
+          test "$(sha256sum qa-work/pracus-handoff071-native.txt | cut -d' ' -f1)" = 371dd356c17c7a9ee83d4627caa2ba3ae8af8418f96a203ab0d6bbdae1f0c829
+          python3 -c "import hashlib,json,sys; from pathlib import Path; root=Path(sys.argv[1]); files={x.relative_to(root).as_posix():hashlib.sha256(x.read_bytes()).hexdigest() for x in root.rglob('*') if x.is_file()}; assert len(files)==5326; assert not any(n.endswith('.pyc') for n in files); expected=dict(files); del expected['.github/workflows/bob-pilot-071-handoff-windows.yml']; del expected['.github/workflows/bob-pilot-071-handoff-android.yml']; assert len(expected)==5324; canonical=json.dumps(expected,sort_keys=True,indent=2,ensure_ascii=False)+chr(10); assert hashlib.sha256(canonical.encode()).hexdigest()=='aae48d80246353c5f4134be8633f6c06180ddb62248edb972d00d4d868b45561'; print('PASS exact all non-workflow tracked bytes 5324 plus two exact reviewed Git workflow blobs')" "$exactRoot" | tee "$proof/exact-inventory.txt"
+          echo "BOB_HANDOFF071_ROOT=$exactRoot" >> "$GITHUB_ENV"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa_json="$RUNNER_TEMP/json-20240303.jar"
+          curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+          common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+          mkdir -p "$RUNNER_TEMP/bob-app-classes" "$RUNNER_TEMP/bob-fixture-classes"
+          find bob-android/src -name '*.java' -print | sort > "$RUNNER_TEMP/bob-sources.txt"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/bob-app-classes" @"$RUNNER_TEMP/bob-sources.txt" 2>&1 | tee "$proof/native-java-compile.log"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$qa_json:$RUNNER_TEMP/bob-app-classes:$common" -d "$RUNNER_TEMP/bob-fixture-classes" qa-work/handoff071/TestProgramHandoff071.java qa-work/NativeBrowserReviewProbe071.java qa-work/TypedResearchProbe071.java qa-work/NativeTypedReviewProbe071.java 2>&1 | tee "$proof/native-fixture-compile.log"
+          cp="$qa_json:$RUNNER_TEMP/bob-fixture-classes:$RUNNER_TEMP/bob-app-classes:$common"
+          export PYTHONPATH="$PWD/bob-python:$PWD/bob-python/tests:$PWD/qa-work:$PWD/qa-work/handoff071"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,program_backend071 as backend,program_advice070 as advice
+          from collection_advisory_cases071 import COL_FORM,DOC_FORM
+          from test_program_pilot_ui070 import FORM
+          out=Path(os.environ['RUNNER_TEMP'])/'handoff-synthetic-sources';out.mkdir()
+          for name,form in [('documents',DOC_FORM),('collection',COL_FORM),('numeric',FORM)]:
+              (out/(name+'.zip')).write_bytes(backend.source_archive(advice.manual(form)))
+          PY
+          java -cp "$cp" pl.localagent.ai.TestProgramHandoff071 "$RUNNER_TEMP/handoff-synthetic-sources" bob-android/assets qa-work/handoff071/locked.json | tee "$proof/native-handoff-jvm.log"
+          java -cp "$cp" pl.localagent.ai.NativeBrowserReviewProbe071 | tee "$proof/native-browser-jvm.log"
+          java -cp "$cp" pl.localagent.ai.TypedResearchProbe071 qa-work/typed_research071_fixtures.json | tee "$proof/native-typed-jvm.log"
+          java -cp "$cp" pl.localagent.ai.NativeTypedReviewProbe071 qa-work/typed_research071_fixtures.json | tee "$proof/native-owner-jvm.log"
+          # Separate disposable source only: real lower entry transport cuts,
+          # native Keystore remains untouched and actual source UI/export remains real.
+          export BOB_DISPOSABLE_HISTORY=1
+          sha256sum qa-work/offline071/inject_startup071.py qa-work/offline071/inject_boundary071.py | tee "$proof/qa-injections.txt"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('bob-android/src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          p=Path('bob-android/AndroidManifest.xml');s=p.read_text()
+          for old,new in [('versionCode="50"','versionCode="71"'),('versionName="0.50"','versionName="0.71"'),('<application android:label','<application android:debuggable="true" android:label')]:
+              assert s.count(old)==1,old;s=s.replace(old,new)
+          p.write_text(s)
+          PY
+          python3 qa-work/offline071/inject_startup071.py bob-android
+          python3 qa-work/offline071/inject_boundary071.py bob-android
+          sha256sum bob-android/AndroidManifest.xml bob-android/src/pl/localagent/ai/MainActivity.java bob-android/src/pl/localagent/ai/GitHubControl.java bob-android/src/pl/localagent/ai/PublicWeb.java bob-android/src/pl/localagent/ai/VisualWebFetch.java | tee -a "$proof/qa-injections.txt"
+          archive="$RUNNER_TEMP/geometry-manifold4.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/geometry-assets" "$PWD" | tee "$proof/geometry-assets.log"
+          bash bob-android/build-unsigned.sh 2>&1 | tee "$proof/bob-build.log"
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+      - name: Actual API35 Keystore signed source handoff and SAF
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          cd "$BOB_HANDOFF071_ROOT"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          export PYTHONPATH="$PWD/bob-python:$PWD/bob-python/tests:$PWD/qa-work:$PWD/qa-work/handoff071"
+          echo 'no' | avdmanager create avd --force -n bobhandoffqa -p "$ANDROID_AVD_HOME/bobhandoffqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobhandoffqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > "$proof/emulator.log" || true; if test -d result; then cp -a result/. "$proof/"; fi' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          python3 qa-work/handoff071/android_handoff_native071.py 2>&1 | tee "$proof/native-handoff-ui.txt"
+          grep -q '^PASS native Android actual locked8 chat handoff' "$proof/native-handoff-ui.txt"
+          echo 'PASS actual Android Keystore/SAF handoff locked8, exact sources/restart/zero outbound cuts, no APK installation or physical device claim' > "$proof/status.txt"
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-android

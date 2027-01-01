@@ -794,6 +794,27 @@ public class MainActivity extends Activity {
         ProgramReceipt070.verifyHistory(chatHistory,ProgramReceipt070.auth(false),hash(tree.toString()),f.getName(),a,graph);
         return raw;
     }
+    private ProgramHandoff071.Source currentProgramHandoff071()throws Exception{
+        if(!prefs.getBoolean(ProgramReceipt070.ENABLED,false)||tree==null||!projectGrantValid())throw new IOException(ProgramHandoff071.BAD);
+        return ProgramHandoff071.current(chatHistory,ProgramHandoff071.auth(),hash(tree.toString()),(archive,a)->{
+            byte[] raw=programArchive070(new File(chatMediaDir(),archive),a);return ProgramBackend071.checked(this,raw,a);
+        });
+    }
+    private boolean programHandoff071(String text,JSONObject prior){
+        String command=ProgramHandoff071.command(text,prior);if(command==null)return false;
+        try{
+            ProgramHandoff071.Source src=currentProgramHandoff071();JSONArray next=ProgramHandoff071.reply(chatHistory,text,command,src,ProgramHandoff071.auth(),hash(tree.toString()));
+            // The referenced original row must remain inside the retained bound.
+            ProgramHandoff071.current(next,ProgramHandoff071.auth(),hash(tree.toString()),(archive,a)->ProgramBackend071.checked(this,programArchive070(new File(chatMediaDir(),archive),a),a));
+            if(!prefs.edit().putString("chat_history",next.toString()).commit())throw new IOException(ProgramHandoff071.BAD);
+            hideKeyboard();chatInput.setText("");chatHistory=next;resetBrowserReview071();
+            boolean restricted=TurnCeiling071.current()==TurnCeiling071.Mode.LOCAL_ONLY;
+            if(restricted){nextCeiling071=TurnCeiling071.Mode.STANDARD;drawCeiling071();}
+            if(ceilingStatus071!=null){ceilingStatus071.setText(restricted?"Ostatnia wysłana: lokalnie.":"Ostatnia wysłana: standardowo.");ceilingStatus071.setVisibility(View.VISIBLE);}
+            renderChat();
+        }catch(Exception e){hideKeyboard();chatInput.setText("");chatAppend("user",AppIntent069.safeText(text));chatAppend("assistant",ProgramHandoff071.BAD);}
+        return true;
+    }
     private boolean nativeFrameEnabled070(){return prefs.getBoolean(NativeTurnFrame070.ENABLED,false)&&prefs.getBoolean(NativeReadPilot070.ENABLED,false);}
     private NativeTurnFrame070 nativeFrameHost070(Uri folder)throws Exception{return NativeTurnFrame070.protectedHost(nativePilotState070(false),nativePilotHost070(folder));}
     private void hideNativeFrame070(){nativeFrameEpoch070++;if(nativeFramePanel070!=null){nativeFramePanel070.removeAllViews();nativeFramePanel070.setVisibility(View.GONE);}}
@@ -2881,6 +2902,15 @@ public class MainActivity extends Activity {
                            if(!resized&&!diff&&!board)bubble.addView(chatButton("Zapisz obraz (PNG)",v->exportChatImage(f,null,null,null,false)));
                     }catch(Exception ignored){}
                 }
+                if(i==chatHistory.length()-1&&a!=null&&ProgramHandoff071.KIND.equals(a.optString("kind")))try{
+                    ProgramHandoff071.Source src=currentProgramHandoff071();if(ProgramHandoff071.downloadAllowed(chatHistory,ProgramHandoff071.auth())){
+                        final String expected=chatHistory.toString();
+                        bubble.addView(chatButton("Zapisz te źródła ZIP",v->{if(busy||!expected.equals(chatHistory.toString()))return;try{
+                            ProgramHandoff071.Source now=currentProgramHandoff071();if(!src.sha.equals(now.sha)||!src.archive.equals(now.archive)||!ProgramHandoff071.downloadAllowed(chatHistory,ProgramHandoff071.auth()))throw new IOException();
+                            exportAppSource069(new File(chatMediaDir(),now.archive),now.anchor);
+                        }catch(Exception e){showChatStatus(ProgramHandoff071.BAD);}}));
+                    }
+                }catch(Exception ignored){}
                 String archive=row.optString("archive");if(ChatMedia.validArchiveName(archive)){File modelFile=new File(chatMediaDir(),archive);if(modelFile.isFile()){
                     if(programProtectedArchive071(modelFile)||ProgramBackend071.kind(a)){try{if(i>resetFloor&&programArchive070(modelFile,a)!=null)bubble.addView(chatButton("Zapisz źródła programu offline (ZIP)",v->exportAppSource069(modelFile,a)));}catch(Exception ignored){}}
                     else if(a!=null&&LocalBundle069.KEY.equals(a.optString("kind"))){try{if(i>resetFloor&&tree!=null&&LocalBundle069.metadata(a)&&hash(tree.toString()).equals(a.optString("project")))bubble.addView(chatButton("Zapisz lokalną kopię (ZIP)",v->exportBundle069(modelFile,a)));}catch(Exception ignored){}}
@@ -4065,6 +4095,7 @@ public class MainActivity extends Activity {
         if(revisedForm069!=null){runNativeFormRevision069(text,revisedForm069,appPrior069,previousApp069);return;}
         NativeFormIntent069.Action formIntent069=null;try{formIntent069=NativeFormIntent069.request(text,appPrior069);}catch(Exception e){showChatStatus(NativeFormIntent069.FIELDS_HOLD);return;}
         if(formIntent069!=null){runNativeFormIntent069(text,formIntent069,appPrior069,previousApp069);return;}
+        if(programHandoff071(text,appPrior069))return;
         String appIntent069=AppIntent069.classify(text,appPrior069);
         if(appIntent069!=null){handleAppIntent069(text,appIntent069,appPrior069,previousApp069);return;}
         String wavControl068=null;try{wavControl068=WavTrimFollow068.controlRequest(text,lastChatAnchor(),chatHistory,new ArtifactReceipt068.PrefStore(prefs,ArtifactReceipt068.WAV_KEY),tree==null?null:hash(tree.toString()));}catch(Exception ignored){}

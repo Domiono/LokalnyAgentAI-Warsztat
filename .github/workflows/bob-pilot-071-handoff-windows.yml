@@ -1,0 +1,83 @@
+name: Bob 0.71 signed program handoff Windows DPAPI
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-handoff071-native.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  handoff-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and pinned browser plus real local SDK
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if ((git rev-parse 'HEAD^').Trim() -ne '114b8b174c73967828ea2e8e660648dec9bab645') { throw 'parent mismatch' }
+          $expected=@('.github/workflows/bob-pilot-071-handoff-android.yml', '.github/workflows/bob-pilot-071-handoff-windows.yml', 'bob-android/src/pl/localagent/ai/AppIntent069.java', 'bob-android/src/pl/localagent/ai/MainActivity.java', 'bob-android/src/pl/localagent/ai/ProgramHandoff071.java', 'bob-python/app_intent069.py', 'bob-python/chat_agent.py', 'bob-python/gui.py', 'bob-python/program_handoff071.py', 'qa-work/handoff071/TestProgramHandoff071.java', 'qa-work/handoff071/android_handoff_native071.py', 'qa-work/handoff071/browser_handoff_native071.py', 'qa-work/handoff071/locked.json', 'qa-work/handoff071/native_seed071.py', 'qa-work/handoff071/test_handoff_stage07_scope071.py', 'qa-work/pracus-handoff071-native.txt') | Sort-Object
+          $actual=@(git diff --name-only HEAD^ HEAD) | Sort-Object
+          if (($actual -join "`n") -ne ($expected -join "`n")) { throw 'unreviewed paths changed' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-handoff071-native.txt).Trim() -ne "A`tqa-work/pracus-handoff071-native.txt") { throw 'marker not newly added' }
+          $exactRoot="$env:RUNNER_TEMP/bob-handoff-exact071"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object result/exact-current-source.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/TypedResearch071.java").Hash -ne 'eccf6abaabace505a5c6482fa9505bc312198d235ba0ab98434b0c93279c8bf8') { throw 'inherited typed Unicode source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/AppIntent069.java").Hash -ne '4ec425da60ade8df636a3e918cb619fa6c24fe994e3cc5e05e72e0c83b19b014') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/MainActivity.java").Hash -ne 'f3fef6bc94e0a4e65861ef30d0a271cdccb89210cbd90d609bcfc70434c7e05d') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/ProgramHandoff071.java").Hash -ne '2c316ee93b2b289834137b81f28fda651700ffb48ce0cd9be3631074867cc03b') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/app_intent069.py").Hash -ne '0f769d272914d42a54008b5726dea7fdaaac59643dff3a1bb892e36b805ddd63') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/chat_agent.py").Hash -ne '1663cb86c2e19a50467904f7d853782e6561b4ce884ed01779ea1fb51b71cf78') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/gui.py").Hash -ne '14f36a135c0a32b143933eb727ac7cfc2ad71e0d85d101f82ab2be18704b1108') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/program_handoff071.py").Hash -ne 'ece850d0cdfea25c395ba3ce56d35fe2d93d0d3ad67c0cee5cd88d615a1e3540') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/handoff071/TestProgramHandoff071.java").Hash -ne 'ce097014fffc7a92800dd25a1be338fb1f8776d4bad360fd77726555e955c6fa') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/handoff071/android_handoff_native071.py").Hash -ne 'c6ca500eea8c8d4b1108913e7e781db7837461cb75aa5e1c27353f2122be5006') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/handoff071/browser_handoff_native071.py").Hash -ne '10ba7432aafc17cba85237108ebeddf2957edfe3eb48ee67b799765979e4d98a') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/handoff071/locked.json").Hash -ne '22a2e7020f455c37e279d8ada6f7eda5e0915422f1b7118b4e8fdd8a7e34977f') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/handoff071/native_seed071.py").Hash -ne '2330d633c06d8a25aa40be938d8a5fe1246a79b2e8afa0bc0909dae81887e0f4') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/handoff071/test_handoff_stage07_scope071.py").Hash -ne 'cf382ce93e2f36a1f30b3b2b69631255bedde73d67b997c669b0299355cdd643') { throw 'handoff source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/pracus-handoff071-native.txt").Hash -ne '371dd356c17c7a9ee83d4627caa2ba3ae8af8418f96a203ab0d6bbdae1f0c829') { throw 'handoff source mismatch' }
+          python -c "import hashlib,json,sys; from pathlib import Path; root=Path(sys.argv[1]); files={x.relative_to(root).as_posix():hashlib.sha256(x.read_bytes()).hexdigest() for x in root.rglob('*') if x.is_file()}; assert len(files)==5326; assert not any(n.endswith('.pyc') for n in files); expected=dict(files); del expected['.github/workflows/bob-pilot-071-handoff-windows.yml']; del expected['.github/workflows/bob-pilot-071-handoff-android.yml']; assert len(expected)==5324; canonical=json.dumps(expected,sort_keys=True,indent=2,ensure_ascii=False)+chr(10); assert hashlib.sha256(canonical.encode()).hexdigest()=='aae48d80246353c5f4134be8633f6c06180ddb62248edb972d00d4d868b45561'; print('PASS exact all non-workflow tracked bytes 5324 plus two exact reviewed Git workflow blobs')" "$exactRoot" | Tee-Object result/exact-inventory.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "BOB_HANDOFF071_ROOT=$exactRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          if (-not $env:ANDROID_HOME -or -not $env:JAVA_HOME_21_X64) { throw 'SDK/JDK required' }
+          $env:JAVA_HOME=$env:JAVA_HOME_21_X64
+          Add-Content $env:GITHUB_ENV "JAVA_HOME=$env:JAVA_HOME"
+          Add-Content $env:GITHUB_PATH "$env:JAVA_HOME/bin"
+          $manager=Get-ChildItem $env:ANDROID_HOME -Filter sdkmanager.bat -Recurse -File | Select-Object -First 1
+          if (-not $manager) { throw 'no SDK manager' }
+          if (-not (Test-Path "$env:ANDROID_HOME/platforms/android-35/android.jar")) { & $manager.FullName "--sdk_root=$env:ANDROID_HOME" 'platforms;android-35'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          if (-not (Test-Path "$env:ANDROID_HOME/build-tools/36.0.0/lib/d8.jar")) { & $manager.FullName "--sdk_root=$env:ANDROID_HOME" 'build-tools;36.0.0'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows DPAPI typed source handoff and two signed SDK builds
+        shell: pwsh
+        env:
+          BOB_FLOW_REQUIRE_APK: '1'
+        run: |
+          $proof=(Resolve-Path result).Path
+          Set-Location $env:BOB_HANDOFF071_ROOT
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work;$PWD/qa-work/handoff071"
+          python qa-work/handoff071/test_handoff_stage07_scope071.py 2>&1 | Tee-Object "$proof/scope.log"
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Select-String -Path "$proof/scope.log" -Pattern '^PASS stage07 actual web review same-row owner')) {throw 'scope proof absent'}
+          python qa-work/handoff071/browser_handoff_native071.py --native-dpapi 2>&1 | Tee-Object "$proof/native-handoff-ui.log"
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Select-String -Path "$proof/native-handoff-ui.log" -Pattern '^PASS actual Windows DPAPI/Chromium locked8 handoff')) {throw 'native browser proof absent'}
+          Copy-Item result/handoff-windows-native.json "$proof/handoff-windows-native.json"
+          'PASS actual Windows DPAPI Chromium signed source handoff and two independently approved local SDK APK builds, no install or device test claim' | Tee-Object "$proof/status.txt"
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows
