@@ -1,0 +1,1 @@
+Granite stage0 permission correction: direct trusted same-owner child executable identity and external PID/start binding; synthetic OOM rejection only. No model/runtime.
