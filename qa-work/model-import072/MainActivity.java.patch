@@ -1,0 +1,157 @@
+--- a/bob-android/src/pl/localagent/ai/MainActivity.java
++++ b/bob-android/src/pl/localagent/ai/MainActivity.java
+@@ -80,6 +80,11 @@
+         String previousMaterial=prefs.getString("last_material_id","");
+         if(previousMaterial.matches("[0-9a-f-]{36}")){File dir=new File(new File(getFilesDir(),"material-jobs"),previousMaterial);if(dir.isDirectory()&&new File(dir,"report.json").isFile())materialOutput=dir;}
+         model=new File(getFilesDir(),ModelProfiles.selected(prefs.getString("selected_model",null),prefs.getBoolean("use7b",false)));
++        String importedSelected072=prefs.getString("selected_model",null);
++        if(SafeModelImport072.named(importedSelected072)){
++            try{model=ImportedModelSelection072.restore(getFilesDir(),prefs).selected;}
++            catch(Exception unavailable){model=new File(getFilesDir(),importedSelected072);}
++        }
+         String stored=prefs.getString("tree",null);
+         if(stored!=null)try{tree=Uri.parse(stored);if(!projectGrantValid()){tree=null;previousProjectUnavailable=true;}}catch(Exception ignored){tree=null;previousProjectUnavailable=true;}
+         LinearLayout rootLayout=new LinearLayout(this);rootLayout.setOrientation(LinearLayout.VERTICAL);rootLayout.setBackgroundColor(Color.rgb(20,21,24));
+@@ -244,6 +249,7 @@
+         button("Użyj / pobierz model 7B (~4,68 GB, opcjonalny)",v->downloadConfirm(ModelProfiles.SEVEN));
+         label("7B wymaga więcej RAM i jest wolniejszy. 3B na licencji badawczej Qwen, tylko do badań i ewaluacji. Modele mogą być przechowywane oddzielnie.",13);
+         button("Importuj własny model GGUF",v->{if(!busy){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_MODEL);}});
++        button("Wybierz wcześniejszy import GGUF",v->chooseImportedModel072());
+         button("Uruchom lokalny silnik",v->startEngine());
+         button("Zatrzymaj silnik",v->{if(!busy){stopEngine();status.setText("Silnik zatrzymany.");showChatStatus("Rozmowa zatrzymana; uruchomię model przy kolejnej wiadomości.");}});
+         project=label(projectSelectionText(),15);
+@@ -1244,7 +1250,7 @@
+     private void submitScoped071(Runnable r){worker.submit(TurnCeiling071.bind(r));}
+     private TextView labelCeiling071(){TextView v=new TextView(this);v.setTextColor(Color.rgb(193,198,205));v.setTextSize(12);v.setVisibility(View.GONE);return v;}
+     private void drawCeiling071(){if(ceilingButton071!=null)ceilingButton071.setText(nextCeiling071==TurnCeiling071.Mode.LOCAL_ONLY?"Ta wiadomość: lokalnie (bez publicznych i zdalnych odczytów)":"Ta wiadomość: standardowo");if(browserPage!=null)browserPage.refreshCeiling072();}
+-    private String modelSelectionText(){ModelProfiles p=ModelProfiles.byFile(model.getName());return "Model: "+(p==null?model.getName():p.name)+(model.isFile()?" · zapisany":" · niepobrany")+(conversationModelDuringCoding!=null?" · tylko na czas kodowania":" · Zmień");}
++    private String modelSelectionText(){ModelProfiles p=ModelProfiles.byFile(model.getName());return "Model: "+(SafeModelImport072.named(model.getName())?"Importowany GGUF "+model.getName().substring(9,17):p==null?model.getName():p.name)+(model.isFile()?" · zapisany":" · niepobrany")+(conversationModelDuringCoding!=null?" · tylko na czas kodowania":" · Zmień");}
+     private void showChatStatus(String value){ui(()->{boolean ready=textRunning();if(chatSelectedModel!=null)chatSelectedModel.setText(modelSelectionText());if(chatModelStatus!=null)chatModelStatus.setText(!ready&&value.startsWith("Rozmowa gotowa")?"Model nieuruchomiony. Wybierz model lub włącz rozmowę.":value);if(modelStartButton!=null)modelStartButton.setVisibility(ready?View.GONE:View.VISIBLE);});}
+     private void job(String message,Job op){job(message,op,null);}
+     private void job(String message,Job op,Runnable afterSuccess){
+@@ -1709,9 +1715,7 @@
+             try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if((flags&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0)throw new IOException("Nie udostępniono odczytu folderu.");getContentResolver().takePersistableUriPermission(uri,flags);if(!Objects.equals(tree,uri)&&PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);if(!Objects.equals(tree,uri)&&AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");if(!Objects.equals(tree,uri)&&(nativeFrameEnabled070()||prefs.contains(NativeTurnFrame070.KEY))){if(!retireFrameEdit070(prefs.edit()).commit())throw new IOException(NativeTurnFrame070.HOLD);hideNativeFrame070();}if(!Objects.equals(tree,uri))resetBrowserReview071();tree=uri;previousProjectUnavailable=false;prefs.edit().putString("tree",uri.toString()).apply();proposal=null;groupProposal=null;pending.setText("Brak zmian.");refreshProjectSelection();if(ChatStartup.shouldReplay(resume,chatInput.getText().toString().trim())&&resumeCeiling071!=null&&resumeCeiling071==nextCeiling071){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(resumeCeiling071)){chatSend();}}}
+             catch(Exception e){status.setText("Nie uzyskano dostępu do folderu.");}
+         }else if(request==PICK_MODEL){
+-            File target=new File(getFilesDir(),"model.gguf");
+-            Runnable install=()->job("Importowanie modelu do prywatnego katalogu…",()->{stopEngine();try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Nie otwarto pliku.");copyModel(in,target,null);selectModel(target);}ensureEngine();});
+-            if(target.isFile())new AlertDialog.Builder(this).setTitle("Zastąpić model domyślny aplikacji?").setMessage("Oryginalny plik pozostanie nienaruszony.").setNegativeButton("Nie",null).setPositiveButton("Tak",(a,b)->install.run()).show();else install.run();
++            new AlertDialog.Builder(this).setTitle("Importować własny GGUF?").setMessage("Utworzę sprawdzoną kopię w prywatnej pamięci. Poprzedni model i wybrany oryginał pozostaną nienaruszone; wybór zmieni się dopiero po gotowości nowego silnika. Potrzebne jest miejsce na całą kopię.").setNegativeButton("Nie",null).setPositiveButton("Importuj",(a,b)->{showChat();job("Importowanie modelu…",()->importPrivateModel072(uri));}).show();
+         }
+     }
+     private void downloadPinnedModel065(ModelProfiles profile)throws Exception{
+@@ -1725,19 +1729,88 @@
+             }
+         });
+     }
+-    private void copyModel(InputStream in,File target,ModelProfiles profile)throws Exception{
+-        File part=new File(getFilesDir(),"model.partial");MessageDigest sum=MessageDigest.getInstance("SHA-256");long n=0,last=0;
++    private File pendingImportCandidate072; // exclusive worker only, never persisted before health
++    private long[] importStamp072(Uri uri)throws Exception{
++        long size=-1,modified=-1;
++        try(Cursor c=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED},null,null,null)){
++            if(c!=null&&c.moveToFirst()){
++                int z=c.getColumnIndex(android.provider.OpenableColumns.SIZE),m=c.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
++                if(z>=0&&!c.isNull(z)&&c.getLong(z)>=0)size=c.getLong(z);
++                if(m>=0&&!c.isNull(m)&&c.getLong(m)>0)modified=c.getLong(m);
++            }
++        }
++        return new long[]{size,modified};
++    }
++    private void chooseImportedModel072(){
++        if(busy)return;
+         try{
+-            try(FileOutputStream out=new FileOutputStream(part)){byte[] b=new byte[1024*1024];int k;while((k=in.read(b))!=-1){if(Thread.currentThread().isInterrupted())throw new IOException("Przerwano.");out.write(b,0,k);sum.update(b,0,k);n+=k;if(n>8L*1024*1024*1024||(profile!=null&&n>profile.size))throw new IOException("Rozmiar niedozwolony.");if(n-last>50*1024*1024){last=n;long mb=n/1024/1024;ui(()->status.setText("Zapisano "+mb+" MiB"));showChatStatus("Pobieranie modelu: "+mb+" MiB"+(profile==null?"":" / "+(profile.size/1024/1024)+" MiB"));}}}
+-            try(FileInputStream f=new FileInputStream(part)){byte[] m=new byte[4];if(f.read(m)!=4||!Arrays.equals(m,new byte[]{'G','G','U','F'}))throw new IOException("To nie jest model GGUF.");}
+-            if(profile!=null&&(n!=profile.size||!hex(sum.digest()).equals(profile.sha)))throw new IOException("Niezgodna suma modelu.");
+-            java.nio.file.Files.move(part.toPath(),target.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);ui(()->status.setText("Model gotowy. Uruchom silnik."));
+-        }finally{if(part.exists())part.delete();}
++            Map<String,String> rows=ImportedModelSelection072.registry(prefs.getString(ImportedModelSelection072.KEY,"[]"));
++            if(rows.isEmpty()){showChatStatus("Nie ma zachowanych importów GGUF.");return;}
++            List<File> files=new ArrayList<>();List<String> labels=new ArrayList<>();
++            for(String pointer:rows.values()){
++                SafeModelImport072.Candidate c=SafeModelImport072.record(getFilesDir(),pointer);
++                if(c.file.isFile()&&!java.nio.file.Files.isSymbolicLink(c.file.toPath())&&c.file.length()==c.size){files.add(c.file);labels.add("Importowany GGUF "+c.file.getName().substring(9,17)+" · "+c.size/1024/1024+" MiB");}
++            }
++            if(files.isEmpty()){showChatStatus("Nie potwierdziłem plików importów GGUF.");return;}
++            new AlertDialog.Builder(this).setTitle("Zachowane importy GGUF").setItems(labels.toArray(new String[0]),(dialog,i)->{
++                if(!busy)job("Uruchamianie importowanego modelu…",()->activateChosenModel(files.get(i)));
++            }).setNegativeButton("Anuluj",null).show();
++        }catch(Exception e){showChatStatus("Nie potwierdziłem rejestru importów GGUF.");}
++    }
++    private void importPrivateModel072(Uri uri)throws Exception{
++        if(startupGeneration066!=null||conversationModelDuringCoding!=null)throw new IOException("Trwa inne ładowanie modelu.");
++        final File previous=model;
++        final ImportedModelSelection072 selection=new ImportedModelSelection072(getFilesDir(),prefs);
++        final String prior=selection.current();selection.preflightNoOrphan();
++        final StartupCancel066 ticket=new StartupCancel066();startupGeneration066=ticket;setupStartup072=ticket;cancelHiddenSetup072();
++        ui(()->{if(setupStartup072==ticket){activeStartup066=ticket;modelStopButton.setText("Przerwij import/ładowanie modelu");modelStopButton.setEnabled(true);modelStopButton.setVisibility(View.VISIBLE);}});
++        SafeModelImport072.Candidate candidate=null;boolean handed=false,selected=false;String outcome=null;
++        try{
++            ticket.check();long[] stamp=importStamp072(uri);final long[] last={0};
++            try(InputStream in=getContentResolver().openInputStream(uri)){
++                if(in==null)throw new IOException("Nie otwarto pliku.");
++                candidate=SafeModelImport072.stage(getFilesDir(),in,stamp[0],null,()->new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes(),ticket,(n,total)->{
++                    if(n-last[0]>=50L*1024*1024){last[0]=n;showChatStatus("Import modelu: "+n/1024/1024+" MiB");}
++                });
++            }
++            ticket.check();if(!Arrays.equals(stamp,importStamp072(uri)))throw new IOException("Źródło importu zmieniło metadane.");
++            final SafeModelImport072.Candidate own=candidate;
++            handed=true;
++            selected=SafeModelImport072.activate(own,prior,selection,new SafeModelImport072.Activation(){
++                private Process owner;private boolean attempted;
++                public void start(File file,StartupCancel066 t)throws Exception{
++                    if(!file.equals(own.file)||!previous.equals(model))throw new IOException("Zmienił się wybór modelu.");
++                    // Only now release the old resident engine to respect RAM admission.
++                    stopEngineAndWait();t.check();
++                    model=file;attempted=true;pendingImportCandidate072=file;
++                    try{ensureEngine();}finally{owner=engine;pendingImportCandidate072=null;}
++                }
++                public boolean healthy(){return attempted&&owner!=null&&owner==engine&&textRunning();}
++                public boolean stillReady(){return healthy();}
++                public boolean stopAndConfirm()throws Exception{
++                    if(!attempted)return true;
++                    if(owner==null)return engine==null;
++                    if(engine!=owner)return false;
++                    stopEngineAndWait();return !owner.isAlive()&&engine==null;
++                }
++            },ticket);
++            outcome=selected?"Importowany model gotowy. Poprzednie pliki zachowane.":"Import nie został aktywowany. Zachowano poprzednie pliki; sprawdź zapisany wybór.";
++        }catch(Exception e){
++            if(ticket.finish())outcome="Import lub ładowanie przerwane. Poprzednie pliki zachowane.";
++            else throw e;
++        }finally{
++            if(!handed&&candidate!=null)try{selection.discardIfUnreferenced(candidate);}catch(Exception ignored){}
++            if(!selected)try{model=ImportedModelSelection072.restore(getFilesDir(),prefs).selected;}catch(Exception ignored){model=previous;}
++            pendingImportCandidate072=null;ticket.finish();setupStartup072=null;startupGeneration066=null;
++            ui(()->{if(activeStartup066==ticket){activeStartup066=null;modelStopButton.setVisibility(View.GONE);}});
++        }
++        if(outcome!=null)showSetupStopped072(outcome);
+     }
+     private void startEngine(){
+         if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}
+         File target=model;
+         if(!target.isFile()){
++            if(SafeModelImport072.named(target.getName())){showChatStatus("Brak wybranego importu GGUF. Wybierz zachowany model.");return;}
+             if(previewModel()){downloadConfirm(ModelProfiles.byFile(model.getName()));return;}
+             File fallback=new File(getFilesDir(),"model.gguf");
+             if(fallback.isFile())target=fallback;
+@@ -1864,6 +1937,10 @@
+         final StartupCancel066 startup=startupGeneration066;
+         try{
+             if(startup!=null)startup.check();
++            if(SafeModelImport072.named(model.getName())&&!model.equals(pendingImportCandidate072)){
++                String pointer=ImportedModelSelection072.registry(prefs.getString(ImportedModelSelection072.KEY,"[]")).get(model.getName());
++                SafeModelImport072.verifyRegistered(getFilesDir(),pointer,startup==null?new StartupCancel066():startup);
++            }
+             long available=availableRam(),needed=conversationModelDuringCoding!=null&&ModelProfiles.THREE.filename.equals(model.getName())?CodingProfilePolicy.required067(ModelProfiles.THREE):ModelProfiles.estimatedRam(model.length());
+             if(available<needed)throw new ConversationFailure070.Unavailable(String.format(Locale.ROOT,"Za mało dostępnej pamięci (%.2f GiB, potrzeba ok. %.2f). Zamknij inne aplikacje i spróbuj ponownie.",available/1073741824.0,needed/1073741824.0));
+             try(ServerSocket s=new ServerSocket(0,1,InetAddress.getByName("127.0.0.1"))){port=s.getLocalPort();}
+@@ -9154,6 +9231,7 @@
+         final boolean sourceFallback065=tree!=null&&DiagnosisFallback065.eligible(intent,text);
+         if(temporaryCoding&&(!coderInstalled(selectedCoder)||!CodingProfilePolicy.fits(selectedCoder,availableRam()))){if(sourceFallback065){fallbackDiagnosis065(text);return;}offerCodingDownload(text);return;}
+         if(!temporaryCoding&&ChatStartup.needsModel(intent)&&!model.isFile()){
++            if(SafeModelImport072.named(model.getName())){ordinaryUnavailable070(text,ConversationFailure070.ABSENT);return;}
+             // The ordinary request gets a durable, truthful failed response.
+             // No implicit model download/replay; the existing setup control
+             // remains available for an explicit choice and a fresh request.
