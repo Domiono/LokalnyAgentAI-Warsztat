@@ -189,10 +189,28 @@ def assert_absent(*labels):
   else:raise AssertionError("could not establish stale-control absence at viewport ends")
 def click(label):tap(locate(label));time.sleep(.35)
 def value_text(x):return str(int(x)) if isinstance(x,(int,float)) and x==int(x) else str(x)
+def spelling_popup(r):
+ # Exactly the observed app-owned Android spellcheck window, not any arbitrary dialog.
+ nodes=list(r.iter("node"));visible_nodes=[n for n in nodes if visible(n)]
+ if not visible_nodes or any(n.get("package")!=pkg or n.get("class")=="android.widget.EditText" for n in visible_nodes):return False
+ if len([n for n in visible_nodes if n.get("class")=="android.widget.ListView"])!=1:return False
+ for label in ("ADD TO DICTIONARY","DELETE"):
+  hits=[n for n in visible_nodes if n.get("class")=="android.widget.TextView" and n.get("text")==label and n.get("clickable")=="true" and n.get("enabled")=="true"]
+  if len(hits)!=1:return False
+ return True
+def name_focus_after_tap(r,label,part,before):
+ if label!="Nazwa części" or part is not None or not spelling_popup(r):return r
+ # Observed popup only: no suggestion/dictionary/delete click. Dismiss once, require same unique field already focused and exact prior text.
+ capture("inline-name-spelling-popup")
+ adb("shell","input","keyevent","4");time.sleep(.4);after=snap()
+ q=find(after,label,"android.widget.EditText",part)
+ focused=[n for n in after.iter("node") if n.get("class")=="android.widget.EditText" and n.get("focused")=="true"]
+ assert q is not None and len(focused)==1 and q is focused[0] and q.get("text")==before,("name popup dismissal did not recover exact focus",label,part)
+ TRACE.append({"field":label,"part":part,"event":"one_exact_spelling_popup_dismissed","before":sha(before.encode()),"focus":True});return after
 def enter(label,value,part=None):
  value=value_text(value);kind="android.widget.EditText";n=locate(label,kind,part);assert n.get("enabled")=="true"
  if n.get("text")==value:return
- before=n.get("text");tap(n);time.sleep(.3);focused=[q for q in snap().iter("node") if q.get("class")==kind and q.get("focused")=="true"]
+ before=n.get("text");tap(n);time.sleep(.3);actual_tree=name_focus_after_tap(snap(),label,part,before);focused=[q for q in actual_tree.iter("node") if q.get("class")==kind and q.get("focused")=="true"]
  assert len(focused)==1 and (focused[0].get("content-desc")==label or label=="Napisz wiadomość"),("focus mismatch",label,part)
  assert focused[0].get("text")==before,("before mismatch",label,part)
  adb("shell","input","keycombination","113","29");adb("shell","input","keyevent","67")

@@ -2,7 +2,7 @@
 import base64,hashlib,json,sys
 from pathlib import Path
 R=Path(sys.argv[1]);assert R.is_dir();sha=lambda b:hashlib.sha256(b).hexdigest()
-priority=['source.txt','source-parent.txt','source-proof.txt','exact-current-source.txt','status.txt','ui-result.log','inline-receipt.json','inline-input-trace.json','inline-first-failure.xml','inline-unresolved.xml','inline-default-off.xml','inline-review.xml','inline-actual-preview.xml','inline-saved.xml','inline-wrong-ray-held.xml','inline-foreign-scope.xml','inline-reset.xml','android-runtime.log','qa-apk-proof.txt','qa-certificate-proof.txt','geometry-assets.log','geometry-apk-assets.txt','pinned-qa-dependency.txt','qa-injections.txt','regression-summary.txt','build.txt','emulator.log','crash.log']
+priority=['source.txt','source-parent.txt','source-proof.txt','exact-current-source.txt','status.txt','ui-result.log','inline-receipt.json','inline-input-trace.json','inline-first-failure.xml','inline-name-spelling-popup.xml','inline-unresolved.xml','inline-default-off.xml','inline-review.xml','inline-actual-preview.xml','inline-saved.xml','inline-wrong-ray-held.xml','inline-foreign-scope.xml','inline-reset.xml','android-runtime.log','qa-apk-proof.txt','qa-certificate-proof.txt','geometry-assets.log','geometry-apk-assets.txt','pinned-qa-dependency.txt','qa-injections.txt','regression-summary.txt','build.txt','emulator.log','crash.log']
 entries=[];total=0;included=set()
 for p in sorted(R.rglob('*'),key=lambda p:(priority.index(p.name) if p.name in priority else len(priority),str(p))):
  if not p.is_file() or p.is_symlink():continue
@@ -14,6 +14,6 @@ for p in sorted(R.rglob('*'),key=lambda p:(priority.index(p.name) if p.name in p
   total+=len(b);included.add(n);print('BOB073_INLINE_PROOF',n,h,len(b))
   e=base64.b64encode(b).decode();[print(e[i:i+96]) for i in range(0,len(e),96)];print('BOB073_INLINE_END',n)
 raw=json.dumps(entries,separators=(',',':'),ensure_ascii=False).encode();print('BOB073_INLINE_MANIFEST',sha(raw),base64.b64encode(raw).decode())
-necessary={n for n in ('source.txt','source-parent.txt','source-proof.txt','exact-current-source.txt','ui-result.log','inline-receipt.json','inline-input-trace.json','inline-first-failure.xml','inline-unresolved.xml','android-runtime.log','status.txt') if (R/n).is_file()}
+necessary={n for n in ('source.txt','source-parent.txt','source-proof.txt','exact-current-source.txt','ui-result.log','inline-receipt.json','inline-input-trace.json','inline-first-failure.xml','inline-name-spelling-popup.xml','inline-unresolved.xml','android-runtime.log','status.txt') if (R/n).is_file()}
 assert necessary<=included,('evidence not included',sorted(necessary-included))
 if (R/'status.txt').exists():assert {'source.txt','source-parent.txt','source-proof.txt','status.txt','inline-receipt.json','inline-input-trace.json','inline-default-off.xml','inline-review.xml','inline-actual-preview.xml','inline-saved.xml','inline-wrong-ray-held.xml','inline-foreign-scope.xml','inline-reset.xml','android-runtime.log'}<=included
