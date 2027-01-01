@@ -1,0 +1,7 @@
+PASS 2 exact source trees, tracked bytes, licenses, gitlink exclusion
+g++ (Debian 14.2.0-19) 14.2.0
+943fe25c84cf5b4c2aa3417d21898328cdada466aa2556d26d109557cdb0c68e  cpu-host.o
+  Type:                              REL (Relocatable file)
+  Machine:                           Advanced Micro Devices X86-64
+{"actual_resource_tests": [{"elapsed_ms": 177, "peak_sampled_rss_kib": 30384, "reason": "exit", "returncode": 0, "scenario": "short"}, {"elapsed_ms": 126, "peak_sampled_rss_kib": 67792, "reason": "rss", "returncode": -9, "scenario": "large"}, {"elapsed_ms": 410, "peak_sampled_rss_kib": 5788, "reason": "timeout", "returncode": -9, "scenario": "wait"}], "negative_elf": 8, "status": "PASS host synthetic resource + static parser tests ONLY", "structural_fixture_positive": 1}
+PASS actual scoped cleanup, idempotent, unrelated preserved, symlink and invalid ID held
