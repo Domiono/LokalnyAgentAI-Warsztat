@@ -1,0 +1,76 @@
+name: Bob 0.72 protected Windows direct migration
+on:
+  push:
+    branches: [bob/protected-migration072-r2-probe]
+    paths: ['qa-work/pracus-protected-migration072-r2.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  migration:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/protected-migration072-r2-probe' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: 71
+            ref: 06a4453d88844f3fd8e9092c0d3f667f1b8ef180
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ${{ matrix.ref }}
+          path: upgrade-base
+          persist-credentials: false
+          fetch-depth: 2
+      - shell: pwsh
+        env:
+          BASELINE_REF: ${{ matrix.ref }}
+          BOB_BASELINE_VERSION: ${{ matrix.version }}
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='966c62f79c2f19dc84ffdf05579a5f2ef748a001'
+          if ($parent -notmatch '^[a-f0-9]{40}$' -or (git rev-parse 'HEAD^').Trim() -ne $parent) { throw 'reviewed parent mismatch' }
+          $parentTree='72024c0656a3dffaf7b7007f1fb02d463672eba2'
+          if ($parentTree -notmatch '^[a-f0-9]{40}$' -or (git rev-parse "$parent^{tree}").Trim() -ne $parentTree) { throw 'reviewed parent tree mismatch' }
+          $expectedDelta=@("A`t.github/workflows/bob-android-protected-migration-072-r2.yml","A`t.github/workflows/bob-windows-protected-migration-072-r2.yml","A`tqa-work/android_protected_upgrade072r2.py","A`tqa-work/pracus-protected-migration072-r2.txt","A`tqa-work/windows_protected_upgrade072r2.py")
+          $actualDelta=@(git diff --name-status --no-renames HEAD^ HEAD | Sort-Object -CaseSensitive)
+          if ($LASTEXITCODE -ne 0 -or ($actualDelta -join "`n") -cne ($expectedDelta -join "`n")) { throw 'protected migration activation delta mismatch' }
+          git rev-parse 'HEAD^' | Tee-Object "$proof/source-parent.txt"
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'current source mismatch' }
+          if ((git -C upgrade-base rev-parse HEAD).Trim() -ne $env:BASELINE_REF) { throw 'Incorrect baseline source' }
+          if ($env:BOB_BASELINE_VERSION -eq '71' -and (git -C upgrade-base rev-parse 'HEAD^{tree}').Trim() -ne 'a58676523a7608eceee10f4575ce3ae963971ac5') { throw 'Incorrect immediate release tree' }
+          "Baseline $env:BASELINE_REF; current $(git rev-parse HEAD)" | Set-Content result/version-proof.txt
+          $checkout="$PWD"
+          $exactRoot="$env:RUNNER_TEMP/bob-current-exact"
+          $exactBase="$env:RUNNER_TEMP/bob-baseline-exact"
+          $materialize="import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))"
+          python -c $materialize $checkout $exactRoot $env:GITHUB_SHA | Tee-Object "$proof/exact-current-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c $materialize "$checkout/upgrade-base" $exactBase $env:BASELINE_REF | Tee-Object "$proof/exact-baseline-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $verify="import pathlib as p,sys,hashlib as h,json; root=p.Path(sys.argv[1]); skip=set(sys.argv[3:]); m={f.relative_to(root).as_posix():h.sha256(f.read_bytes()).hexdigest() for f in root.rglob('*') if f.is_file() and f.relative_to(root).as_posix() not in skip}; d=h.sha256((json.dumps(m,sort_keys=True,indent=2,ensure_ascii=False)+'\n').encode()).hexdigest(); assert (len(m),d)==(int(sys.argv[2].split(':')[0]),sys.argv[2].split(':')[1]); print('PASS exact projected map',len(m),d)"
+          python -c $verify $exactRoot "5404:aa096e85f2f244ccdd4671b6fa5f2efbac0eab97ad41e77d4da15a276a8ed27a" ".github/workflows/bob-android-protected-migration-072-r2.yml" ".github/workflows/bob-windows-protected-migration-072-r2.yml" "qa-work/android_protected_upgrade072r2.py" "qa-work/pracus-protected-migration072-r2.txt" "qa-work/windows_protected_upgrade072r2.py" | Tee-Object "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($env:BOB_BASELINE_VERSION -eq '71') { python -c $verify $exactBase "5393:d6e6ea360d076cdf9a623499a2d52ed01a273284a0498fe04795482a7378e10a" | Tee-Object -Append "$proof/source-proof.txt"; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+          $env:BOB_DISPOSABLE_HISTORY='1'
+          $env:PYTHONPATH="$exactRoot/bob-python;$exactRoot/qa-work"
+          python "$exactRoot/qa-work/windows_protected_upgrade072r2.py" $exactBase $exactRoot 2>&1 | Tee-Object "$proof/migration.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
+      - name: Remove disposable source copies
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($n in @('bob-current-exact','bob-baseline-exact')) { if (Test-Path "$env:RUNNER_TEMP/$n") { Remove-Item -Recurse -Force -LiteralPath "$env:RUNNER_TEMP/$n" } }
