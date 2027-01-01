@@ -1,0 +1,1 @@
+Synthetic-only corrected Docker group0 normal + 96MiB deliberate child OOM rejection; fixed terminal diagnostics only; no model, wheel, private data, or deployment.
