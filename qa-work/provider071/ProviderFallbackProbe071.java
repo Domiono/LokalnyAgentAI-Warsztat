@@ -1,0 +1,24 @@
+package pl.localagent.ai;
+import java.io.*;import java.net.*;import java.nio.charset.StandardCharsets;import java.util.*;import org.json.*;
+/** QA exact production fallback chain with injected final connector only. */
+final class ProviderFallbackProbe071 {
+ static ProviderTransportProbe071.Server server;
+ static void check(boolean b){if(!b)throw new AssertionError();}
+ static String capture(PublicSearchTransport071.Endpoint e)throws Exception{if(server==null)throw new IOException("No fixture");try(Socket s=server.connect(e)){return new String(PublicSearchTransport071.read(e,s.getInputStream(),System.nanoTime()+250_000_000L),StandardCharsets.UTF_8);}}
+ interface Work{void run()throws Exception;}static void hold(Work r)throws Exception{try{r.run();throw new AssertionError("Expected HOLD");}catch(Exception expected){}}
+ static void trace(String... expected){List<String> got=new ArrayList<>();for(String r:server.trace)got.add(r.split(" ",2)[0]);check(got.equals(Arrays.asList(expected)));}
+ public static void main(String[] args)throws Exception{try(ProviderTransportProbe071.Server s=new ProviderTransportProbe071.Server(args[0])){server=s;String q="Publiczny artykul testowy";
+  for(String id:Arrays.asList("complete","complete_chunk","truncated_length","truncated_chunk_trailer","duplicate_length","conflicting_framing","oversized","unframed","redirect","foreign_redirect","timeout","compressed","wrong_mime","challenge")){s.general=id;s.trace.clear();JSONObject r=PublicSearch.search(q);boolean primary=Arrays.asList("complete","complete_chunk").contains(id);if(primary){trace("html.duckduckgo.com");check(r.getString("provider").contains("DuckDuckGo"));}else{trace("html.duckduckgo.com","pl.wikipedia.org");check(r.getString("scope").equals("wiki")&&r.getString("provider").contains("Wyszukiwanie ogólne niedostępne")&&r.getJSONArray("links").getJSONObject(0).getString("url").startsWith("https://pl.wikipedia.org/wiki/"));}System.out.println(id+" result="+(primary?"primary":"honest distinct fallback")+" GETs="+s.trace.size());}
+  // Actual typed review uses general-only exact reviewed scope, not broad fallback.
+  String question="Ile wynosi limit pamięci narzędzia Feral w MiB?",query=ResearchPolicy.query(question);check(query!=null);byte[] key=new byte[32];Arrays.fill(key,(byte)'t');Portable070.MacProvider signer=data->{javax.crypto.Mac mac=javax.crypto.Mac.getInstance("HmacSHA256");mac.init(new javax.crypto.spec.SecretKeySpec(key,"HmacSHA256"));return mac.doFinal(data);};
+  TypedResearch071.Goal goal=new TypedResearch071.Goal("scope",question,query,"natural",Arrays.asList(new TypedResearch071.Criterion("pole1","number","Limit pamięci narzędzia Feral: ",".","MiB")),true);TypedResearch071.Review review=new TypedResearch071.Review(signer,goal,sha->true,()->1000L,true);JSONObject pp=review.preview();s.general="truncated_length";s.trace.clear();JSONObject receipt=review.run(pp.getString("token"),pp.getString("plan_sha"),true,PublicSearch::general,(address,observer)->{throw new AssertionError("Unexpected body read");});check(TypedResearch071.verify(signer,goal,receipt,1000));JSONObject result=receipt.getJSONObject("body");check(result.getString("search_state").equals("unavailable")&&result.getJSONArray("attempts").length()==0&&result.getJSONArray("criteria").getJSONObject(0).getString("state").equals("unknown")&&!result.getBoolean("truth_verified"));trace("html.duckduckgo.com");System.out.println("Typed exact reviewed search incomplete: unknown, one GET, zero body/fallback reads.");
+  // Rate-limited primary is never retried, including across requests.
+  s.general="rate_limit";s.trace.clear();JSONObject r=PublicSearch.search(q);trace("html.duckduckgo.com","pl.wikipedia.org");check(r.getString("provider").contains("limit odczytów"));s.trace.clear();hold(()->PublicSearch.general(q));check(s.trace.isEmpty());
+  // Existing authorized technical query chain has only distinct providers. GitHub 429,
+  // primary already in cooldown, then alternate public Wikipedia only.
+  s.github="github429";s.trace.clear();r=PublicSearch.search("Publiczna dokumentacja Python");trace("api.github.com","pl.wikipedia.org");check(r.getString("scope").equals("wiki")&&r.getString("provider").contains("Publiczne repozytoria GitHub niedostępne"));
+  s.trace.clear();s.wiki="json_truncated";hold(()->PublicSearch.search(q));trace("pl.wikipedia.org");
+  s.trace.clear();try(TurnCeiling071.Scope local=TurnCeiling071.enter(TurnCeiling071.Mode.LOCAL_ONLY)){hold(()->PublicSearch.search(q));hold(()->PublicSearch.general(q));hold(()->PublicSearch.specialized("wiki",q));}check(s.trace.isEmpty());
+  System.out.println("PASS exact PublicSearch fallback chain, provider names/scopes, no redirect, 429 no retry, invalid fallback no results, local-only zero GET. Synthetic final connector only.");
+ }finally{server=null;}}
+}

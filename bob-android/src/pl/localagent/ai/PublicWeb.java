@@ -108,7 +108,7 @@ final class PublicWeb {
         byte[] b=addr.getAddress();int a=b[0]&255,c=b[1]&255,d=b[2]&255;
         return a>0&&a<224&&a!=10&&a!=127&&!(a==100&&c>=64&&c<=127)&&!(a==169&&c==254)&&!(a==172&&c>=16&&c<=31)&&!(a==192&&(c==168||c==0||c==88&&d==99))&&!(a==198&&(c==18||c==19||c==51&&d==100))&&!(a==203&&c==0&&d==113);
     }
-    private static InetAddress resolvePublic(String host)throws Exception{TurnCeiling071.require(TurnCeiling071.Effect.PUBLIC_READ);
+    static InetAddress resolvePublic(String host)throws Exception{TurnCeiling071.require(TurnCeiling071.Effect.PUBLIC_READ);
         InetAddress selected=null;for(InetAddress a:InetAddress.getAllByName(host)){if(a instanceof Inet4Address){if(!publicIP(a))throw new IOException("Adres prywatny lub zastrzeżony.");if(selected==null)selected=a;}}
         ResearchStop059.check();
         if(selected==null)throw new IOException("Brak publicznego adresu IPv4.");return selected;

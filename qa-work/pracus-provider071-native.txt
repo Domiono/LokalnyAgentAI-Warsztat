@@ -1,0 +1,1 @@
+Bob 0.71 strict public provider framing and scoped evidence review. Synthetic native/Windows gate; no actual public TLS. Exact parent 9cce71ea17a09af9270d43357b281fe670511e2a.

@@ -63,9 +63,6 @@ final class PublicHtmlSearch {
   return new ArrayList<>(rows.values());
  }
  static List<String[]> query(String text)throws Exception{
-  String q=PublicSearchPolicy.check(text);VisualWebFetch.Result r=VisualWebFetch.get(VisualWebPolicy.search(q),new VisualWebPolicy.Budget(),true,HOST);
-  if(!r.mime.equals("text/html")&&!r.mime.equals("application/xhtml+xml"))throw new IOException("Wyszukiwarka nie zwróciła HTML.");
-  if(r.bytes.length>1024*1024)throw new IOException("Za duża odpowiedź wyszukiwarki.");
-  return parse(new String(r.bytes,StandardCharsets.UTF_8));
+  return parse(PublicSearchTransport071.fetch("general",text));
  }
 }
