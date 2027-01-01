@@ -120,9 +120,36 @@ def select_project(name):
   time.sleep(.5)
  else:raise AssertionError("persisted SAF scope not updated")
  print("PASS real persisted SAF project",name,flush=True)
+def clear_dialog_button(r):
+ ns=list(r.iter("node"))
+ title=[n for n in ns if n.get("package")==pkg and n.get("text","").casefold()=="wyczyścić rozmowę?".casefold() and n.get("class")=="android.widget.TextView"]
+ buttons=[n for n in ns if n.get("package")==pkg and n.get("resource-id")=="android:id/button1" and n.get("class")=="android.widget.Button" and n.get("text","").casefold()=="wyczyść".casefold() and n.get("enabled")=="true" and n.get("clickable")=="true"]
+ return buttons[0] if len(title)==1 and len(buttons)==1 else None
+def clear_dialog_diagnostic(label):
+ # Actual synthetic QA control metadata only, bounded even if wrong screen.
+ try:
+  r=ET.fromstring(dump())
+  ns=list(r.iter("node"))
+  rows=[]
+  for n in ns:
+   if n.get("package")!=pkg:continue
+   if n.get("class") not in ("android.widget.Button","android.widget.TextView"):continue
+   row={k:n.get(k,"")[:120] for k in ("resource-id","class","text","enabled","clickable","bounds")}
+   if len(rows)<24:rows.append(row)
+  print("CLEAR_DIALOG_QA "+json.dumps({"stage":label,"controls":rows,"total_nodes":len(ns)},ensure_ascii=False),flush=True)
+ except Exception as e:
+  print("CLEAR_DIALOG_QA "+json.dumps({"stage":label,"diagnostic_error":type(e).__name__}),flush=True)
 def clear_history():
+ before=history();assert before and before[-1].get("anchor",{}).get("unmet_goal073",{}).get("status")=="needs_design"
  tap(node("Narzędzia i ustawienia"));reveal("Wyczyść historię rozmowy");tap(node("Wyczyść historię rozmowy"))
- tap(wait_for(lambda r:next((n for n in r.iter("node") if n.get("text")=="Wyczyść" and n.get("enabled")=="true"),None),timeout=30))
+ try:
+  confirm=wait_for(clear_dialog_button,timeout=30)
+  assert history()==before,"history changed before explicit positive confirmation"
+  print("PASS exact clear dialog title and enabled clickable positive control; prior history unchanged",flush=True)
+  clear_dialog_diagnostic("before-confirm")
+ except Exception:
+  clear_dialog_diagnostic("missing-or-invalid-confirm");raise
+ tap(confirm)
  tap(node("Czat"));assert history()==[]
  print("PASS actual clear history",flush=True)
 def verify_table(row):
