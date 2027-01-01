@@ -933,7 +933,7 @@ public class MainActivity extends Activity {
             ui(()->{
                 if(pilotStop070!=stop)return;pilotStop070=null;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);
                 String next=pilotNext070;TurnCeiling071.Mode ceiling=pilotNextCeiling071;pilotNext070=null;pilotNextCeiling071=null;
-                if(next!=null){boolean widens=ceiling==TurnCeiling071.Mode.STANDARD&&TurnCeiling071.current()==TurnCeiling071.Mode.LOCAL_ONLY;if(!closed&&!appHidden&&!widens&&next.equals(chatInput.getText().toString().trim())&&ceiling==nextCeiling071){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(ceiling)){chatSend();}}else showChatStatus("Polecenie czeka. Sprawdź zakres i wyślij ponownie.");return;}
+                if(next!=null){boolean widens=ceiling==TurnCeiling071.Mode.STANDARD&&TurnCeiling071.current()==TurnCeiling071.Mode.LOCAL_ONLY;if(!closed&&!appHidden&&!widens&&next.equals(chatInput.getText().toString().trim())&&ceiling==nextCeiling071){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(ceiling)){chatSend();}}else{String held="Polecenie czeka. Sprawdź zakres i wyślij ponownie.";status.setText(held);showChatStatus(held);}return;}
                 try{
                     if(done==null||owning==null||!folder.equals(tree))throw new IOException(NativeReadPilot070.HOLD);
                     if(!stop.get()&&!appHidden&&"done".equals(done.get("phase"))){chatHistory=state.publish(chatHistory,owning,scope,done);renderChat();showChatStatus("Lokalny wynik zapisany w rozmowie.");}
