@@ -5,6 +5,7 @@ import smoke_extracted_windows071 as smoke
 # Official public archive SHA256 metadata; no binary has been acquired in proposal.
 DIST={
  'llama':('https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-win-cpu-x64.zip','6ddc1b22f4d41c191097cb1474e6ccc64d76f006c2b178cb04c61e64cddc103f',40*1024**2),
+ 'llama-license':('https://raw.githubusercontent.com/ggml-org/llama.cpp/7b923e60af99239b876f33c192b736623ab573cf/LICENSE','94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d',1078),
  'sd':('https://github.com/leejet/stable-diffusion.cpp/releases/download/master-955-b7a74e6/sd-master-b7a74e6-bin-win-cpu-x64.zip','08c6b1015370f10c3ee1e689b42738d6281c910b375aefc755f3b49989e779a1',25*1024**2),
  'python':('https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip','4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3',15*1024**2),
  'node':('https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip','97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc',40*1024**2),
@@ -50,7 +51,10 @@ def select(plan,source,downloads):
     b=(source/o['member']).read_bytes()
    elif o['input']=='reviewed_generated_literal':b=o['utf8_text'].encode()
    elif o['input']=='actual_released_070_zip':
-    if n=='models/DODAJ-MODEL.txt':b=MODEL_NOTE
+    if n=='llama/LICENSE':
+     need((row['bytes'],row['sha256'])==(1078,DIST['llama-license'][1]),'exact prior llama LICENSE member pin')
+     b=(downloads/'llama-license').read_bytes()
+    elif n=='models/DODAJ-MODEL.txt':b=MODEL_NOTE
     elif n=='python/python312._pth':b=PTH
     elif n=='sd/SD-Turbo-LICENSE.md':b=(downloads/'sd-license').read_bytes()
     elif n=='sd/SD-Turbo-NOTICE.txt':b=(downloads/'sd-notice').read_bytes()
