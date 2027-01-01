@@ -1,0 +1,2 @@
+Bob AI 0.71: reviewed isolated CPU inference worker link and disposable x86_64 API35 negative no-weight QA.
+ARM64 compile-only; no weights, no OpenCL, no image generation, no user device, no release, no artifacts.

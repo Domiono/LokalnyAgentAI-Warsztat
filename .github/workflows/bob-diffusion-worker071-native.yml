@@ -1,0 +1,109 @@
+# INERT TEMPLATE. Root replaces only exact A/C audit-parent placeholders.
+name: Bob 071 diffusion CPU worker linked entrypoints and native negative QA
+on:
+  push:
+    branches: ['bob/diffusion-worker071-native-probe']
+    paths: ['qa-work/diffusion-worker071-native-probe.txt']
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  AUDIT: docs/work/architecture071/prototypes/creativity/diffusion-worker071
+jobs:
+  compile:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.ref == 'refs/heads/bob/diffusion-worker071-native-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [arm64, emulator-x64]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact branch, source-only audit parent, narrow activation delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Domiono/LokalnyAgentAI-Warsztat
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          python3 -c 'import json,os; r=json.load(open(os.environ["GITHUB_EVENT_PATH"],encoding="utf-8"))["repository"]; assert r["full_name"]=="Domiono/LokalnyAgentAI-Warsztat" and r["private"] is False'
+          test "$GITHUB_REF" = refs/heads/bob/diffusion-worker071-native-probe
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 892d277ffa627f7263018fc645b07b83f55502ad
+          test "$(git rev-parse HEAD^^)" = d47a9d7f1cf8e0654a470fd4aa86f421004ec1f7
+          test "$(git rev-parse "$(git rev-parse HEAD^^)^{tree}")" = 6a2382fe373ef05af4916bf02ed8d6c0c50b41ad
+          test "$(git rev-parse "$(git rev-parse HEAD^)^{tree}")" = 8df35c0c45de3ad0addbabc6508ec8bd519698a3
+          printf 'exact reviewed source=%s\n' "$GITHUB_SHA"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-diffusion-worker071-native.yml\nA\tqa-work/diffusion-worker071-native-probe.txt')"
+          echo '5d33d4c50172884dec2bbb1a8ba607e92239b17acd8e5a16c254d75902c965ae  qa-work/diffusion-worker071-native-probe.txt' | sha256sum -c -
+          echo '679cdd939279f8e506c40bfee95c541272405f23e24ea0b7cab38fc110e468bd  '"$AUDIT/manifest.sha256" | sha256sum -c -
+          (
+            cd "$AUDIT"
+            sha256sum -c manifest.sha256
+            expected=$(awk '{print $2}' manifest.sha256; echo manifest.sha256)
+            actual=$(find . -maxdepth 1 -type f -printf '%f\n')
+            test "$(printf '%s\n' "$expected" | sort)" = "$(printf '%s\n' "$actual" | sort)"
+            test -z "$(find . -mindepth 1 -maxdepth 1 ! -type f -print)"
+          )
+          # Source-only audit parent adds precisely the frozen manifest paths plus manifest itself.
+          expected=$(cd "$AUDIT"; { awk '{print $2}' manifest.sha256; echo manifest.sha256; } | sort | sed "s#^#A\t$AUDIT/#")
+          test "$(git diff --name-status HEAD^^ HEAD^)" = "$expected"
+          test -z "$(git status --porcelain)"
+          bash -n "$AUDIT/source_fetch_cpu.sh" "$AUDIT/build_cpu.sh" "$AUDIT/scratch_cleanup.sh" "$AUDIT/test_cleanup.sh" "$AUDIT/run_one_shot.sh" "$AUDIT/boot_emulator.sh" "$AUDIT/native_qa.sh.proposal"
+          python3 "$AUDIT/test_worker_elf.py"
+          python3 "$AUDIT/test_one_shot.py"
+          bash "$AUDIT/test_cleanup.sh"
+          cmake --version
+          ninja --version
+          sha256sum "$(command -v cmake)" "$(command -v ninja)"
+          tmp=$(mktemp -d "$RUNNER_TEMP/bob-worker-host-scope.XXXXXXXX")
+          trap 'rm -rf --one-file-system -- "$tmp"' EXIT
+          g++ -std=c++17 -Wall -Wextra -Werror "$AUDIT/test_scope.cpp" -o "$tmp/scope"
+          "$tmp/scope"
+          rm -rf --one-file-system -- "$tmp"
+          trap - EXIT
+      - name: Exact CPU worker build and bounded native negative QA
+        shell: bash
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Domiono/LokalnyAgentAI-Warsztat
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/bob/diffusion-worker071-native-probe
+          python3 -c 'import json,os; r=json.load(open(os.environ["GITHUB_EVENT_PATH"],encoding="utf-8"))["repository"]; assert r["full_name"]=="Domiono/LokalnyAgentAI-Warsztat" and r["private"] is False'
+          [[ "$MODE" == arm64 || "$MODE" == emulator-x64 ]]
+          umask 077
+          source "$AUDIT/scratch_cleanup.sh"
+          scratch=$(owned_scratch)
+          test ! -e "$scratch" && test ! -L "$scratch"
+          mkdir -m 700 -- "$scratch"
+          trap 'cleanup_scratch' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          bash "$AUDIT/run_one_shot.sh" "$scratch" "$MODE"
+          test -z "$(git status --porcelain)"
+          cleanup_scratch
+          trap - EXIT INT TERM
+          echo 'PASS exact CPU worker scoped proof; owned scratch removed; no binaries uploaded'
+      - name: Always verify scoped runner cleanup
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Never source unverified audit code on a failed parent/manifest guard.
+          # Reimplement only the fixed scoped path and cleanup in this step.
+          [[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ && "${GITHUB_RUN_ATTEMPT:-}" =~ ^[0-9]+$ && -n "${RUNNER_TEMP:-}" ]]
+          root=$(realpath -- "$RUNNER_TEMP")
+          [[ -d "$root" && "$root" != / ]]
+          scratch="$root/bob-diffusion-cpu071-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -L "$scratch"
+          if [[ -e "$scratch" ]]; then
+            test -d "$scratch"
+            rm -rf --one-file-system -- "$scratch"
+          fi
+          test ! -e "$scratch" && test ! -L "$scratch"
+          echo 'PASS owned scratch absent'
