@@ -1,0 +1,59 @@
+name: Bob 0.71 explicit local-only Windows browser
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-offline071.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  offline-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and pinned browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if ((git rev-parse 'HEAD^').Trim() -ne 'b04ec30ac46d1e77a9ba4ec4226e823ce5b203dd') { throw 'parent mismatch' }
+          $expected=@('.github/workflows/bob-pilot-071-offline-android.yml', '.github/workflows/bob-pilot-071-offline-windows.yml', 'bob-android/src/pl/localagent/ai/BrowserPanel.java', 'bob-android/src/pl/localagent/ai/GitHubControl.java', 'bob-android/src/pl/localagent/ai/GoalPublicResearch068.java', 'bob-android/src/pl/localagent/ai/MainActivity.java', 'bob-android/src/pl/localagent/ai/ModelTransfer065.java', 'bob-android/src/pl/localagent/ai/PublicSearch.java', 'bob-android/src/pl/localagent/ai/PublicWeb.java', 'bob-python/agent.py', 'bob-python/chat_agent.py', 'bob-python/github_control.py', 'bob-python/goal_public_research068.py', 'bob-python/gui.py', 'bob-python/photo_chat059.py', 'bob-python/public_web.py', 'bob-python/web_search.py', 'bob-python/workshop.py', 'qa-work/offline071/QueueCeilingProof071.java', 'qa-work/offline071/TestTurnCeiling071.java', 'qa-work/offline071/android_ceiling071.py', 'qa-work/offline071/android_ceiling_boundary071.py', 'qa-work/offline071/android_queue071.py', 'qa-work/offline071/browser071.py', 'qa-work/offline071/heldout071.py', 'qa-work/offline071/http071.py', 'qa-work/offline071/inject_boundary071.py', 'qa-work/offline071/inject_ceiling071.py', 'qa-work/offline071/inject_queue071.py', 'qa-work/offline071/test071.py', 'qa-work/offline071/ui071.js', 'qa-work/pracus-offline071.txt') | Sort-Object
+          $actual=@(git diff --name-only HEAD^ HEAD) | Sort-Object
+          if (($actual -join "`n") -ne ($expected -join "`n")) { throw 'unreviewed paths changed' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-offline071.txt).Trim() -ne "A`tqa-work/pracus-offline071.txt") { throw 'marker not newly added' }
+          $exactRoot="$env:RUNNER_TEMP/bob-offline-exact071"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object result/exact-current-source.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-python/turn_ceiling071.py").Hash -ne '948b045aae5e5ca4d3f5928121c1190d2e21913429d763e86bd7ecd86ce0439b') { throw 'scope mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/offline071/browser071.py").Hash -ne '90e68606bc65c1c4fde6186ebe564378da6b17a8ebdff0be3110847b7120bd03') { throw 'fixture mismatch' }
+          "BOB_OFFLINE071_ROOT=$exactRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows local-only authenticated ingress and browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result/offline | Out-Null
+          $proof=(Resolve-Path result/offline).Path
+          $status=(Resolve-Path result).Path
+          Set-Location $env:BOB_OFFLINE071_ROOT
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work;$PWD/qa-work/offline071"
+          python -m unittest -v test071 heldout071 http071 test_program_pilot070 test_program_pilot_ui070 test_diagnostic_transport070 test_program_browser_race070 2>&1 | Tee-Object "$proof/review.log"
+          if ($LASTEXITCODE) { exit 1 }
+          node qa-work/offline071/ui071.js bob-python/gui.py 2>&1 | Tee-Object "$proof/js.log"
+          if ($LASTEXITCODE) { exit 1 }
+          python qa-work/offline071/browser071.py 2>&1 | Tee-Object "$proof/browser.log"
+          if ($LASTEXITCODE) { exit 1 }
+          'PASS actual Windows local-only authenticated provider cut, UI, local read and explicit standard' | Tee-Object "$status/status.txt"
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows

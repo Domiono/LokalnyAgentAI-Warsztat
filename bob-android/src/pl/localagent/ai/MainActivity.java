@@ -34,6 +34,8 @@ public class MainActivity extends Activity {
     private volatile File model;
     private volatile File conversationModelDuringCoding;
     private String pendingCodingFolderText,offlineSkipText,symptomSkip066;
+    private TurnCeiling071.Mode nextCeiling071=TurnCeiling071.Mode.STANDARD,pendingCodingFolderCeiling071,pilotNextCeiling071;
+    private Button ceilingButton071; private TextView ceilingStatus071;
     private Uri tree;private TextView chatProject;private boolean previousProjectUnavailable;
     private TextView status, project, response, pending;
     private EditText task, lesson, ghOwner, ghRepo, ghToken, ghBranch, ghWorkflow, ghRun, assetPath;
@@ -151,6 +153,9 @@ public class MainActivity extends Activity {
         });
         modelStopButton.setVisibility(View.GONE);
         composer.addView(modelStopButton);
+        ceilingButton071=chatButton("Ta wiadomość: standardowo",v->{if(busy){showChatStatus("Trwa zadanie. Zakres nowej wiadomości wybierz po jego zakończeniu.");return;}nextCeiling071=nextCeiling071==TurnCeiling071.Mode.STANDARD?TurnCeiling071.Mode.LOCAL_ONLY:TurnCeiling071.Mode.STANDARD;drawCeiling071();});
+        ceilingButton071.setContentDescription("Dostęp tej wiadomości");composer.addView(ceilingButton071);
+        ceilingStatus071=labelCeiling071();composer.addView(ceilingStatus071);
         LinearLayout inputRow=new LinearLayout(this);inputRow.setOrientation(LinearLayout.HORIZONTAL);inputRow.setGravity(android.view.Gravity.BOTTOM);composer.addView(inputRow);
         final Button quickSetup059=chatButton("⋯",v->showCompactChatOptions());
         quickSetup059.setContentDescription("Projekt i model rozmowy");
@@ -505,16 +510,16 @@ public class MainActivity extends Activity {
     }
     private void runWavTrimControl068(String control,Uri folder,JSONObject prior,JSONArray history){
         if(busy)return;if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}busy=true;status.setText("Sprawdzam zapis kopii WAV…");final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);activeGoalStop068=stop;
-        worker.submit(()->{TextWorkshop065.Result result;try{result=WavTrimFollow068.control(wavTrimHost068(folder,stop),control,prior,history);}catch(Exception e){result=new TextWorkshop065.Result(WavTrimFollow068.UNCERTAIN,null);}final TextWorkshop065.Result done=result;ui(()->{if(activeGoalStop068!=stop)return;activeGoalStop068=null;busy=false;chatAppendAnchor(done.text,null,done.anchor);status.setText("Lokalny etap zakończony.");showChatStatus("Gotowe.");refreshChatActions();});});
+        submitScoped071(()->{TextWorkshop065.Result result;try{result=WavTrimFollow068.control(wavTrimHost068(folder,stop),control,prior,history);}catch(Exception e){result=new TextWorkshop065.Result(WavTrimFollow068.UNCERTAIN,null);}final TextWorkshop065.Result done=result;ui(()->{if(activeGoalStop068!=stop)return;activeGoalStop068=null;busy=false;chatAppendAnchor(done.text,null,done.anchor);status.setText("Lokalny etap zakończony.");showChatStatus("Gotowe.");refreshChatActions();});});
     }
     private DerivedGoal068.Host derivedHost068(Uri folder,java.util.concurrent.atomic.AtomicBoolean stop)throws Exception{String project=hash(folder.toString());DerivedGoal068.Host host=new DerivedGoal068.Host(project,path->derivedRead068(folder,path),out->{derivedAbsent068(folder,out);},(src,out,data)->derivedPublish068(folder,src,out,data),(src,out)->derivedDistinct068(folder,src,out),()->Objects.equals(folder,tree),()->closed||appHidden||stop.get()||Thread.currentThread().isInterrupted(),msg->ui(()->{status.setText(msg);showChatStatus(msg);}),new ArtifactReceipt068.PrefStore(prefs));host.proofs=new DerivedFollow068.PrefStore(prefs);return host;}
     private void runDerivedFollow068(DerivedFollow068.Action action,String text,Uri folder,JSONObject prior,JSONArray history){if(busy)return;if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
         busy=true;status.setText("Sprawdzam ostatnią lokalną kopię…");final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);activeGoalStop068=stop;researchStopButton.setText("Przerwij plan przed zapisem");researchStopButton.setEnabled(true);researchStopButton.setVisibility(View.VISIBLE);
-        worker.submit(()->{TextWorkshop065.Result result;try{result=DerivedFollow068.handle(derivedHost068(folder,stop),action,text,prior,history);}catch(Exception e){result=new TextWorkshop065.Result(DerivedFollow068.HOLD,null);}final TextWorkshop065.Result done=result;ui(()->{if(activeGoalStop068!=stop)return;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);chatAppendAnchor(done.text,null,done.anchor);status.setText("Lokalny etap zakończony.");showChatStatus("Gotowe.");refreshChatActions();});});}
+        submitScoped071(()->{TextWorkshop065.Result result;try{result=DerivedFollow068.handle(derivedHost068(folder,stop),action,text,prior,history);}catch(Exception e){result=new TextWorkshop065.Result(DerivedFollow068.HOLD,null);}final TextWorkshop065.Result done=result;ui(()->{if(activeGoalStop068!=stop)return;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);chatAppendAnchor(done.text,null,done.anchor);status.setText("Lokalny etap zakończony.");showChatStatus("Gotowe.");refreshChatActions();});});}
     private void runDerivedGoal068(DerivedGoal068.Goal action,String text,Uri folder,JSONObject prior,JSONArray oldHistory){
         if(busy)return;if(folder==null){chatReply("Wybierz folder źródeł projektu.");return;}
         busy=true;status.setText("Przygotowuję lokalny plan PNG…");final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);activeGoalStop068=stop;researchStopButton.setText("Przerwij plan przed zapisem");researchStopButton.setEnabled(true);researchStopButton.setVisibility(View.VISIBLE);
-        worker.submit(()->{TextWorkshop065.Result result;try{DerivedGoal068.Host host=derivedHost068(folder,stop);result=action.control==null?DerivedGoal068.run(host,text,action):DerivedGoal068.control(host,action,prior,oldHistory);}
+        submitScoped071(()->{TextWorkshop065.Result result;try{DerivedGoal068.Host host=derivedHost068(folder,stop);result=action.control==null?DerivedGoal068.run(host,text,action):DerivedGoal068.control(host,action,prior,oldHistory);}
             catch(Exception e){result=new TextWorkshop065.Result(DerivedGoal068.UNCERTAIN,null);}final TextWorkshop065.Result done=result;ui(()->{if(activeGoalStop068!=stop)return;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);chatAppendAnchor(done.text,null,done.anchor);status.setText("Lokalny etap zakończony.");showChatStatus("Gotowe.");refreshChatActions();});});
     }
     private void runNaturalChart069(String text,NaturalChart069.Request request,JSONObject prior){
@@ -847,7 +852,7 @@ public class MainActivity extends Activity {
                       public boolean validForeground(){return !closed&&!appHidden&&prefs.getBoolean(GEOMETRY_OPT070,false);}
                       public boolean claim(boolean cancellable){if(busy||closed||!prefs.getBoolean(GEOMETRY_OPT070,false))return false;busy=true;geometryStop070.setVisibility(cancellable?View.VISIBLE:View.GONE);return true;}
                       public void release(){busy=false;geometryStop070.setVisibility(View.GONE);}
-                      public void worker(Runnable run){worker.submit(run);}
+                      public void worker(Runnable run){submitScoped071(run);}
                       public void releaseOwnedText()throws Exception{
                           if(startupGeneration066!=null||conversationModelDuringCoding!=null)throw new IOException(GeometryReviewState070.HOLD);
                           releaseTextForHeavyLocal068(true);
@@ -917,17 +922,17 @@ public class MainActivity extends Activity {
         catch(Exception e){showChatStatus("Nie potwierdziłem zapisanego planu. Wybierz nowy cel.");}
     }
     private void nativePilotRun070(AndroidReadState070 state,Uri folder,JSONArray history,Map<String,Object> scope){
-        if(busy||folder==null)return;busy=true;pilotNext070=null;
+        if(busy||folder==null)return;busy=true;pilotNext070=null;pilotNextCeiling071=null;
         final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);pilotStop070=stop;activeGoalStop068=stop;
         researchStopButton.setText("Przerwij odczyt");researchStopButton.setEnabled(true);researchStopButton.setVisibility(View.VISIBLE);
-        worker.submit(()->{
+        submitScoped071(()->{
             Map<String,Object> result=null;NativeReadPilot070 host=null;
             try{host=nativePilotHost070(folder);result=state.run(history,host,scope,()->closed||appHidden||stop.get()||!Objects.equals(folder,tree)||Thread.currentThread().isInterrupted(),event->ui(()->{if(pilotStop070==stop)showChatStatus("Lokalny krok "+event.get("id")+" · "+event.get("event"));}));}catch(Exception ignored){}
             final Map<String,Object> done=result;final NativeReadPilot070 owning=host;
             ui(()->{
                 if(pilotStop070!=stop)return;pilotStop070=null;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);
-                String next=pilotNext070;pilotNext070=null;
-                if(next!=null){if(!closed&&!appHidden&&next.equals(chatInput.getText().toString().trim()))chatSend();return;}
+                String next=pilotNext070;TurnCeiling071.Mode ceiling=pilotNextCeiling071;pilotNext070=null;pilotNextCeiling071=null;
+                if(next!=null){boolean widens=ceiling==TurnCeiling071.Mode.STANDARD&&TurnCeiling071.current()==TurnCeiling071.Mode.LOCAL_ONLY;if(!closed&&!appHidden&&!widens&&next.equals(chatInput.getText().toString().trim())&&ceiling==nextCeiling071){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(ceiling)){chatSend();}}else showChatStatus("Polecenie czeka. Sprawdź zakres i wyślij ponownie.");return;}
                 try{
                     if(done==null||owning==null||!folder.equals(tree))throw new IOException(NativeReadPilot070.HOLD);
                     if(!stop.get()&&!appHidden&&"done".equals(done.get("phase"))){chatHistory=state.publish(chatHistory,owning,scope,done);renderChat();showChatStatus("Lokalny wynik zapisany w rozmowie.");}
@@ -940,7 +945,7 @@ public class MainActivity extends Activity {
         if(busy)return;if("follow_repair".equals(action.operation)&&(proposal!=null||groupProposal!=null)){chatAppendAnchor(GoalRepairFollow068.PENDING,null,action.keep);return;}busy=true;status.setText("Przygotowuję lokalny plan…");
         final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);activeGoalStop068=stop;
         researchStopButton.setText("Przerwij odczyt");researchStopButton.setEnabled(true);researchStopButton.setVisibility(View.VISIBLE);
-        worker.submit(()->{
+        submitScoped071(()->{
             TextWorkshop065.Result result;final Proposal[] reviewed=new Proposal[1];
             try{
                 GoalFlow068.Host host=new GoalFlow068.Host(project,path->goalResolve068(folder,path),(kind,args)->readLocalTool065(folder,kind,args),()->folder!=null&&Objects.equals(folder,tree),new GoalReadRunner068.PrefStore(prefs),goalScopeStore068(),()->closed||appHidden||stop.get()||Thread.currentThread().isInterrupted(),(i,n)->ui(()->{status.setText("Sprawdzam lokalny krok "+i+"/"+n+"…");showChatStatus("Sprawdzam lokalny krok "+i+"/"+n+"…");}));
@@ -1010,7 +1015,7 @@ public class MainActivity extends Activity {
             public void run(java.util.concurrent.Callable<JSONObject> w,java.util.function.Consumer<JSONObject> done){
                 if(busy)return;busy=true;ResearchStop059 run=new ResearchStop059();activeResearch=run;publicPilotActive070=run;
                 researchStopButton.setText("Przerwij odczyt");researchStopButton.setEnabled(true);researchStopButton.setVisibility(View.VISIBLE);
-                worker.submit(()->{JSONObject result=null;try{result=run.execute(w);}catch(Exception ignored){}
+                submitScoped071(()->{JSONObject result=null;try{result=run.execute(w);}catch(Exception ignored){}
                     final JSONObject r=result;ui(()->{if(activeResearch!=run)return;activeResearch=null;publicPilotActive070=null;busy=false;researchStopButton.setVisibility(View.GONE);
                         if(run.finish()&&!closed&&!appHidden)done.accept(r);else showChatStatus("Wstrzymano publiczny odczyt. Otwórz zapisany wynik z menu.");});});
             }
@@ -1029,7 +1034,7 @@ public class MainActivity extends Activity {
         researchStopButton.setText("Przerwij odczyt");
         researchStopButton.setEnabled(true);
         researchStopButton.setVisibility(View.VISIBLE);
-        worker.submit(()->{
+        submitScoped071(()->{
             Runnable action;
             try{
                 action=run.execute(work);
@@ -1127,6 +1132,7 @@ public class MainActivity extends Activity {
         }).show();
     }
     private void creativePlan(String tool,JSONObject recipe,String message)throws Exception{
+        TurnCeiling071.require(TurnCeiling071.Effect.REMOTE);
         JSONObject p;
         try{p=chatFlow.stage(ghSession,tool,recipe);}
         catch(WorkshopGenerator066.Unavailable unavailable){
@@ -1147,13 +1153,16 @@ public class MainActivity extends Activity {
     private TextView label(String t,int size){TextView x=new TextView(this);x.setText(t);x.setTextSize(size);x.setTextColor(Color.rgb(230,239,250));x.setPadding(0,dp(8),0,dp(8));panel.addView(x);return x;}
     private EditText input(String hint,boolean secret){EditText e=new EditText(this);e.setHint(hint);e.setSingleLine(true);if(secret)e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);panel.addView(e);return e;}
     private void button(String t,View.OnClickListener click){Button b=new Button(this);b.setText(t);b.setAllCaps(false);b.setOnClickListener(click);panel.addView(b);}
-    private void ui(Runnable r){if(!closed)runOnUiThread(r);}
+    private void ui(Runnable r){if(!closed)runOnUiThread(TurnCeiling071.bind(r));}
+    private void submitScoped071(Runnable r){worker.submit(TurnCeiling071.bind(r));}
+    private TextView labelCeiling071(){TextView v=new TextView(this);v.setTextColor(Color.rgb(193,198,205));v.setTextSize(12);v.setVisibility(View.GONE);return v;}
+    private void drawCeiling071(){if(ceilingButton071!=null)ceilingButton071.setText(nextCeiling071==TurnCeiling071.Mode.LOCAL_ONLY?"Ta wiadomość: lokalnie (bez publicznych i zdalnych odczytów)":"Ta wiadomość: standardowo");}
     private String modelSelectionText(){ModelProfiles p=ModelProfiles.byFile(model.getName());return "Model: "+(p==null?model.getName():p.name)+(model.isFile()?" · zapisany":" · niepobrany")+(conversationModelDuringCoding!=null?" · tylko na czas kodowania":" · Zmień");}
     private void showChatStatus(String value){ui(()->{boolean ready=textRunning();if(chatSelectedModel!=null)chatSelectedModel.setText(modelSelectionText());if(chatModelStatus!=null)chatModelStatus.setText(!ready&&value.startsWith("Rozmowa gotowa")?"Model nieuruchomiony. Wybierz model lub włącz rozmowę.":value);if(modelStartButton!=null)modelStartButton.setVisibility(ready?View.GONE:View.VISIBLE);});}
     private void job(String message,Job op){job(message,op,null);}
     private void job(String message,Job op,Runnable afterSuccess){
         if(busy){status.setText("Trwa inne zadanie.");showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}busy=true;status.setText(message);
-        worker.submit(()->{boolean success=false;try{op.run();success=true;}catch(Exception e){String msg="Błąd: "+String.valueOf(e.getMessage());ui(()->status.setText(msg));showChatStatus(msg);}finally{busy=false;if(success&&afterSuccess!=null)ui(afterSuccess);}});
+        submitScoped071(()->{boolean success=false;try{op.run();success=true;}catch(Exception e){String msg="Błąd: "+String.valueOf(e.getMessage());ui(()->status.setText(msg));showChatStatus(msg);}finally{busy=false;if(success&&afterSuccess!=null)ui(afterSuccess);}});
     }
     private boolean textRunning(){java.lang.Process p=engine;return engineReady&&p!=null&&p.isAlive();}
     /** Only the already-exclusive local job worker calls this after its own preflight. */
@@ -1227,6 +1236,7 @@ public class MainActivity extends Activity {
         showChatStatus(warning==null?"Przywrócono model rozmowy. Napisz wiadomość, a uruchomię go automatycznie.":warning+" Przed uruchomieniem rozmowy sprawdzę, czy proces zakończono.");
     }
     private void offerCodingDownload(String resumeText){
+        if(!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){showChatStatus(TurnCeiling071.MESSAGE+" Najpierw wybierz zainstalowany model.");return;}
         ModelProfiles profile=ModelProfiles.CODE_FOUR;File target=new File(getFilesDir(),profile.filename);
         if(busy)return;
         if(textRunning()){
@@ -1328,14 +1338,14 @@ public class MainActivity extends Activity {
         return String.format(Locale.ROOT,"%s%s — plik %.2f GB, RAM ok. %.1f GiB%s",recommended&&!textRunning()?"Polecany teraz: ":"",label,profile.size/1e9,ModelProfiles.estimatedRam(profile.size)/1073741824.0,availability);
     }
     private void choosePolishModel(String resume){
-        if(busy)return;long free=availableRam();
+        if(busy)return;if(!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){showChatStatus(TurnCeiling071.MESSAGE+" Wybierz model osobno w ustawieniach.");return;}long free=availableRam();
         ModelProfiles[] profiles={ModelProfiles.BIELIK_SMALL,ModelProfiles.BIELIK_COMPACT,ModelProfiles.BIELIK_LARGE};
         int pick=ModelProfiles.fitsRam(free,profiles[2].size)?2:ModelProfiles.fitsRam(free,profiles[1].size)?1:ModelProfiles.fitsRam(free,profiles[0].size)?0:-1;
         String[] options={modelChoiceLabel(profiles[0],"Bielik 1,5B · szybsza rozmowa",free,pick==0),modelChoiceLabel(profiles[1],"Bielik 4,5B Q4 · mniej pamięci",free,pick==1),modelChoiceLabel(profiles[2],"Bielik 4,5B Q8 · pełniejsza precyzja",free,pick==2)};
         new AlertDialog.Builder(this).setTitle("Polski model do rozmowy").setItems(options,(dialog,i)->downloadConfirm(profiles[i],resume)).setNegativeButton("Anuluj",null).show();
     }
     private void chooseInitialModel(String resume){
-        if(busy)return;long free=availableRam();
+        if(busy)return;if(!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){showChatStatus(TurnCeiling071.MESSAGE+" Najpierw wybierz zainstalowany model.");return;}long free=availableRam();
         ModelProfiles[] profiles={ModelProfiles.BIELIK_SMALL,ModelProfiles.BIELIK_COMPACT,ModelProfiles.BIELIK_LARGE,ModelProfiles.SEVEN,ModelProfiles.THREE,ModelProfiles.FOUR};
         String[] labels={"Bielik 1,5B · rozmowa","Bielik 4,5B Q4 · mniej pamięci","Bielik 4,5B Q8 · rozmowa","Qwen Coder 7B · programowanie","Qwen Coder 3B · badania/testy","Qwen3 4B · test rozmowy"};
         String[] options=new String[profiles.length];
@@ -1362,6 +1372,7 @@ public class MainActivity extends Activity {
         if(ModelProfiles.fitsRam(free,modelSize))return false;
         String reason=String.format(Locale.ROOT,"Wolny RAM: %.2f GiB; model potrzebuje około %.2f GiB.",free/1073741824.0,needed/1073741824.0);
         showChatStatus(reason+" Wybierz lżejszy model lub zamknij inne aplikacje.");
+        if(!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE))return true;
         new AlertDialog.Builder(this).setTitle("Za mało wolnego RAM-u")
             .setMessage(reason+(downloading?" Nie pobieram dużego pliku, żeby nie marnować transferu.":" Model zapisany w pamięci telefonu pozostanie na miejscu."))
             .setPositiveButton("Wybierz lżejszy model",(d,w)->chooseInitialModel(resumeText))
@@ -1372,6 +1383,7 @@ public class MainActivity extends Activity {
     private void downloadConfirm(ModelProfiles profile,String resumeText){
         if(busy){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}
         File target=new File(getFilesDir(),profile.filename);
+        if(!target.isFile()&&!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){showChatStatus(TurnCeiling071.MESSAGE+" Model nie jest zainstalowany.");return;}
         java.lang.Process owned=engine;
         if(ModelSwitch065.releaseBeforeCheck(owned!=null&&owned.isAlive(),model.equals(target),textRunning(),target.isFile())){
             // User explicitly chose a different profile. Do not compare it with
@@ -1448,7 +1460,7 @@ public class MainActivity extends Activity {
                 showChatStatus(message);ui(()->status.setText(message));
             });return;
         }
-        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE)pendingCodingFolderText=null;if(request==PICK_RESEARCH_EXPORT){pendingResearchExport=null;pendingResearchExportContext=null;pendingResearchExportHistoryLength=0;}if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_CONVERSATION_EXPORT)pendingConversationExport=null;if(request==PICK_GOAL_REPORT){pendingGoalReportExport=null;pendingGoalReportProject=null;pendingGoalReportContext=null;}if(request==PICK_DRAFT_PRINT069){pendingDraftPrint069=null;pendingDraftPrintBytes069=null;String cancelled="Anulowano zapis dokumentu. Nie potwierdzono żadnego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_TABLE_XLSX069){pendingTableXlsx069=null;pendingTableXlsxBytes069=null;String cancelled="Anulowano zapis arkusza. Nie potwierdzono żadnego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_BUNDLE069){pendingBundle069=null;pendingBundleFile069=null;String cancelled="Anulowano zapis kopii ZIP. Nie potwierdzono żadnego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_APP_SOURCE069){pendingAppSource069=null;pendingAppAnchor069=null;String cancelled="Anulowano wybór miejsca zapisu. Nie potwierdzono nowego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
+        if(result!=RESULT_OK||data==null||data.getData()==null){if(request==PICK_TREE){pendingCodingFolderText=null;pendingCodingFolderCeiling071=null;}if(request==PICK_RESEARCH_EXPORT){pendingResearchExport=null;pendingResearchExportContext=null;pendingResearchExportHistoryLength=0;}if(request==PICK_TABLE_EXPORT)pendingTableExport=null;if(request==PICK_CONVERSATION_EXPORT)pendingConversationExport=null;if(request==PICK_GOAL_REPORT){pendingGoalReportExport=null;pendingGoalReportProject=null;pendingGoalReportContext=null;}if(request==PICK_DRAFT_PRINT069){pendingDraftPrint069=null;pendingDraftPrintBytes069=null;String cancelled="Anulowano zapis dokumentu. Nie potwierdzono żadnego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_TABLE_XLSX069){pendingTableXlsx069=null;pendingTableXlsxBytes069=null;String cancelled="Anulowano zapis arkusza. Nie potwierdzono żadnego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_BUNDLE069){pendingBundle069=null;pendingBundleFile069=null;String cancelled="Anulowano zapis kopii ZIP. Nie potwierdzono żadnego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_APP_SOURCE069){pendingAppSource069=null;pendingAppAnchor069=null;String cancelled="Anulowano wybór miejsca zapisu. Nie potwierdzono nowego zapisu.";status.setText(cancelled);showChatStatus(cancelled);}if(request==PICK_RECOVERY_COPY){pendingRecoveryCopy=null;recoverySourceUri=null;chatAppend("assistant","Anulowano zapis kopii. Projekt pozostaje bez zmian.");}return;}
         Uri uri=data.getData();
         if(request==PICK_BUNDLE069){
             final JSONObject anchor=pendingBundle069;final File file=pendingBundleFile069;pendingBundle069=null;pendingBundleFile069=null;
@@ -1603,8 +1615,8 @@ public class MainActivity extends Activity {
             JSONObject recipe=creativeRecipe;if(recipe==null)return;job("Eksportowanie recepty…",()->{CreativeProtocol.validate(recipe);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Nie uzyskano zapisu.");out.write(recipe.toString(2).getBytes(StandardCharsets.UTF_8));}ui(()->status.setText("Wyeksportowano recipe.json."));});return;
         }
         if(request==PICK_TREE){
-            String resume=pendingCodingFolderText;pendingCodingFolderText=null;
-            try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if((flags&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0)throw new IOException("Nie udostępniono odczytu folderu.");getContentResolver().takePersistableUriPermission(uri,flags);if(!Objects.equals(tree,uri)&&PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);if(!Objects.equals(tree,uri)&&AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");if(!Objects.equals(tree,uri)&&(nativeFrameEnabled070()||prefs.contains(NativeTurnFrame070.KEY))){if(!retireFrameEdit070(prefs.edit()).commit())throw new IOException(NativeTurnFrame070.HOLD);hideNativeFrame070();}tree=uri;previousProjectUnavailable=false;prefs.edit().putString("tree",uri.toString()).apply();proposal=null;groupProposal=null;pending.setText("Brak zmian.");refreshProjectSelection();if(ChatStartup.shouldReplay(resume,chatInput.getText().toString().trim()))chatSend();}
+            String resume=pendingCodingFolderText;TurnCeiling071.Mode resumeCeiling071=pendingCodingFolderCeiling071;pendingCodingFolderText=null;pendingCodingFolderCeiling071=null;
+            try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if((flags&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0)throw new IOException("Nie udostępniono odczytu folderu.");getContentResolver().takePersistableUriPermission(uri,flags);if(!Objects.equals(tree,uri)&&PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);if(!Objects.equals(tree,uri)&&AndroidReadState070.retained(prefs)&&!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");if(!Objects.equals(tree,uri)&&(nativeFrameEnabled070()||prefs.contains(NativeTurnFrame070.KEY))){if(!retireFrameEdit070(prefs.edit()).commit())throw new IOException(NativeTurnFrame070.HOLD);hideNativeFrame070();}tree=uri;previousProjectUnavailable=false;prefs.edit().putString("tree",uri.toString()).apply();proposal=null;groupProposal=null;pending.setText("Brak zmian.");refreshProjectSelection();if(ChatStartup.shouldReplay(resume,chatInput.getText().toString().trim())&&resumeCeiling071!=null&&resumeCeiling071==nextCeiling071){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(resumeCeiling071)){chatSend();}}}
             catch(Exception e){status.setText("Nie uzyskano dostępu do folderu.");}
         }else if(request==PICK_MODEL){
             File target=new File(getFilesDir(),"model.gguf");
@@ -1844,7 +1856,7 @@ public class MainActivity extends Activity {
                     candidate->ContextWindow059.tokens(candidate,(path,payload)->request(base+path,payload,true)));
         }
         boolean count=local&&(url.endsWith("/apply-template")||url.endsWith("/tokenize"));
-        HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+        HttpURLConnection c=TurnCeiling071.modelConnection(url,local,port);
         if(local)c.setInstanceFollowRedirects(false);
         boolean health=url.endsWith("/health");
         int healthMs=local&&health&&healthProbeDeadline067!=null?(int)Math.max(1,Math.min(1500,healthProbeDeadline067.remaining())):1500;
@@ -2936,6 +2948,7 @@ public class MainActivity extends Activity {
         JSONArray previous=chatHistory;
         chatHistory=ChatProtocol.append(chatHistory,role,content);if("assistant".equals(role)){JSONObject row=ChatMedia.attach(chatHistory.getJSONObject(chatHistory.length()-1),image,url);if(ChatMedia.validArchiveName(archive))row.put("archive",archive);}
         prefs.edit().putString("chat_history",chatHistory.toString()).apply();if(!appendPlainRender065(previous))renderChat();
+        if("user".equals(role)&&chatInput!=null&&chatInput.length()==0){boolean restricted=TurnCeiling071.current()==TurnCeiling071.Mode.LOCAL_ONLY;if(restricted){nextCeiling071=TurnCeiling071.Mode.STANDARD;drawCeiling071();}if(ceilingStatus071!=null){ceilingStatus071.setText(restricted?"Ostatnia wysłana: lokalnie.":"Ostatnia wysłana: standardowo.");ceilingStatus071.setVisibility(View.VISIBLE);}}
     }catch(Exception e){status.setText("Nie zapisano historii.");}}
     private void generateChatMaterial(JSONObject recipe)throws Exception{
         generateChatMaterial(recipe,"");
@@ -2961,7 +2974,7 @@ public class MainActivity extends Activity {
         JSONObject materialAnchor=new JSONObject().put("kind","material").put("material",kind)
                 .put("size",n).put("job",target.getName());
         String answer=MaterialChat059.describe(recipe)+note;
-        runOnUiThread(()->{
+        runOnUiThread(TurnCeiling071.bind(()->{
             if(closed){image.recycle();return;}
             materialRecipe=recipe;
             materialOutput=target;
@@ -2969,7 +2982,7 @@ public class MainActivity extends Activity {
             materialInfoView.setText("Gotowe: "+recipe.toString());
             chatAppendAnchor(answer,mediaName,materialAnchor);
             status.setText("Materiał gotowy.");
-        });
+        }));
         handedOff=true;
         }finally{if(!handedOff&&!image.isRecycled())image.recycle();}
     }
@@ -3974,7 +3987,8 @@ public class MainActivity extends Activity {
             return true;
         }catch(Exception e){showChatStatus(OrphanRecovery070.HOLD);return true;}
     }
-    private void chatSend(){if(busy){if(pilotStop070!=null){String next=chatInput.getText().toString().trim();try{ChatProtocol.validateText(next);if(nativeFrameEnabled070()&&GoalFlow068.validText(next)&&ConversationFailure070.unresolvedReference(next)){showChatStatus("Trwa odczyt. Pytanie czeka w polu rozmowy; poczekaj lub użyj przycisku Przerwij odczyt.");return;}if(!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");pilotNext070=next;pilotStop070.set(true);showChatStatus("Wstrzymuję plan i przejdę do nowej wiadomości.");}catch(Exception e){showChatStatus(e.getMessage());}return;}showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}
+    private void chatSend(){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(nextCeiling071)){chatSendScoped071();}}
+    private void chatSendScoped071(){if(busy){if(pilotStop070!=null){String next=chatInput.getText().toString().trim();try{ChatProtocol.validateText(next);if(nativeFrameEnabled070()&&GoalFlow068.validText(next)&&ConversationFailure070.unresolvedReference(next)){showChatStatus("Trwa odczyt. Pytanie czeka w polu rozmowy; poczekaj lub użyj przycisku Przerwij odczyt.");return;}if(!AndroidReadState070.revoke(prefs))throw new IOException("Nie odwołano lokalnego planu");pilotNext070=next;pilotNextCeiling071=TurnCeiling071.current();pilotStop070.set(true);showChatStatus("Wstrzymuję plan i przejdę do nowej wiadomości.");}catch(Exception e){showChatStatus(e.getMessage());}return;}showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}checkProjectGrant();String text=chatInput.getText().toString().trim();try{ChatProtocol.validateText(text);}catch(Exception e){showChatStatus(e.getMessage());return;}
         String recoveryBoundary070=ConversationFailure070.boundary(chatHistory);
         final boolean frameEnabled070=nativeFrameEnabled070();
         if(frameEnabled070&&"orphan".equals(recoveryBoundary070)&&runOrphanRecovery070(text))return;
@@ -5887,8 +5901,8 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        if(NaturalChat.fold(text).replaceFirst("(?<![ .!?])[ .!?]+$","").matches("(?:prosze )?(?:wlacz|wybierz|zmien na|uruchom|pobierz) (?:mi )?(?:polski model(?: bielik)?|bielika?|model bielik)")){chatInput.setText("");chatAppend("user",text);choosePolishModel(null);return;}
-        try{String visualTarget=VisualBrowserCommand.target(text);if(visualTarget!=null){chatInput.setText("");chatAppend("user",text);showBrowser();browserPage.openVisual(visualTarget);return;}}catch(Exception e){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Nie mogę otworzyć tego adresu: "+e.getMessage());return;}
+        if(NaturalChat.fold(text).replaceFirst("(?<![ .!?])[ .!?]+$","").matches("(?:prosze )?(?:wlacz|wybierz|zmien na|uruchom|pobierz) (?:mi )?(?:polski model(?: bielik)?|bielika?|model bielik)")){chatInput.setText("");chatAppend("user",text);if(!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){chatAppend("assistant",TurnCeiling071.MESSAGE+" Wybór i pobranie modelu otwórz osobno w ustawieniach.");return;}choosePolishModel(null);return;}
+        try{String visualTarget=VisualBrowserCommand.target(text);if(visualTarget!=null){chatInput.setText("");chatAppend("user",text);if(!TurnCeiling071.permits(TurnCeiling071.Effect.PUBLIC_READ)){chatAppend("assistant",TurnCeiling071.MESSAGE);return;}showBrowser();browserPage.openVisual(visualTarget);return;}}catch(Exception e){chatInput.setText("");chatAppend("user",text);chatAppend("assistant","Nie mogę otworzyć tego adresu: "+e.getMessage());return;}
         if(ConversationExport055.requested(text)){
             hideKeyboard();String data=ConversationExport055.report(chatHistory);chatInput.setText("");chatAppend("user",text);
             if(data==null){chatAppend("assistant","Nie ma wiadomości w bieżącym kontekście do zapisania.");return;}
@@ -8926,7 +8940,7 @@ public class MainActivity extends Activity {
             });return;
         }
         final String researchQuery=clarifyLocal||writingIntent||!"chat".equals(ChatProtocol.intent(text))||DiagnosisProtocol.symptom(text)||Followup.resumePatch(text)||Followup.repairCheck(text)?null:ResearchPolicy.query(text);
-        if(researchQuery!=null&&(ResearchPolicy.newTopic(text)||anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
+        if(TurnCeiling071.permits(TurnCeiling071.Effect.PUBLIC_READ)&&researchQuery!=null&&(ResearchPolicy.newTopic(text)||anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
             researchJob("Szukam publicznych informacji i sprawdzam strony…",()->{
                 GoalPublicResearch068.Result result=GoalPublicResearch068.run(text,researchQuery,"natural",anchor,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
@@ -8971,13 +8985,13 @@ public class MainActivity extends Activity {
                         }catch(Exception e){chatReply(PresetLocal066.BAD);}
                         return;
                     }
-                    if(ghSession==null||CreativeIntent.localOnly(text)){
+                    if(ghSession==null||CreativeIntent.localOnly(text)||!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){
                         if("chair".equals(preset.optString("name"))){
                             SketchPreview059.Result rendered=SketchPreview059.present(chatMediaDir(),preset,"studio","Krzesło 3D z oparciem. To lokalny szkic, nie fotorealistyczny render. Możesz zapisać receptę do Blendera na komputerze.");
                             ui(()->chatAppendAnchor(rendered.answer,rendered.image,rendered.anchor));return;
                         }
                         final JSONObject saved=LocalBlender059.snapshot(preset);
-                        String info=CreativeIntent.localOnly(text)?" Na telefonie przygotowałem tylko receptę JSON do Blendera na komputerze.":" Połącz GitHub, aby go wyrenderować, lub zapisz receptę do Blendera na komputerze.";
+                        String info=(CreativeIntent.localOnly(text)||!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE))?" Na telefonie przygotowałem tylko receptę JSON do Blendera na komputerze.":" Połącz GitHub, aby go wyrenderować, lub zapisz receptę do Blendera na komputerze.";
                         ui(()->chatAppendAnchor(message+info,null,saved));return;
                     }
                     creativePlan("model3d",preset,message);
@@ -8989,7 +9003,7 @@ public class MainActivity extends Activity {
         boolean skipOffline=text.equals(offlineSkipText);offlineSkipText=null;
         final boolean temporaryCoding=CodingProfilePolicy.temporary(intent,previewModel(),tree!=null);
         if((CodingProfilePolicy.explicitCode(intent,previewModel())||offlineKind!=null)&&tree==null){
-            pendingCodingFolderText=text;showChatStatus("Wybierz folder źródeł projektu.");Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(pick,PICK_TREE);return;
+            pendingCodingFolderText=text;pendingCodingFolderCeiling071=TurnCeiling071.current();showChatStatus("Wybierz folder źródeł projektu.");Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(pick,PICK_TREE);return;
         }
         if(("programming".equals(intent)||"diagnosis".equals(intent))&&(proposal!=null||groupProposal!=null)){showChatStatus("Najpierw zapisz lub odrzuć poprzednią propozycję.");return;}
         if(offlineKind!=null&&!skipOffline&&tree!=null){
@@ -9029,9 +9043,9 @@ public class MainActivity extends Activity {
         }
         if("programming".equals(intent)||"diagnosis".equals(intent))hideKeyboard();
         chatInput.setText("");chatAppend("user",text);
-        if("confirm_hint".equals(intent)){if(ghPlan!=null){chatAppend("assistant","Potwierdź zadanie w oknie rozmowy.");ghApprove();}else if(proposal!=null||groupProposal!=null){chatAppend("assistant","Potwierdź zapis poprawki.");approve();}else chatAppend("assistant","Nie ma zadania do zatwierdzenia.");return;}
+        if("confirm_hint".equals(intent)){if(ghPlan!=null&&!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){chatAppend("assistant",TurnCeiling071.MESSAGE);return;}if(ghPlan!=null){chatAppend("assistant","Potwierdź zadanie w oknie rozmowy.");ghApprove();}else if(proposal!=null||groupProposal!=null){chatAppend("assistant","Potwierdź zapis poprawki.");approve();}else chatAppend("assistant","Nie ma zadania do zatwierdzenia.");return;}
         if("status".equals(intent)){chatPoll(true);return;}
-        boolean useNet=!temporaryCoding&&(github.isChecked()||ghSession!=null);JSONArray context;
+        boolean useNet=TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)&&!temporaryCoding&&(github.isChecked()||ghSession!=null);JSONArray context;
         try{context=ChatContextSnapshot068.take(chatHistory);}catch(Exception e){status.setText(e.getMessage());return;}
         job("Agent pracuje…",()->{try{
             if(temporaryCoding&&!enterCodingModel(codingTarget))return;
@@ -9049,7 +9063,7 @@ public class MainActivity extends Activity {
             if(tool.equals("image")||tool.equals("image_real")){
                 final PhotoChat059 draft;
                 try{draft=PhotoChat059.parse(text);}catch(IOException e){chatReply(e.getMessage());return;}
-                if(draft.local){
+                if(draft.local||!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){
                     final JSONObject saved=draft.snapshot();
                     ui(()->chatAppendAnchor(draft.localMessage(),null,saved));return;
                 }
@@ -9071,9 +9085,9 @@ public class MainActivity extends Activity {
                 if(!textRunning())throw new IOException("Nie uruchomiono modelu.");
                 String err="";JSONObject recipe=null;for(int attempt=0;attempt<2;attempt++){try{JSONObject r=new JSONObject(request("http://127.0.0.1:"+port+"/v1/chat/completions",CreativeTemplates.request(text,err),true).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content"));recipe=CreativeTemplates.expand(r);break;}catch(Exception e){err=e.getMessage();}}
                 if(recipe==null)throw new IOException("Nie przygotowano poprawnej recepty: "+err);creativeRecipe=recipe;
-                if(ghSession==null||CreativeIntent.localOnly(text)){
+                if(ghSession==null||CreativeIntent.localOnly(text)||!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){
                     final JSONObject saved=LocalBlender059.snapshot(recipe);
-                    String info=CreativeIntent.localOnly(text)?"Przygotowałem lokalną receptę 3D do Blendera na komputerze.":"Przygotowałem receptę modelu 3D. Zapisz ją lub połącz GitHub, aby wyrenderować model.";
+                    String info=(CreativeIntent.localOnly(text)||!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE))?"Przygotowałem lokalną receptę 3D do Blendera na komputerze.":"Przygotowałem receptę modelu 3D. Zapisz ją lub połącz GitHub, aby wyrenderować model.";
                     ui(()->chatAppendAnchor(info,null,saved));return;
                 }
                 creativePlan(tool,recipe,"Model 3D przygotowany do renderowania.");return;
@@ -9147,7 +9161,7 @@ public class MainActivity extends Activity {
             }
             String msg="Nie udało się wykonać zadania: "+String.valueOf(e.getMessage());ui(()->{chatAppend("assistant",msg);status.setText("Nie udało się wykonać zadania.");showChatStatus(textRunning()?"Zadanie nieudane. Model działa.":"Model nieuruchomiony. Wybierz lżejszy model lub sprawdź komunikat.");});}finally{if(temporaryCoding)restoreConversationModel();}});
     }
-    private void chatPoll(boolean explicit){if(busy)return;if(ghSession==null){if(explicit)chatAppend("assistant","Najpierw połącz repozytorium GitHub.");return;}
+    private void chatPoll(boolean explicit){if(busy)return;if(!TurnCeiling071.permits(TurnCeiling071.Effect.REMOTE)){if(explicit)chatAppend("assistant",TurnCeiling071.MESSAGE);return;}if(ghSession==null){if(explicit)chatAppend("assistant","Najpierw połącz repozytorium GitHub.");return;}
         if(!chatFlow.hasRun()){if(explicit)chatAppend("assistant","Nie ma bieżącego zadania do sprawdzenia. Ukończone wyniki pozostają w rozmowie.");return;}
         job("Odczyt wyniku zadania…",()->{ChatFlow.Poll067 poll=chatFlow.poll(ghSession,explicit);if(poll==null)return;JSONObject r=poll.meta;
             if("recovered_dispatch".equals(r.optString("state"))){

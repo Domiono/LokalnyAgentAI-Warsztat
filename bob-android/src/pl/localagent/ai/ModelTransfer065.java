@@ -55,6 +55,7 @@ final class ModelTransfer065 {
         long total=existingPrefix(target,size);
         byte[] buffer=new byte[CHUNK];
         if(total==size){publish(part,target,size,sha);return;}
+        TurnCeiling071.require(TurnCeiling071.Effect.REMOTE);
         HttpURLConnection c=(HttpURLConnection)url.openConnection();
         c.setConnectTimeout(20000);c.setReadTimeout(60000);
         c.setRequestProperty("Accept-Encoding","identity");

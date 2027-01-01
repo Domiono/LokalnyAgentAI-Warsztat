@@ -99,6 +99,8 @@ def _resolve(base, link):
 
 
 def pinned_ip(host):
+    from turn_ceiling071 import require,Effect
+    require(Effect.PUBLIC_READ)
     research_stop059.check()
     addresses=socket.getaddrinfo(host,443,socket.AF_INET,socket.SOCK_STREAM)
     ips=list(dict.fromkeys(r[4][0] for r in addresses))
@@ -106,7 +108,13 @@ def pinned_ip(host):
     return ips[0]
 class PinnedHTTPS(http.client.HTTPSConnection):
     def __init__(self,host,ip,timeout):super().__init__(host,443,timeout=timeout,context=ssl.create_default_context());self.ip=ip
+    def request(self,*args,**kwargs):
+        from turn_ceiling071 import require,Effect
+        require(Effect.PUBLIC_READ)
+        return super().request(*args,**kwargs)
     def connect(self):
+        from turn_ceiling071 import require,Effect
+        require(Effect.PUBLIC_READ)
         research_stop059.check()
         raw=socket.create_connection((self.ip,443),self.timeout)
         try:self.sock=self._context.wrap_socket(raw,server_hostname=self.host)
@@ -412,6 +420,8 @@ def read_body(response, cap, deadline=None):
 
 def read_site(host):return read_url("https://"+host)
 def read_url(url, *, capture_html=None):
+    from turn_ceiling071 import require,Effect
+    require(Effect.PUBLIC_READ)
     host,_=validate(url);origin=host.lower().removeprefix("www.");deadline=time.monotonic()+25
     for _ in range(4):
         h,path=validate(url)

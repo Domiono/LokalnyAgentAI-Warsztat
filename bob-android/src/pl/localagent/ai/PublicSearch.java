@@ -21,7 +21,7 @@ final class PublicSearch {
         if(links.length()==0)throw new IOException("Brak wyników z publicznymi adresami, które mogę bezpiecznie otworzyć.");
         return new JSONObject().put("query",query).put("links",links).put("provider","Tavily (darmowy tryb bez klucza)");
     }
-    static JSONObject search(String query)throws Exception{
+    static JSONObject search(String query)throws Exception{TurnCeiling071.require(TurnCeiling071.Effect.PUBLIC_READ);
         String q=PublicSearchPolicy.check(query);List<String> attempts=new ArrayList<>();
         ResearchStop059.check();
         try{return general(q);}catch(ResearchStop059.Cancelled e){throw e;}catch(Exception unavailable){
@@ -38,12 +38,12 @@ final class PublicSearch {
             ResearchStop059.check();throw new SearchFailure068(attempts);
         }
     }
-    static JSONObject general(String query)throws Exception{
+    static JSONObject general(String query)throws Exception{TurnCeiling071.require(TurnCeiling071.Effect.PUBLIC_READ);
         String q=PublicSearchPolicy.check(query);JSONArray rows=new JSONArray();
         for(String[] row:PublicHtmlSearch.query(q))rows.put(new JSONObject().put("url",row[0]).put("label",row[1]).put("snippet",row[2]));
         return new JSONObject().put("query",q).put("links",rows).put("provider","Publiczne wyniki DuckDuckGo (HTML, bez logowania)");
     }
-    static JSONObject specialized(String scope,String query)throws Exception{
+    static JSONObject specialized(String scope,String query)throws Exception{TurnCeiling071.require(TurnCeiling071.Effect.PUBLIC_READ);
         ResearchStop059.check();
         if("stack".equals(scope))return StackOverflowSearch056.search(query);
         String q=PublicSearchPolicy.check(query),encoded=URLEncoder.encode(q,"UTF-8"),address,provider;

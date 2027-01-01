@@ -89,7 +89,8 @@ def plan(chat, text, tool):
     except ValueError as exc:
         return chat.result(str(exc))
     prefix = "Zakładam, że chodzi o zdjęcie blondynki. " if corrected else ""
-    if local_only(text):
+    from turn_ceiling071 import permits,Effect
+    if local_only(text) or not permits(Effect.REMOTE):
         answer = (prefix + "Przygotowałem lokalny opis obrazu 512 × 512. "
                   + f"Ziarno {recipe['seed']}. Nie wysłałem danych ani nie uruchomiłem generatora.")
         return chat.result(answer, anchor={"kind": "local_photo", "recipe": recipe},

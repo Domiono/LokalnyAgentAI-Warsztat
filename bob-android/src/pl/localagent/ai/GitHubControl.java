@@ -25,6 +25,7 @@ public final class GitHubControl {
         public static Http publicWorkshop(){return new Http();}
         @Override public String toString(){return "GitHub HTTP [token ukryty]";}
         @Override public JSONObject call(String method,String path,JSONObject data)throws Exception {
+            TurnCeiling071.require(TurnCeiling071.Effect.REMOTE);
             if(token==null&&(!method.equals("GET")||!path.equals("/repos/Domiono/LokalnyAgentAI-Warsztat")))throw new IOException("Publiczny odczyt tylko warsztatu.");
             if(!path.startsWith("/repos/")||path.startsWith("//")||path.contains("\\"))throw new IOException("Niedozwolony adres.");
             HttpURLConnection c=(HttpURLConnection)new URL("https://api.github.com"+path).openConnection();
@@ -37,6 +38,7 @@ public final class GitHubControl {
             }finally{c.disconnect();}
         }
         @Override public byte[] artifactZip(String path)throws Exception{
+            TurnCeiling071.require(TurnCeiling071.Effect.REMOTE);
             if(token==null)throw new IOException("Najpierw nadaj dostęp.");
             if(!path.matches("/repos/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/actions/artifacts/[1-9][0-9]{0,20}/zip"))throw new IOException("Niedozwolony adres archiwum.");
             HttpURLConnection c=(HttpURLConnection)new URL("https://api.github.com"+path).openConnection();

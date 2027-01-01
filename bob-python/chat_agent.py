@@ -469,6 +469,8 @@ class ChatAgent:
             return writing_check059.checked(query, writing_check059.request(query), messages, write, constrained)
         return write(messages)
     def ensure_remote_available(self):
+        from turn_ceiling071 import require,Effect
+        require(Effect.REMOTE)
         if self.flow and self.flow.get("plan_id"):raise ValueError("Najpierw zatwierdź lub odrzuć bieżącą propozycję.")
         if self.flow and self.flow.get("run_id"):raise ValueError("Trwa zdalne zadanie; zaczekaj na jego wynik.")
         if self.s.repo and self.s.repo.journal.dispatch_pending(self.s.repo.key):raise ValueError("Odzyskuję wcześniejsze zlecenie; nie uruchamiam duplikatu.")
@@ -3039,6 +3041,8 @@ class ChatAgent:
             return self.result(answer,anchor=kept if kept is not None else a)
         research_query=research.query(text) if intent(text)=="chat" and not symptom(text) and not follow and not clarify_local else None
         if research_query is not None and (research.new_topic(text) or not isinstance(a,dict) or a.get("kind") not in ("patch","material","writing","project_read")):
+            from turn_ceiling071 import permits,Effect
+            if not permits(Effect.PUBLIC_READ):return self.conversation_result069()
             import goal_public_research068
             answer,kept=goal_public_research068.run(text,research_query,"natural",a,progress=progress,preview=preview)
             return self.result(answer,anchor=kept)
@@ -3069,6 +3073,8 @@ class ChatAgent:
         tool="material" if follow=="material_size" else "diagnosis" if godot_node_repair067.request(text) or animation_name_goal068.request(text) or mouse_filter_goal069.request(text) or android_theme_goal069.request(text) or android_id_goal069.request(text) or java_import_group069.request(text) or esm_link_goal069.request(text) or js_numeric_goal069.request(text) or mutable_default_goal069.request(text) or cwd_path_goal069.request(text) or type_cycle_goal069.request(text) or godot_start_goal069.request(text) or android_activity_goal069.request(text) else intent(text)
         if tool=="photo_clarify":return self.result("Chcesz wygenerować nowy obraz czy pokazać zrzut rzeczywistego błędu?")
         if tool=="confirm_hint":
+            from turn_ceiling071 import permits,Effect,MESSAGE
+            if not permits(Effect.REMOTE) and self.flow and self.flow.get("plan_id"):return self.result(MESSAGE)
             if self.flow and self.flow.get("plan_id") and self.s.repo:
                 plan=self.s.repo.plans.get(self.flow["plan_id"])
                 if plan:return self.result("Potwierdź dokładne zadanie przyciskiem w rozmowie.",plan=self.s.repo.describe(plan))
@@ -3082,7 +3088,8 @@ class ChatAgent:
                 if not preset_local066.explicit_render(text):
                     return preset_local066.present(self,preset,"Prosty model 3D "+size_note(text)+".")
                 from creative_intent import local_only
-                if self.s.repo is None or local_only(text):
+                from turn_ceiling071 import permits,Effect
+                if self.s.repo is None or local_only(text) or not permits(Effect.REMOTE):
                     import local_blender059
                     return local_blender059.plan(self, preset, "Prosty model 3D "+size_note(text)+".")
                 self.ensure_remote_available()
@@ -3191,7 +3198,8 @@ class ChatAgent:
             return material_chat059.generate(self, text=text, kind=k)
         if tool=="model3d":
             from creative_intent import local_only
-            offline = self.s.repo is None or local_only(text)
+            from turn_ceiling071 import permits,Effect
+            offline = self.s.repo is None or local_only(text) or not permits(Effect.REMOTE)
             if not offline:self.ensure_remote_available()
             from creative_recipe import model_recipe
             recipe=model_recipe(self.s.agent.model,text,"")
@@ -3268,6 +3276,8 @@ class ChatAgent:
         self.s.repo.recover_dispatch(selected=run_id)
         return self.poll(explicit=True)
     def poll(self,explicit=False):
+        from turn_ceiling071 import permits,Effect,MESSAGE
+        if not permits(Effect.REMOTE):return self.result(MESSAGE) if explicit else {"history":self.history(),"poll_status":MESSAGE}
         if self.s.repo is None:return self.result("Najpierw połącz repozytorium GitHub.") if explicit else {"history":self.history()}
         repo=self.s.repo.key
         saved=self.db.execute("SELECT run_id FROM chat_runs WHERE repo=?",(repo,)).fetchone()

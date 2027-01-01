@@ -90,6 +90,8 @@ def cache(question,q,route,prior,now):
  return synthesis.attach("\n".join(out),report,data["state"],cached=True),copy
 
 def run(question,q,route,prior=None,*,progress=None,preview=None,now=None):
+ from turn_ceiling071 import permits,Effect,MESSAGE
+ if not permits(Effect.PUBLIC_READ):return MESSAGE,None
  plan=envelope(question,q,route)
  if plan is None:return HOLD,None
  hit=cache(question,q,route,prior,capture_time053.now_ms() if now is None else now)

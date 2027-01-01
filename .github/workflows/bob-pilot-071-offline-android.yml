@@ -1,0 +1,118 @@
+name: Bob 0.71 explicit local-only scoped Android
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-offline071.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  offline-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and bounded local-only QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = b04ec30ac46d1e77a9ba4ec4226e823ce5b203dd
+          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-offline-android.yml' '.github/workflows/bob-pilot-071-offline-windows.yml' 'bob-android/src/pl/localagent/ai/BrowserPanel.java' 'bob-android/src/pl/localagent/ai/GitHubControl.java' 'bob-android/src/pl/localagent/ai/GoalPublicResearch068.java' 'bob-android/src/pl/localagent/ai/MainActivity.java' 'bob-android/src/pl/localagent/ai/ModelTransfer065.java' 'bob-android/src/pl/localagent/ai/PublicSearch.java' 'bob-android/src/pl/localagent/ai/PublicWeb.java' 'bob-python/agent.py' 'bob-python/chat_agent.py' 'bob-python/github_control.py' 'bob-python/goal_public_research068.py' 'bob-python/gui.py' 'bob-python/photo_chat059.py' 'bob-python/public_web.py' 'bob-python/web_search.py' 'bob-python/workshop.py' 'qa-work/offline071/QueueCeilingProof071.java' 'qa-work/offline071/TestTurnCeiling071.java' 'qa-work/offline071/android_ceiling071.py' 'qa-work/offline071/android_ceiling_boundary071.py' 'qa-work/offline071/android_queue071.py' 'qa-work/offline071/browser071.py' 'qa-work/offline071/heldout071.py' 'qa-work/offline071/http071.py' 'qa-work/offline071/inject_boundary071.py' 'qa-work/offline071/inject_ceiling071.py' 'qa-work/offline071/inject_queue071.py' 'qa-work/offline071/test071.py' 'qa-work/offline071/ui071.js' 'qa-work/pracus-offline071.txt' | LC_ALL=C sort)
+          test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-offline071.txt)" = "$(printf 'A\tqa-work/pracus-offline071.txt')"
+          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = f10951423a5b2bbcf926850a0197e4ff8855bba439f1d3dca8ee577434279484
+          test "$(sha256sum bob-android/src/pl/localagent/ai/TurnCeiling071.java | cut -d' ' -f1)" = d96afbbdbc01113d57d4fec7980ec8261a648464da516235dbf59d9d1d1810fb
+          test "$(sha256sum qa-work/offline071/inject_boundary071.py | cut -d' ' -f1)" = c84d210fd1503f0399addeb878197a6b2eeb35b7c0cd5dbb40f2a768f707f697
+          test "$(sha256sum qa-work/offline071/inject_queue071.py | cut -d' ' -f1)" = cde16ed5d23f1d7373f87c7e687946a5bd67cccca432da77c36277f1c70c7948
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa_json="$RUNNER_TEMP/json-20240303.jar"
+          curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+          common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+          mkdir -p "$RUNNER_TEMP/bob-app-classes" "$RUNNER_TEMP/bob-fixture-classes"
+          find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/bob-sources.txt"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/bob-app-classes" @"$RUNNER_TEMP/bob-sources.txt" 2>&1 | tee result/native-java-compile.log
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$qa_json:$RUNNER_TEMP/bob-app-classes:$common" -d "$RUNNER_TEMP/bob-fixture-classes" qa-work/offline071/TestTurnCeiling071.java qa-work/offline071/QueueCeilingProof071.java 2>&1 | tee result/native-fixture-compile.log
+          java -cp "$qa_json:$RUNNER_TEMP/bob-fixture-classes:$RUNNER_TEMP/bob-app-classes:$common" pl.localagent.ai.TestTurnCeiling071 2>&1 | tee result/native-jvm-scope.log
+          java -cp "$qa_json:$RUNNER_TEMP/bob-fixture-classes:$RUNNER_TEMP/bob-app-classes:$common" pl.localagent.ai.QueueCeilingProof071 2>&1 | tee result/native-jvm-queue.log
+          # Same exact disposable SAF directory hook from final069.
+          export BOB_DISPOSABLE_HISTORY=1
+          sha256sum qa-work/offline071/inject_boundary071.py qa-work/offline071/inject_queue071.py | tee result/qa-injections.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('bob-android/src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PY
+          python3 qa-work/offline071/inject_boundary071.py bob-android
+          python3 qa-work/offline071/inject_queue071.py bob-android
+          sed -i 's/versionCode="50"/versionCode="71"/;s/versionName="0.50"/versionName="0.71"/' bob-android/AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
+          git diff --stat | tee -a result/qa-injections.txt
+          sha256sum bob-android/AndroidManifest.xml bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+          archive="$RUNNER_TEMP/geometry-manifold4.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/geometry-assets" "$PWD" | tee result/geometry-assets.log
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          # Scratch-only key generated and removed in this isolated job.
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+      - name: Actual API35 local-only public and visual boundaries, queued scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work"
+          echo 'no' | avdmanager create avd --force -n bobreadqa -p "$ANDROID_AVD_HOME/bobreadqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobreadqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          adb logcat -c
+          python3 qa-work/offline071/android_ceiling_boundary071.py 2>&1 | tee result/native-ceiling-ui.txt
+          grep -q '^PASS native UI typed mode' result/native-ceiling-ui.txt
+          adb shell pm clear pl.localagent.ai.bob
+          python3 qa-work/offline071/android_queue071.py 2>&1 | tee result/native-queue-ui.txt
+          grep -q '^PASS reachable STANDARD pilot' result/native-queue-ui.txt
+          echo 'PASS actual emulator local-only reachability; queue ordinary and separately forced internal boundary' > result/status.txt
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result read-android

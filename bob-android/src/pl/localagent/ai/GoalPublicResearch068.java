@@ -67,6 +67,7 @@ final class GoalPublicResearch068 {
   return new Result(ResearchSynthesis068.attach(out.toString(),comparison,false,true),copy);
  }
  static Result run(String question,String q,String route,JSONObject prior,PublicResearch.Progress progress,PublicResearch.Preview preview)throws Exception{
+  if(!TurnCeiling071.permits(TurnCeiling071.Effect.PUBLIC_READ))return new Result(TurnCeiling071.MESSAGE,null);
   JSONObject plan=envelope(question,q,route,false);if(plan==null)return new Result(HOLD,null);
   Result saved=cache(question,q,route,prior,CaptureTime053.now());if(saved!=null)return saved;
   ResearchStop059.check();ResearchStop059.publicCheckpoint068(q);progress.report("Cel: potwierdzenie publicznego odczytu źródeł.");

@@ -119,6 +119,8 @@ def parse_html_results(raw,query):
 def fallback_scope(query):
     return "github" if re.search(r"\b(?:github|git|repozytori\w*|godot|blender|python|java|programowani\w*|kod|documentation|dokumentacj\w*)\b",fold(query)) else "wiki"
 def general_html(query):
+    from turn_ceiling071 import require,Effect
+    require(Effect.PUBLIC_READ)
     q=check_query(query);check_cooldown(HOST);conn=PinnedHTTPS(HOST,pinned_ip(HOST),18)
     try:
         conn.request("GET","/html/?"+urlencode({"q":q}),headers={"Accept":"text/html","Accept-Encoding":"identity","Connection":"close","User-Agent":"BobAI/0.35 public search"})
@@ -129,6 +131,8 @@ def general_html(query):
         return parse_html_results(research_stop059.read(response,1024*1024+1,time.monotonic()+25),q)
     finally:conn.close()
 def search(query):
+    from turn_ceiling071 import require,Effect
+    require(Effect.PUBLIC_READ)
     q=check_query(query);attempts=[]
     research_stop059.check()
     try:return general_html(q)
@@ -159,6 +163,8 @@ def specialized_query(text):
     r=explicit_source(text)
     return r if r and r[0]!="web" else None
 def specialized(scope,query):
+    from turn_ceiling071 import require,Effect
+    require(Effect.PUBLIC_READ)
     from urllib.parse import urlencode,quote
     import html
     q=check_query(query)

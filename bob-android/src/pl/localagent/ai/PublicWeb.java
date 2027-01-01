@@ -62,7 +62,7 @@ final class PublicWeb {
     private static final Map<String,Long> COOLDOWN=new java.util.concurrent.ConcurrentHashMap<>();
     static long retryAfterSeconds(String value,long now){if(value!=null){try{String v=value.trim();if(v.matches("[0-9]{1,12}"))return Math.max(1,Long.parseLong(v));return Math.max(1,java.time.ZonedDateTime.parse(v,java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toEpochSecond()-now);}catch(Exception ignored){}}return 900;}
     static String cooldownKey(String host){return host.toLowerCase(Locale.ROOT).replaceFirst("^www\\.","");}
-    static void checkCooldown(String host)throws RateLimit{ResearchStop059.check();long now=System.currentTimeMillis()/1000;String key=cooldownKey(host);Long until=COOLDOWN.get(key);if(until!=null&&until>now)throw new RateLimit("Witryna ograniczyła odczyty. Poczekam do końca przerwy.");if(until!=null)COOLDOWN.remove(key,until);}
+    static void checkCooldown(String host)throws IOException{TurnCeiling071.require(TurnCeiling071.Effect.PUBLIC_READ);ResearchStop059.check();long now=System.currentTimeMillis()/1000;String key=cooldownKey(host);Long until=COOLDOWN.get(key);if(until!=null&&until>now)throw new RateLimit("Witryna ograniczyła odczyty. Poczekam do końca przerwy.");if(until!=null)COOLDOWN.remove(key,until);}
     static void rateLimit(String host,String retryAfter)throws RateLimit{long now=System.currentTimeMillis()/1000;COOLDOWN.merge(cooldownKey(host),now+retryAfterSeconds(retryAfter,now),Math::max);throw new RateLimit("Witryna ograniczyła liczbę odczytów (HTTP 429); odkładam kolejne próby.");}
     static final class HttpError extends IOException {
         final int status;
@@ -108,7 +108,7 @@ final class PublicWeb {
         byte[] b=addr.getAddress();int a=b[0]&255,c=b[1]&255,d=b[2]&255;
         return a>0&&a<224&&a!=10&&a!=127&&!(a==100&&c>=64&&c<=127)&&!(a==169&&c==254)&&!(a==172&&c>=16&&c<=31)&&!(a==192&&(c==168||c==0||c==88&&d==99))&&!(a==198&&(c==18||c==19||c==51&&d==100))&&!(a==203&&c==0&&d==113);
     }
-    private static InetAddress resolvePublic(String host)throws Exception{
+    private static InetAddress resolvePublic(String host)throws Exception{TurnCeiling071.require(TurnCeiling071.Effect.PUBLIC_READ);
         InetAddress selected=null;for(InetAddress a:InetAddress.getAllByName(host)){if(a instanceof Inet4Address){if(!publicIP(a))throw new IOException("Adres prywatny lub zastrzeżony.");if(selected==null)selected=a;}}
         ResearchStop059.check();
         if(selected==null)throw new IOException("Brak publicznego adresu IPv4.");return selected;

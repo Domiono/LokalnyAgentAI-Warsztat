@@ -43,6 +43,8 @@ class Transport:
         self.opener=urllib.request.build_opener(NoRedirect())
     def __repr__(self):return "GitHubTransport([token hidden])"
     def request(self,method,path,data=None):
+        from turn_ceiling071 import require,Effect
+        require(Effect.REMOTE)
         if not path.startswith("/repos/") or path.startswith("//") or "\\" in path:
             raise ValueError("Niedozwolony adres GitHub.")
         headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+self.__token,"X-GitHub-Api-Version":"2026-03-10","User-Agent":"LocalAgent/0.3"}
@@ -60,6 +62,8 @@ class Transport:
 
 
     def artifact_zip(self,path):
+        from turn_ceiling071 import require,Effect
+        require(Effect.REMOTE)
         if not re.fullmatch(r"/repos/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/actions/artifacts/[1-9][0-9]{0,20}/zip",path):raise ValueError("Niedozwolony adres artefaktu.")
         from artifact_photo import MAX_ZIP
         req=urllib.request.Request(API+path,headers={"Authorization":"Bearer "+self.__token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10","User-Agent":"LocalAgent/0.8"})

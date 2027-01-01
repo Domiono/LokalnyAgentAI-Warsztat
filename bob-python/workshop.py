@@ -12,6 +12,8 @@ def is_workshop(owner,repo):
     return isinstance(owner,str) and isinstance(repo,str) and (owner+"/"+repo).casefold()==KEY.casefold()
 
 def public_status():
+    from turn_ceiling071 import require,Effect
+    require(Effect.REMOTE)
     url="https://api.github.com/repos/"+KEY
     try:
         request=urllib.request.Request(url,headers={"Accept":"application/vnd.github+json","User-Agent":"LocalAgent/0.10","X-GitHub-Api-Version":"2026-03-10"})
