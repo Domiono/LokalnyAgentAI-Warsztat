@@ -11,13 +11,15 @@ PKG='pl.localagent.ai.bob';ACT=PKG+'/pl.localagent.ai.MainActivity';PORT=39873
 PART='Niepelny fragment QA bez wyniku.';LIMIT='Model nie ukończył odpowiedzi w dostępnym limicie.';PROFILE='bielik-15b-chat.gguf';RAW=b'GGUF-QA-SYNTHETIC-NOT-MODEL'
 CASES=[('direct','Milo mi cie poznac.','Odpowiedz QA bez ponawiania.'),('retry','Porozmawiajmy o spokojnym wieczorze.','Odpowiedz QA po jednej ponownej probie.'),('room','Rozmawiamy o kolorach jesieni.',LIMIT),('limit','Z przyjemnoscia rozmawiam o chmurach.',LIMIT),('hidden','Na spacerze czulem sie spokojnie.',LIMIT),('writing','Napisz krotka bajke o lisie.','Model osiągnął limit odpowiedzi i nie ukończył tekstu.'),('cancel','Zastanawiam sie nad cisza w lesie.','Odpowiedź przerwana.')]
 CASES=[x for x in CASES if x[0] in ('direct','retry','limit')]
-lock=threading.Lock();active=None;calls=[];errors=[];completed=[];blocked=threading.Event();release=threading.Event();receipts=[]
+lock=threading.Lock();active=None;calls=[];errors=[];completed=[];health_events=[];blocked=threading.Event();release=threading.Event();receipts=[]
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*a):pass
  def respond(self,r):
   raw=json.dumps(r,ensure_ascii=False).encode();self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
  def do_GET(self):
-  if self.path!='/health' or self.headers.get('Authorization')!='Bearer qa-output073':errors.append('GET rejected');self.send_error(403);return
+  accepted=self.path=='/health' and self.headers.get('Authorization')=='Bearer qa-output073'
+  with lock:health_events.append(bool(accepted))
+  if not accepted:errors.append('GET rejected');self.send_error(403);return
   self.respond({'status':'ok'})
  def do_POST(self):
   try:
@@ -60,6 +62,25 @@ def await_trace(marker,n,timeout=20):
   if t.count(marker)>=n:return t
   time.sleep(.15)
  raise AssertionError('missing actual lifecycle '+marker)
+def startup_diagnostic(stage):
+ # Synthetic disposable controls only, no request bodies, tokens, keys or source.
+ data={'stage':stage}
+ try:
+  mem=adb('shell','cat','/proc/meminfo').decode('utf-8','replace')
+  rows=[line for line in mem.splitlines() if re.fullmatch(r'(?:MemTotal|MemAvailable):\s+\d+ kB',line)]
+  data['guest_meminfo']=rows
+ except Exception as e:data['meminfo_error']=type(e).__name__
+ with lock:data['health_get_accepted']=sum(health_events);data['health_get_rejected']=len(health_events)-sum(health_events)
+ try:data['lifecycle']=trace()[-2048:]
+ except Exception as e:data['lifecycle_error']=type(e).__name__
+ try:
+  nodes=list(ET.fromstring(dump()).iter('node'));data['controls']=[]
+  for n in nodes:
+   if n.get('package')!=PKG or n.get('class') not in ('android.widget.Button','android.widget.TextView'):continue
+   if len(data['controls'])>=18:break
+   data['controls'].append({k:n.get(k,'')[:120] for k in ('resource-id','class','text','enabled','clickable')})
+ except Exception as e:data['ui_error']=type(e).__name__
+ print('COMBINED_STARTUP_QA '+json.dumps(data,ensure_ascii=False),flush=True)
 def save(name,obj):(OUT/name).write_text(json.dumps(obj,ensure_ascii=False,sort_keys=True),encoding='utf-8')
 def xml(name):(OUT/(name+'.xml')).write_text(dump(),encoding='utf-8')
 def close_keyboard():
@@ -102,7 +123,12 @@ try:
  assert adb('shell','settings','get','global','airplane_mode_on').strip()==b'1' and adb('shell','settings','get','global','wifi_on').strip()==b'0'
  adb('reverse','tcp:'+str(PORT),'tcp:'+str(PORT));adb('shell','run-as',PKG,'mkdir','-p','files');adb('shell','run-as',PKG,'touch','files/qa-chat-output073');pid=start();assert state()=={'history':[],'selected':PROFILE}
  assert adb('exec-out','run-as',PKG,'cat','files/'+PROFILE)==RAW
- tap(wait_for(lambda r:next((n for n in r.iter('node') if n.get('package')==PKG and n.get('class')=='android.widget.Button' and n.get('text')=='Włącz rozmowę' and n.get('enabled')=='true' and n.get('clickable')=='true'),None)));node('Model działa lokalnie.');owner=wait_child(pid,True);await_trace('QA_SPAWN alive=true',1)
+ startup_diagnostic('before-model-start')
+ try:
+  tap(wait_for(lambda r:next((n for n in r.iter('node') if n.get('package')==PKG and n.get('class')=='android.widget.Button' and n.get('text')=='Włącz rozmowę' and n.get('enabled')=='true' and n.get('clickable')=='true'),None)));node('Model działa lokalnie.');owner=wait_child(pid,True);await_trace('QA_SPAWN alive=true',1)
+ except Exception:
+  startup_diagnostic('startup-failure');raise
+ startup_diagnostic('startup-ready')
  goal='zrob model 3d domu'
  local_send(goal,NOTICE,'unmet',goal,0)
  local_send('dopracuj','Nadal chodzi o polecenie','unmet',goal,1)
