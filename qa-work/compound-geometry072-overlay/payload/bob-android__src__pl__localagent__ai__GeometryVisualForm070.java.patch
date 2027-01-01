@@ -1,0 +1,22 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryVisualForm070.java
++++ b/bob-android/src/pl/localagent/ai/GeometryVisualForm070.java
+@@ -74,13 +74,17 @@
+  }
+  /** Review actual PNG generated from already verified GLB. No save until distinct UI action. */
+  static void preview(Activity c,byte[] png,String summary,Save action){preview(c,png,summary,action,null);}
+- static void preview(Activity c,byte[] png,String summary,Save action,Runnable revise){
++ static void preview(Activity c,byte[] png,String summary,Save action,Runnable revise){preview(c,png,summary,action,revise,null);}
++ static void preview(Activity c,byte[] png,String summary,Save action,Runnable revise,Runnable compound){previewNamed(c,png,summary,action,revise,compound,"Zweryfikowany model 3D","Zapisz GLB…");}
++ static void previewCandidate(Activity c,byte[] png,String summary,Save action){previewNamed(c,png,summary,action,null,null,"Zweryfikowane zmiany 3D","Zachowaj zmiany");}
++ private static void previewNamed(Activity c,byte[] png,String summary,Save action,Runnable revise,Runnable compound,String title,String positive){
+   if(png==null||png.length<8||png.length>2*1024*1024||summary==null||summary.length()>8000){action.cancel();return;}
+   BitmapFactory.Options opt=new BitmapFactory.Options();opt.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(png,0,png.length,opt);
+   if(opt.outWidth!=256||opt.outHeight!=256){action.cancel();return;}Bitmap bitmap=BitmapFactory.decodeByteArray(png,0,png.length);
+   if(bitmap==null){action.cancel();return;}LinearLayout form=col(c);ImageView image=new ImageView(c);image.setContentDescription("Zweryfikowana geometria modelu 3D");image.setImageBitmap(bitmap);image.setAdjustViewBounds(true);form.addView(image);label(form,summary+"\nPodgląd geometrii, nie zdjęcie.");
+   ScrollView scroll=new ScrollView(c);scroll.addView(form);final boolean[] chosen={false};
+-  AlertDialog.Builder builder=new AlertDialog.Builder(c).setTitle("Zweryfikowany model 3D").setView(scroll).setNegativeButton("Odrzuć",null).setPositiveButton("Zapisz GLB…",(d,w)->{if(!chosen[0]){chosen[0]=true;action.save();}});if(revise!=null)builder.setNeutralButton("Zmień część",(d,w)->{if(!chosen[0]){chosen[0]=true;revise.run();}});AlertDialog dialog=builder.create();
++  AlertDialog.Builder builder=new AlertDialog.Builder(c).setTitle(title).setView(scroll).setNegativeButton("Odrzuć",null).setPositiveButton(positive,(d,w)->{if(!chosen[0]){chosen[0]=true;action.save();}});if(revise!=null)builder.setNeutralButton("Zmień część",(d,w)->{if(!chosen[0]){chosen[0]=true;revise.run();}});AlertDialog dialog=builder.create();
++  if(compound!=null){Button edit=new Button(c);edit.setText("Zmień materiały i części");form.addView(edit);edit.setOnClickListener(v->{if(!chosen[0]){chosen[0]=true;dialog.dismiss();compound.run();}});}
+   dialog.setOnDismissListener(d->{image.setImageDrawable(null);bitmap.recycle();if(!chosen[0])action.cancel();});dialog.show();
+  }
+ }

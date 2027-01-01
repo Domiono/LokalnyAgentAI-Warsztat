@@ -1,0 +1,179 @@
+{
+  "base": "06a4453d88844f3fd8e9092c0d3f667f1b8ef180",
+  "base_paths": 5393,
+  "base_manifest_sha256": "d6e6ea360d076cdf9a623499a2d52ed01a273284a0498fe04795482a7378e10a",
+  "source": [
+    {
+      "dest": "bob-android/src/pl/localagent/ai/GeometryAssemblyTyped071.java",
+      "local_source": "bob-android/src/pl/localagent/ai/GeometryAssemblyTyped071.java",
+      "sha256": "45e111cd1cd99a18313f278aefb567d62e6ec920885c8c96cad0c2e3929e1379",
+      "bytes": 7956,
+      "base_sha256": "c60e48102e2d2016d13d3f26dcd15b45c690ff76fe01b18498e03e2b29613fe2",
+      "patch": "bob-android__src__pl__localagent__ai__GeometryAssemblyTyped071.java.patch",
+      "patch_sha256": "c126574b5bc569aa85dfd21ebd5907448b1d92ee9396efc8e7f7917a128803c4"
+    },
+    {
+      "dest": "bob-android/src/pl/localagent/ai/GeometryAssemblyVisual071.java",
+      "local_source": "bob-android/src/pl/localagent/ai/GeometryAssemblyVisual071.java",
+      "sha256": "308f78476b9e4ab791d84ceebcfc625ae54975937ce6ca2daaf8058ec3d47491",
+      "bytes": 12812,
+      "base_sha256": "07af4f9033bb9d0452f49ad8604d4b093d1e79e5471182691e66428fbe0483c9",
+      "patch": "bob-android__src__pl__localagent__ai__GeometryAssemblyVisual071.java.patch",
+      "patch_sha256": "9dfe8f0bd9a12250e1d82ff5eaa3991fe18e84e9389347d9d42d0ce42ba58763"
+    },
+    {
+      "dest": "bob-android/src/pl/localagent/ai/GeometryAssemblyWork071.java",
+      "local_source": "bob-android/src/pl/localagent/ai/GeometryAssemblyWork071.java",
+      "sha256": "1842ddceb119f76b08c1e04c9437b81b7842a79293d0ed1c92d9e9aea144e8db",
+      "bytes": 4186,
+      "base_sha256": "6f882c4c3ff4e309b1b2ba87d4c3bfb32233deab4a31af77f044904cde2953c9",
+      "patch": "bob-android__src__pl__localagent__ai__GeometryAssemblyWork071.java.patch",
+      "patch_sha256": "be51107e67db32a46ebda8270a2ee03b4fa391a52676d2e81845ee3e466b984d"
+    },
+    {
+      "dest": "bob-android/src/pl/localagent/ai/GeometryCompoundEdit072.java",
+      "local_source": "bob-android/src/pl/localagent/ai/GeometryCompoundEdit072.java",
+      "sha256": "8690c7e91ce89afe4da401bbce14ccda8de8332342842ba0884e7e422410efb8",
+      "bytes": 4111,
+      "base_sha256": null,
+      "copy": "bob-android/src/pl/localagent/ai/GeometryCompoundEdit072.java"
+    },
+    {
+      "dest": "bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java",
+      "local_source": "bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java",
+      "sha256": "4dd30efd963b9f90dabe618ffa2211ea458a06a05089b5ee503689ec9f8ba70d",
+      "bytes": 15111,
+      "base_sha256": "61bf1135c4f2ab3a5e1bd955cabb907899e8ce76880706ea1c890abfa56b0046",
+      "patch": "bob-android__src__pl__localagent__ai__GeometryPilotAndroid070.java.patch",
+      "patch_sha256": "4e7051d401b57dedac8da886598140ab7b85f341f3ef212c3477b84bb7c31d32"
+    },
+    {
+      "dest": "bob-android/src/pl/localagent/ai/GeometryReviewState070.java",
+      "local_source": "bob-android/src/pl/localagent/ai/GeometryReviewState070.java",
+      "sha256": "13491ce75d28eacf14d426fbd45b2c467941cfa0117bdf8e8b65476aa860b6c9",
+      "bytes": 15445,
+      "base_sha256": "5bc580c7e22d27114b76dc79f596d503eb0443723834c720b4ea76235204a2f7",
+      "patch": "bob-android__src__pl__localagent__ai__GeometryReviewState070.java.patch",
+      "patch_sha256": "911a1c090b7f456082616f4d2c167b7e540d39e2d819d4bc65e2bc20cd95f9b4"
+    },
+    {
+      "dest": "bob-android/src/pl/localagent/ai/GeometryVisualForm070.java",
+      "local_source": "bob-android/src/pl/localagent/ai/GeometryVisualForm070.java",
+      "sha256": "62ee1d7f9fb35bf4ffdd5a57e97d5f1621578ddc92c3e52ed1c297553db4e014",
+      "bytes": 10112,
+      "base_sha256": "eb497ead258f045a3067e5d608a08cae3e2c6ee18f7a24bddad9b7cc07cc6359",
+      "patch": "bob-android__src__pl__localagent__ai__GeometryVisualForm070.java.patch",
+      "patch_sha256": "e98478ae805db64180edb273030886e090559ab96d54b1bcc09b67e804cabd51"
+    },
+    {
+      "dest": "bob-python/assembly_edit072.py",
+      "local_source": "bob-python/assembly_edit072.py",
+      "sha256": "805ee8e2a50426db0c92f9179aa8959b08be3a21fd431e4a095e95ca678aa91f",
+      "bytes": 10408,
+      "base_sha256": null,
+      "copy": "bob-python/assembly_edit072.py"
+    },
+    {
+      "dest": "bob-python/geometry_gui070.py",
+      "local_source": "bob-python/geometry_gui070.py",
+      "sha256": "b39e12e07d58d8fa82b9bf2aa615f437615f5be027d86b96fc493bdf88c46676",
+      "bytes": 9867,
+      "base_sha256": "3d827bf3d0e5e84fe08e342145541452dd15ba3c915d5443d821f4482f382d6a",
+      "patch": "bob-python__geometry_gui070.py.patch",
+      "patch_sha256": "c0f561cde95041a2c61b4b43a4431147974b4ddc0bca98b9579bffb2cf02e79d"
+    },
+    {
+      "dest": "bob-python/gui.py",
+      "local_source": "bob-python/gui.py",
+      "sha256": "876b174da478bee04cf83d81d60c243ff5276b1c0548bcd4f8e15632032d5e81",
+      "bytes": 187400,
+      "base_sha256": "9514d6107a9461c2324ef9e1fdf190b6836a8bbf8b03dabf93611d50e1d39844",
+      "patch": "bob-python__gui.py.patch",
+      "patch_sha256": "005dae9b410817d14f4fe3bd8d9018a0577c006773b83ee2fbae19927606f4b4"
+    },
+    {
+      "dest": "bob-python/turn_frame_gui070.py",
+      "local_source": "bob-python/turn_frame_gui070.py",
+      "sha256": "53c9dca61fc8743b5e6fd4f342e8a2767209b6a2d042d82207bfd62a92aafce7",
+      "bytes": 7199,
+      "base_sha256": "8be4275e00552484e5701b4ca9b52185014d1e0e874ab3889c43403c14c89d79",
+      "patch": "bob-python__turn_frame_gui070.py.patch",
+      "patch_sha256": "55f7e316f298584646d139cd8455add9e5782409d8c5bfc03859cd5636acc9c4"
+    },
+    {
+      "dest": "qa-work/geometry072/browser_compound072.py",
+      "local_source": "qa-work/browser_compound072.py",
+      "sha256": "9b9e8a72070150a773f6f3cb326e2f2a9859b8e035116da0027b9a591b4e3077",
+      "bytes": 11194,
+      "base_sha256": null,
+      "copy": "qa-work/geometry072/browser_compound072.py"
+    },
+    {
+      "dest": "qa-work/geometry072/blender_compound072.py",
+      "local_source": "qa-work/blender_compound072.py",
+      "sha256": "ed910fc897d294af4b109ad7b733b190874d082fde874e9cf40adc08e637989b",
+      "bytes": 3343,
+      "base_sha256": null,
+      "copy": "qa-work/geometry072/blender_compound072.py"
+    },
+    {
+      "dest": "qa-work/geometry072/TestCompoundAssembly072.java",
+      "local_source": "qa-work/TestCompoundAssembly072.java",
+      "sha256": "b5661e6a6b30414f55519ea75658d7b764012d70c6fe4c044de53bcbe41c1314",
+      "bytes": 7049,
+      "base_sha256": null,
+      "copy": "qa-work/geometry072/TestCompoundAssembly072.java"
+    },
+    {
+      "dest": "qa-work/geometry072/android_compound072.py",
+      "local_source": "qa-work/android_compound072.py.proposal",
+      "sha256": "eaacf29235a6b9ca0fc74688d5df75d4963fa712f7749641f84033bb4ca6b11b",
+      "bytes": 13644,
+      "base_sha256": null,
+      "copy": "qa-work/geometry072/android_compound072.py"
+    },
+    {
+      "dest": "qa-work/geometry072/http_compound072.py",
+      "local_source": "qa-work/http_compound072.py",
+      "sha256": "a72dd9737e67ea001b05938a8304716c136e01e827c52b8d776de42498498046",
+      "bytes": 6554,
+      "base_sha256": null,
+      "copy": "qa-work/geometry072/http_compound072.py"
+    },
+    {
+      "dest": "qa-work/geometry072/browser_compound_windows072.py",
+      "local_source": "qa-work/browser_compound_windows072.py.proposal",
+      "sha256": "96d3cc085f5937e9c114dcebe148fe34b822e5a13ddcf4e3aca5a43aaefc2322",
+      "bytes": 5135,
+      "base_sha256": null,
+      "copy": "qa-work/geometry072/browser_compound_windows072.py"
+    }
+  ],
+  "native_gate": {
+    "state": "HOLD inert only; parent must rebase and review exact path delta then substitute real parent",
+    "destination": ".github/workflows/bob-pilot-072-compound-native.yml",
+    "marker": "qa-work/pracus-compound072-native.txt",
+    "proposal_sha256": "89898d9299d44981d1b8ca1a95fd3151e571c9e5a4354cc3148ded7130db93ec",
+    "delta": [
+      ".github/workflows/bob-pilot-072-compound-native.yml",
+      "bob-android/src/pl/localagent/ai/GeometryAssemblyTyped071.java",
+      "bob-android/src/pl/localagent/ai/GeometryAssemblyVisual071.java",
+      "bob-android/src/pl/localagent/ai/GeometryAssemblyWork071.java",
+      "bob-android/src/pl/localagent/ai/GeometryCompoundEdit072.java",
+      "bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java",
+      "bob-android/src/pl/localagent/ai/GeometryReviewState070.java",
+      "bob-android/src/pl/localagent/ai/GeometryVisualForm070.java",
+      "bob-python/assembly_edit072.py",
+      "bob-python/geometry_gui070.py",
+      "bob-python/gui.py",
+      "bob-python/turn_frame_gui070.py",
+      "qa-work/geometry072/TestCompoundAssembly072.java",
+      "qa-work/geometry072/android_compound072.py",
+      "qa-work/geometry072/blender_compound072.py",
+      "qa-work/geometry072/browser_compound072.py",
+      "qa-work/geometry072/browser_compound_windows072.py",
+      "qa-work/geometry072/http_compound072.py",
+      "qa-work/pracus-compound072-native.txt"
+    ]
+  }
+}

@@ -1,0 +1,223 @@
+name: Bob 0.72 compound geometry disposable overlay native QA
+on:
+  push:
+    branches: [bob/compound-geometry072-native-probe]
+    paths: ['qa-work/compound-geometry072-native-probe.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  geometry-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.ref == 'refs/heads/bob/compound-geometry072-native-probe'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and official scoped local dependencies
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if ((git rev-parse 'HEAD^') -ne '06a4453d88844f3fd8e9092c0d3f667f1b8ef180') { throw 'reviewed parent mismatch' }
+          git rev-parse 'HEAD^' | Tee-Object result/source-parent.txt
+          # Windows checkout may transform LF. Never change its config or files.
+          # Bootstrap directly from the exact committed raw Git blob; materialize
+          # isolated source and independently verify every tracked Git object.
+          $proofDir=(Resolve-Path result).Path
+          $ref="$PWD/qa-work/geometry070/reference/geometry/geometry.mjs"
+          (Get-FileHash -Algorithm SHA256 $ref).Hash.ToLowerInvariant() | Out-File -Encoding utf8 "$proofDir/reference-before-sha.txt"
+          $exactRoot="$env:RUNNER_TEMP/compound-overlay-source"
+          python -c "import subprocess,hashlib; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/compound-geometry072-overlay/materialize.py']); assert hashlib.sha256(b).hexdigest()=='4a277c1af5b1d2235d612ba25093118ff19256a58298d7cab5246d1af5743f00'; exec(compile(b,'exact-overlay-materializer','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object "$proofDir/exact-overlay.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $actual=(Get-FileHash -Algorithm SHA256 "$exactRoot/qa-work/geometry070/reference/geometry/geometry.mjs").Hash.ToLowerInvariant()
+          $actual | Out-File -Encoding utf8 "$proofDir/reference-after-sha.txt"
+          if ($actual -ne 'f525bd0c345aa9346268e32586afb85cea4b283594e64883bf4ed634ee21f80a') { throw 'audited reference checkout bytes' }
+          if ((Get-FileHash "$exactRoot/bob-python/assembly_mesh071.py").Hash -ne '5d2469ee2d99002936590a8e1e399043844b43d4c6705157a780800cc1651e46') { throw 'tracked assembly bytes mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/assembly_review071.py").Hash -ne '1594dd500dbe947ea282ec6646404b9200424e5bf188c117ac1626611de4262a') { throw 'tracked assembly bytes mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/geometry071/browser_assembly_native071.py").Hash -ne '2f902eb67dc67a145bc1358294b2bd663737611f0e14b537cedb534ba2ecba2a') { throw 'tracked assembly bytes mismatch' }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/bob-android/src/pl/localagent/ai/GeometryAssemblyTyped071.java").Hash.ToLowerInvariant() -ne '45e111cd1cd99a18313f278aefb567d62e6ec920885c8c96cad0c2e3929e1379') { throw "exact compound source mismatch: bob-android/src/pl/localagent/ai/GeometryAssemblyTyped071.java" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/bob-android/src/pl/localagent/ai/GeometryAssemblyVisual071.java").Hash.ToLowerInvariant() -ne '308f78476b9e4ab791d84ceebcfc625ae54975937ce6ca2daaf8058ec3d47491') { throw "exact compound source mismatch: bob-android/src/pl/localagent/ai/GeometryAssemblyVisual071.java" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/bob-android/src/pl/localagent/ai/GeometryAssemblyWork071.java").Hash.ToLowerInvariant() -ne '1842ddceb119f76b08c1e04c9437b81b7842a79293d0ed1c92d9e9aea144e8db') { throw "exact compound source mismatch: bob-android/src/pl/localagent/ai/GeometryAssemblyWork071.java" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/bob-android/src/pl/localagent/ai/GeometryCompoundEdit072.java").Hash.ToLowerInvariant() -ne '8690c7e91ce89afe4da401bbce14ccda8de8332342842ba0884e7e422410efb8') { throw "exact compound source mismatch: bob-android/src/pl/localagent/ai/GeometryCompoundEdit072.java" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java").Hash.ToLowerInvariant() -ne '4dd30efd963b9f90dabe618ffa2211ea458a06a05089b5ee503689ec9f8ba70d') { throw "exact compound source mismatch: bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/bob-android/src/pl/localagent/ai/GeometryReviewState070.java").Hash.ToLowerInvariant() -ne '13491ce75d28eacf14d426fbd45b2c467941cfa0117bdf8e8b65476aa860b6c9') { throw "exact compound source mismatch: bob-android/src/pl/localagent/ai/GeometryReviewState070.java" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/bob-android/src/pl/localagent/ai/GeometryVisualForm070.java").Hash.ToLowerInvariant() -ne '62ee1d7f9fb35bf4ffdd5a57e97d5f1621578ddc92c3e52ed1c297553db4e014') { throw "exact compound source mismatch: bob-android/src/pl/localagent/ai/GeometryVisualForm070.java" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/bob-python/assembly_edit072.py").Hash.ToLowerInvariant() -ne '805ee8e2a50426db0c92f9179aa8959b08be3a21fd431e4a095e95ca678aa91f') { throw "exact compound source mismatch: bob-python/assembly_edit072.py" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/bob-python/geometry_gui070.py").Hash.ToLowerInvariant() -ne 'b39e12e07d58d8fa82b9bf2aa615f437615f5be027d86b96fc493bdf88c46676') { throw "exact compound source mismatch: bob-python/geometry_gui070.py" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/bob-python/gui.py").Hash.ToLowerInvariant() -ne '876b174da478bee04cf83d81d60c243ff5276b1c0548bcd4f8e15632032d5e81') { throw "exact compound source mismatch: bob-python/gui.py" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/bob-python/turn_frame_gui070.py").Hash.ToLowerInvariant() -ne '53c9dca61fc8743b5e6fd4f342e8a2767209b6a2d042d82207bfd62a92aafce7') { throw "exact compound source mismatch: bob-python/turn_frame_gui070.py" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/qa-work/geometry072/browser_compound072.py").Hash.ToLowerInvariant() -ne '9b9e8a72070150a773f6f3cb326e2f2a9859b8e035116da0027b9a591b4e3077') { throw "exact compound source mismatch: qa-work/geometry072/browser_compound072.py" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/qa-work/geometry072/blender_compound072.py").Hash.ToLowerInvariant() -ne 'ed910fc897d294af4b109ad7b733b190874d082fde874e9cf40adc08e637989b') { throw "exact compound source mismatch: qa-work/geometry072/blender_compound072.py" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/qa-work/geometry072/TestCompoundAssembly072.java").Hash.ToLowerInvariant() -ne 'b5661e6a6b30414f55519ea75658d7b764012d70c6fe4c044de53bcbe41c1314') { throw "exact compound source mismatch: qa-work/geometry072/TestCompoundAssembly072.java" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/qa-work/geometry072/android_compound072.py").Hash.ToLowerInvariant() -ne 'eaacf29235a6b9ca0fc74688d5df75d4963fa712f7749641f84033bb4ca6b11b') { throw "exact compound source mismatch: qa-work/geometry072/android_compound072.py" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/qa-work/geometry072/http_compound072.py").Hash.ToLowerInvariant() -ne 'a72dd9737e67ea001b05938a8304716c136e01e827c52b8d776de42498498046') { throw "exact compound source mismatch: qa-work/geometry072/http_compound072.py" }
+          if ((Get-FileHash -Algorithm SHA256 "$exactRoot/qa-work/geometry072/browser_compound_windows072.py").Hash.ToLowerInvariant() -ne '96d3cc085f5937e9c114dcebe148fe34b822e5a13ddcf4e3aca5a43aaefc2322') { throw "exact compound source mismatch: qa-work/geometry072/browser_compound_windows072.py" }
+          $qa="$exactRoot/qa-work/geometry070"
+          $env:PYTHONPATH="$exactRoot/qa-work/geometry072;$exactRoot/qa-work/geometry071;$qa;$exactRoot/bob-python;$exactRoot/qa-work"
+          Push-Location $exactRoot
+          $archive="$env:RUNNER_TEMP/manifold-3d-4.0.0.tgz"
+          curl.exe --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o $archive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python "$qa/provision_geometry_ci070.py" desktop "$qa/reference" $archive "$env:RUNNER_TEMP/geometry-engine" "$exactRoot" | Tee-Object "$proofDir/geometry-assets.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $nodeZip="$env:RUNNER_TEMP/node-v24.24.0-win-x64.zip"
+          curl.exe --fail --location --proto '=https' --max-time 120 --max-filesize 37858374 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -o $nodeZip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash -Algorithm SHA256 $nodeZip).Hash.ToLowerInvariant() -ne '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc') { throw 'Node archive hash' }
+          # Verify actual official archive/exe/full distributed LICENSE; no LF normalization in runtime.
+          python "$qa/test_node_pin070.py" $nodeZip 2>&1 | Tee-Object "$proofDir/node-distribution-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proofDir/node-distribution-proof.txt" -Pattern '^PASS actual exact official ZIP/exe/full distributed LICENSE provision')) { throw 'missing official distribution proof' }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Actual fixed packaged runtime in the production no-model CLI and managed launcher helper.
+          # No Node PATH executable, no arbitrary model execution.
+          python "$exactRoot/qa-work/geometry072/browser_compound_windows072.py" $nodeZip "$env:RUNNER_TEMP/geometry-engine/geometry.mjs" 2>&1 | Tee-Object "$proofDir/geometry-windows-ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proofDir/geometry-windows-ui.txt" -Pattern '^PASS COMPOUND072 WINDOWS actual production launcher and Chromium')) { throw 'missing actual UI gate' }
+          'PASS exact source, verified Node Windows standalone, compound material, replacement, append and explicit keep via Chromium' | Out-File -Encoding utf8 "$proofDir/status.txt"
+          Pop-Location
+      - name: Exact bounded proof only
+        if: always()
+        run: python qa-work/geometry070/emit_geometry_proof070.py result geometry-windows
+      - name: Remove disposable overlay and QA runtime
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($n in @('compound-overlay-source','geometry-engine','node-v24.24.0-win-x64.zip','manifold-3d-4.0.0.tgz')) { if (Test-Path "$env:RUNNER_TEMP/$n") { Remove-Item -Recurse -Force -LiteralPath "$env:RUNNER_TEMP/$n" } }
+  geometry-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.ref == 'refs/heads/bob/compound-geometry072-native-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and license verified local geometry sandbox APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 06a4453d88844f3fd8e9092c0d3f667f1b8ef180
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          exactRoot="$RUNNER_TEMP/compound-overlay-source"
+          python3 -c "import subprocess,hashlib; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/compound-geometry072-overlay/materialize.py']); assert hashlib.sha256(b).hexdigest()=='4a277c1af5b1d2235d612ba25093118ff19256a58298d7cab5246d1af5743f00'; exec(compile(b,'exact-overlay-materializer','exec'))" "$PWD" "$exactRoot" "$GITHUB_SHA" | tee result/exact-overlay.txt
+          cp -a result "$exactRoot/result"
+          cd "$exactRoot"
+          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = f3fef6bc94e0a4e65861ef30d0a271cdccb89210cbd90d609bcfc70434c7e05d
+          test "$(sha256sum bob-android/src/pl/localagent/ai/GeometryAssemblyHost071.java | cut -d' ' -f1)" = 5dcab7358aff861cf78e4b1b1dd43fe063bef224395911a89a65ab33a4e441da
+          test "$(sha256sum qa-work/geometry071/android_assembly071.py | cut -d' ' -f1)" = 4093bad575d3b30a2f712211b042b71f2a9d03a764680e88bc3fc1acaa4aff46
+          test "$(sha256sum bob-android/src/pl/localagent/ai/GeometryAssemblyTyped071.java | cut -d' ' -f1)" = 45e111cd1cd99a18313f278aefb567d62e6ec920885c8c96cad0c2e3929e1379
+          test "$(sha256sum bob-android/src/pl/localagent/ai/GeometryAssemblyVisual071.java | cut -d' ' -f1)" = 308f78476b9e4ab791d84ceebcfc625ae54975937ce6ca2daaf8058ec3d47491
+          test "$(sha256sum bob-android/src/pl/localagent/ai/GeometryAssemblyWork071.java | cut -d' ' -f1)" = 1842ddceb119f76b08c1e04c9437b81b7842a79293d0ed1c92d9e9aea144e8db
+          test "$(sha256sum bob-android/src/pl/localagent/ai/GeometryCompoundEdit072.java | cut -d' ' -f1)" = 8690c7e91ce89afe4da401bbce14ccda8de8332342842ba0884e7e422410efb8
+          test "$(sha256sum bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java | cut -d' ' -f1)" = 4dd30efd963b9f90dabe618ffa2211ea458a06a05089b5ee503689ec9f8ba70d
+          test "$(sha256sum bob-android/src/pl/localagent/ai/GeometryReviewState070.java | cut -d' ' -f1)" = 13491ce75d28eacf14d426fbd45b2c467941cfa0117bdf8e8b65476aa860b6c9
+          test "$(sha256sum bob-android/src/pl/localagent/ai/GeometryVisualForm070.java | cut -d' ' -f1)" = 62ee1d7f9fb35bf4ffdd5a57e97d5f1621578ddc92c3e52ed1c297553db4e014
+          test "$(sha256sum bob-python/assembly_edit072.py | cut -d' ' -f1)" = 805ee8e2a50426db0c92f9179aa8959b08be3a21fd431e4a095e95ca678aa91f
+          test "$(sha256sum bob-python/geometry_gui070.py | cut -d' ' -f1)" = b39e12e07d58d8fa82b9bf2aa615f437615f5be027d86b96fc493bdf88c46676
+          test "$(sha256sum bob-python/gui.py | cut -d' ' -f1)" = 876b174da478bee04cf83d81d60c243ff5276b1c0548bcd4f8e15632032d5e81
+          test "$(sha256sum bob-python/turn_frame_gui070.py | cut -d' ' -f1)" = 53c9dca61fc8743b5e6fd4f342e8a2767209b6a2d042d82207bfd62a92aafce7
+          test "$(sha256sum qa-work/geometry072/browser_compound072.py | cut -d' ' -f1)" = 9b9e8a72070150a773f6f3cb326e2f2a9859b8e035116da0027b9a591b4e3077
+          test "$(sha256sum qa-work/geometry072/blender_compound072.py | cut -d' ' -f1)" = ed910fc897d294af4b109ad7b733b190874d082fde874e9cf40adc08e637989b
+          test "$(sha256sum qa-work/geometry072/TestCompoundAssembly072.java | cut -d' ' -f1)" = b5661e6a6b30414f55519ea75658d7b764012d70c6fe4c044de53bcbe41c1314
+          test "$(sha256sum qa-work/geometry072/android_compound072.py | cut -d' ' -f1)" = eaacf29235a6b9ca0fc74688d5df75d4963fa712f7749641f84033bb4ca6b11b
+          test "$(sha256sum qa-work/geometry072/http_compound072.py | cut -d' ' -f1)" = a72dd9737e67ea001b05938a8304716c136e01e827c52b8d776de42498498046
+          test "$(sha256sum qa-work/geometry072/browser_compound_windows072.py | cut -d' ' -f1)" = 96d3cc085f5937e9c114dcebe148fe34b822e5a13ddcf4e3aca5a43aaefc2322
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa="$PWD/qa-work/geometry070"
+          archive="$RUNNER_TEMP/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 "$qa/provision_geometry_ci070.py" android "$qa/reference" "$archive" "$RUNNER_TEMP/geometry-assets" "$PWD" | tee result/geometry-assets.log
+          # Isolated test APK only; exact baseline manifest and exact single approved injection.
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('bob-android/AndroidManifest.xml');raw=p.read_bytes();assert hashlib.sha256(raw).hexdigest()=='0905d817ccbe1c5274027d4b80e87344b5969be6e665c7fd33dad77f95f49c08'
+          s=raw.decode('utf-8');n='<application android:label';assert s.count(n)==1
+          b=s.replace('versionCode="50"','versionCode="72"').replace('versionName="0.50"','versionName="0.72"').replace(n,'<application android:debuggable="true" android:label').encode('utf-8')
+          assert hashlib.sha256(b).hexdigest()=='a368ce142702e78622edb3246eb7a6fa4c52022ffd6924d77b76d7bd4120281e';p.write_bytes(b)
+          print('PASS exact source manifest and only approved debug/version test injection',hashlib.sha256(b).hexdigest())
+          PY
+          sha256sum bob-android/AndroidManifest.xml | tee result/qa-injections.txt
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+          sha256sum "$RUNNER_TEMP/Bob-QA.apk" | sed 's@  .*@  Bob-QA.apk@' > result/apk.sha256
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,json,hashlib,zipfile
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'Bob-QA.apk') as z:
+           for n,h in m.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+             print(n,h,len(b))
+          PY
+      - name: Actual API35 emulator visual CSG, independent exported GLB checks and restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/compound-overlay-source"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1 PYTHONPATH="$PWD/qa-work/geometry072:$PWD/qa-work/geometry071:$PWD/qa-work/geometry070:$PWD/bob-python:$PWD/qa-work"
+          echo 'no' | avdmanager create avd --force -n bobgeometryqa -p "$ANDROID_AVD_HOME/bobgeometryqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobgeometryqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          adb shell dumpsys webviewupdate > result/webview.txt
+          adb logcat -c
+          python3 qa-work/geometry072/android_compound072.py 2>&1 | tee result/geometry-android-ui.txt
+          grep -q '^PASS COMPOUND072 ANDROID actual native typed material+replace+append' result/geometry-android-ui.txt
+          adb shell dumpsys meminfo pl.localagent.ai.bob > result/host-memory-after.txt
+          echo 'PASS exact Android API35 VM geometry UI, reviewed original/rollback/discard byte-identical GLB, explicit kept candidate and real SAF/restart; not physical S25' > result/status.txt
+      - name: Exact bounded proof only
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/compound-overlay-source/result"
+          if [ ! -d "$proof" ]; then proof=result; fi
+          python3 qa-work/geometry070/emit_geometry_proof070.py "$proof" geometry-android
+      - name: Remove disposable overlay and QA runtime
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$RUNNER_TEMP/compound-overlay-source" "$RUNNER_TEMP/geometry-assets" "$RUNNER_TEMP/Bob-QA.apk" "$RUNNER_TEMP/manifold-3d-4.0.0.tgz" "$RUNNER_TEMP/bob-android-user" "$RUNNER_TEMP/bob-android-avd"

@@ -1,0 +1,11 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryAssemblyWork071.java
++++ b/bob-android/src/pl/localagent/ai/GeometryAssemblyWork071.java
+@@ -26,6 +26,8 @@
+   private final GeometryAssemblyTyped071 plan;private final Map<String,byte[]> sources,receipts;
+   private Saved(GeometryAssemblyTyped071 p,Map<String,byte[]> s,Map<String,byte[]> r){plan=p;sources=cloneMap(s);receipts=cloneMap(r);}
+   GeometryAssemblyTyped071 revised(String name,double[] m,double[] pivot)throws Exception{return plan.revise(name,m,pivot);}
++  GeometryAssemblyTyped071 plan(){return plan;}
++  boolean sameReceipt(String name,Saved other){return other!=null&&Arrays.equals(sources.get(name),other.sources.get(name))&&Arrays.equals(receipts.get(name),other.receipts.get(name));}
+  }
+  final long epoch;final String token;private final GeometryAssemblyTyped071 plan;private final Map<String,byte[]> sources;
+  private final Map<String,byte[]> receipts=new LinkedHashMap<>();private boolean cancelled,built;private PartWork current;

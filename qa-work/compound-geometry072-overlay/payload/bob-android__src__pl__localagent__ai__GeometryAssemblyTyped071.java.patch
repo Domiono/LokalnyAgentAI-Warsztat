@@ -1,0 +1,33 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryAssemblyTyped071.java
++++ b/bob-android/src/pl/localagent/ai/GeometryAssemblyTyped071.java
+@@ -10,6 +10,7 @@
+    need(name!=null&&name.matches("[a-z][a-z0-9_]{0,23}")&&shape!=null,"component");this.name=name;this.shape=shape;
+    origin=GeometryTypedPlan070.cm(originCm,-500,500);pivot=GeometryTypedPlan070.cm(pivotCm,-500,500);
+   }
++  double[] originCm(){return GeometryTypedPlan070.toCm(origin);}
+   double[] pivotCm(){return GeometryTypedPlan070.toCm(pivot);}
+   double[] materialPercent(){return shape.materialPercent();}
+   JSONObject spec()throws Exception{return GeometryAssemblyHost071.obj("id",name,"origin",GeometryAssemblyHost071.arr(origin),"pivot",GeometryAssemblyHost071.arr(pivot),"approved",new JSONObject(shape.assemblyApproved()));}
+@@ -42,6 +43,22 @@
+   for(Component c:components){if(c.name.equals(name)){found=true;result.add(new Component(c.name,materialPercent==null?c.shape:c.shape.withMaterialPercent(materialPercent),GeometryTypedPlan070.toCm(c.origin),pivotCm==null?c.pivotCm():pivotCm));}else result.add(c);}
+   need(found,"unknown component");GeometryAssemblyTyped071 next=new GeometryAssemblyTyped071(result,contacts);need(!Arrays.equals(plan,next.plan),"no change");return next;
+  }
++ GeometryCompoundEdit072.Plan compound(GeometryCompoundEdit072.Change change)throws Exception{
++  need(change!=null,"compound");Set<String> names=new HashSet<>();for(Component c:components)names.add(c.name);
++  need(names.containsAll(change.materials.keySet())&&names.containsAll(change.replacements.keySet())&&Collections.disjoint(change.materials.keySet(),change.replacements.keySet()),"exact targets");
++  Set<String> added=new LinkedHashSet<>();for(Component c:change.additions)need(c!=null&&!names.contains(c.name)&&added.add(c.name),"unique new part");
++  need(!added.isEmpty()==!change.contacts.isEmpty(),"new contacts required");
++  for(Contact c:change.contacts)need(c!=null&&(added.contains(c.lower)||added.contains(c.upper)),"new contact only");
++  List<Component> next=new ArrayList<>();Set<String> changed=new LinkedHashSet<>(),replaced=new LinkedHashSet<>();
++  for(Component c:components){GeometryTypedPlan070 shape=c.shape;
++   if(change.replacements.containsKey(c.name)){shape=change.replacements.get(c.name);need(shape!=null&&!Arrays.equals(shape.source(),c.shape.source()),"exact changed replacement");replaced.add(c.name);}
++   else if(change.materials.containsKey(c.name)){double[] m=change.materials.get(c.name);shape=c.shape.withMaterialPercent(m);if(!Arrays.equals(shape.source(),c.shape.source()))changed.add(c.name);}
++   next.add(new Component(c.name,shape,c.originCm(),c.pivotCm()));
++  }
++  need(!changed.isEmpty()||!replaced.isEmpty()||!added.isEmpty(),"no changes");next.addAll(change.additions);
++  List<Contact> all=new ArrayList<>(contacts);all.addAll(change.contacts);
++  return new GeometryCompoundEdit072.Plan(new GeometryAssemblyTyped071(next,all),changed,replaced,new ArrayList<>(added));
++ }
+  byte[] plan(){return plan.clone();}
+  Map<String,byte[]> sources()throws Exception{
+   Map<String,byte[]> result=new LinkedHashMap<>();

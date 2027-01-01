@@ -1,0 +1,64 @@
+--- a/bob-python/geometry_gui070.py
++++ b/bob-python/geometry_gui070.py
+@@ -4,7 +4,7 @@
+ import goal_contract068 as c
+ from geometry_desktop_review070 import LocalRuntime,need
+ from assembly_review071 import AssemblyReview as Review
+-ACTIONS=("pilot070_geometry_status","pilot070_geometry_enable","pilot070_geometry_disable","pilot070_geometry_prepare","pilot070_geometry_select","pilot070_geometry_discard","pilot070_geometry_export","pilot070_geometry_revise")
++ACTIONS=("pilot070_geometry_status","pilot070_geometry_enable","pilot070_geometry_disable","pilot070_geometry_prepare","pilot070_geometry_select","pilot070_geometry_discard","pilot070_geometry_export","pilot070_geometry_revise","pilot072_geometry_compound_open","pilot072_geometry_compound_prepare","pilot072_geometry_compound_select","pilot072_geometry_compound_keep","pilot072_geometry_compound_discard")
+ def scope(state):
+  rows=state.chat.db.execute("SELECT id,role,content,context_reset FROM chat_messages ORDER BY id").fetchall()
+  # HTTP browser epoch advances on ambiguous frame offer before any accepted history.
+@@ -61,6 +61,9 @@
+  release_owned(model)
+  return model.proc is None and model.active is None and type(free:=model.ram()) is int and free>=768*1024*1024
+ def cancel(state):
++ edit=getattr(state,"_geometry072_edit",None)
++ if edit is not None and edit.pending is not None:edit.pending["child"].cancel()
++ state._geometry072_edit=None
+  p=getattr(state,"_geometry070_review",None)
+  if p is not None:p.cancel()
+ def action(state,name,data):
+@@ -76,6 +79,42 @@
+   need(data=={"confirmation":True});cancel(state);state._geometry070_review=None;return {"enabled":False}
+  need(p is not None and rt is not None)
+  s=scope(state)
++ edit=getattr(state,"_geometry072_edit",None)
++ if edit is not None and (edit.current is not p or not p.current(s)):
++  if edit.pending is not None:edit.pending["child"].cancel()
++  if getattr(state,"_geometry072_edit",None) is edit:state._geometry072_edit=None
++  edit=None
++ if name=="pilot072_geometry_compound_open":
++  need(set(data)=={"token","confirmation"} and data["confirmation"] is True and edit is None and p._assembly_current is not None and p.same(data["token"],p.review) and p.current(s))
++  owner=p.epoch
++  # Explicit form editing may be lengthy. Renew only once for this exact review generation; no background renewal.
++  if getattr(p,"_compound_form_epoch072",None)!=owner:
++   until=p.deadline(owner,600);need(p.owned(owner) and p.current(s) and p.same(data["token"],p.review))
++   p.until=until;p.review=p.seal("review",p.sha);p._compound_form_epoch072=owner
++  return {"token":p.review,"sha":p.sha,"saved":False}
++ if name=="pilot072_geometry_compound_prepare":
++  need(set(data)=={"token","request","confirmation"} and data["confirmation"] is True)
++  from assembly_edit072 import AssemblyEdit072
++  staged=edit if edit is not None else AssemblyEdit072(p)
++  need(staged.current is p)
++  t,info=staged.propose(data["token"],s,data["request"],explicit=True);state._geometry072_edit=staged
++  return {"token":t,"summary":info["summary"],"material_names":info["material_names"],"new_parts":info["new_parts"],"replaced_parts":info["replaced_parts"],"saved":False}
++ if name=="pilot072_geometry_compound_select":
++  need(set(data)=={"token","confirmation"} and data["confirmation"] is True and edit is not None and edit.current is p)
++  try:
++   t,h,png,proof=edit.select(data["token"],s,explicit=True,confirmed_idle=lambda:idle(state),cancelled=lambda:scope(state)!=s or getattr(state,"_geometry072_edit",None) is not edit)
++   return {"token":t,"sha":h,"preview64":base64.b64encode(png).decode(),"summary":f"Rzeczywista siatka: {proof['triangles']} trójkątów; zmiany sprawdzone. Zachowaj lub odrzuć oddzielny kandydat.","saved":False}
++  except Exception:
++   if edit.pending is None and getattr(state,"_geometry072_edit",None) is edit:state._geometry072_edit=None
++   raise
++ if name=="pilot072_geometry_compound_keep":
++  need(set(data)=={"token","confirmation"} and data["confirmation"] is True and edit is not None and edit.current is p)
++  t,h=edit.keep(data["token"],s,explicit=True);state._geometry070_review=edit.current;state._geometry072_edit=None
++  return {"token":t,"sha":h,"assembly_parts":[{"name":x["name"],"material":x["form"]["material"],"pivot_cm":x["pivot_cm"]} for x in edit.current._assembly_current["form"]["assembly"]],"saved":False}
++ if name=="pilot072_geometry_compound_discard":
++  need(set(data)=={"token","confirmation"} and data["confirmation"] is True and edit is not None and edit.current is p)
++  edit.discard(data["token"],s,explicit=True);state._geometry072_edit=None;return {"saved":False}
++ need(edit is None)
+  if name=="pilot070_geometry_prepare":
+   need(set(data)=={"form"});t,summary=p.offer(data["form"],s,True);return {"token":t,"summary":summary,"saved":False}
+  if name=="pilot070_geometry_revise":

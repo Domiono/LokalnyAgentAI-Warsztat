@@ -1,0 +1,106 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryReviewState070.java
++++ b/bob-android/src/pl/localagent/ai/GeometryReviewState070.java
+@@ -12,6 +12,51 @@
+  private final boolean enabled;private final byte[] key;private final Clock clock;
+  private long epoch;private String scope,offer,review,export,glbSha;private long until;
+  private GeometryTypedPlan070 plan;private Work active;private byte[] glb;private GeometryAssemblyTyped071 assemblyPlan;private GeometryAssemblyWork071 assemblyActive;private GeometryAssemblyWork071.Saved assemblyPrior,assemblyCurrent;private GeometryAssemblyTyped071 assemblyReviewedPlan;
++ private static final class Compound{
++  final long owner;final String scope,baseReview,baseSha;final byte[] old;final GeometryAssemblyWork071.Saved prior;final GeometryAssemblyTyped071 basePlan;final GeometryCompoundEdit072.Plan plan;final GeometryReviewState070 child;final Draft draft;
++  GeometryAssemblyWork071 work;VerifiedMarker checked;Review candidate;
++  Compound(long e,String s,String t,String h,byte[] old,GeometryAssemblyWork071.Saved p,GeometryAssemblyTyped071 original,GeometryCompoundEdit072.Plan change,GeometryReviewState070 child,Draft d){owner=e;scope=s;baseReview=t;baseSha=h;this.old=old.clone();prior=p;basePlan=original;plan=change;this.child=child;draft=d;}
++ }
++ private static final class VerifiedMarker{
++  final GeometryAssemblyWork071 work;final GeometryAssemblyWork071.Verified result;final String sha;
++  VerifiedMarker(GeometryAssemblyWork071 w,GeometryAssemblyWork071.Verified r,String h){work=w;result=r;sha=h;}
++ }
++ private Compound compound;private long compoundFormEpoch=-1;
++ private boolean compoundOwns(Compound c,String s)throws Exception{return c!=null&&c==compound&&c.owner==epoch&&same(review,c.baseReview)&&same(glbSha,c.baseSha)&&assemblyCurrent==c.prior&&assemblyReviewedPlan==c.basePlan&&current(s)&&c==compound&&c.owner==epoch&&same(review,c.baseReview)&&glb!=null&&same(sha(glb),c.baseSha);}
++ private void clearCompound(Compound c){if(compound==c){compound=null;c.child.cancel();}}
++ synchronized Review openCompound(String token,String s,boolean explicit)throws Exception{
++  need(explicit&&compound==null&&assemblyCurrent!=null&&glb!=null&&same(review,token));long owner=epoch;
++  need(current(s)&&owns(owner)&&same(review,token)&&same(glbSha,sha(glb)));
++  if(compoundFormEpoch!=owner){long newUntil=deadline(owner,600000);need(current(s)&&owns(owner)&&same(review,token));until=newUntil;review=seal("review",glbSha);compoundFormEpoch=owner;}
++  return new Review(review,glbSha,glb);
++ }
++ synchronized Draft offerCompound(String token,String currentScope,GeometryCompoundEdit072.Change change,boolean explicit)throws Exception{
++  need(explicit&&same(review,token)&&assemblyCurrent!=null&&assemblyReviewedPlan!=null&&glb!=null);
++  long owner=epoch;Compound old=compound;GeometryAssemblyWork071.Saved prior=assemblyCurrent;GeometryAssemblyTyped071 base=assemblyReviewedPlan;String h=glbSha;byte[] bytes=glb.clone();
++  need(current(currentScope)&&owns(owner)&&same(review,token)&&prior==assemblyCurrent&&old==compound&&same(h,sha(bytes)));
++  GeometryCompoundEdit072.Plan next=base.compound(change);byte[] newKey=new byte[32];new SecureRandom().nextBytes(newKey);GeometryReviewState070 child=new GeometryReviewState070(true,newKey,clock);Draft d=child.offerAssembly(next.next,currentScope,true,prior);
++  need(current(currentScope)&&owns(owner)&&same(review,token)&&prior==assemblyCurrent&&old==compound&&same(h,glbSha));
++  if(old!=null)clearCompound(old);
++  compound=new Compound(owner,currentScope,token,h,bytes,prior,base,next,child,d);return d;
++ }
++ synchronized boolean compoundReview(Review r,String s)throws Exception{Compound c=compound;return c!=null&&r!=null&&c.candidate!=null&&same(r.token,c.candidate.token)&&compoundOwns(c,s);}
++ synchronized Review retainedAssembly(String s)throws Exception{
++  long owner=epoch;need(assemblyCurrent!=null&&review!=null&&glb!=null&&compound==null&&current(s)&&owns(owner)&&same(glbSha,sha(glb)));return new Review(review,glbSha,glb);
++ }
++ synchronized Review keepCompound(String token,String s,boolean explicit)throws Exception{
++  Compound c=compound;need(c!=null&&c.candidate!=null&&same(token,c.candidate.token)&&explicit&&compoundOwns(c,s));
++  GeometryReviewState070 child=c.child;need(child.current(s)&&same(token,child.review)&&child.glb!=null&&same(child.glbSha,sha(child.glb))&&compoundOwns(c,s));
++  long newUntil=deadline(c.owner,60000);
++  need(compoundOwns(c,s)&&same(token,child.review)&&child.assemblyCurrent!=null);
++  byte[] bytes=child.glb.clone();GeometryAssemblyWork071.Saved saved=child.assemblyCurrent;GeometryAssemblyTyped071 plan=child.assemblyReviewedPlan;
++  compound=null;cancel();child.cancel();scope=s;until=newUntil;glb=bytes;glbSha=sha(bytes);assemblyCurrent=saved;assemblyReviewedPlan=plan;review=seal("review",glbSha);return new Review(review,glbSha,glb);
++ }
++ void verifyAssemblyEdit(GeometryAssemblyWork071 task,GeometryAssemblyWork071.Verified result,String s)throws Exception{
++  Compound c;GeometryAssemblyWork071.Saved newer;
++  synchronized(this){c=compound;if(c==null||c.work!=task)return;need(compoundOwns(c,s)&&c.child.assemblyAlive(task,s));newer=task.saved(result);}
++  byte[] now=result.bytes(task);GeometryCompoundEdit072.verify(c.old,now,c.basePlan,c.plan,c.prior,newer);String h=sha(now);
++  synchronized(this){need(compoundOwns(c,s)&&c.work==task&&c.child.assemblyAlive(task,s));c.checked=new VerifiedMarker(task,result,h);}
++ }
+  static void need(boolean b)throws IOException{if(!b)throw new IOException(HOLD);}
+  static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte q:b)s.append(String.format(Locale.ROOT,"%02x",q&255));return s.toString();}
+  static String sha(byte[] b)throws Exception{return hex(MessageDigest.getInstance("SHA-256").digest(b));}
+@@ -41,7 +86,7 @@
+   String digest=sha(p.plan())+":"+sha(p.human.getBytes(StandardCharsets.UTF_8));long owner=epoch,newUntil=deadline(owner,30000);cancel();scope=currentScope;assemblyPlan=p;assemblyPrior=prior;until=newUntil;offer=seal("assembly-draft",digest);return new Draft(offer,p.human);
+  }
+  synchronized Draft reviseAssembly(String token,String currentScope,String name,double[] materialPercent,double[] pivotCm,boolean explicit)throws Exception{
+-  need(same(review,token)&&assemblyCurrent!=null&&assemblyReviewedPlan!=null);long owner=epoch;GeometryAssemblyWork071.Saved prior=assemblyCurrent;
++  need(compound==null&&same(review,token)&&assemblyCurrent!=null&&assemblyReviewedPlan!=null);long owner=epoch;GeometryAssemblyWork071.Saved prior=assemblyCurrent;
+   need(current(currentScope)&&owns(owner)&&same(review,token)&&prior==assemblyCurrent&&explicit);
+   GeometryAssemblyTyped071 revised=prior.revised(name,materialPercent,pivotCm);need(owns(owner)&&prior==assemblyCurrent);
+   return offerAssembly(revised,currentScope,true,prior);
+@@ -50,13 +95,18 @@
+   need(r!=null&&same(review,r.token)&&assemblyReviewedPlan!=null);long owner=epoch;need(current(currentScope)&&owns(owner)&&same(review,r.token)&&assemblyReviewedPlan!=null);return assemblyReviewedPlan.parts();
+  }
+  synchronized GeometryAssemblyWork071 selectAssembly(String token,String currentScope,boolean explicit,boolean confirmedIdle)throws Exception{
++  Compound c=compound;if(c!=null&&same(token,c.draft.token)){try{need(c.work==null&&compoundOwns(c,currentScope));GeometryAssemblyWork071 w=c.child.selectAssembly(token,currentScope,explicit,confirmedIdle);need(compoundOwns(c,currentScope));c.work=w;return w;}catch(Exception e){clearCompound(c);throw e;}}
++  need(compound==null);
++
+   need(same(offer,token)&&assemblyPlan!=null&&assemblyActive==null&&active==null);long owner=epoch;
+   try{need(current(currentScope)&&owns(owner)&&explicit&&confirmedIdle&&same(offer,token));long newUntil=deadline(owner,75000);offer=null;until=newUntil;
+    GeometryAssemblyWork071 candidate=new GeometryAssemblyWork071(owner,seal("assembly-compute",sha(assemblyPlan.plan())),assemblyPlan,assemblyPrior);need(owns(owner));assemblyActive=candidate;return candidate;
+   }catch(Exception e){cancelOwned(owner);throw e;}
+  }
+- synchronized boolean assemblyAlive(GeometryAssemblyWork071 task,String currentScope){long owner=epoch;return task!=null&&task==assemblyActive&&task.epoch==owner&&current(currentScope)&&owns(owner)&&task==assemblyActive;}
++ synchronized boolean assemblyAlive(GeometryAssemblyWork071 task,String currentScope){Compound c=compound;if(c!=null&&c.work==task){try{return compoundOwns(c,currentScope)&&c.child.assemblyAlive(task,currentScope)&&compound==c;}catch(Exception e){return false;}}long owner=epoch;return task!=null&&task==assemblyActive&&task.epoch==owner&&current(currentScope)&&owns(owner)&&task==assemblyActive;}
+  synchronized Review finishAssembly(GeometryAssemblyWork071 task,GeometryAssemblyWork071.Verified result,String currentScope)throws Exception{
++  Compound c=compound;if(c!=null&&c.work==task){try{need(compoundOwns(c,currentScope)&&c.checked!=null&&c.checked.work==task&&c.checked.result==result&&same(c.checked.sha,sha(result.bytes(task))));Review r=c.child.finishAssembly(task,result,currentScope);need(compoundOwns(c,currentScope));c.candidate=r;return r;}catch(Exception e){clearCompound(c);throw e;}}
++
+   need(task!=null&&task==assemblyActive&&task.epoch==epoch);long owner=epoch;
+   try{need(current(currentScope)&&owns(owner)&&task==assemblyActive);byte[] b=result.bytes(task);need(b.length>=20&&b.length<=6*1024*1024&&owns(owner));long newUntil=deadline(owner,60000);
+    assemblyCurrent=task.saved(result);assemblyReviewedPlan=assemblyPlan;task.cancel();assemblyActive=null;assemblyPlan=null;assemblyPrior=null;glb=b.clone();glbSha=sha(glb);until=newUntil;review=seal("review",glbSha);return new Review(review,glbSha,glb);
+@@ -76,7 +126,7 @@
+   }catch(Exception e){cancelOwned(owner);throw e;}
+  }
+  synchronized String beginExport(String token,String selectedSha,String currentScope,boolean explicit)throws Exception{
+-  need(same(review,token));long owner=epoch;
++  need(compound==null&&same(review,token));long owner=epoch;
+   try{need(current(currentScope)&&owns(owner)&&explicit&&same(glbSha,selectedSha)&&glb!=null&&same(glbSha,sha(glb))&&export==null);
+    long newUntil=deadline(owner,120000);review=null;until=newUntil;export=seal("one-SAF-save",glbSha);return export;
+   }catch(Exception e){cancelOwned(owner);throw e;}
+@@ -87,10 +137,12 @@
+   finally{cancelOwned(owner);}
+  }
+  synchronized void discard(String token,String currentScope,boolean explicit)throws Exception{
++  Compound c=compound;if(c!=null){need(same(token,c.draft.token)||c.work!=null&&same(token,c.work.token)||c.candidate!=null&&same(token,c.candidate.token));need(explicit&&compoundOwns(c,currentScope));clearCompound(c);return;}
++
+   need(same(offer,token)||same(review,token)||same(export,token)||active!=null&&same(active.token,token)||assemblyActive!=null&&same(assemblyActive.token,token));long owner=epoch;
+   try{need(current(currentScope)&&owns(owner)&&explicit);}
+   finally{cancelOwned(owner);}
+  }
+  synchronized boolean pending(String currentScope){return current(currentScope)&&(offer!=null||review!=null||export!=null||active!=null||assemblyActive!=null);}
+- synchronized void cancel(){epoch++;if(active!=null)active.cancel();if(assemblyActive!=null)assemblyActive.cancel();assemblyActive=null;assemblyPlan=null;assemblyPrior=null;assemblyCurrent=null;assemblyReviewedPlan=null;scope=offer=review=export=glbSha=null;plan=null;active=null;glb=null;until=0;}
++ synchronized void cancel(){Compound c=compound;compound=null;if(c!=null)c.child.cancel();epoch++;if(active!=null)active.cancel();if(assemblyActive!=null)assemblyActive.cancel();assemblyActive=null;assemblyPlan=null;assemblyPrior=null;assemblyCurrent=null;assemblyReviewedPlan=null;scope=offer=review=export=glbSha=null;plan=null;active=null;glb=null;until=0;}
+ }

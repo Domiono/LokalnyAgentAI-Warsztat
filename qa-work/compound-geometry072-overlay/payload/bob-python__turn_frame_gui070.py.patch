@@ -1,0 +1,11 @@
+--- a/bob-python/turn_frame_gui070.py
++++ b/bob-python/turn_frame_gui070.py
+@@ -34,6 +34,8 @@
+  rows=list(chat.db.execute("SELECT name,value FROM chat_options WHERE name IN ('public_capture_scope070_HOLD','public_capture_state070_HOLD','local_goal_pilot_active070_HOLD','local_goal_pilot_opt_in070','public_capture_opt_in070','program_pilot_opt_in070') ORDER BY name"))
+  geo=getattr(chat.s,'_geometry070_review',None)
+  geometry_owner=None if geo is None else [id(geo),geo.epoch,geo.draft,geo.review,geo.ticket]
++ edit=getattr(chat.s,"_geometry072_edit",None);ep=getattr(edit,"pending",None)
++ if ep is not None:geometry_owner=[geometry_owner,id(edit),id(ep),ep["draft"],ep["verified"]]
+  return c.digest([geometry_owner,rows,getattr(review,'token',None),getattr(p,'pending',None)[0] if getattr(p,'pending',None) else None,getattr(program,'incarnation',None),pending[0] if pending else None,getattr(reader,'pending',None)])
+ PENDING_NOTICE='Nie rozstrzygam wcześniejszego planu. Wróć do jego panelu lub podaj nowy cel wprost.'
+ def pending_turn(chat):

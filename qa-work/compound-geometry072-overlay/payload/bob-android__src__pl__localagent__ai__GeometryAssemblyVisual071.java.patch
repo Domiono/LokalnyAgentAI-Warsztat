@@ -1,0 +1,57 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryAssemblyVisual071.java
++++ b/bob-android/src/pl/localagent/ai/GeometryAssemblyVisual071.java
+@@ -13,7 +13,7 @@
+  static String[] strings(double[] a){String[] s=new String[a.length];for(int i=0;i<a.length;i++)s[i]=GeometryTypedPlan070.n(a[i]);return s;}
+  static final class ContactRow{
+   final LinearLayout root;final Spinner lower,upper;final EditText[][] points;
+-  ContactRow(Context c,String[] names){root=col(c);label(root,"Styk — trzy różne punkty na wspólnej poziomej powierzchni");
++  ContactRow(Context c,String[] names,String title){root=col(c);label(root,title);
+    lower=pick(root,"Dolna część",names);upper=pick(root,"Górna część",names);upper.setSelection(1);
+    points=new EditText[][]{coords(root,"Punkt 1",new String[]{"0","0","0"}),coords(root,"Punkt 2",new String[]{"5","0","0"}),coords(root,"Punkt 3",new String[]{"0","5","0"})};
+   }
+@@ -33,7 +33,7 @@
+    double[] o=triple(position),p=triple(pivot);add.setEnabled(false);GeometryVisualForm070.show(c,plan->{try{if(!dialog.isShowing())return;components.add(new GeometryAssemblyTyped071.Component(n,plan,o,p));redraw.run();error.setText("Dodano osobną część.");}catch(Exception x){error.setText("Nie potwierdziłem części.");}finally{add.setEnabled(true);}},()->add.setEnabled(true));
+   }catch(Exception e){add.setEnabled(true);error.setText("Uzupełnij osobną krótką nazwę i położenie części.");}});
+   remove.setOnClickListener(v->{if(!components.isEmpty()){components.remove(components.size()-1);contactRows.clear();contacts.removeAllViews();redraw.run();error.setText("Po zmianie części dodaj styki ponownie.");}});
+-  ac.setOnClickListener(v->{if(components.size()<2||contactRows.size()>=15){error.setText("Najpierw dodaj dwie części.");return;}String[] n=new String[components.size()];for(int i=0;i<n.length;i++)n[i]=components.get(i).name;ContactRow row=new ContactRow(c,n);contactRows.add(row);contacts.addView(row.root);});
++  ac.setOnClickListener(v->{if(components.size()<2||contactRows.size()>=15){error.setText("Najpierw dodaj dwie części.");return;}String[] n=new String[components.size()];for(int i=0;i<n.length;i++)n[i]=components.get(i).name;ContactRow row=new ContactRow(c,n,"Styk "+(contactRows.size()+1));contactRows.add(row);contacts.addView(row.root);});
+   rc.setOnClickListener(v->{if(!contactRows.isEmpty())contacts.removeView(contactRows.remove(contactRows.size()-1).root);});
+   dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{try{List<GeometryAssemblyTyped071.Contact> rows=new ArrayList<>();for(ContactRow q:contactRows)rows.add(q.read());GeometryAssemblyTyped071 plan=new GeometryAssemblyTyped071(components,rows);dialog.dismiss();listener.ready(plan);}catch(Exception e){error.setText("Sprawdź nazwy, co najmniej dwie części, ich położenie i styki.");}}));dialog.show();
+  }
+@@ -46,4 +46,36 @@
+   dialog.setOnDismissListener(v->{if(!chosen[0])cancel.run();});
+   dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{try{double[] mat=new double[5];for(int i=0;i<5;i++)mat[i]=d(m[i]);double[] p=triple(pivot);String n=target.getSelectedItem().toString();if(listener.ready(n,mat,p)){chosen[0]=true;dialog.dismiss();}else error.setText("Nie potwierdziłem zmiany. Sprawdź wartości; poprzedni model zachowany.");}catch(Exception e){error.setText("Sprawdź wartości materiału i punkt obrotu.");}}));dialog.show();
+  }
++ interface CompoundListener{boolean ready(GeometryCompoundEdit072.Change change);}
++ static void compound(Activity c,List<GeometryAssemblyTyped071.Component> old,CompoundListener listener,Runnable cancel){
++  LinearLayout form=col(c);ScrollView scroll=new ScrollView(c);scroll.addView(form);
++  label(form,"Poprzedni model zachowam do zatwierdzenia zmian. Zaznacz materiały, dodaj lub zastąp geometryczne części. Nie zmieniam starych styków.");
++  String[] names=new String[old.size()];CheckBox[] checks=new CheckBox[old.size()];
++  for(int i=0;i<old.size();i++){names[i]=old.get(i).name;checks[i]=new CheckBox(c);checks[i].setText(names[i]);form.addView(checks[i]);}
++  EditText[] mat=new EditText[5];String[] labels={"Czerwony","Zielony","Niebieski","Metaliczność","Szorstkość"},defaults={"50","55","60","90","35"};for(int i=0;i<5;i++)mat[i]=num(form,labels[i]+" (0–100%)",defaults[i]);
++  Map<String,double[]> materials=new LinkedHashMap<>();Map<String,GeometryTypedPlan070> replacements=new LinkedHashMap<>();List<GeometryAssemblyTyped071.Component> additions=new ArrayList<>();List<ContactRow> contacts=new ArrayList<>();
++  LinearLayout items=col(c),contactBox=col(c);TextView error=new TextView(c);
++  Button apply=new Button(c);apply.setText("Zastosuj materiał do zaznaczonych");form.addView(apply);
++  EditText name=text(form,"Nazwa nowej części","nowa1");EditText[] position=coords(form,"Położenie nowej części",new String[]{"0","0","0"}),pivot=coords(form,"Punkt obrotu nowej części",new String[]{"0","0","0"});
++  Button add=new Button(c);add.setText("Ustaw i dodaj nową część");form.addView(add);
++  Spinner target=pick(form,"Część do zastąpienia",names);Button replace=new Button(c);replace.setText("Ustaw geometrię zastępowanej części");form.addView(replace);
++  form.addView(items);form.addView(contactBox);Button contact=new Button(c),remove=new Button(c),clear=new Button(c);contact.setText("Dodaj nowy styk");remove.setText("Usuń ostatni nowy styk");clear.setText("Wyczyść szkic zmian");form.addView(contact);form.addView(remove);form.addView(clear);form.addView(error);
++  Runnable redraw=()->{items.removeAllViews();for(String n:materials.keySet())label(items,"Nowy materiał: "+n);for(String n:replacements.keySet())label(items,"Nowa geometria: "+n);for(GeometryAssemblyTyped071.Component n:additions)label(items,"Nowa część: "+n.name);};
++  final boolean[] chosen={false};
++  AlertDialog dialog=new AlertDialog.Builder(c).setTitle("Zmień materiały i części").setView(scroll).setNegativeButton("Anuluj zmiany",null).setPositiveButton("Sprawdź zestaw zmian",null).create();
++  apply.setOnClickListener(v->{try{
++   double[] value=new double[5];for(int i=0;i<5;i++)value[i]=d(mat[i]);List<String> selection=new ArrayList<>();for(int i=0;i<checks.length;i++)if(checks[i].isChecked()){if(replacements.containsKey(names[i]))throw new IllegalArgumentException();selection.add(names[i]);}if(selection.isEmpty())throw new IllegalArgumentException();
++   for(String n:selection)materials.put(n,value.clone());redraw.run();
++  }catch(Exception e){error.setText("Zaznacz części bez oddzielnej zmiany geometrii i podaj materiał.");}});
++  add.setOnClickListener(v->{try{
++   if(old.size()+additions.size()>=6)throw new IllegalArgumentException();String n=name.getText().toString().trim();if(!n.matches("[a-z][a-z0-9_]{0,23}")||Arrays.asList(names).contains(n))throw new IllegalArgumentException();for(GeometryAssemblyTyped071.Component q:additions)if(q.name.equals(n))throw new IllegalArgumentException();
++   double[] o=triple(position),p=triple(pivot);add.setEnabled(false);GeometryVisualForm070.show(c,plan->{try{if(dialog.isShowing()){additions.add(new GeometryAssemblyTyped071.Component(n,plan,o,p));redraw.run();name.setText("nowa"+(additions.size()+1));}}catch(Exception e){error.setText("Nie potwierdziłem części.");}finally{add.setEnabled(true);}},()->add.setEnabled(true));
++  }catch(Exception e){add.setEnabled(true);error.setText("Sprawdź osobną nazwę i wymiary części.");}});
++  replace.setOnClickListener(v->{String n=target.getSelectedItem().toString();if(materials.containsKey(n)){error.setText("Materiał zastępowanej części ustaw w jej formularzu.");return;}replace.setEnabled(false);GeometryVisualForm070.show(c,plan->{if(dialog.isShowing()){replacements.put(n,plan);redraw.run();}replace.setEnabled(true);},()->replace.setEnabled(true));});
++  contact.setOnClickListener(v->{if(additions.isEmpty()||contacts.size()>=15){error.setText("Najpierw dodaj nową część.");return;}String[] n=Arrays.copyOf(names,names.length+additions.size());for(int i=0;i<additions.size();i++)n[names.length+i]=additions.get(i).name;ContactRow row=new ContactRow(c,n,"Nowy styk "+(contacts.size()+1));row.upper.setSelection(n.length-1);contacts.add(row);contactBox.addView(row.root);});
++  remove.setOnClickListener(v->{if(!contacts.isEmpty())contactBox.removeView(contacts.remove(contacts.size()-1).root);});
++  clear.setOnClickListener(v->{materials.clear();replacements.clear();additions.clear();contacts.clear();contactBox.removeAllViews();redraw.run();});
++  dialog.setOnDismissListener(v->{if(!chosen[0])cancel.run();});
++  dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{try{List<GeometryAssemblyTyped071.Contact> rows=new ArrayList<>();for(ContactRow q:contacts)rows.add(q.read());GeometryCompoundEdit072.Change change=new GeometryCompoundEdit072.Change(materials,replacements,additions,rows);if(listener.ready(change)){chosen[0]=true;dialog.dismiss();}else error.setText("Nie potwierdziłem zestawu. Poprzedni model bez zmian.");}catch(Exception e){error.setText("Sprawdź zestaw zmian i nowe styki.");}}));dialog.show();
++ }
+ }
