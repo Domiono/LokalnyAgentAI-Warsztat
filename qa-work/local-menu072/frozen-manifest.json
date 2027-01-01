@@ -1,0 +1,59 @@
+{
+  "base_head": "a27654992c22dfbb2e24ee605e3397552c94cb34",
+  "base_map": "94f9f1a300e8c1d1eaceac7044c22347d0d138af37d1f2e592c171f8c45a17da",
+  "base_tree": "05a66b822b13419df834b9cde7addc6b40867213",
+  "product_changes": {
+    "bob-android/src/pl/localagent/ai/LocalDiagnosticChoice072.java": {
+      "after": "4f28ac11136946a6506a2c69392419d021b62f07c771a05f85958e789a79ac27",
+      "before": null
+    },
+    "bob-android/src/pl/localagent/ai/MainActivity.java": {
+      "after": "1c1415b2e56133b545d31e828b1795b2b141aca97c1f35ef2b0c49af66065683",
+      "before": "13e9d1725497f44a159d0cd14ea78ad09ab9661906174bb1ddf4b41f2ac69db3"
+    },
+    "bob-android/src/pl/localagent/ai/PythonCallContract072.java": {
+      "after": "3c78d612de9dae1477be5b2d3d4bfc48f9203de77e99d654ae0e126705e2a47e",
+      "before": null
+    },
+    "bob-android/src/pl/localagent/ai/PythonCallHost072.java": {
+      "after": "5036ce8fc3f75413a7faa78278140f7e3ddf337053294297b485ec8b58ef5d29",
+      "before": null
+    },
+    "bob-python/gui.py": {
+      "after": "2ce60b3f4478fdb2dd00925901e8efbf75c639ce7128fdc77f94624d168b31a5",
+      "before": "0dbf191a206d5041610aa33bc2f43d74e0b3903612bcf39fbbe7fb5d1afdc005"
+    },
+    "bob-python/local_diagnostic_choice072.py": {
+      "after": "1d6a87da6f04ee37a5114be36d9444f9efd23e7e329158fc5994f0f46a88dfbf",
+      "before": null
+    },
+    "bob-python/python_call_host072.py": {
+      "after": "ec079dd9660f250632f23f2887024afa9f32b9b5722b2b7b88f434cd241864d0",
+      "before": null
+    }
+  },
+  "proof": {
+    "README.md": "d609a36072fb7d1177964bad5637dbcf4fa8610348c8b9484018cfe3f8732fc0",
+    "TestLocalChoice072.java": "dc5e2add7cbd4b149ffcabb8ac774fbe792f2341921fa12a2f7000a1650c26b0",
+    "actual-menu-http-proof.json": "4864460bcc0186ce32c64443781b3adb13f777fb84294768d0c67eecde0e89af",
+    "actual-menu-proof.json": "bb38ed003e79f67e05bbad487c979dcc30b6045c93f3cdb314c16fe2a9b1b717",
+    "android_menu072.py.inert": "bd09594165b7a8fa4e2f8790a3eae0673a7c4cdcff7d6e4765208ed77d9d2df3",
+    "browser_menu072.py.inert": "21be7d3f39868a265e2113033de292ad0edac7d42d61a59d668baf3c7ad37602",
+    "fresh_menu_fixture.py": "07d28fcd797adadd96c701ab8127ecf6f82fc3635c613627148c117ffaaa5f67",
+    "http-final.log": "97a18f98ae38768f9dfcdce9f44b71cb69e8c4eaff31e0dd3a8cefac93f550b9",
+    "http-server.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "http_menu072.py": "9afac1f0e09669fb7556be4e577fa72297873c3730ecfde47059fde5d39653e6",
+    "javac-final.log": "e9b408f83c99343893d27d13de55d9ce3a1284a06d8c7254b565e26f0c160e0e",
+    "javac.log": "a87827bee489321ea17caae727387fc1e4bfbe15e8309e78f5c7694e69dc7b7e",
+    "jvm.log": "0d73d4f689acd274a8dcc7eb31ac3ae57dbc5f27226ffb1555de0e08dca722c3",
+    "legacy-regression.log": "b5aea3519693d35eea17a86c4b31d364f199a5f4205a6bda926faff261e3f53e",
+    "menu-final.log": "ce81639818500a480dc07a3bba857226e3c142f9bb4cf1d38b62f7f43778eb9d",
+    "test_menu.py": "f0da17786a8c6e8e8f22757d0b0172e2f0264960b99bdf3e59dac1817a4e958f"
+  },
+  "status": "HOLD",
+  "unchanged_stage4_overlay": {
+    "bob-android/src/pl/localagent/ai/MainActivity.java": "13e9d1725497f44a159d0cd14ea78ad09ab9661906174bb1ddf4b41f2ac69db3",
+    "bob-android/src/pl/localagent/ai/SetupLoad072.java": "6245378e1174c11dbc0f527c04d7913a8cf86acb9f0177abc34a726f8a8f554d",
+    "bob-android/src/pl/localagent/ai/StartupCancel066.java": "b17b853bc755a65ebc1eaba4135ee34b6ef2adb9df6b4cd5274ccdbe478faa0f"
+  }
+}
