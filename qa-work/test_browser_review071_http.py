@@ -47,7 +47,28 @@ class Test(unittest.TestCase):
   e=self.api('open',address=url)['entry'];self.assertEqual(e['address'],url);self.assertNotIn('capture070',e);return e
  def test_actual_http_link_and_historical_compare(self):
   self.assertFalse(self.api('review_status')['enabled']);self.api('review_enable',confirmation=False,expected=400)
-  self.api('review_enable',confirmation=True,auth_token='wrong',expected=403)
+  # The host intentionally authenticates before reading a POST body. A
+  # header-only wire request proves the exact 403 without the client racing
+  # the early server close while sending unread JSON on Windows.
+  denied_body=json.dumps({'op':'review_enable','confirmation':True}).encode()
+  before=self.api('review_status');trace=list(self.fixture.trace)
+  conn=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=20)
+  try:
+   conn.request('POST','/api/browser066',headers={'Content-Type':'application/json','Content-Length':str(len(denied_body)),'X-Agent-Token':'wrong','Origin':self.url})
+   response=conn.getresponse();self.assertEqual(response.status,403);self.assertEqual(json.loads(response.read()),{'error':'Brak dostępu.'})
+  finally:conn.close()
+  self.assertEqual(self.api('review_status'),before);self.assertEqual(self.fixture.trace,trace)
+  print('PASS actual unauthorized POST headers rejected 403 before body read',flush=True)
+  # Also keep the original full body unauthorized operation. Windows may
+  # abort the connection before exposing a status when the server closes
+  # with unread request bytes (record the abort, never label it a 403).
+  try:
+   self.assertEqual(self.api('review_enable',confirmation=True,auth_token='wrong',expected=403),{'error':'Brak dostępu.'})
+   print('PASS full unauthorized POST returned HTTP 403',flush=True)
+  except ConnectionAbortedError as err:
+   if sys.platform!='win32' or getattr(err,'winerror',None)!=10053:raise
+   print('FULL_UNAUTHORIZED_POST_TRANSPORT_ABORT WinError 10053; no HTTP status observed; verify state unchanged',flush=True)
+  self.assertEqual(self.api('review_status'),before);self.assertEqual(self.fixture.trace,trace)
   self.assertTrue(self.api('review_enable',confirmation=True)['enabled']);self.assertEqual(self.fixture.trace,[])
   self.api('open',address=A,network_ceiling071='local_only',expected=400);self.assertEqual(self.fixture.trace,[]);a=self.open(A);p=self.pin(a);self.assertEqual(len(p['pins']),1)
   offer=self.api('review_links',id=a['id'],root=ROOT);self.assertEqual([(x['url'],x['fragment']) for x in offer['links']],[(A,'DrawBand'),(B,'LayerDock')]);self.assertEqual(len(self.fixture.trace),1)

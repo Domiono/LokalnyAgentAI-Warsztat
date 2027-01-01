@@ -1,5 +1,5 @@
 """Authenticated actual State/Handler typed research in same browser owner; synthetic localhost only."""
-import os,queue,threading,json,urllib.request,urllib.error,unittest
+import os,sys,queue,threading,json,urllib.request,urllib.error,unittest,http.client
 from pathlib import Path
 from http.server import HTTPServer
 import gui
@@ -33,7 +33,28 @@ class Integration(unittest.TestCase):
   self.case(benchmark.CASES[0]);entry=self.api('open',address='https://r01-4.example.org/docs')['entry'];offer=self.api('review_pin',id=entry['id']);pins=self.api('review_pin_approve',token=offer['token'],display_sha=offer['display_sha'],confirmation=True)['pins'];self.assertEqual(len(pins),1)
   for c in benchmark.CASES:
    d=self.case(c);p=self.api('review_typed_prepare',**d);self.assertEqual(self.fixture.server.trace,[]);self.assertEqual(p['plan']['scope'],owner)
-   self.api('review_typed_run',expected=403,auth_token='wrong',token=p['token'],plan_sha=p['plan_sha'],confirmation=True);self.assertEqual(self.fixture.server.trace,[])
+   # Auth is intentionally checked before reading the POST body. Require
+   # an exact 403 from real headers without racing unread body transport.
+   denied_body=json.dumps({'op':'review_typed_run','session':owner,'token':p['token'],'plan_sha':p['plan_sha'],'confirmation':True}).encode()
+   before=self.api('review_status');trace=list(self.fixture.server.trace)
+   conn=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=20)
+   try:
+    conn.request('POST','/api/browser066',headers={'Content-Type':'application/json','Content-Length':str(len(denied_body)),'X-Agent-Token':'wrong','Origin':self.url})
+    response=conn.getresponse();self.assertEqual(response.status,403);self.assertEqual(json.loads(response.read()),{'error':'Brak dostępu.'})
+   finally:conn.close()
+   self.assertEqual(self.api('review_status'),before);self.assertEqual(self.fixture.server.trace,trace)
+   print('PASS actual unauthorized typed POST headers rejected 403 before body read',flush=True)
+   # Keep original full-body wrong-token attempt. If Windows aborts before
+   # a response is observable, record the transport result accurately.
+   try:
+    self.assertEqual(self.api('review_typed_run',expected=403,auth_token='wrong',token=p['token'],plan_sha=p['plan_sha'],confirmation=True),{'error':'Brak dostępu.'})
+    print('PASS full unauthorized typed POST returned HTTP 403',flush=True)
+   except ConnectionAbortedError as err:
+    if sys.platform!='win32' or getattr(err,'winerror',None)!=10053:raise
+    print('FULL_UNAUTHORIZED_TYPED_POST_TRANSPORT_ABORT WinError 10053; no HTTP status observed; verify state unchanged',flush=True)
+   self.assertEqual(self.api('review_status'),before);self.assertEqual(self.fixture.server.trace,trace);self.assertEqual(self.fixture.server.trace,[])
+   # All original positive requests below use the SAME token/plan_sha:
+   # a consumed/replaced plan would fail explicit execution.
    self.api('review_typed_run',expected=400,token=p['token'],plan_sha=p['plan_sha'],confirmation=False);self.assertEqual(self.fixture.server.trace,[])
    self.api('review_typed_run',expected=400,token=p['token'],plan_sha=p['plan_sha'],confirmation=True,network_ceiling071='local_only');self.assertEqual(self.fixture.server.trace,[])
    r=self.api('review_typed_run',token=p['token'],plan_sha=p['plan_sha'],confirmation=True,network_ceiling071='legacy');b=r['result'];self.assertEqual(r['session'],owner);self.assertEqual(r['pins'],pins);self.assertFalse(b['truth_verified']);self.assertFalse(b['current_verified']);self.assertEqual([(x['state'],tuple(v['value'] for v in x['evidence'])) for x in b['criteria']],list(c.expected));self.assertEqual(len(self.fixture.server.trace),1+len(c.pages));self.assertEqual(self.api('review_status',network_ceiling071='local_only')['result'],b)
