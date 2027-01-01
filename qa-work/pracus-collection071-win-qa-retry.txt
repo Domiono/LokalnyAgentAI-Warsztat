@@ -1,0 +1,4 @@
+QA-only Windows canonical preference identity retry
+failed-head=00e609d24b4a751dc86384962baab35d23dfcc68
+failed-run=53073315162
+fixture-sha256=8129518616d67b67027fd4927ad0b2889a65858deecb87a99906fd444f680c70

@@ -26,7 +26,16 @@ try:
   def propose(m):return advisory.propose(SimpleNamespace(agent=SimpleNamespace(model=m)),'collection',COL_TEXT,SELECTED['collection'])
   m,p=manager()
   try:
-   assert propose(m) is None and len(samples)==2 and not hits and p.poll() is not None and m.proc is None and m.preferred==model and m.use_serial==0
+   # ManagedEngine canonically resolves its selected path at construction.
+   # Windows TEMP can use a short path alias; compare the exact selected
+   # canonical path captured before admission and independently same file.
+   selected=m.preferred
+   assert selected==model.resolve(strict=True) and selected.samefile(model)
+   original_bytes=model.read_bytes()
+   result=propose(m)
+   checks={'no_advisory':result is None,'samples_two':len(samples)==2,'no_POST':not hits,'owned_reaped':p.poll() is not None,'manager_cleared':m.proc is None,'selected_unchanged':m.preferred==selected,'selected_same_file':m.preferred.samefile(model),'original_unchanged':model.read_bytes()==original_bytes,'use_zero':m.use_serial==0}
+   print('WARM_PRESSURE071',json.dumps({'checks':checks,'sample_count':len(samples),'post_count':len(hits),'child_exit':p.poll(),'use_serial':m.use_serial,'input_path_alias':selected!=model},sort_keys=True),flush=True)
+   assert all(checks.values()),checks
    assert propose(m) is None and len(samples)==2 and not hits  # no restart after pressure or absent engine
    telemetry[0]=4*1024**3;m,p=manager();a=propose(m);assert a and a[0]==collection()['graph'] and len(hits)==1 and len(samples)==3 and m.use_serial==1 and p.poll() is None
    m.stop();assert p.poll() is not None
