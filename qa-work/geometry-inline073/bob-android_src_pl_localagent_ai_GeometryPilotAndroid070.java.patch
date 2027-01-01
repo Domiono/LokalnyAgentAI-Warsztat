@@ -1,0 +1,71 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java
++++ b/bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java
+@@ -12,16 +12,18 @@
+  interface Host{
+   Activity activity();String scope()throws Exception;boolean validForeground();boolean claim(boolean cancellable);void release();void worker(Runnable run);
+   void releaseOwnedText()throws Exception;boolean ownedTextIdle();int nextSafCode()throws IOException;void status(String s);void acceptedDraft();
++  default boolean inlineDraftEmpty073(){return true;}
+  }
+  private final Host host;private final GeometryReviewState070 state;private final Handler main=new Handler(Looper.getMainLooper());
+  private long epoch,formSerial,claimEpoch=-1;private boolean claimed;private OfflineGeometryHost070 running;private final GeometrySafTickets070 picker;
++ private android.widget.LinearLayout inlinePanel;private String inlineScope,inlineRequest;
+  GeometryPilotAndroid070(Host h)throws Exception{host=h;picker=new GeometrySafTickets070(h::nextSafCode);byte[] key=new byte[32];new SecureRandom().nextBytes(key);state=new GeometryReviewState070(true,key,()->SystemClock.elapsedRealtime());}
+  private void need(boolean b)throws IOException{if(!b)throw new IOException(GeometryReviewState070.HOLD);}
+  private boolean current(long e,String s){try{return epoch==e&&host.validForeground()&&Objects.equals(s,host.scope());}catch(Exception x){return false;}}
+  private void done(long owner){if(claimed&&claimEpoch==owner){claimed=false;claimEpoch=-1;host.release();}}
+- private void notice(long owner){if(epoch==owner)host.status(GeometryReviewState070.HOLD);}
++ private void notice(long owner){if(epoch==owner){clearInline();host.status(GeometryReviewState070.HOLD);}}
+  private void discardOwned(String token,String scope,long owner){if(epoch!=owner)return;try{state.discard(token,scope,true);}catch(Exception ignored){}}
+- void open(){if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryVisualForm070.show(host.activity(),plan->draft(plan,serial));}
++ void open(){if(inlinePanel!=null){host.status("Dokończ lub odrzuć plan w rozmowie.");return;}if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryVisualForm070.show(host.activity(),plan->draft(plan,serial));}
+  private void draft(GeometryTypedPlan070 plan,long serial){
+   if(formSerial!=serial||claimed||picker.pending()||!host.validForeground())return;
+   try{String scope=host.scope();GeometryReviewState070.Draft d=state.offer(plan,scope,true);long e=++epoch;host.acceptedDraft();final boolean[] accepted={false};
+@@ -29,7 +31,20 @@
+    dialog.setOnDismissListener(x->{if(!accepted[0]&&current(e,scope)){try{state.discard(d.token,scope,true);}catch(Exception ignored){}}});dialog.show();
+   }catch(Exception x){host.status(GeometryReviewState070.HOLD);}
+  }
+- void openAssembly(){if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryAssemblyVisual071.show(host.activity(),plan->draftAssembly(plan,serial));}
++ void openAssembly(){if(inlinePanel!=null){host.status("Dokończ lub odrzuć plan w rozmowie.");return;}if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryAssemblyVisual071.show(host.activity(),plan->draftAssembly(plan,serial));}
++ boolean inlineOpen073(){return inlinePanel!=null;}
++ private void clearInline(){android.widget.LinearLayout panel=inlinePanel;inlinePanel=null;inlineScope=null;inlineRequest=null;if(panel!=null)GeometryGoalInline073.clear(panel);}
++ private boolean inlineCurrent(android.widget.LinearLayout panel,String scope,long serial){return inlinePanel==panel&&Objects.equals(inlineScope,scope)&&formSerial==serial&&!claimed&&!picker.pending()&&host.inlineDraftEmpty073()&&current(epoch,scope);}
++ void openGoalInline073(android.widget.LinearLayout panel,String request,String exactScope)throws Exception{
++  need(panel!=null&&request!=null&&UnfulfilledGoal073.safe(request)&&inlinePanel==null&&!claimed&&!picker.pending()&&host.validForeground()&&host.inlineDraftEmpty073()&&!state.pending(host.scope())&&Objects.equals(exactScope,host.scope()));
++  inlinePanel=panel;inlineScope=exactScope;inlineRequest=request;long serial=++formSerial;
++  try{GeometryGoalInline073.show(host.activity(),panel,request,()->inlineCurrent(panel,exactScope,serial),plan->{
++   if(!inlineCurrent(panel,exactScope,serial))return;
++   try{GeometryReviewState070.Draft d=state.offerAssembly(plan,exactScope,true);formSerial++;long e=++epoch;host.acceptedDraft();final boolean[] chosen={false};
++    GeometryGoalInline073.review(panel,request,d.text,()->{if(!chosen[0]&&current(e,exactScope)&&inlinePanel==panel){if(!host.inlineDraftEmpty073()){host.status("Pole wiadomości zawiera tekst. Niczego nie uruchomiłem.");return;}chosen[0]=true;startAssembly(d,exactScope,e);}},()->{if(!chosen[0]&&current(e,exactScope)&&inlinePanel==panel){chosen[0]=true;discardOwned(d.token,exactScope,e);clearInline();}});
++   }catch(Exception x){notice(epoch);}
++  },()->{if(inlineCurrent(panel,exactScope,serial))clearInline();});}catch(RuntimeException failure){if(inlinePanel==panel)clearInline();throw failure;}
++ }
+  private void draftAssembly(GeometryAssemblyTyped071 plan,long serial){
+   if(formSerial!=serial||claimed||picker.pending()||!host.validForeground())return;
+   try{String scope=host.scope();GeometryReviewState070.Draft d=state.offerAssembly(plan,scope,true);showAssemblyDraft(d,scope);}catch(Exception x){host.status(GeometryReviewState070.HOLD);}
+@@ -112,6 +127,10 @@
+     final byte[] image=png;final String detail=report;main.post(()->{
+      done(e);if(!current(e,scope)){discardOwned(review.token,scope,e);return;}if(image==null||detail==null){discardOwned(review.token,scope,e);notice(e);return;}
+      host.status("Model 3D zweryfikowany; możesz obejrzeć i zapisać.");
++     if(inlinePanel!=null&&Objects.equals(inlineScope,scope)){
++      final android.widget.LinearLayout panel=inlinePanel;boolean shown=GeometryGoalInline073.preview(panel,image,detail,()->{if(current(e,scope)&&inlinePanel==panel){if(host.inlineDraftEmpty073())export(review,scope,e);else host.status("Pole wiadomości zawiera tekst. Nie rozpocząłem zapisu.");}},()->{if(current(e,scope)&&inlinePanel==panel){discardOwned(review.token,scope,e);clearInline();}});
++      if(!shown){discardOwned(review.token,scope,e);notice(e);}return;
++     }
+      GeometryVisualForm070.preview(host.activity(),image,detail,new GeometryVisualForm070.Save(){
+       public void cancel(){if(current(e,scope)){try{state.discard(review.token,scope,true);}catch(Exception ignored){}}}
+       public void save(){export(review,scope,e);}
+@@ -141,12 +160,12 @@
+    host.worker(()->{
+     boolean verified=false;
+     try{if("content".equals(dest.getScheme()))verified=VerifiedSave049.writeVerified(bytes,()->host.activity().getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream i=host.activity().getContentResolver().openInputStream(dest)){if(i==null)throw new IOException("Nie odczytano.");return ArtifactPhoto.readBounded(i,6*1024*1024);}});}catch(Exception ignored){}
+-    final boolean ok=verified;main.post(()->{done(e);if(epoch!=e)return;host.status(ok?"Zapisano GLB i sprawdzono dokładne bajty.":"Nie potwierdziłem treści zapisu. Sprawdź wybrany plik.");});
++    final boolean ok=verified;main.post(()->{done(e);if(epoch!=e)return;if(inlinePanel!=null){GeometryGoalInline073.clear(inlinePanel);GeometryGoalInline073.title(inlinePanel,ok?"Zapisano zatwierdzony ręcznie GLB i sprawdzono dokładne bajty.":"Nie potwierdziłem treści zapisu. Sprawdź wybrany plik.");final android.widget.LinearLayout shown=inlinePanel;GeometryGoalInline073.button(shown,"Zamknij kartę modelu",()->{if(epoch==e&&inlinePanel==shown)clearInline();});}host.status(ok?"Zapisano GLB i sprawdzono dokładne bajty.":"Nie potwierdziłem treści zapisu. Sprawdź wybrany plik.");});
+    });
+   }catch(Exception x){notice(e);done(e);}
+  }
+  boolean pending(){try{return host.validForeground()&&state.pending(host.scope());}catch(Exception x){return false;}}
+  /** Keep pending picker token only for its explicit external SAF result. */
+  void stop(){if(!picker.pending())cancel();}
+- void cancel(){epoch++;formSerial++;picker.clear();state.cancel();OfflineGeometryHost070 q=running;running=null;if(q!=null)q.cancel();}
++ void cancel(){epoch++;formSerial++;clearInline();picker.clear();state.cancel();OfflineGeometryHost070 q=running;running=null;if(q!=null)q.cancel();}
+ }

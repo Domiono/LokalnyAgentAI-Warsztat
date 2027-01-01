@@ -1,0 +1,151 @@
+{
+  "assembly": [
+    {
+      "name": "base",
+      "origin_cm": [
+        0,
+        0,
+        2
+      ],
+      "pivot_cm": [
+        0,
+        0,
+        -2.0
+      ],
+      "form": {
+        "parts": [
+          {
+            "form": "box",
+            "dimensions_cm": [
+              20,
+              18,
+              4
+            ],
+            "op": "base",
+            "center_cm": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "material": [
+          30,
+          40,
+          50,
+          0,
+          70
+        ],
+        "min_cm": [
+          -10,
+          -9,
+          -2.0
+        ],
+        "max_cm": [
+          10,
+          9,
+          2.0
+        ],
+        "holes": 0,
+        "checks": [
+          {
+            "origin_cm": [
+              0,
+              0,
+              30
+            ],
+            "axis": "z",
+            "direction": -1,
+            "clear": false,
+            "distance_cm": 28.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "upper",
+      "origin_cm": [
+        0,
+        0,
+        7
+      ],
+      "pivot_cm": [
+        0,
+        0,
+        -3.0
+      ],
+      "form": {
+        "parts": [
+          {
+            "form": "box",
+            "dimensions_cm": [
+              12,
+              10,
+              6
+            ],
+            "op": "base",
+            "center_cm": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "material": [
+          60,
+          65,
+          70,
+          80,
+          30
+        ],
+        "min_cm": [
+          -6,
+          -5,
+          -3.0
+        ],
+        "max_cm": [
+          6,
+          5,
+          3.0
+        ],
+        "holes": 0,
+        "checks": [
+          {
+            "origin_cm": [
+              0,
+              0,
+              30
+            ],
+            "axis": "z",
+            "direction": -1,
+            "clear": false,
+            "distance_cm": 27.0
+          }
+        ]
+      }
+    }
+  ],
+  "contacts": [
+    {
+      "lower": "base",
+      "upper": "upper",
+      "samples_cm": [
+        [
+          -4,
+          -3,
+          4
+        ],
+        [
+          4,
+          -3,
+          4
+        ],
+        [
+          0,
+          3,
+          4
+        ]
+      ]
+    }
+  ]
+}
