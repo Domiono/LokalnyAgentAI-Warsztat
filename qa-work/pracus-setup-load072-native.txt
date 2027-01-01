@@ -1,0 +1,1 @@
+Bob 0.72 explicit setup load native child/trim gate; disposable only, no weights.
