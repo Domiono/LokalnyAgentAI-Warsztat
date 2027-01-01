@@ -2,7 +2,7 @@ name: Bob 0.71 explicit local-only scoped Android
 on:
   push:
     branches: [bob/pracus-0.71]
-    paths: ['qa-work/pracus-offline071.txt']
+    paths: ['qa-work/pracus-offline071-source-complete.txt']
 permissions:
   contents: read
 env:
@@ -25,10 +25,10 @@ jobs:
           mkdir -p result
           git rev-parse HEAD | tee result/source.txt
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = b04ec30ac46d1e77a9ba4ec4226e823ce5b203dd
-          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-offline-android.yml' '.github/workflows/bob-pilot-071-offline-windows.yml' 'bob-android/src/pl/localagent/ai/BrowserPanel.java' 'bob-android/src/pl/localagent/ai/GitHubControl.java' 'bob-android/src/pl/localagent/ai/GoalPublicResearch068.java' 'bob-android/src/pl/localagent/ai/MainActivity.java' 'bob-android/src/pl/localagent/ai/ModelTransfer065.java' 'bob-android/src/pl/localagent/ai/PublicSearch.java' 'bob-android/src/pl/localagent/ai/PublicWeb.java' 'bob-python/agent.py' 'bob-python/chat_agent.py' 'bob-python/github_control.py' 'bob-python/goal_public_research068.py' 'bob-python/gui.py' 'bob-python/photo_chat059.py' 'bob-python/public_web.py' 'bob-python/web_search.py' 'bob-python/workshop.py' 'qa-work/offline071/QueueCeilingProof071.java' 'qa-work/offline071/TestTurnCeiling071.java' 'qa-work/offline071/android_ceiling071.py' 'qa-work/offline071/android_ceiling_boundary071.py' 'qa-work/offline071/android_queue071.py' 'qa-work/offline071/browser071.py' 'qa-work/offline071/heldout071.py' 'qa-work/offline071/http071.py' 'qa-work/offline071/inject_boundary071.py' 'qa-work/offline071/inject_ceiling071.py' 'qa-work/offline071/inject_queue071.py' 'qa-work/offline071/test071.py' 'qa-work/offline071/ui071.js' 'qa-work/pracus-offline071.txt' | LC_ALL=C sort)
+          test "$(git rev-parse HEAD^)" = 4164de50b4e965b03b1c595c35add489739158ae
+          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-offline-android.yml' '.github/workflows/bob-pilot-071-offline-windows.yml' 'bob-android/src/pl/localagent/ai/TurnCeiling071.java' 'bob-python/turn_ceiling071.py' 'qa-work/pracus-offline071-source-complete.txt' | LC_ALL=C sort)
           test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
-          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-offline071.txt)" = "$(printf 'A\tqa-work/pracus-offline071.txt')"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-offline071-source-complete.txt)" = "$(printf 'A\tqa-work/pracus-offline071-source-complete.txt')"
           test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = f10951423a5b2bbcf926850a0197e4ff8855bba439f1d3dca8ee577434279484
           test "$(sha256sum bob-android/src/pl/localagent/ai/TurnCeiling071.java | cut -d' ' -f1)" = d96afbbdbc01113d57d4fec7980ec8261a648464da516235dbf59d9d1d1810fb
           test "$(sha256sum qa-work/offline071/inject_boundary071.py | cut -d' ' -f1)" = c84d210fd1503f0399addeb878197a6b2eeb35b7c0cd5dbb40f2a768f707f697

@@ -1,0 +1,1 @@
+0.71 exact source-completeness correction: add two previously reviewed scope implementation files; re-run first actual native gates (previous exact source guard stopped).

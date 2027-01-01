@@ -2,7 +2,7 @@ name: Bob 0.71 explicit local-only Windows browser
 on:
   push:
     branches: [bob/pracus-0.71]
-    paths: ['qa-work/pracus-offline071.txt']
+    paths: ['qa-work/pracus-offline071-source-complete.txt']
 permissions:
   contents: read
 env:
@@ -24,11 +24,11 @@ jobs:
           New-Item -ItemType Directory -Force result | Out-Null
           git rev-parse HEAD | Tee-Object result/source.txt
           if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'source mismatch' }
-          if ((git rev-parse 'HEAD^').Trim() -ne 'b04ec30ac46d1e77a9ba4ec4226e823ce5b203dd') { throw 'parent mismatch' }
-          $expected=@('.github/workflows/bob-pilot-071-offline-android.yml', '.github/workflows/bob-pilot-071-offline-windows.yml', 'bob-android/src/pl/localagent/ai/BrowserPanel.java', 'bob-android/src/pl/localagent/ai/GitHubControl.java', 'bob-android/src/pl/localagent/ai/GoalPublicResearch068.java', 'bob-android/src/pl/localagent/ai/MainActivity.java', 'bob-android/src/pl/localagent/ai/ModelTransfer065.java', 'bob-android/src/pl/localagent/ai/PublicSearch.java', 'bob-android/src/pl/localagent/ai/PublicWeb.java', 'bob-python/agent.py', 'bob-python/chat_agent.py', 'bob-python/github_control.py', 'bob-python/goal_public_research068.py', 'bob-python/gui.py', 'bob-python/photo_chat059.py', 'bob-python/public_web.py', 'bob-python/web_search.py', 'bob-python/workshop.py', 'qa-work/offline071/QueueCeilingProof071.java', 'qa-work/offline071/TestTurnCeiling071.java', 'qa-work/offline071/android_ceiling071.py', 'qa-work/offline071/android_ceiling_boundary071.py', 'qa-work/offline071/android_queue071.py', 'qa-work/offline071/browser071.py', 'qa-work/offline071/heldout071.py', 'qa-work/offline071/http071.py', 'qa-work/offline071/inject_boundary071.py', 'qa-work/offline071/inject_ceiling071.py', 'qa-work/offline071/inject_queue071.py', 'qa-work/offline071/test071.py', 'qa-work/offline071/ui071.js', 'qa-work/pracus-offline071.txt') | Sort-Object
+          if ((git rev-parse 'HEAD^').Trim() -ne '4164de50b4e965b03b1c595c35add489739158ae') { throw 'parent mismatch' }
+          $expected=@('.github/workflows/bob-pilot-071-offline-android.yml', '.github/workflows/bob-pilot-071-offline-windows.yml', 'bob-android/src/pl/localagent/ai/TurnCeiling071.java', 'bob-python/turn_ceiling071.py', 'qa-work/pracus-offline071-source-complete.txt') | Sort-Object
           $actual=@(git diff --name-only HEAD^ HEAD) | Sort-Object
           if (($actual -join "`n") -ne ($expected -join "`n")) { throw 'unreviewed paths changed' }
-          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-offline071.txt).Trim() -ne "A`tqa-work/pracus-offline071.txt") { throw 'marker not newly added' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-offline071-source-complete.txt).Trim() -ne "A`tqa-work/pracus-offline071-source-complete.txt") { throw 'marker not newly added' }
           $exactRoot="$env:RUNNER_TEMP/bob-offline-exact071"
           python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object result/exact-current-source.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
