@@ -26,17 +26,25 @@ adb logcat -c
 adb shell am start -W -n pl.bob.supervisorprobe/.LastClientActivity >build/logs/launch.txt
 grep -q 'Status: ok' build/logs/launch.txt
 wait_record() {
- local name="$1" out="$2"
- for i in $(seq 1 150);do
-  if adb exec-out run-as pl.bob.supervisorprobe cat files/"$name" >"$out.tmp" 2>/dev/null && test -s "$out.tmp";then mv "$out.tmp" "$out";return 0;fi
+ local name="$1" out="$2" kind="$3"
+ local deadline=$((SECONDS+25))
+ while (( SECONDS < deadline ));do
+  # adb exec-out can report zero and emit remote cat's stderr as stdout.
+  # Accept only actual signed fixed-kind bytes (same parser as final gate).
+  if timeout 3 adb exec-out run-as pl.bob.supervisorprobe cat files/"$name" >"$out.tmp" 2>"$out.stderr.tmp" && python3 check_record.py "$out.tmp" "$kind" >/dev/null 2>&1;then
+   mv "$out.tmp" "$out";rm -f "$out.stderr.tmp";return 0
+  fi
+  # Preserve bounded last failed polling response even if native record never appears.
+  head -c 32768 "$out.tmp" >"$out.poll-last.txt"
+  head -c 4096 "$out.stderr.tmp" >"$out.poll-stderr.txt"
   sleep .1
  done
- rm -f "$out.tmp";return 1
+ rm -f "$out.tmp" "$out.stderr.tmp";return 1
 }
 # Capture before snapshot while sole client is still bound; missing snapshot is HOLD.
-wait_record last-ready071.json build/logs/ready.json
+wait_record last-ready071.json build/logs/ready.json ready
 adb shell ps -A -o PID,PPID,NAME |grep -E '(^ *PID|pl\.bob\.supervisorprobe|libbob_(owned_s|qa_work))' >build/logs/processes-before.txt
-wait_record last-final071.json build/logs/final.json
+wait_record last-final071.json build/logs/final.json final
 # No force-stop before this independent exact native/process absence proof.
 adb shell ps -A -o PID,PPID,NAME |grep -E '(^ *PID|pl\.bob\.supervisorprobe|libbob_(owned_s|qa_work))' >build/logs/processes-after.txt
 adb shell cat /proc/meminfo >build/logs/guest-after.txt
