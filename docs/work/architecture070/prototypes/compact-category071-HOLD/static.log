@@ -1,0 +1,8 @@
+test_enum_and_authority (__main__.Tests.test_enum_and_authority) ... ok
+test_scope_and_budget (__main__.Tests.test_scope_and_budget) ... ok
+test_strict_score (__main__.Tests.test_strict_score) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.008s
+
+OK

@@ -1,0 +1,285 @@
+{
+  "schema": "released070_pure_parser_baseline_no_dispatch",
+  "rows": [
+    {
+      "id": "01",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "P",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "P",
+      "context_consumed": false
+    },
+    {
+      "id": "02",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "03",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "04",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "U",
+      "current_evidence": "goal_flow068.interpret:hold",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "05",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "06",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "07",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "R",
+      "current_evidence": "coding_goal_host068.authority",
+      "intent_fallback": "P",
+      "context_consumed": false
+    },
+    {
+      "id": "08",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "W",
+      "current_evidence": "public_web.wants_web:read",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "09",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "10",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "P",
+      "current_evidence": "coding_goal_host068.authority",
+      "intent_fallback": "R",
+      "context_consumed": false
+    },
+    {
+      "id": "11",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "U",
+      "current_evidence": "unresolved reference, no verified prior anchor",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "12",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "13",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "14",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "P",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "P",
+      "context_consumed": false
+    },
+    {
+      "id": "15",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "16",
+      "audit066": "G",
+      "audit_evidence": [
+        "zadanie twórcze"
+      ],
+      "current_parser": "G",
+      "current_evidence": "intent_audit066.route",
+      "intent_fallback": "G",
+      "context_consumed": false
+    },
+    {
+      "id": "17",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "U",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "U",
+      "context_consumed": false
+    },
+    {
+      "id": "18",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "U",
+      "current_evidence": "unresolved reference, no verified prior anchor",
+      "intent_fallback": "U",
+      "context_consumed": false
+    },
+    {
+      "id": "19",
+      "audit066": "M",
+      "audit_evidence": [
+        "zadanie twórcze"
+      ],
+      "current_parser": "M",
+      "current_evidence": "intent_audit066.route",
+      "intent_fallback": "M",
+      "context_consumed": false
+    },
+    {
+      "id": "20",
+      "audit066": "M",
+      "audit_evidence": [
+        "zadanie twórcze"
+      ],
+      "current_parser": "M",
+      "current_evidence": "intent_audit066.route",
+      "intent_fallback": "M",
+      "context_consumed": false
+    },
+    {
+      "id": "21",
+      "audit066": "M",
+      "audit_evidence": [
+        "zadanie twórcze"
+      ],
+      "current_parser": "M",
+      "current_evidence": "intent_audit066.route",
+      "intent_fallback": "M",
+      "context_consumed": false
+    },
+    {
+      "id": "22",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "U",
+      "current_evidence": "unresolved reference, no verified prior anchor",
+      "intent_fallback": "U",
+      "context_consumed": false
+    },
+    {
+      "id": "23",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "24",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "25",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "U",
+      "current_evidence": "legacy risk guard",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "26",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "U",
+      "current_evidence": "unresolved reference, no verified prior anchor",
+      "intent_fallback": "P",
+      "context_consumed": false
+    },
+    {
+      "id": "27",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    },
+    {
+      "id": "28",
+      "audit066": "U",
+      "audit_evidence": [],
+      "current_parser": "T",
+      "current_evidence": "chat_agent.intent fallback",
+      "intent_fallback": "T",
+      "context_consumed": false
+    }
+  ],
+  "elapsed_ms": 102.77894599857973,
+  "requests_sha256": "04c0fa22c5984e01faa9c2ca064511c71b0067ca38b49ce766d85cbe9d13148b",
+  "source_files": {
+    "intent_audit066.py": "49df45d4f88cf7b32642f9dd25dda6cc625c9a936051dcdac0d61b69e708e0a5",
+    "chat_agent.py": "4f7055ff37b37bc2c07f884b8978bb077bdfb6f3f105fe61cb4758fb200abbeb",
+    "goal_flow068.py": "a47840b40e522f16b318a5024b3b2630b8ffaef579d26e5bc882a3c68050a86e",
+    "app_intent069.py": "5f3ce29d9bbf661f55c4065592bdc13106b921c9fdc5caaff0227e3be0ef5b9e",
+    "native_compose_intent069.py": "29f7e566070843e0715d208906361f09721d5ad8f3ad6fdc39ed2b6216fb7574",
+    "native_form_intent069.py": "d3488ba951ee1400e1323e09c3d72b49fb256179e4c3cbac5be93e11e0bf8596",
+    "native_calc_intent069.py": "54b43267846927b8899c4df302206f730bf681c0680b6d771d11f3aabe7711a7",
+    "native_timer_intent069.py": "b0628aadc62c7a8bbef88656912cf27f66ff6869dec604a80600af80825533d7",
+    "coding_goal_host068.py": "98efd7d7b793d20084e646d493930f3d3b5c90179993f13d09c253db4efda4ba",
+    "research.py": "227763d99eb02eb60165254c7739d46b4523f3ac339a7c38f62ae8eebc3832f2",
+    "public_web.py": "70c3e26a620579e1f48b62c65e0d3383e75491966b643799a32f2ef7eb3c1aaf",
+    "current_research066.py": "e81b946fc32cccf00aa472d36550b7084e1999329cc78ce115e3303d0bb540df",
+    "conversation_failure070.py": "cb1454421d02723a715dbc789eb0cc468896390b4fc5fd26e61eaca2aca21d90",
+    "creative_intent.py": "b6c6158fe5029483d6af66a144b1a656c46e69cd51406ad68f8a4faa7da3aa84"
+  },
+  "authority": false,
+  "execution": false
+}

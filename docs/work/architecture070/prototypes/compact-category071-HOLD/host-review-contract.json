@@ -1,0 +1,15 @@
+{
+  "status":"HOLD_DESIGN_NO_PRODUCT_INTEGRATION",
+  "input":{"model_output":"one strict category enum only","authority":false,"fields_verified":false},
+  "host_choices":{
+    "T":{"label":"Rozmowa lub tekst","existing_owner":"ordinary chat"},
+    "R":{"label":"Lokalny odczyt lub diagnoza","existing_owner":"read_pilot070 / goal_flow068"},
+    "W":{"label":"Publiczne źródła","existing_owner":"public_pilot070"},
+    "P":{"label":"Propozycja poprawki kodu","existing_owner":"coding_goal_host068 and reviewed approval"},
+    "A":{"label":"Projekt aplikacji","existing_owner":"ProgramPilot070"},
+    "G":{"label":"Szkic modelu 3D","existing_owner":"geometry_gui070 review"},
+    "M":{"label":"Obraz lub tekstura","existing_owner":"existing bounded creative host"},
+    "U":{"label":"Doprecyzuj cel","existing_owner":null}
+  },
+  "rules":["Category may suggest which review panel to open, not dispatch; do not activate any feature-off provider.","Host obtains exact current turn/project, selected user choice, validates actual capability and required fields with existing provider; missing/conflict/unsupported remains HOLD.","Model output cannot supply a path, URL, source, effect, token, test execution or permission; no implicit approval, no private upload or write.","Only existing host review/authenticated receipt can authorize its own bounded operation after explicit user choice; no parallel writer or new router.","Selection is not completion. Preserve provider-specific verification, cancellation, stale scope and no false success."]
+}

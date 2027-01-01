@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "<synthetic-scratch>/blind/category_driver.py", line 281, in <module>
+    if sys.argv[1:]==['--host-preflight']:host_preflight();raise SystemExit(0)
+                                          ^^^^^^^^^^^^^^^^
+  File "<synthetic-scratch>/blind/category_driver.py", line 270, in host_preflight
+    CG=cgroup_dirs();cg=headroom();avail=available();cpu=len(os.sched_getaffinity(0))
+       ^^^^^^^^^^^^^
+  File "<synthetic-scratch>/blind/category_driver.py", line 29, in cgroup_dirs
+    must(path.is_relative_to(root) and path.is_dir(),'cgroup unavailable')
+  File "<synthetic-scratch>/blind/category_driver.py", line 18, in must
+    if not x:raise RuntimeError(reason)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: cgroup unavailable
+Actual local preflight stopped before asset boundary, rc=1; no download
+SYNTHETIC host-preflight sentinel only; actual host guard separately attempted
+PASS exact staged blind28, no gold/baseline/scorer/model/runtime
+STOP BEFORE FIRST ASSET REQUEST (fixture, not inference)
+PASS exact wrapper reached intercepted pre-download boundary and removed scratch
