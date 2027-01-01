@@ -1,0 +1,82 @@
+name: Bob 071 Bielik 1.5B Q8 compact category synthetic research one-shot
+on:
+  push:
+    branches: [bob/compact-category071-probe]
+    paths: [qa-work/compact-category071-probe.txt]
+permissions:
+  contents: read
+jobs:
+  matched:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.ref == 'refs/heads/bob/compact-category071-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Exact reviewed public parent and only probe paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'Domiono/LokalnyAgentAI-Warsztat'
+          parent='fc1b8b73d79308ea893b66108ac7307629df39e3'
+          tree='fb52d0c1bc72f680a98aa4829296f5ea9cca6447'
+          proposal='docs/work/architecture070/prototypes/compact-category071-HOLD'
+          manifest='096b548ea7895abeb7c4706592901de3ac8b07f46bf8788ad56b18bd578bf809'
+          [[ "$parent" =~ ^[0-9a-f]{40}$ && "$tree" =~ ^[0-9a-f]{40}$ && "$manifest" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$proposal" == docs/work/architecture070/prototypes/* ]]
+          git init -q "$GITHUB_WORKSPACE"
+          git -C "$GITHUB_WORKSPACE" remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          git -C "$GITHUB_WORKSPACE" checkout --detach "$GITHUB_SHA"
+          cd "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$parent"
+          test "$(git rev-parse "$parent^{tree}")" = "$tree"
+          expected=$'.github/workflows/compact-category071-probe.yml\nqa-work/compact-category071-probe.txt'
+          test "$(git diff --name-only "$parent" HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --diff-filter=A --name-only "$parent" HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(cat qa-work/compact-category071-probe.txt)" = 'RUN_ONCE_COMPACT_CATEGORY071_BIELIK_SYNTHETIC_RESEARCH'
+          test "$(sha256sum "$proposal/manifest.json" | cut -d' ' -f1)" = "$manifest"
+          python - "$proposal" <<'PY'
+          import hashlib,json,pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          m=json.loads((p/'manifest.json').read_text())
+          for name,rec in m['files'].items():
+              assert pathlib.Path(name).name==name
+              f=p/name;b=f.read_bytes();assert len(b)==rec['bytes'] and hashlib.sha256(b).hexdigest()==rec['sha256']
+          pins=json.loads((p/'pins.json').read_text())
+          for name,h in pins['blind'].items():assert hashlib.sha256((p/name).read_bytes()).hexdigest()==h
+          assert hashlib.sha256((p/'gold.json').read_bytes()).hexdigest()==pins['gold_sha256']
+          assert hashlib.sha256((p/'baseline.json').read_bytes()).hexdigest()==pins['baseline_sha256']
+          PY
+          printf 'BOB_MATCHED_PROPOSAL=%s\n' "$proposal" >> "$GITHUB_ENV"
+      - name: Static synthetic driver and strict score gates before weights
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          export PYTHONDONTWRITEBYTECODE=1
+          python "$BOB_MATCHED_PROPOSAL/test_static071.py"
+          bash -n "$BOB_MATCHED_PROPOSAL/one-shot-host.sh.inert"
+      - name: One bounded local CPU classifier process, no deployment
+        shell: bash
+        env:
+          BOB_CATEGORY071_RESEARCH_ONLY: ROOT_REVIEWED_BIELIK_CATEGORY_SYNTHETIC_28
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          scratch=$(mktemp -d "$RUNNER_TEMP/bob-compact-category071-XXXXXXXX")
+          # One standard public CPU runner, no GPU, no cache or uploaded artifacts.
+          uname -m
+          python --version
+          nproc
+          grep -E '^MemTotal:|^MemAvailable:' /proc/meminfo
+          timeout --signal=TERM --kill-after=20s 2880s bash "$BOB_MATCHED_PROPOSAL/one-shot-host.sh.inert" "$BOB_MATCHED_PROPOSAL" "$scratch"
+      - name: Cleanup proof (no binaries or model upload)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if compgen -G "$RUNNER_TEMP/bob-compact-category071-*" >/dev/null; then
+            echo 'HOLD: temporary benchmark directory remains'
+            exit 1
+          fi
+          echo 'Disposable scratch removed; no artifact upload configured.'
