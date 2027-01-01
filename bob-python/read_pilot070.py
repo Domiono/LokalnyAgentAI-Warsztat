@@ -36,6 +36,22 @@ def bind(chat,read_goal,criteria_goal,spec,selected,advisory):
  if sorted(checks)!=sorted(want) or not ctl.valid_plan(p,reg,p):raise Hold('provider mismatch')
  return p,reg
 
+def bind_current(chat,body):
+ """Exact single literal fresh criterion body accepted by host review only."""
+ import fresh_criteria070 as f
+ pair=f.compile_current(chat,body,explicit_fresh_host=True)
+ if not pair:raise Hold('Podaj pełne warunki dla konkretnych plików. Nie odczytałem plików.')
+ plan,reg=pair;contract=plan['contract'];obs=[];rules=[];selected=[]
+ for step in contract['steps']:
+  if step['tool']!='inspect_receipt':continue
+  args=step['args'];sid='o'+str(len(obs)+1);path=args['path']
+  obs.append({'id':sid,'path':path,'tool':args['source_tool'],'metric':args['metric']})
+  rules.append({'lhs':sid,'relation':args['op'],'rhs':{'literal':args['values']}})
+  if path not in selected:selected.append(path)
+ spec={'goal_sha':contract['goal_sha'],'project':contract['project'],'outcome':'compare','observations':obs,'criteria':rules}
+ if outcome.validate(spec,selected):raise Hold('incomplete typed criteria')
+ return plan,reg,spec,selected
+
 class ReadPilot:
  """Single owner State/SQLite worker. cancel() can signal any thread.
  The key is an explicit trusted host input; never generate/recover from DB.
@@ -58,7 +74,9 @@ class ReadPilot:
   raw=self.store().load()
   if raw is None:return raw,None
   x=self.auth.open(raw)
-  if set(x)!={'session','turn','project','request_sha','read_length','spec','selected','execution_sha','phase'} or not isinstance(x['session'],str) or not c.ID.fullmatch(x['session']) or x['phase'] not in ('approved','revoked') or type(x['turn']) is not int or type(x['read_length']) is not int or not 1<=x['read_length']<=1600 or not all(isinstance(x[k],str) and c.HEX.fullmatch(x[k]) for k in ('project','request_sha','execution_sha')) or not isinstance(x['selected'],list) or not isinstance(x['spec'],dict):raise Hold('scope')
+  fields={'session','turn','project','request_sha','read_length','spec','selected','execution_sha','phase'}
+  mode=x.get('binding_mode') if isinstance(x,dict) else None
+  if not isinstance(x,dict) or not (set(x)==fields and mode is None or set(x)==fields|{'binding_mode'} and mode=='fresh_criteria071') or not isinstance(x['session'],str) or not c.ID.fullmatch(x['session']) or x['phase'] not in ('approved','revoked') or type(x['turn']) is not int or type(x['read_length']) is not int or not (x['read_length']==0 if mode=='fresh_criteria071' else 1<=x['read_length']<=1600) or not all(isinstance(x[k],str) and c.HEX.fullmatch(x[k]) for k in ('project','request_sha','execution_sha')) or not isinstance(x['selected'],list) or not isinstance(x['spec'],dict):raise Hold('scope')
   return raw,x
  def save(self,raw,row):
   if not self.store().cas(raw,self.auth.seal(row)):raise Hold('scope conflict')
@@ -85,13 +103,20 @@ class ReadPilot:
   if self.busy:raise Hold('busy')
   # Validate BEFORE adding a conversation turn or replacing an active scope.
   p,reg=bind(self.chat,read_goal,criteria_goal,trusted_spec,selected,advisory_spec)
+  return self._accept(read_goal+'\n'+criteria_goal,len(read_goal),trusted_spec,selected,p)
+ def prepare_current(self,body,*,explicit_event=False):
+  self.require(explicit_event)
+  if self.busy:raise Hold('busy')
+  p,reg,spec,selected=bind_current(self.chat,body)
+  return self._accept(body,0,spec,selected,p,mode='fresh_criteria071')
+ def _accept(self,content,read_length,trusted_spec,selected,p,mode=None):
   import program_pilot_gui070,public_pilot_gui070
   program_pilot_gui070.revoke(self.chat,True)
   public_pilot_gui070.before_legacy_turn(self.state,True)
   self.before_legacy_turn()
-  content=read_goal+'\n'+criteria_goal
   turn=self.chat.add('user',content)
-  row={'session':secrets.token_hex(16),'turn':turn,'project':self.chat.project_key(),'request_sha':sha(content),'read_length':len(read_goal),'spec':ctl.copy(trusted_spec),'selected':list(selected),'execution_sha':p['execution_sha'],'phase':'approved'}
+  row={'session':secrets.token_hex(16),'turn':turn,'project':self.chat.project_key(),'request_sha':sha(content),'read_length':read_length,'spec':ctl.copy(trusted_spec),'selected':list(selected),'execution_sha':p['execution_sha'],'phase':'approved'}
+  if mode is not None:row['binding_mode']=mode
   token=self.auth.seal({'row':row,'expires':self.now()+120})
   self.pending=(token,row)
   return {'status':'advisory_only','token':token,'plan':ctl.copy(p),'outcome':ctl.copy(trusted_spec),'source_read':False,'saved':False}
@@ -106,8 +131,13 @@ class ReadPilot:
    anchor=self.chat.last_anchor()
    if not isinstance(anchor,dict) or anchor.get('kind')!='local_read_pilot070' or anchor.get('session')!=row['session'] or anchor.get('execution_sha')!=row['execution_sha']:raise Hold('unrelated result')
   pos=row['read_length'];text=prev[1]
-  if text[pos:pos+1]!='\n':raise Hold('request split')
-  p,reg=bind(self.chat,text[:pos],text[pos+1:],row['spec'],row['selected'],row['spec'])
+  if row.get('binding_mode')=='fresh_criteria071':
+   if pos!=0:raise Hold('request mode')
+   p,reg,spec,selected=bind_current(self.chat,text)
+   if c.canonical(spec)!=c.canonical(row['spec']) or selected!=row['selected']:raise Hold('criteria changed')
+  else:
+   if text[pos:pos+1]!='\n':raise Hold('request split')
+   p,reg=bind(self.chat,text[:pos],text[pos+1:],row['spec'],row['selected'],row['spec'])
   if p['execution_sha']!=row['execution_sha']:raise Hold('plan changed')
   return p,reg
  def select(self,token,*,explicit_selection=False,progress=lambda _:None,cancelled=lambda:False):

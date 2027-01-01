@@ -1,0 +1,62 @@
+name: Bob 0.71 current criterion Windows DPAPI
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-current071-native.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  current-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and pinned browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if ((git rev-parse 'HEAD^').Trim() -ne '00e609d24b4a751dc86384962baab35d23dfcc68') { throw 'parent mismatch' }
+          $expected=@('.github/workflows/bob-pilot-071-current-android.yml', '.github/workflows/bob-pilot-071-current-windows.yml', 'bob-android/src/pl/localagent/ai/AndroidReadState070.java', 'bob-android/src/pl/localagent/ai/MainActivity.java', 'bob-android/src/pl/localagent/ai/NativeReadPilot070.java', 'bob-python/fresh_criteria070.py', 'bob-python/gui.py', 'bob-python/providers070.py', 'bob-python/read_pilot070.py', 'bob-python/read_pilot_gui070.py', 'qa-work/current071/TestFreshCriteria070.java', 'qa-work/current071/android_current_native071.py', 'qa-work/current071/browser_current_native071.py', 'qa-work/current071/http_harness_current071.py', 'qa-work/current071/inject_current_read071.py', 'qa-work/current071/locked.json', 'qa-work/current071/test_current071.py', 'qa-work/current071/test_current_http071.py', 'qa-work/current071/test_current_js071.py', 'qa-work/current071/test_java_parity070.py', 'qa-work/pracus-current071-native.txt') | Sort-Object
+          $actual=@(git diff --name-only HEAD^ HEAD) | Sort-Object
+          if (($actual -join "`n") -ne ($expected -join "`n")) { throw 'unreviewed paths changed' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-current071-native.txt).Trim() -ne "A`tqa-work/pracus-current071-native.txt") { throw 'marker not newly added' }
+          $exactRoot="$env:RUNNER_TEMP/bob-current-exact071"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object result/exact-current-source.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-python/gui.py").Hash -ne '3efb248c5b50c448a7e4ade6347001aa6a831c8ff792baa46516c6b7a8dfea06') { throw 'current criterion source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/fresh_criteria070.py").Hash -ne '9c72205c0aa5307f8df89f879a783cee405cb499673a12ddf13ea96ea46f02dd') { throw 'current criterion source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/read_pilot070.py").Hash -ne '39fdd7f87d8df9feee84cd406e06d33145896b5317d402e92b9c6b53ccc494f5') { throw 'current criterion source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/current071/browser_current_native071.py").Hash -ne 'ebdba6c704d8e92b748bc6fa57872636581fc01362897af784d9c5dce6698e33') { throw 'current criterion source mismatch' }
+          "BOB_CURRENT071_ROOT=$exactRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows DPAPI one-body criterion, restart and prior read regression
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result/current | Out-Null
+          $proof=(Resolve-Path result/current).Path
+          $status=(Resolve-Path result).Path
+          Set-Location $env:BOB_CURRENT071_ROOT
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work;$PWD/qa-work/current071"
+          foreach ($case in @('test_current071.py','test_current_http071.py','test_current_js071.py','http_harness_current071.py')) {
+            python "qa-work/current071/$case" 2>&1 | Tee-Object -Append "$proof/host.log"
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          python qa-work/current071/browser_current_native071.py --native-dpapi 2>&1 | Tee-Object "$proof/browser.log"
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Select-String -Path "$proof/browser.log" -Pattern '^PASS actual Chromium, Windows native DPAPI')) {throw 'missing native browser proof'}
+          'PASS actual Windows DPAPI current one-body local criterion, restart/replay and legacy exact files' | Tee-Object "$status/status.txt"
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows

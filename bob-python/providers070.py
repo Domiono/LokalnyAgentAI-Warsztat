@@ -14,7 +14,14 @@ def prepare(chat,read_goal,criteria_goal,mutate=lambda s:None):
     if goal is None or goal.mode not in ('paired','health','dimensions','structure','audio','metadata') or not goal.targets or not criteria or not g.valid_text(read_goal):return None
     steps,err=g.preflight(chat,goal,goal.targets,{},exact=True)
     if err:return None
-    base=g.typed_plan(chat,g.sha(read_goal),steps);steps=base['steps']
+    return build_bound(chat,g.sha(read_goal+'\n'+criteria_goal),steps,criteria,mutate)
+def build_bound(chat,goal_sha,steps,criteria,mutate=lambda s:None):
+    # Host-only compiler for already independently scoped literal read steps.
+    # No model or parser output may grant authority to call this function.
+    if not isinstance(goal_sha,str) or not c.HEX.fullmatch(goal_sha) or not isinstance(steps,list) or not steps or not isinstance(criteria,list) or not criteria or len(steps)+len(criteria)>6:return None
+    if any(type(s) is not g.Step or s.requested!=s.path or s.expected is not None or not g.lexical_path(s.path) for s in steps):return None
+    if len({(s.kind,s.path) for s in steps})!=len(steps):return None
+    base=g.typed_plan(chat,goal_sha,steps);steps=base['steps']
     if not all(s['tool'] in ('png','wav','csvstructure') for s in steps):return None
     deps={s['id']:[] for s in steps};bindings={}
     for criterion in criteria:
@@ -23,7 +30,7 @@ def prepare(chat,read_goal,criteria_goal,mutate=lambda s:None):
         if len(hits)!=1 or len(steps)>=6:return None
         src=hits[0];sid='s'+str(len(steps)+1);step={'id':sid,'tool':'inspect_receipt','effect':'local_read','args':{'source_id':src['id'],'path':path,'source_tool':tool,'metric':label,'op':op,'values':list(want)}}
         steps.append(step);deps[sid]=[src['id']];bindings[sid]=(step,criterion,src)
-    base=c.build(g.sha(read_goal+'\n'+criteria_goal),chat.project_key(),steps,max_steps=6);exact={s['id']:s for s in steps};snap={}
+    base=c.build(goal_sha,chat.project_key(),steps,max_steps=6);exact={s['id']:s for s in steps};snap={}
     def auth(s):return exact.get(s['id'])==s and chat.project_key()==base['project']
     def snapshot(rel):
         # Exact handle-bound local read: platform support is explicit; no

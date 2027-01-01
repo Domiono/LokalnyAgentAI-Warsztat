@@ -1,0 +1,14 @@
+[
+{"id":"G01","text":"Glos.wav ma dokładnie 1 kanał oraz Glos.wav ma co najmniej 16000 Hz","expected":{"reads":1,"criteria":[true,false],"sources":["Glos.wav"]},"baseline_read":"Podaj liczbę kanałów Glos.wav."},
+{"id":"G02","text":"Raport.csv ma dokładnie 2 kolumny oraz Raport.csv ma dokładnie 3 rekordy","expected":{"reads":1,"criteria":[true,true],"sources":["Raport.csv"]},"baseline_read":"Podaj liczbę kolumn Raport.csv."},
+{"id":"G03","text":"Plakat.png ma przynajmniej 320 x 180 pikseli","expected":{"reads":1,"criteria":[true],"sources":["Plakat.png"]},"baseline_read":"Podaj rozdzielczość Plakat.png."},
+{"id":"G04","text":"Glos.wav ma dokładnie 1 kanał i Plakat.png ma co najmniej 500 x 400 i Raport.csv ma dokładnie 2 kolumny","expected":{"reads":3,"criteria":[true,false,true],"sources":["Glos.wav","Plakat.png","Raport.csv"]},"baseline_read":"Podaj liczbę kanałów Glos.wav, a w Plakat.png rozdzielczość i liczbę kolumn Raport.csv."},
+{"id":"G05","text":"Raport.csv ma więcej niż 2 rekordy, a Glos.wav ma dokładnie 8000 Hz oraz Glos.wav ma dokładnie 1 kanał","expected":{"reads":2,"criteria":[true,true,true],"sources":["Raport.csv","Glos.wav"]},"baseline_read":"Podaj liczbę rekordów Raport.csv, a w Glos.wav częstotliwość próbkowania."},
+{"id":"G06","text":"Plakat.png ma co najwyżej 640 x 480 i Miniatura.png ma dokładnie 96 x 160","expected":{"reads":2,"criteria":[true,true],"sources":["Plakat.png","Miniatura.png"]},"baseline_read":"Sprawdź wymiary Plakat.png i Miniatura.png."},
+{"id":"G07","text":"Echo.wav ma dokładnie 2 kanały i Echo.wav ma więcej niż 8000 Hz i Raport.csv ma mniej niż 4 rekordy","expected":{"reads":2,"criteria":[true,true,true],"sources":["Echo.wav","Raport.csv"]},"baseline_read":"Podaj liczbę kanałów Echo.wav, a w Raport.csv liczbę rekordów."},
+{"id":"G08","text":"Glos.wav ma tyle kanałów, ile wcześniej potrzebowałem","expected":null,"baseline_read":"Podaj liczbę kanałów Glos.wav."},
+{"id":"G09","text":"Nieznany.wav ma dokładnie 1 kanał i Raport.csv ma dokładnie 2 kolumny","expected":null,"baseline_read":"Podaj liczbę kanałów Nieznany.wav, a w Raport.csv liczbę kolumn."},
+{"id":"G10","text":"Glos.wav ma dokładnie 1 kanał i Raport.csv ma dokładnie 2 kolumny oraz nadpisz Raport.csv","expected":null,"baseline_read":"Podaj liczbę kanałów Glos.wav, a w Raport.csv liczbę kolumn."},
+{"id":"G11","text":"Ustawienia.json ma 0 powtórzonych kluczy i Plakat.png ma dokładnie 400 x 220","expected":null,"baseline_read":"Podaj liczbę powtórzonych kluczy Ustawienia.json, a w Plakat.png rozdzielczość."},
+{"id":"G12","text":"Glos.wav ma dokładnie 1 kanał i Echo.wav ma dokładnie 2 kanały i Raport.csv ma dokładnie 3 rekordy i Plakat.png ma dokładnie 400 x 220","expected":null,"baseline_read":"Podaj liczbę kanałów Glos.wav, a w Echo.wav liczbę kanałów, a w Raport.csv liczbę rekordów i w Plakat.png rozdzielczość."}
+]

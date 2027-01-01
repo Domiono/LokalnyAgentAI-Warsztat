@@ -46,10 +46,15 @@ def action(state,name,data):
    state.chat.db.execute("DELETE FROM chat_options WHERE name=? OR name GLOB 'local_goal_pilot070_*'",(ACTIVE,))
    state.chat.db.execute("INSERT OR REPLACE INTO chat_options(name,value) VALUES(?,?)",(FLAG,'disabled'))
   return {'enabled':False}
- if name=='pilot070_read_prepare':
-  if set(data)!={'read_goal','criteria_goal'}:raise Hold('Podaj tylko cel i warunki.')
-  p=pilot(state);read=data['read_goal'];rule=data['criteria_goal'];spec,selected=typed(state,read,rule)
-  result=p.prepare(read,rule,spec,selected,spec,explicit_event=True)
+ if name in ('pilot070_read_prepare','pilot070_read_prepare_current'):
+  if name.endswith('_current'):
+   if set(data)!={'criteria_body'}:raise Hold('Podaj tylko aktualne warunki.')
+   result=pilot(state).prepare_current(data['criteria_body'],explicit_event=True)
+   spec=result['outcome'];selected=list(dict.fromkeys(o['path'] for o in spec['observations']))
+  else:
+   if set(data)!={'read_goal','criteria_goal'}:raise Hold('Podaj tylko cel i warunki.')
+   p=pilot(state);read=data['read_goal'];rule=data['criteria_goal'];spec,selected=typed(state,read,rule)
+   result=p.prepare(read,rule,spec,selected,spec,explicit_event=True)
   preview=['Odczyt: '+path for path in selected]
   byid={o['id']:o for o in spec['observations']}
   for r in spec['criteria']:

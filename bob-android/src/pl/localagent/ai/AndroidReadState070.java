@@ -16,14 +16,15 @@ final class AndroidReadState070{
   }}
  };}
  static JSONObject last(JSONArray h){return h.optJSONObject(h.length()-1);}
- static String request(NativeReadPilot070.Prepared p){return p.read+"\n"+p.criteria;}
+ static String request(NativeReadPilot070.Prepared p){return p.fresh?p.read:p.read+"\n"+p.criteria;}
  static Map<String,Object> parseScope(Auth auth,String raw)throws Exception{
   Map<String,Object>x=auth.open(raw);
-  if(!keys(x,"session","project","request_sha","read_length","spec","execution_sha","phase")||!s(x,"session").matches("[a-f0-9]{32}")||!sha(x.get("project"))||!sha(x.get("request_sha"))||!sha(x.get("execution_sha"))||n(x,"read_length")<1||n(x,"read_length")>1600||!"approved".equals(x.get("phase")))throw new IOException(NativeReadPilot070.HOLD);
+  boolean old=keys(x,"session","project","request_sha","read_length","spec","execution_sha","phase"),fresh=keys(x,"session","project","request_sha","read_length","spec","execution_sha","phase","mode")&&"fresh_criteria".equals(x.get("mode"));
+  if(!(old||fresh)||!s(x,"session").matches("[a-f0-9]{32}")||!sha(x.get("project"))||!sha(x.get("request_sha"))||!sha(x.get("execution_sha"))||n(x,"read_length")<1||n(x,"read_length")>1600||!"approved".equals(x.get("phase")))throw new IOException(NativeReadPilot070.HOLD);
   return x;
  }
  Map<String,Object> load()throws Exception{return parseScope(scopeAuth,prefs.getString(NativeReadPilot070.ACTIVE,null));}
- static Map<String,Object> scope(NativeReadPilot070.Prepared p)throws Exception{return map("session",UUID.randomUUID().toString().replace("-",""),"project",p.spec.get("project"),"request_sha",NativeReadPilot070.strHash(request(p)),"read_length",(long)p.read.length(),"spec",p.spec,"execution_sha",p.plan.get("execution_sha"),"phase","approved");}
+ static Map<String,Object> scope(NativeReadPilot070.Prepared p)throws Exception{Map<String,Object>x=map("session",UUID.randomUUID().toString().replace("-",""),"project",p.spec.get("project"),"request_sha",NativeReadPilot070.strHash(request(p)),"read_length",(long)p.read.length(),"spec",p.spec,"execution_sha",p.plan.get("execution_sha"),"phase","approved");if(p.fresh)x.put("mode","fresh_criteria");return x;}
  JSONArray begin(JSONArray history,NativeReadPilot070.Prepared p)throws Exception{
   synchronized(prefs){
    if(!prefs.getBoolean(NativeReadPilot070.ENABLED,false))throw new IOException(NativeReadPilot070.HOLD);
@@ -41,8 +42,9 @@ final class AndroidReadState070{
  NativeReadPilot070.Prepared current(JSONArray history,NativeReadPilot070 host,Map<String,Object>x)throws Exception{
   if(!prefs.getBoolean(NativeReadPilot070.ENABLED,false)||!host.project.equals(x.get("project"))||!same(load(),x))throw new IOException(NativeReadPilot070.HOLD);
   JSONObject user=sourceRow(history,x,true);String text=user.getString("content");int pos=(int)n(x,"read_length");
-  if(pos>=text.length()||text.charAt(pos)!='\n')throw new IOException(NativeReadPilot070.HOLD);
-  NativeReadPilot070.Prepared p=host.prepare(text.substring(0,pos),text.substring(pos+1));
+  NativeReadPilot070.Prepared p;
+  if("fresh_criteria".equals(x.get("mode"))){if(pos!=text.length())throw new IOException(NativeReadPilot070.HOLD);p=host.prepareCurrent(text,true);}
+  else{if(pos>=text.length()||text.charAt(pos)!='\n')throw new IOException(NativeReadPilot070.HOLD);p=host.prepare(text.substring(0,pos),text.substring(pos+1));}
   if(!same(p.spec,x.get("spec"))||!p.plan.get("execution_sha").equals(x.get("execution_sha")))throw new IOException(NativeReadPilot070.HOLD);return p;
  }
  Map<String,Object> run(JSONArray history,NativeReadPilot070 host,Map<String,Object>x,java.util.function.BooleanSupplier cancel,Runner070.Progress progress)throws Exception{

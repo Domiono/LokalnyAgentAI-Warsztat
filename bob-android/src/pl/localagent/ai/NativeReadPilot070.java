@@ -26,15 +26,31 @@ final class NativeReadPilot070{
  }
  static boolean verified(String text,String tool){return text!=null&&text.length()<=1000&&!text.isEmpty()&&!PersonalMemory.sensitive(text)&&ProjectReadPolicy.scrub(text).equals(text)&&(tool.equals("png")?text.startsWith("PNG: "):tool.equals("wav")?text.startsWith("WAV PCM 16-bit: "):tool.equals("csvstructure")&&text.startsWith("CSV: separator "));}
  static class Prepared{
-  final Map<String,Object> plan,spec;final Map<String,Runner070.Tool> reg;final String read,criteria,summary;
-  Prepared(Map<String,Object> plan,Map<String,Object>spec,Map<String,Runner070.Tool> reg,String read,String criteria,String preview){this.plan=plan;this.spec=spec;this.reg=reg;this.read=read;this.criteria=criteria;summary=preview;}
+  final Map<String,Object> plan,spec;final Map<String,Runner070.Tool> reg;final String read,criteria,summary;final boolean fresh;
+  Prepared(Map<String,Object> plan,Map<String,Object>spec,Map<String,Runner070.Tool> reg,String read,String criteria,String preview,boolean fresh){this.fresh=fresh;this.plan=plan;this.spec=spec;this.reg=reg;this.read=read;this.criteria=criteria;summary=preview;}
  }
  Prepared prepare(String read,String criteria)throws Exception{
   if(!GoalFlow068.validText(read)||!GoalFlow068.validText(criteria))throw new IOException(HOLD);
   GoalFlow068.Goal goal=GoalFlow068.interpret(read);List<GoalAcceptance069.Criterion> rules=GoalAcceptance069.parse(criteria);
   if(goal==null||!Arrays.asList("paired","health","dimensions","structure","audio","metadata").contains(goal.mode)||goal.targets.isEmpty()||rules==null||rules.isEmpty())throw new IOException(HOLD);
   List<GoalFlow068.Step> parsed=GoalFlow068.skeleton(goal,goal.targets);
-  if(parsed==null||parsed.size()+rules.size()>6)throw new IOException(HOLD);
+  return buildBound(read,criteria,parsed,rules,false,strHash(read+"\n"+criteria));
+ }
+ /** Only a trusted local panel can choose current inspection; never an ordinary chat route. */
+ Prepared prepareCurrent(String body,boolean explicitCurrentLocal)throws Exception{
+  if(!explicitCurrentLocal||!GoalFlow068.validText(body)||GoalAcceptance069.looks(body))throw new IOException(HOLD);
+  List<GoalAcceptance069.Criterion> rules=GoalAcceptance069.parse("Czy te wyniki spełniają warunki: "+body);
+  if(rules==null||rules.isEmpty())throw new IOException(HOLD);
+  List<GoalFlow068.Step> parsed=new ArrayList<>();Set<String> seen=new LinkedHashSet<>(),paths=new LinkedHashSet<>();
+  for(GoalAcceptance069.Criterion rule:rules){
+   if(!validKind(rule.tool)||!exactPath(rule.path))throw new IOException(HOLD);
+   paths.add(rule.path);if(seen.add(rule.tool+"\0"+rule.path))parsed.add(new GoalFlow068.Step(rule.tool,rule.path,rule.path));
+  }
+  if(!paths.equals(new HashSet<>(GoalFlow068.paths(body))))throw new IOException(HOLD);
+  return buildBound(body,"",parsed,rules,true,strHash("fresh criteria070\n"+body));
+ }
+ private Prepared buildBound(String read,String criteria,List<GoalFlow068.Step> parsed,List<GoalAcceptance069.Criterion> rules,boolean fresh,String goalSha)throws Exception{
+  if(parsed==null||parsed.isEmpty()||parsed.size()+rules.size()>6)throw new IOException(HOLD);
   List<Object> steps=new ArrayList<>(),obs=new ArrayList<>(),pred=new ArrayList<>();Map<String,Object> deps=new LinkedHashMap<>();
   Map<String,Map<String,Object>> exact=new HashMap<>(),sourceStep=new HashMap<>();Map<String,GoalAcceptance069.Criterion> checks=new HashMap<>();Map<String,Map<String,Object>> observed=new HashMap<>();
   StringBuilder preview=new StringBuilder("Lokalny odczyt, bez zapisu i bez internetu.\n");
@@ -53,7 +69,7 @@ final class NativeReadPilot070{
    preview.append("Warunek: ").append(rule.path).append(" — ").append(rule.label).append(" ").append(rule.op).append(" ").append(GoalAcceptance069.nums(rule.wanted)).append("\n");
   }
   if(!used.equals(sourceStep.keySet()))throw new IOException(HOLD);
-  Map<String,Object> spec=map("goal_sha",strHash(read+"\n"+criteria),"project",project,"outcome","compare","observations",obs,"criteria",pred);
+  Map<String,Object> spec=map("goal_sha",goalSha,"project",project,"outcome","compare","observations",obs,"criteria",pred);
   Map<String,Object> base=map("goal_sha",spec.get("goal_sha"),"project",project,"steps",steps,"constraints",map("local_first",true,"network","none","max_steps",6L));base.put("plan_sha",digest(base));
   Map<String,Runner070.Tool> reg=new HashMap<>();
   Runner070.Authz authority=s->exact.containsKey(s.get("id"))&&same(s,exact.get(s.get("id")))&&exactPath(s(obj(s.get("args")),"path"))&&source.available(s(obj(s.get("args")),"path"));
@@ -89,7 +105,7 @@ final class NativeReadPilot070{
   reg.put("inspect_receipt",new Runner070.Tool(meta("inspect_receipt","Sprawdzenie jawnego kryterium na potwierdzonym odczycie, bez ponownego czytania.",critSchema,false,1,"typed_observation"),authority,criterion,cv,cv));
   Map<String,Object> plan=map("version",Runner070.VERSION,"contract",base,"depends",deps,"catalog_sha",digest(Runner070.catalog(reg)));plan.put("execution_sha",digest(plan));
   if(!Runner070.validPlan(plan,plan,reg))throw new IOException(HOLD);
-  return new Prepared(plan,spec,reg,read,criteria,preview.toString());
+  return new Prepared(plan,spec,reg,read,criteria,preview.toString(),fresh);
  }
  static Map<String,Object> view(Map<String,Object>row,boolean present)throws Exception{
   List<Object> verified=new ArrayList<>();int total=arr(row.get("steps")).size(),met=0,checks=0;

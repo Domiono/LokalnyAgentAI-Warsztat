@@ -923,22 +923,31 @@ public class MainActivity extends Activity {
         EditText read=new EditText(this),criteria=new EditText(this);
         read.setHint("Co sprawdzić w wybranych plikach?");read.setContentDescription("Cel odczytu");read.setText(chatInput.getText().toString().trim());
         criteria.setHint("Jakie dokładnie warunki porównać?");criteria.setContentDescription("Warunki porównania");
-        form.addView(read);form.addView(criteria);
+        CheckBox current=new CheckBox(this);current.setText("Tylko aktualne warunki (bez osobnego celu)");
+        current.setOnCheckedChangeListener((box,checked)->{
+            read.setVisibility(checked?View.GONE:View.VISIBLE);
+            criteria.setHint(checked?"Np. plik.wav ma co najmniej 8000 Hz":"Jakie dokładnie warunki porównać?");
+            if(checked&&criteria.getText().length()==0)criteria.setText(chatInput.getText().toString());
+        });
+        form.addView(current);form.addView(read);form.addView(criteria);
         new AlertDialog.Builder(this).setTitle("Doprecyzuj lokalny cel").setView(form)
             .setNegativeButton("Anuluj",null).setPositiveButton("Pokaż plan",(d,w)->{
-                final String goal=read.getText().toString().trim(),rules=criteria.getText().toString().trim(),before=chatHistory.toString();final Uri folder=tree;
+                final boolean fresh=current.isChecked();final String originalDraft=chatInput.getText().toString();
+                final String goal=read.getText().toString().trim(),rules=fresh?criteria.getText().toString():criteria.getText().toString().trim(),before=chatHistory.toString();final Uri folder=tree;
                 final NativeReadPilot070.Prepared[] prepared=new NativeReadPilot070.Prepared[1];final boolean[] method={false};
-                job("Sprawdzam zakres planu…",()->{prepared[0]=nativePilotHost070(folder).prepare(goal,rules);
+                job("Sprawdzam zakres planu…",()->{NativeReadPilot070 host=nativePilotHost070(folder);prepared[0]=fresh?host.prepareCurrent(rules,true):host.prepare(goal,rules);
                     if(methodsExist070())try(NativeMethod070 m=openMethods070(true)){method[0]=m.preview(prepared[0]);}catch(Exception ignored){}
                 },()->{
                     if(!Objects.equals(folder,tree)||!before.equals(chatHistory.toString())||prepared[0]==null||!prefs.getBoolean(NativeReadPilot070.ENABLED,false))return;
+                    if(fresh&&!originalDraft.equals(chatInput.getText().toString())){showChatStatus("Wiadomość zmieniła się. Sprawdź ponownie warunki.");return;}
                     final java.util.concurrent.atomic.AtomicBoolean used=new java.util.concurrent.atomic.AtomicBoolean();
                     new AlertDialog.Builder(this).setTitle("Odczytać te pliki?")
                         .setMessage(prepared[0].summary+(method[0]?"\nZapamiętana sprawdzona metoda. Nowe pliki sprawdzę od początku.":"")).setNegativeButton("Anuluj",null).setPositiveButton("Uruchom lokalnie",(dialog,which)->{
                             if(!used.compareAndSet(false,true)||busy||!before.equals(chatHistory.toString())||!Objects.equals(folder,tree))return;
+                            if(fresh&&!originalDraft.equals(chatInput.getText().toString())){showChatStatus("Wiadomość zmieniła się. Sprawdź ponownie warunki.");return;}
                             try{
                                 AndroidReadState070 state=nativePilotState070(false);
-                                chatHistory=state.begin(chatHistory,prepared[0]);chatInput.setText("");renderChat();
+                                chatHistory=state.begin(chatHistory,prepared[0]);if(!fresh||originalDraft.equals(rules))chatInput.setText("");renderChat();
                                 nativePilotRun070(state,folder,new JSONArray(chatHistory.toString()),state.load());
                             }catch(Exception e){showChatStatus(NativeReadPilot070.HOLD);}
                         }).show();
