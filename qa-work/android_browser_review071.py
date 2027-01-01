@@ -21,8 +21,31 @@ def enter(label,text):
  for i in range(0,len(text),12):adb('shell','input','text',shlex.quote(text[i:i+12].replace(' ','%s')));time.sleep(.1)
  wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText' and n.get('text')==text),None),timeout=15);adb('shell','input','keyevent','4')
 def menu(item):tap(button('Przegląd cytatów (test)'));tap(value(item))
+def enter_address(url):
+ # Browser render retains its previous address. Unlike dialog labels, this
+ # current field text is a value to replace, NOT an empty-field hint.
+ assert url.isascii() and len(url)<=1000 and not any(ch.isspace() for ch in url)
+ hint='Adres lub hasło do wyszukania'
+ def field(r):
+  hits=[n for n in r.iter('node') if n.get('package')==PKG and n.get('class')=='android.widget.EditText']
+  return hits[0] if len(hits)==1 else None
+ def value_is(r,values):
+  f=field(r);return f if f is not None and f.get('text','') in values else None
+ f=wait_for(field,timeout=15);tap(f);time.sleep(.4)
+ adb('shell','input','keycombination','113','29');adb('shell','input','keyevent','67');time.sleep(.4)
+ f=wait_for(field,timeout=10);current=f.get('text','')
+ if current not in ('',hint):
+  assert len(current)<=1000
+  adb('shell','input','keyevent','123')
+  # If select-all did not act, clear the actual freshly observed value.
+  adb('shell','input','keyevent',*(['67']*(len(current)+1)));time.sleep(.5)
+ wait_for(lambda r:value_is(r,('',hint)),timeout=15)
+ for i in range(0,len(url),12):adb('shell','input','text',shlex.quote(url[i:i+12]));time.sleep(.1)
+ wait_for(lambda r:value_is(r,(url,)),timeout=15);adb('shell','input','keyevent','4')
+ # Make sure the same exact browser address remains after keyboard dismissal.
+ wait_for(lambda r:value_is(r,(url,)),timeout=15)
 def open_url(url):
- f=wait_for(lambda r:next((n for n in r.iter('node') if n.get('class')=='android.widget.EditText'),None),timeout=15);enter(f.get('text') or 'Adres lub hasło do wyszukania',url);tap(button('Otwórz'));node('Odczyt gotowy. Możesz jawnie przypiąć zachowane cytaty.');
+ enter_address(url);tap(button('Otwórz'));node('Odczyt gotowy. Możesz jawnie przypiąć zachowane cytaty.');
 def pin(url):
  menu('Przypnij aktualny odczyt');node(url);tap(button('Zatwierdź dokładnie'));node('Przypięto zachowany odczyt');
 def links(which,symbol,phrase):

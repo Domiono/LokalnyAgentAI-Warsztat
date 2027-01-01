@@ -22,7 +22,9 @@ final class TypedResearch071 {
  static final class Value{final String display,normalized;final int start,end;Value(String d,String n,int a,int b){display=d;normalized=n;start=a;end=b;}}
  static Value observation(String row,Criterion c){if(!row.startsWith(c.prefix)||!row.endsWith(c.suffix))return null;String value=row.substring(c.prefix.length(),row.length()-c.suffix.length()),normal;
   if(c.kind.equals("number")){Matcher m=Pattern.compile("(-?(?:0|[1-9][0-9]{0,11})(?:[.,][0-9]{1,8})?) "+Pattern.quote(c.unit)).matcher(value);if(!m.matches())return null;normal=new BigDecimal(m.group(1).replace(',','.')).stripTrailingZeros().toPlainString();}
-  else{if(!Pattern.compile("[\\w][\\w .+_()\\-]{0,119}",Pattern.UNICODE_CHARACTER_CLASS).matcher(value).matches()||!value.trim().equals(value)||value.endsWith("."))return null;normal=value;}
+  // Android does not support UNICODE_CHARACTER_CLASS; use the explicit
+  // Unicode letter/number/underscore set used by Python \w.
+  else{if(!Pattern.compile("[\\p{L}\\p{N}_][\\p{L}\\p{N}_ .+()\\-]{0,119}").matcher(value).matches()||!value.trim().equals(value)||value.endsWith("."))return null;normal=value;}
   return new Value(value,normal,c.prefix.codePointCount(0,c.prefix.length()),row.codePointCount(0,row.length()-c.suffix.length()));
  }
  static JSONObject source(Portable070.MacProvider key,Goal g,String url,PublicCaptureBridge070.Observation o,long now)throws Exception{

@@ -1,0 +1,129 @@
+name: Bob 0.71 corrected Unicode typed evidence Android
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-web071-unicode-correction.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  web-review-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.ref == 'refs/heads/bob/pracus-0.71'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and unified web review QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 6e4a1b60ec0def93fa08641537b4ee8c255f4cab
+          test "$(git rev-parse "HEAD^^{tree}")" = ed5f7ee14d25a4044aa47c80700986eb67d1b957
+          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-web-review-android-unicode.yml' '.github/workflows/bob-pilot-071-web-review-windows-unicode.yml' 'bob-android/src/pl/localagent/ai/TypedResearch071.java' 'qa-work/TypedResearchUnicodeProbe071.java' 'qa-work/android_browser_review071.py' 'qa-work/pracus-web071-unicode-correction.txt' 'qa-work/test_browser_review071_http.py' 'qa-work/test_review_typed071_http.py' 'qa-work/test_typed_unicode071.py' | LC_ALL=C sort)
+          test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-web071-unicode-correction.txt)" = "$(printf 'A\tqa-work/pracus-web071-unicode-correction.txt')"
+          echo '3fabd4f9ce5005192fabe4a990386af434c9be9dc86c4c59d3e1ce73770c5b18  qa-work/pracus-web071-unicode-correction.txt' | sha256sum -c -
+          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = 806bfb090bdf6dd655e613740e0f34f20fca2d3d89a1e78a046e523673d67f23
+          test "$(sha256sum bob-android/src/pl/localagent/ai/NativeBrowserReview070.java | cut -d' ' -f1)" = 581c17756151519a81ae1ac3aaa0c1ce4e8d995767f714a3ea573eb8bb16f2a5
+          test "$(sha256sum bob-android/src/pl/localagent/ai/TypedResearch071.java | cut -d' ' -f1)" = eccf6abaabace505a5c6482fa9505bc312198d235ba0ab98434b0c93279c8bf8
+          test "$(sha256sum qa-work/inject_browser_review071.py | cut -d' ' -f1)" = 63857550d4ae8b098941c49b063b224a6030960feb842b148b5be4a5a96fb7ef
+          test "$(sha256sum qa-work/inject_review_typed071.py | cut -d' ' -f1)" = 91d3014d87423e1cf784a1114af2a9dea2ab9e9f4473e182341d6664f01c461a
+          test "$(sha256sum qa-work/android_browser_review071.py | cut -d' ' -f1)" = ec1083e196557df8cdec8b91ee3aab655441f36ab9fe555448d58739f1f19411
+          test "$(sha256sum qa-work/android_review_typed071.py | cut -d' ' -f1)" = c7b0ce528fd54d5ee724a8835288c07d3a648df408b850d730f91ad010cf76e9
+          test "$(sha256sum qa-work/TypedResearchUnicodeProbe071.java | cut -d' ' -f1)" = 5909f3ef72ca7827bc9868c15b242c4911b74763bb7bd0032be39461020a87a9
+          test "$(sha256sum qa-work/test_typed_unicode071.py | cut -d' ' -f1)" = 6017cf5b830f784839a0123d965e25c47052b3db02bce3ff9410eda5159becc3
+          test "$(sha256sum qa-work/test_browser_review071_http.py | cut -d' ' -f1)" = 806a0c99e6cb5567db996d73c1904ba777291483a46595b88c1414a81bf3e4ff
+          test "$(sha256sum qa-work/test_review_typed071_http.py | cut -d' ' -f1)" = 2e256a82dc53aa1473dae59c494a710587bcc70be08c251da5fe0a20639e0bea
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa_json="$RUNNER_TEMP/json-20240303.jar"
+          curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+          common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+          mkdir -p "$RUNNER_TEMP/bob-app-classes" "$RUNNER_TEMP/bob-fixture-classes"
+          find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/bob-sources.txt"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/bob-app-classes" @"$RUNNER_TEMP/bob-sources.txt" 2>&1 | tee result/native-java-compile.log
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$qa_json:$RUNNER_TEMP/bob-app-classes:$common" -d "$RUNNER_TEMP/bob-fixture-classes" qa-work/NativeBrowserReviewProbe071.java qa-work/TypedResearchProbe071.java qa-work/NativeTypedReviewProbe071.java qa-work/TypedResearchUnicodeProbe071.java 2>&1 | tee result/native-fixture-compile.log
+          cp="$qa_json:$RUNNER_TEMP/bob-fixture-classes:$RUNNER_TEMP/bob-app-classes:$common"
+          java -cp "$cp" pl.localagent.ai.NativeBrowserReviewProbe071 | tee result/native-browser-jvm.log
+          java -cp "$cp" pl.localagent.ai.TypedResearchProbe071 qa-work/typed_research071_fixtures.json | tee result/native-typed-jvm.log
+          java -cp "$cp" pl.localagent.ai.NativeTypedReviewProbe071 qa-work/typed_research071_fixtures.json | tee result/native-owner-jvm.log
+          java -cp "$cp" pl.localagent.ai.TypedResearchUnicodeProbe071 | tee result/native-unicode-jvm.log
+          # Same exact disposable SAF directory hook from final069.
+          export BOB_DISPOSABLE_HISTORY=1
+          sha256sum qa-work/inject_browser_review071.py qa-work/inject_review_typed071.py | tee result/qa-injections.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('bob-android/src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PY
+          python3 qa-work/inject_browser_review071.py bob-android/src/pl/localagent/ai/PublicWeb.java
+          python3 qa-work/inject_review_typed071.py bob-android/src/pl/localagent/ai/PublicSearch.java bob-android/src/pl/localagent/ai/PublicWeb.java
+          sed -i 's/versionCode="50"/versionCode="71"/;s/versionName="0.50"/versionName="0.71"/' bob-android/AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
+          git diff --stat | tee -a result/qa-injections.txt
+          sha256sum bob-android/AndroidManifest.xml bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+          archive="$RUNNER_TEMP/geometry-manifold4.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/geometry-assets" "$PWD" | tee result/geometry-assets.log
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          # Scratch-only key generated and removed in this isolated job.
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+      - name: Actual API35 explicit linked evidence and typed public-field review
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work"
+          echo 'no' | avdmanager create avd --force -n bobreadqa -p "$ANDROID_AVD_HOME/bobreadqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobreadqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          python3 qa-work/android_browser_review071.py 2>&1 | tee result/native-browser-ui.txt
+          grep -q '^PASS actual Android UI approved exact document sections' result/native-browser-ui.txt
+          adb shell pm clear pl.localagent.ai.bob
+          python3 qa-work/android_review_typed071.py 2>&1 | tee result/native-typed-ui.txt
+          grep -q '^PASS actual Android UI approved single public scope' result/native-typed-ui.txt
+          echo 'PASS actual emulator explicit linked evidence and typed public scope, zero local-only and repeat GETs, missing fields held' > result/status.txt
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result read-android
