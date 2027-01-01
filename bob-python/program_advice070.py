@@ -7,6 +7,9 @@ def objective(s):
  if not isinstance(s,str) or not 1<=len(s.strip())<=1000 or sensitive(s) or scrub(s)!=s:raise ValueError("Podaj cel bez danych prywatnych.")
  return s.strip()
 def preview(goal):
+ if type(goal)is dict and goal.get("platform")=="android":
+  import document_form071
+  return document_form071.preview(goal)
  g.compile_goal(goal)
  labels={n['id']:n.get('label',n['id']) for n in goal['nodes']}
  labels.update({x['ref']:x['label'] for x in goal['outputs'] if x['ref'] not in {n['id'] for n in goal['nodes'] if n['op']=='number'}})
@@ -22,6 +25,9 @@ def preview(goal):
  rows.append("Wyniki: "+", ".join(outs))
  return "\n".join(rows)
 def manual(form):
+ if type(form)is dict and form.get("profile")=="documents":
+  import document_form071
+  return document_form071.manual(form)
  if not isinstance(form,dict) or set(form)!={'title','inputs','operations','outputs'}:raise ValueError("Nieprawidłowy formularz.")
  nodes=[];refs={};names={};numbers=set()
  if not 1<=len(form['inputs'])<=6 or not 1<=len(form['operations'])<=12:raise ValueError("Wybierz pola i działania.")
@@ -47,7 +53,9 @@ def parse(raw):
    if k in d:raise ValueError("Powtórzony klucz.")
    d[k]=v
   return d
- goal=json.loads(raw,object_pairs_hook=pairs);preview(goal);return goal
+ goal=json.loads(raw,object_pairs_hook=pairs)
+ if type(goal)is not dict or goal.get("platform")!="offline_browser":raise ValueError("Niepotwierdzony profil planu.")
+ preview(goal);return goal
 def propose(state,text):
  # Only already-running local models; no history, project data, or tool list.
  text=objective(text);model=state.agent.model

@@ -1,0 +1,109 @@
+name: Bob 0.71 reviewed document DAG on Android
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-document071.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  document-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source, document DAG QA-only build
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 472f1bdfd55561bd4b8dedb9b6beb40f27fd6a80
+          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-document-android.yml' '.github/workflows/bob-pilot-071-document-windows.yml' 'bob-android/assets/document-flow-template070.zip' 'bob-android/src/pl/localagent/ai/DocumentFlow.java' 'bob-android/src/pl/localagent/ai/DocumentFlowSource070.java' 'bob-android/src/pl/localagent/ai/DocumentManual071.java' 'bob-android/src/pl/localagent/ai/DocumentManualDialog071.java' 'bob-android/src/pl/localagent/ai/MainActivity.java' 'bob-android/src/pl/localagent/ai/ProgramBackend071.java' 'bob-android/src/pl/localagent/ai/ProgramPilot070.java' 'bob-android/src/pl/localagent/ai/ProgramReceipt070.java' 'bob-python/app_build069.py' 'bob-python/chat_agent.py' 'bob-python/document_form071.py' 'bob-python/document_graph070.py' 'bob-python/document_program070.py' 'bob-python/program_advice070.py' 'bob-python/program_backend071.py' 'bob-python/program_pilot070.py' 'bob-python/program_pilot_panel070.py' 'bob-python/template/CsvCheck053.java' 'bob-python/template/DocumentFlow.java' 'bob-python/template/DocumentFlowActivity.java' 'bob-python/template/DocxReader.java' 'qa-work/DocumentFlowHostRuntime071.java.source' 'qa-work/DocumentFlowProbe071.java.source' 'qa-work/DocumentProgramHostProbe071.java' 'qa-work/android_document_host071.py' 'qa-work/browser_document_program071.py' 'qa-work/document-host-form071.json' 'qa-work/http_document_program071.py' 'qa-work/pracus-document071.txt' 'qa-work/test_document_build_owner071.py' 'qa-work/test_document_form_js071.py' 'qa-work/test_document_host071.py' | LC_ALL=C sort)
+          test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-document071.txt)" = "$(printf 'A\tqa-work/pracus-document071.txt')"
+          test "$(sha256sum bob-android/assets/document-flow-template070.zip | cut -d' ' -f1)" = f96bb1d4b7b01f692e9c4fd43c889f153f14e405caca2e9bb631f087ec6f113f
+          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = 1e4ce5cb92fc7b5fb0d2308cc2f85ac4298220a34a61e555dbf50cb677fc730d
+          test "$(sha256sum qa-work/android_document_host071.py | cut -d' ' -f1)" = de8c279227019ee43b2d7b0698d429addcda64c95c42e785a4c56eececd41c27
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa_json="$RUNNER_TEMP/json-20240303.jar"
+          curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+          BOB_DOC_TEST_JSON_JAR="$qa_json" PYTHONPATH="$PWD/bob-python:$PWD/qa-work" python3 qa-work/test_document_host071.py 2>&1 | tee result/document-jvm.log
+          # Same exact disposable SAF directory hook from final069.
+          export BOB_DISPOSABLE_HISTORY=1
+          sha256sum qa-work/android_document_host071.py | tee result/qa-injections.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('bob-android/src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PY
+          sed -i 's/versionCode="50"/versionCode="71"/;s/versionName="0.50"/versionName="0.71"/' bob-android/AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
+          git diff --stat | tee -a result/qa-injections.txt
+          sha256sum bob-android/AndroidManifest.xml bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+          archive="$RUNNER_TEMP/geometry-manifold4.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/geometry-assets" "$PWD" | tee result/geometry-assets.log
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          # Scratch-only key generated and removed in this isolated job.
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+      - name: Actual API35 reviewed document DAG, KeyStore and SAF restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work"
+          echo 'no' | avdmanager create avd --force -n bobreadqa -p "$ANDROID_AVD_HOME/bobreadqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobreadqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          adb logcat -c
+          python3 qa-work/android_document_host071.py 2>&1 | tee result/native-document-ui.txt
+          grep -q '^PASS native document visual DAG review/cancel/keep' result/native-document-ui.txt
+          # Reset disposable history and independently exercise existing numeric workflow.
+          adb shell pm clear pl.localagent.ai.bob
+          python3 qa-work/android_program_pilot070.py 2>&1 | tee result/native-numeric-ui.txt
+          echo 'PASS actual emulator document DAG and legacy numeric review/SAF restart' > result/status.txt
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result read-android

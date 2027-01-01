@@ -242,6 +242,10 @@ class ChatAgent:
         return raw,has_archive,width,height
     def download_archive066(self,mid):
         if type(mid) is not int or mid<1:raise ValueError("Nieprawidłowe archiwum.")
+        # Program pilot source archives always require its exact host HMAC receipt,
+        # even if a stale/edited anchor labels the row as a legacy app archive.
+        if self.db.execute("SELECT 1 FROM chat_options WHERE name=?",("flow_program_receipt070_"+str(mid),)).fetchone():
+            raise ValueError("Użyj potwierdzonego pobrania programu.")
         # Only an existing visible history row (or its existing media ref).
         row=self.db.execute("SELECT CASE WHEN typeof(p.archive)='blob' AND length(p.archive) BETWEEN 1 AND 8388608 THEN p.archive END,p.png IS NOT NULL,a.detail FROM chat_messages m LEFT JOIN chat_media_refs r ON r.message_id=m.id JOIN chat_media p ON p.message_id=COALESCE(r.source_id,m.id) LEFT JOIN chat_anchors a ON a.message_id=m.id WHERE m.id=?",(mid,)).fetchone()
         if not row or not row[0]:raise ValueError("Archiwum niedostępne.")

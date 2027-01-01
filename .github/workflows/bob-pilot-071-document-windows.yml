@@ -1,0 +1,78 @@
+name: Bob 0.71 reviewed document DAG Windows DPAPI
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-document071.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  document-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and pinned browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if ((git rev-parse 'HEAD^').Trim() -ne '472f1bdfd55561bd4b8dedb9b6beb40f27fd6a80') { throw 'parent mismatch' }
+          $expected=@('.github/workflows/bob-pilot-071-document-android.yml', '.github/workflows/bob-pilot-071-document-windows.yml', 'bob-android/assets/document-flow-template070.zip', 'bob-android/src/pl/localagent/ai/DocumentFlow.java', 'bob-android/src/pl/localagent/ai/DocumentFlowSource070.java', 'bob-android/src/pl/localagent/ai/DocumentManual071.java', 'bob-android/src/pl/localagent/ai/DocumentManualDialog071.java', 'bob-android/src/pl/localagent/ai/MainActivity.java', 'bob-android/src/pl/localagent/ai/ProgramBackend071.java', 'bob-android/src/pl/localagent/ai/ProgramPilot070.java', 'bob-android/src/pl/localagent/ai/ProgramReceipt070.java', 'bob-python/app_build069.py', 'bob-python/chat_agent.py', 'bob-python/document_form071.py', 'bob-python/document_graph070.py', 'bob-python/document_program070.py', 'bob-python/program_advice070.py', 'bob-python/program_backend071.py', 'bob-python/program_pilot070.py', 'bob-python/program_pilot_panel070.py', 'bob-python/template/CsvCheck053.java', 'bob-python/template/DocumentFlow.java', 'bob-python/template/DocumentFlowActivity.java', 'bob-python/template/DocxReader.java', 'qa-work/DocumentFlowHostRuntime071.java.source', 'qa-work/DocumentFlowProbe071.java.source', 'qa-work/DocumentProgramHostProbe071.java', 'qa-work/android_document_host071.py', 'qa-work/browser_document_program071.py', 'qa-work/document-host-form071.json', 'qa-work/http_document_program071.py', 'qa-work/pracus-document071.txt', 'qa-work/test_document_build_owner071.py', 'qa-work/test_document_form_js071.py', 'qa-work/test_document_host071.py') | Sort-Object
+          $actual=@(git diff --name-only HEAD^ HEAD) | Sort-Object
+          if (($actual -join "`n") -ne ($expected -join "`n")) { throw 'unreviewed paths changed' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-document071.txt).Trim() -ne "A`tqa-work/pracus-document071.txt") { throw 'marker not newly added' }
+          $exactRoot="$env:RUNNER_TEMP/bob-doc-exact071"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object result/exact-current-source.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-python/document_program070.py").Hash -ne '78968d0a4c28eeb54bd73d47ced5afe6d922b102cadce4df8c186e27890f3ffe') { throw 'source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/browser_document_program071.py").Hash -ne '1a2302e969e4978f0735d264df8beda8ee03a7d5bc81eba6e3c233ba4b80f13e') { throw 'fixture mismatch' }
+          "BOB_DOC071_ROOT=$exactRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          if (-not $env:ANDROID_HOME -or -not $env:JAVA_HOME_21_X64) { throw 'SDK/JDK required' }
+          $env:JAVA_HOME=$env:JAVA_HOME_21_X64
+          Add-Content $env:GITHUB_ENV "JAVA_HOME=$env:JAVA_HOME"
+          Add-Content $env:GITHUB_PATH "$env:JAVA_HOME/bin"
+          $manager=Get-ChildItem $env:ANDROID_HOME -Filter sdkmanager.bat -Recurse -File | Select-Object -First 1
+          if (-not $manager) { throw 'no SDK manager' }
+          if (-not (Test-Path "$env:ANDROID_HOME/platforms/android-35/android.jar")) { & $manager.FullName "--sdk_root=$env:ANDROID_HOME" 'platforms;android-35'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          if (-not (Test-Path "$env:ANDROID_HOME/build-tools/36.0.0/lib/d8.jar")) { & $manager.FullName "--sdk_root=$env:ANDROID_HOME" 'build-tools;36.0.0'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          $jar="$env:RUNNER_TEMP/json-20240303.jar"
+          curl.exe --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o $jar
+          if ($LASTEXITCODE -or (Get-FileHash $jar).Hash -ne '3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed') { throw 'JSON jar hash mismatch' }
+          "BOB_DOC_TEST_JSON_JAR=$jar" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows DPAPI reviewed document and legacy numeric UI
+        shell: pwsh
+        env:
+          BOB_FLOW_REQUIRE_APK: '1'
+        run: |
+          New-Item -ItemType Directory -Force result/document | Out-Null
+          $proof=(Resolve-Path result/document).Path
+          $status=(Resolve-Path result).Path
+          Set-Location $env:BOB_DOC071_ROOT
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work"
+          foreach ($case in @('test_document_host071.py','http_document_program071.py','test_document_form_js071.py','test_document_build_owner071.py')) {
+            python "qa-work/$case" 2>&1 | Tee-Object -Append "$proof/host.log"
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          python qa-work/browser_document_program071.py --native-dpapi 2>&1 | Tee-Object "$proof/document-browser.log"
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Select-String -Path "$proof/document-browser.log" -Pattern 'native DPAPI True')) {throw 'missing real DPAPI proof'}
+          python -m unittest -v test_program_pilot070 test_program_pilot_ui070 test_diagnostic_transport070 test_program_browser_race070 2>&1 | Tee-Object "$proof/legacy-unit.log"
+          if ($LASTEXITCODE) { exit 1 }
+          python qa-work/browser_program_pilot070.py --native-dpapi 2>&1 | Tee-Object "$proof/legacy-browser.log"
+          if ($LASTEXITCODE) { exit 1 }
+          'PASS actual Windows DPAPI document and legacy numeric UI; local SDK APK, not installed' | Tee-Object "$status/status.txt"
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows

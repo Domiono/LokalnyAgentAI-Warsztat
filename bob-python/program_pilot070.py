@@ -4,7 +4,7 @@ Host must independently ground and confirm exact structured requirements.
 """
 import hashlib,hmac,secrets,time,json
 import goal_contract068 as c
-import flow_program070 as program
+import program_backend071 as program
 from personal_memory import sensitive
 from project_read import scrub
 class Hold(ValueError):pass
@@ -135,7 +135,7 @@ class ProgramPilot070:
   self.require(explicit_build)
   scope=(self.chat.project_key(),self.chat.pilot_owner_epoch070,self.incarnation)
   source=self.saved_source(mid,explicit_event=True)
-  ready=program.toolchain_status()
+  ready=program.toolchain_status(source)
   if scope!=(self.chat.project_key(),self.chat.pilot_owner_epoch070,self.incarnation) or source!=self.saved_source(mid,explicit_event=True):raise Hold("stale build")
   if not ready:return {"status":"source_ready","message":program.build_unavailable(),"apk_ready":False}
   raw=program.build_archive(source);a=program.anchor(raw,"apk_ready",source)
