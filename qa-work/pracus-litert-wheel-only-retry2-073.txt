@@ -1,0 +1,1 @@
+Exact wheel-only Retry2: documented Engine OFF keyword binding, fixed guard diagnostics, no model or deployment.

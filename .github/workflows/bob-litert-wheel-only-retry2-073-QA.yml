@@ -1,0 +1,462 @@
+name: Bob 0.73 pinned LiteRT CPU wheel only
+on:
+  push:
+    branches: [bob/qa-litert-wheel-only-retry2-073]
+    paths: ['qa-work/pracus-litert-wheel-only-retry2-073.txt']
+permissions:
+  contents: read
+jobs:
+  wheel-only:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-litert-wheel-only-retry2-073' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.before == '966c62f79c2f19dc84ffdf05579a5f2ef748a001' && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Exact wheel acquisition and offline isolated API import only
+        shell: bash
+        env:
+          REVIEWED_WHEEL_ONLY_073: "yes"
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d "$RUNNER_TEMP/bob073-wheel.XXXXXXXX")
+          trap 'rm -rf -- "$d"' EXIT
+          cat > "$d/wheel_host.py" <<'BOB073_WHEEL_WHEEL_HOST_PY'
+          """Wheel-only reviewed acquisition + offline import smoke; no model, no product."""
+          import hashlib,json,os,pathlib,re,selectors,shutil,subprocess,sys,tempfile,time,uuid
+          IMAGE='docker.io/library/python@sha256:139b4d7d7a59d354cc889099e972f4b3e1652b71ee03209024e74c76660d8ac7'
+          CONFIG='sha256:979e616872f487315bfcbf0363702aec93e81d3caa74ffd134082fa0e0631c68'
+          CAP=3758096384
+          SIZE=31594965
+          SHA='abd1741a9236016f6d43d0ee64a5bc9e40752181021a314eaac48e2879656709'
+          NAME='litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl'
+          def need(v,m):
+              if not v:raise RuntimeError(m)
+          def docker(*args,timeout=30,check=True):
+              return subprocess.run(['docker',*args],text=True,capture_output=True,timeout=timeout,check=check)
+          def inspect(cid):
+              x=json.loads(docker('inspect',cid).stdout);need(len(x)==1 and x[0]['Id']==cid,'container identity');return x[0]
+          def available():return int(next(x.split()[1] for x in pathlib.Path('/proc/meminfo').read_text().splitlines() if x.startswith('MemAvailable:')))*1024
+          def host_gate():
+              need(os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_OS')=='Linux' and os.environ.get('RUNNER_ARCH')=='X64' and os.environ.get('REVIEWED_WHEEL_ONLY_073')=='yes','reviewed hosted x64 required')
+              need(os.getuid()==os.geteuid()!=0,'host nonroot')
+              need(pathlib.Path('/sys/fs/cgroup/cgroup.controllers').is_file(),'cgroup v2')
+              need(available()>=CAP+1024**3 and shutil.disk_usage(os.environ['RUNNER_TEMP']).free>=6*1024**3,'host reserve')
+              info=json.loads(docker('info','--format','{{json .}}').stdout);need(info['CgroupVersion']=='2' and info['OSType']=='linux' and info['Architecture']=='x86_64','Docker cgroup2 x64')
+          def clean(label,cid):
+              q=docker('container','ls','-a','--no-trunc','--filter','label='+label,'--format','{{.ID}}')
+              ids=[x for x in q.stdout.splitlines() if x];need(len(ids)<=1,'ambiguous cleanup')
+              if ids:
+                  x=ids[0];j=inspect(x)
+                  need((cid is None or cid==x) and j['Name']=='/'+label and j['Image']==CONFIG and label in j['Config']['Labels'],'cleanup owner')
+                  docker('rm','-f',x)
+              need(not docker('container','ls','-a','--no-trunc','--filter','label='+label,'--format','{{.ID}}').stdout.strip(),'cleanup not proved')
+          def live(cid,row,owner=None):
+              j=inspect(cid)['State'];pid=j['Pid'];need(j['Running'] and type(pid) is int and pid>0,'not live')
+              p=pathlib.Path('/proc')/str(pid);start=lambda:(p/'stat').read_text().rsplit(')',1)[1].split()[19]
+              st=start();fd=os.pidfd_open(pid,0)
+              try:
+                  rel=(p/'cgroup').read_text().strip();need(rel.startswith('0::/') and '\n' not in rel,'actual cgroup')
+                  cg=(pathlib.Path('/sys/fs/cgroup')/rel[4:]).resolve(strict=True)
+                  need(cg.is_relative_to('/sys/fs/cgroup') and cg.name in {cid,'docker-'+cid+'.scope'},'scope owner')
+                  v=lambda n:(cg/n).read_text().strip()
+                  need(v('memory.max')==str(CAP) and v('memory.swap.max')=='0' and v('memory.oom.group')=='0' and v('pids.max')=='64','actual hard cap')
+                  need({int(x) for x in v('cgroup.procs').split()}=={pid},'actual sole PID')
+                  events={k:int(n) for k,n in (s.split() for s in v('memory.events').splitlines())};peak=int(v('memory.peak'))
+                  need(events==row['events'] and set(events)=={'high','low','max','oom','oom_group_kill','oom_kill','sock_throttled'} and all(n==0 for n in events.values()) and row['peak']<=peak<=CAP,'actual cap/events')
+                  need(row['cap']==CAP and row['swap']==row['group']==0 and row['pid']==1 and row['filters']>=2,'worker limits')
+                  reserve=available();need(reserve>=1024**3,'available reserve')
+                  again=inspect(cid)['State'];need(again['Running'] and again['Pid']==pid and start()==st and (owner is None or owner==(pid,st)),'owner changed')
+                  import select
+                  need(not select.select([fd],[],[],0)[0],'PID exit')
+                  return (pid,st),{'peak':peak,'events':events,'available':reserve,'sole_pid':True}
+              finally:os.close(fd)
+          def first(p):
+              until=time.monotonic()+120
+              with selectors.DefaultSelector() as s:
+                  s.register(p.stdout,selectors.EVENT_READ,'stdout');s.register(p.stderr,selectors.EVENT_READ,'stderr')
+                  out=b'';err=b''
+                  while time.monotonic()<until:
+                      for k,_ in s.select(timeout=.25):
+                          b=os.read(k.fileobj.fileno(),4096)
+                          if not b:s.unregister(k.fileobj);continue
+                          if k.data=='stdout':out+=b
+                          else:err+=b
+                          need(len(out)<=32768 and len(err)<=16384,'bounded output')
+                      if b'\n' in out:
+                          row,rest=out.split(b'\n',1)
+                          if rest or err:print(json.dumps({'status':'HOLD_TRANSPORT','stdout_bytes':len(out),'stderr_bytes':len(err),'stdout_sha256':hashlib.sha256(out).hexdigest(),'stderr_sha256':hashlib.sha256(err).hexdigest()}),flush=True)
+                          need(not rest and not err,'unexpected output')
+                          return json.loads(row)
+                      need(p.poll() is None,'worker exited before handshake')
+              raise RuntimeError('stage timeout')
+          def stage(kind,code,acq):
+              host_gate();nonce=uuid.uuid4().hex;label='bob-wheel-073-'+uuid.uuid4().hex
+              uid=os.getuid();gid=os.getgid();cid=None;p=None
+              # Owner-owned private single directory only in network phase, exact fixed file only in offline phase.
+              network='bridge' if kind=='acquire' else 'none'
+              bind=f'type=bind,source={acq},target=/acquire' if kind=='acquire' else f'type=bind,source={acq/NAME},target=/input/{NAME},readonly'
+              user=f'{uid}:{gid}' if kind=='acquire' else '65534:65534'
+              env=['--env','REVIEWED_LITERT_ACQUISITION_073=yes'] if kind=='acquire' else []
+              tmp=['--tmpfs','/work:rw,exec,nosuid,nodev,size=512m,mode=1777'] if kind=='offline' else []
+              try:
+                  cid=docker('create','--pull=never','--platform=linux/amd64','--name',label,'--label',label,
+                      '--network='+network,'--cgroupns=private','--ipc=none','--user='+user,
+                      '--cap-drop=ALL','--security-opt=no-new-privileges:true','--read-only',
+                      '--memory',str(CAP),'--memory-swap',str(CAP),'--cpus=2','--pids-limit=64',
+                      '--restart=no','--log-driver=none','--no-healthcheck','--mount',bind,
+                      '--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777','--env','HOME=/tmp','--env','PYTHONDONTWRITEBYTECODE=1',
+                      *env,*tmp,'-i','--entrypoint','/usr/local/bin/python',IMAGE,'-I','-c',code,kind,nonce).stdout.strip()
+                  need(len(cid)==64 and all(t in '0123456789abcdef' for t in cid),'container ID')
+                  j=inspect(cid);h=j['HostConfig']
+                  need(j['Image']==CONFIG and j['Config']['User']==user and label in j['Config']['Labels'],'actual identity')
+                  need(h['Memory']==h['MemorySwap']==CAP and h['NetworkMode']==network and h['CgroupnsMode']=='private' and h['ReadonlyRootfs'] and not h['Privileged'] and h['CapDrop']==['ALL'],'Docker limits')
+                  need(h['PidsLimit']==64 and h['NanoCpus']==2000000000 and not h.get('Binds') and not h.get('Devices') and not h.get('PortBindings') and not h.get('CapAdd'),'devices/ports')
+                  mounts=j['Mounts'];bs=[m for m in mounts if m['Type']=='bind']
+                  expected_source=acq if kind=='acquire' else acq/NAME;expected_dest='/acquire' if kind=='acquire' else '/input/'+NAME
+                  need(len(bs)==1 and bs[0]['Source']==str(expected_source) and bs[0]['Destination']==expected_dest and bs[0]['RW']==(kind=='acquire'),'exact mount')
+                  allowed_tmp={'/tmp','/work'} if kind=='offline' else {'/tmp'}
+                  need(all(m['Type']=='bind' or (m['Type']=='tmpfs' and m['Destination'] in allowed_tmp and not m.get('Source')) for m in mounts),'extra mount')
+                  keys={x.split('=',1)[0] for x in j['Config']['Env']}
+                  expected={'PATH','LANG','GPG_KEY','PYTHON_VERSION','PYTHON_SHA256','HOME','PYTHONDONTWRITEBYTECODE'}
+                  if kind=='acquire':expected.add('REVIEWED_LITERT_ACQUISITION_073')
+                  need(keys<=expected,'unexpected env key')
+                  p=subprocess.Popen(['docker','start','-ai',cid],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+                  ready=first(p);need(ready['phase']=='READY' and ready['stage']==kind and ready['nonce']==nonce,'READY binding')
+                  owner,before=live(cid,ready)
+                  p.stdin.write(('START '+nonce+'\n').encode());p.stdin.flush()
+                  result=first(p)
+                  if result.get('phase')=='HOLD':
+                      allowed_milestones={'START','WHEEL_SHA','ZIP_LAYOUT','METADATA','RECORD','MEMBER_INTEGRITY','NATIVE_ELF','LICENSE_AND_CRC','IMPORT','API_SIGNATURE','ACQUIRE_WHEEL'}
+                      code=result.get('guard_code');milestone=result.get('milestone');typ=result.get('error_type')
+                      need(milestone in allowed_milestones and isinstance(code,str) and (code=='UNKNOWN_FIXED_TYPE' or re.fullmatch(r'G[0-9]{3}',code)) and isinstance(typ,str) and re.fullmatch(r'[A-Za-z0-9_]{1,60}',typ),'worker diagnostic schema')
+                      out,err=p.communicate(timeout=10);terminal=inspect(cid)['State']
+                      print(json.dumps({'status':'HOLD_WORKER','stage':kind,'milestone':milestone,'guard_code':code,'error_type':typ,'terminal':{k:terminal[k] for k in ('Running','ExitCode','OOMKilled')},'client_exit':p.returncode,'stdout_bytes':len(out),'stderr_bytes':len(err),'stdout_sha256':hashlib.sha256(out).hexdigest(),'stderr_sha256':hashlib.sha256(err).hexdigest()}),flush=True)
+                      raise RuntimeError('worker HOLD')
+                  need(result['phase']=='CANDIDATE' and result['stage']==kind and result['nonce']==nonce,'candidate binding')
+                  _,after=live(cid,result,owner)
+                  if kind=='acquire':need(result['proof']=={'sha256':SHA,'bytes':SIZE,'artifact':NAME},'exact acquisition')
+                  else:need(result['proof']['imported'] is True and result['proof']['version']=='0.21.0','actual import')
+                  p.stdin.write(('ACK '+nonce+'\n').encode());p.stdin.flush()
+                  out,err=p.communicate(timeout=10);end=inspect(cid)['State']
+                  need(not out and not err and p.returncode==0 and not end['Running'] and end['ExitCode']==0 and not end['OOMKilled'],'terminal acceptance')
+              except Exception as x:
+                  # Fixed stage/type and actual terminal state where available; no stdout/URL/env.
+                  end=inspect(cid)['State'] if cid else {}
+                  print(json.dumps({'status':'HOLD_STAGE','stage':kind,'error_type':type(x).__name__,'terminal':{k:end.get(k) for k in ('Running','ExitCode','OOMKilled')}}),flush=True)
+                  raise RuntimeError('wheel-only stage failed; no retry') from None
+              finally:
+                  if p is not None and p.poll() is None:p.kill();p.wait()
+                  clean(label,cid)
+                  print(json.dumps({'status':'OWNED_CONTAINER_CLEANUP_VERIFIED','stage':kind}),flush=True)
+              result.pop('nonce');ready.pop('nonce')
+              return {'stage':kind,'worker':result,'baseline':ready,'external_before':before,'external_after':after,'terminal_exit':0,'oom_killed':False,'cleanup':True}
+          def main(code):
+              host_gate()
+              d=None
+              try:
+                  with tempfile.TemporaryDirectory(prefix='bob-wheel-073-',dir=os.environ['RUNNER_TEMP']) as d:
+                      d=pathlib.Path(d);acq=d/'owned';acq.mkdir(mode=0o700)
+                      cfg=d/'docker-config';cfg.mkdir();os.environ['DOCKER_CONFIG']=str(cfg)
+                      prior=docker('image','inspect',IMAGE,check=False).returncode==0
+                      try:
+                          docker('pull','--platform=linux/amd64',IMAGE,timeout=90)
+                          im=json.loads(docker('image','inspect',IMAGE).stdout)[0]
+                          need(im['Id']==CONFIG and im['Architecture']=='amd64' and im['Os']=='linux','image identity')
+                          first=stage('acquire',code,acq)
+                          f=acq/NAME;need(set(p.name for p in acq.iterdir())=={NAME} and f.is_file() and not f.is_symlink(),'one exact artifact')
+                          st=f.stat();need(st.st_size==SIZE and st.st_nlink==1 and st.st_uid==os.getuid() and not st.st_mode&0o222,'artifact ownership')
+                          # No host streaming or loading the wheel, only second worker reads exact file.
+                          print(json.dumps({'status':'PASS_EXACT_PINNED_WHEEL_ACQUISITION','proof':first,'artifact_sha256':SHA,'artifact_bytes':SIZE},sort_keys=True),flush=True)
+                          second=stage('offline',code,acq)
+                          need(set(p.name for p in acq.iterdir())=={NAME} and f.stat().st_ino==st.st_ino,'artifact unchanged')
+                      finally:
+                          if not prior:docker('image','rm',IMAGE,check=False)
+              finally:
+                  if d is not None:
+                      need(not d.exists(),'private cleanup missing')
+                      print(json.dumps({'status':'PRIVATE_ARTIFACT_CLEANUP_VERIFIED'}),flush=True)
+              print(json.dumps({'status':'PASS_WHEEL_ONLY_NO_MODEL','acquisition':first,'offline':second,'private_artifact_cleanup':not d.exists()},sort_keys=True))
+          if __name__=='__main__':main(pathlib.Path(sys.argv[1]).read_text())
+          BOB073_WHEEL_WHEEL_HOST_PY
+          printf "%s  %s\n" "41abd02abe182058024bde57a38c3881443f240b5f0e6b6c15e44c3064385a94" "$d/wheel_host.py" | sha256sum -c -
+          cat > "$d/wheel_worker.py" <<'BOB073_WHEEL_WHEEL_WORKER_PY'
+          """Research-only additive x86-64 seccomp for one Python inference PID.
+          No child process or exec; ordinary native threads remain allowed.
+          """
+          import ctypes, errno, os, platform
+          from pathlib import Path
+          C=ctypes.CDLL(None,use_errno=True)
+          C.prctl.argtypes=[ctypes.c_int,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong]
+          C.prctl.restype=ctypes.c_int
+          class Insn(ctypes.Structure):
+              _fields_=[("code",ctypes.c_ushort),("jt",ctypes.c_ubyte),("jf",ctypes.c_ubyte),("k",ctypes.c_uint32)]
+          class Program(ctypes.Structure):
+              _fields_=[("len",ctypes.c_ushort),("filter",ctypes.POINTER(Insn))]
+          def status(name):
+              return next(s.split(":",1)[1].strip() for s in Path("/proc/self/status").read_text().splitlines() if s.startswith(name+":"))
+          def checked(v,msg):
+              if not v:raise RuntimeError(msg)
+          def install():
+              checked(platform.machine()=="x86_64" and ctypes.sizeof(ctypes.c_void_p)==8,"x86_64 ABI only")
+              prior=int(status("Seccomp_filters"))
+              # Linux classic BPF: load W absolute, jump EQ/JSET, RET K.
+              # seccomp_data nr=0, arch=4, argv[0] low word=16 (little endian x86_64).
+              # Bad architecture/x32 syscalls fail closed. Native thread clone has
+              # CLONE_THREAD; kernel enforces required VM/SIGHAND semantics.
+              LD=0x20; EQ=0x15; JS=0x45; RET=0x06
+              KILL=0x80000000; ALLOW=0x7fff0000; ERR=0x00050000
+              rows=[(LD,0,0,4),(EQ,1,0,0xc000003e),(RET,0,0,KILL),
+                    (LD,0,0,0),(JS,0,1,0x40000000),(RET,0,0,KILL)]
+              for nr in (57,58,59,322): # fork, vfork, execve, execveat
+                  rows.extend([(EQ,0,1,nr),(RET,0,0,ERR|errno.EPERM)])
+              # glibc's clone3 thread creation must fall back to clone.
+              rows.extend([(EQ,0,1,435),(RET,0,0,ERR|errno.ENOSYS)])
+              rows.extend([(EQ,0,3,56),(LD,0,0,16),(JS,1,0,0x00010000),
+                           (RET,0,0,ERR|errno.EPERM),(RET,0,0,ALLOW)])
+              filters=(Insn*len(rows))(*(Insn(*r) for r in rows))
+              p=Program(len(rows),filters)
+              # No root/CAP_SYS_ADMIN needed, monotonic additive kernel filter.
+              checked(C.prctl(38,1,0,0,0)==0,"PR_SET_NO_NEW_PRIVS failed")
+              if C.prctl(22,2,ctypes.addressof(p),0,0)!=0:
+                  raise OSError(ctypes.get_errno(),"PR_SET_SECCOMP failed")
+              checked(status("NoNewPrivs")=="1" and int(status("Seccomp_filters"))==prior+1,"filter installation unproved")
+              return prior+1
+          
+          """Research-only source proposal. No execution before separate root approval,
+          actual synthetic cold-charge PASS and actual fresh isolated acquisition gate.
+          """
+          import hashlib,os,pathlib,ssl,stat,sys,urllib.request,urllib.parse
+          CAP=3758096384
+          TARGETS={
+          "wheel":("litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl",
+          "https://files.pythonhosted.org/packages/b8/47/c273b02d2f0bd97fc90707d18ed99918ade660f8d5d5a7a7142a25c6c223/litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl",
+          31594965,"abd1741a9236016f6d43d0ee64a5bc9e40752181021a314eaac48e2879656709",
+          frozenset({"files.pythonhosted.org"}))
+          }
+          def need(v,what):
+              if not v:raise RuntimeError(what)
+          def allowed(url,hosts):
+              u=urllib.parse.urlsplit(url)
+              return u.scheme=="https" and u.hostname in hosts and u.port in (None,443) and u.username is None and u.password is None and not u.fragment
+          class Redirect(urllib.request.HTTPRedirectHandler):
+              def __init__(self,hosts):super().__init__();self.hosts=hosts;self.count=0
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  self.count+=1
+                  need(self.count<=3 and allowed(newurl,self.hosts),"unreviewed or excessive redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def gate():
+              need(os.environ.get("REVIEWED_LITERT_ACQUISITION_073")=="yes","explicit acquisition review missing")
+              need(os.getpid()==1 and os.getuid()==os.geteuid()!=0,"nonroot private PID")
+              c=pathlib.Path("/sys/fs/cgroup");v=lambda k:(c/k).read_text().strip()
+              need(v("memory.max")==str(CAP) and v("memory.swap.max")=="0" and v("memory.oom.group")=="0","hard cap")
+              need(os.statvfs("/").f_flag & os.ST_RDONLY and os.statvfs(c).f_flag & os.ST_RDONLY,"read-only root/cgroup")
+              status=dict(s.split(":",1) for s in pathlib.Path("/proc/self/status").read_text().splitlines() if ":" in s)
+              need(int(status["CapEff"].strip(),16)==0 and status["NoNewPrivs"].strip()=="1","no privileges")
+              need(not pathlib.Path("/var/run/docker.sock").exists(),"no Docker socket")
+              out=pathlib.Path("/acquire");st=out.stat()
+              need(out.is_dir() and not out.is_symlink() and st.st_uid==os.getuid() and stat.S_IMODE(st.st_mode)==0o700,"dedicated private output")
+              events=lambda:{k:int(x) for k,x in (s.split() for s in v("memory.events").splitlines())}
+              need(all(x==0 for x in events().values()),"preexisting memory events")
+              return out,events,v
+          def run(which):
+              output,events,v=gate();name,url,size,expected,hosts=TARGETS[which]
+              need(allowed(url,hosts),"unreviewed URL")
+              final=output/name;part=output/(name+".part")
+              need(not final.exists() and not part.exists(),"fresh destination only")
+              opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),urllib.request.HTTPSHandler(context=ssl.create_default_context()),Redirect(hosts))
+              req=urllib.request.Request(url,headers={"Accept-Encoding":"identity","User-Agent":"BobSyntheticResearch/0.73"})
+              dig=hashlib.sha256();count=0
+              fd=os.open(part,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+              try:
+                  # Never log exception strings containing signed URLs; host sees fixed rejection.
+                  with os.fdopen(fd,"wb") as out:
+                      try:
+                          with opener.open(req,timeout=30) as r:
+                              need(r.status==200 and allowed(r.geturl(),hosts),"unreviewed response")
+                              length=r.headers.get("Content-Length")
+                              need(length is None or int(length)==size,"response size")
+                              need(r.headers.get("Content-Encoding","identity")=="identity","unexpected encoding")
+                              while True:
+                                  b=r.read(min(1024**2,size-count+1))
+                                  if not b:break
+                                  count+=len(b);need(count<=size,"artifact exceeded bound");out.write(b);dig.update(b)
+                          out.flush();os.fsync(out.fileno())
+                      except Exception:
+                          raise RuntimeError("exact artifact transfer failed; do not retry") from None
+                  need(count==size and dig.hexdigest()==expected,"artifact SHA/size mismatch")
+                  need(all(x==0 for x in events().values()) and int(v("memory.peak"))<=CAP,"memory bound/events")
+                  part.chmod(0o444);os.link(part,final);part.unlink()
+                  need(final.stat().st_nlink==1,"unexpected link count")
+                  print("PASS exact pinned public artifact",which,count,expected,flush=True)
+              finally:
+                  if part.exists():part.unlink()
+          
+          # Combined with exact prior single_pid.py; no model argument or path.
+          import base64,csv,dataclasses,hashlib,importlib.metadata,inspect,io,json,os,re,socket,stat,struct,sys,zipfile
+          from pathlib import Path
+          CG=Path('/sys/fs/cgroup')
+          CAP=3758096384
+          NAME='litert_lm_api-0.21.0-py3-none-manylinux_2_27_x86_64.whl'
+          SIZE=31594965
+          SHA='abd1741a9236016f6d43d0ee64a5bc9e40752181021a314eaac48e2879656709'
+          META='5813bbc0e9fed4559dff4a00c98d3e9c070354bf90e79eafebb092771ba935ca'
+          PHASE='START'
+          def need(v,m):
+              if not v:raise RuntimeError(m)
+          def phase(v):
+              global PHASE
+              PHASE=v
+          def engine_off_signature(actual,abstract):
+              need(issubclass(actual,abstract) and dataclasses.is_dataclass(abstract),'Engine inheritance')
+              signature=inspect.signature(actual)
+              need({'model_path','backend','max_num_tokens','cache_dir','enable_benchmark'}<=set(signature.parameters),'Engine direct fields')
+              need(any(p.kind is inspect.Parameter.VAR_KEYWORD for p in signature.parameters.values()),'Engine kwargs forwarding')
+              field=next((x for x in dataclasses.fields(abstract) if x.name=='enable_speculative_decoding'),None)
+              need(field is not None and field.init and field.default is None,'AbstractEngine explicit OFF field')
+              b=signature.bind(model_path='synthetic-no-model',backend=None,max_num_tokens=2048,cache_dir='/work',enable_benchmark=True,enable_speculative_decoding=False)
+              kwargs=next(p.name for p in signature.parameters.values() if p.kind is inspect.Parameter.VAR_KEYWORD)
+              need(b.arguments[kwargs]=={'enable_speculative_decoding':False},'Engine OFF keyword binding')
+              return list(signature.parameters)
+          
+          def cv(n):return (CG/n).read_text().strip()
+          def snapshot():
+              e={k:int(v) for k,v in (x.split() for x in cv('memory.events').splitlines())}
+              need(set(e)=={'high','low','max','oom','oom_group_kill','oom_kill','sock_throttled'} and all(v==0 for v in e.values()),'memory events')
+              peak=int(cv('memory.peak'));need(peak<=CAP,'peak')
+              need({int(x) for x in cv('cgroup.procs').split()}=={1},'sole PID')
+              return {'events':e,'peak':peak,'cap':CAP,'swap':0,'group':0,'pid':1,'filters':int(status('Seccomp_filters'))}
+          def start(phase,nonce):
+              need(os.getpid()==1 and os.getuid()==os.geteuid()!=0,'nonroot PID1')
+              need(Path('/proc/self/cgroup').read_text().strip()=='0::/','private cgroup')
+              need(cv('memory.max')==str(CAP) and cv('memory.swap.max')=='0' and cv('memory.oom.group')=='0' and cv('pids.max')=='64','hard cap')
+              need(os.statvfs('/').f_flag & os.ST_RDONLY and os.statvfs(CG).f_flag & os.ST_RDONLY,'readonly')
+              need(int(status('CapEff'),16)==0 and status('NoNewPrivs')=='1' and not Path('/var/run/docker.sock').exists(),'privileges')
+              if phase=='offline':
+                  need(set(p.name for p in Path('/sys/class/net').iterdir())=={'lo'},'network')
+                  with socket.socket() as s:
+                      s.settimeout(1);need(s.connect_ex(('192.0.2.1',443)) in (101,113),'network route')
+              else:
+                  need(phase=='acquire' and os.environ.get('REVIEWED_LITERT_ACQUISITION_073')=='yes','acquisition gate')
+              install()
+              emit({'phase':'READY','stage':phase,'nonce':nonce,**snapshot()})
+              need(sys.stdin.buffer.readline(64)==('START '+nonce+'\n').encode(),'start permit')
+          def emit(o):
+              b=json.dumps(o,separators=(',',':'),sort_keys=True)
+              need(len(b.encode())<=32768,'bounded output');print(b,flush=True)
+          def exact_sha(p):
+              with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          def wheel_audit(path,out):
+              phase('WHEEL_SHA')
+              need(path.is_file() and not path.is_symlink() and path.stat().st_nlink==1 and path.stat().st_size==SIZE and exact_sha(path)==SHA,'exact wheel')
+              safe=lambda n:bool(re.fullmatch(r'[A-Za-z0-9._+/-]{1,250}',n)) and not n.startswith('/') and all(t not in ('','.','..') for t in n.split('/'))
+              with zipfile.ZipFile(path) as z:
+                  phase('ZIP_LAYOUT')
+                  ii=z.infolist();names=[i.filename for i in ii]
+                  need(len(ii)<=2048 and len(names)==len(set(names))==len({n.casefold() for n in names}) and not z.comment,'wheel inventory')
+                  need(all(safe(n) for n in names) and all(not i.is_dir() and not stat.S_ISLNK(i.external_attr>>16) and not i.flag_bits&1 for i in ii),'unsafe member')
+                  need(sum(i.file_size for i in ii)<=400*1024**2 and all(i.file_size<=300*1024**2 for i in ii),'expansion bound')
+                  need(not any(n.lower().endswith(('.pth','.pyc','.exe','.dll','.dylib')) or '.data/' in n for n in names),'unexpected install path')
+                  phase('METADATA')
+                  meta=[n for n in names if n.endswith('.dist-info/METADATA')];rec=[n for n in names if n.endswith('.dist-info/RECORD')];wheel=[n for n in names if n.endswith('.dist-info/WHEEL')]
+                  need(len(meta)==len(rec)==len(wheel)==1 and hashlib.sha256(z.read(meta[0])).hexdigest()==META,'metadata exact')
+                  phase('RECORD')
+                  records=list(csv.reader(io.StringIO(z.read(rec[0]).decode('utf-8'))))
+                  need(all(len(r)==3 for r in records) and len(records)==len(names) and set(r[0] for r in records)==set(names),'RECORD exact inventory')
+                  # Import no source before complete per-member hash verification and license presence.
+                  phase('MEMBER_INTEGRITY')
+                  licenses=[];native=[]
+                  for n,h,size in records:
+                      i=z.getinfo(n)
+                      target=out/n;target.parent.mkdir(parents=True,exist_ok=True)
+                      dig=hashlib.sha256();count=0
+                      with z.open(i) as inp,target.open('xb') as f:
+                          while True:
+                              b=inp.read(1024**2)
+                              if not b:break
+                              count+=len(b);dig.update(b);f.write(b)
+                      need(count==i.file_size,'actual extracted bytes')
+                      expected='sha256='+base64.urlsafe_b64encode(dig.digest()).decode().rstrip('=')
+                      if n==rec[0]:need(h==size=='','RECORD self')
+                      else:need(h==expected and size==str(count),'member hash/size')
+                      if re.search(r'(?i)(?:^|/)(license[^/]*|notice[^/]*|copying[^/]*)$',n) or '/licenses/' in n:
+                          licenses.append({'path':n,'sha256':dig.hexdigest(),'bytes':count})
+                      with target.open('rb') as f: magic=f.read(4)
+                      if magic==b'\x7fELF':
+                          need(count>=64 and '.so' in n,'unexpected executable')
+                          phase('NATIVE_ELF')
+                          native.append({'path':n,'sha256':dig.hexdigest(),'bytes':count,'needed':elf_needed(target)})
+                          phase('MEMBER_INTEGRITY')
+                  phase('LICENSE_AND_CRC')
+                  need(bool(licenses) and bool(native) and len(licenses)<=128 and len(native)<=64,'actual license/native inventory')
+                  need(z.testzip() is None,'wheel CRC')
+              return {'members':len(names),'unpacked_bytes':sum(i.file_size for i in ii),'metadata_sha256':META,'license_members':licenses,'native_members':native}
+          def elf_needed(p):
+              # ELF64 LE x86_64 dynamic table; no execution or ldd.
+              with p.open('rb') as f:
+                  hdr=f.read(64);need(hdr[:6]==b'\x7fELF\x02\x01' and struct.unpack_from('<H',hdr,18)[0]==62,'native arch')
+                  off=struct.unpack_from('<Q',hdr,32)[0];esz,num=struct.unpack_from('<HH',hdr,54)
+                  need(esz==56 and 0<num<=128,'ELF program header')
+                  f.seek(off);raw=f.read(esz*num);need(len(raw)==esz*num,'ELF header bytes')
+                  rows=[struct.unpack_from('<IIQQQQQQ',raw,k*esz) for k in range(num)]
+                  dyn=[r for r in rows if r[0]==2];need(len(dyn)==1 and dyn[0][5]<=1024**2,'ELF dynamic')
+                  f.seek(dyn[0][2]);v=f.read(dyn[0][5]);need(len(v)%16==0,'ELF dynamic bytes')
+                  tags={}
+                  for i in range(0,len(v),16):
+                      tag,val=struct.unpack_from('<qQ',v,i)
+                      if tag==0:break
+                      tags.setdefault(tag,[]).append(val)
+                  need(len(tags.get(5,[]))==len(tags.get(10,[]))==1,'ELF strings')
+                  va=tags[5][0];size=tags[10][0];need(0<size<=16*1024**2,'ELF strings bound')
+                  maps=[r for r in rows if r[0]==1 and r[3]<=va and va+size<=r[3]+r[5]]
+                  need(len(maps)==1,'ELF mapped strings')
+                  f.seek(maps[0][2]+va-maps[0][3]);strings=f.read(size);need(len(strings)==size,'ELF strings bytes')
+                  names=[]
+                  for offset in tags.get(1,[]):
+                      need(0<=offset<size and b'\0' in strings[offset:],'ELF needed index')
+                      n=strings[offset:].split(b'\0',1)[0].decode('ascii');need(bool(re.fullmatch(r'[A-Za-z0-9._+-]{1,150}',n)),'ELF needed name');names.append(n)
+                  return names
+          def offline():
+              target=Path('/work/runtime');target.mkdir(mode=0o700)
+              proof=wheel_audit(Path('/input')/NAME,target)
+              sys.path.insert(0,str(target))
+              phase('IMPORT')
+              import litert_lm
+              from litert_lm.interfaces import AbstractEngine,ThinkingConfig,SamplerConfig
+              from litert_lm.engine import Engine
+              need(importlib.metadata.version('litert-lm-api')=='0.21.0','installed version')
+              need(Path(litert_lm.__file__).resolve().is_relative_to(target),'package origin')
+              phase('API_SIGNATURE')
+              engine_fields=engine_off_signature(Engine,AbstractEngine)
+              apis={'create_conversation':Engine.create_conversation,'CPU':litert_lm.Backend.CPU,'ThinkingConfig':ThinkingConfig,'SamplerConfig':SamplerConfig}
+              required={'create_conversation':['messages','tools','automatic_tool_calling','thinking_config','sampler_config','max_output_tokens','enable_speculative_decoding'],'CPU':['thread_count'],'ThinkingConfig':['enable_thinking','thinking_token_budget'],'SamplerConfig':['top_k','top_p','temperature','seed']}
+              signatures={'Engine':engine_fields,'engine_explicit_off_field':True}
+              for n,obj in apis.items():
+                  fields=list(inspect.signature(obj).parameters);need(set(required[n])<=set(fields),'API mismatch '+n);signatures[n]=fields
+              proof['engine_module_sha256']=exact_sha(Path(inspect.getsourcefile(Engine)))
+              proof['abstract_engine_module_sha256']=exact_sha(Path(inspect.getsourcefile(AbstractEngine)))
+              proof['apis']=signatures;proof['version']='0.21.0';proof['imported']=True
+              return proof
+          def action(stage):
+              if stage=='acquire':
+                  # Exact trusted downloader source is concatenated separately with only
+                  # its explicit main dispatch removed; force wheel and suppress text.
+                  phase('ACQUIRE_WHEEL')
+                  import contextlib
+                  with contextlib.redirect_stdout(io.StringIO()):run('wheel')
+                  return {'sha256':SHA,'bytes':SIZE,'artifact':NAME}
+              return offline()
+          GUARD_CODES={'API mismatch CPU': 'G001', 'API mismatch SamplerConfig': 'G002', 'API mismatch ThinkingConfig': 'G003', 'API mismatch create_conversation': 'G004', 'AbstractEngine explicit OFF field': 'G005', 'ELF dynamic': 'G006', 'ELF dynamic bytes': 'G007', 'ELF header bytes': 'G008', 'ELF mapped strings': 'G009', 'ELF needed index': 'G010', 'ELF needed name': 'G011', 'ELF program header': 'G012', 'ELF strings': 'G013', 'ELF strings bound': 'G014', 'ELF strings bytes': 'G015', 'Engine OFF keyword binding': 'G016', 'Engine direct fields': 'G017', 'Engine inheritance': 'G018', 'Engine kwargs forwarding': 'G019', 'PR_SET_NO_NEW_PRIVS failed': 'G020', 'RECORD exact inventory': 'G021', 'RECORD self': 'G022', 'acquisition gate': 'G023', 'actual extracted bytes': 'G024', 'actual license/native inventory': 'G025', 'artifact SHA/size mismatch': 'G026', 'artifact exceeded bound': 'G027', 'bounded output': 'G028', 'dedicated private output': 'G029', 'exact artifact transfer failed; do not retry': 'G030', 'exact wheel': 'G031', 'expansion bound': 'G032', 'explicit acquisition review missing': 'G033', 'filter installation unproved': 'G034', 'fresh destination only': 'G035', 'hard cap': 'G036', 'installed version': 'G037', 'member hash/size': 'G038', 'memory bound/events': 'G039', 'memory events': 'G040', 'metadata exact': 'G041', 'missing exact ACK': 'G042', 'native arch': 'G043', 'network': 'G044', 'network route': 'G045', 'no Docker socket': 'G046', 'no privileges': 'G047', 'nonroot PID1': 'G048', 'nonroot private PID': 'G049', 'package origin': 'G050', 'peak': 'G051', 'preexisting memory events': 'G052', 'private cgroup': 'G053', 'privileges': 'G054', 'read-only root/cgroup': 'G055', 'readonly': 'G056', 'response size': 'G057', 'sole PID': 'G058', 'stage/nonce': 'G059', 'start permit': 'G060', 'unexpected encoding': 'G061', 'unexpected executable': 'G062', 'unexpected install path': 'G063', 'unexpected link count': 'G064', 'unreviewed URL': 'G065', 'unreviewed or excessive redirect': 'G066', 'unreviewed response': 'G067', 'unsafe member': 'G068', 'wheel CRC': 'G069', 'wheel inventory': 'G070', 'x86_64 ABI only': 'G071'}
+          def guard_code(x):
+              return GUARD_CODES.get(x.args[0],'UNKNOWN_FIXED_TYPE') if type(x) is RuntimeError and len(x.args)==1 and type(x.args[0]) is str else 'UNKNOWN_FIXED_TYPE'
+          def main():
+              stage,nonce=sys.argv[1:];need(stage in ('acquire','offline') and re.fullmatch('[a-f0-9]{32}',nonce),'stage/nonce')
+              start(stage,nonce)
+              try: result=action(stage)
+              except Exception as x:
+                  emit({'phase':'HOLD','stage':stage,'milestone':PHASE,'guard_code':guard_code(x),'error_type':type(x).__name__});os._exit(42)
+              emit({'phase':'CANDIDATE','stage':stage,'nonce':nonce,'proof':result,**snapshot()})
+              need(sys.stdin.buffer.readline(64)==('ACK '+nonce+'\n').encode(),'missing exact ACK')
+              os._exit(0)
+          if __name__=='__main__':main()
+          BOB073_WHEEL_WHEEL_WORKER_PY
+          printf "%s  %s\n" "db99e273121cfa4ecb887633a0b8d52ff6d7773ae4e9cdfb0ae38aa159ee7f99" "$d/wheel_worker.py" | sha256sum -c -
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/wheel_host.py" "$d/wheel_worker.py"
