@@ -1,0 +1,1 @@
+PASS actual Linux fixed wrapper + synthetic C sibling: exact version/invalid argv, live direct fork GO, waitpid, wrong GO/EOF held, arbitrary mode/generation/args and symlink rejected, separate exact log; NOT llama or Android

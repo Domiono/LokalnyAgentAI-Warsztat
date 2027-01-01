@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pl.bob.supervisorprobe">
+ <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+ <application android:label="Bob no-model native probe" android:debuggable="true" android:extractNativeLibs="true" android:allowBackup="false"/>
+ <instrumentation android:name=".ModelProbeTest" android:targetPackage="pl.bob.supervisorprobe"/>
+</manifest>
