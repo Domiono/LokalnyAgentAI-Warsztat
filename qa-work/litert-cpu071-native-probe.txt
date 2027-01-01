@@ -1,0 +1,1 @@
+Bob 071 LiteRT CPU no-trained-weight arithmetic native smoke, first attempt only, no photo inference.
