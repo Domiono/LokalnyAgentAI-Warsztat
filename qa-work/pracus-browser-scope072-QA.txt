@@ -1,0 +1,1 @@
+One-shot synthetic local browser scope gate; no product repository edits or release.
