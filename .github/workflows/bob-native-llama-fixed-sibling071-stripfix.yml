@@ -1,0 +1,99 @@
+name: Bob 071 one-shot pinned llama no-weight debug-strip repair
+on:
+  push:
+    branches: [bob/llama-fixed-sibling071-stripfix-probe]
+    paths: ['.github/workflows/bob-native-llama-fixed-sibling071-stripfix.yml', 'docs/work/architecture071/prototypes/performance/llama-fixed-sibling/stripfix-activation.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-llama-fixed-sibling071-stripfix-once
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/llama-fixed-sibling071-stripfix-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            docs/work/architecture071/prototypes/performance/llama-fixed-sibling
+      - name: Exact one-shot input guard
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          reviewed_parent='5d4370fa30759e79a17186e8a82751bd283b76f9'
+          reviewed_tree='cc107abbca707dad2b3490848175e9ebe079dc93'
+          [[ "$reviewed_parent" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$reviewed_tree" =~ ^[a-f0-9]{40}$ ]]
+          test "$BEFORE" = "$reviewed_parent"
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git rev-parse "$BEFORE^{tree}")" = "$reviewed_tree"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-native-llama-fixed-sibling071-stripfix.yml\nA\tdocs/work/architecture071/prototypes/performance/llama-fixed-sibling/stripfix-activation.txt')"
+          echo '682c09b9f965ee2fba7af73cbe6665806ec27f058954e585f95e483b83eb1f5b  docs/work/architecture071/prototypes/performance/llama-fixed-sibling/stripfix-activation.txt' | sha256sum -c
+          cd docs/work/architecture071/prototypes/performance/llama-fixed-sibling
+          echo '6466a4fb28f4f628371193ad1fabeec1413dce2ef15e7e1cd86098fcc587a0bf  manifest.sha256' | sha256sum -c
+          sha256sum -c manifest.sha256
+          test -c /dev/kvm
+          python3 test-host.py
+          python3 test-parser.py
+          python3 test-strip.py
+      - name: Official exact llama source pinned x86 runtime plus dual-ABI wrapper and signed disposable probe
+        shell: bash
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          command -v sdkmanager
+          command -v javac
+          command -v keytool
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --sdk_root="$ANDROID_HOME" 'ndk;28.2.13676358' 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          cd docs/work/architecture071/prototypes/performance/llama-fixed-sibling
+          timeout 1500 bash build-probe.sh 2>&1 | tee build-proof.log
+      - name: Actual API35 x86_64 version and 4-byte invalid-model fixed sibling waitpid
+        shell: bash
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          cd docs/work/architecture071/prototypes/performance/llama-fixed-sibling
+          timeout 650 bash run-emulator.sh
+      - name: Compact exact proof text hashes, no binary or model artifacts
+        if: always()
+        shell: bash
+        run: |
+          cd docs/work/architecture071/prototypes/performance/llama-fixed-sibling
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64,hashlib,json,os
+          paths=[Path("build-proof.log"),Path("build/strip-proof.json"),Path("build/elf-proof.json"),Path("build/elf-apk-proof.json"),Path("build/permissions.log"),Path("build/apk-sha.txt"),Path("build/source-revision.txt"),Path("build/license-sha.txt")]
+          paths+=sorted(Path("build").glob("*-sha256.txt"))
+          paths+=sorted(Path("build").glob("*.elf.txt"))
+          paths+=sorted(Path("build/logs").glob("*.txt"))
+          paths+=sorted(Path("build/logs").glob("*.json"))
+          paths+=sorted(Path("build/logs").glob("*.log"))
+          entries=[]
+          for p in paths:
+           if not p.is_file():continue
+           raw=p.read_bytes()
+           raw.decode("utf-8",errors="strict")
+           for key,rep in (("RUNNER_TEMP","<runner-temp>"),("GITHUB_WORKSPACE","<checkout>")):
+            if os.environ.get(key):raw=raw.replace(os.environ[key].encode(),rep.encode())
+           assert b"-----BEGIN PRIVATE KEY-----" not in raw and b"github_pat_" not in raw
+           h=hashlib.sha256(raw).hexdigest();include=len(raw)<=100000
+           entries.append({"path":str(p),"sha256":h,"bytes":len(raw),"included":include})
+           if include:
+            print("PROOF",p,h,len(raw));enc=base64.b64encode(raw).decode()
+            for i in range(0,len(enc),96):print(enc[i:i+96])
+            print("END",p)
+          m=json.dumps({"files":entries},separators=(",",":")).encode()
+          print("PROOF_MANIFEST",hashlib.sha256(m).hexdigest(),base64.b64encode(m).decode())
+          PY
