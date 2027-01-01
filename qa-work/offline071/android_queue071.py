@@ -14,12 +14,21 @@ def storage():return ET.fromstring(adb('exec-out','run-as',PKG,'cat','shared_pre
 def item(key):
  x=storage().find(f"string[@name='{key}']");return None if x is None else json.loads(x.text)
 def history():return item('chat_history') or []
+ORPHAN={'role':'assistant','content':'Poprzednie zadanie nie ma zapisanej odpowiedzi. Nie potwierdzam jego wykonania.','anchor':{'kind':'interrupted_generation'}}
+def assert_after_orphan(before,submitted):
+ after=history();assert len(after)==len(before)+3 and after[:len(before)]==before,(before,after)
+ assert after[len(before)]==ORPHAN,after[len(before)]
+ assert after[-2].get('role')=='user' and after[-2].get('content')==submitted
+ assert after[-1].get('role')=='assistant' and (after[-1].get('anchor') or {}).get('kind')!='local_read_pilot070'
+ assert sum(row.get('content')==submitted and row.get('role')=='user' for row in after)==sum(row.get('content')==submitted and row.get('role')=='user' for row in before)+1
 def log():return adb('logcat','-d','-s','BobCeiling071:I')
 def attempts():return log().count(b'QA_PUBLIC_ENTER')
 # Preserve durable native trace even if a later visual assertion fails.
 @atexit.register
 def save_trace071():
  try:(OUT/'queue071-modes.log').write_bytes(log())
+ except Exception:pass
+ try:(OUT/'queue071-synthetic-history.json').write_text(json.dumps(history(),ensure_ascii=False),encoding='utf-8')
  except Exception:pass
 def marker(text,count=1,timeout=80):
  t=time.monotonic()+timeout
@@ -52,13 +61,13 @@ adb('logcat','-c')
 tap(node('Ta wiadomość: standardowo'));node('Ta wiadomość: lokalnie');plan(True);marker('QA_PILOT_FIRST_VERIFIED STANDARD');confirmed_prefix();assert attempts()==0;before_standard=history()
 # Busy selector cannot widen or change the pending mode.
 tap(node('Ta wiadomość: lokalnie'));node('Zakres nowej wiadomości wybierz po jego zakończeniu.');node('Ta wiadomość: lokalnie')
-send_exact(LOCAL);marker('QA_PILOT_CALLBACK old=STANDARD next=LOCAL_ONLY selected=LOCAL_ONLY');node('Ta wiadomość jest lokalna');last_turn('Ta wiadomość jest lokalna',submitted=LOCAL);assert history()[:-2]==before_standard and len(history())==len(before_standard)+2;assert attempts()==0;assert_revoke();node('Ta wiadomość: standardowo');capture('queue071-standard-local')
+send_exact(LOCAL);marker('QA_PILOT_CALLBACK old=STANDARD next=LOCAL_ONLY selected=LOCAL_ONLY');node('Ta wiadomość jest lokalna');last_turn('Ta wiadomość jest lokalna',submitted=LOCAL);assert_after_orphan(before_standard,LOCAL);assert attempts()==0;assert_revoke();node('Ta wiadomość: standardowo');capture('queue071-standard-local')
 # Forced old local worker: synthetic injection ONLY changes old native worker capture.
 # User still sees and queues an explicit STANDARD new chat. Actual queue/revoke/old scoped callback unchanged.
 plan(False);marker('QA_PILOT_FIRST_VERIFIED LOCAL_ONLY');confirmed_prefix();before=history();assert attempts()==0;node('Ta wiadomość: standardowo')
 send_exact(STD);marker('QA_PILOT_CALLBACK old=LOCAL_ONLY next=STANDARD selected=STANDARD');node('Polecenie czeka. Sprawdź zakres i wyślij ponownie.');edit(STD);assert history()==before;assert_revoke();assert attempts()==0;capture('queue071-held-standard')
 # Fresh genuine user send (without changing text): only now one public lower-executor entry.
-tap(node('↑'));node('QA transport cut');last_turn('QA transport cut',submitted=STD);assert history()[:-2]==before and len(history())==len(before)+2;assert attempts()==1;capture('queue071-fresh-standard')
+tap(node('↑'));node('QA transport cut');last_turn('QA transport cut',submitted=STD);assert_after_orphan(before,STD);assert attempts()==1;capture('queue071-fresh-standard')
 for p,b in ORIG.items():assert adb('exec-out','cat',DATA+'/'+p)==b
 assert b'.gguf' not in adb('shell','run-as',PKG,'ls','files');(OUT/'queue071-modes.log').write_bytes(log())
 print('PASS reachable STANDARD pilot→LOCAL correction and forced old LOCAL boundary→retained STANDARD draft→fresh real send exactly once; real read prefix, old checkpoint revoked, sources unchanged')

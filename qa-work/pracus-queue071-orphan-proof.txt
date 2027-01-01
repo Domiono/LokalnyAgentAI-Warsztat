@@ -1,0 +1,1 @@
+0.71 exact unchanged product queue proof; require existing interrupted_generation assistant notice and exact two-row new turn, no duplicate old result, trace/history on failure

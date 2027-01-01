@@ -2,7 +2,7 @@ name: Bob 0.71 durable queue boundary Android
 on:
   push:
     branches: [bob/qa-071-queue-boundary]
-    paths: ['qa-work/pracus-queue071-durable-proof.txt']
+    paths: ['qa-work/pracus-queue071-orphan-proof.txt']
 permissions:
   contents: read
 env:
@@ -25,17 +25,17 @@ jobs:
           mkdir -p result
           git rev-parse HEAD | tee result/source.txt
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 01cab4bdb5dd397a41f4802f885f1e712eec8bc7
-          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-queue-retry.yml' 'qa-work/offline071/android_queue071.py' 'qa-work/offline071/inject_queue071.py' 'qa-work/pracus-queue071-durable-proof.txt' | LC_ALL=C sort)
+          test "$(git rev-parse HEAD^)" = 1329261dd52e9aa34520a9f1de50ae16d384a39d
+          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-queue-retry.yml' 'qa-work/offline071/android_queue071.py' 'qa-work/pracus-queue071-orphan-proof.txt' | LC_ALL=C sort)
           test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
-          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-queue071-durable-proof.txt)" = "$(printf 'A\tqa-work/pracus-queue071-durable-proof.txt')"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-queue071-orphan-proof.txt)" = "$(printf 'A\tqa-work/pracus-queue071-orphan-proof.txt')"
           test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = 82a9208ac00afd49e155fcc9ec792e738ba7836722bbdc1bc1516563d99205f8
           test "$(sha256sum bob-android/src/pl/localagent/ai/TurnCeiling071.java | cut -d' ' -f1)" = d96afbbdbc01113d57d4fec7980ec8261a648464da516235dbf59d9d1d1810fb
           test "$(sha256sum qa-work/offline071/inject_boundary071.py | cut -d' ' -f1)" = c84d210fd1503f0399addeb878197a6b2eeb35b7c0cd5dbb40f2a768f707f697
           test "$(sha256sum qa-work/offline071/inject_queue071.py | cut -d' ' -f1)" = 4fe982361f57e550a684a4b006077b0d06c38c790a6cb56a3ab64fde2294f106
           test "$(sha256sum qa-work/offline071/inject_startup071.py | cut -d' ' -f1)" = c304d657136744f7020146074236c3a5441f3cb3d8cc5cc2e6dc30671ffe2af0
           test "$(sha256sum qa-work/offline071/android_startup_network071.py | cut -d' ' -f1)" = 7a4ededba8e9fe439b2b2fcf4f73e83b63e607199bd25606d500e34adc66725a
-          test "$(sha256sum qa-work/offline071/android_queue071.py | cut -d' ' -f1)" = 8c16fda93dd3cb8160d5f841b464b9525649ad11692ed1f9f2ac54e081d3dda6
+          test "$(sha256sum qa-work/offline071/android_queue071.py | cut -d' ' -f1)" = b574ab2e20920cde7ae02a16a400d3bd7502870bac759320ca039c98e9e9ea4c
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
           tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
