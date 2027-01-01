@@ -1,0 +1,219 @@
+name: Bob 071 one-shot actual local Markdown SAF and protected index
+on:
+  push:
+    branches: [bob/answerability-saf-native071-sourcepin-probe]
+    paths: ['qa-work/answerability-saf-native071-sourcepin-probe.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-answerability-saf-native071-sourcepin-once
+  cancel-in-progress: false
+jobs:
+  native-saf:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/answerability-saf-native071-sourcepin-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/work/architecture071/prototypes/learning/answerability-java071/
+            /docs/work/architecture071/prototypes/learning/answerability-saf071/
+            /docs/work/architecture071/prototypes/learning/answerability-saf-native071/
+            /qa-work/answerability-saf-native071-sourcepin-probe.txt
+            /.github/workflows/answerability-saf-native071-sourcepin-probe.yml
+      - name: Exact one-shot input guard (no work if unreviewed)
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          parent='e02bf752129c7746e03b98e2078c18a5afdcd398'
+          tree='364c5dd00f8b00775910c355cecd1ebc254009bb'
+          source='6e4a1b60ec0def93fa08641537b4ee8c255f4cab'
+          source_tree='ed5f7ee14d25a4044aa47c80700986eb67d1b957'
+          for x in "$parent" "$tree" "$source" "$source_tree"; do [[ "$x" =~ ^[a-f0-9]{40}$ ]]; done
+          test "$BEFORE" = "$parent"
+          test "$AFTER" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-list --parents -n1 HEAD)" = "$AFTER $parent"
+          test "$(git rev-parse "$parent^{tree}")" = "$tree"
+          test "$(git diff --name-status HEAD^ HEAD | LC_ALL=C sort)" = "$(printf 'A\t.github/workflows/answerability-saf-native071-sourcepin-probe.yml\nA\tqa-work/answerability-saf-native071-sourcepin-probe.txt\n' | LC_ALL=C sort)"
+          test "$(cat qa-work/answerability-saf-native071-sourcepin-probe.txt)" = RUN_ONCE_ANSWERABILITY_SAF_NATIVE071_SOURCEPIN_QA
+          echo '8e8a3d378533e0262026c9d6f7f972991a05ceff20b1174d4830bf1c3ee83fe9  qa-work/answerability-saf-native071-sourcepin-probe.txt' | sha256sum -c -
+          root=docs/work/architecture071/prototypes/learning
+          printf '%s  %s\n' dc9f8edb58caf3fa8e51770a8eb4ee91911586826b68e051371fefc467881d8c "$root/answerability-java071/manifest.json" e489baf8b68b0ecec584f321767fba0ef8a5d8341ddc3fc882a5d74373045e23 "$root/answerability-saf071/manifest.json" 118738fe5c63323325e1e2613ce7981b3c6f6a7c8aee7b71e8abebf9c944c8e2 "$root/answerability-saf-native071/manifest.json" | sha256sum -c -
+          python3 - "$root" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path,PurePosixPath
+          base=Path(sys.argv[1])
+          for name,count in (('answerability-java071',22),('answerability-saf071',8),('answerability-saf-native071',12)):
+              path=base/name; m=json.loads((path/'manifest.json').read_text()); files=m['files'];assert len(files)==count
+              actual={p.relative_to(path).as_posix() for p in path.rglob('*') if p.is_file()};assert actual==set(files)|{'manifest.json'}
+              assert not any(p.is_symlink() for p in path.rglob('*'))
+              for rel,e in files.items():
+                  r=PurePosixPath(rel);assert not r.is_absolute() and '\\' not in rel and all(x not in ('','.','..') and not x.startswith('.') for x in r.parts)
+                  raw=(path/rel).read_bytes();raw.decode('utf-8','strict');assert len(raw)==e['bytes'] and hashlib.sha256(raw).hexdigest()==e['sha256']
+          print('PASS exact text-only adapter/harness manifests and two-path one-shot delta')
+          PY
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: 6e4a1b60ec0def93fa08641537b4ee8c255f4cab
+          path: stage07-source
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /bob-android/src/
+            /bob-android/vendor/jsoup-1.24.1.jar
+      - name: Exact stage07 source and official SDK/BT, build standalone disposable QA APK
+        shell: bash
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          source='6e4a1b60ec0def93fa08641537b4ee8c255f4cab'; source_tree='ed5f7ee14d25a4044aa47c80700986eb67d1b957'
+          test "$(git -C stage07-source rev-parse HEAD)" = "$source"
+          test "$(git -C stage07-source rev-parse HEAD^{tree})" = "$source_tree"
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          root=Path('stage07-source/bob-android/src'); rows=[(p.relative_to(root).as_posix(),hashlib.sha256(p.read_bytes()).hexdigest()) for p in sorted(root.rglob('*.java'))]
+          assert len(rows)==677 and hashlib.sha256(''.join(f'{n}\t{h}\n' for n,h in rows).encode()).hexdigest()=='6613f132a476b495f3fcf8f2e007c231f25f4f6a472eaad6ee73dcc2d0f88ce0'
+          assert not any(p.is_symlink() for p in root.rglob('*'))
+          assert hashlib.sha256(Path('stage07-source/bob-android/vendor/jsoup-1.24.1.jar').read_bytes()).hexdigest()=='fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c'
+          print('PASS exact read-only stage07 Java source and vendor input')
+          PY
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          awk '/MemAvailable:/{found=1;if($2<6*1024*1024)exit 1}END{if(!found)exit 1}' /proc/meminfo
+          df -Pk "$RUNNER_TEMP" | awk 'NR==2{found=1;if($4<12*1024*1024)exit 1}END{if(!found)exit 1}'
+          scratch="$RUNNER_TEMP/answerability-saf-native071"; test ! -e "$scratch"; mkdir -m700 "$scratch"
+          curl --proto '=https' --proto-redir '=https' --fail --location --silent --show-error --connect-timeout 15 --max-time 180 --max-filesize 65000000 'https://dl.google.com/android/repository/platform-35_r02.zip' -o "$scratch/platform.zip"
+          curl --proto '=https' --proto-redir '=https' --fail --location --silent --show-error --connect-timeout 15 --max-time 180 --max-filesize 65000000 'https://dl.google.com/android/repository/build-tools_r36_linux.zip' -o "$scratch/build-tools.zip"
+          test "$(stat -c%s "$scratch/platform.zip")" = 64273788; test "$(stat -c%s "$scratch/build-tools.zip")" = 63737259
+          printf '%s  %s\n' 0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0 "$scratch/platform.zip" 5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b "$scratch/build-tools.zip" | sha256sum -c -
+          printf '%s  %s\n' 0bb560a90a7a2cbd0dd8348224d518b638fe7949 "$scratch/platform.zip" b0b6376977657e8ad9b969bacf4093601da2c6fb "$scratch/build-tools.zip" | sha1sum -c -
+          mkdir "$scratch/platform" "$scratch/build-tools"
+          unzip -q "$scratch/platform.zip" -d "$scratch/platform"; unzip -q "$scratch/build-tools.zip" -d "$scratch/build-tools"
+          test -n "${JAVA_HOME_21_X64:-}"; export JAVA_HOME="$JAVA_HOME_21_X64"; export PATH="$JAVA_HOME/bin:$PATH"
+          root="$PWD/docs/work/architecture071/prototypes/learning"
+          timeout 420 bash "$root/answerability-saf-native071/build_native_gate071.sh" "$PWD/stage07-source" "$root/answerability-java071" "$root/answerability-saf071" "$scratch/platform/android-35/android.jar" "$scratch/build-tools/android-16" "$scratch/build" 2>&1 | tee "$scratch/build.log"
+          test -s "$scratch/build/safqa071.apk"
+          echo 'PASS exact source, SDK35 r02 and build-tools36 official archive/file hashes; disposable QA only'
+      - name: Official disposable emulator API35 x86_64 runtime
+        shell: bash
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/answerability-saf-native071"
+          test -s "$scratch/build/safqa071.apk"
+          host_sdk="$ANDROID_HOME"; test -x "$host_sdk/cmdline-tools/latest/bin/sdkmanager"
+          mkdir -m700 "$scratch/guest-sdk" "$scratch/android-user" "$scratch/android-avd"
+          test -d "$host_sdk/licenses"; cp -a "$host_sdk/licenses" "$scratch/guest-sdk/licenses"
+          # Copy only the hosted official command-line tools so avdmanager resolves
+          # the same disposable SDK root, never the preinstalled host tree.
+          mkdir "$scratch/guest-sdk/cmdline-tools"; cp -aL "$host_sdk/cmdline-tools/latest" "$scratch/guest-sdk/cmdline-tools/latest"
+          tool="$scratch/guest-sdk/cmdline-tools/latest/bin/sdkmanager"; test -x "$tool"
+          export ANDROID_USER_HOME="$scratch/android-user" ANDROID_AVD_HOME="$scratch/android-avd"
+          export ANDROID_HOME="$scratch/guest-sdk" ANDROID_SDK_ROOT="$scratch/guest-sdk"
+          test -n "${JAVA_HOME_21_X64:-}"; export JAVA_HOME="$JAVA_HOME_21_X64"; export PATH="$JAVA_HOME/bin:$(dirname "$tool"):$PATH"
+          timeout 600 "$tool" --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64' > "$scratch/sdkmanager.log" 2>&1
+          image="$ANDROID_HOME/system-images/android-35/google_apis/x86_64/source.properties"
+          test -f "$image"; grep -Eq '^AndroidVersion.ApiLevel[[:space:]]*=[[:space:]]*35$' "$image"
+          grep -Eq '^SystemImage.Abi[[:space:]]*=[[:space:]]*x86_64$' "$image"
+          grep -Eq '^SystemImage.TagId[[:space:]]*=[[:space:]]*google_apis$' "$image"
+          { grep -E '^(Pkg.Revision|AndroidVersion.ApiLevel|SystemImage.Abi|SystemImage.TagId)[[:space:]]*=' "$image"; grep -E '^Pkg.Revision[[:space:]]*=' "$ANDROID_HOME/emulator/source.properties"; grep -E '^Pkg.Revision[[:space:]]*=' "$ANDROID_HOME/platform-tools/source.properties"; } > "$scratch/guest-package-proof.txt"
+          test -s "$scratch/guest-package-proof.txt"
+          printf 'no\n' | avdmanager create avd --force -n safqa071 -p "$ANDROID_AVD_HOME/safqa071.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+      - name: Actual persisted SAF and AndroidKeyStore gate (one attempt)
+        shell: bash
+        timeout-minutes: 19
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/answerability-saf-native071"
+          export ANDROID_USER_HOME="$scratch/android-user" ANDROID_AVD_HOME="$scratch/android-avd"
+          export ANDROID_HOME="$scratch/guest-sdk" ANDROID_SDK_ROOT="$scratch/guest-sdk"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_SERIAL=emulator-5556
+          adb start-server >/dev/null
+          test "$(adb devices | awk 'NR>1 && NF{print $1}')" = ""
+          emulator -avd safqa071 -port 5556 -memory 4096 -cores 2 -partition-size 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$scratch/emulator.log" 2>&1 &
+          ep=$!
+          cleanup(){
+            adb -s emulator-5556 emu kill >/dev/null 2>&1 || true
+            kill "$ep" 2>/dev/null || true
+            for _ in {1..20}; do kill -0 "$ep" 2>/dev/null || break; sleep 1; done
+            kill -KILL "$ep" 2>/dev/null || true
+            wait "$ep" 2>/dev/null || true
+            adb kill-server >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          timeout 150 adb wait-for-device
+          for _ in {1..90}; do test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 && break; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb devices | awk 'NR>1 && NF{print $1}')" = emulator-5556
+          { adb shell getprop ro.build.version.sdk; adb shell getprop ro.product.cpu.abi; adb shell getprop ro.kernel.qemu; adb shell cat /proc/meminfo | grep -E '^Mem(Total|Available):'; } > "$scratch/guest-runtime-proof.txt"
+          adb shell input keyevent 82
+          adb shell svc wifi disable; adb shell svc data disable
+          adb install "$scratch/build/safqa071.apk" | tee "$scratch/install.log"
+          grep -qx Success "$scratch/install.log"
+          export BOB_DISPOSABLE_HISTORY=1 BOB_QA_APK_SHA256="$(sha256sum "$scratch/build/safqa071.apk" | awk '{print $1}')" PYTHONDONTWRITEBYTECODE=1
+          root="$PWD/docs/work/architecture071/prototypes/learning/answerability-saf-native071"
+          timeout 850 python3 "$root/run_native_gate071.py" 2>&1 | tee "$scratch/native.log"
+          grep -Fqx 'PASS actual API35 persisted read SAF, AndroidKeyStore signed index/restart, five exact source cases twice, scope hold, missing-index forget and actual grant revoke' "$scratch/native.log"
+          echo 'PASS actual disposable API35 x86_64 synthetic SAF gate; no product release, physical phone or autonomous authority claim'
+      - name: Compact synthetic exact proof only, no APK/key/artifact upload
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64,hashlib,json,os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'answerability-saf-native071'
+          paths=['build.log','build/signature.log','build/badging.log','guest-package-proof.txt','guest-runtime-proof.txt','install.log']
+          entries=[]
+          def emit(name,raw):
+              raw.decode('utf-8','strict');assert len(raw)<=100000 and not any(x in raw for x in (b'-----BEGIN PRIVATE KEY-----',b'github_pat_',b'ghp_'));sha=hashlib.sha256(raw).hexdigest()
+              print('BOB071_SAF_PROOF_BEGIN',name,len(raw),sha); enc=base64.b64encode(raw).decode()
+              for i in range(0,len(enc),96):print(enc[i:i+96])
+              print('BOB071_SAF_PROOF_END',name);entries.append({'file':name,'bytes':len(raw),'sha256':sha})
+          def sanitize(raw):
+              for key,value in ((str(root),'<scratch>'),(os.environ.get('GITHUB_WORKSPACE',''),'<checkout>'),(os.environ.get('RUNNER_TEMP',''),'<runner-temp>')):
+                  if key:raw=raw.replace(key.encode(),value.encode())
+              return raw
+          for name in paths:
+              p=root/name
+              if p.is_file():emit(name,sanitize(p.read_bytes()))
+          apk=root/'build/safqa071.apk'
+          if apk.is_file():emit('qa-apk-proof.json',json.dumps({'bytes':apk.stat().st_size,'sha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'qa_only':True},separators=(',',':')).encode())
+          p=root/'native.log'
+          if p.is_file():
+              raw=p.read_bytes(); lines=raw.splitlines();proof=[(i,re.fullmatch(rb'QA_PROOF_SHA256 ([a-f0-9]{64}) BYTES ([0-9]+)',l)) for i,l in enumerate(lines)];proof=[(i,m) for i,m in proof if m]
+              if proof:
+                  assert len(proof)==1;i,m=proof[0];body=lines[i+1];assert len(body)==int(m[2]) and hashlib.sha256(body).hexdigest().encode()==m[1];json.loads(body);emit('synthetic-native-proof.json',body)
+              else:
+                  # Only bounded sanitized failure tail from the synthetic QA script.
+                  emit('native-failure-tail.txt',sanitize(raw[-12000:].decode('utf-8','replace').encode()))
+          sdk=root/'sdkmanager.log'
+          if sdk.is_file() and not (root/'guest-package-proof.txt').is_file():emit('sdk-failure-tail.txt',sanitize(sdk.read_bytes()[-12000:].decode('utf-8','replace').encode()))
+          print('BOB071_SAF_PROOF_MANIFEST',json.dumps({'files':entries,'native_claim_requires_successful_gate':True},separators=(',',':')))
+          PY
+      - name: Full disposable cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/answerability-saf-native071"
+          if test -x "$scratch/guest-sdk/platform-tools/adb"; then "$scratch/guest-sdk/platform-tools/adb" -s emulator-5556 emu kill >/dev/null 2>&1 || true; "$scratch/guest-sdk/platform-tools/adb" kill-server >/dev/null 2>&1 || true; fi
+          test "$scratch" = "$RUNNER_TEMP/answerability-saf-native071"
+          rm -rf -- "$scratch"
+          test ! -e "$scratch"
+          echo 'PASS disposable downloads/build/AVD/key cleanup; no artifacts uploaded'
