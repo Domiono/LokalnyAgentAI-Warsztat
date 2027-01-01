@@ -1,0 +1,1 @@
+QA only: re-enter original private launch URL after intentional fragment removal; preserve history and strict authentication.

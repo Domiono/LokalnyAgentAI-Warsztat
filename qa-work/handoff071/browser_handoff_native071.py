@@ -58,8 +58,22 @@ def open_page(browser,url,db):
   if u.scheme in ('http','https') and u.netloc!=origin:outside.append(u.netloc);r.abort()
   else:r.continue_()
  page.route('**/*',route);page.on('request',lambda r:selections.append(r.post_data_json) if r.url.endswith('/api/pilot071_program_handoff_select') else None)
- page.goto(url);expect(page.locator('#chat-send')).to_be_enabled();hydrate(page,db)
+ open_authenticated(page,url,db)
  return page,errors,outside,selections
+def open_authenticated(page,url,db):
+ # Bob deliberately erases the launch fragment. Reloading the tokenless
+ # address is not authenticated. Re-enter the private launch URL in a
+ # fresh document, exactly as the session-help instructions require.
+ rows=db_history(db)
+ page.goto('about:blank')
+ with page.expect_response(lambda r:r.url.endswith('/api/chat_history') and r.request.method=='POST') as rr:
+  page.goto(url)
+ assert rr.value.status==200
+ assert [(x['role'],x['content']) for x in rr.value.json()['history']]==[x[1:] for x in rows]
+ expect(page.locator('#session-help')).to_be_hidden()
+ expect(page.locator('#chat-send')).to_be_enabled()
+ assert db_history(db)==rows
+ hydrate(page,db)
 def hydrate(page,db):
  rows=db_history(db);expect(page.locator('#chat-history .bubble')).to_have_count(len(rows))
  if rows:expect(page.locator('#chat-history .bubble').last).to_contain_text(rows[-1][2])
@@ -95,7 +109,13 @@ def main():
    page,errors,outside,selections=open_page(browser,url,db)
    assert action(url,'pilot070_program_status',{})=={'enabled':False,'saved':[]}
    action(url,'pilot070_program_enable',{'confirmation':True})
-   doc,_=seed(url,'documents');page.reload();hydrate(page,db)
+   doc,_=seed(url,'documents');before=db_history(db);assert len(before)==2
+   # Deliberately reproduce the no-fragment reload once: fail closed,
+   # preserve exact history, then follow the existing session-help flow.
+   page.reload();expect(page.locator('#session-help')).to_be_visible()
+   expect(page.locator('#chat-history .bubble')).to_have_count(0)
+   assert db_history(db)==before and api(url,'chat_history',{},False)[0]==403
+   open_authenticated(page,url,db)
    page.locator('#turn-ceiling071').select_option('local_only')
    for i,q in enumerate(CASES['a01']['turns']):
     n=len(selections);r=send(page,url,db,q,'Potwierdzone źródła ZIP programu');assert len(selections)==n and r['program_handoff071']['actions']
@@ -115,13 +135,13 @@ def main():
    send(page,url,db,CASES['a07']['turns'][1]);no_action(page)
    assert api(url,'pilot071_program_handoff_select',{'token':old,'action':'download','confirmation':True})[0]==400
    r=send(page,url,db,CASES['a07']['turns'][2],'Najpierw ustalmy, o którą aplikację chodzi');assert 'program_handoff071' not in r;no_action(page)
-   col,_=seed(url,'collection');page.reload();hydrate(page,db)
+   col,_=seed(url,'collection');open_authenticated(page,url,db)
    for q in CASES['a02']['turns']:
     n=len(selections);r=send(page,url,db,q,'Potwierdzone źródła ZIP programu');assert len(selections)==n
    assert backend.toolchain_status(col);built=download(page,'build',col,w)
    proof.append({'profile':'collection','source_sha':hashlib.sha256(col).hexdigest(),'build_sha':hashlib.sha256(built).hexdigest(),'proof':json.loads(zipfile.ZipFile(io.BytesIO(built)).read('build-proof.json'))})
    r=send(page,url,db,CASES['a05']['turns'][0],'Rozdzielmy przygotowanie programu');assert 'program_handoff071' not in r;no_action(page)
-   num,_=seed(url,'numeric');page.reload();hydrate(page,db)
+   num,_=seed(url,'numeric');open_authenticated(page,url,db)
    for q in CASES['a03']['turns']:r=send(page,url,db,q,'Potwierdzone źródła ZIP programu')
    offer=r['program_handoff071'];d={'token':offer['token'],'action':'download','confirmation':True}
    assert api(url,'pilot071_program_handoff_select',d,False)[0]==403
