@@ -1,0 +1,1 @@
+Bob 0.73 one independent official IBM Ollama registry exact-GGUF blind benchmark. Manifest must match before weights. No model authority.
