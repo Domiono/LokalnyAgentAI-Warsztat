@@ -666,7 +666,7 @@ class ChatAgent:
             if progress:progress(manager.warning or "Przywrócono profil rozmowy.")
     def send(self,text,progress=None,preview=None):
         if not isinstance(text,str) or not text.strip() or len(text)>8000:raise ValueError("Wpisz polecenie (maks. 8000 znaków).")
-        import conversation_failure070,turn_frame_gui070
+        import conversation_failure070,turn_frame_gui070,unfulfilled_goal073
         frame_enabled=turn_frame_gui070.enabled(self.s)
         if frame_enabled:
             draft=public_demo_text(text.strip())
@@ -683,7 +683,7 @@ class ChatAgent:
                     elif self.db.execute("SELECT 1 FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'").fetchone():
                         with self.db:self.db.execute("DELETE FROM chat_options WHERE name='local_goal_pilot_active070_HOLD'")
                     return recovered
-            response=turn_frame_gui070.maybe_offer(self,draft)
+            response=None if unfulfilled_goal073.candidate(self.last_anchor(),draft) else turn_frame_gui070.maybe_offer(self,draft)
             if response is not None:return response
         if getattr(self,"_public_ui070",None) is not None or self.db.execute("SELECT 1 FROM chat_options WHERE name IN ('public_capture_scope070_HOLD','public_capture_state070_HOLD') LIMIT 1").fetchone():
             import public_pilot_gui070
@@ -706,7 +706,11 @@ class ChatAgent:
             # A process exit or unrelated failure left the earlier user turn
             # without a saved result. Do not invent its cause or replay it.
             self.result(conversation_failure070.ORPHAN,anchor={"kind":"interrupted_generation"})
-        if interrupted is not None and conversation_failure070.unresolved_reference(text):
+        retained=unfulfilled_goal073.resolve(unfulfilled_goal073.rows(self),self.project_key(),text)
+        if retained is not None:
+            self.add("user",text)
+            return self.result(retained[0],anchor=retained[1])
+        if interrupted is not None and not unfulfilled_goal073.quoted_antecedent(self.last_anchor(),text) and conversation_failure070.unresolved_reference(text):
             # Do not bypass the ordinary sensitive-context guards by writing
             # raw credentials/private references into the interruption history.
             self.add("user","[Pominięto prywatny zakres]" if personal_memory.sensitive(text) or project_read.scrub(text)!=text else text)
@@ -3118,7 +3122,7 @@ class ChatAgent:
                 self.s.creative.prepare(preset)
                 return self.stage(tool,preset,"Prosty model 3D "+size_note(text)+". ")
             if needs_size_help(text):return self.result(SIZE_HELP)
-            if preview_mode():return self.result("W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie, szafkę i krzesło. Złożony lub niestandardowy model wymaga dalszego dopracowania.")
+            if preview_mode():return self.result(unfulfilled_goal073.NOTICE,anchor=unfulfilled_goal073.mark(self.project_key(),text))
         if tool in ("programming","diagnosis"):
             from offline_checks import try_offline,request_kind
             if self.s.w.pending or self.s.w.groups:return self.result("Najpierw zapisz lub odrzuć poprzednią propozycję.",anchor=a if isinstance(a,dict) and a.get("kind")=="patch" else None)

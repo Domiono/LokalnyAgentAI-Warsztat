@@ -66,6 +66,8 @@ _LEAD=re.compile(r"^(?:(?:a|no|to|wiec|teraz|prosze)[ ,]+){1,5}(?=\S)")
 
 def unresolved_reference(text):
     if not isinstance(text,str) or not text.strip():return False
+    from unfulfilled_goal073 import continuation
+    if continuation(text):return True
     known_follow,_=followup.request(text)
     if known_follow=="resume_patch":return False # independently verified saved proposal route
     if known_follow is not None or writing_followup(text,{"kind":"writing"}):return True

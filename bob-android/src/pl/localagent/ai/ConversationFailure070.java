@@ -51,6 +51,7 @@ final class ConversationFailure070{
  private static final Pattern ANTECEDENT=Pattern.compile("\\b[a-z0-9]+\\s+i\\s+(?:jego|jej|ich)\\b");
  static boolean unresolvedReference(String text){
   if(text==null||text.trim().isEmpty())return false;
+  if(UnfulfilledGoal073.continuation(text))return true;
   if(Followup.resumePatch(text))return false;
   if(Followup.repairCheck(text)||Followup.explainPatch(text)||Followup.materialSize(text)>0||NaturalChat.writingFollowup(text,"writing"))return true;
   String t=NaturalChat.fold(text).replaceAll("\\s+"," ").trim();
