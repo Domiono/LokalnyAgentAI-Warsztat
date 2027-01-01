@@ -1,0 +1,102 @@
+name: Bob 071 Java-only Android proof transport diagnosis
+on:
+  push:
+    branches: ['bob/native-proof-harness071-probe']
+    paths: ['qa-work/native-proof-harness071-probe.txt']
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  AUDIT: docs/work/architecture071/prototypes/creativity/native-proof-harness071
+jobs:
+  native-proof:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.ref == 'refs/heads/bob/native-proof-harness071-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact source-only audit and local checks before SDK setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Domiono/LokalnyAgentAI-Warsztat
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/bob/native-proof-harness071-probe
+          python3 -c 'import json,os; r=json.load(open(os.environ["GITHUB_EVENT_PATH"],encoding="utf-8"))["repository"]; assert r["full_name"]=="Domiono/LokalnyAgentAI-Warsztat" and r["private"] is False'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 36721b994ee86658af4e388e34ac4b87811b1438
+          test "$(git rev-parse HEAD^^)" = 061a6c2b1d58d777b08e0de80cf1e49ddb47bb96
+          test "$(git rev-parse "$(git rev-parse HEAD^)^{tree}")" = d4f60c69744caaec3217c1a7e7e0019c1d67b4b4
+          test "$(git rev-parse "$(git rev-parse HEAD^^)^{tree}")" = 2a14bce6ac608c9e883f0e84d4041efc691dbd25
+          printf 'exact reviewed source=%s\n' "$GITHUB_SHA"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-native-proof-harness071.yml\nA\tqa-work/native-proof-harness071-probe.txt')"
+          echo '05ae6e2dafbef7046a75dd08055ffdd9f5d2bab1ad94ac7076c432d7fcf78a7d  qa-work/native-proof-harness071-probe.txt' | sha256sum -c -
+          echo '35f6edbed0d7f9ee8104296c524d58f44485de8c8eba66d62b6f50617f7e14d3  '"$AUDIT/manifest.sha256" | sha256sum -c -
+          (
+            cd "$AUDIT"
+            sha256sum -c manifest.sha256
+            expected=$(awk '{print $2}' manifest.sha256; echo manifest.sha256)
+            actual=$(find . -maxdepth 1 -type f -printf '%f\n')
+            test "$(printf '%s\n' "$expected" | LC_ALL=C sort)" = "$(printf '%s\n' "$actual" | LC_ALL=C sort)"
+            test -z "$(find . -mindepth 1 -maxdepth 1 ! -type f -print)"
+          )
+          # Every source file must be newly added under the one exact audit prefix.
+          expected=$( (awk '{print $2}' "$AUDIT/manifest.sha256";echo manifest.sha256) | while read -r n; do printf 'A\t%s/%s\n' "$AUDIT" "$n";done | LC_ALL=C sort)
+          test "$(git diff --name-status HEAD^^ HEAD^ | LC_ALL=C sort)" = "$expected"
+          test "$(git ls-tree -r HEAD "$AUDIT" | awk '$1!="100644"{n++} END{print n+0}')" = 0
+          test -z "$(git status --porcelain)"
+          for f in "$AUDIT/boot_standard.sh" "$AUDIT/build_probe.sh.proposal" "$AUDIT/prepare_standard_sdk.sh" "$AUDIT/run_probe.sh";do bash -n "$f";done
+          python3 "$AUDIT/test_transport.py"
+          python3 "$AUDIT/test_emulator_deps.py"
+          echo 'PASS exact source-only scope; no native engine, model or NDK'
+      - name: Actual disposable Java-only API35 identity and proof transport
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Domiono/LokalnyAgentAI-Warsztat
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/bob/native-proof-harness071-probe
+          python3 -c 'import json,os; r=json.load(open(os.environ["GITHUB_EVENT_PATH"],encoding="utf-8"))["repository"]; assert r["full_name"]=="Domiono/LokalnyAgentAI-Warsztat" and r["private"] is False'
+          umask 077
+          [[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ && "${GITHUB_RUN_ATTEMPT:-}" = 1 && -n "${RUNNER_TEMP:-}" ]]
+          root=$(realpath -- "$RUNNER_TEMP")
+          [[ -d "$root" && "$root" != / ]]
+          scratch="$root/bob-proofharness071-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$scratch" && test ! -L "$scratch"
+          mkdir -m 700 -- "$scratch"
+          cleanup() {
+            local rc=$?;set +e
+            if [[ "$scratch" == "$root/bob-proofharness071-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" && -d "$scratch" && ! -L "$scratch" ]];then
+              rm -rf --one-file-system -- "$scratch"
+            fi
+            return "$rc"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          bash "$AUDIT/run_probe.sh" "$scratch"
+          test -z "$(git status --porcelain)"
+          cleanup
+          set -e
+          test ! -e "$scratch" && test ! -L "$scratch"
+          trap - EXIT INT TERM
+          echo 'PASS exact Java-only proof transport; owned scratch removed; no binaries uploaded'
+      - name: Always verify scoped runner cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ && "${GITHUB_RUN_ATTEMPT:-}" =~ ^[0-9]+$ && -n "${RUNNER_TEMP:-}" ]]
+          root=$(realpath -- "$RUNNER_TEMP")
+          [[ -d "$root" && "$root" != / ]]
+          scratch="$root/bob-proofharness071-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -L "$scratch"
+          if [[ -e "$scratch" ]];then
+            test -d "$scratch"
+            rm -rf --one-file-system -- "$scratch"
+          fi
+          test ! -e "$scratch" && test ! -L "$scratch"
+          echo 'PASS owned scratch absent'
