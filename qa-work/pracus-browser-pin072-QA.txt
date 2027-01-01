@@ -1,0 +1,1 @@
+One-shot synthetic exact per-pin removal UI gate; no product repo edits or release.

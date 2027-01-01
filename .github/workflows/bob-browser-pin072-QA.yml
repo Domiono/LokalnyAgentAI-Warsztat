@@ -1,0 +1,173 @@
+name: Bob 0.72 disposable exact browser pin removal QA
+on:
+  push:
+    branches: [bob/qa-browser-pin072]
+    paths: ['qa-work/pracus-browser-pin072-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  web-review-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '062a59974aad5380a763787a4378203ecdc53597'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact final source and disposable historical review QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          export BOB_PIN_ROOT="$RUNNER_TEMP/bob-browser-pin072"
+          echo "BOB_PIN_ROOT=$BOB_PIN_ROOT" >> "$GITHUB_ENV"
+          test "$(sha256sum qa-work/browser-pin072/materialize_pin072.py | cut -d' ' -f1)" = 4436eab82fdbd5f011bad300c3bdbbb7a4a4aac67e784c856e0922a23d343729
+          python3 qa-work/browser-pin072/materialize_pin072.py "$PWD" "$BOB_PIN_ROOT" "$GITHUB_SHA" | tee result/exact-overlay.txt
+          cp result/source.txt "$RUNNER_TEMP/scope-source.txt"
+          cd "$BOB_PIN_ROOT"
+          mkdir -p result
+          cp "$RUNNER_TEMP/scope-source.txt" result/source.txt
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa_json="$RUNNER_TEMP/json-20240303.jar"
+          curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+          common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+          mkdir -p "$RUNNER_TEMP/bob-app-classes" "$RUNNER_TEMP/bob-fixture-classes"
+          find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/bob-sources.txt"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/bob-app-classes" @"$RUNNER_TEMP/bob-sources.txt" 2>&1 | tee result/native-java-compile.log
+          cp="$qa_json:$RUNNER_TEMP/bob-app-classes:$common"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$cp" -d "$RUNNER_TEMP/bob-fixture-classes" qa-work/browser-pin072/BrowserPinRemovalProbe072.java
+          java -cp "$RUNNER_TEMP/bob-fixture-classes:$cp" pl.localagent.ai.BrowserPinRemovalProbe072 | tee result/pin-jvm.log
+          grep -q '^PASS JVM actual loopback expired signed pin listed but not selectable' result/pin-jvm.log
+          # Actual native UI uses only explicit fixed localhost synthetic bodies and deterministic owner clock.
+          export BOB_DISPOSABLE_HISTORY=1
+          mkdir -p "$RUNNER_TEMP/pin-injected/bob-android/src/pl/localagent/ai" "$RUNNER_TEMP/pin-injected-classes"
+          cp bob-android/src/pl/localagent/ai/{PublicSearchTransport071,PublicWeb,MainActivity}.java "$RUNNER_TEMP/pin-injected/bob-android/src/pl/localagent/ai/"
+          python3 qa-work/browser-pin072/inject_pin_ui072.py "$RUNNER_TEMP/pin-injected"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$cp" -d "$RUNNER_TEMP/pin-injected-classes" "$RUNNER_TEMP/pin-injected/bob-android/src/pl/localagent/ai/"*.java
+          sha256sum bob-android/src/pl/localagent/ai/{NativeBrowserReview070,BrowserReviewUi071,PublicSearchTransport071,PublicWeb,MainActivity}.java | tee result/qa-injections.txt
+          cp "$RUNNER_TEMP/pin-injected/bob-android/src/pl/localagent/ai/"{PublicSearchTransport071,PublicWeb,MainActivity,PinExpiryFixture072}.java bob-android/src/pl/localagent/ai/
+          sha256sum bob-android/src/pl/localagent/ai/{NativeBrowserReview070,BrowserReviewUi071,PublicSearchTransport071,PublicWeb,MainActivity,PinExpiryFixture072}.java | tee -a result/qa-injections.txt
+          sed -i 's/versionCode="50"/versionCode="72"/;s/versionName="0.50"/versionName="0.72"/' bob-android/AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
+          sha256sum bob-android/AndroidManifest.xml bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+          archive="$RUNNER_TEMP/geometry-manifold4.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/geometry-assets" "$PWD" | tee result/geometry-assets.log
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          # Scratch-only key generated and removed in this isolated job.
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+      - name: Actual API35 signed capture expiry and explicit exact removal
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$BOB_PIN_ROOT"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/revision071"
+          echo 'no' | avdmanager create avd --force -n bobreadqa -p "$ANDROID_AVD_HOME/bobreadqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobreadqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          python3 qa-work/browser-pin072/pin_fixture072.py "$PWD/result/native-http-trace.txt" > result/native-server.log 2>&1 &
+          sp=$!
+          trap 'kill "$sp" "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          for i in $(seq 1 50); do if grep -q '^READY' result/native-server.log; then break; fi; sleep .1; done
+          grep -q '^READY' result/native-server.log
+          adb reverse tcp:18712 tcp:18712
+          python3 qa-work/browser-pin072/android_pin_ui072.py "$PWD/result/native-http-trace.txt" 2>&1 | tee result/native-revision-ui.txt
+          grep -q '^PASS actual Android UI expired source disabled' result/native-revision-ui.txt
+          python3 - <<'PY'
+          import json,pathlib
+          a=['docs.example.org','/manual/guide.html'];b=['docs.example.org','/manual/reference.html'];c=['other.example.org','/guide.html'];assert [json.loads(x) for x in pathlib.Path('result/native-http-trace.txt').read_text().splitlines()]==[a,b,c,a]
+          PY
+          echo 'PASS actual API35 exact single pin removal, expired disabled, other signed sources retained, exact four synthetic GET' > result/status.txt
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d "${BOB_PIN_ROOT:-/nonexistent}/result" ]; then cp -a "$BOB_PIN_ROOT/result/." result/; fi
+          python qa-work/emit_pilot070_proof.py result read-android
+  web-review-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '062a59974aad5380a763787a4378203ecdc53597'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and pinned browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          $exactRoot="$env:RUNNER_TEMP/bob-browser-pin072"
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/browser-pin072/materialize_pin072.py']); assert hashlib.sha256(b).hexdigest()=='4436eab82fdbd5f011bad300c3bdbbb7a4a4aac67e784c856e0922a23d343729'; exec(compile(b,'exact-guard','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object result/exact-overlay.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "BOB_WEB071_ROOT=$exactRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows Chromium conditional same URL historical review
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result/web-review | Out-Null
+          $proof=(Resolve-Path result/web-review).Path
+          $status=(Resolve-Path result).Path
+          Set-Location $env:BOB_WEB071_ROOT
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work;$PWD/qa-work/provider071;$PWD/qa-work/handoff071;$PWD/qa-work/discovery071;$PWD/qa-work/revision071"
+          $sandbox="$env:RUNNER_TEMP/bob-web-review-home"
+          New-Item -ItemType Directory -Force "$sandbox/project","$sandbox/local-appdata" | Out-Null
+          $env:BOB071_TEST_ROOT="$sandbox/project"
+          $env:HOME=$sandbox
+          $env:USERPROFILE=$sandbox
+          $env:LOCALAPPDATA="$sandbox/local-appdata"
+          # Install pinned Chromium into isolated runner-only browser directory.
+          $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-web-review-browser"
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit 1 }
+          python qa-work/browser-pin072/test_pin_removal072.py 2>&1 | Tee-Object -Append "$proof/host.log"
+          if ($LASTEXITCODE) { exit 1 }
+          python qa-work/browser-pin072/windows_pin_ui072.py 2>&1 | Tee-Object -Append "$proof/host.log"
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Select-String -Path "$proof/host.log" -Pattern '^PASS actual Windows Chromium expired pin nonselectable')) {throw 'missing historical revision browser proof'}
+          if (-not (Select-String -Path "$proof/host.log" -SimpleMatch 'ACTUAL_BROWSER_TRACE=[["docs.example.org", "/manual/guide.html"], ["docs.example.org", "/manual/reference.html"], ["other.example.org", "/guide.html"], ["docs.example.org", "/manual/guide.html"]]')) {throw 'missing exact four actual browser GET trace'}
+          'PASS actual Windows Chromium exact single pin removal, expired disabled, signed others retained, exact four synthetic GET' | Tee-Object "$status/status.txt" 
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows
