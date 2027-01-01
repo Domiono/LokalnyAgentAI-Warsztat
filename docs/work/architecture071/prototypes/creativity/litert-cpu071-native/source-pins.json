@@ -1,0 +1,17 @@
+{
+  "runtime_version": "2.3.0",
+  "official_source_commit": "4352e261d3f1b3cda00345db5dbd75859d3bf0d3",
+  "license": {"name":"Apache-2.0 code only","bytes":11357,"sha256":"c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"},
+  "official_cpp_sdk": {"url":"https://github.com/google-ai-edge/LiteRT/releases/download/v2.3.0/litert_cc_sdk.zip","bytes":302776,"sha256":"44ebb188ae1a510f233639fa499928fdaaba46436a153a2dbfbb9d87d59728d2"},
+  "official_cpu_aar": {"url":"https://dl.google.com/dl/android/maven2/com/google/ai/edge/litert/litert/2.3.0/litert-2.3.0.aar","bytes":7640140,"sha256":"9508c6e9142646f0f2bc1fe68b3925fb470ee7ddd29114540339a04a8ab189dc"},
+  "official_schema": {"path":"tflite/converter/schema/schema.fbs","bytes":47962,"sha256":"e4739320658d85923286a2dedf1dd0c77387170c470ad7da2f3c22082edd9c4f"},
+  "actual_source_headers": {
+    "litert/c/litert_environment.h":"a83820ef9e68bd175db75a7ef155ce67f5bab2e7ad04e6b046affe9ee3366b3d",
+    "litert/c/litert_model.h":"c409c985fc79b9f967890e475e28ab77c1fe7776874197a598438a7b2d916d8b",
+    "litert/c/litert_compiled_model.h":"e613c98b5299b0c3c130c883963d29f98a6f0b2dccc66c73b8a10bdccdcac13b",
+    "litert/c/litert_options.h":"d7ff502b26c7f54574b351a5afbc247e639843bcb4270d0615d38abbde503d9a",
+    "litert/c/litert_tensor_buffer.h":"2e45153e2d8510e2570f7965b2c46403445786b535c542f077ac9afda78b1274",
+    "litert/c/litert_tensor_buffer_requirements.h":"f71921b6bd7959ad4c24808296f53a56c8c1c3677a8cbaf48d5d611e02490387"
+  },
+  "fixture": {"bytes":484,"sha256":"153f5d61bb91e1fc4753f2252a7b3f91054074506628e9199723187678d3b8ad","trained_weights":0}
+}

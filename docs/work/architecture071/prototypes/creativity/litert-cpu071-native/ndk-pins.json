@@ -1,0 +1,13 @@
+{
+  "bytes": 738633529,
+  "official_sha1": "5107f898313790e449e87eee2183d9a20602dee9",
+  "sha256": "753611f410d002cfcd3f3dc2ef49aad532089d3180b436c060a90bf0fcb64df2",
+  "toolchain_sha256": {
+    "build/cmake/android-legacy.toolchain.cmake": "be4ed442df676e42f3477b922fe9e13652f54c3aabefa584181cdc065d607b87",
+    "build/cmake/android.toolchain.cmake": "98f1804e1a06e1d20a50933d2ea437fe43017fc6d1e4f6bc2d2838f6bbd44b4c",
+    "toolchains/llvm/prebuilt/linux-x86_64/bin/clang-21": "ad535f0b6fc303edba958b51636169ff0291c6e36463236c99ff8abcaa34247c",
+    "toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf": "ef9d7956a96a76fe58e9dc532736a87873454739d154c1217b94249fb36fb5f1"
+  },
+  "url": "https://dl.google.com/android/repository/android-ndk-r30-linux.zip",
+  "version": "30.0.16248370"
+}

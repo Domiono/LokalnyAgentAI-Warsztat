@@ -1,0 +1,46 @@
+package pl.bob.litertqa071;
+import android.app.Activity;
+import android.os.Bundle;
+import android.system.Os;
+import android.util.Log;
+import android.widget.TextView;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** Disposable native CPU QA only. No user paths, network or trained weights. */
+public final class TestActivity extends Activity {
+ private static final String TAG="BobLiteRtQA071";
+ private static final String FIXTURE_SHA="153f5d61bb91e1fc4753f2252a7b3f91054074506628e9199723187678d3b8ad";
+ private static final String LIB_SHA="702e378bc626da1e6e0dadf4ff2520c94be48dc89147db8a5cb4139d2213be66";
+ private TextView view;
+ private String stage="activity_start";
+ private static void need(boolean b,String code){if(!b)throw new IllegalStateException(code);}
+ private static String hex(byte[] data)throws Exception{MessageDigest d=MessageDigest.getInstance("SHA-256");StringBuilder s=new StringBuilder();for(byte b:d.digest(data))s.append(String.format(java.util.Locale.US,"%02x",b&255));return s.toString();}
+ private static String hash(File f)throws Exception{MessageDigest d=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)d.update(b,0,n);}StringBuilder s=new StringBuilder();for(byte b:d.digest())s.append(String.format(java.util.Locale.US,"%02x",b&255));return s.toString();}
+ private static void write(File f,byte[] b)throws Exception{need(!f.exists(),"fresh_file");Files.write(f.toPath(),b);Os.chmod(f.getPath(),0600);}
+ private File directory(String name)throws Exception{File root=new File(getFilesDir(),"litert-qa");if(!root.exists())need(root.mkdir(),"root_mkdir");Os.chmod(root.getPath(),0700);File d=new File(root,name);need(d.mkdir(),"fresh_case_directory");Os.chmod(d.getPath(),0700);return d;}
+ private String execute(File bin,File libs,File d,String mode,int expected,String marker)throws Exception{
+  ProcessBuilder pb=new ProcessBuilder(bin.getCanonicalPath(),mode);pb.directory(d);pb.redirectErrorStream(true);pb.environment().clear();pb.environment().put("LD_LIBRARY_PATH",libs.getCanonicalPath());
+  stage="child_"+mode;Log.i(TAG,"child_start mode="+mode);Process p=pb.start();ByteArrayOutputStream data=new ByteArrayOutputStream();AtomicBoolean overflow=new AtomicBoolean(false);
+  Thread drain=new Thread(()->{try(InputStream in=p.getInputStream()){byte[] b=new byte[1024];int n;while((n=in.read(b))!=-1){if(data.size()+n>16384){overflow.set(true);p.destroyForcibly();break;}data.write(b,0,n);}}catch(IOException e){overflow.set(true);}});drain.start();
+  try{if(!p.waitFor(20,TimeUnit.SECONDS)){p.destroyForcibly();Log.e(TAG,"child_timeout mode="+mode);throw new IllegalStateException("worker_deadline");}drain.join(2000);need(!drain.isAlive()&&!overflow.get(),"worker_output_bound");String out=data.toString("UTF-8");boolean matched=Arrays.asList(out.split("\\r?\\n")).contains(marker);Log.i(TAG,"child_exit mode="+mode+" code="+p.exitValue()+" bytes="+data.size()+" marker="+matched+" sha256="+hex(data.toByteArray()));for(String line:out.split("\\r?\\n")){if(line.matches("HOLD [A-Za-z0-9_]{1,48}"))Log.i(TAG,"child_stage mode="+mode+" "+line);}need(p.exitValue()==expected&&matched,"worker_exact_marker");return marker;}finally{if(p.isAlive())p.destroyForcibly();drain.join(2000);}
+ }
+ private void run()throws Exception{
+  stage="identity";need("x86_64".equals(android.os.Build.SUPPORTED_ABIS[0])&&android.os.Build.VERSION.SDK_INT==35,"emulator_scope");File libs=new File(getApplicationInfo().nativeLibraryDir).getCanonicalFile();File worker=new File(libs,"libbob-litert-qa.so"),runtime=new File(libs,"libLiteRt.so");need(worker.isFile()&&worker.canExecute()&&runtime.isFile()&&runtime.length()==7784496&&LIB_SHA.equals(hash(runtime)),"runtime_identity");
+  byte[] fixture;try(InputStream in=getAssets().open("model.tflite")){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[512];int n;while((n=in.read(b))!=-1){need(out.size()+n<=484,"fixture_bound");out.write(b,0,n);}fixture=out.toByteArray();}need(fixture.length==484&&FIXTURE_SHA.equals(hex(fixture)),"fixture_identity");
+  StringBuilder proof=new StringBuilder("worker_sha256=").append(hash(worker)).append("\nworker_bytes=").append(worker.length()).append("\nruntime_sha256=").append(hash(runtime)).append("\nfixture_sha256=").append(hex(fixture)).append("\nabi=x86_64\napi=35\npage_size=").append(Os.sysconf(android.system.OsConstants._SC_PAGESIZE)).append('\n');
+  File valid=directory("valid");File model=new File(valid,"model.tflite");write(model,fixture);proof.append(execute(worker,libs,valid,"valid",0,"PASS actual CPU LiteRT ADD FLOAT32 initial [1,4] twice, resize [2,4] exact [4,2,2,8,-3,-1,4,0], resize back [1,4] exact [-3,-1,4,0]; no trained weights")).append('\n');need(valid.list().length==1&&Arrays.equals(Files.readAllBytes(model.toPath()),fixture),"valid_original");
+  File missing=directory("missing");proof.append(execute(worker,libs,missing,"missing",0,"PASS actual CPU LiteRT missing loader rejected model=null")).append('\n');need(missing.list().length==0,"missing_wrote_file");
+  File malformed=directory("malformed");File bad=new File(malformed,"model.tflite");byte[] malformedBytes={(byte)255,(byte)255,(byte)255,127,84,70,76,51};write(bad,malformedBytes);proof.append(execute(worker,libs,malformed,"malformed",0,"PASS actual CPU LiteRT malformed loader rejected model=null")).append('\n');need(malformed.list().length==1&&Arrays.equals(Files.readAllBytes(bad.toPath()),malformedBytes),"malformed_original");
+  File symlink=directory("symlink");Os.symlink(model.getPath(),new File(symlink,"model.tflite").getPath());proof.append(execute(worker,libs,symlink,"valid",20,"HOLD private_fixture_scope")).append('\n');need(symlink.list().length==1&&Arrays.equals(Files.readAllBytes(model.toPath()),fixture),"symlink_original");
+  File corrupt=directory("corrupt");File other=new File(corrupt,"model.tflite");write(other,new byte[]{1,2,3,4});proof.append(execute(worker,libs,corrupt,"valid",20,"HOLD private_fixture_scope")).append('\n');need(corrupt.list().length==1&&Arrays.equals(Files.readAllBytes(other.toPath()),new byte[]{1,2,3,4}),"corrupt_original");
+  File unsupported=directory("unsupported");proof.append(execute(worker,libs,unsupported,"generate",20,"HOLD unsupported_mode")).append('\n');need(unsupported.list().length==0,"unsupported_wrote_file");
+  stage="proof_write";proof.append("PASS permissionless CPU arithmetic native QA; exact initial/resize/shrink vectors, rejected missing/malformed, held symlink/corrupt/unsupported; originals preserved; no trained weights or image output\n");File temporary=new File(getFilesDir(),"proof.tmp");write(temporary,proof.toString().getBytes(StandardCharsets.UTF_8));Files.move(temporary.toPath(),new File(getFilesDir(),"proof.txt").toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE);Log.i(TAG,proof.toString());stage="done";
+ }
+ @Override public void onCreate(Bundle b){super.onCreate(b);view=new TextView(this);view.setText("Bob LiteRT CPU arithmetic QA");setContentView(view);new Thread(()->{try{run();runOnUiThread(()->view.setText("PASS"));}catch(Exception e){Log.e(TAG,"HOLD native QA stage="+stage+" error="+e.getClass().getSimpleName());runOnUiThread(()->view.setText("HOLD"));}}).start();}
+}

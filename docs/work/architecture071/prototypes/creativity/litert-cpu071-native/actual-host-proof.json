@@ -1,0 +1,139 @@
+{
+  "archives": {
+    "official_cpp_sdk": {
+      "bytes": 302776,
+      "sha256": "44ebb188ae1a510f233639fa499928fdaaba46436a153a2dbfbb9d87d59728d2",
+      "members": 137,
+      "unpacked": 1261836
+    },
+    "official_cpu_aar": {
+      "bytes": 7640140,
+      "sha256": "9508c6e9142646f0f2bc1fe68b3925fb470ee7ddd29114540339a04a8ab189dc",
+      "members": 10,
+      "unpacked": 19084093
+    }
+  },
+  "matched_headers": {
+    "litert/c/litert_environment.h": {
+      "bytes": 3776,
+      "sha256": "a83820ef9e68bd175db75a7ef155ce67f5bab2e7ad04e6b046affe9ee3366b3d"
+    },
+    "litert/c/litert_model.h": {
+      "bytes": 15303,
+      "sha256": "c409c985fc79b9f967890e475e28ab77c1fe7776874197a598438a7b2d916d8b"
+    },
+    "litert/c/litert_compiled_model.h": {
+      "bytes": 17966,
+      "sha256": "e613c98b5299b0c3c130c883963d29f98a6f0b2dccc66c73b8a10bdccdcac13b"
+    },
+    "litert/c/litert_options.h": {
+      "bytes": 2971,
+      "sha256": "d7ff502b26c7f54574b351a5afbc247e639843bcb4270d0615d38abbde503d9a"
+    },
+    "litert/c/litert_tensor_buffer.h": {
+      "bytes": 19146,
+      "sha256": "2e45153e2d8510e2570f7965b2c46403445786b535c542f077ac9afda78b1274"
+    },
+    "litert/c/litert_tensor_buffer_requirements.h": {
+      "bytes": 3558,
+      "sha256": "f71921b6bd7959ad4c24808296f53a56c8c1c3677a8cbaf48d5d611e02490387"
+    }
+  },
+  "host_object": {
+    "bytes": 25616,
+    "sha256": "e89ad333094dfe2b0fbdcafc353864d690b803ad6578d6ce2f7b26ceaa0c555e",
+    "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+    "undefined_c_api": [
+      "LiteRtCompiledModelResizeInputTensorNonStrict",
+      "LiteRtCreateCompiledModel",
+      "LiteRtCreateEnvironment",
+      "LiteRtCreateManagedTensorBuffer",
+      "LiteRtCreateModelFromFile",
+      "LiteRtCreateOptions",
+      "LiteRtDestroyCompiledModel",
+      "LiteRtDestroyEnvironment",
+      "LiteRtDestroyModel",
+      "LiteRtDestroyOptions",
+      "LiteRtDestroyTensorBuffer",
+      "LiteRtGetCompiledModelInputBufferRequirements",
+      "LiteRtGetCompiledModelInputTensorLayout",
+      "LiteRtGetCompiledModelOutputBufferRequirements",
+      "LiteRtGetCompiledModelOutputTensorLayouts",
+      "LiteRtGetModelSignature",
+      "LiteRtGetNumModelSignatures",
+      "LiteRtGetNumSignatureInputs",
+      "LiteRtGetNumSignatureOutputs",
+      "LiteRtGetNumTensorBufferRequirementsSupportedBufferTypes",
+      "LiteRtGetRankedTensorType",
+      "LiteRtGetSignatureInputTensorByIndex",
+      "LiteRtGetSignatureOutputTensorByIndex",
+      "LiteRtGetTensorBufferPackedSize",
+      "LiteRtGetTensorBufferRequirementsBufferSize",
+      "LiteRtGetTensorBufferRequirementsSupportedTensorBufferType",
+      "LiteRtLockTensorBuffer",
+      "LiteRtRunCompiledModel",
+      "LiteRtSetOptionsHardwareAccelerators",
+      "LiteRtUnlockTensorBuffer"
+    ]
+  },
+  "sdk35_java": {
+    "bytes": 11476,
+    "sha256": "541096061468a5776e075db9109b3ff44c0b95a1596cad61744817e27410aa17",
+    "platform_jar_sha256": "4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b"
+  },
+  "libs": {
+    "arm64-v8a": {
+      "bytes": 5629696,
+      "sha256": "e5b7e3413a8b428b1a1b669f368cf613058868bc7b63e10d0b9c2e6ba55c97d8",
+      "needed": [
+        "libdl.so",
+        "libGLESv3.so",
+        "libEGL.so",
+        "libm.so",
+        "liblog.so",
+        "libc.so"
+      ],
+      "load_align": [
+        "0x4000",
+        "0x4000",
+        "0x4000"
+      ],
+      "all_worker_exports": 30,
+      "api_note": 24,
+      "ndk": "r29",
+      "build_id": "e6c73f6cf71daff548c967ec8a2d490c"
+    },
+    "x86_64": {
+      "bytes": 7784496,
+      "sha256": "702e378bc626da1e6e0dadf4ff2520c94be48dc89147db8a5cb4139d2213be66",
+      "needed": [
+        "libdl.so",
+        "libGLESv3.so",
+        "libEGL.so",
+        "libm.so",
+        "liblog.so",
+        "libc.so"
+      ],
+      "load_align": [
+        "0x4000",
+        "0x4000",
+        "0x4000"
+      ],
+      "all_worker_exports": 30,
+      "api_note": 24,
+      "ndk": "r29",
+      "build_id": "87a6ad3664402ced7bb7eaa4ea43e232"
+    }
+  },
+  "notices": {
+    "LICENSE": {
+      "bytes": 13575,
+      "sha256": "71c6915d04265772a0339bed47276942c678b45cc01534210ebe6984fd1aec65"
+    },
+    "THIRD_PARTY_NOTICE.txt": {
+      "bytes": 1960672,
+      "sha256": "db6e1ff4b16c11eb01c45f135928527a50a05282739054686793ec70f442f119"
+    }
+  },
+  "status": "PASS actual resize worker host C API object, official ELF exports and SDK35 Java compile only; no native Android link/run/inference"
+}

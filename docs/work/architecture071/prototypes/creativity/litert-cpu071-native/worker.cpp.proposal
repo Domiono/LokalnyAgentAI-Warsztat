@@ -1,0 +1,85 @@
+// Inert no-trained-weight native CPU runtime smoke; compile only after reviewed exact SDK/AAR provisioning.
+#include "litert/c/litert_common.h"
+#include "litert/c/litert_environment.h"
+#include "litert/c/litert_model.h"
+#include "litert/c/litert_options.h"
+#include "litert/c/litert_compiled_model.h"
+#include "litert/c/litert_tensor_buffer.h"
+#include "litert/c/litert_tensor_buffer_requirements.h"
+#include "fixture_bytes.h" // generated from exact 484-byte fixture in the reviewed build
+#include <array>
+#include <cerrno>
+#include <cstring>
+#include <cstdio>
+#include <fcntl.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+namespace {
+constexpr unsigned char malformed[]={0xff,0xff,0xff,0x7f,'T','F','L','3'};
+void hold(const char* stage) { std::printf("HOLD %s\n",stage); }
+bool ok(LiteRtStatus s,const char* stage){if(s==kLiteRtStatusOk)return true;hold(stage);return false;}
+bool bound(){const rlimit as{768ULL*1024*1024,768ULL*1024*1024},cpu{10,10},file{0,0},core{0,0};return setrlimit(RLIMIT_AS,&as)==0&&setrlimit(RLIMIT_CPU,&cpu)==0&&setrlimit(RLIMIT_FSIZE,&file)==0&&setrlimit(RLIMIT_CORE,&core)==0;}
+bool scope(const char* mode){
+ struct stat st{}; if(stat(".",&st)||!S_ISDIR(st.st_mode)||st.st_uid!=getuid()||(st.st_mode&077)!=0)return false;
+ int fd=open("model.tflite",O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK); int err=errno;
+ if(!std::strcmp(mode,"missing")){if(fd>=0)close(fd);return fd<0&&err==ENOENT;}
+ if(fd<0)return false;
+ const unsigned char* expected=kFixtureBytes; size_t length=sizeof(kFixtureBytes);
+ if(!std::strcmp(mode,"malformed")){expected=malformed;length=sizeof(malformed);}
+ std::array<unsigned char,484> got{};
+ bool good=fstat(fd,&st)==0&&S_ISREG(st.st_mode)&&st.st_uid==getuid()&&st.st_nlink==1&&(st.st_mode&077)==0&&st.st_size==static_cast<off_t>(length);
+ ssize_t n=good?read(fd,got.data(),length):-1;unsigned char extra=0;good=good&&n==static_cast<ssize_t>(length)&&read(fd,&extra,1)==0&&std::memcmp(got.data(),expected,length)==0;
+ close(fd);return good;
+}
+struct Runtime {
+ LiteRtEnvironment env=nullptr;LiteRtModel model=nullptr;LiteRtOptions opt=nullptr;LiteRtCompiledModel compiled=nullptr;
+ std::array<LiteRtTensorBuffer,2> inputs{};std::array<LiteRtTensorBuffer,1> outputs{};
+ void clear_buffers(){for(auto& b:outputs)if(b){LiteRtDestroyTensorBuffer(b);b=nullptr;}for(auto& b:inputs)if(b){LiteRtDestroyTensorBuffer(b);b=nullptr;}}
+ ~Runtime(){clear_buffers();if(compiled)LiteRtDestroyCompiledModel(compiled);if(opt)LiteRtDestroyOptions(opt);if(model)LiteRtDestroyModel(model);if(env)LiteRtDestroyEnvironment(env);}
+};
+bool layout_ok(const LiteRtLayout& l,int rows){return l.rank==2&&l.dimensions[0]==rows&&l.dimensions[1]==4&&(!l.has_strides||(l.strides[0]==4&&l.strides[1]==1));}
+bool make_buffer(Runtime& r,LiteRtSignature sig,bool input,LiteRtParamIndex index,int rows,LiteRtTensorBuffer* out){
+ LiteRtTensor tensor=nullptr;LiteRtRankedTensorType type{};LiteRtTensorBufferRequirements req=nullptr;
+ if(!ok(input?LiteRtGetSignatureInputTensorByIndex(sig,index,&tensor):LiteRtGetSignatureOutputTensorByIndex(sig,index,&tensor),"tensor")||!ok(LiteRtGetRankedTensorType(tensor,&type),"type"))return false;
+ if(type.element_type!=kLiteRtElementTypeFloat32)return false;
+ LiteRtLayout layout{};if(!ok(input?LiteRtGetCompiledModelInputTensorLayout(r.compiled,0,index,&layout):LiteRtGetCompiledModelOutputTensorLayouts(r.compiled,0,1,&layout,false),"actual_layout")||!layout_ok(layout,rows))return false;
+ type.layout=layout;const size_t bytes=static_cast<size_t>(rows)*4*sizeof(float);
+ if(!ok(input?LiteRtGetCompiledModelInputBufferRequirements(r.compiled,0,index,&req):LiteRtGetCompiledModelOutputBufferRequirements(r.compiled,0,index,&req),"requirements"))return false;
+ int count=0;if(!ok(LiteRtGetNumTensorBufferRequirementsSupportedBufferTypes(req,&count),"buffer_type_count")||count<1||count>10)return false;
+ bool host=false;for(int i=0;i<count;i++){LiteRtTensorBufferType kind{};if(!ok(LiteRtGetTensorBufferRequirementsSupportedTensorBufferType(req,i,&kind),"buffer_type"))return false;host|=(kind==kLiteRtTensorBufferTypeHostMemory);}
+ size_t size=0;if(!host||!ok(LiteRtGetTensorBufferRequirementsBufferSize(req,&size),"buffer_size")||size<bytes||size>4096)return false;
+ if(!ok(LiteRtCreateManagedTensorBuffer(r.env,kLiteRtTensorBufferTypeHostMemory,&type,size,out),"host_buffer")||!*out)return false;
+ size_t packed=0;return ok(LiteRtGetTensorBufferPackedSize(*out,&packed),"packed_size")&&packed==bytes;
+}
+template<size_t N> bool write(LiteRtTensorBuffer b,const std::array<float,N>& v){void* addr=nullptr;if(!ok(LiteRtLockTensorBuffer(b,&addr,kLiteRtTensorBufferLockModeWrite),"lock_write")||!addr)return false;std::memcpy(addr,v.data(),N*sizeof(float));return ok(LiteRtUnlockTensorBuffer(b),"unlock_write");}
+template<size_t N> bool read(LiteRtTensorBuffer b,std::array<float,N>& v){void* addr=nullptr;if(!ok(LiteRtLockTensorBuffer(b,&addr,kLiteRtTensorBufferLockModeRead),"lock_read")||!addr)return false;std::memcpy(v.data(),addr,N*sizeof(float));return ok(LiteRtUnlockTensorBuffer(b),"unlock_read");}
+bool prepare(Runtime& r,LiteRtSignature sig,int rows,bool resize){
+ r.clear_buffers();
+ if(resize){const int dims[]={rows,4};for(LiteRtParamIndex i=0;i<2;++i)if(!ok(LiteRtCompiledModelResizeInputTensorNonStrict(r.compiled,0,i,dims,2),"resize_input"))return false;
+  LiteRtLayout layout{};if(!ok(LiteRtGetCompiledModelOutputTensorLayouts(r.compiled,0,1,&layout,true),"resize_output_allocation")||!layout_ok(layout,rows))return false;
+ }
+ for(LiteRtParamIndex i=0;i<2;++i)if(!make_buffer(r,sig,true,i,rows,&r.inputs[i]))return false;
+ return make_buffer(r,sig,false,0,rows,&r.outputs[0])&&r.inputs[0]!=r.inputs[1]&&r.inputs[0]!=r.outputs[0]&&r.inputs[1]!=r.outputs[0];
+}
+template<size_t N> bool invoke(Runtime& r,const std::array<float,N>& a,const std::array<float,N>& b,const std::array<float,N>& expected){
+ std::array<float,N> got{};return write(r.inputs[0],a)&&write(r.inputs[1],b)&&ok(LiteRtRunCompiledModel(r.compiled,0,2,r.inputs.data(),1,r.outputs.data()),"run_cpu")&&read(r.outputs[0],got)&&got==expected;
+}
+}
+int main(int argc,char** argv){
+ if(argc!=2||(std::strcmp(argv[1],"valid")&&std::strcmp(argv[1],"missing")&&std::strcmp(argv[1],"malformed"))){hold("unsupported_mode");return 20;}
+ if(!bound()||!scope(argv[1])){hold("private_fixture_scope");return 20;}alarm(15);
+ Runtime r;if(!ok(LiteRtCreateEnvironment(0,nullptr,&r.env),"environment")||!r.env)return 21;
+ LiteRtStatus load=LiteRtCreateModelFromFile(r.env,"model.tflite",&r.model);
+ if(std::strcmp(argv[1],"valid")){if(load==kLiteRtStatusOk||r.model){hold("unexpected_model_load");return 21;}std::printf("PASS actual CPU LiteRT %s loader rejected model=null\n",argv[1]);return 0;}
+ if(!ok(load,"model")||!r.model||!ok(LiteRtCreateOptions(&r.opt),"options")||!r.opt||!ok(LiteRtSetOptionsHardwareAccelerators(r.opt,kLiteRtHwAcceleratorCpu),"cpu_only")||!ok(LiteRtCreateCompiledModel(r.env,r.model,r.opt,&r.compiled),"compile_cpu")||!r.compiled)return 21;
+ LiteRtParamIndex n=0;LiteRtSignature sig=nullptr;if(!ok(LiteRtGetNumModelSignatures(r.model,&n),"signature_count")||n!=1||!ok(LiteRtGetModelSignature(r.model,0,&sig),"signature")||!sig||!ok(LiteRtGetNumSignatureInputs(sig,&n),"input_count")||n!=2||!ok(LiteRtGetNumSignatureOutputs(sig,&n),"output_count")||n!=1)return 21;
+ if(!prepare(r,sig,1,false))return 21;
+ using Vec=std::array<float,4>;const std::array<Vec,2> a{{{1.5f,-2.f,3.25f,0.f},{-4.f,.5f,7.f,-.25f}}},b{{{2.5f,4.f,-1.25f,8.f},{1.f,-1.5f,-3.f,.25f}}},expected{{{4.f,2.f,2.f,8.f},{-3.f,-1.f,4.f,0.f}}};
+ for(size_t i=0;i<a.size();i++)if(!invoke(r,a[i],b[i],expected[i]))return 21;
+ const std::array<float,8> wide_a{{1.5f,-2.f,3.25f,0.f,-4.f,.5f,7.f,-.25f}},wide_b{{2.5f,4.f,-1.25f,8.f,1.f,-1.5f,-3.f,.25f}},wide_expected{{4.f,2.f,2.f,8.f,-3.f,-1.f,4.f,0.f}};
+ if(!prepare(r,sig,2,true)||!invoke(r,wide_a,wide_b,wide_expected))return 21;
+ if(!prepare(r,sig,1,true)||!invoke(r,a[1],b[1],expected[1]))return 21;
+ std::printf("PASS actual CPU LiteRT ADD FLOAT32 initial [1,4] twice, resize [2,4] exact [4,2,2,8,-3,-1,4,0], resize back [1,4] exact [-3,-1,4,0]; no trained weights\n");return 0;
+}
