@@ -1,0 +1,139 @@
+name: Bob 0.72 exact draft-context QA (synthetic transport only)
+on:
+  push:
+    branches: [bob/qa-host-draft-receipt072]
+    paths: ['qa-work/pracus-host-draft-receipt072-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  BOB_TEST_ONLY: '1'
+jobs:
+  context-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == 'a27654992c22dfbb2e24ee605e3397552c94cb34'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and reviewed disposable overlay
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          $exactRoot="$env:RUNNER_TEMP/bob-receipt072"
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/host-receipt072/materialize072.py']); assert hashlib.sha256(b).hexdigest()=='c80a750a05b55cee84b2b0fe5d2d1dc48f5bfee65ec848dd4efcfafbafe26413'; exec(compile(b,'exact-guard','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA '4d8530dcf6d598002ce39a4ef0dd24264888d8dc03478268fab69f39a5abf1c1' | Tee-Object result/exact-overlay.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "BOB_RECEIPT_ROOT=$exactRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "BOB_QA_PROOF_DIR=$((Resolve-Path result).Path)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Push-Location "$exactRoot/bob-python"
+          python -m unittest tests.test_context_window059 tests.test_conversation059 tests.test_conversation_export055 tests.test_conversation_switch065 tests.test_text_versions067 tests.test_writing059 tests.test_writing_check059 tests.test_writing_revision066 2>&1 | Tee-Object "$env:BOB_QA_PROOF_DIR/legacy50.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Pop-Location
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows Chromium writing follow-up and verified no-completion hold
+        shell: pwsh
+        run: |
+          python "$env:BOB_RECEIPT_ROOT/qa-work/browser_required_context072.py" | Tee-Object result/windows-ui.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Quiet -Pattern '^PASS actual Windows UI synthetic managed transport' result/windows-ui.txt)) { exit 1 }
+      - name: Exact synthetic proof to logs only
+        if: always()
+        shell: pwsh
+        run: |
+          python qa-work/emit_pilot070_proof.py result conversation-windows
+  context-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == 'a27654992c22dfbb2e24ee605e3397552c94cb34'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and disposable QA signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          export BOB_RECEIPT_ROOT="$RUNNER_TEMP/bob-receipt072"
+          echo "BOB_RECEIPT_ROOT=$BOB_RECEIPT_ROOT" >> "$GITHUB_ENV"
+          test "$(sha256sum qa-work/host-receipt072/materialize072.py | cut -d' ' -f1)" = c80a750a05b55cee84b2b0fe5d2d1dc48f5bfee65ec848dd4efcfafbafe26413
+          python3 qa-work/host-receipt072/materialize072.py "$PWD" "$BOB_RECEIPT_ROOT" "$GITHUB_SHA" 4d8530dcf6d598002ce39a4ef0dd24264888d8dc03478268fab69f39a5abf1c1 | tee result/exact-overlay.txt
+          cp result/source.txt "$RUNNER_TEMP/receipt-source.txt"
+          cd "$BOB_RECEIPT_ROOT"
+          mkdir -p result
+          cp "$RUNNER_TEMP/receipt-source.txt" result/source.txt
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          python3 qa-work/inject_required_context072.py --test-only
+          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = b2aedcaccad45bdeb7024905675c9db4ec6ff4bfb945dbd19eb1020c44826901
+          test "$(sha256sum qa-work/inject_light_coder067.py | cut -d' ' -f1)" = a5107b0da1803101d4800fe7fc100c90754faddf2c7cd25f5dca71fd9042208a
+          sed -i 's/versionCode="50"/versionCode="72"/;s/versionName="0.50"/versionName="0.72"/' bob-android/AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
+          sha256sum bob-android/AndroidManifest.xml bob-android/src/pl/localagent/ai/MainActivity.java | tee result/qa-injections.txt
+          archive="$RUNNER_TEMP/geometry-manifold4.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/geometry-assets" "$PWD" | tee result/geometry-assets.log
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+      - name: Actual API35 emulator UI synthetic required-context proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$BOB_RECEIPT_ROOT"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work"
+          echo 'no' | avdmanager create avd --force -n bobreceiptqa -p "$ANDROID_AVD_HOME/bobreceiptqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobreceiptqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          apkpath="$(adb shell pm path pl.localagent.ai.bob | tr -d '\r' | sed -n 's/^package://p')"
+          test -n "$apkpath"
+          adb pull "$apkpath" "$RUNNER_TEMP/installed-QA.apk" >/dev/null
+          cmp "$RUNNER_TEMP/Bob-QA.apk" "$RUNNER_TEMP/installed-QA.apk"
+          sha256sum "$RUNNER_TEMP/Bob-QA.apk" | cut -d' ' -f1 > result/qa-apk.sha256
+          python3 qa-work/android_required_context072.py 2>&1 | tee result/native-ui.txt
+          grep -q '^PASS actual Android UI synthetic transport' result/native-ui.txt
+      - name: Exact synthetic proof to logs only
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "${BOB_RECEIPT_ROOT:-/nonexistent}/result" ]; then cp -a "$BOB_RECEIPT_ROOT/result/." result/; fi
+          python qa-work/emit_pilot070_proof.py result conversation-android

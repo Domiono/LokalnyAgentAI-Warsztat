@@ -1,0 +1,1 @@
+QA-only exact stage4 synthetic required-context UI, no inference, no product release.

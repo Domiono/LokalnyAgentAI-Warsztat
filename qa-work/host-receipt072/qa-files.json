@@ -1,0 +1,21 @@
+{
+  "base-map.json": "94f9f1a300e8c1d1eaceac7044c22347d0d138af37d1f2e592c171f8c45a17da",
+  "delta-source/bob-android/src/pl/localagent/ai/BoundWriting072.java": "6874613dbaac3318666fa457e28ec05c5e994e72bc8e009dc9baec9298771d6e",
+  "delta-source/bob-android/src/pl/localagent/ai/ChatContextSnapshot068.java": "22210f660f7f14dee145a7ac47a1e77845724ad0f3d74644ce9f0116ce28bf8b",
+  "delta-source/bob-android/src/pl/localagent/ai/ChatProtocol.java": "6880e5471eb98cb98a807c921d41e6a4e1743a6ade9f4b3d74e966371e982a2e",
+  "delta-source/bob-android/src/pl/localagent/ai/DraftContext072.java": "72fdda63b89297551b0b6287a4f708fdc07ab013191f0befa370bfe579689b67",
+  "delta-source/bob-android/src/pl/localagent/ai/MainActivity.java": "cf5506f022710eb9854e4514f58e14c02a67540d6fffbb43e45edb6ff538b701",
+  "delta-source/bob-android/src/pl/localagent/ai/RequiredContext072.java": "07a23e59a7abf11f0d5c89b5184eaea2efe242a7273dc9c9ed3eaa7bcaed75b8",
+  "delta-source/bob-python/agent.py": "fc7a150260f128158bd96b048808d41c5614b5ab6b7996ce8c11765f1bb80ff1",
+  "delta-source/bob-python/bound_writing072.py": "3cf4bdb8ce208a6f27ed59d0c15be88f2c4766f77a2b293108168f5e3b804625",
+  "delta-source/bob-python/chat_agent.py": "bdf564b49481f028aeb36cca2f80ead4ccb6d40ccc5b2dbcd0ee1f424eb9e371",
+  "delta-source/bob-python/host_draft_receipt072.py": "0cbe2aeb3d730c50f852be544fdd33108ee922a615618874a8b1cc013e804525",
+  "delta-source/bob-python/required_context072.py": "2bd255b37a7091bea970736854d57ddd6d0d8de26820269d1e46f6e6f4c7f43f",
+  "materialize072.py": "c80a750a05b55cee84b2b0fe5d2d1dc48f5bfee65ec848dd4efcfafbafe26413",
+  "overlay-delta.json": "20bef5e8d209229198f8be804f8198675e848da32f1590f4895272f7bafe27fe",
+  "qa-work/android_required_context072.py": "407478824c67819bbd8c79e60e9695c42581dcda7b5dfa6118b25d53c68e2846",
+  "qa-work/browser_required_context072.py": "9621f61fac8c3b12513b17616c97e8b8076b3043858477964e58654316569e9a",
+  "qa-work/inject_required_context072.py": "cb4c3903d7b2d5ea67b847dfcee1647665de70f569aa96792afbbb5ce8d653b6",
+  "qa-work/required_context_desktop_server072.py": "ee0398e6d36798a4e3fb76e04840ea754f9f843f0ca18ab0e40eeeb7007b6f68",
+  "qa-work/required_context_fake_engine072.py": "3ad4cc1437d9fb46e0e403eaac491f4ab419ae593b79c95e49299fbc094a8be6"
+}

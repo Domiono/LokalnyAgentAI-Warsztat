@@ -1,0 +1,50 @@
+"""Inert actual native UI gate for disposable API35 emulator. Fake process/transport only."""
+import os,json,hashlib,time,xml.etree.ElementTree as ET
+from pathlib import Path
+from android_controls import adb,node,tap,capture,last_turn
+from android_input065 import send_exact
+assert os.environ.get('BOB_DISPOSABLE_HISTORY')=='1' and adb('get-serialno').startswith(b'emulator-')
+pkg='pl.localagent.ai.bob'
+MESSAGE='Nie przekazałem pytania do modelu, bo potrzebuje poprzedniego tekstu lub wyniku w pełnej postaci. Podaj krótszy fragment i ponów pytanie albo zadaj samodzielne pytanie.'
+LONG=('QA dlugi opis fikcyjnej wyspy i zatoki. '*120).strip()
+def private(*a):return adb('shell','run-as',pkg,*a)
+def journal():
+    raw=adb('exec-out','run-as',pkg,'cat','shared_prefs/private_agent.xml')
+    entry=ET.fromstring(raw).find("string[@name='chat_history']")
+    return json.loads(entry.text) if entry is not None else []
+def trace():return adb('logcat','-d','-s','BobReceiptQA:I').decode()
+def start():
+    adb('shell','am','start','-W','-n',pkg+'/pl.localagent.ai.MainActivity');node('Bob AI')
+def turn(q,expected,visible=None):
+    tap(node('Ta wiadomość: standardowo'));node('Ta wiadomość: lokalnie')
+    send_exact(q);node(visible or expected[:80]);last_turn(expected,submitted=q,exact=True)
+    return journal()
+adb('shell','am','force-stop',pkg);private('mkdir','-p','files')
+private('touch','files/qa-light-coder067','files/qa-draft-receipt072')
+adb('logcat','-c')
+try:
+    start();assert journal()==[]
+    h1=turn('Napisz opis: dluga fikcyjna wyspa.',LONG,'QA dlugi opis fikcyjnej wyspy')
+    assert h1[-1]['anchor']=={'kind':'writing'}
+    h2=turn('Kontynuuj.',MESSAGE,'Nie przekazałem pytania do modelu')
+    assert h2[:-2]==h1 and h2[-1]['anchor']['kind']=='interrupted_generation'
+    log=trace();assert log.count('complete long')==1 and log.count('count-drop 072')>=1 and 'UNEXPECTED' not in log and log.count('complete ')==1,log
+    capture('required-context072-hold')
+    adb('shell','am','force-stop',pkg);start();assert journal()==h2
+    h3=turn('Napisz opis: nowy temat o lesie.','QA nowy niezalezny temat.')
+    assert h3[:-2]==h2
+    h4=turn('Napisz opis jeziora w pieciu slowach.','Ciche jezioro odbijalo jasne chmury.')
+    assert h4[:-2]==h3
+    h5=turn('W trzech slowach.','Jezioro odbija chmury.')
+    assert h5[:-2]==h4
+    capture('required-context072-retry')
+    log=trace()
+    assert [log.count('complete '+x) for x in ('long','independent','short','revision-first','revision-retry')]==[1]*5,log
+    assert log.count('complete ')==5 and 'UNEXPECTED' not in log,log
+    assert 'complete revision-retry rows=6' in log,log
+    assert hashlib.sha256(adb('exec-out','run-as',pkg,'cat','files/bielik-15b-chat.gguf')).hexdigest()==hashlib.sha256(b'chat').hexdigest()
+    Path('result/required-context072-trace.txt').write_text(log)
+    print('PASS actual Android UI synthetic transport: exact natural followup held with no completion, restart history exact, independent turn succeeded, both short revisions carried full required source; no model inference',flush=True)
+finally:
+    adb('shell','am','force-stop',pkg)
+    private('rm','-f','files/qa-light-coder067','files/qa-draft-receipt072','files/model.gguf','files/bielik-15b-chat.gguf')
