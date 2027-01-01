@@ -95,7 +95,7 @@ final class VisibleEvidence {
   checkpoint.run();
   // Remove hidden ancestors before choosing the article. Removing a detached
   // hidden root afterwards would still leave its descendants traversable.
-  doc.select("script,style,noscript,template,svg,iframe,[hidden],[aria-hidden=true]").remove();
+  doc.select("script,style,noscript,template,svg,iframe,dialog:not([open]),[hidden],[aria-hidden=true]").remove();
   for(Element e:doc.select("[style],[aria-hidden]"))if(hiddenSelf(e))e.remove();
   String title=clip(doc.title(),180);
   List<String[]> anchors=new ArrayList<>();
@@ -178,7 +178,8 @@ final class VisibleEvidence {
  static final Set<String> SKIP=new HashSet<>(Arrays.asList("head","script","style","noscript","template","svg","iframe","nav","footer","aside","header","form"));
  static boolean tableHiddenSelf(Element e){return SKIP.contains(e.normalName())||hiddenSelf(e);}
  static boolean hiddenSelf(Element e){
-  if(e.hasAttr("hidden")||e.attr("aria-hidden").trim().equalsIgnoreCase("true"))return true;
+  // Static inactive dialog: boolean open is presence-based.
+  if((e.normalName().equals("dialog")&&!e.hasAttr("open"))||e.hasAttr("hidden")||e.attr("aria-hidden").trim().equalsIgnoreCase("true"))return true;
   if(!e.hasAttr("style"))return false;
   String style=SPACE.matcher(e.attr("style").toLowerCase(Locale.ROOT)).replaceAll("");
   return style.contains("display:none")||style.contains("visibility:hidden");

@@ -13,6 +13,9 @@ def clean(s):return " ".join(s.split())
 def hidden_element(tag, attrs):
     """Shared by the link, metadata and body readers (no CSS engine)."""
     return (tag in {"script","style","noscript","template","svg","iframe"}
+            # Closed dialog content is inactive in a static HTML capture. The
+            # boolean open attribute is tested by presence, not its value.
+            or (tag == "dialog" and "open" not in attrs)
             or "hidden" in attrs
             or str(attrs.get("aria-hidden","")).strip().lower()=="true"
             or bool(re.search(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)", attrs.get("style") or "", re.I)))
