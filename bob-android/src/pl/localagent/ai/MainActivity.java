@@ -844,7 +844,7 @@ public class MainActivity extends Activity {
               }).show();return;
         }
         new AlertDialog.Builder(this).setTitle("Warsztat 3D lokalnie")
-          .setItems(new String[]{"Nowy model","Wyłącz test"},(d,w)->{
+          .setItems(new String[]{"Nowy model","Wyłącz test","Zestaw edytowalnych części (test)"},(d,w)->{
               if(w==1){if(geometryPilot070!=null)geometryPilot070.cancel();geometryPilot070=null;prefs.edit().putBoolean(GEOMETRY_OPT070,false).commit();return;}
               try{
                   if(geometryPilot070==null)geometryPilot070=new GeometryPilotAndroid070(new GeometryPilotAndroid070.Host(){
@@ -867,7 +867,7 @@ public class MainActivity extends Activity {
                       public void status(String s){showChatStatus(s);}
                       public void acceptedDraft(){hideNativeFrame070();}
                   });
-                  geometryPilot070.open();
+                  if(w==2)geometryPilot070.openAssembly();else geometryPilot070.open();
               }catch(Exception e){showChatStatus(GeometryReviewState070.HOLD);}
           }).setNegativeButton("Zamknij",null).show();
     }

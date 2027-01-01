@@ -39,10 +39,10 @@ final class GeometryTypedPlan070 {
   GeometryReceiptBridge070.Ray ray()throws Exception{return new GeometryReceiptBridge070.Ray(origin,2,-1,clear,clear?0:Math.max(.00001,distance-.001),clear?0:distance+.001);}
   String summary(){return "Pionowo w dół od "+n(origin[0]*100)+" / "+n(origin[1]*100)+" / "+n(origin[2]*100)+" cm: "+(clear?"wolny przelot":"pierwsza powierzchnia po "+n(distance*100)+" cm (±1 mm)");}
  }
- private final byte[] source;private final double[] material,lo,hi;final int holes;private final Check[] checks;final String human;final double maxVolume;
+ private final byte[] source;private final double[] material,lo,hi;final int holes;private final Check[] checks;private final Part[] retainedParts;final String human;final double maxVolume;
  GeometryTypedPlan070(List<Part> input,double[] m,double[] loCm,double[] hiCm,int holes,List<Check> checks)throws Exception{
   need(input!=null&&input.size()>=1&&input.size()<=6&&m!=null&&m.length==5&&checks!=null&&checks.size()>=1&&checks.size()<=8,"Wybierz bryły, materiał i kontrolę.");
-  this.material=m.clone();for(double v:material)finite(v,0,1);
+  retainedParts=input.toArray(new Part[0]);this.material=m.clone();for(double v:material)finite(v,0,1);
   lo=cm(loCm,-1500,1500);hi=cm(hiCm,-1500,1500);for(int i=0;i<3;i++)need(lo[i]<hi[i],"Nieprawidłowe granice modelu.");
   need(holes>=0&&holes<=20,"Liczba otworów.");this.holes=holes;this.checks=checks.toArray(new Check[0]);double vmax=1;
   for(int i=0;i<3;i++)vmax*=hi[i]-lo[i];maxVolume=Math.min(1000,vmax+1.e-6);need(maxVolume>1.e-10,"Nieprawidłowa objętość.");
@@ -63,7 +63,18 @@ final class GeometryTypedPlan070 {
   human.append("Sprawdzę zamkniętą, spójną siatkę, materiał, granice i zadane promienie; objętość dodatnią nie większą niż obwiednia. Podgląd geometrii, nie render fotograficzny.");this.human=human.toString();
  }
  static String combine(Op o,List<String> shapes){return "{\"op\":\""+(o==Op.UNION?"union":o==Op.DIFFERENCE?"difference":"intersection")+"\",\"shapes\":["+String.join(",",shapes)+"]}";}
+ static double[] toCm(double[] a){double[] v=new double[a.length];for(int i=0;i<a.length;i++)v[i]=BigDecimal.valueOf(a[i]).movePointRight(2).doubleValue();return v;}
+ double[] materialPercent(){return toCm(material);}
+ GeometryTypedPlan070 withMaterialPercent(double[] values)throws Exception{
+  need(values!=null&&values.length==5,"Materiał.");double[] m=new double[5];for(int i=0;i<5;i++)m[i]=BigDecimal.valueOf(finite(values[i],0,100)).movePointLeft(2).doubleValue();
+  return new GeometryTypedPlan070(Arrays.asList(retainedParts),m,toCm(lo),toCm(hi),holes,Arrays.asList(checks));
+ }
  String sourceText(){return new String(source,StandardCharsets.UTF_8);}
  byte[] source(){return source.clone();}
+ /** Exact existing typed form facts for independently checked multi-part host assembly. */
+ String assemblyApproved(){
+  StringJoiner ray=new StringJoiner(",","[","]");for(Check r:checks)ray.add("{\"origin\":"+vec(r.origin)+",\"axis\":2,\"direction\":-1,\"hit\":"+(!r.clear)+"}");
+  return "{\"geometry\":"+sourceText()+",\"proof\":{\"bounds\":["+vec(lo)+","+vec(hi)+"],\"genus\":"+holes+",\"volume_range\":[0.0000000001,"+n(maxVolume)+"],\"rays\":"+ray+"}}";
+ }
  GeometryReceiptBridge070 bridge()throws Exception{GeometryReceiptBridge070.Ray[] r=new GeometryReceiptBridge070.Ray[checks.length];for(int i=0;i<r.length;i++)r[i]=checks[i].ray();return new GeometryReceiptBridge070(source,material,lo,hi,holes,1.e-10,maxVolume,r);}
 }

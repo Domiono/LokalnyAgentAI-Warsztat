@@ -2,8 +2,9 @@
 import base64,hashlib,hmac,os,subprocess
 from pathlib import Path
 import goal_contract068 as c
-from geometry_desktop_review070 import Review,LocalRuntime,need
-ACTIONS=("pilot070_geometry_status","pilot070_geometry_enable","pilot070_geometry_disable","pilot070_geometry_prepare","pilot070_geometry_select","pilot070_geometry_discard","pilot070_geometry_export")
+from geometry_desktop_review070 import LocalRuntime,need
+from assembly_review071 import AssemblyReview as Review
+ACTIONS=("pilot070_geometry_status","pilot070_geometry_enable","pilot070_geometry_disable","pilot070_geometry_prepare","pilot070_geometry_select","pilot070_geometry_discard","pilot070_geometry_export","pilot070_geometry_revise")
 def scope(state):
  rows=state.chat.db.execute("SELECT id,role,content,context_reset FROM chat_messages ORDER BY id").fetchall()
  # HTTP browser epoch advances on ambiguous frame offer before any accepted history.
@@ -77,10 +78,13 @@ def action(state,name,data):
  s=scope(state)
  if name=="pilot070_geometry_prepare":
   need(set(data)=={"form"});t,summary=p.offer(data["form"],s,True);return {"token":t,"summary":summary,"saved":False}
+ if name=="pilot070_geometry_revise":
+  need(set(data)=={"token","name","material","pivot_cm","confirmation"} and data["confirmation"] is True)
+  t,summary=p.offer_revision(data["token"],s,data["name"],data["material"],data["pivot_cm"],True);return {"token":t,"summary":summary,"saved":False}
  if name=="pilot070_geometry_select":
   need(set(data)=={"token","confirmation"} and data["confirmation"] is True)
   t,h,png,proof=p.select(data["token"],s,explicit=True,confirmed_idle=lambda:idle(state))
-  return {"token":t,"sha":h,"preview64":base64.b64encode(png).decode(),"summary":f"Rzeczywista siatka: {proof['triangles']} trójkątów, objętość {proof['volume']:.6g} m³. Podgląd geometrii, nie zdjęcie. Projekt bez zmian.","saved":False}
+  return {"token":t,"sha":h,"preview64":base64.b64encode(png).decode(),"assembly":proof.get("assembly",False),"assembly_parts":[{"name":x["name"],"material":x["form"]["material"],"pivot_cm":x["pivot_cm"]} for x in p._assembly_current["form"]["assembly"]] if proof.get("assembly") else [],"summary":f"Rzeczywista siatka: {proof['triangles']} trójkątów, objętość {proof['volume']:.6g} m³. Podgląd geometrii, nie zdjęcie. Projekt bez zmian.","saved":False}
  if name=="pilot070_geometry_discard":
   need(set(data)=={"token","confirmation"});p.discard(data["token"],s,data["confirmation"]);return {"saved":False}
  if name=="pilot070_geometry_export":

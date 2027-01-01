@@ -11,7 +11,7 @@ final class GeometryReviewState070 {
  static final String HOLD="Model niezatwierdzony lub nieaktualny. Niczego nie zapisano.";
  private final boolean enabled;private final byte[] key;private final Clock clock;
  private long epoch;private String scope,offer,review,export,glbSha;private long until;
- private GeometryTypedPlan070 plan;private Work active;private byte[] glb;
+ private GeometryTypedPlan070 plan;private Work active;private byte[] glb;private GeometryAssemblyTyped071 assemblyPlan;private GeometryAssemblyWork071 assemblyActive;private GeometryAssemblyWork071.Saved assemblyPrior,assemblyCurrent;private GeometryAssemblyTyped071 assemblyReviewedPlan;
  static void need(boolean b)throws IOException{if(!b)throw new IOException(HOLD);}
  static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte q:b)s.append(String.format(Locale.ROOT,"%02x",q&255));return s.toString();}
  static String sha(byte[] b)throws Exception{return hex(MessageDigest.getInstance("SHA-256").digest(b));}
@@ -34,6 +34,33 @@ final class GeometryReviewState070 {
   String digest=sha(p.source())+":"+sha(p.human.getBytes(StandardCharsets.UTF_8));
   long owner=epoch,newUntil=deadline(owner,30000);cancel();scope=currentScope;plan=p;until=newUntil;
   offer=seal("draft",digest);return new Draft(offer,p.human);
+ }
+ synchronized Draft offerAssembly(GeometryAssemblyTyped071 p,String currentScope,boolean explicit)throws Exception{return offerAssembly(p,currentScope,explicit,null);}
+ private Draft offerAssembly(GeometryAssemblyTyped071 p,String currentScope,boolean explicit,GeometryAssemblyWork071.Saved prior)throws Exception{
+  need(enabled&&explicit&&p!=null&&currentScope!=null&&currentScope.matches("[a-f0-9]{64}"));p.sources();
+  String digest=sha(p.plan())+":"+sha(p.human.getBytes(StandardCharsets.UTF_8));long owner=epoch,newUntil=deadline(owner,30000);cancel();scope=currentScope;assemblyPlan=p;assemblyPrior=prior;until=newUntil;offer=seal("assembly-draft",digest);return new Draft(offer,p.human);
+ }
+ synchronized Draft reviseAssembly(String token,String currentScope,String name,double[] materialPercent,double[] pivotCm,boolean explicit)throws Exception{
+  need(same(review,token)&&assemblyCurrent!=null&&assemblyReviewedPlan!=null);long owner=epoch;GeometryAssemblyWork071.Saved prior=assemblyCurrent;
+  need(current(currentScope)&&owns(owner)&&same(review,token)&&prior==assemblyCurrent&&explicit);
+  GeometryAssemblyTyped071 revised=prior.revised(name,materialPercent,pivotCm);need(owns(owner)&&prior==assemblyCurrent);
+  return offerAssembly(revised,currentScope,true,prior);
+ }
+ synchronized List<GeometryAssemblyTyped071.Component> assemblyParts(Review r,String currentScope)throws Exception{
+  need(r!=null&&same(review,r.token)&&assemblyReviewedPlan!=null);long owner=epoch;need(current(currentScope)&&owns(owner)&&same(review,r.token)&&assemblyReviewedPlan!=null);return assemblyReviewedPlan.parts();
+ }
+ synchronized GeometryAssemblyWork071 selectAssembly(String token,String currentScope,boolean explicit,boolean confirmedIdle)throws Exception{
+  need(same(offer,token)&&assemblyPlan!=null&&assemblyActive==null&&active==null);long owner=epoch;
+  try{need(current(currentScope)&&owns(owner)&&explicit&&confirmedIdle&&same(offer,token));long newUntil=deadline(owner,75000);offer=null;until=newUntil;
+   GeometryAssemblyWork071 candidate=new GeometryAssemblyWork071(owner,seal("assembly-compute",sha(assemblyPlan.plan())),assemblyPlan,assemblyPrior);need(owns(owner));assemblyActive=candidate;return candidate;
+  }catch(Exception e){cancelOwned(owner);throw e;}
+ }
+ synchronized boolean assemblyAlive(GeometryAssemblyWork071 task,String currentScope){long owner=epoch;return task!=null&&task==assemblyActive&&task.epoch==owner&&current(currentScope)&&owns(owner)&&task==assemblyActive;}
+ synchronized Review finishAssembly(GeometryAssemblyWork071 task,GeometryAssemblyWork071.Verified result,String currentScope)throws Exception{
+  need(task!=null&&task==assemblyActive&&task.epoch==epoch);long owner=epoch;
+  try{need(current(currentScope)&&owns(owner)&&task==assemblyActive);byte[] b=result.bytes(task);need(b.length>=20&&b.length<=6*1024*1024&&owns(owner));long newUntil=deadline(owner,60000);
+   assemblyCurrent=task.saved(result);assemblyReviewedPlan=assemblyPlan;task.cancel();assemblyActive=null;assemblyPlan=null;assemblyPrior=null;glb=b.clone();glbSha=sha(glb);until=newUntil;review=seal("review",glbSha);return new Review(review,glbSha,glb);
+  }catch(Exception e){cancelOwned(owner);throw e;}
  }
  synchronized Work select(String token,String currentScope,boolean explicit,boolean confirmedIdle)throws Exception{
   // Foreign/stale token never owns cleanup.
@@ -60,10 +87,10 @@ final class GeometryReviewState070 {
   finally{cancelOwned(owner);}
  }
  synchronized void discard(String token,String currentScope,boolean explicit)throws Exception{
-  need(same(offer,token)||same(review,token)||same(export,token)||active!=null&&same(active.token,token));long owner=epoch;
+  need(same(offer,token)||same(review,token)||same(export,token)||active!=null&&same(active.token,token)||assemblyActive!=null&&same(assemblyActive.token,token));long owner=epoch;
   try{need(current(currentScope)&&owns(owner)&&explicit);}
   finally{cancelOwned(owner);}
  }
- synchronized boolean pending(String currentScope){return current(currentScope)&&(offer!=null||review!=null||export!=null||active!=null);}
- synchronized void cancel(){epoch++;if(active!=null)active.cancel();scope=offer=review=export=glbSha=null;plan=null;active=null;glb=null;until=0;}
+ synchronized boolean pending(String currentScope){return current(currentScope)&&(offer!=null||review!=null||export!=null||active!=null||assemblyActive!=null);}
+ synchronized void cancel(){epoch++;if(active!=null)active.cancel();if(assemblyActive!=null)assemblyActive.cancel();assemblyActive=null;assemblyPlan=null;assemblyPrior=null;assemblyCurrent=null;assemblyReviewedPlan=null;scope=offer=review=export=glbSha=null;plan=null;active=null;glb=null;until=0;}
 }

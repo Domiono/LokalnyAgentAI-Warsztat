@@ -1,0 +1,175 @@
+name: Bob 0.71 local multi-solid geometry native UI
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-assembly071-native.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  geometry-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and official scoped local dependencies
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if ((git rev-parse 'HEAD^') -ne 'e10b6efa0c8e80049b71e305f8cd782bbab45238') { throw 'reviewed parent mismatch' }
+          git rev-parse 'HEAD^' | Tee-Object result/source-parent.txt
+          $expected=@('.github/workflows/bob-pilot-071-assembly-native.yml', 'bob-android/src/pl/localagent/ai/GeometryAssemblyHost071.java', 'bob-android/src/pl/localagent/ai/GeometryAssemblyTyped071.java', 'bob-android/src/pl/localagent/ai/GeometryAssemblyVisual071.java', 'bob-android/src/pl/localagent/ai/GeometryAssemblyWork071.java', 'bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java', 'bob-android/src/pl/localagent/ai/GeometryReviewState070.java', 'bob-android/src/pl/localagent/ai/GeometryTypedPlan070.java', 'bob-android/src/pl/localagent/ai/GeometryVisualForm070.java', 'bob-android/src/pl/localagent/ai/MainActivity.java', 'bob-python/assembly_mesh071.py', 'bob-python/assembly_review071.py', 'bob-python/geometry_gui070.py', 'bob-python/gui.py', 'qa-work/geometry071/TestGeometryAssemblyOwnership071.java', 'qa-work/geometry071/TestGeometryAssemblyTyped071.java', 'qa-work/geometry071/android_assembly071.py', 'qa-work/geometry071/blender_assembly071.py', 'qa-work/geometry071/blender_ownership071.py', 'qa-work/geometry071/browser_assembly071.py', 'qa-work/geometry071/browser_assembly_native071.py', 'qa-work/geometry071/double_holder-form.json', 'qa-work/geometry071/http_assembly071.py', 'qa-work/geometry071/recess_disk-form.json', 'qa-work/geometry071/test_state071.py', 'qa-work/pracus-assembly071-native.txt') | Sort-Object
+          $actual=@(git diff --name-only HEAD^ HEAD) | Sort-Object
+          if (($actual -join "`n") -ne ($expected -join "`n")) { throw 'unreviewed paths changed' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-assembly071-native.txt).Trim() -ne "A`tqa-work/pracus-assembly071-native.txt") { throw 'marker not newly added' }
+          # Windows checkout may transform LF. Never change its config or files.
+          # Bootstrap directly from the exact committed raw Git blob; materialize
+          # isolated source and independently verify every tracked Git object.
+          $proofDir=(Resolve-Path result).Path
+          $ref="$PWD/qa-work/geometry070/reference/geometry/geometry.mjs"
+          (Get-FileHash -Algorithm SHA256 $ref).Hash.ToLowerInvariant() | Out-File -Encoding utf8 "$proofDir/reference-before-sha.txt"
+          $exactRoot="$env:RUNNER_TEMP/geometry-exact-source"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object "$proofDir/exact-git-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $actual=(Get-FileHash -Algorithm SHA256 "$exactRoot/qa-work/geometry070/reference/geometry/geometry.mjs").Hash.ToLowerInvariant()
+          $actual | Out-File -Encoding utf8 "$proofDir/reference-after-sha.txt"
+          if ($actual -ne 'f525bd0c345aa9346268e32586afb85cea4b283594e64883bf4ed634ee21f80a') { throw 'audited reference checkout bytes' }
+          if ((Get-FileHash "$exactRoot/bob-python/assembly_mesh071.py").Hash -ne '5d2469ee2d99002936590a8e1e399043844b43d4c6705157a780800cc1651e46') { throw 'tracked assembly bytes mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/assembly_review071.py").Hash -ne '1594dd500dbe947ea282ec6646404b9200424e5bf188c117ac1626611de4262a') { throw 'tracked assembly bytes mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/geometry071/browser_assembly_native071.py").Hash -ne '2f902eb67dc67a145bc1358294b2bd663737611f0e14b537cedb534ba2ecba2a') { throw 'tracked assembly bytes mismatch' }
+          $qa="$exactRoot/qa-work/geometry070"
+          $env:PYTHONPATH="$exactRoot/qa-work/geometry071;$qa;$exactRoot/bob-python;$exactRoot/qa-work"
+          Push-Location $exactRoot
+          $archive="$env:RUNNER_TEMP/manifold-3d-4.0.0.tgz"
+          curl.exe --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o $archive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python "$qa/provision_geometry_ci070.py" desktop "$qa/reference" $archive "$env:RUNNER_TEMP/geometry-engine" "$exactRoot" | Tee-Object "$proofDir/geometry-assets.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $nodeZip="$env:RUNNER_TEMP/node-v24.24.0-win-x64.zip"
+          curl.exe --fail --location --proto '=https' --max-time 120 --max-filesize 37858374 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -o $nodeZip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash -Algorithm SHA256 $nodeZip).Hash.ToLowerInvariant() -ne '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc') { throw 'Node archive hash' }
+          # Verify actual official archive/exe/full distributed LICENSE; no LF normalization in runtime.
+          python "$qa/test_node_pin070.py" $nodeZip 2>&1 | Tee-Object "$proofDir/node-distribution-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proofDir/node-distribution-proof.txt" -Pattern '^PASS actual exact official ZIP/exe/full distributed LICENSE provision')) { throw 'missing official distribution proof' }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Actual fixed packaged runtime in the production no-model CLI and managed launcher helper.
+          # No Node PATH executable, no arbitrary model execution.
+          python "$exactRoot/qa-work/geometry071/browser_assembly_native071.py" $nodeZip "$env:RUNNER_TEMP/geometry-engine/geometry.mjs" 2>&1 | Tee-Object "$proofDir/geometry-windows-ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proofDir/geometry-windows-ui.txt" -Pattern '^PASS ASSEMBLY071 WINDOWS actual production launcher and Chromium')) { throw 'missing actual UI gate' }
+          'PASS exact source, verified Node Windows standalone, multi-solid named component revision and exact downloadable GLB via Chromium' | Out-File -Encoding utf8 "$proofDir/status.txt"
+          Pop-Location
+      - name: Exact bounded proof only
+        if: always()
+        run: python qa-work/geometry070/emit_geometry_proof070.py result geometry-windows
+  geometry-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and license verified local geometry sandbox APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = e10b6efa0c8e80049b71e305f8cd782bbab45238
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-assembly-native.yml' 'bob-android/src/pl/localagent/ai/GeometryAssemblyHost071.java' 'bob-android/src/pl/localagent/ai/GeometryAssemblyTyped071.java' 'bob-android/src/pl/localagent/ai/GeometryAssemblyVisual071.java' 'bob-android/src/pl/localagent/ai/GeometryAssemblyWork071.java' 'bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java' 'bob-android/src/pl/localagent/ai/GeometryReviewState070.java' 'bob-android/src/pl/localagent/ai/GeometryTypedPlan070.java' 'bob-android/src/pl/localagent/ai/GeometryVisualForm070.java' 'bob-android/src/pl/localagent/ai/MainActivity.java' 'bob-python/assembly_mesh071.py' 'bob-python/assembly_review071.py' 'bob-python/geometry_gui070.py' 'bob-python/gui.py' 'qa-work/geometry071/TestGeometryAssemblyOwnership071.java' 'qa-work/geometry071/TestGeometryAssemblyTyped071.java' 'qa-work/geometry071/android_assembly071.py' 'qa-work/geometry071/blender_assembly071.py' 'qa-work/geometry071/blender_ownership071.py' 'qa-work/geometry071/browser_assembly071.py' 'qa-work/geometry071/browser_assembly_native071.py' 'qa-work/geometry071/double_holder-form.json' 'qa-work/geometry071/http_assembly071.py' 'qa-work/geometry071/recess_disk-form.json' 'qa-work/geometry071/test_state071.py' 'qa-work/pracus-assembly071-native.txt' | LC_ALL=C sort)
+          test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-assembly071-native.txt)" = "$(printf 'A\tqa-work/pracus-assembly071-native.txt')"
+          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = 89515787a91bde1c8991c0e55cc519f1d9a73305b9c907357210c9714d4c2467
+          test "$(sha256sum bob-android/src/pl/localagent/ai/GeometryAssemblyHost071.java | cut -d' ' -f1)" = 5dcab7358aff861cf78e4b1b1dd43fe063bef224395911a89a65ab33a4e441da
+          test "$(sha256sum qa-work/geometry071/android_assembly071.py | cut -d' ' -f1)" = 4093bad575d3b30a2f712211b042b71f2a9d03a764680e88bc3fc1acaa4aff46
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa="$PWD/qa-work/geometry070"
+          archive="$RUNNER_TEMP/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 "$qa/provision_geometry_ci070.py" android "$qa/reference" "$archive" "$RUNNER_TEMP/geometry-assets" "$PWD" | tee result/geometry-assets.log
+          # Actual app sources unchanged. The only test APK manifest edit enables run-as inspection of synthetic history.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('bob-android/AndroidManifest.xml');s=p.read_text()
+          n='<application android:label';assert s.count(n)==1
+          p.write_text(s.replace('versionCode="50"','versionCode="71"').replace('versionName="0.50"','versionName="0.71"').replace(n,'<application android:debuggable="true" android:label'))
+          PY
+          git diff --stat | tee result/qa-injections.txt
+          sha256sum bob-android/AndroidManifest.xml | tee -a result/qa-injections.txt
+          test "$(git diff --name-only)" = "bob-android/AndroidManifest.xml"
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+          sha256sum "$RUNNER_TEMP/Bob-QA.apk" | sed 's@  .*@  Bob-QA.apk@' > result/apk.sha256
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,json,hashlib,zipfile
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'Bob-QA.apk') as z:
+           for n,h in m.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+             print(n,h,len(b))
+          PY
+      - name: Actual API35 emulator visual CSG, independent exported GLB checks and restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1 PYTHONPATH="$PWD/qa-work/geometry071:$PWD/qa-work/geometry070:$PWD/bob-python:$PWD/qa-work"
+          echo 'no' | avdmanager create avd --force -n bobgeometryqa -p "$ANDROID_AVD_HOME/bobgeometryqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobgeometryqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          adb shell dumpsys webviewupdate > result/webview.txt
+          adb logcat -c
+          python3 qa-work/geometry071/android_assembly071.py 2>&1 | tee result/geometry-android-ui.txt
+          grep -q '^PASS ASSEMBLY071 ANDROID actual visual components' result/geometry-android-ui.txt
+          adb shell dumpsys meminfo pl.localagent.ai.bob > result/host-memory-after.txt
+          echo 'PASS exact Android API35 VM geometry UI, reviewed original/revised assembly GLB exports and real SAF/restart; not physical S25' > result/status.txt
+      - name: Exact bounded proof only
+        if: always()
+        run: python qa-work/geometry070/emit_geometry_proof070.py result geometry-android

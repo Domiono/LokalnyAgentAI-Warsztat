@@ -46,7 +46,8 @@ final class GeometryVisualForm070 {
   RayRow(Context c){root=col(c);origin=coords(root,"Początek pionowej kontroli",new String[]{"0","0","50"});mode=pick(root,"Co ma być pod punktem?","Pierwsza powierzchnia","Wolny przelot");dist=num(root,"Oczekiwana odległość do powierzchni (cm)","30");}
   GeometryTypedPlan070.Check read()throws Exception{double[] p=triple(origin);boolean clear=mode.getSelectedItemPosition()==1;return new GeometryTypedPlan070.Check(p[0],p[1],p[2],clear,clear?0:d(dist));}
  }
- static void show(Activity c,Listener listener){
+ static void show(Activity c,Listener listener){show(c,listener,()->{});}
+ static void show(Activity c,Listener listener,Runnable dismissed){
   LinearLayout form=col(c);form.setPadding(dp(c,16),dp(c,10),dp(c,16),dp(c,12));ScrollView scroll=new ScrollView(c);scroll.addView(form);
   label(form,"Łącz dowolne proste bryły. Wymiary i położenie w cm, Z = wysokość. Powierzchnie muszą tworzyć jeden zamknięty model.");
   LinearLayout parts=col(c);form.addView(parts);List<PartRow> rows=new ArrayList<>();PartRow base=new PartRow(c,true);rows.add(base);parts.addView(base.root);
@@ -69,16 +70,17 @@ final class GeometryVisualForm070 {
     GeometryTypedPlan070 plan=new GeometryTypedPlan070(ps,new double[]{d(r)/100,d(g)/100,d(b)/100,d(metal)/100,d(rough)/100},triple(lo),triple(hi),(int)h,checks);
     dialog.dismiss();listener.ready(plan);
    }catch(Exception e){error.setText("Nie potwierdziłem planu. Sprawdź wymiary, położenie i warunki kontroli.");}
-  }));dialog.show();
+  }));dialog.setOnDismissListener(v->dismissed.run());dialog.show();
  }
  /** Review actual PNG generated from already verified GLB. No save until distinct UI action. */
- static void preview(Activity c,byte[] png,String summary,Save action){
+ static void preview(Activity c,byte[] png,String summary,Save action){preview(c,png,summary,action,null);}
+ static void preview(Activity c,byte[] png,String summary,Save action,Runnable revise){
   if(png==null||png.length<8||png.length>2*1024*1024||summary==null||summary.length()>8000){action.cancel();return;}
   BitmapFactory.Options opt=new BitmapFactory.Options();opt.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(png,0,png.length,opt);
   if(opt.outWidth!=256||opt.outHeight!=256){action.cancel();return;}Bitmap bitmap=BitmapFactory.decodeByteArray(png,0,png.length);
   if(bitmap==null){action.cancel();return;}LinearLayout form=col(c);ImageView image=new ImageView(c);image.setContentDescription("Zweryfikowana geometria modelu 3D");image.setImageBitmap(bitmap);image.setAdjustViewBounds(true);form.addView(image);label(form,summary+"\nPodgląd geometrii, nie zdjęcie.");
   ScrollView scroll=new ScrollView(c);scroll.addView(form);final boolean[] chosen={false};
-  AlertDialog dialog=new AlertDialog.Builder(c).setTitle("Zweryfikowany model 3D").setView(scroll).setNegativeButton("Odrzuć",null).setPositiveButton("Zapisz GLB…",(d,w)->{if(!chosen[0]){chosen[0]=true;action.save();}}).create();
+  AlertDialog.Builder builder=new AlertDialog.Builder(c).setTitle("Zweryfikowany model 3D").setView(scroll).setNegativeButton("Odrzuć",null).setPositiveButton("Zapisz GLB…",(d,w)->{if(!chosen[0]){chosen[0]=true;action.save();}});if(revise!=null)builder.setNeutralButton("Zmień część",(d,w)->{if(!chosen[0]){chosen[0]=true;revise.run();}});AlertDialog dialog=builder.create();
   dialog.setOnDismissListener(d->{image.setImageDrawable(null);bitmap.recycle();if(!chosen[0])action.cancel();});dialog.show();
  }
 }

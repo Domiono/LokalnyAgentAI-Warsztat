@@ -29,6 +29,49 @@ final class GeometryPilotAndroid070 {
    dialog.setOnDismissListener(x->{if(!accepted[0]&&current(e,scope)){try{state.discard(d.token,scope,true);}catch(Exception ignored){}}});dialog.show();
   }catch(Exception x){host.status(GeometryReviewState070.HOLD);}
  }
+ void openAssembly(){if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryAssemblyVisual071.show(host.activity(),plan->draftAssembly(plan,serial));}
+ private void draftAssembly(GeometryAssemblyTyped071 plan,long serial){
+  if(formSerial!=serial||claimed||picker.pending()||!host.validForeground())return;
+  try{String scope=host.scope();GeometryReviewState070.Draft d=state.offerAssembly(plan,scope,true);showAssemblyDraft(d,scope);}catch(Exception x){host.status(GeometryReviewState070.HOLD);}
+ }
+ private void showAssemblyDraft(GeometryReviewState070.Draft d,String scope){
+  long e=++epoch;host.acceptedDraft();final boolean[] accepted={false};
+  AlertDialog dialog=new AlertDialog.Builder(host.activity()).setTitle("Uruchomić lokalny zestaw części?").setMessage(d.text+"\nCzęści sprawdzę kolejno. Model tekstowy może zostać zwolniony. Bez internetu i zapisu w projekcie.").setNegativeButton("Anuluj",null).setPositiveButton("Uruchom lokalnie",(x,y)->{if(!accepted[0]){accepted[0]=true;startAssembly(d,scope,e);}}).create();
+  dialog.setOnDismissListener(x->{if(!accepted[0]&&current(e,scope))discardOwned(d.token,scope,e);});dialog.show();
+ }
+ private void startAssembly(GeometryReviewState070.Draft d,String scope,long e){
+  if(!current(e,scope))return;if(!host.claim(true)){discardOwned(d.token,scope,e);notice(e);return;}claimed=true;claimEpoch=e;host.status("Przygotowuję lokalny zestaw części…");
+  try{host.worker(()->{
+   byte[] shell=null,worker=null;boolean ok=false;try{host.releaseOwnedText();if(host.ownedTextIdle()){shell=asset("shell.html",8192);worker=asset("geometry-worker.mjs",1000000);ok=true;}}catch(Exception ignored){}
+   final byte[] a=shell,b=worker;final boolean ready=ok;main.post(()->{
+    GeometryAssemblyWork071 work=null;try{need(ready&&current(e,scope)&&host.ownedTextIdle());work=state.selectAssembly(d.token,scope,true,true);nextAssembly(work,scope,e,a,b);}
+    catch(Exception x){discardOwned(work==null?d.token:work.token,scope,e);notice(e);done(e);}
+   });
+  });}catch(RuntimeException x){discardOwned(d.token,scope,e);notice(e);done(e);}
+ }
+ private void nextAssembly(GeometryAssemblyWork071 work,String scope,long e,byte[] shell,byte[] worker){
+  try{
+   need(current(e,scope)&&host.ownedTextIdle()&&state.assemblyAlive(work,scope));GeometryAssemblyWork071.PartWork part=work.next();
+   if(part==null){host.status("Sprawdzam połączenia, materiały i cały model…");host.worker(()->{
+    GeometryAssemblyWork071.Verified result=null;try{result=work.build();}catch(Exception ignored){}final GeometryAssemblyWork071.Verified v=result;
+    main.post(()->{try{need(v!=null&&current(e,scope)&&state.assemblyAlive(work,scope));GeometryReviewState070.Review review=state.finishAssembly(work,v,scope);renderPreview(review,scope,e,true);}catch(Exception x){discardOwned(work.token,scope,e);notice(e);done(e);}});
+   });return;}
+   host.status("Tworzę i sprawdzam część "+part.name+" lokalnie…");
+   running=OfflineGeometryHost070.start(host.activity(),true,true,true,shell,worker,part.source,part.sourceSha,new OfflineGeometryHost070.Verifier(){
+    public boolean verified(byte[] r)throws Exception{return part.verify(r);}public void cancel(){part.cancel();}
+   },new OfflineGeometryHost070.Completion(){
+    public void held(){if(epoch==e)running=null;discardOwned(work.token,scope,e);notice(e);done(e);}
+    public void result(byte[] exact){if(epoch!=e){done(e);return;}running=null;try{need(current(e,scope)&&state.assemblyAlive(work,scope));work.accept(part,exact);nextAssembly(work,scope,e,shell,worker);}catch(Exception x){discardOwned(work.token,scope,e);notice(e);done(e);}}
+   });
+  }catch(Exception x){discardOwned(work.token,scope,e);notice(e);done(e);}
+ }
+ private void reviseAssembly(GeometryReviewState070.Review review,String scope,long e){
+  if(!current(e,scope)||claimed||picker.pending())return;
+  try{GeometryAssemblyVisual071.revision(host.activity(),state.assemblyParts(review,scope),(name,material,pivot)->{
+   if(!current(e,scope)||claimed||picker.pending())return false;
+   try{GeometryReviewState070.Draft d=state.reviseAssembly(review.token,scope,name,material,pivot,true);showAssemblyDraft(d,scope);return true;}catch(Exception x){notice(e);return false;}
+  },()->discardOwned(review.token,scope,e));}catch(Exception x){notice(e);}
+ }
  private byte[] asset(String n,int limit)throws IOException{try(InputStream in=host.activity().getAssets().open("geometry070/"+n)){return ArtifactPhoto.readBounded(in,limit);}}
  private void start(GeometryReviewState070.Draft d,String scope,long e){
   if(!current(e,scope))return;if(!host.claim(true)){discardOwned(d.token,scope,e);notice(e);return;}claimed=true;claimEpoch=e;host.status("Przygotowuję lokalny model 3D…");
@@ -56,8 +99,11 @@ final class GeometryPilotAndroid070 {
  }
  private void render(GeometryReviewState070.Work work,byte[] exact,String scope,long e){
   try{
-   need(current(e,scope));GeometryReviewState070.Review review=state.finish(work,exact,scope);
-   host.worker(()->{
+   need(current(e,scope));GeometryReviewState070.Review review=state.finish(work,exact,scope);renderPreview(review,scope,e,false);
+  }catch(Exception x){discardOwned(work.token,scope,e);notice(e);done(e);}
+ }
+ private void renderPreview(GeometryReviewState070.Review review,String scope,long e,boolean assembly){
+  try{host.worker(()->{
     byte[] png=null;String report=null;File f=null;
     try{byte[] bytes=review.previewGlb();need(GeometryReviewState070.sha(bytes).equals(review.sha));f=File.createTempFile("bob-csg-preview-", ".glb",host.activity().getCacheDir());
      try(FileOutputStream o=new FileOutputStream(f)){o.write(bytes);}
@@ -69,10 +115,10 @@ final class GeometryPilotAndroid070 {
      GeometryVisualForm070.preview(host.activity(),image,detail,new GeometryVisualForm070.Save(){
       public void cancel(){if(current(e,scope)){try{state.discard(review.token,scope,true);}catch(Exception ignored){}}}
       public void save(){export(review,scope,e);}
-     });
+     },assembly?()->reviseAssembly(review,scope,e):null);
     });
    });
-  }catch(Exception x){discardOwned(work.token,scope,e);notice(e);done(e);}
+  }catch(Exception x){discardOwned(review.token,scope,e);notice(e);done(e);}
  }
  private void export(GeometryReviewState070.Review r,String scope,long e){
   if(!current(e,scope)||picker.pending())return;
