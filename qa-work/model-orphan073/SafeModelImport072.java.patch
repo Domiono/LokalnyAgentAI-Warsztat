@@ -1,0 +1,27 @@
+--- a/bob-android/src/pl/localagent/ai/SafeModelImport072.java
++++ b/bob-android/src/pl/localagent/ai/SafeModelImport072.java
+@@ -19,13 +19,13 @@
+  }
+  static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte x:b)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
+  static boolean named(String name){return name!=null&&name.matches("imported-[a-f0-9]{32}\\.gguf");}
+- private static int next(InputStream in,byte[] buf,StartupCancel066 ticket)throws Exception{
++ static int next(InputStream in,byte[] buf,StartupCancel066 ticket)throws Exception{
+   for(int z=0;z<3;z++){ticket.check();if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Przerwano import.");
+    int n=in.read(buf);ticket.check();if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Przerwano import.");
+    if(n!=0)return n;
+   }throw new IOException("Źródło nie dostarcza danych.");
+  }
+- private static void header(byte[] m,long size)throws IOException{
++ static void header(byte[] m,long size)throws IOException{
+   if(m.length!=24||m[0]!='G'||m[1]!='G'||m[2]!='U'||m[3]!='F')throw new IOException("Niepełny nagłówek GGUF.");
+   ByteBuffer b=ByteBuffer.wrap(m).order(ByteOrder.LITTLE_ENDIAN);int version=b.getInt(4);
+   if(version!=2&&version!=3){b.order(ByteOrder.BIG_ENDIAN);version=b.getInt(4);}
+@@ -45,7 +45,7 @@
+   File dir=root(base);return new Candidate(dir,new File(dir,p[0]),size,p[2]);
+  }
+  static void verifyRegistered(File root,String pointer,StartupCancel066 ticket)throws Exception{verify(record(root,pointer),ticket);}
+- private static void verify(Candidate c,StartupCancel066 ticket)throws Exception{
++ static void verify(Candidate c,StartupCancel066 ticket)throws Exception{
+   if(!named(c.file.getName())||!c.file.getParentFile().getCanonicalFile().equals(c.root)||!c.file.isFile()||Files.isSymbolicLink(c.file.toPath())||!c.file.getCanonicalFile().equals(c.file)||c.file.length()!=c.size)throw new IOException("Kandydat modelu zmienił się.");
+   long n=0,stamp=c.file.lastModified();MessageDigest h=MessageDigest.getInstance("SHA-256");byte[] first=new byte[24];
+   try(InputStream in=new FileInputStream(c.file)){

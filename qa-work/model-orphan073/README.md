@@ -1,0 +1,3 @@
+Inert QA overlay only, exact five proposed product patch files applied in disposable copy of reviewed stage4 baseline, then synthetic no-model injector. Native UI uses real API35 x86_64 SAF, normal sleep child only; actual signed AndroidKeyStore journal with force-stop/restart, explicit discard approval, exact bytes and prior model restart, new import after recovery, legacy/activation-possible held. No actual user files, inference, weights, key export, product changes or physical phone claim. Requires root review/one-shot activation; no native run yet.
+
+QA cleanup gate adds exact emulator serial/AVD and process-group reaping, proof of absent guest paths and exact host disposable files; original native assertions and source patches unchanged.

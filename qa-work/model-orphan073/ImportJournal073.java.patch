@@ -1,0 +1,163 @@
+--- /dev/null
++++ b/bob-android/src/pl/localagent/ai/ImportJournal073.java
+@@ -0,0 +1,160 @@
++package pl.localagent.ai;
++import java.io.*;import java.nio.charset.StandardCharsets;import java.security.*;import java.util.*;
++/** One authenticated private import, no authority from filename alone.
++ * Standalone prototype: only caller's exclusive import worker may change state.
++ * No approval implicit in inspect; explicit matching review is needed to discard.
++ */
++final class ImportJournal073 {
++ static final long CAP=8L*1024*1024*1024;static final String EMPTY="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
++ interface Auth { byte[] sign(byte[] data)throws Exception; }
++ interface Store { String read()throws Exception; boolean cas(String before,String after)throws Exception; }
++ interface Scope {
++  // Must protect current prefs selection, ALL registered names, model/engine and setup owners.
++  // Caller holds same exclusivity/monitor at both inspect and discard.
++  String exactState()throws Exception; boolean permitted(String part,String target)throws Exception;
++  default Object monitor(){return this;}
++  default boolean registered(String pointer)throws Exception{return false;}
++ }
++ interface Filesystem {
++  Stat root()throws Exception; Stat stat(String name)throws Exception; // null only actual absence, no following symlink
++  Stat createPart(String name)throws Exception; // exclusive empty new file, actual identity
++  Data hash(String name,long cap)throws Exception; // read same fd identity, stable metadata before/after
++  default void move(String part,String target,Stat exact)throws Exception{throw new IOException("Niepotwierdzony zapis.");}
++  default Sink writer(String name,Stat exact)throws Exception{throw new IOException("Niepotwierdzony zapis.");}
++  void unlink(String name,Stat exact)throws Exception; // exact app worker only, fresh identity and metadata
++ }
++ interface Sink extends AutoCloseable {void write(byte[] b,int n)throws Exception;void sync()throws Exception;void close()throws Exception;}
++ static final class Stat {
++  final long dev,ino,size,uid,nlink,mtime,ctime;final boolean regular,dir;
++  Stat(long dev,long ino,long size,long uid,long nlink,long mt,long ct,boolean regular,boolean dir){this.dev=dev;this.ino=ino;this.size=size;this.uid=uid;this.nlink=nlink;mtime=mt;ctime=ct;this.regular=regular;this.dir=dir;}
++  boolean sameIdentity(Stat x){return x!=null&&dev==x.dev&&ino==x.ino&&uid==x.uid;}
++  boolean same(Stat x){return sameIdentity(x)&&size==x.size&&nlink==x.nlink&&mtime==x.mtime&&ctime==x.ctime&&regular==x.regular&&dir==x.dir;}
++  String identity(){return dev+":"+ino+":"+uid;}
++ }
++ static final class Data {final Stat st;final String sha;Data(Stat st,String sha){this.st=st;this.sha=sha;}}
++ static final class Review {
++  final String journal,scope,name,sha;final Stat st;
++  private Review(String journal,String scope,String name,Data d){this.journal=journal;this.scope=scope;this.name=name;sha=d.sha;st=d.st;}
++ }
++ static final class Record {
++  final String id,root,identity,phase,sha;final long size;
++  Record(String id,String root,String identity,String phase,long size,String sha){this.id=id;this.root=root;this.identity=identity;this.phase=phase;this.size=size;this.sha=sha;}
++  String part(){return ".import-"+id+".part";} String target(){return "imported-"+id+".gguf";}
++  String body(){return String.join("|","073",id,root,identity,phase,Long.toString(size),sha);}
++  Record with(String identity,String phase,long size,String sha){return new Record(id,root,identity,phase,size,sha);}
++ }
++ final Auth auth;final Store store;final Filesystem fs;final Scope scope;
++ ImportJournal073(Auth auth,Store store,Filesystem fs,Scope scope){this.auth=auth;this.store=store;this.fs=fs;this.scope=scope;}
++ static void need(boolean b,String why)throws IOException{if(!b)throw new IOException(why);}
++ static boolean hex(String s,int n){return s!=null&&s.matches("[a-f0-9]{"+n+"}");}
++ static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte v:b)s.append(String.format(Locale.ROOT,"%02x",v&255));return s.toString();}
++ byte[] signature(String body)throws Exception{byte[] b=auth.sign(("BobAI/private-model-import073/v1\0"+body).getBytes(StandardCharsets.US_ASCII));need(b!=null&&b.length==32,"auth");return b;}
++ String seal(Record r)throws Exception{return r.body()+"|"+hex(signature(r.body()));}
++ Record open(String raw)throws Exception{
++  need(raw!=null&&raw.length()<512,"Brak potwierdzonego dziennika importu.");
++  String[] a=raw.split("\\|",-1);need(a.length==8&&a[0].equals("073")&&hex(a[1],32)&&a[2].matches("[0-9]+:[0-9]+:[0-9]+")&&a[3].matches("-|[0-9]+:[0-9]+:[0-9]+")&&a[4].matches("prepared|copy|staged|activation")&&a[5].matches("0|[1-9][0-9]{0,10}")&&hex(a[6],64)&&hex(a[7],64),"Nieprawidłowy dziennik importu.");
++  Record r=new Record(a[1],a[2],a[3],a[4],Long.parseLong(a[5]),a[6]);
++  need(r.size<=CAP&&(!r.phase.equals("prepared")||r.identity.equals("-")&&r.size==0&&r.sha.equals(EMPTY))&&(r.phase.equals("prepared")||!r.identity.equals("-"))&&(!r.phase.matches("staged|activation")||r.size>=24),"Nieprawidłowy etap importu.");
++  need(MessageDigest.isEqual(signature(r.body()),unhex(a[7])),"Niepotwierdzony podpis importu.");return r;
++ }
++ static byte[] unhex(String s){byte[] b=new byte[s.length()/2];for(int i=0;i<b.length;i++)b[i]=(byte)Integer.parseInt(s.substring(i*2,i*2+2),16);return b;}
++ Stat root(Record r)throws Exception{Stat s=fs.root();need(s!=null&&s.dir&&!s.regular&&s.identity().equals(r.root),"Prywatny katalog zmienił tożsamość.");return s;}
++ void owned(Record r,Stat s)throws Exception{need(s!=null&&s.regular&&!s.dir&&s.nlink==1&&s.uid==root(r).uid&&s.identity().equals(r.identity)&&s.size>=0&&s.size<=CAP,"Tożsamość prywatnego pliku zmieniła się.");}
++ String commit(String before,Record r)throws Exception{String raw=seal(r);need(store.cas(before,raw)&&raw.equals(store.read()),"Nie potwierdzono trwałego dziennika; pozostawiono pliki.");return raw;}
++ String begin()throws Exception{
++  need(store.read()==null,"Poprzedni dziennik wymaga weryfikacji.");Stat s=fs.root();need(s!=null&&s.dir&&!s.regular,"Brak katalogu.");
++  String id=UUID.randomUUID().toString().replace("-","");Record r=new Record(id,s.identity(),"-","prepared",0,EMPTY);
++  need(fs.stat(r.part())==null&&fs.stat(r.target())==null&&scope.permitted(r.part(),r.target()),"Kolizja importu.");return commit(null,r);
++ }
++ /** After prepared durable, create exclusive; crash in gap remains HOLD. */
++ String allocate(String before)throws Exception{
++  Record r=open(before);need(before.equals(store.read())&&r.phase.equals("prepared"),"Stary dziennik.");root(r);
++  need(fs.stat(r.part())==null&&fs.stat(r.target())==null&&scope.permitted(r.part(),r.target()),"Kolizja importu.");
++  Stat s=fs.createPart(r.part());Record c=r.with(s.identity(),"copy",0,EMPTY);owned(c,s);need(s.size==0,"Nowy plik nie jest pusty.");return commit(before,c);
++ }
++ /** Actual writer must sync completed bytes, supply cumulative digest from trusted writer,
++  * and invoke before next write; crash after any uncommitted suffix holds on recovery. */
++ String checkpoint(String before,long size,String sha)throws Exception{
++  Record r=open(before);need(before.equals(store.read())&&r.phase.equals("copy")&&size>=r.size&&size<=CAP&&hex(sha,64),"Stary punkt kontrolny.");
++  Stat s=fs.stat(r.part());owned(r,s);need(s.size==size&&fs.stat(r.target())==null,"Rozmiar/kolizja punktu kontrolnego.");return commit(before,r.with(r.identity,"copy",size,sha));
++ }
++ /** Durable signed complete source digest BEFORE atomic rename. Journal permits exact part OR exact target, never both. */
++ String staged(String before)throws Exception{
++  Record r=open(before);need(before.equals(store.read())&&r.phase.equals("copy")&&r.size>=24,"Niepełny import.");Stat s=fs.stat(r.part());owned(r,s);need(s.size==r.size&&fs.stat(r.target())==null,"Kolizja importu.");Data d=fs.hash(r.part(),CAP);need(s.same(d.st)&&d.sha.equals(r.sha),"Niezgodny hash modelu.");return commit(before,r.with(r.identity,"staged",r.size,r.sha));
++ }
++ /** Trusted live writer has just synced and signed exactly these completed bytes.
++  * Existing full post-move verification still occurs before candidate return, and
++  * restart recovery independently validates signed SHA. Avoid third large reread. */
++ String stagedFromWriter(String before,long size,String sha)throws Exception{
++  Record r=open(before);need(before.equals(store.read())&&r.phase.equals("copy")&&r.size>=24&&r.size==size&&r.sha.equals(sha),"Niepełny import.");Stat st=fs.stat(r.part());owned(r,st);need(st.size==size&&fs.stat(r.target())==null,"Kolizja importu.");return commit(before,r.with(r.identity,"staged",size,sha));
++ }
++ /** Must durably set before any candidate engine could receive path. Never recover-delete this phase without independent owner proof. */
++ String activationPossible(String before)throws Exception{
++  Record r=open(before);need(before.equals(store.read())&&r.phase.equals("staged")&&fs.stat(r.part())==null,"Niepotwierdzona aktywacja.");Stat s=fs.stat(r.target());owned(r,s);need(s.size==r.size,"Rozmiar modelu zmieniony.");return commit(before,r.with(r.identity,"activation",r.size,r.sha));
++ }
++ Review inspect()throws Exception{
++  String raw=store.read();Record r=open(raw);need(r.phase.matches("copy|staged"),"Brak dowodu bezpiecznego zatrzymania właściciela.");root(r);
++  String state=scope.exactState();need(state!=null&&scope.permitted(r.part(),r.target()),"Plik wybrany, zarejestrowany lub aktywny.");
++  Stat a=fs.stat(r.part()),b=fs.stat(r.target());need((a==null)!=(b==null)&&(!r.phase.equals("copy")||a!=null),"Niepotwierdzona własność/kolizja pliku.");
++  String name=a!=null?r.part():r.target();Stat st=a!=null?a:b;owned(r,st);
++  need(st.size==r.size,"Niepotwierdzony zapis po punkcie kontrolnym; plik pozostaje.");
++  Data d=fs.hash(name,CAP);need(st.same(d.st)&&d.sha.equals(r.sha)&&raw.equals(store.read())&&state.equals(scope.exactState())&&scope.permitted(r.part(),r.target()),"Zmieniono plik lub zakres; plik pozostaje.");
++  return new Review(raw,state,name,d);
++ }
++ /** Caller must have explicit user choice tied to this exact Review; same worker/monitor.
++  * Crash after unlink before CAS may retain journal; no automatic deletion/activation. */
++ void discard(Review review,boolean explicit)throws Exception{
++  need(explicit&&review!=null,"Wymagana jawna zgoda.");Review now=inspect();
++  need(now.journal.equals(review.journal)&&now.scope.equals(review.scope)&&now.name.equals(review.name)&&now.sha.equals(review.sha)&&now.st.same(review.st),"Potwierdzenie nieaktualne.");
++  commitDiscard(now);
++ }
++ /** Live writer only: no gap for a separate user review, exact committed checkpoint verified once. */
++ void discardLiveBeforeActivation(String before)throws Exception{
++  Review now=inspect();need(before.equals(now.journal),"Stary dziennik.");commitDiscard(now);
++ }
++ private void commitDiscard(Review now)throws Exception{
++  synchronized(scope.monitor()){
++   Record r=open(now.journal);need(now.journal.equals(store.read())&&now.scope.equals(scope.exactState())&&scope.permitted(r.part(),r.target())&&now.st.same(fs.stat(now.name))&&fs.stat(now.name.equals(r.part())?r.target():r.part())==null,"Zmieniono zakres/pliki.");
++   fs.unlink(now.name,now.st);need(fs.stat(now.name)==null,"Nie potwierdzono usunięcia.");
++   need(store.cas(now.journal,null)&&store.read()==null,"Nie potwierdzono dziennika; brak automatycznej kolejnej operacji.");
++  }
++ }
++ /** After a real healthy registration, no model deletion; only retire matching signed journal. */
++ void retireRegistered(String before)throws Exception{
++  Record r=open(before);need(r.phase.equals("activation")&&before.equals(store.read()),"Stary dziennik.");
++  Stat st=fs.stat(r.target());owned(r,st);need(st.size==r.size&&fs.stat(r.part())==null,"Zmieniono plik.");
++  String pointer=r.target()+":"+r.size+":"+r.sha;
++  synchronized(scope.monitor()){need(before.equals(store.read())&&scope.registered(pointer)&&st.same(fs.stat(r.target()))&&fs.stat(r.part())==null,"Brak potwierdzonego wyboru.");
++   need(store.cas(before,null)&&store.read()==null,"Nie potwierdzono zamknięcia dziennika.");}
++ }
++ /** Restarted activation record may be retired without deletion only if exact durable registry already claims it. */
++ Review inspectRegistered()throws Exception{
++  String raw=store.read();Record r=open(raw);need(r.phase.equals("activation")&&fs.stat(r.part())==null,"Niepotwierdzony zapis modelu.");root(r);
++  String state=scope.exactState(),pointer=r.target()+":"+r.size+":"+r.sha;
++  need(scope.registered(pointer),"Brak potwierdzonego zarejestrowanego modelu; właściciel niepewny.");
++  Stat st=fs.stat(r.target());owned(r,st);Data d=fs.hash(r.target(),CAP);
++  need(st.same(d.st)&&d.st.size==r.size&&d.sha.equals(r.sha)&&raw.equals(store.read())&&state.equals(scope.exactState())&&scope.registered(pointer),"Zmieniono model.");return new Review(raw,state,r.target(),d);
++ }
++ void retireReviewed(Review review,boolean explicit)throws Exception{
++  need(explicit&&review!=null,"Wymagana jawna zgoda.");Review now=inspectRegistered();
++  need(now.journal.equals(review.journal)&&now.scope.equals(review.scope)&&now.name.equals(review.name)&&now.sha.equals(review.sha)&&now.st.same(review.st),"Potwierdzenie nieaktualne.");
++  Record r=open(now.journal);String pointer=r.target()+":"+r.size+":"+r.sha;
++  synchronized(scope.monitor()){need(now.journal.equals(store.read())&&now.scope.equals(scope.exactState())&&scope.registered(pointer)&&now.st.same(fs.stat(now.name))&&fs.stat(r.part())==null,"Zmieniono model.");need(store.cas(now.journal,null)&&store.read()==null,"Nie potwierdzono zamknięcia dziennika.");}
++ }
++ /** Exact live worker only, after independently confirmed stop by existing activation controller.
++  * No method exposes this capability to restart recovery. */
++ boolean discardStopped(String before,SafeModelImport072.Candidate c)throws Exception{
++  Record r=open(before);need(r.phase.equals("activation")&&before.equals(store.read())&&c.pointer().equals(r.target()+":"+r.size+":"+r.sha),"Niepotwierdzony właściciel.");
++  need(scope.permitted(r.part(),r.target())&&fs.stat(r.part())==null,"Plik pozostaje.");
++  Stat st=fs.stat(r.target());owned(r,st);Data d=fs.hash(r.target(),CAP);need(st.same(d.st)&&d.st.size==r.size&&d.sha.equals(r.sha),"Zmieniono plik.");
++  synchronized(scope.monitor()){
++   need(before.equals(store.read())&&scope.permitted(r.part(),r.target())&&st.same(fs.stat(r.target()))&&fs.stat(r.part())==null,"Zmieniono zakres.");
++   fs.unlink(r.target(),st);need(fs.stat(r.target())==null,"Nie potwierdzono usunięcia.");need(store.cas(before,null)&&store.read()==null,"Nie potwierdzono zamknięcia dziennika.");return true;
++  }
++ }
++ /** No deletion. Explicit recovery of a previously removed, inactive cell; never activation possible. */
++ void acknowledgeAbsent(String before,String state,boolean explicit)throws Exception{
++  Record r=open(before);need(explicit&&!r.phase.equals("activation"),"Brak dowodu zamknięcia właściciela.");root(r);
++  synchronized(scope.monitor()){need(before.equals(store.read())&&state.equals(scope.exactState())&&scope.permitted(r.part(),r.target())&&fs.stat(r.part())==null&&fs.stat(r.target())==null,"Pozostał plik lub zakres zmieniony.");need(store.cas(before,null)&&store.read()==null,"Nie potwierdzono zamknięcia dziennika.");}
++ }
++}

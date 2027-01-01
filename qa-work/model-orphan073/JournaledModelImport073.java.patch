@@ -1,0 +1,62 @@
+--- /dev/null
++++ b/bob-android/src/pl/localagent/ai/JournaledModelImport073.java
+@@ -0,0 +1,59 @@
++package pl.localagent.ai;
++import java.io.*;import java.security.*;
++/** One live future import worker. No recovery constructor can acquire live authority. */
++final class JournaledModelImport073 {
++ static final long CHECKPOINT=8L*1024*1024;
++ final File root;final ImportJournal073 journal;private String raw;private boolean activated,finished;
++ JournaledModelImport073(File root,ImportJournal073 journal){this.root=root;this.journal=journal;}
++ private String snapshot(MessageDigest h)throws Exception{return ImportJournal073.hex(((MessageDigest)h.clone()).digest());}
++ private void checkpoint(ImportJournal073.Sink sink,long n,MessageDigest h)throws Exception{sink.sync();raw=journal.checkpoint(raw,n,snapshot(h));}
++ SafeModelImport072.Candidate stage(InputStream source,long expected,String expectedSha,SafeModelImport072.Space space,StartupCancel066 ticket,SafeModelImport072.Progress progress)throws Exception{
++  if(raw!=null||source==null||space==null||ticket==null||expected< -1||expected>SafeModelImport072.CAP||expected>=0&&expected<24||expectedSha!=null&&!expectedSha.matches("[a-f0-9]{64}"))throw new IOException("Nieprawidłowy import.");
++  ticket.check();long free=space.usable();if(free<SafeModelImport072.RESERVE||expected>=0&&free-SafeModelImport072.RESERVE<expected)throw new IOException("Za mało wolnego miejsca na kandydat modelu.");
++  MessageDigest h=MessageDigest.getInstance("SHA-256");snapshot(h); // fail before allocation if provider cannot safely snapshot
++  byte[] first=new byte[24],buf=new byte[1024*1024];int firstN=0;long n=0,last=0;
++  raw=journal.begin();raw=journal.allocate(raw);ImportJournal073.Record r=journal.open(raw);
++  boolean writing=false;ImportJournal073.Stat initial=journal.fs.stat(r.part());journal.owned(r,initial);
++  try(ImportJournal073.Sink sink=journal.fs.writer(r.part(),initial)){
++   try{
++    for(int k;(k=SafeModelImport072.next(source,buf,ticket))!=-1;){
++     if(k>SafeModelImport072.CAP-n||expected>=0&&k>expected-n||space.usable()<SafeModelImport072.RESERVE+k)throw new IOException("Limit importu lub miejsca.");
++     int take=Math.min(k,24-firstN);if(take>0){System.arraycopy(buf,0,first,firstN,take);firstN+=take;}
++     if(firstN>=4&&(first[0]!='G'||first[1]!='G'||first[2]!='U'||first[3]!='F'))throw new IOException("To nie jest model GGUF.");
++     writing=true;sink.write(buf,k);writing=false;h.update(buf,0,k);n+=k;
++     if(n-last>=CHECKPOINT){checkpoint(sink,n,h);last=n;}
++     if(progress!=null)progress.bytes(n,expected);
++    }
++    ticket.check();checkpoint(sink,n,h);last=n;
++   }catch(Exception e){
++    // A clean in-process cancel/error may authenticate completed bytes; partial write or uncertain checkpoint holds.
++    if(!writing&&n!=last)try{checkpoint(sink,n,h);}catch(Exception uncertain){e.addSuppressed(uncertain);}
++    throw e;
++   }
++  }
++  if(firstN!=24||expected>=0&&n!=expected)throw new IOException("Niepełny import modelu.");
++  SafeModelImport072.header(first,n);String actual=snapshot(h);if(expectedSha!=null&&!expectedSha.equals(actual))throw new IOException("Niezgodna suma modelu.");
++  raw=journal.stagedFromWriter(raw,n,actual);r=journal.open(raw);ImportJournal073.Stat staged=journal.fs.stat(r.part());journal.owned(r,staged);if(staged.size!=r.size)throw new IOException("Zmieniono plik.");journal.fs.move(r.part(),r.target(),staged);
++  SafeModelImport072.Candidate c=SafeModelImport072.record(root,r.target()+":"+n+":"+actual);SafeModelImport072.verify(c,ticket);return c;
++ }
++ /** Called exactly before existing engine start adapter is invoked. */
++ void beforeActivation(SafeModelImport072.Candidate c)throws Exception{
++  ImportJournal073.Record r=journal.open(raw);if(finished||activated||!c.pointer().equals(r.target()+":"+r.size+":"+r.sha))throw new IOException("Stary kandydat.");
++  raw=journal.activationPossible(raw);activated=true;
++ }
++ /** Existing SafeModelImport072.activate calls selector discard only after exact stop returned true. */
++ boolean discardStopped(SafeModelImport072.Candidate c)throws Exception{
++  if(finished||!activated||raw==null)return false;
++  boolean ok=journal.discardStopped(raw,c);if(ok)finished=true;return ok;
++ }
++ void success()throws Exception{if(finished||!activated||raw==null)throw new IOException("Stary kandydat.");journal.retireRegistered(raw);finished=true;}
++ /** Only our own still-live preactivation session, no uncertain owner.
++  * Normal in-process cancellation cleans exact authenticated checkpoint, not a prior crash orphan. */
++ void cleanupBeforeActivation()throws Exception{
++  if(finished||activated||raw==null)return;
++  String actual=journal.store.read();if(!raw.equals(actual))return;
++  ImportJournal073.Record r=journal.open(raw);
++  if(journal.fs.stat(r.part())==null&&journal.fs.stat(r.target())==null){journal.acknowledgeAbsent(raw,journal.scope.exactState(),true);finished=true;return;}
++  journal.discardLiveBeforeActivation(raw);finished=true;
++ }
++}

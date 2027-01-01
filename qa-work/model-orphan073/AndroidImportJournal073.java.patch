@@ -1,0 +1,64 @@
+--- /dev/null
++++ b/bob-android/src/pl/localagent/ai/AndroidImportJournal073.java
+@@ -0,0 +1,61 @@
++package pl.localagent.ai;
++import android.content.SharedPreferences;import android.security.keystore.*;import android.system.*;
++import java.io.*;import java.nio.file.*;import java.security.*;import javax.crypto.*;
++/** API35 adapter proposal, not called by current product. Only app's fixed private directory. */
++final class AndroidImportJournal073 {
++ static final String ALIAS="bob.model.import073.v1",KEY="model_import_journal073";
++ static ImportJournal073.Auth auth(boolean create)throws Exception{
++  KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
++  if(!ks.containsAlias(ALIAS)){if(!create)throw new KeyStoreException("Brak klucza importu.");KeyGenerator g=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256,"AndroidKeyStore");g.init(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_SIGN|KeyProperties.PURPOSE_VERIFY).setDigests(KeyProperties.DIGEST_SHA256).setKeySize(256).build());g.generateKey();}
++  Key k=ks.getKey(ALIAS,null);if(!(k instanceof SecretKey)||k.getEncoded()!=null||!"HmacSHA256".equalsIgnoreCase(k.getAlgorithm()))throw new KeyStoreException("Brak klucza importu.");
++  return b->{Mac mac=Mac.getInstance("HmacSHA256");mac.init(k);return mac.doFinal(b);};
++ }
++ static ImportJournal073.Store store(SharedPreferences prefs){return new ImportJournal073.Store(){
++  public String read(){synchronized(prefs){return prefs.getString(KEY,null);}}
++  public boolean cas(String before,String after){synchronized(prefs){if(!java.util.Objects.equals(before,read()))return false;SharedPreferences.Editor ed=prefs.edit();if(after==null)ed.remove(KEY);else ed.putString(KEY,after);return ed.commit()&&java.util.Objects.equals(after,read());}}
++ };}
++ static final class FS implements ImportJournal073.Filesystem{
++  final File dir;final int uid=android.os.Process.myUid();final java.util.function.BooleanSupplier abort;
++  FS(File base)throws Exception{this(base,()->false);}
++  FS(File base,java.util.function.BooleanSupplier abort)throws Exception{this.abort=abort;if(base==null||!base.isDirectory()||Files.isSymbolicLink(base.toPath()))throw new IOException("Niepotwierdzony katalog.");dir=base.getCanonicalFile();}
++  private String path(String name)throws IOException{ImportJournal073.need(name!=null&&(name.matches("[.]import-[a-f0-9]{32}[.]part")||SafeModelImport072.named(name)),"Nieprawidłowa ścieżka.");return new File(dir,name).getAbsolutePath();}
++  private ImportJournal073.Stat convert(StructStat s)throws IOException{
++   ImportJournal073.need(s.st_uid==uid&&s.st_dev>=0&&s.st_ino>=0&&s.st_size>=0,"Niepotwierdzona tożsamość.");
++   return new ImportJournal073.Stat(s.st_dev,s.st_ino,s.st_size,s.st_uid,s.st_nlink,s.st_mtime,s.st_ctime,OsConstants.S_ISREG(s.st_mode),OsConstants.S_ISDIR(s.st_mode));
++  }
++  public ImportJournal073.Stat root()throws Exception{return convert(Os.lstat(dir.getAbsolutePath()));}
++  public ImportJournal073.Stat stat(String name)throws Exception{try{return convert(Os.lstat(path(name)));}catch(ErrnoException e){if(e.errno==OsConstants.ENOENT)return null;throw e;}}
++  public ImportJournal073.Stat createPart(String name)throws Exception{
++   ImportJournal073.need(name.startsWith(".import-"),"Nieprawidłowy plik częściowy.");
++   FileDescriptor fd=Os.open(path(name),OsConstants.O_WRONLY|OsConstants.O_CREAT|OsConstants.O_EXCL|OsConstants.O_NOFOLLOW|OsConstants.O_CLOEXEC,0600);
++   try{Os.fsync(fd);return convert(Os.fstat(fd));}finally{Os.close(fd);}
++  }
++  public ImportJournal073.Sink writer(String name,ImportJournal073.Stat exact)throws Exception{
++   ImportJournal073.need(name.startsWith(".import-")&&exact.same(stat(name))&&exact.size==0,"Zmieniono plik.");
++   FileDescriptor fd=Os.open(path(name),OsConstants.O_WRONLY|OsConstants.O_NOFOLLOW|OsConstants.O_CLOEXEC,0);
++   try{ImportJournal073.need(exact.same(convert(Os.fstat(fd))),"Zmieniono plik.");}
++   catch(Exception failure){Os.close(fd);throw failure;}
++   return new ImportJournal073.Sink(){
++    public void write(byte[] b,int n)throws Exception{for(int off=0;off<n;){int k=Os.write(fd,b,off,n-off);ImportJournal073.need(k>0&&k<=n-off,"Niepełny zapis.");off+=k;}}
++    public void sync()throws Exception{Os.fsync(fd);}
++    public void close()throws Exception{Os.close(fd);}
++   };
++  }
++  public void move(String part,String target,ImportJournal073.Stat exact)throws Exception{
++   ImportJournal073.need(part.startsWith(".import-")&&SafeModelImport072.named(target)&&exact.same(stat(part))&&stat(target)==null,"Kolizja importu.");
++   Files.move(new File(path(part)).toPath(),new File(path(target)).toPath(),StandardCopyOption.ATOMIC_MOVE);
++  }
++  public ImportJournal073.Data hash(String name,long cap)throws Exception{
++   ImportJournal073.Stat before=stat(name);ImportJournal073.need(before!=null&&before.regular&&before.nlink==1&&before.size<=cap,"Niepotwierdzony plik.");
++   FileDescriptor fd=Os.open(path(name),OsConstants.O_RDONLY|OsConstants.O_NOFOLLOW|OsConstants.O_CLOEXEC,0);
++   try{
++    ImportJournal073.Stat opened=convert(Os.fstat(fd));ImportJournal073.need(before.same(opened),"Zmieniono plik.");
++    MessageDigest digest=MessageDigest.getInstance("SHA-256");byte[] b=new byte[1024*1024];long n=0;
++    for(int k;(k=Os.read(fd,b,0,b.length))!=0;){if(Thread.currentThread().isInterrupted()||abort.getAsBoolean())throw new InterruptedIOException("Przerwano weryfikację.");ImportJournal073.need(k>0&&k<=cap-n&&k<=opened.size-n,"Zmienił się rozmiar.");digest.update(b,0,k);n+=k;}
++    ImportJournal073.need(n==opened.size&&opened.same(convert(Os.fstat(fd)))&&opened.same(stat(name)),"Zmieniono plik.");
++    return new ImportJournal073.Data(opened,ImportJournal073.hex(digest.digest()));
++   }finally{Os.close(fd);}
++  }
++  public void unlink(String name,ImportJournal073.Stat exact)throws Exception{ImportJournal073.need(exact.same(stat(name)),"Zmieniono plik.");Files.delete(new File(path(name)).toPath());}
++ }
++}

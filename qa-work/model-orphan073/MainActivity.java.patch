@@ -1,0 +1,123 @@
+--- a/bob-android/src/pl/localagent/ai/MainActivity.java
++++ b/bob-android/src/pl/localagent/ai/MainActivity.java
+@@ -250,6 +250,7 @@
+         label("7B wymaga więcej RAM i jest wolniejszy. 3B na licencji badawczej Qwen, tylko do badań i ewaluacji. Modele mogą być przechowywane oddzielnie.",13);
+         button("Importuj własny model GGUF",v->{if(!busy){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_MODEL);}});
+         button("Wybierz wcześniejszy import GGUF",v->chooseImportedModel072());
++        button("Sprawdź niedokończony import GGUF",v->reviewImportOrphan073());
+         button("Uruchom lokalny silnik",v->startEngine());
+         button("Zatrzymaj silnik",v->{if(!busy){stopEngine();status.setText("Silnik zatrzymany.");showChatStatus("Rozmowa zatrzymana; uruchomię model przy kolejnej wiadomości.");}});
+         project=label(projectSelectionText(),15);
+@@ -1757,6 +1758,53 @@
+             }).setNegativeButton("Anuluj",null).show();
+         }catch(Exception e){showChatStatus("Nie potwierdziłem rejestru importów GGUF.");}
+     }
++    private ImportJournal073 importJournal073(boolean create,StartupCancel066 live,Process priorOwner,long epoch)throws Exception{
++        return new ImportJournal073(AndroidImportJournal073.auth(create),AndroidImportJournal073.store(prefs),new AndroidImportJournal073.FS(getFilesDir(),()->closed||live==null&&(appHidden||epoch!=setupForeground072.get())),new ImportJournal073.Scope(){
++            public Object monitor(){return prefs;}
++            public String exactState()throws Exception{synchronized(prefs){
++                String reg=prefs.getString(ImportedModelSelection072.KEY,"[]");ImportedModelSelection072.registry(reg);
++                return hash(new JSONArray().put(prefs.contains("selected_model")).put(prefs.getString("selected_model",null)).put(prefs.contains("use7b")).put(prefs.getBoolean("use7b",false)).put(reg).put(model.getName()).put(setupForeground072.get()).toString());
++            }}
++            public boolean permitted(String part,String target)throws Exception{synchronized(prefs){
++                if(!busy||closed||pendingImportCandidate072!=null||conversationModelDuringCoding!=null)return false;
++                if(live==null){if(appHidden||epoch!=setupForeground072.get()||engine!=null||engineReady||startupGeneration066!=null||setupStartup072!=null)return false;}
++                else if(startupGeneration066!=live||setupStartup072!=live||engine!=null&&engine!=priorOwner)return false;
++                String selected=prefs.getString("selected_model",null),current=model.getName();
++                if(part.equals(selected)||target.equals(selected)||part.equals(current)||target.equals(current))return false;
++                Map<String,String> rows=ImportedModelSelection072.registry(prefs.getString(ImportedModelSelection072.KEY,"[]"));return !rows.containsKey(part)&&!rows.containsKey(target);
++            }}
++            public boolean registered(String pointer)throws Exception{synchronized(prefs){
++                if(!busy||closed||pendingImportCandidate072!=null||conversationModelDuringCoding!=null)return false;
++                if(live==null){if(appHidden||epoch!=setupForeground072.get()||engine!=null||engineReady||startupGeneration066!=null||setupStartup072!=null)return false;return ImportedModelSelection072.registry(prefs.getString(ImportedModelSelection072.KEY,"[]")).containsValue(pointer);}
++                if(startupGeneration066!=live||setupStartup072!=live||!textRunning())return false;
++                String name=prefs.getString("selected_model",null);return name!=null&&name.equals(model.getName())&&pointer.equals(ImportedModelSelection072.registry(prefs.getString(ImportedModelSelection072.KEY,"[]")).get(name));
++            }}
++        });
++    }
++    private void reviewImportOrphan073(){
++        if(busy||closed||appHidden)return;
++        final long epoch=setupForeground072.get();final ImportJournal073.Review[] review={null};final String[] absent={null,null};final String[] message={null};final boolean[] registered={false};
++        job("Sprawdzam niedokończony import…",()->{
++            if(engine!=null||engineReady||startupGeneration066!=null||setupStartup072!=null||conversationModelDuringCoding!=null)throw new IOException("Najpierw zakończ rozmowę i zatrzymaj silnik. Nie usunąłem plików.");
++            if(!prefs.contains(AndroidImportJournal073.KEY)){message[0]="Nie ma potwierdzonego dziennika importu. Plików ze starszej wersji nie usunę bez dowodu właściciela. Zachowany model i pliki pozostają.";return;}
++            ImportJournal073 j=importJournal073(false,null,null,epoch);String raw=j.store.read();ImportJournal073.Record r=j.open(raw);
++            if(!r.phase.equals("activation")&&j.fs.stat(r.part())==null&&j.fs.stat(r.target())==null){absent[0]=raw;absent[1]=j.scope.exactState();return;}
++            if(r.phase.equals("activation")){review[0]=j.inspectRegistered();registered[0]=true;}else review[0]=j.inspect();
++        },()->{
++            if(busy||closed||appHidden||epoch!=setupForeground072.get())return;
++            if(message[0]!=null){status.setText(message[0]);showChatStatus(message[0]);return;}
++            final ImportJournal073.Review own=review[0];if(own==null&&absent[0]==null)return;
++            String detail=own==null?"Nie ma już pliku. Zamknąć tylko potwierdzony dziennik?":registered[0]?"Model jest już dokładnie zarejestrowany. Zamknąć tylko dziennik, bez usuwania modelu?":"Potwierdzony prywatny plik: "+own.st.size+" B, SHA-256 "+own.sha.substring(0,16)+"… . Usunę tylko ten niedokończony import. Poprzedni model, zarejestrowane pliki i oryginał pozostają.";
++            new AlertDialog.Builder(this).setTitle("Niedokończony import GGUF").setMessage(detail).setNegativeButton("Zachowaj",null).setPositiveButton(own==null||registered[0]?"Zamknij dziennik":"Usuń tylko ten import",(a,b)->{
++                if(busy||closed||appHidden||epoch!=setupForeground072.get())return;
++                job("Ponownie sprawdzam import…",()->{
++                    ImportJournal073 j=importJournal073(false,null,null,epoch);
++                    if(own==null)j.acknowledgeAbsent(absent[0],absent[1],true);else if(registered[0])j.retireReviewed(own,true);else j.discard(own,true);
++                    String done="Potwierdzony niedokończony import zamknięty. Pozostałe pliki zachowane.";ui(()->status.setText(done));showChatStatus(done);
++                });
++            }).show();
++        });
++    }
+     private void importPrivateModel072(Uri uri)throws Exception{
+         if(startupGeneration066!=null||conversationModelDuringCoding!=null)throw new IOException("Trwa inne ładowanie modelu.");
+         final File previous=model;
+@@ -1764,22 +1812,29 @@
+         final String prior=selection.current();selection.preflightNoOrphan();
+         final StartupCancel066 ticket=new StartupCancel066();startupGeneration066=ticket;setupStartup072=ticket;cancelHiddenSetup072();
+         ui(()->{if(setupStartup072==ticket){activeStartup066=ticket;modelStopButton.setText("Przerwij import/ładowanie modelu");modelStopButton.setEnabled(true);modelStopButton.setVisibility(View.VISIBLE);}});
+-        SafeModelImport072.Candidate candidate=null;boolean handed=false,selected=false;String outcome=null;
++        SafeModelImport072.Candidate candidate=null;boolean selected=false;String outcome=null;JournaledModelImport073 live=null;
+         try{
+             ticket.check();long[] stamp=importStamp072(uri);final long[] last={0};
++            if(prefs.contains(AndroidImportJournal073.KEY))throw new IOException("Poprzedni dziennik importu pozostaje. Sprawdź niedokończony import.");
++            live=new JournaledModelImport073(getFilesDir(),importJournal073(true,ticket,engine,setupForeground072.get()));final JournaledModelImport073 session=live;
+             try(InputStream in=getContentResolver().openInputStream(uri)){
+                 if(in==null)throw new IOException("Nie otwarto pliku.");
+-                candidate=SafeModelImport072.stage(getFilesDir(),in,stamp[0],null,()->new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes(),ticket,(n,total)->{
++                candidate=session.stage(in,stamp[0],null,()->new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes(),ticket,(n,total)->{
+                     if(n-last[0]>=50L*1024*1024){last[0]=n;showChatStatus("Import modelu: "+n/1024/1024+" MiB");}
+                 });
+             }
+             ticket.check();if(!Arrays.equals(stamp,importStamp072(uri)))throw new IOException("Źródło importu zmieniło metadane.");
+             final SafeModelImport072.Candidate own=candidate;
+-            handed=true;
+-            selected=SafeModelImport072.activate(own,prior,selection,new SafeModelImport072.Activation(){
++            selected=SafeModelImport072.activate(own,prior,new SafeModelImport072.Selection(){
++                public String current()throws Exception{return selection.current();}
++                public boolean compareAndSet(String expected,String next)throws Exception{return selection.compareAndSet(expected,next);}
++                public boolean discardIfUnreferenced(SafeModelImport072.Candidate c)throws Exception{return session.discardStopped(c);}
++            },new SafeModelImport072.Activation(){
+                 private Process owner;private boolean attempted;
+                 public void start(File file,StartupCancel066 t)throws Exception{
+                     if(!file.equals(own.file)||!previous.equals(model))throw new IOException("Zmienił się wybór modelu.");
++                    // Journal before any candidate engine could receive path.
++                    session.beforeActivation(own);
+                     // Only now release the old resident engine to respect RAM admission.
+                     stopEngineAndWait();t.check();
+                     model=file;attempted=true;pendingImportCandidate072=file;
+@@ -1789,18 +1844,21 @@
+                 public boolean stillReady(){return healthy();}
+                 public boolean stopAndConfirm()throws Exception{
+                     if(!attempted)return true;
+-                    if(owner==null)return engine==null;
++                    if(owner==null){if(engine!=null)return false;model=ImportedModelSelection072.restore(getFilesDir(),prefs).selected;return true;}
+                     if(engine!=owner)return false;
+-                    stopEngineAndWait();return !owner.isAlive()&&engine==null;
++                    stopEngineAndWait();boolean stopped=!owner.isAlive()&&engine==null;
++                    if(stopped)model=ImportedModelSelection072.restore(getFilesDir(),prefs).selected;
++                    return stopped;
+                 }
+             },ticket);
++            if(selected)session.success();
+             outcome=selected?"Importowany model gotowy. Poprzednie pliki zachowane.":"Import nie został aktywowany. Zachowano poprzednie pliki; sprawdź zapisany wybór.";
+         }catch(Exception e){
+             if(ticket.finish())outcome="Import lub ładowanie przerwane. Poprzednie pliki zachowane.";
+             else throw e;
+         }finally{
+-            if(!handed&&candidate!=null)try{selection.discardIfUnreferenced(candidate);}catch(Exception ignored){}
+             if(!selected)try{model=ImportedModelSelection072.restore(getFilesDir(),prefs).selected;}catch(Exception ignored){model=previous;}
++            if(live!=null&&!selected)try{live.cleanupBeforeActivation();}catch(Exception ignored){}
+             pendingImportCandidate072=null;ticket.finish();setupStartup072=null;startupGeneration066=null;
+             ui(()->{if(activeStartup066==ticket){activeStartup066=null;modelStopButton.setVisibility(View.GONE);}});
+         }
