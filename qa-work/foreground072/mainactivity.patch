@@ -1,0 +1,45 @@
+--- a/bob-android/src/pl/localagent/ai/MainActivity.java
++++ b/bob-android/src/pl/localagent/ai/MainActivity.java
+@@ -665,6 +665,7 @@
+     }
+     // Optional read-only pilot: never attached to the natural/default router.
+     private volatile java.util.concurrent.atomic.AtomicBoolean pilotStop070;
++    private final ReadForeground071 nativeReadForeground071=new ReadForeground071();
+     private String pilotNext070;
+     private NativeReadPilot070 nativePilotHost070(final Uri folder)throws Exception{
+         if(folder==null||!Objects.equals(folder,tree))throw new IOException("Wybierz folder projektu.");
+@@ -985,20 +986,21 @@
+     }
+     private void nativePilotRun070(AndroidReadState070 state,Uri folder,JSONArray history,Map<String,Object> scope){
+         if(busy||folder==null)return;busy=true;pilotNext070=null;pilotNextCeiling071=null;
++        final long foregroundTicket=nativeReadForeground071.capture();
+         final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean(false);pilotStop070=stop;activeGoalStop068=stop;
+         researchStopButton.setText("Przerwij odczyt");researchStopButton.setEnabled(true);researchStopButton.setVisibility(View.VISIBLE);
+         submitScoped071(()->{
+             Map<String,Object> result=null;NativeReadPilot070 host=null;
+-            try{host=nativePilotHost070(folder);result=state.run(history,host,scope,()->closed||appHidden||stop.get()||!Objects.equals(folder,tree)||Thread.currentThread().isInterrupted(),event->ui(()->{if(pilotStop070==stop)showChatStatus("Lokalny krok "+event.get("id")+" · "+event.get("event"));}));}catch(Exception ignored){}
++            try{host=nativePilotHost070(folder);result=state.run(history,host,scope,()->closed||!nativeReadForeground071.current(foregroundTicket,appHidden)||stop.get()||!Objects.equals(folder,tree)||Thread.currentThread().isInterrupted(),event->ui(()->{if(pilotStop070==stop)showChatStatus("Lokalny krok "+event.get("id")+" · "+event.get("event"));}));}catch(Exception ignored){}
+             final Map<String,Object> done=result;final NativeReadPilot070 owning=host;
+             ui(()->{
+                 if(pilotStop070!=stop)return;pilotStop070=null;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);
+                 String next=pilotNext070;TurnCeiling071.Mode ceiling=pilotNextCeiling071;pilotNext070=null;pilotNextCeiling071=null;
+-                if(next!=null){boolean widens=ceiling==TurnCeiling071.Mode.STANDARD&&TurnCeiling071.current()==TurnCeiling071.Mode.LOCAL_ONLY;if(!closed&&!appHidden&&!widens&&next.equals(chatInput.getText().toString().trim())&&ceiling==nextCeiling071){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(ceiling)){chatSend();}}else{String held="Polecenie czeka. Sprawdź zakres i wyślij ponownie.";status.setText(held);showChatStatus(held);}return;}
++                if(next!=null){boolean widens=ceiling==TurnCeiling071.Mode.STANDARD&&TurnCeiling071.current()==TurnCeiling071.Mode.LOCAL_ONLY;if(!closed&&nativeReadForeground071.current(foregroundTicket,appHidden)&&!widens&&next.equals(chatInput.getText().toString().trim())&&ceiling==nextCeiling071){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(ceiling)){chatSend();}}else{String held="Polecenie czeka. Sprawdź zakres i wyślij ponownie.";status.setText(held);showChatStatus(held);}return;}
+                 try{
+                     if(done==null||owning==null||!folder.equals(tree))throw new IOException(NativeReadPilot070.HOLD);
+-                    if(!stop.get()&&!appHidden&&"done".equals(done.get("phase"))){chatHistory=state.publish(chatHistory,owning,scope,done);renderChat();showChatStatus("Lokalny wynik zapisany w rozmowie.");}
+-                    else showChatStatus((String)NativeReadPilot070.view(done,false).get("answer"));
++                    if(!stop.get()&&!closed&&nativeReadForeground071.current(foregroundTicket,appHidden)&&"done".equals(done.get("phase"))){chatHistory=state.publish(chatHistory,owning,scope,done);renderChat();showChatStatus("Lokalny wynik zapisany w rozmowie.");}
++                    else {String held=(String)NativeReadPilot070.view(done,false).get("answer");if(!nativeReadForeground071.current(foregroundTicket,appHidden))status.setText(held);showChatStatus(held);}
+                 }catch(Exception e){showChatStatus(NativeReadPilot070.HOLD);}
+             });
+         });
+@@ -1332,7 +1334,7 @@
+         chatTimer.postDelayed(chatTick,returning?0:30000);
+     }
+     @Override protected void onStop(){
+-        super.onStop();resetBrowserReview071();programEpoch070++;appHidden=true;hiddenSince=idleNow065();if(publicPilotActive070!=null)publicPilotActive070.request();
++        super.onStop();nativeReadForeground071.revoke();resetBrowserReview071();programEpoch070++;appHidden=true;hiddenSince=idleNow065();if(publicPilotActive070!=null)publicPilotActive070.request();
+         if(geometryPilot070!=null)geometryPilot070.stop();
+         chatTimer.removeCallbacks(chatTick);
+         suspendChatPreviews065();suspendMaterialToolsPreview068();scheduleIdleRelease065();
