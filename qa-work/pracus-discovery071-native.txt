@@ -1,0 +1,1 @@
+Bob 0.71 stage10: actual native/Windows static visible search result parsing, canonical dedup, exact separated title/snippet and signed source comparison. No public live/provider availability or broad semantic research claim, synthetic loopback only.

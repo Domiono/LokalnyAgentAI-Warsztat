@@ -1,0 +1,564 @@
+[
+  {
+    "id": "R01",
+    "question": "Jakie są parametry bufora Oltrex?",
+    "label": "Parametry bufora Oltrex",
+    "search": "<article inert=\"false\"><div><nav><a class=\"result__a\" href=\"https://r01-1.example.org/docs\">Dokumentacja</a></nav></div></article><a class=\"result__a\" href=\"https://r01-2.example.org/docs\">Dokumentacja</a>",
+    "pages": [
+      [
+        "https://r01-1.example.org/docs",
+        "<html><body><main><p>Parametry bufora Oltrex: 900 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r01-2.example.org/docs",
+        "<html><body><main><p>Parametry bufora Oltrex: 42 MiB.</p></main></body></html>"
+      ]
+    ],
+    "expected_urls": [
+      "https://r01-2.example.org/docs"
+    ],
+    "expected_values": [
+      "42 MiB"
+    ],
+    "hold": false,
+    "query": "parametry bufora oltrex",
+    "links": [
+      {
+        "url": "https://r01-2.example.org/docs",
+        "label": "Dokumentacja",
+        "snippet": ""
+      }
+    ],
+    "typed_values": [
+      "42 MiB"
+    ],
+    "typed_sources": [
+      "https://r01-2.example.org/docs"
+    ],
+    "typed_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+oltrex"
+      ],
+      [
+        "r01-2.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+oltrex"
+      ],
+      [
+        "r01-2.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_sources": [
+      "https://r01-2.example.org/docs"
+    ]
+  },
+  {
+    "id": "R02",
+    "question": "Jakie są parametry bufora Virdo?",
+    "label": "Parametry bufora Virdo",
+    "search": "<a class=\"result__a\" href=\"https://r02-1.example.org/docs\">Jawny <span inert>UKRYTY FAKE</span> podręcznik</a><a inert=\"\" class=\"result__snippet\" href=\"https://r02-1.example.org/docs\">FAKE</a><a class=\"result__a\" href=\"https://r02-2.example.org/docs\">Dokumentacja</a>",
+    "pages": [
+      [
+        "https://r02-1.example.org/docs",
+        "<html><body><main><p>Parametry bufora Virdo: 33 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r02-2.example.org/docs",
+        "<html><body><main><p>Parametry bufora Virdo: 66 MiB.</p></main></body></html>"
+      ]
+    ],
+    "expected_urls": [
+      "https://r02-1.example.org/docs",
+      "https://r02-2.example.org/docs"
+    ],
+    "expected_values": [
+      "33 MiB",
+      "66 MiB"
+    ],
+    "hold": false,
+    "query": "parametry bufora virdo",
+    "links": [
+      {
+        "url": "https://r02-1.example.org/docs",
+        "label": "Jawny podręcznik",
+        "snippet": ""
+      },
+      {
+        "url": "https://r02-2.example.org/docs",
+        "label": "Dokumentacja",
+        "snippet": ""
+      }
+    ],
+    "typed_values": [
+      "33 MiB",
+      "66 MiB"
+    ],
+    "typed_sources": [
+      "https://r02-1.example.org/docs",
+      "https://r02-2.example.org/docs"
+    ],
+    "typed_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+virdo"
+      ],
+      [
+        "r02-1.example.org",
+        "/docs"
+      ],
+      [
+        "r02-2.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+virdo"
+      ],
+      [
+        "r02-1.example.org",
+        "/docs"
+      ],
+      [
+        "r02-2.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_sources": [
+      "https://r02-1.example.org/docs",
+      "https://r02-2.example.org/docs"
+    ]
+  },
+  {
+    "id": "R03",
+    "question": "Jakie są parametry bufora Telve?",
+    "label": "Parametry bufora Telve",
+    "search": "<a rel=\"ugc\tSPONSORED\r\nnoopener\" class=\"result__a\" href=\"https://r03-1.example.org/docs\">Promowana instrukcja</a><a rel=\"Sponsored\" class=\"result__a\" href=\"https://r03-2.example.org/docs\">Promowana instrukcja</a><a rel=\"nofollow\" class=\"result__a\" href=\"https://r03-3.example.org/docs\">Promowana instrukcja</a><a class=\"result__a\" href=\"https://r03-4.example.org/docs\">Dokumentacja</a>",
+    "pages": [
+      [
+        "https://r03-1.example.org/docs",
+        "<html><body><main><p>Parametry bufora Telve: 900 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r03-2.example.org/docs",
+        "<html><body><main><p>Parametry bufora Telve: 900 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r03-3.example.org/docs",
+        "<html><body><main><p>Parametry bufora Telve: 17 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r03-4.example.org/docs",
+        "<html><body><main><p>Parametry bufora Telve: 31 MiB.</p></main></body></html>"
+      ]
+    ],
+    "expected_urls": [
+      "https://r03-3.example.org/docs",
+      "https://r03-4.example.org/docs"
+    ],
+    "expected_values": [
+      "17 MiB",
+      "31 MiB"
+    ],
+    "hold": false,
+    "query": "parametry bufora telve",
+    "links": [
+      {
+        "url": "https://r03-3.example.org/docs",
+        "label": "Promowana instrukcja",
+        "snippet": ""
+      },
+      {
+        "url": "https://r03-4.example.org/docs",
+        "label": "Dokumentacja",
+        "snippet": ""
+      }
+    ],
+    "typed_values": [
+      "17 MiB",
+      "31 MiB"
+    ],
+    "typed_sources": [
+      "https://r03-3.example.org/docs",
+      "https://r03-4.example.org/docs"
+    ],
+    "typed_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+telve"
+      ],
+      [
+        "r03-3.example.org",
+        "/docs"
+      ],
+      [
+        "r03-4.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+telve"
+      ],
+      [
+        "r03-3.example.org",
+        "/docs"
+      ],
+      [
+        "r03-4.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_sources": [
+      "https://r03-3.example.org/docs",
+      "https://r03-4.example.org/docs"
+    ]
+  },
+  {
+    "id": "R04",
+    "question": "Jakie są parametry bufora Sovrim?",
+    "label": "Parametry bufora Sovrim",
+    "search": "<a rel=\"sponsored\" class=\"result__a\" href=\"https://r04-1.example.org/docs\">Promowana instrukcja</a><a rel=\"noreferrer SPONSORED ugc\" class=\"result__a\" href=\"https://r04-2.example.org/docs\">Promowana instrukcja</a>",
+    "pages": [
+      [
+        "https://r04-1.example.org/docs",
+        "<html><body><main><p>Parametry bufora Sovrim: 900 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r04-2.example.org/docs",
+        "<html><body><main><p>Parametry bufora Sovrim: 900 MiB.</p></main></body></html>"
+      ]
+    ],
+    "expected_urls": [],
+    "expected_values": [],
+    "hold": true,
+    "query": "parametry bufora sovrim",
+    "links": [],
+    "typed_values": [],
+    "typed_sources": [],
+    "typed_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+sovrim"
+      ]
+    ],
+    "ordinary_trace": [],
+    "ordinary_sources": []
+  },
+  {
+    "id": "R05",
+    "question": "Jakie są parametry bufora Perlon?",
+    "label": "Parametry bufora Perlon",
+    "search": "<main inert><div><span><a class=\"result__a\" href=\"https://r05-1.example.org/docs\">Dokumentacja</a></span></div></main>",
+    "pages": [
+      [
+        "https://r05-1.example.org/docs",
+        "<html><body><main><p>Parametry bufora Perlon: 900 MiB.</p></main></body></html>"
+      ]
+    ],
+    "expected_urls": [],
+    "expected_values": [],
+    "hold": true,
+    "query": "parametry bufora perlon",
+    "links": [],
+    "typed_values": [],
+    "typed_sources": [],
+    "typed_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+perlon"
+      ]
+    ],
+    "ordinary_trace": [],
+    "ordinary_sources": []
+  },
+  {
+    "id": "R06",
+    "question": "Jakie są parametry bufora Kavolt?",
+    "label": "Parametry bufora Kavolt",
+    "search": "<div data-inert=\"true\"><a rel=\"unsponsored\" class=\"result__a\" href=\"https://r06-1.example.org/docs\">Promowana instrukcja</a></div><div rel=\"sponsored\"><a class=\"result__a\" href=\"https://r06-2.example.org/docs\">Dokumentacja</a></div><a rel=\"nofollow noreferrer\" class=\"result__a\" href=\"https://r06-3.example.org/docs\">Promowana instrukcja</a>",
+    "pages": [
+      [
+        "https://r06-1.example.org/docs",
+        "<html><body><main><p>Parametry bufora Kavolt: 10 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r06-2.example.org/docs",
+        "<html><body><main><p>Parametry bufora Kavolt: 20 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r06-3.example.org/docs",
+        "<html><body><main><p>Parametry bufora Kavolt: 30 MiB.</p></main></body></html>"
+      ]
+    ],
+    "expected_urls": [
+      "https://r06-1.example.org/docs",
+      "https://r06-2.example.org/docs",
+      "https://r06-3.example.org/docs"
+    ],
+    "expected_values": [
+      "10 MiB",
+      "20 MiB",
+      "30 MiB"
+    ],
+    "hold": false,
+    "query": "parametry bufora kavolt",
+    "links": [
+      {
+        "url": "https://r06-1.example.org/docs",
+        "label": "Promowana instrukcja",
+        "snippet": ""
+      },
+      {
+        "url": "https://r06-2.example.org/docs",
+        "label": "Dokumentacja",
+        "snippet": ""
+      },
+      {
+        "url": "https://r06-3.example.org/docs",
+        "label": "Promowana instrukcja",
+        "snippet": ""
+      }
+    ],
+    "typed_values": [
+      "10 MiB",
+      "20 MiB",
+      "30 MiB"
+    ],
+    "typed_sources": [
+      "https://r06-1.example.org/docs",
+      "https://r06-2.example.org/docs",
+      "https://r06-3.example.org/docs"
+    ],
+    "typed_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+kavolt"
+      ],
+      [
+        "r06-1.example.org",
+        "/docs"
+      ],
+      [
+        "r06-2.example.org",
+        "/docs"
+      ],
+      [
+        "r06-3.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+kavolt"
+      ],
+      [
+        "r06-1.example.org",
+        "/docs"
+      ],
+      [
+        "r06-2.example.org",
+        "/docs"
+      ],
+      [
+        "r06-3.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_sources": [
+      "https://r06-1.example.org/docs",
+      "https://r06-2.example.org/docs",
+      "https://r06-3.example.org/docs"
+    ]
+  },
+  {
+    "id": "R07",
+    "question": "Jakie są parametry bufora Morjin?",
+    "label": "Parametry bufora Morjin",
+    "search": "<a class=\"result__a\" href=\"https://r07-1.example.org/docs\">Źródło zwykłe</a><a rel=\"ugc sponsored\" class=\"result__snippet\" href=\"https://r07-1.example.org/docs\">UKRYTY FAKE</a><a rel=\"SPONSORED\" class=\"result__a\" href=\"https://r07-2.example.org/docs\">Promowana instrukcja</a><a class=\"result__a\" href=\"https://r07-3.example.org/docs\">Dokumentacja</a>",
+    "pages": [
+      [
+        "https://r07-1.example.org/docs",
+        "<html><body><main><p>Parametry bufora Morjin: 21 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r07-2.example.org/docs",
+        "<html><body><main><p>Parametry bufora Morjin: 900 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r07-3.example.org/docs",
+        "<html><body><main><p>Parametry bufora Morjin: 63 MiB.</p></main></body></html>"
+      ]
+    ],
+    "expected_urls": [
+      "https://r07-1.example.org/docs",
+      "https://r07-3.example.org/docs"
+    ],
+    "expected_values": [
+      "21 MiB",
+      "63 MiB"
+    ],
+    "hold": false,
+    "query": "parametry bufora morjin",
+    "links": [
+      {
+        "url": "https://r07-1.example.org/docs",
+        "label": "Źródło zwykłe",
+        "snippet": ""
+      },
+      {
+        "url": "https://r07-3.example.org/docs",
+        "label": "Dokumentacja",
+        "snippet": ""
+      }
+    ],
+    "typed_values": [
+      "21 MiB",
+      "63 MiB"
+    ],
+    "typed_sources": [
+      "https://r07-1.example.org/docs",
+      "https://r07-3.example.org/docs"
+    ],
+    "typed_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+morjin"
+      ],
+      [
+        "r07-1.example.org",
+        "/docs"
+      ],
+      [
+        "r07-3.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+morjin"
+      ],
+      [
+        "r07-1.example.org",
+        "/docs"
+      ],
+      [
+        "r07-3.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_sources": [
+      "https://r07-1.example.org/docs",
+      "https://r07-3.example.org/docs"
+    ]
+  },
+  {
+    "id": "R08",
+    "question": "Jakie są parametry bufora Ferval?",
+    "label": "Parametry bufora Ferval",
+    "search": "<div inert><a class=\"result__a\" href=\"https://r08-1.example.org/docs\">Dokumentacja</a></div><a rel=\"sponsored noopener\" class=\"result__a\" href=\"https://r08-2.example.org/docs\">Promowana instrukcja</a><a rel=\"sponsored noopener\" class=\"result__a\" href=\"https://r08-3.example.org/docs\">Promowana instrukcja</a><a rel=\"sponsored noopener\" class=\"result__a\" href=\"https://r08-4.example.org/docs\">Promowana instrukcja</a><a rel=\"sponsored noopener\" class=\"result__a\" href=\"https://r08-5.example.org/docs\">Promowana instrukcja</a><a class=\"result__a\" href=\"https://r08-6.example.org/docs\">Dokumentacja</a><a class=\"result__a\" href=\"https://r08-7.example.org/docs\">Dokumentacja</a>",
+    "pages": [
+      [
+        "https://r08-1.example.org/docs",
+        "<html><body><main><p>Parametry bufora Ferval: 900 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r08-2.example.org/docs",
+        "<html><body><main><p>Parametry bufora Ferval: 900 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r08-3.example.org/docs",
+        "<html><body><main><p>Parametry bufora Ferval: 900 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r08-4.example.org/docs",
+        "<html><body><main><p>Parametry bufora Ferval: 900 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r08-5.example.org/docs",
+        "<html><body><main><p>Parametry bufora Ferval: 900 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r08-6.example.org/docs",
+        "<html><body><main><p>Parametry bufora Ferval: 50 MiB.</p></main></body></html>"
+      ],
+      [
+        "https://r08-7.example.org/docs",
+        "<html><body><main><p>Parametry bufora Ferval: 100 MiB.</p></main></body></html>"
+      ]
+    ],
+    "expected_urls": [
+      "https://r08-6.example.org/docs",
+      "https://r08-7.example.org/docs"
+    ],
+    "expected_values": [
+      "50 MiB",
+      "100 MiB"
+    ],
+    "hold": false,
+    "query": "parametry bufora ferval",
+    "links": [
+      {
+        "url": "https://r08-6.example.org/docs",
+        "label": "Dokumentacja",
+        "snippet": ""
+      },
+      {
+        "url": "https://r08-7.example.org/docs",
+        "label": "Dokumentacja",
+        "snippet": ""
+      }
+    ],
+    "typed_values": [
+      "50 MiB",
+      "100 MiB"
+    ],
+    "typed_sources": [
+      "https://r08-6.example.org/docs",
+      "https://r08-7.example.org/docs"
+    ],
+    "typed_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+ferval"
+      ],
+      [
+        "r08-6.example.org",
+        "/docs"
+      ],
+      [
+        "r08-7.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_trace": [
+      [
+        "html.duckduckgo.com",
+        "/html/?q=parametry+bufora+ferval"
+      ],
+      [
+        "r08-6.example.org",
+        "/docs"
+      ],
+      [
+        "r08-7.example.org",
+        "/docs"
+      ]
+    ],
+    "ordinary_sources": [
+      "https://r08-6.example.org/docs",
+      "https://r08-7.example.org/docs"
+    ]
+  }
+]

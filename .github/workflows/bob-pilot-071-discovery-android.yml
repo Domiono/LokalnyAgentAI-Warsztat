@@ -1,0 +1,164 @@
+name: Bob 0.71 visible discovery review Android
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-discovery071-native.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  web-review-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact final source and disposable discovery QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 5944a5bda41937d6c9e4c95681ef8f7e191f0a73
+          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-discovery-android.yml' '.github/workflows/bob-pilot-071-discovery-windows.yml' 'bob-android/src/pl/localagent/ai/PublicHtmlSearch.java' 'bob-python/web_search.py' 'qa-work/discovery071/DiscoveryProbe071.java' 'qa-work/discovery071/DiscoveryUiRouteProbe071.java' 'qa-work/discovery071/adversarial_discovery071.py' 'qa-work/discovery071/android_discovery071_ui.py' 'qa-work/discovery071/discovery_probe071.py' 'qa-work/discovery071/final_unseen_discovery071.py' 'qa-work/discovery071/fixtures.json' 'qa-work/discovery071/inert_sponsor071.py' 'qa-work/discovery071/inject_discovery_ui071.py' 'qa-work/discovery071/jvm-after-fixtures.json' 'qa-work/discovery071/locked_discovery071.py' 'qa-work/discovery071/test_discovery071.py' 'qa-work/discovery071/test_inert_sponsor071.py' 'qa-work/discovery071/ui_fixture071.py' 'qa-work/discovery071/unseen_discovery071.py' 'qa-work/discovery071/windows_discovery071_ui.py' 'qa-work/pracus-discovery071-native.txt' | LC_ALL=C sort)
+          test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-discovery071-native.txt)" = "$(printf 'A\tqa-work/pracus-discovery071-native.txt')"
+          test "$(sha256sum bob-android/src/pl/localagent/ai/BrowserPanel.java | cut -d' ' -f1)" = bc7a2d73c5dd68e42537dc42cf02d263f75373b7df2e66e8254effb2ed9cf14d
+          test "$(sha256sum bob-android/src/pl/localagent/ai/BrowserReviewUi071.java | cut -d' ' -f1)" = 0eb1a84db32d7b697308317e90ca667fe4d27070137e5185a74d9214a7032e54
+          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = f3fef6bc94e0a4e65861ef30d0a271cdccb89210cbd90d609bcfc70434c7e05d
+          test "$(sha256sum bob-android/src/pl/localagent/ai/NativeBrowserReview070.java | cut -d' ' -f1)" = 581c17756151519a81ae1ac3aaa0c1ce4e8d995767f714a3ea573eb8bb16f2a5
+          test "$(sha256sum bob-android/src/pl/localagent/ai/PublicHtmlSearch.java | cut -d' ' -f1)" = 4b1c9362060e65b9df97925e6113af53fc843496aa558e3fb9ed5b885532dc24
+          test "$(sha256sum bob-android/src/pl/localagent/ai/PublicSearch.java | cut -d' ' -f1)" = 333b72620b9dfa94e34b52a393d9cf41842e815abd7a64cae591bdc21af72b9e
+          test "$(sha256sum bob-android/src/pl/localagent/ai/PublicSearchTransport071.java | cut -d' ' -f1)" = 95791f41449e0c3166298eda640003a8a9f7880a117b5ce229494afcd35039d3
+          test "$(sha256sum bob-android/src/pl/localagent/ai/PublicWeb.java | cut -d' ' -f1)" = 9d8eaf2ca90803b13a9d034c2ee56974e29912ba85e6d360a38d1ea83a7c418e
+          test "$(sha256sum bob-python/browser_review_gui071.py | cut -d' ' -f1)" = f9541e2d7c261db69b297516ee152ea206cd9aeef5d23fcc65a1652ca9f559ff
+          test "$(sha256sum bob-python/browser_session066.py | cut -d' ' -f1)" = d6bd602845d2fa6e6cb9eda8e10eabb440f902adcfeccb2b12baf0cdc027ec82
+          test "$(sha256sum bob-python/gui.py | cut -d' ' -f1)" = 09bdc38db9f7ece68d78fd22e611b3fc093ada4b84c844fd6332b3f5b4edba7e
+          test "$(sha256sum bob-python/typed_research071.py | cut -d' ' -f1)" = 2677496391fdb19e102d7149db2160bd6f175357a4501d92c0489f2e8b04963d
+          test "$(sha256sum bob-python/web_search.py | cut -d' ' -f1)" = 1068c790e4d351ca31dd1f57a47daffa87235264612ba1c1f3aae61347e82dd4
+          test "$(sha256sum qa-work/android_controls.py | cut -d' ' -f1)" = 88ec0b5553aeb1bc62a16ed8aff3ae9733b32a0c842aea71edf63936771aba18
+          test "$(sha256sum qa-work/discovery071/DiscoveryProbe071.java | cut -d' ' -f1)" = 16d54fc3860a01f5f1a2d990d6c12a8766f9376637597932c343bf4eea0980e5
+          test "$(sha256sum qa-work/discovery071/DiscoveryUiRouteProbe071.java | cut -d' ' -f1)" = 677740b2cd055af726e7a0d9c94ed870f0bcd60421b8ccf9771c0d36b37b038e
+          test "$(sha256sum qa-work/discovery071/adversarial_discovery071.py | cut -d' ' -f1)" = 74ae0f2ce01188f2aec31117b83519c983952c1bc8160ba5266b980ecb359ed6
+          test "$(sha256sum qa-work/discovery071/android_discovery071_ui.py | cut -d' ' -f1)" = bb11b9e000f6112fefdd912ec61ddb70dc26adf7edaf5f0f14795d2cfdc053e8
+          test "$(sha256sum qa-work/discovery071/discovery_probe071.py | cut -d' ' -f1)" = 1f2e8aef8cfd9155be07e390b0ff616fee8e9abc82dbbda40813175b0599b79e
+          test "$(sha256sum qa-work/discovery071/final_unseen_discovery071.py | cut -d' ' -f1)" = 9fd73fa97f3158c23a0312f6e9d03e5882362a2ad2c508ee442f4028dcba98d3
+          test "$(sha256sum qa-work/discovery071/fixtures.json | cut -d' ' -f1)" = 201527b4cfd4c775c72e4be2846dc55716306f07418f0183ffaf24df361db857
+          test "$(sha256sum qa-work/discovery071/inert_sponsor071.py | cut -d' ' -f1)" = d3396b905995c879d146c6e43c94a4e1ab522ac44848251a22bd128644389607
+          test "$(sha256sum qa-work/discovery071/inject_discovery_ui071.py | cut -d' ' -f1)" = dac97938d00eac378f2bc19cac7bd272f6510a57640d50dd120bf109526acc98
+          test "$(sha256sum qa-work/discovery071/jvm-after-fixtures.json | cut -d' ' -f1)" = 62c34e5174a5e48e3d1d39471d6b6cb23e1d32f1652a2385444c288d2b6d37cb
+          test "$(sha256sum qa-work/discovery071/locked_discovery071.py | cut -d' ' -f1)" = 9cf6ac59ab77c2e9e865381e78ab94c9e5e664bf57eaffa275855cf7139bb3d4
+          test "$(sha256sum qa-work/discovery071/test_discovery071.py | cut -d' ' -f1)" = 10bd62a493eec5c1d412ea33d82dd1321a83c08a070545955124dabb3d3424ff
+          test "$(sha256sum qa-work/discovery071/test_inert_sponsor071.py | cut -d' ' -f1)" = 40a97fe399f74d25fef1174514b570579dc4edd03fb21b39147d1803e358b0c6
+          test "$(sha256sum qa-work/discovery071/ui_fixture071.py | cut -d' ' -f1)" = b86ca727fe4d3ee5f4b00e434477ac187f0de0b3dad7c0f6e77911ab81c92008
+          test "$(sha256sum qa-work/discovery071/unseen_discovery071.py | cut -d' ' -f1)" = f29f375d20067b6026cb9af92d6d29df8dbb26540f4a9b5e779babcd6ee88479
+          test "$(sha256sum qa-work/discovery071/windows_discovery071_ui.py | cut -d' ' -f1)" = 223cd0e076deff1b8aff76883e5f0c0be70ac5a04ec6ab098c3e01e8756cb2c1
+          test "$(sha256sum qa-work/emit_pilot070_proof.py | cut -d' ' -f1)" = a5bae50eca9f0b69bd6df506458ed27a24c3ec39321d7b55e0a67865dabc9dbd
+          test "$(sha256sum qa-work/geometry070/materialize_git_tree070.py | cut -d' ' -f1)" = 5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4
+          test "$(sha256sum qa-work/test_review_typed071_http.py | cut -d' ' -f1)" = 2e256a82dc53aa1473dae59c494a710587bcc70be08c251da5fe0a20639e0bea
+          test "$(sha256sum qa-work/test_typed_research071.py | cut -d' ' -f1)" = 2053a67bd02d12e8da98c93a40bb031a21e06cb217251785eef686b9e8c8582e
+          test "$(sha256sum bob-android/src/pl/localagent/ai/TypedResearch071.java | cut -d' ' -f1)" = eccf6abaabace505a5c6482fa9505bc312198d235ba0ab98434b0c93279c8bf8
+          test "$(sha256sum qa-work/test_browser_review071_http.py | cut -d' ' -f1)" = 806a0c99e6cb5567db996d73c1904ba777291483a46595b88c1414a81bf3e4ff
+          test "$(sha256sum qa-work/TypedResearchUnicodeProbe071.java | cut -d' ' -f1)" = 5909f3ef72ca7827bc9868c15b242c4911b74763bb7bd0032be39461020a87a9
+          test "$(sha256sum qa-work/test_typed_unicode071.py | cut -d' ' -f1)" = 6017cf5b830f784839a0123d965e25c47052b3db02bce3ff9410eda5159becc3
+          test "$(sha256sum qa-work/browser_review071_ui.py | cut -d' ' -f1)" = d712e6d12bcfc4516418bacc02945141c7321a86306fa047ee3264c52bedafde
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa_json="$RUNNER_TEMP/json-20240303.jar"
+          curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+          common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+          mkdir -p "$RUNNER_TEMP/bob-app-classes" "$RUNNER_TEMP/bob-fixture-classes"
+          find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/bob-sources.txt"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/bob-app-classes" @"$RUNNER_TEMP/bob-sources.txt" 2>&1 | tee result/native-java-compile.log
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$qa_json:$RUNNER_TEMP/bob-app-classes:$common" -d "$RUNNER_TEMP/bob-fixture-classes" qa-work/discovery071/DiscoveryProbe071.java
+          cp="$qa_json:$RUNNER_TEMP/bob-fixture-classes:$RUNNER_TEMP/bob-app-classes:$common"
+          java -cp "$cp" pl.localagent.ai.DiscoveryProbe071 qa-work/discovery071/fixtures.json | tee result/original24-jvm.log
+          java -cp "$cp" pl.localagent.ai.DiscoveryProbe071 qa-work/discovery071/jvm-after-fixtures.json | tee result/new8-jvm.log
+          # Disposable isolated transport, production parser not mutated.
+          export BOB_DISPOSABLE_HISTORY=1
+          mkdir -p "$RUNNER_TEMP/discovery-injected/bob-android/src/pl/localagent/ai" "$RUNNER_TEMP/discovery-injected-classes"
+          cp bob-android/src/pl/localagent/ai/{PublicSearchTransport071,PublicWeb}.java "$RUNNER_TEMP/discovery-injected/bob-android/src/pl/localagent/ai/"
+          python3 qa-work/discovery071/inject_discovery_ui071.py "$RUNNER_TEMP/discovery-injected"
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$cp" -d "$RUNNER_TEMP/discovery-injected-classes" "$RUNNER_TEMP/discovery-injected/bob-android/src/pl/localagent/ai/"*.java qa-work/discovery071/DiscoveryUiRouteProbe071.java
+          python3 qa-work/discovery071/ui_fixture071.py "$PWD/result/jvm-http-trace.txt" > result/jvm-server.log 2>&1 &
+          sp=$!
+          trap 'kill "$sp" || true' EXIT
+          for i in $(seq 1 50); do if grep -q '^READY' result/jvm-server.log; then break; fi; sleep .1; done
+          grep -q '^READY' result/jvm-server.log
+          java -cp "$RUNNER_TEMP/discovery-injected-classes:$cp" pl.localagent.ai.DiscoveryUiRouteProbe071 | tee result/injected-jvm.log
+          python3 - <<'PY'
+          import json,pathlib
+          q=['html.duckduckgo.com','/html/?q=wymagania+norvel+dotyczace+pamieci'];a=['norvel-1.example.org','/docs'];b=['norvel-2.example.org','/docs'];assert [json.loads(x) for x in pathlib.Path('result/jvm-http-trace.txt').read_text().splitlines()]==[q,a,q,a,b]
+          PY
+          kill "$sp"; wait "$sp" || true; trap - EXIT
+          sha256sum bob-android/src/pl/localagent/ai/{PublicHtmlSearch,PublicSearchTransport071,PublicWeb}.java | tee result/qa-injections.txt
+          cp "$RUNNER_TEMP/discovery-injected/bob-android/src/pl/localagent/ai/"{PublicSearchTransport071,PublicWeb}.java bob-android/src/pl/localagent/ai/
+          sha256sum bob-android/src/pl/localagent/ai/{PublicHtmlSearch,PublicSearchTransport071,PublicWeb}.java | tee -a result/qa-injections.txt
+          sed -i 's/versionCode="50"/versionCode="71"/;s/versionName="0.50"/versionName="0.71"/' bob-android/AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
+          git diff --stat | tee -a result/qa-injections.txt
+          sha256sum bob-android/AndroidManifest.xml bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+          archive="$RUNNER_TEMP/geometry-manifold4.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/geometry-assets" "$PWD" | tee result/geometry-assets.log
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          # Scratch-only key generated and removed in this isolated job.
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+      - name: Actual API35 visible discovery and exact selected public scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work"
+          echo 'no' | avdmanager create avd --force -n bobreadqa -p "$ANDROID_AVD_HOME/bobreadqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobreadqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          python3 qa-work/discovery071/ui_fixture071.py "$PWD/result/native-http-trace.txt" > result/native-server.log 2>&1 &
+          sp=$!
+          trap 'kill "$sp" "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          for i in $(seq 1 50); do if grep -q '^READY' result/native-server.log; then break; fi; sleep .1; done
+          grep -q '^READY' result/native-server.log
+          adb reverse tcp:18710 tcp:18710
+          python3 qa-work/discovery071/android_discovery071_ui.py "$PWD/result/native-http-trace.txt" 2>&1 | tee result/native-discovery-ui.txt
+          grep -q '^PASS actual Android UI discovery exact visible results/snippets' result/native-discovery-ui.txt
+          echo 'PASS actual emulator source-result visibility, snippets, selected source and signed conflict; synthetic loopback only' > result/status.txt
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result read-android

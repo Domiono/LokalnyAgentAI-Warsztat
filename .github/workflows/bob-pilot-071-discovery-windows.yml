@@ -1,0 +1,105 @@
+name: Bob 0.71 visible discovery review Windows Chromium
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-discovery071-native.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  web-review-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and pinned browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if ((git rev-parse 'HEAD^').Trim() -ne '5944a5bda41937d6c9e4c95681ef8f7e191f0a73') { throw 'parent mismatch' }
+          $expected=@('.github/workflows/bob-pilot-071-discovery-android.yml', '.github/workflows/bob-pilot-071-discovery-windows.yml', 'bob-android/src/pl/localagent/ai/PublicHtmlSearch.java', 'bob-python/web_search.py', 'qa-work/discovery071/DiscoveryProbe071.java', 'qa-work/discovery071/DiscoveryUiRouteProbe071.java', 'qa-work/discovery071/adversarial_discovery071.py', 'qa-work/discovery071/android_discovery071_ui.py', 'qa-work/discovery071/discovery_probe071.py', 'qa-work/discovery071/final_unseen_discovery071.py', 'qa-work/discovery071/fixtures.json', 'qa-work/discovery071/inert_sponsor071.py', 'qa-work/discovery071/inject_discovery_ui071.py', 'qa-work/discovery071/jvm-after-fixtures.json', 'qa-work/discovery071/locked_discovery071.py', 'qa-work/discovery071/test_discovery071.py', 'qa-work/discovery071/test_inert_sponsor071.py', 'qa-work/discovery071/ui_fixture071.py', 'qa-work/discovery071/unseen_discovery071.py', 'qa-work/discovery071/windows_discovery071_ui.py', 'qa-work/pracus-discovery071-native.txt') | Sort-Object
+          $actual=@(git diff --name-only HEAD^ HEAD) | Sort-Object
+          if (($actual -join "`n") -ne ($expected -join "`n")) { throw 'unreviewed paths changed' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-discovery071-native.txt).Trim() -ne "A`tqa-work/pracus-discovery071-native.txt") { throw 'marker not newly added' }
+          $exactRoot="$env:RUNNER_TEMP/bob-web-review-exact071"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object result/exact-current-source.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/BrowserPanel.java").Hash -ne 'bc7a2d73c5dd68e42537dc42cf02d263f75373b7df2e66e8254effb2ed9cf14d') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/BrowserReviewUi071.java").Hash -ne '0eb1a84db32d7b697308317e90ca667fe4d27070137e5185a74d9214a7032e54') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/MainActivity.java").Hash -ne 'f3fef6bc94e0a4e65861ef30d0a271cdccb89210cbd90d609bcfc70434c7e05d') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/NativeBrowserReview070.java").Hash -ne '581c17756151519a81ae1ac3aaa0c1ce4e8d995767f714a3ea573eb8bb16f2a5') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/PublicHtmlSearch.java").Hash -ne '4b1c9362060e65b9df97925e6113af53fc843496aa558e3fb9ed5b885532dc24') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/PublicSearch.java").Hash -ne '333b72620b9dfa94e34b52a393d9cf41842e815abd7a64cae591bdc21af72b9e') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/PublicSearchTransport071.java").Hash -ne '95791f41449e0c3166298eda640003a8a9f7880a117b5ce229494afcd35039d3') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/PublicWeb.java").Hash -ne '9d8eaf2ca90803b13a9d034c2ee56974e29912ba85e6d360a38d1ea83a7c418e') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/browser_review_gui071.py").Hash -ne 'f9541e2d7c261db69b297516ee152ea206cd9aeef5d23fcc65a1652ca9f559ff') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/browser_session066.py").Hash -ne 'd6bd602845d2fa6e6cb9eda8e10eabb440f902adcfeccb2b12baf0cdc027ec82') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/gui.py").Hash -ne '09bdc38db9f7ece68d78fd22e611b3fc093ada4b84c844fd6332b3f5b4edba7e') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/typed_research071.py").Hash -ne '2677496391fdb19e102d7149db2160bd6f175357a4501d92c0489f2e8b04963d') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/web_search.py").Hash -ne '1068c790e4d351ca31dd1f57a47daffa87235264612ba1c1f3aae61347e82dd4') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/android_controls.py").Hash -ne '88ec0b5553aeb1bc62a16ed8aff3ae9733b32a0c842aea71edf63936771aba18') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/DiscoveryProbe071.java").Hash -ne '16d54fc3860a01f5f1a2d990d6c12a8766f9376637597932c343bf4eea0980e5') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/DiscoveryUiRouteProbe071.java").Hash -ne '677740b2cd055af726e7a0d9c94ed870f0bcd60421b8ccf9771c0d36b37b038e') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/adversarial_discovery071.py").Hash -ne '74ae0f2ce01188f2aec31117b83519c983952c1bc8160ba5266b980ecb359ed6') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/android_discovery071_ui.py").Hash -ne 'bb11b9e000f6112fefdd912ec61ddb70dc26adf7edaf5f0f14795d2cfdc053e8') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/discovery_probe071.py").Hash -ne '1f2e8aef8cfd9155be07e390b0ff616fee8e9abc82dbbda40813175b0599b79e') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/final_unseen_discovery071.py").Hash -ne '9fd73fa97f3158c23a0312f6e9d03e5882362a2ad2c508ee442f4028dcba98d3') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/fixtures.json").Hash -ne '201527b4cfd4c775c72e4be2846dc55716306f07418f0183ffaf24df361db857') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/inert_sponsor071.py").Hash -ne 'd3396b905995c879d146c6e43c94a4e1ab522ac44848251a22bd128644389607') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/inject_discovery_ui071.py").Hash -ne 'dac97938d00eac378f2bc19cac7bd272f6510a57640d50dd120bf109526acc98') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/jvm-after-fixtures.json").Hash -ne '62c34e5174a5e48e3d1d39471d6b6cb23e1d32f1652a2385444c288d2b6d37cb') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/locked_discovery071.py").Hash -ne '9cf6ac59ab77c2e9e865381e78ab94c9e5e664bf57eaffa275855cf7139bb3d4') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/test_discovery071.py").Hash -ne '10bd62a493eec5c1d412ea33d82dd1321a83c08a070545955124dabb3d3424ff') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/test_inert_sponsor071.py").Hash -ne '40a97fe399f74d25fef1174514b570579dc4edd03fb21b39147d1803e358b0c6') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/ui_fixture071.py").Hash -ne 'b86ca727fe4d3ee5f4b00e434477ac187f0de0b3dad7c0f6e77911ab81c92008') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/unseen_discovery071.py").Hash -ne 'f29f375d20067b6026cb9af92d6d29df8dbb26540f4a9b5e779babcd6ee88479') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/discovery071/windows_discovery071_ui.py").Hash -ne '223cd0e076deff1b8aff76883e5f0c0be70ac5a04ec6ab098c3e01e8756cb2c1') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/emit_pilot070_proof.py").Hash -ne 'a5bae50eca9f0b69bd6df506458ed27a24c3ec39321d7b55e0a67865dabc9dbd') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/geometry070/materialize_git_tree070.py").Hash -ne '5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/test_review_typed071_http.py").Hash -ne '2e256a82dc53aa1473dae59c494a710587bcc70be08c251da5fe0a20639e0bea') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/test_typed_research071.py").Hash -ne '2053a67bd02d12e8da98c93a40bb031a21e06cb217251785eef686b9e8c8582e') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-android/src/pl/localagent/ai/TypedResearch071.java").Hash -ne 'eccf6abaabace505a5c6482fa9505bc312198d235ba0ab98434b0c93279c8bf8') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/test_browser_review071_http.py").Hash -ne '806a0c99e6cb5567db996d73c1904ba777291483a46595b88c1414a81bf3e4ff') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/TypedResearchUnicodeProbe071.java").Hash -ne '5909f3ef72ca7827bc9868c15b242c4911b74763bb7bd0032be39461020a87a9') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/test_typed_unicode071.py").Hash -ne '6017cf5b830f784839a0123d965e25c47052b3db02bce3ff9410eda5159becc3') { throw 'exact source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/browser_review071_ui.py").Hash -ne 'd712e6d12bcfc4516418bacc02945141c7321a86306fa047ee3264c52bedafde') { throw 'exact source mismatch' }
+          "BOB_WEB071_ROOT=$exactRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows Chromium explicit evidence review and typed public fields
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result/web-review | Out-Null
+          $proof=(Resolve-Path result/web-review).Path
+          $status=(Resolve-Path result).Path
+          Set-Location $env:BOB_WEB071_ROOT
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work;$PWD/qa-work/provider071;$PWD/qa-work/handoff071;$PWD/qa-work/discovery071"
+          $sandbox="$env:RUNNER_TEMP/bob-web-review-home"
+          New-Item -ItemType Directory -Force "$sandbox/project","$sandbox/local-appdata" | Out-Null
+          $env:BOB071_TEST_ROOT="$sandbox/project"
+          $env:HOME=$sandbox
+          $env:USERPROFILE=$sandbox
+          $env:LOCALAPPDATA="$sandbox/local-appdata"
+          # Install pinned Chromium into isolated runner-only browser directory.
+          $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-web-review-browser"
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit 1 }
+          foreach ($case in @('provider071/test_provider_fault071.py','test_browser_review071_http.py','test_review_typed071_http.py','handoff071/test_handoff_stage07_scope071.py','discovery071/test_discovery071.py','discovery071/test_inert_sponsor071.py')) {
+            python "qa-work/$case" 2>&1 | Tee-Object -Append "$proof/host.log"
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          python qa-work/discovery071/windows_discovery071_ui.py --browser 2>&1 | Tee-Object -Append "$proof/host.log"
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Select-String -Path "$proof/host.log" -Pattern '^PASS actual Windows Chromium discovery exact visible results/snippets')) {throw 'missing discovery browser proof'}
+          'PASS actual Windows Chromium source-result visibility, snippets, selected source and signed conflict; synthetic loopback only' | Tee-Object "$status/status.txt"
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows

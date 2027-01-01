@@ -5,21 +5,24 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.*;
+import org.jsoup.nodes.*;
+import org.jsoup.parser.Parser;
 /** Read ordinary public search-result HTML only. One explicit query; no challenge bypass. */
 final class PublicHtmlSearch {
  private static final String HOST="html.duckduckgo.com";
- private static final Pattern ANCHOR=Pattern.compile("(?is)<a\\b([^>]{0,8000})>(.*?)</a\\s*>");
- private static final Pattern ATTR=Pattern.compile("(?is)([a-z][a-z0-9_:-]*)\\s*=\\s*([\"'])(.*?)\\2");
+ private static final Set<String> HIDDEN_TAG=new HashSet<>(Arrays.asList("head","script","style","noscript","template","svg","iframe"));
+ private static final Set<String> AD=new HashSet<>(Arrays.asList("result--ad","result__a--ad","result--sponsored","result__a--sponsored","result__snippet--ad","result__snippet--sponsored"));
  private static boolean host(String h){return HOST.equalsIgnoreCase(h)||"duckduckgo.com".equalsIgnoreCase(h);}
- private static String htmlEntities(String raw){
-  String t=raw.replace("&amp;","&").replace("&nbsp;"," ").replace("&quot;","\"").replace("&#39;","'").replace("&lt;","<").replace("&gt;",">");
-  Matcher m=Pattern.compile("&#(x[0-9a-fA-F]{1,6}|[0-9]{1,7});").matcher(t);StringBuffer out=new StringBuffer();
-  while(m.find()){String s=m.group(1);int c;try{c=s.startsWith("x")?Integer.parseInt(s.substring(1),16):Integer.parseInt(s);}catch(Exception e){c=32;}
-   String replacement=Character.isValidCodePoint(c)&&!Character.isISOControl(c)&&!(c>=0xd800&&c<=0xdfff)?new String(Character.toChars(c)):" ";m.appendReplacement(out,Matcher.quoteReplacement(replacement));}
-  m.appendTail(out);return out.toString();
+ // HTML inert is boolean by presence; rel is an ASCII whitespace token list.
+ private static boolean sponsored(Element e){return e.normalName().equals("a")&&Arrays.asList(e.attr("rel").toLowerCase(Locale.ROOT).split("[ \t\n\f\r]+")).contains("sponsored");}
+ private static boolean hiddenSelf(Element e){return HIDDEN_TAG.contains(e.normalName())||e.hasAttr("inert")||sponsored(e)||VisibleEvidence.hiddenSelf(e)||!Collections.disjoint(AD,e.classNames());}
+ private static boolean visible(Element e){int depth=0;for(Element p=e;p!=null;p=p.parent()){if(++depth>256||hiddenSelf(p))return false;}return true;}
+ private static void collect(Node n,List<String> parts,int[] size,int depth)throws IOException{
+  if(depth>256||size[0]>=180)return;if(n instanceof Element&&hiddenSelf((Element)n))return;
+  if(n instanceof TextNode){String t=((TextNode)n).getWholeText();parts.add(t);size[0]+=t.codePointCount(0,t.length());return;}
+  for(Node child:n.childNodes())collect(child,parts,size,depth+1);
  }
- private static String text(String s,int cap){String t=htmlEntities(s.replaceAll("(?s)<[^>]{0,2000}>"," ")).replaceAll("[\\p{Cntrl}\\p{Cf}]"," ").replaceAll("\\s+"," ").trim();return t.substring(0,Math.min(cap,t.length()));}
- private static Map<String,String> attrs(String s){Map<String,String> result=new LinkedHashMap<>();Matcher m=ATTR.matcher(s);while(m.find())result.putIfAbsent(m.group(1).toLowerCase(Locale.ROOT),htmlEntities(m.group(3)));return result;}
+ private static String text(Element e,int cap)throws IOException{List<String> parts=new ArrayList<>();collect(e,parts,new int[]{0},0);String t=String.join(" ",parts).replaceAll("[\\p{Cc}\\p{Cf}]"," ").replaceAll("[\\s\\p{Z}]+"," ").trim();int n=t.codePointCount(0,t.length());return n<=cap?t:t.substring(0,t.offsetByCodePoints(0,cap));}
  private static final Set<String> TRACKING_ONLY=new HashSet<>(Arrays.asList("utm_source","utm_medium","utm_campaign","utm_term","utm_content","utm_id","gclid","fbclid","msclkid"));
  static String cleanResultTarget066(String address)throws Exception{
   if(address==null||address.matches("(?s).*[^\\x21-\\x7e].*"))throw new IOException("Nieobsługiwany adres wyniku.");
@@ -45,21 +48,23 @@ final class PublicHtmlSearch {
  static List<String[]> parse(String raw)throws IOException{
   if(raw==null||raw.length()>1024*1024)throw new IOException("Nieprawidłowa lub za duża odpowiedź wyszukiwarki.");
   String lower=raw.toLowerCase(Locale.ROOT);
+  if(raw.chars().filter(c->c=='<').limit(50_001).count()>50_000)throw new IOException("Zbyt złożona odpowiedź wyszukiwarki.");
   if(lower.contains("anomaly-modal")||lower.contains("challenge-form")||lower.contains("g-recaptcha")||lower.contains("h-captcha"))throw new IOException("Wyszukiwarka wymaga dodatkowego sprawdzenia. Nie omijam go.");
-  String h=raw.replaceAll("(?is)<!--.*?-->|<(script|style|noscript|template|iframe)\\b[^>]*>.*?</\\1\\s*>"," ");
-  LinkedHashMap<String,String[]> rows=new LinkedHashMap<>();Map<String,String> snippets=new HashMap<>();
-  Matcher m=ANCHOR.matcher(h);int seen=0;
-  while(m.find()&&seen++<500){
-   Map<String,String> a=attrs(m.group(1));List<String> classes=Arrays.asList(a.getOrDefault("class","").split("\\s+"));
-   if(!classes.contains("result__a")&&!classes.contains("result__snippet"))continue;
-   if(classes.contains("result__a--ad")||classes.contains("result__a--sponsored"))continue;
-   try{String url=resultUrl(a.get("href"));if(url==null)continue;String caption=text(m.group(2),classes.contains("result__a")?160:180);if(caption.isEmpty())continue;
-    if(classes.contains("result__a")&&rows.size()<5)rows.putIfAbsent(url,new String[]{url,caption,""});
-    else if(classes.contains("result__snippet")&&snippets.size()<20)snippets.putIfAbsent(url,caption);
+  // Existing Jsoup document parser/static visibility policy; bounded by raw
+  // 1MiB response and 500 inspected anchors. Preserve provider order.
+  Parser parser=Parser.htmlParser().setTrackErrors(100);Document doc=parser.parseInput(raw,"");
+  // Duplicate attributes may choose different visibility/URL in different
+  // parsers. Hold the entire provider result instead of choosing one.
+  if(parser.getErrors().size()>=100||parser.getErrors().stream().anyMatch(e->e.getErrorMessage().contains("Dropped duplicate attribute(s)")))throw new IOException("Nie potwierdziłem jednoznacznego formatu wyników wyszukiwania.");
+  LinkedHashMap<String,String[]> rows=new LinkedHashMap<>();Map<String,String> snippets=new HashMap<>();int seen=0;
+  for(Element a:doc.select("a")){if(++seen>500)break;ResearchStop059.check();if(!visible(a))continue;Set<String> classes=a.classNames();if(!classes.contains("result__a")&&!classes.contains("result__snippet"))continue;
+   try{String url=resultUrl(a.attr("href")),key=url==null?null:PublicResearch.resourceKey(url);if(key==null)continue;String caption=text(a,classes.contains("result__a")?160:180);if(caption.isEmpty())continue;
+    if(classes.contains("result__a")&&rows.size()<5)rows.putIfAbsent(key,new String[]{url,caption,""});
+    else if(classes.contains("result__snippet")&&snippets.size()<20)snippets.putIfAbsent(key,caption);
    }catch(Exception ignored){}
   }
   if(rows.isEmpty())throw new IOException("Nie znaleziono publicznych wyników w dostępnym formacie.");
-  for(String[] row:rows.values())row[2]=snippets.getOrDefault(row[0],"");
+  for(Map.Entry<String,String[]> row:rows.entrySet())row.getValue()[2]=snippets.getOrDefault(row.getKey(),"");
   return new ArrayList<>(rows.values());
  }
  static List<String[]> query(String text)throws Exception{

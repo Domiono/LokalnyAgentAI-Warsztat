@@ -86,35 +86,57 @@ def _result_url(href):
     if u.hostname in (HOST,"duckduckgo.com"):return None
     return _clean_result_target(target)
 
+# Static source-result visibility shares the existing captured-body policy.
+# No CSS engine/JavaScript, no new query or provider, no relevance reordering.
+from evidence_blocks import hidden_element,VOID
+_RESULT_AD={"result--ad","result__a--ad","result--sponsored","result__a--sponsored","result__snippet--ad","result__snippet--sponsored"}
 class _SearchParser(HTMLParser):
     def __init__(self):
-        super().__init__(convert_charrefs=True);self.hidden=0;self.active=None;self.buf=[];self.rows={};self.snippets={};self.anchors=0
+        super().__init__(convert_charrefs=True);self.stack=[];self.hidden=0;self.active=None;self.buf=[];self.rows={};self.snippets={};self.anchors=0;self.limited=False;self.ambiguous=False
     def handle_starttag(self,tag,attrs):
-        if tag in ("script","style","noscript","template","iframe"):self.hidden+=1
-        if self.hidden or tag!="a":return
+        a=dict(attrs)
+        if len(a)!=len(attrs):self.ambiguous=True;self.active=None;return
+        classes=set((a.get("class") or "").split())
+        # HTML inert is boolean by presence; rel is an ASCII whitespace token list.
+        sponsored=tag=="a" and "sponsored" in re.split(r"[ \t\n\f\r]+",(a.get("rel") or "").lower())
+        hidden=tag=="head" or "inert" in a or sponsored or hidden_element(tag,a) or bool(classes&_RESULT_AD)
+        if tag in VOID:return
+        if len(self.stack)>=256:self.limited=True;return
+        self.stack.append((tag,hidden));self.hidden+=int(hidden)
+        if tag!="a":return
         self.anchors+=1;self.active=None;self.buf=[]
-        if self.anchors>500:return
-        a=dict(attrs);classes=set((a.get("class") or "").split())
-        if not (classes&{"result__a","result__snippet"}) or classes&{"result__a--ad","result__a--sponsored"}:return
-        try:url=_result_url(a.get("href"))
+        if self.limited or self.hidden or self.anchors>500:return
+        if not (classes&{"result__a","result__snippet"}):return
+        try:
+            url=_result_url(a.get("href"));key=validate(url) if url else None
         except (ValueError,TypeError):return
-        if url:self.active=(url,"result__a" in classes)
+        if key:self.active=(key,url,"result__a" in classes,len(self.stack))
     def handle_data(self,data):
-        if not self.hidden and self.active and sum(map(len,self.buf))<180:self.buf.append(data)
+        if not self.limited and not self.hidden and self.active and sum(map(len,self.buf))<180:self.buf.append(data)
     def handle_endtag(self,tag):
-        if tag in ("script","style","noscript","template","iframe"):self.hidden=max(0,self.hidden-1);return
-        if tag!="a" or not self.active:return
-        url,is_title=self.active;self.active=None;label=clean(" ".join(self.buf),160 if is_title else 180)
-        if not label:return
-        if is_title and len(self.rows)<5:self.rows.setdefault(url,{"url":url,"label":label,"snippet":""})
-        elif not is_title and len(self.snippets)<20:self.snippets.setdefault(url,label)
+        if tag in VOID:return
+        for i in range(len(self.stack)-1,-1,-1):
+            if self.stack[i][0]!=tag:continue
+            if self.active:
+                key,url,is_title,depth=self.active
+                if i<depth:
+                    self.active=None
+                    if tag=="a" and i==depth-1 and not self.hidden and not self.limited:
+                        label=clean("".join(" " if unicodedata.category(c) in ("Cc","Cf") else c for c in " ".join(self.buf)),160 if is_title else 180)
+                        if label:
+                            if is_title and len(self.rows)<5:self.rows.setdefault(key,{"url":url,"label":label,"snippet":""})
+                            elif not is_title and len(self.snippets)<20:self.snippets.setdefault(key,label)
+            for _,hidden in self.stack[i:]:self.hidden-=int(hidden)
+            del self.stack[i:];break
 def parse_html_results(raw,query):
     if not isinstance(raw,bytes) or len(raw)>1024*1024:raise ValueError("Nieprawidłowa lub za duża odpowiedź wyszukiwarki.")
     text=raw.decode("utf-8","replace");lower=text.lower()
+    if text.count("<")>50000:raise ValueError("Zbyt złożona odpowiedź wyszukiwarki.")
     if any(x in lower for x in ("anomaly-modal","challenge-form","g-recaptcha","h-captcha")):raise ValueError("Wyszukiwarka wymaga dodatkowego sprawdzenia. Nie omijam go.")
     parser=_SearchParser();parser.feed(text)
+    if parser.ambiguous:raise ValueError("Nie potwierdziłem jednoznacznego formatu wyników wyszukiwania.")
     if not parser.rows:raise ValueError("Nie znaleziono publicznych wyników w dostępnym formacie.")
-    for row in parser.rows.values():row["snippet"]=parser.snippets.get(row["url"],"")
+    for key,row in parser.rows.items():row["snippet"]=parser.snippets.get(key,"")
     return {"query":query,"links":list(parser.rows.values()),"provider":"Publiczne wyniki DuckDuckGo (HTML, bez logowania)"}
 def fallback_scope(query):
     return "github" if re.search(r"\b(?:github|git|repozytori\w*|godot|blender|python|java|programowani\w*|kod|documentation|dokumentacj\w*)\b",fold(query)) else "wiki"
