@@ -1,0 +1,70 @@
+name: Bob 0.71 unified evidence web review Windows Chromium
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-web071-native.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  web-review-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and pinned browser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          if ((git rev-parse 'HEAD^').Trim() -ne '1ce17e5136215d9a2c7b3888df7f3b9d5e28caf9') { throw 'parent mismatch' }
+          $expected=@('.github/workflows/bob-pilot-071-web-review-android.yml', '.github/workflows/bob-pilot-071-web-review-windows.yml', 'bob-android/src/pl/localagent/ai/BrowserPanel.java', 'bob-android/src/pl/localagent/ai/BrowserReviewKeys071.java', 'bob-android/src/pl/localagent/ai/BrowserReviewUi071.java', 'bob-android/src/pl/localagent/ai/LinkedSection070.java', 'bob-android/src/pl/localagent/ai/MainActivity.java', 'bob-android/src/pl/localagent/ai/NativeBrowserReview070.java', 'bob-android/src/pl/localagent/ai/TargetEvidence070.java', 'bob-android/src/pl/localagent/ai/TypedResearch071.java', 'bob-python/browser_review_gui071.py', 'bob-python/gui.py', 'bob-python/linked_section070.py', 'bob-python/target_evidence070.py', 'bob-python/typed_research071.py', 'bob-python/visible_browser_review070.py', 'qa-work/NativeBrowserReviewProbe071.java', 'qa-work/NativeTypedReviewProbe071.java', 'qa-work/TypedResearchProbe071.java', 'qa-work/android_browser_review071.py', 'qa-work/android_review_typed071.py', 'qa-work/browser_review071_ui.py', 'qa-work/browser_review_typed071_ui.py', 'qa-work/inject_browser_review071.py', 'qa-work/inject_review_typed071.py', 'qa-work/pracus-web071-native.txt', 'qa-work/test_browser_review071_http.py', 'qa-work/test_review_typed071_http.py', 'qa-work/test_typed_research071.py', 'qa-work/typed_research071_fixtures.json') | Sort-Object
+          $actual=@(git diff --name-only HEAD^ HEAD) | Sort-Object
+          if (($actual -join "`n") -ne ($expected -join "`n")) { throw 'unreviewed paths changed' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-web071-native.txt).Trim() -ne "A`tqa-work/pracus-web071-native.txt") { throw 'marker not newly added' }
+          $exactRoot="$env:RUNNER_TEMP/bob-web-review-exact071"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object result/exact-current-source.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-python/gui.py").Hash -ne '166f5bc164b57639c345c622751efbefa9258b4116ea47ddc1a550d82738db8b') { throw 'web review source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/browser_review_gui071.py").Hash -ne 'f9541e2d7c261db69b297516ee152ea206cd9aeef5d23fcc65a1652ca9f559ff') { throw 'web review source mismatch' }
+          if ((Get-FileHash "$exactRoot/bob-python/typed_research071.py").Hash -ne '2677496391fdb19e102d7149db2160bd6f175357a4501d92c0489f2e8b04963d') { throw 'web review source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/browser_review071_ui.py").Hash -ne '1774ca934f94a0cc14b362ed79cd04dba94f061c43dbf849bd08d534541b7bf4') { throw 'web review source mismatch' }
+          if ((Get-FileHash "$exactRoot/qa-work/browser_review_typed071_ui.py").Hash -ne '9cee5b3e92c864ba6d4b72f416de04244ecb0bd8a2e357d819dad8dc4b0df9b3') { throw 'web review source mismatch' }
+          "BOB_WEB071_ROOT=$exactRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Actual Windows Chromium explicit evidence review and typed public fields
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result/web-review | Out-Null
+          $proof=(Resolve-Path result/web-review).Path
+          $status=(Resolve-Path result).Path
+          Set-Location $env:BOB_WEB071_ROOT
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work"
+          $sandbox="$env:RUNNER_TEMP/bob-web-review-home"
+          New-Item -ItemType Directory -Force "$sandbox/project","$sandbox/local-appdata" | Out-Null
+          $env:BOB071_TEST_ROOT="$sandbox/project"
+          $env:HOME=$sandbox
+          $env:USERPROFILE=$sandbox
+          $env:LOCALAPPDATA="$sandbox/local-appdata"
+          # Install pinned Chromium into isolated runner-only browser directory.
+          $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-web-review-browser"
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit 1 }
+          foreach ($case in @('test_browser_review071_http.py','test_typed_research071.py','test_review_typed071_http.py','browser_review071_ui.py','browser_review_typed071_ui.py')) {
+            python "qa-work/$case" 2>&1 | Tee-Object -Append "$proof/host.log"
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          if (-not (Select-String -Path "$proof/host.log" -Pattern '^PASS actual Chromium browser review UI')) {throw 'missing browser review proof'}
+          if (-not (Select-String -Path "$proof/host.log" -Pattern '^PASS actual Chromium same-owner typed scope')) {throw 'missing typed browser proof'}
+          'PASS actual Windows Chromium unified explicit evidence and typed public fields; exact synthetic public pages' | Tee-Object "$status/status.txt"
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result flow-windows

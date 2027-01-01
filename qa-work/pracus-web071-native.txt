@@ -1,0 +1,1 @@
+0.71 unified explicit evidence review + typed public fields, exact native browser and Android gates; synthetic pages only

@@ -1,0 +1,264 @@
+[
+  {
+    "id": "R01",
+    "question": "Ile wynosi limit pamięci narzędzia Boreal w MiB?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "number",
+        "prefix": "Limit pamięci narzędzia Boreal: ",
+        "suffix": ".",
+        "unit": "MiB"
+      }
+    ],
+    "pages": [
+      "<html><body><main><p>Limit pamięci narzędzia Boreal w MiB omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Limit pamięci narzędzia Boreal w MiB omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Limit pamięci narzędzia Boreal w MiB omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Limit pamięci narzędzia Boreal: 96 MiB.</p></main></body></html>",
+      "<html><body><main><p>Limit pamięci narzędzia Boreal: 128 MiB.</p></main></body></html>"
+    ],
+    "expected": [
+      [
+        "conflicting_declarations",
+        [
+          "96 MiB",
+          "128 MiB"
+        ]
+      ]
+    ],
+    "goal_query": "limit pamieci narzedzia boreal w mib",
+    "route": "natural",
+    "receipt_sha": "a487168e1f36adc4b1a7a33931f40f6d47f7c5da13fa19234547d6c84cd3932d",
+    "criteria_sha": "7627a788119de27df38ac1adc5f1c6b30043e2684a4a7bbf73e45e6d05c25a97"
+  },
+  {
+    "id": "R02",
+    "question": "Jakie są tryby kopiowania bufora Arven?",
+    "criteria": [
+      {
+        "id": "tryb",
+        "kind": "value",
+        "prefix": "Tryby kopiowania bufora Arven: ",
+        "suffix": ".",
+        "unit": ""
+      }
+    ],
+    "pages": [
+      "<html><body><main><p>Tryby kopiowania bufora Arven omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Tryby kopiowania bufora Arven omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Tryby kopiowania bufora Arven omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Tryby kopiowania bufora Arven: CopyOnWrite.</p></main></body></html>",
+      "<html><body><main><p>Tryby kopiowania bufora Arven: CopyOnWrite.</p></main></body></html>"
+    ],
+    "expected": [
+      [
+        "observed_declarations",
+        [
+          "CopyOnWrite",
+          "CopyOnWrite"
+        ]
+      ]
+    ],
+    "goal_query": "tryby kopiowania bufora arven",
+    "route": "natural",
+    "receipt_sha": "9bb190dc4a0f4749e260ddf338a4583a699099c8388c15864a8c16f2971a9fd2",
+    "criteria_sha": "a683b7cb17b700f7814b381a52c53977aed96ab8d951eef661cb2802f0bf3afb"
+  },
+  {
+    "id": "R03",
+    "question": "Jakie są wymagania Koral dotyczące pamięci i wersji?",
+    "criteria": [
+      {
+        "id": "pamiec",
+        "kind": "number",
+        "prefix": "Wymagania Koral dotyczące pamięci: ",
+        "suffix": ".",
+        "unit": "MiB"
+      },
+      {
+        "id": "wersja",
+        "kind": "value",
+        "prefix": "Wymagania Koral dotyczące wersji: ",
+        "suffix": ".",
+        "unit": ""
+      }
+    ],
+    "pages": [
+      "<html><body><main><p>Wymagania Koral dotyczące pamięci i wersji omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Wymagania Koral dotyczące pamięci i wersji omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Wymagania Koral dotyczące pamięci i wersji omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Wymagania Koral dotyczące pamięci: 64 MiB.</p></main></body></html>",
+      "<html><body><main><p>Wymagania Koral dotyczące wersji: 2.4.0.</p></main></body></html>"
+    ],
+    "expected": [
+      [
+        "single_publisher_domain",
+        [
+          "64 MiB"
+        ]
+      ],
+      [
+        "single_publisher_domain",
+        [
+          "2.4.0"
+        ]
+      ]
+    ],
+    "goal_query": "wymagania koral dotyczace pamieci i wersji",
+    "route": "natural",
+    "receipt_sha": "b4ae183ebb8373bc0c2324bad35c704814bf193d16e19b0c5a1e02897ccb074b",
+    "criteria_sha": "a0e4fe208d4c44888596c534ca2913cb90198f9c175ae66b6351a27b8e51024a"
+  },
+  {
+    "id": "R04",
+    "question": "Ile wynosi opóźnienie Sferio w trybie offline?",
+    "criteria": [
+      {
+        "id": "opoznienie",
+        "kind": "number",
+        "prefix": "Opóźnienie Sferio w trybie offline: ",
+        "suffix": ".",
+        "unit": "ms"
+      }
+    ],
+    "pages": [
+      "<html><body><main><p>Opóźnienie Sferio w trybie offline: 8 ms.</p></main></body></html>",
+      "<html><body><main><p>Opóźnienie Sferio w trybie offline: 8,0 ms.</p></main></body></html>",
+      "<html><body><main><p>Opóźnienie Sferio w trybie offline: 16 ms.</p></main></body></html>"
+    ],
+    "expected": [
+      [
+        "conflicting_declarations",
+        [
+          "8 ms",
+          "8,0 ms",
+          "16 ms"
+        ]
+      ]
+    ],
+    "goal_query": "opoznienie sferio w trybie offline",
+    "route": "natural",
+    "receipt_sha": "c01674cd775610996c6245de398ddbacb0b6d226063916bc3ac6eab6a248ffb7",
+    "criteria_sha": "7b869fe9d239dac2a10b6ca49cb610c5adc866fcc68d1e30adc82d6713119c00"
+  },
+  {
+    "id": "R05",
+    "question": "Jaka jest postać wyjściowa Mirox?",
+    "criteria": [
+      {
+        "id": "format",
+        "kind": "value",
+        "prefix": "Postać wyjściowa Mirox: ",
+        "suffix": ".",
+        "unit": ""
+      }
+    ],
+    "pages": [
+      "<html><title>Postać wyjściowa Mirox: GLB.</title><main><p>Postać wyjściowa Mirox jest omawiana ogólnie w dokumentacji.</p><p hidden>Postać wyjściowa Mirox: GLB.</p><script>Postać wyjściowa Mirox: PLY.</script></main></html>",
+      "<html><body><main><p>Postać wyjściowa Mirox: OBJ.</p></main></body></html>"
+    ],
+    "expected": [
+      [
+        "single_publisher_domain",
+        [
+          "OBJ"
+        ]
+      ]
+    ],
+    "goal_query": "postac wyjsciowa mirox",
+    "route": "natural",
+    "receipt_sha": "ef5c0a68b5bba44a98b488b6739ab918caa1cb85c56c935a615f9a142c0b91bc",
+    "criteria_sha": "5f37e5cb26f0ef62d9097d266e83d0491e9ede0477f17c5699c0e9dfa5e4e3d9"
+  },
+  {
+    "id": "R06",
+    "question": "Ile wątków obsługuje Vetra?",
+    "criteria": [
+      {
+        "id": "watki",
+        "kind": "number",
+        "prefix": "Wątków obsługuje Vetra: ",
+        "suffix": ".",
+        "unit": "wątków"
+      }
+    ],
+    "pages": [
+      "<html><body><main><p>Wątków obsługuje Vetra omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Wątków obsługuje Vetra omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Wątków obsługuje Vetra omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Wątków obsługuje Vetra opisuje ten odrębny akapit o ogólnym zastosowaniu.</p><p>Niezwiązany unikalny akapit dokumentacji nr 0.</p><p>Niezwiązany unikalny akapit dokumentacji nr 1.</p><p>Niezwiązany unikalny akapit dokumentacji nr 2.</p><p>Niezwiązany unikalny akapit dokumentacji nr 3.</p><p>Niezwiązany unikalny akapit dokumentacji nr 4.</p><p>Niezwiązany unikalny akapit dokumentacji nr 5.</p><p>Niezwiązany unikalny akapit dokumentacji nr 6.</p><p>Niezwiązany unikalny akapit dokumentacji nr 7.</p><p>Niezwiązany unikalny akapit dokumentacji nr 8.</p><p>Niezwiązany unikalny akapit dokumentacji nr 9.</p><p>Niezwiązany unikalny akapit dokumentacji nr 10.</p><p>Niezwiązany unikalny akapit dokumentacji nr 11.</p><p>Niezwiązany unikalny akapit dokumentacji nr 12.</p><p>Niezwiązany unikalny akapit dokumentacji nr 13.</p><p>Niezwiązany unikalny akapit dokumentacji nr 14.</p><p>Niezwiązany unikalny akapit dokumentacji nr 15.</p><p>Niezwiązany unikalny akapit dokumentacji nr 16.</p><p>Niezwiązany unikalny akapit dokumentacji nr 17.</p><p>Niezwiązany unikalny akapit dokumentacji nr 18.</p><p>Niezwiązany unikalny akapit dokumentacji nr 19.</p><p>Niezwiązany unikalny akapit dokumentacji nr 20.</p><p>Niezwiązany unikalny akapit dokumentacji nr 21.</p><p>Niezwiązany unikalny akapit dokumentacji nr 22.</p><p>Niezwiązany unikalny akapit dokumentacji nr 23.</p><p>Niezwiązany unikalny akapit dokumentacji nr 24.</p><p>Niezwiązany unikalny akapit dokumentacji nr 25.</p><p>Niezwiązany unikalny akapit dokumentacji nr 26.</p><p>Niezwiązany unikalny akapit dokumentacji nr 27.</p><p>Niezwiązany unikalny akapit dokumentacji nr 28.</p><p>Niezwiązany unikalny akapit dokumentacji nr 29.</p><p>Niezwiązany unikalny akapit dokumentacji nr 30.</p><p>Niezwiązany unikalny akapit dokumentacji nr 31.</p><p>Niezwiązany unikalny akapit dokumentacji nr 32.</p><p>Niezwiązany unikalny akapit dokumentacji nr 33.</p><p>Niezwiązany unikalny akapit dokumentacji nr 34.</p><p>Niezwiązany unikalny akapit dokumentacji nr 35.</p><p>Niezwiązany unikalny akapit dokumentacji nr 36.</p><p>Niezwiązany unikalny akapit dokumentacji nr 37.</p><p>Niezwiązany unikalny akapit dokumentacji nr 38.</p><p>Niezwiązany unikalny akapit dokumentacji nr 39.</p><p>Niezwiązany unikalny akapit dokumentacji nr 40.</p><p>Niezwiązany unikalny akapit dokumentacji nr 41.</p><p>Niezwiązany unikalny akapit dokumentacji nr 42.</p><p>Niezwiązany unikalny akapit dokumentacji nr 43.</p><p>Niezwiązany unikalny akapit dokumentacji nr 44.</p><p>Niezwiązany unikalny akapit dokumentacji nr 45.</p><p>Niezwiązany unikalny akapit dokumentacji nr 46.</p><p>Niezwiązany unikalny akapit dokumentacji nr 47.</p><p>Niezwiązany unikalny akapit dokumentacji nr 48.</p><p>Niezwiązany unikalny akapit dokumentacji nr 49.</p><p>Wątków obsługuje Vetra: 12 wątków.</p></main></body></html>"
+    ],
+    "expected": [
+      [
+        "single_publisher_domain",
+        [
+          "12 wątków"
+        ]
+      ]
+    ],
+    "goal_query": "watkow obsluguje vetra",
+    "route": "natural",
+    "receipt_sha": "b4635f96579dd01a46cca60ab7d2a50e1844f07c59c17ca14aa16dd999c518e6",
+    "criteria_sha": "97367eaedb55ae7b56e297a3bc35a2c9b132b6f5b3ea5675aefc9085975ae5f9"
+  },
+  {
+    "id": "R07",
+    "question": "Jakie są wymagania Lumo dotyczące pamięci?",
+    "criteria": [
+      {
+        "id": "pamiec",
+        "kind": "number",
+        "prefix": "Wymagania Lumo dotyczące pamięci: ",
+        "suffix": ".",
+        "unit": "MiB"
+      }
+    ],
+    "pages": [
+      "<html><body><main><p>Wymagania Lumo dotyczące pamięci omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Wymagania Lumo dotyczące pamięci omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><body><main><p>Wymagania Lumo dotyczące pamięci omawiano w osobnym przewodniku, ale nie podano w nim konkretnej deklaracji.</p></main></body></html>",
+      "<html><main><p>Wymagania Lumo dotyczące pamięci: nie podano wartości w tym dokumencie.</p><p hidden>Wymagania Lumo dotyczące pamięci: 900 MiB.</p></main></html>"
+    ],
+    "expected": [
+      [
+        "unknown",
+        []
+      ]
+    ],
+    "goal_query": "wymagania lumo dotyczace pamieci",
+    "route": "natural",
+    "receipt_sha": "d6221c39e9278f064223632d01cb65c5f9e75197a32f3034bb7da304810ea491",
+    "criteria_sha": "1755a1394ff8d5d1cb44f4e27470518da80ffbcdeeeedb2c15afd35f3c987809"
+  },
+  {
+    "id": "R08",
+    "question": "Jaka jest aktualna wersja Nuvio?",
+    "criteria": [
+      {
+        "id": "wersja",
+        "kind": "value",
+        "prefix": "Aktualna wersja Nuvio: ",
+        "suffix": ".",
+        "unit": ""
+      }
+    ],
+    "pages": [
+      "<html><body><main><p>Aktualna wersja Nuvio: 3.2.1.</p></main></body></html>",
+      "<html><body><main><p>Aktualna wersja Nuvio: 3.3.0.</p></main></body></html>"
+    ],
+    "expected": [
+      [
+        "conflicting_declarations",
+        [
+          "3.2.1",
+          "3.3.0"
+        ]
+      ]
+    ],
+    "goal_query": "wersja nuvio",
+    "route": "current",
+    "receipt_sha": "e597779718cc9704069eda237579f5fa8d8bf2dea005943efdd83beea86d0c38",
+    "criteria_sha": "893bf6f622c9623776e2ee03eacecd7877f05affe0df98b55b0a9c9479771835"
+  }
+]
