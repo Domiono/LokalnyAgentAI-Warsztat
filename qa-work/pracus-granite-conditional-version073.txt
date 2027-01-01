@@ -1,0 +1,1 @@
+Bob 0.73 Granite conditional base and exact native --version only. No weights or deployment.
