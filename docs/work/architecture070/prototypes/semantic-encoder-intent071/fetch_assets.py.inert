@@ -1,0 +1,28 @@
+"""INERT: official exact asset/wheel staging, never invoked before separate root review.
+No install, no model execution. Explicit approval env and dedicated empty scratch required.
+"""
+import os,pathlib,hashlib,json,subprocess,argparse
+D=pathlib.Path(__file__).parent
+from split_lock import must,digest
+GRAPH_BYTES=118412398;GRAPH_SHA="783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672"
+TOKENIZER_BYTES=9081518;TOKENIZER_SHA="2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8"
+
+def fetch(url,p,n,h):
+ must(url.startswith(('https://files.pythonhosted.org/','https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/')) and not p.exists(),'official asset origin/path')
+ # HTTPS-only redirects, no retry, no credentials. Size and exact SHA required.
+ subprocess.run(['curl','-fLsS','--proto','=https','--proto-redir','=https','--max-time','300','--max-filesize',str(n),'--output',str(p),url],check=True,timeout=305)
+ must(p.stat().st_size==n and digest(p)==h,'asset size or SHA mismatch')
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--dest',required=True);p.add_argument('--lock',required=True);a=p.parse_args();must(os.environ.get('BOB_ENCODER071_RESEARCH_ONLY')=='ROOT_REVIEWED_LOCAL_DISCRIMINATIVE_STUDY','separate root review required')
+ lock=json.loads(pathlib.Path(a.lock).read_text());must(lock['status']=='ROOT_REVIEWED_SPLITS_AND_RUNTIME' and lock['authority'] is False and lock['runtime_wheels_sha256']==digest(D/'runtime-wheels.json'),'exact approved runtime lock')
+ root=pathlib.Path(a.dest).resolve();must(root.is_dir() and not list(root.iterdir()),'empty scratch required');w=json.loads((D/'runtime-wheels.json').read_text());src=json.loads((D/'sources.json').read_text())['chosen_first_candidate'];must(lock['runtime']=={n:r['version'] for n,r in w['packages'].items()},'runtime closure')
+ base=f"https://huggingface.co/{src['repo']}/";rev=src['revision'];raw=base+'raw/'+rev+'/';resolve=base+'resolve/'+rev+'/'
+ # Recheck exact card and raw LFS pointers before any binary asset.
+ card=root/'card.txt';fetch(raw+'README.md',card,src['card']['bytes'],src['card']['sha256']);must('license: apache-2.0' in card.read_text(),'publisher card license')
+ for name,asset in [('graph',src['graph']),('tokenizer',src['tokenizer'])]:
+  pp=root/(name+'-pointer.txt');fetch(raw+asset['path'],pp,asset['raw_pointer_bytes'],asset['raw_pointer_sha256']);must(pp.read_bytes()==('version https://git-lfs.github.com/spec/v1\noid sha256:'+asset['sha256']+'\nsize '+str(asset['bytes'])+'\n').encode(),'raw LFS identity')
+ wheels=root/'wheels';wheels.mkdir();
+ for n,r in w['packages'].items():fetch(r['url'],wheels/r['wheel'],r['bytes'],r['sha256'])
+ fetch(resolve+src['graph']['path'],root/'model.onnx',GRAPH_BYTES,GRAPH_SHA);fetch(resolve+src['tokenizer']['path'],root/'tokenizer.json',TOKENIZER_BYTES,TOKENIZER_SHA)
+ print('Verified official pinned assets only; no install or inference')
+if __name__=='__main__':main()

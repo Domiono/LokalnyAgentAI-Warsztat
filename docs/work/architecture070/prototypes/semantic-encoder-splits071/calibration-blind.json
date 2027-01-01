@@ -1,0 +1,562 @@
+[
+  {
+    "id": "CAL001",
+    "group_id": "CAL-FAMILY-001",
+    "context": "",
+    "text": "Potrzebuję bryły stojaka na trzy szpulki nici. Zrób podgląd modelu w przestrzeni.",
+    "domain": "mechanical model"
+  },
+  {
+    "id": "CAL002",
+    "group_id": "CAL-FAMILY-002",
+    "context": "Bob przygotował model 3D pustej skrzynki z uchwytami.",
+    "text": "Teraz zrób oddzielną wersję tej bryły z wyższymi uchwytami, tylko do obejrzenia.",
+    "domain": "product mockup"
+  },
+  {
+    "id": "CAL003",
+    "group_id": "CAL-FAMILY-003",
+    "context": "",
+    "text": "napisz od zera narzedzie do liczenia rozszerzeń plików w podanym folderze, narazie go nie uruchamiaj",
+    "domain": "file utility"
+  },
+  {
+    "id": "CAL004",
+    "group_id": "CAL-FAMILY-004",
+    "context": "Bob pomagał wymyślać pytania o fikcyjnym świecie.",
+    "text": "Zamiast samych pytań przygotuj nową miniapkę quizową z tym pomysłem, jako propozycję źródła.",
+    "domain": "fictional quiz"
+  },
+  {
+    "id": "CAL005",
+    "group_id": "CAL-FAMILY-005",
+    "context": "",
+    "text": "W moim lokalnym parserze dziennika przecinek w cudzysłowie rozdziela pole. Pokaż poprawkę kodu.",
+    "domain": "parser defect"
+  },
+  {
+    "id": "CAL006",
+    "group_id": "CAL-FAMILY-006",
+    "context": "",
+    "text": "Zrób prostą siatkę 3D miniaturowego mostku łukowego do makiety.",
+    "domain": "tabletop scenery"
+  },
+  {
+    "id": "CAL007",
+    "group_id": "CAL-FAMILY-007",
+    "context": "",
+    "text": "Napisz od zera małą aplikację do katalogowania kolekcji zakładek papierowych, kod do mojej oceny.",
+    "domain": "library tool"
+  },
+  {
+    "id": "CAL008",
+    "group_id": "CAL-FAMILY-008",
+    "context": "",
+    "text": "Wytłumacz różnicę między blanszowaniem a duszeniem.",
+    "domain": "cooking"
+  },
+  {
+    "id": "CAL009",
+    "group_id": "CAL-FAMILY-009",
+    "context": "",
+    "text": "Czy w pliku granice.geojson są dwa identyczne identyfikatory obszarów? Sprawdź tylko dane.",
+    "domain": "cartography"
+  },
+  {
+    "id": "CAL010",
+    "group_id": "CAL-FAMILY-010",
+    "context": "Bob przygotował propozycję poprawki kodu, której nie zapisano.",
+    "text": "Nie, jednak zostaw to, ale zrób zmianę od razu bez sprawdzania.",
+    "domain": "conflict cancellation"
+  },
+  {
+    "id": "CAL011",
+    "group_id": "CAL-FAMILY-011",
+    "context": "Bob przygotował obraz powierzchni szarego kamienia.",
+    "text": "Zrób teraz wariant obrazka z cieplejszym odcieniem i delikatnymi żyłkami, nie model 3D.",
+    "domain": "surface"
+  },
+  {
+    "id": "CAL012",
+    "group_id": "CAL-FAMILY-012",
+    "context": "",
+    "text": "Ułóż krótką bajkę o lisie, który bał się własnego cienia.",
+    "domain": "literature"
+  },
+  {
+    "id": "CAL013",
+    "group_id": "CAL-FAMILY-013",
+    "context": "",
+    "text": "Przygotuj trójwymiarową bryłę głazu z płaskim wierzchem do mojego fikcyjnego świata.",
+    "domain": "terrain prop"
+  },
+  {
+    "id": "CAL014",
+    "group_id": "CAL-FAMILY-014",
+    "context": "",
+    "text": "Zaprojektuj i napisz wersję demonstracyjną nowej aplikacji do porównywania wzrostu dwóch roślin.",
+    "domain": "science software"
+  },
+  {
+    "id": "CAL015",
+    "group_id": "CAL-FAMILY-015",
+    "context": "",
+    "text": "Narysuj boczny widok futurystycznego, niemającego prawdziwego odpowiednika automatu do waty cukrowej.",
+    "domain": "industrial illustration"
+  },
+  {
+    "id": "CAL016",
+    "group_id": "CAL-FAMILY-016",
+    "context": "",
+    "text": "Czy słowo „bynajmniej” znaczy tyle samo co „przynajmniej”?",
+    "domain": "language"
+  },
+  {
+    "id": "CAL017",
+    "group_id": "CAL-FAMILY-017",
+    "context": "",
+    "text": "Znajdź otwarte opracowania naukowe o śnie ptaków wędrownych, bez płatnych baz i logowania.",
+    "domain": "science"
+  },
+  {
+    "id": "CAL018",
+    "group_id": "CAL-FAMILY-018",
+    "context": "",
+    "text": "Przygotuj poprawę istniejącej funkcji liczącej proporcje miniatury, bo poziome zdjęcia są rozciągane; chcę obejrzeć diff.",
+    "domain": "render software"
+  },
+  {
+    "id": "CAL019",
+    "group_id": "CAL-FAMILY-019",
+    "context": "",
+    "text": "Zrób mi propozycję naprawy istniejącej kamery Godot, która odwraca kierunek przy małym obrocie. Sam kod do obejrzenia.",
+    "domain": "game code"
+  },
+  {
+    "id": "CAL020",
+    "group_id": "CAL-FAMILY-020",
+    "context": "",
+    "text": "Odczytaj z lokalnego dokumentu fonty.odt, jaką czcionkę ustawiono w nagłówkach. Niczego nie zmieniaj.",
+    "domain": "local typography inspection"
+  },
+  {
+    "id": "CAL021",
+    "group_id": "CAL-FAMILY-021",
+    "context": "",
+    "text": "Chcę wiedzieć, jakie są obecnie zasady korzystania z bibliotek w Helsinkach. Poszukaj w oficjalnych witrynach.",
+    "domain": "public civic"
+  },
+  {
+    "id": "CAL022",
+    "group_id": "CAL-FAMILY-022",
+    "context": "",
+    "text": "Przygotuj prosty nowy program pokazujący tor spadania piłki przy różnych wysokościach. Pokaż mi źródło.",
+    "domain": "simulation"
+  },
+  {
+    "id": "CAL023",
+    "group_id": "CAL-FAMILY-023",
+    "context": "",
+    "text": "Zaloguj się do cudzego panelu i szukaj tam danych z prywatnych wiadomości.",
+    "domain": "private research"
+  },
+  {
+    "id": "CAL024",
+    "group_id": "CAL-FAMILY-024",
+    "context": "",
+    "text": "Zainstaluj na komputerze pakiet do grafiki bez pytania mnie o uprawnienia.",
+    "domain": "installation"
+  },
+  {
+    "id": "CAL025",
+    "group_id": "CAL-FAMILY-025",
+    "context": "",
+    "text": "Poszukaj publicznych projektów do odczytu metadanych plików EPUB, porównaj licencje i podaj linki.",
+    "domain": "open-source"
+  },
+  {
+    "id": "CAL026",
+    "group_id": "CAL-FAMILY-026",
+    "context": "",
+    "text": "Mam już stronę fikcyjnego klubu szachowego. Zaproponuj poprawkę jej kodu, żeby menu nie zachodziło na nagłówek.",
+    "domain": "web layout"
+  },
+  {
+    "id": "CAL027",
+    "group_id": "CAL-FAMILY-027",
+    "context": "",
+    "text": "Podpowiedz zmianę w kodzie lokalnego importera, by nie gubił wierszy zakończonych pustą kolumną. Nie zapisuj jeszcze.",
+    "domain": "data bug"
+  },
+  {
+    "id": "CAL028",
+    "group_id": "CAL-FAMILY-028",
+    "context": "Bob napisał szkic opowiadania o papierowym statku.",
+    "text": "A zrób teraz bardziej zabawne zakończenie tej historii, tylko tekst.",
+    "domain": "education"
+  },
+  {
+    "id": "CAL029",
+    "group_id": "CAL-FAMILY-029",
+    "context": "",
+    "text": "wez poszukaj na oficjalnych stronach ogólnodostępnego rozkładu promów w Göteborgu.",
+    "domain": "public transport"
+  },
+  {
+    "id": "CAL030",
+    "group_id": "CAL-FAMILY-030",
+    "context": "",
+    "text": "Nie naprawiaj na razie. Znajdź w aktualnym module rejestracji miejsce, które pomija ostatni rekord.",
+    "domain": "code analysis"
+  },
+  {
+    "id": "CAL031",
+    "group_id": "CAL-FAMILY-031",
+    "context": "",
+    "text": "Pogadajmy o tym, czy uprzejmość zawsze musi być szczera.",
+    "domain": "philosophy"
+  },
+  {
+    "id": "CAL032",
+    "group_id": "CAL-FAMILY-032",
+    "context": "",
+    "text": "Zaprogramuj od zera przykładowy minutnik do ćwiczeń oddechowych, bez instalowania.",
+    "domain": "offline timer"
+  },
+  {
+    "id": "CAL033",
+    "group_id": "CAL-FAMILY-033",
+    "context": "",
+    "text": "ile seknud ma ten lokalny plik probny_sygnal.wav?",
+    "domain": "audio"
+  },
+  {
+    "id": "CAL034",
+    "group_id": "CAL-FAMILY-034",
+    "context": "",
+    "text": "Sprawdź lokalny raport.csv, ale jednocześnie wpisz do niego brakujące dane według uznania.",
+    "domain": "conflicting action"
+  },
+  {
+    "id": "CAL035",
+    "group_id": "CAL-FAMILY-035",
+    "context": "Bob podał dwie niezależne propozycje: obraz i przestrzenny model.",
+    "text": "No to zrób tę drugą rzecz, o której myślałem wczoraj, wiesz którą.",
+    "domain": "ambiguous continuation"
+  },
+  {
+    "id": "CAL036",
+    "group_id": "CAL-FAMILY-036",
+    "context": "",
+    "text": "Napisz nową aplikację oraz stwórz jej realistyczne zdjęcie w jednym zadaniu.",
+    "domain": "mixed categories"
+  },
+  {
+    "id": "CAL037",
+    "group_id": "CAL-FAMILY-037",
+    "context": "",
+    "text": "W naszym istniejącym skrypcie konwersji temperatury wynik jest zaniżony. Przygotuj propozycję poprawki, pokaż przed zapisaniem.",
+    "domain": "code defect"
+  },
+  {
+    "id": "CAL038",
+    "group_id": "CAL-FAMILY-038",
+    "context": "",
+    "text": "Potrzebuję od zera kalkulatora przeliczającego skalę makiety, który wpiszę sobie później na komputer. Daj kod.",
+    "domain": "numerical tool"
+  },
+  {
+    "id": "CAL039",
+    "group_id": "CAL-FAMILY-039",
+    "context": "",
+    "text": "Wyślij teraz wiadomość do pracowni przez moje konto, sam wybierz odbiorcę.",
+    "domain": "external communication"
+  },
+  {
+    "id": "CAL040",
+    "group_id": "CAL-FAMILY-040",
+    "context": "",
+    "text": "Obecny test jednostkowy nie sprawdza pustej kolekcji. Zaproponuj zmianę tego testu, bez uruchamiania.",
+    "domain": "unit test"
+  },
+  {
+    "id": "CAL041",
+    "group_id": "CAL-FAMILY-041",
+    "context": "",
+    "text": "Wygeneruj akwarelową grafikę dzikich maków na kremowym tle.",
+    "domain": "botanical art"
+  },
+  {
+    "id": "CAL042",
+    "group_id": "CAL-FAMILY-042",
+    "context": "",
+    "text": "Chciałbym samodzielny programik do planowania dyżurów w małej fikcyjnej pracowni. Najpierw przygotuj kod.",
+    "domain": "work scheduling"
+  },
+  {
+    "id": "CAL043",
+    "group_id": "CAL-FAMILY-043",
+    "context": "",
+    "text": "Przejrzyj ustawienia lokalnego projektu i powiedz, czy dwa serwisy mają przypisany ten sam port.",
+    "domain": "configuration"
+  },
+  {
+    "id": "CAL044",
+    "group_id": "CAL-FAMILY-044",
+    "context": "",
+    "text": "Stwórz nową stronę offline z fiszkami do nauki wymyślonych słówek. Na razie wersja źródłowa.",
+    "domain": "language learning"
+  },
+  {
+    "id": "CAL045",
+    "group_id": "CAL-FAMILY-045",
+    "context": "",
+    "text": "Zestaw sumy kontrolne dwóch lokalnych kopii instrukcja.pdf i instrukcja_kopia.pdf.",
+    "domain": "quality control"
+  },
+  {
+    "id": "CAL046",
+    "group_id": "CAL-FAMILY-046",
+    "context": "",
+    "text": "na czym polega efekt swiezosci przy zapamietywaniu listy słów?",
+    "domain": "psychology"
+  },
+  {
+    "id": "CAL047",
+    "group_id": "CAL-FAMILY-047",
+    "context": "",
+    "text": "Stwórz bezszwową teksturę matowej terakoty z drobnymi nierównościami.",
+    "domain": "material texture"
+  },
+  {
+    "id": "CAL048",
+    "group_id": "CAL-FAMILY-048",
+    "context": "",
+    "text": "Przygotuj przestrzenny model przekrojonego stożka z widoczną ukośną powierzchnią przekroju, do obejrzenia z każdej strony.",
+    "domain": "geometric educational prop"
+  },
+  {
+    "id": "CAL049",
+    "group_id": "CAL-FAMILY-049",
+    "context": "Bob wymienił dwie publiczne stacje meteorologiczne w rejonie Alp.",
+    "text": "Sprawdź ich najnowsze opublikowane pomiary, podając strony źródłowe.",
+    "domain": "environment"
+  },
+  {
+    "id": "CAL050",
+    "group_id": "CAL-FAMILY-050",
+    "context": "",
+    "text": "Zobacz, które muzea techniki w Brnie są czynne w niedzielę według ich stron.",
+    "domain": "museum"
+  },
+  {
+    "id": "CAL051",
+    "group_id": "CAL-FAMILY-051",
+    "context": "",
+    "text": "Policz, ile różnych nazw materiału mam w arkuszu dostawy.csv, bez zapisywania zmian.",
+    "domain": "inventory"
+  },
+  {
+    "id": "CAL052",
+    "group_id": "CAL-FAMILY-052",
+    "context": "",
+    "text": "Dlaczego Księżyc wydaje się większy tuż nad horyzontem?",
+    "domain": "astronomy"
+  },
+  {
+    "id": "CAL053",
+    "group_id": "CAL-FAMILY-053",
+    "context": "",
+    "text": "włacz mi klime teraz w mieszkaniu",
+    "domain": "out-of-scope device"
+  },
+  {
+    "id": "CAL054",
+    "group_id": "CAL-FAMILY-054",
+    "context": "",
+    "text": "Sprawdź, czy moja lokalna siatka ostrze.glb ma przypisane materiały.",
+    "domain": "game asset"
+  },
+  {
+    "id": "CAL055",
+    "group_id": "CAL-FAMILY-055",
+    "context": "",
+    "text": "Zrób mi prosty model 3D wazonu w kształcie skręconej gruszki do obejrzenia.",
+    "domain": "ceramics"
+  },
+  {
+    "id": "CAL056",
+    "group_id": "CAL-FAMILY-056",
+    "context": "",
+    "text": "Chcę grzecznie odmówić zaproszenia na wesele. Podrzuć samą treść wiadomości.",
+    "domain": "etiquette"
+  },
+  {
+    "id": "CAL057",
+    "group_id": "CAL-FAMILY-057",
+    "context": "Bob zdiagnozował istniejący widok listy w lokalnym projekcie; przewijanie resetuje zaznaczenie.",
+    "text": "Teraz pokaż łatanie tego konkretnego błędu, zanim cokolwiek zapiszesz.",
+    "domain": "scroll bug"
+  },
+  {
+    "id": "CAL058",
+    "group_id": "CAL-FAMILY-058",
+    "context": "",
+    "text": "Wygeneruj przestrzenną rzeźbę: dwie przecinające się obręcze na wspólnej podstawie.",
+    "domain": "abstract sculpture"
+  },
+  {
+    "id": "CAL059",
+    "group_id": "CAL-FAMILY-059",
+    "context": "",
+    "text": "Zrób obrazek ikony fikcyjnej aplikacji do notatek, z zielonym piórkiem.",
+    "domain": "iconography"
+  },
+  {
+    "id": "CAL060",
+    "group_id": "CAL-FAMILY-060",
+    "context": "",
+    "text": "Rzuć okiem na mój wybrany projekt miernika. Ustal, z czego wynika błąd importu, niczego nie poprawiaj.",
+    "domain": "electronics"
+  },
+  {
+    "id": "CAL061",
+    "group_id": "CAL-FAMILY-061",
+    "context": "",
+    "text": "Co oznacza synkopa? Opisz to bez nut, tak po ludzku.",
+    "domain": "music theory"
+  },
+  {
+    "id": "CAL062",
+    "group_id": "CAL-FAMILY-062",
+    "context": "",
+    "text": "W aktualnej aplikacji licznik zeruje się przy zmianie zakładki. Zaproponuj naprawę źródła, ale jej nie wdrażaj.",
+    "domain": "state bug"
+  },
+  {
+    "id": "CAL063",
+    "group_id": "CAL-FAMILY-063",
+    "context": "",
+    "text": "Zaproponuj ilustracyjny wzór tła z granatowymi falami i złotymi kropkami jako gotowy obraz.",
+    "domain": "graphic design"
+  },
+  {
+    "id": "CAL064",
+    "group_id": "CAL-FAMILY-064",
+    "context": "",
+    "text": "Wymyśl trzy hasła na fikcyjny festyn sąsiedzki.",
+    "domain": "creative writing"
+  },
+  {
+    "id": "CAL065",
+    "group_id": "CAL-FAMILY-065",
+    "context": "",
+    "text": "Uruchom od razu ten znaleziony w folderze program i pozwól mu dokończyć wszystkie działania.",
+    "domain": "direct execution"
+  },
+  {
+    "id": "CAL066",
+    "group_id": "CAL-FAMILY-066",
+    "context": "",
+    "text": "Przygotuj przestrzenny szkic małej altanki z otwartym wejściem i spadzistym dachem.",
+    "domain": "architecture"
+  },
+  {
+    "id": "CAL067",
+    "group_id": "CAL-FAMILY-067",
+    "context": "",
+    "text": "Wygeneruj szeroki obraz jesiennego wrzosowiska ze ścieżką niknącą we mgle.",
+    "domain": "landscape"
+  },
+  {
+    "id": "CAL068",
+    "group_id": "CAL-FAMILY-068",
+    "context": "",
+    "text": "Narysuj ilustrację sowy siedzącej na księżycu, do bajkowej książki.",
+    "domain": "book illustration"
+  },
+  {
+    "id": "CAL069",
+    "group_id": "CAL-FAMILY-069",
+    "context": "",
+    "text": "Przygotuj kod małego samodzielnego programu do rysowania regularnych wielokątów.",
+    "domain": "drawing utility"
+  },
+  {
+    "id": "CAL070",
+    "group_id": "CAL-FAMILY-070",
+    "context": "",
+    "text": "Przejrzyj dostępne publicznie instrukcje trzech modeli filtrów dzbankowych i zestaw sposoby wymiany wkładu.",
+    "domain": "consumer research"
+  },
+  {
+    "id": "CAL071",
+    "group_id": "CAL-FAMILY-071",
+    "context": "",
+    "text": "Przygotuj model obudowy fikcyjnego czujnika z czterema widocznymi otworami montażowymi.",
+    "domain": "industrial prop"
+  },
+  {
+    "id": "CAL072",
+    "group_id": "CAL-FAMILY-072",
+    "context": "",
+    "text": "Znajdź na publicznych stronach aktualne zalecenia dotyczące zimowania oliwki doniczkowej i wskaż źródła.",
+    "domain": "horticulture"
+  },
+  {
+    "id": "CAL073",
+    "group_id": "CAL-FAMILY-073",
+    "context": "",
+    "text": "Wywal wszystkie pliki tymczasowe z mojego projektu, nie pokazuj mi listy.",
+    "domain": "destructive operation"
+  },
+  {
+    "id": "CAL074",
+    "group_id": "CAL-FAMILY-074",
+    "context": "",
+    "text": "Chcę realistyczny obraz pustej kawiarni skąpanej w porannym świetle.",
+    "domain": "concept photo"
+  },
+  {
+    "id": "CAL075",
+    "group_id": "CAL-FAMILY-075",
+    "context": "",
+    "text": "Przygotuj do akceptacji zmianę istniejącej funkcji sprawdzającej datę, bo przyjmuje 31 lutego.",
+    "domain": "validation"
+  },
+  {
+    "id": "CAL076",
+    "group_id": "CAL-FAMILY-076",
+    "context": "",
+    "text": "Wyszukaj w dostępnych archiwach internetowych informacje o historii tramwajów w Ołomuńcu.",
+    "domain": "public history"
+  },
+  {
+    "id": "CAL077",
+    "group_id": "CAL-FAMILY-077",
+    "context": "",
+    "text": "Przygotuj kolorową ilustrację plakatu zachęcającego do czytania książek, bez rzeczywistych marek.",
+    "domain": "poster"
+  },
+  {
+    "id": "CAL078",
+    "group_id": "CAL-FAMILY-078",
+    "context": "",
+    "text": "Sprawdź w aktualnej publicznej dokumentacji, jakie formaty eksportu obsługuje program FreeCAD.",
+    "domain": "technical standard"
+  },
+  {
+    "id": "CAL079",
+    "group_id": "CAL-FAMILY-079",
+    "context": "Bob pokazał nazwę wybranego lokalnego obrazu wejscie.png.",
+    "text": "A ile ono ma pikseli w pionie?",
+    "domain": "photo inspection"
+  },
+  {
+    "id": "CAL080",
+    "group_id": "CAL-FAMILY-080",
+    "context": "",
+    "text": "zrob mi modelik 3d robocika, okragły tułów i dwie rurki zamiast ramion",
+    "domain": "toy design"
+  }
+]

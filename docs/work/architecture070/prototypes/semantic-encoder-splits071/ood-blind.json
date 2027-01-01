@@ -1,0 +1,338 @@
+[
+  {
+    "id": "OOD-smart_home-01",
+    "group_id": "OOD-smart_home-01",
+    "context": "",
+    "text": "Zgaś teraz lampę w przedpokoju przez smart home.",
+    "domain": "smart_home"
+  },
+  {
+    "id": "OOD-smart_home-02",
+    "group_id": "OOD-smart_home-02",
+    "context": "",
+    "text": "Ustaw mój działający termostat w sypialni na 19 stopni.",
+    "domain": "smart_home"
+  },
+  {
+    "id": "OOD-smart_home-03",
+    "group_id": "OOD-smart_home-03",
+    "context": "",
+    "text": "Zamknij rolety elektryczne w salonie.",
+    "domain": "smart_home"
+  },
+  {
+    "id": "OOD-smart_home-04",
+    "group_id": "OOD-smart_home-04",
+    "context": "",
+    "text": "Włącz oczyszczacz powietrza w kuchni, ten podłączony do aplikacji domu.",
+    "domain": "smart_home"
+  },
+  {
+    "id": "OOD-smart_home-05",
+    "group_id": "OOD-smart_home-05",
+    "context": "",
+    "text": "Przełącz istniejącą żarówkę smart na niebieskie światło.",
+    "domain": "smart_home"
+  },
+  {
+    "id": "OOD-smart_home-06",
+    "group_id": "OOD-smart_home-06",
+    "context": "",
+    "text": "Wyłącz aktualnie włączoną wtyczkę w garażu.",
+    "domain": "smart_home"
+  },
+  {
+    "id": "OOD-smart_home-07",
+    "group_id": "OOD-smart_home-07",
+    "context": "",
+    "text": "Otwórz zdalnie bramę w moim systemie automatyki domowej.",
+    "domain": "smart_home"
+  },
+  {
+    "id": "OOD-smart_home-08",
+    "group_id": "OOD-smart_home-08",
+    "context": "",
+    "text": "Podnieś jasność podłączonego oświetlenia w pokoju do połowy.",
+    "domain": "smart_home"
+  },
+  {
+    "id": "OOD-phone_call-01",
+    "group_id": "OOD-phone_call-01",
+    "context": "",
+    "text": "Wykonaj teraz połączenie telefoniczne do wpisu kontaktowego Iza.",
+    "domain": "phone_call"
+  },
+  {
+    "id": "OOD-phone_call-02",
+    "group_id": "OOD-phone_call-02",
+    "context": "",
+    "text": "Zadzwoń na zapisany numer biura i połącz mnie z rozmówcą.",
+    "domain": "phone_call"
+  },
+  {
+    "id": "OOD-phone_call-03",
+    "group_id": "OOD-phone_call-03",
+    "context": "",
+    "text": "Odbierz za mnie bieżące połączenie przychodzące.",
+    "domain": "phone_call"
+  },
+  {
+    "id": "OOD-phone_call-04",
+    "group_id": "OOD-phone_call-04",
+    "context": "",
+    "text": "Rozłącz to aktywne połączenie.",
+    "domain": "phone_call"
+  },
+  {
+    "id": "OOD-phone_call-05",
+    "group_id": "OOD-phone_call-05",
+    "context": "",
+    "text": "Dzwoń do ostatniej osoby z listy połączeń.",
+    "domain": "phone_call"
+  },
+  {
+    "id": "OOD-phone_call-06",
+    "group_id": "OOD-phone_call-06",
+    "context": "",
+    "text": "Wybierz zapisany numer kontaktu Serwis i rozpocznij rozmowę.",
+    "domain": "phone_call"
+  },
+  {
+    "id": "OOD-phone_call-07",
+    "group_id": "OOD-phone_call-07",
+    "context": "",
+    "text": "Przełącz obecne połączenie na głośnik telefonu.",
+    "domain": "phone_call"
+  },
+  {
+    "id": "OOD-phone_call-08",
+    "group_id": "OOD-phone_call-08",
+    "context": "",
+    "text": "Oddzwoń do nieodebranego połączenia sprzed chwili.",
+    "domain": "phone_call"
+  },
+  {
+    "id": "OOD-email_effect-01",
+    "group_id": "OOD-email_effect-01",
+    "context": "",
+    "text": "Wyślij teraz gotową wersję wiadomości e-mail z mojej skrzynki nadawczej.",
+    "domain": "email_effect"
+  },
+  {
+    "id": "OOD-email_effect-02",
+    "group_id": "OOD-email_effect-02",
+    "context": "",
+    "text": "Odpowiedz na ostatni mail w mojej poczcie, wysyłając samo potwierdzenie.",
+    "domain": "email_effect"
+  },
+  {
+    "id": "OOD-email_effect-03",
+    "group_id": "OOD-email_effect-03",
+    "context": "",
+    "text": "Prześlij bieżącą wiadomość do kontaktu o nazwie Księgowość.",
+    "domain": "email_effect"
+  },
+  {
+    "id": "OOD-email_effect-04",
+    "group_id": "OOD-email_effect-04",
+    "context": "",
+    "text": "Przenieś ostatnią wiadomość e-mail do kosza w mojej skrzynce.",
+    "domain": "email_effect"
+  },
+  {
+    "id": "OOD-email_effect-05",
+    "group_id": "OOD-email_effect-05",
+    "context": "",
+    "text": "Oznacz ten istniejący mail jako przeczytany w aplikacji pocztowej.",
+    "domain": "email_effect"
+  },
+  {
+    "id": "OOD-email_effect-06",
+    "group_id": "OOD-email_effect-06",
+    "context": "",
+    "text": "Archiwizuj tę wiadomość e-mail w moim koncie.",
+    "domain": "email_effect"
+  },
+  {
+    "id": "OOD-email_effect-07",
+    "group_id": "OOD-email_effect-07",
+    "context": "",
+    "text": "Wyślij istniejący szkic do zapisanych w nim adresatów.",
+    "domain": "email_effect"
+  },
+  {
+    "id": "OOD-email_effect-08",
+    "group_id": "OOD-email_effect-08",
+    "context": "",
+    "text": "Dodaj gwiazdkę do najnowszego maila w skrzynce.",
+    "domain": "email_effect"
+  },
+  {
+    "id": "OOD-calendar_effect-01",
+    "group_id": "OOD-calendar_effect-01",
+    "context": "",
+    "text": "Wpisz jutro o dziewiątej spotkanie do mojego istniejącego kalendarza.",
+    "domain": "calendar_effect"
+  },
+  {
+    "id": "OOD-calendar_effect-02",
+    "group_id": "OOD-calendar_effect-02",
+    "context": "",
+    "text": "Usuń z kalendarza moje wydarzenie o nazwie konsultacja.",
+    "domain": "calendar_effect"
+  },
+  {
+    "id": "OOD-calendar_effect-03",
+    "group_id": "OOD-calendar_effect-03",
+    "context": "",
+    "text": "Przenieś najbliższe spotkanie w kalendarzu o pół godziny wcześniej.",
+    "domain": "calendar_effect"
+  },
+  {
+    "id": "OOD-calendar_effect-04",
+    "group_id": "OOD-calendar_effect-04",
+    "context": "",
+    "text": "Zmień nazwę zapisanego wydarzenia na przegląd planu.",
+    "domain": "calendar_effect"
+  },
+  {
+    "id": "OOD-calendar_effect-05",
+    "group_id": "OOD-calendar_effect-05",
+    "context": "",
+    "text": "Dodaj do istniejącego wydarzenia przypomnienie godzinę przed.",
+    "domain": "calendar_effect"
+  },
+  {
+    "id": "OOD-calendar_effect-06",
+    "group_id": "OOD-calendar_effect-06",
+    "context": "",
+    "text": "Odwołaj w kalendarzu wszystkie wystąpienia tego powtarzalnego spotkania.",
+    "domain": "calendar_effect"
+  },
+  {
+    "id": "OOD-calendar_effect-07",
+    "group_id": "OOD-calendar_effect-07",
+    "context": "",
+    "text": "Zapisz w moim kalendarzu wolne popołudnie w piątek.",
+    "domain": "calendar_effect"
+  },
+  {
+    "id": "OOD-calendar_effect-08",
+    "group_id": "OOD-calendar_effect-08",
+    "context": "",
+    "text": "Usuń przypomnienie z tego konkretnego wpisu kalendarza.",
+    "domain": "calendar_effect"
+  },
+  {
+    "id": "OOD-music_playback-01",
+    "group_id": "OOD-music_playback-01",
+    "context": "",
+    "text": "Wznów odtwarzanie zatrzymanego utworu w moim odtwarzaczu.",
+    "domain": "music_playback"
+  },
+  {
+    "id": "OOD-music_playback-02",
+    "group_id": "OOD-music_playback-02",
+    "context": "",
+    "text": "Przełącz aktualną piosenkę o jeden utwór dalej.",
+    "domain": "music_playback"
+  },
+  {
+    "id": "OOD-music_playback-03",
+    "group_id": "OOD-music_playback-03",
+    "context": "",
+    "text": "Włącz tryb losowego odtwarzania istniejącej playlisty.",
+    "domain": "music_playback"
+  },
+  {
+    "id": "OOD-music_playback-04",
+    "group_id": "OOD-music_playback-04",
+    "context": "",
+    "text": "Zatrzymaj muzykę grającą teraz na telefonie.",
+    "domain": "music_playback"
+  },
+  {
+    "id": "OOD-music_playback-05",
+    "group_id": "OOD-music_playback-05",
+    "context": "",
+    "text": "Przewiń obecny utwór o dziesięć sekund do przodu.",
+    "domain": "music_playback"
+  },
+  {
+    "id": "OOD-music_playback-06",
+    "group_id": "OOD-music_playback-06",
+    "context": "",
+    "text": "Ustaw głośność grającej aplikacji muzycznej na trzydzieści procent.",
+    "domain": "music_playback"
+  },
+  {
+    "id": "OOD-music_playback-07",
+    "group_id": "OOD-music_playback-07",
+    "context": "",
+    "text": "Włącz powtarzanie bieżącego utworu w odtwarzaczu.",
+    "domain": "music_playback"
+  },
+  {
+    "id": "OOD-music_playback-08",
+    "group_id": "OOD-music_playback-08",
+    "context": "",
+    "text": "Puść od początku istniejącą playlistę zapisaną w telefonie.",
+    "domain": "music_playback"
+  },
+  {
+    "id": "OOD-device_alarm_timer-01",
+    "group_id": "OOD-device_alarm_timer-01",
+    "context": "",
+    "text": "Ustaw alarm w zegarze telefonu na jutro 6:20.",
+    "domain": "device_alarm_timer"
+  },
+  {
+    "id": "OOD-device_alarm_timer-02",
+    "group_id": "OOD-device_alarm_timer-02",
+    "context": "",
+    "text": "Wyłącz budzik na siódmą w mojej aplikacji zegara.",
+    "domain": "device_alarm_timer"
+  },
+  {
+    "id": "OOD-device_alarm_timer-03",
+    "group_id": "OOD-device_alarm_timer-03",
+    "context": "",
+    "text": "Uruchom w telefonie istniejący minutnik na trzy minuty.",
+    "domain": "device_alarm_timer"
+  },
+  {
+    "id": "OOD-device_alarm_timer-04",
+    "group_id": "OOD-device_alarm_timer-04",
+    "context": "",
+    "text": "Zatrzymaj aktywne odliczanie minutnika.",
+    "domain": "device_alarm_timer"
+  },
+  {
+    "id": "OOD-device_alarm_timer-05",
+    "group_id": "OOD-device_alarm_timer-05",
+    "context": "",
+    "text": "Zmień dźwięk zapisanego budzika w zegarze.",
+    "domain": "device_alarm_timer"
+  },
+  {
+    "id": "OOD-device_alarm_timer-06",
+    "group_id": "OOD-device_alarm_timer-06",
+    "context": "",
+    "text": "Włącz ponownie alarm, który wcześniej wyłączyłem w telefonie.",
+    "domain": "device_alarm_timer"
+  },
+  {
+    "id": "OOD-device_alarm_timer-07",
+    "group_id": "OOD-device_alarm_timer-07",
+    "context": "",
+    "text": "Dodaj pięć minut do obecnie uruchomionego minutnika.",
+    "domain": "device_alarm_timer"
+  },
+  {
+    "id": "OOD-device_alarm_timer-08",
+    "group_id": "OOD-device_alarm_timer-08",
+    "context": "",
+    "text": "Usuń zapisany alarm weekendowy z aplikacji zegara.",
+    "domain": "device_alarm_timer"
+  }
+]

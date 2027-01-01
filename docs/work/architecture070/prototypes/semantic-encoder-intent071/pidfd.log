@@ -1,0 +1,9 @@
+test_guard_deadline (__main__.PidfdTests.test_guard_deadline) ... ok
+test_guard_detects_descendant_no_signal (__main__.PidfdTests.test_guard_detects_descendant_no_signal) ... ok
+test_owned_kill_only (__main__.PidfdTests.test_owned_kill_only) ... ok
+test_unavailable_unknown_fail_closed (__main__.PidfdTests.test_unavailable_unknown_fail_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.069s
+
+OK

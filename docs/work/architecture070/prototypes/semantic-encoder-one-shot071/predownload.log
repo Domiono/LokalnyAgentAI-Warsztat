@@ -1,0 +1,3 @@
+PASS exact wrapper pre-download stop, gold-presence rejection, blind digest drift rejection, scratch cleanup (no network)
+PASS exact bounded emitter byte roundtrip
+PASS exact Bash/YAML syntax and standard runner one-shot policy

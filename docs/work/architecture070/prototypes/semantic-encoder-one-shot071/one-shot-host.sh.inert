@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+prop=$(realpath "$1"); splits=$(realpath "$2"); helper=$(realpath "$3"); scratch=$(realpath "$4")
+manifest="$5"; lock_sha="$6"
+[[ "$scratch" == "$RUNNER_TEMP"/bob-semantic-encoder071-* && -d "$scratch" && -z "$(ls -A "$scratch")" ]]
+cleanup() {
+  local rc=$?
+  trap - EXIT
+  # No numeric PID/group kill. Only the guard may terminate its pidfd-owned
+  # worker. If a launch was attempted, demand its explicit cleanup receipt.
+  if test -e "$scratch/guard.started"; then
+    if ! python3.12 - "$scratch/guard.json" <<'PY2'
+import pathlib,json,sys
+p=pathlib.Path(sys.argv[1])
+v=json.loads(p.read_text())
+assert v.get('cleanup_method')=='owned_pidfd' and v.get('owned_child_reaped') is True and v.get('cleanup_unconfirmed') is False and v.get('reaped_group') is True
+PY2
+    then echo 'HOLD cleanup unconfirmed; dedicated runner disposal only'; return 1; fi
+  fi
+  rm -rf -- "$scratch"
+  return "$rc"
+}
+trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+python3.12 "$helper/preflight.py" "$prop" "$splits" "$manifest" "$lock_sha"
+PYTHONPATH="$prop" python3.12 -c "from guard_run import require_pidfd; require_pidfd()"
+test "${BOB_ENCODER071_RESEARCH_ONLY:-}" = ROOT_REVIEWED_LOCAL_DISCRIMINATIVE_STUDY
+if test "${BOB_ENCODER071_PREDOWNLOAD_ONLY:-}" = 1; then
+ echo 'PRE-DOWNLOAD mock stop; no assets or inference'
+ exit 0
+fi
+# Use exact code and data, no root final/OOD gold. No inherited package caches.
+unset PYTHONPATH PYTHONHOME
+export PYTHONDONTWRITEBYTECODE=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
+mkdir "$scratch/assets"
+timeout --signal=TERM --kill-after=10s 720s python3.12 "$prop/fetch_assets.py.inert" --lock "$splits/lock.json" --dest "$scratch/assets"
+python3.12 -m venv "$scratch/venv"
+py="$scratch/venv/bin/python"
+"$py" -m pip --isolated install --no-index --no-cache-dir --only-binary=:all: --require-hashes --find-links "$scratch/assets/wheels" -r "$prop/requirements-linux-cp312.txt"
+"$py" -m pip --isolated check
+# Factual artifact identity proof independent of package install.
+python3.12 - "$prop" "$scratch" <<'PY'
+import pathlib,hashlib,json,sys
+p,r=map(pathlib.Path,sys.argv[1:]);m=json.loads((p/'runtime-wheels.json').read_text())
+files=[(r/'assets/wheels'/x['wheel'],x['bytes'],x['sha256']) for x in m['packages'].values()]
+s=json.loads((p/'sources.json').read_text())['chosen_first_candidate']
+files.extend((r/'assets'/n,s[k]['bytes'],s[k]['sha256']) for n,k in [('model.onnx','graph'),('tokenizer.json','tokenizer')])
+out=[]
+for f,n,h in files:
+ assert f.stat().st_size==n
+ with f.open('rb') as stream:assert hashlib.file_digest(stream,'sha256').hexdigest()==h
+ out.append({'file':f.name,'bytes':n,'sha256':h})
+(r/'asset-proof.json').write_text(json.dumps({'authority':False,'assets':out},indent=2)+'\n')
+PY
+# Strict memory guard unchanged. No external scorer or gold for held-out rows.
+rc=0
+: > "$scratch/guard.started"
+"$py" "$prop/guard_run.py" --lock "$splits/lock.json" --graph "$scratch/assets/model.onnx" --tokenizer "$scratch/assets/tokenizer.json" --train-blind "$prop/data/train-blind.json" --train-gold "$prop/data/train-gold.json" --calibration-blind "$splits/calibration-blind.json" --calibration-gold "$splits/calibration-gold.json" --final-blind "$splits/final-blind.json" --ood-blind "$splits/ood-blind.json" --output "$scratch/results" --guard-output "$scratch/guard.json" || rc=$?
+python3.12 "$helper/emit_proof.py" "$scratch"
+exit "$rc"

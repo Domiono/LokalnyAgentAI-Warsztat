@@ -1,0 +1,9 @@
+test_actual_synthetic_lexical (__main__.Tests.test_actual_synthetic_lexical) ... ok
+test_actual_synthetic_logistic_and_calibration (__main__.Tests.test_actual_synthetic_logistic_and_calibration) ... ok
+test_root_external_score_synthetic_no_measurement (__main__.Tests.test_root_external_score_synthetic_no_measurement) ... ok
+test_train_exact_and_leakage_contract (__main__.Tests.test_train_exact_and_leakage_contract) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.209s
+
+OK

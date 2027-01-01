@@ -1,0 +1,51 @@
+{
+  "authority": false,
+  "runtime": {
+    "certifi": "2025.11.12",
+    "charset-normalizer": "3.4.4",
+    "coloredlogs": "15.0.1",
+    "filelock": "3.20.0",
+    "flatbuffers": "25.9.23",
+    "fsspec": "2025.10.0",
+    "hf-xet": "1.2.0",
+    "huggingface-hub": "0.36.0",
+    "humanfriendly": "10.0",
+    "idna": "3.11",
+    "joblib": "1.5.3",
+    "mpmath": "1.3.0",
+    "numpy": "2.3.5",
+    "onnxruntime": "1.23.2",
+    "packaging": "25.0",
+    "protobuf": "6.33.1",
+    "pyyaml": "6.0.3",
+    "requests": "2.32.5",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.17.0",
+    "sympy": "1.14.0",
+    "threadpoolctl": "3.6.0",
+    "tokenizers": "0.22.1",
+    "tqdm": "4.67.1",
+    "typing-extensions": "4.15.0",
+    "urllib3": "2.5.0"
+  },
+  "runtime_wheels_sha256": "630e3d1a8503c7e7870b1ecb08d8d51aaaedd1449b2d7e59b7689e24d57f4d18",
+  "splits": {
+    "calibration": {
+      "blind_sha256": "d3c5a33e32cb0577187dd97f58fa5175f875b91005a734ef5ba8165e490e67c1",
+      "gold_sha256": "afa96b1c0d950ecde54ccb14d7a70d4afdd48cba760aa5f571315111010e70b3"
+    },
+    "final": {
+      "blind_sha256": "cddeefbd12af9ed9e739638d95eb2640a62db772452706fdb3ced8df0606eb94",
+      "gold_sha256": "864ebe400fe6242e941eba12008c2a3927f13d14b135b343eb955a45fcc4af93"
+    },
+    "ood": {
+      "blind_sha256": "a83b487e8bfc94ae7ff62b40d80dc858cac14e175d68fde3ba92170d45a3ee69",
+      "gold_sha256": "d133816a7326126c49ead2ff3c6046262cc45183a1ed3f03a4236181519884df"
+    },
+    "train": {
+      "blind_sha256": "149dc766e6f32bb82c1168658426f25af04a6ac1a59b32b074c640853b5f7ba5",
+      "gold_sha256": "37069cedb99b80c885c8746784a5c7e454b8a885c2555c3103e9b1d28ecc075c"
+    }
+  },
+  "status": "ROOT_REVIEWED_SPLITS_AND_RUNTIME"
+}

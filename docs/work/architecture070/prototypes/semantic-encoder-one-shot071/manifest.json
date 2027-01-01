@@ -1,0 +1,33 @@
+{
+  "status": "HOLD_INERT_ONE_SHOT_PIDFD_CORRECTED_NO_DOWNLOAD_NO_ACTIVATION",
+  "files": {
+    "README.md": {
+      "bytes": 4252,
+      "sha256": "13dcd1a4f9bd8804a61e2e94d0e9f07840acf8f9bfc67b62d1eac56e90305664"
+    },
+    "emit_proof.py": {
+      "bytes": 798,
+      "sha256": "232bcaf2bb0aa5d194f5ce6c82682d1362912a4529d5d845bc2c5878b388a493"
+    },
+    "one-shot-host.sh.inert": {
+      "bytes": 3440,
+      "sha256": "5cfedb07392818b54d6e2713439b6d51745947ac773b40f8067fcf4241d99ed7"
+    },
+    "one-shot-workflow.yml.inert": {
+      "bytes": 4078,
+      "sha256": "3185ab73cd5fb721bc5a0fc5b26e36dc101b2565f872709083d3ef002826a811"
+    },
+    "predownload.log": {
+      "bytes": 228,
+      "sha256": "aa9b67b67f2533e21ee61ab2e01f03f71d658004151c070736c7182f8127a36c"
+    },
+    "preflight.py": {
+      "bytes": 2447,
+      "sha256": "60d1a988c17d9f4655f20aca5de2af251a27df6bcdab6bfb1153e38fc492f20b"
+    },
+    "test_predownload.py": {
+      "bytes": 3299,
+      "sha256": "4f7f6f91e639ab191d045461e7a040c30ab9cdfd41fd6d861217af7f1af3e762"
+    }
+  }
+}
