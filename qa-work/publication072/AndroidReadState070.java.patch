@@ -1,0 +1,50 @@
+--- a/bob-android/src/pl/localagent/ai/AndroidReadState070.java
++++ b/bob-android/src/pl/localagent/ai/AndroidReadState070.java
+@@ -51,6 +51,47 @@
+   NativeReadPilot070.Prepared p=current(history,host,x);Runner070.Storage s=store(x);
+   return Runner070.run(p.plan,p.plan,p.reg,s,runAuth,s.load()!=null,cancel,progress,()->android.os.SystemClock.elapsedRealtime());
+  }
++ /** Worker-side immutable publication proof. Never holds prefs monitor across provider queries. */
++ static final class Publication {
++  private final AndroidReadState070 owner;private final NativeReadPilot070 host;private final Map<String,String> identities;private final String active,checkpoint,history,next;
++  private Publication(AndroidReadState070 owner,NativeReadPilot070 host,Map<String,String> identities,String active,String checkpoint,String history,String next){this.owner=owner;this.host=host;this.identities=Collections.unmodifiableMap(new LinkedHashMap<>(identities));this.active=active;this.checkpoint=checkpoint;this.history=history;this.next=next;}
++ }
++ Publication preparePublication(JSONArray history,NativeReadPilot070 host,Map<String,Object>x,Map<String,Object>result)throws Exception{
++  if(!"done".equals(result.get("phase")))throw new IOException(NativeReadPilot070.HOLD);
++  final String active,checkpoint,before=history.toString();
++  synchronized(prefs){
++   active=prefs.getString(NativeReadPilot070.ACTIVE,null);checkpoint=prefs.getString(NativeReadPilot070.CHECKPOINT,null);
++   if(active==null||checkpoint==null||!prefs.getBoolean(NativeReadPilot070.ENABLED,false)||!before.equals(prefs.getString("chat_history",null)))throw new IOException(NativeReadPilot070.HOLD);
++  }
++  if(!same(parseScope(scopeAuth,active),x))throw new IOException(NativeReadPilot070.HOLD);
++  // All original typed scope, provider availability, signed result and report verification.
++  NativeReadPilot070.Prepared p=current(history,host,x);
++  if(!same(Runner070.read(checkpoint,p.plan,p.reg,runAuth),result))throw new IOException(NativeReadPilot070.HOLD);
++  Map<String,Object>v=NativeReadPilot070.view(result,true);
++  JSONObject anchor=new JSONObject().put("kind",NativeReadPilot070.KIND).put("project",x.get("project")).put("session",x.get("session")).put("execution_sha",x.get("execution_sha")).put("receipt_sha",v.get("receipt_sha")).put("status",v.get("status"));
++  JSONObject old=last(history);JSONArray next;
++  if("assistant".equals(old.optString("role"))){if(!same(parse(old.getJSONObject("anchor").toString()),parse(anchor.toString()))||!v.get("answer").equals(old.optString("content")))throw new IOException(NativeReadPilot070.HOLD);next=history;}
++  else{next=ChatProtocol.append(history,"assistant",s(v,"answer"));last(next).put("anchor",anchor);}
++  Map<String,String> identities=new LinkedHashMap<>();
++  for(Object raw:Runner070.steps(p.plan)){String path=s(obj(obj(raw).get("args")),"path");if(!identities.containsKey(path)){String ident=host.source.publicationIdentity(path);if(ident==null||ident.isEmpty())throw new IOException(NativeReadPilot070.HOLD);identities.put(path,ident);}}
++  if(identities.isEmpty()||identities.size()>3)throw new IOException(NativeReadPilot070.HOLD);
++  return new Publication(this,host,identities,active,checkpoint,before,next.toString());
++ }
++ /** UI-side one fresh identity query per source before exact compare-and-commit.
++  * All original signed result verification ran on the worker; no byte read or inference.
++  * No prefs monitor held across provider calls. The result remains historical. */
++ JSONArray commitPublication(JSONArray history,Publication proof)throws Exception{
++  if(proof==null||proof.owner!=this)throw new IOException(NativeReadPilot070.HOLD);
++  for(Map.Entry<String,String> entry:proof.identities.entrySet())if(!entry.getValue().equals(proof.host.source.publicationIdentity(entry.getKey())))throw new IOException(NativeReadPilot070.HOLD);
++  synchronized(prefs){
++  if(proof==null||proof.owner!=this||!prefs.getBoolean(NativeReadPilot070.ENABLED,false)||
++     !proof.history.equals(history.toString())||!proof.history.equals(prefs.getString("chat_history",null))||
++     !proof.active.equals(prefs.getString(NativeReadPilot070.ACTIVE,null))||!proof.checkpoint.equals(prefs.getString(NativeReadPilot070.CHECKPOINT,null)))throw new IOException(NativeReadPilot070.HOLD);
++  if(proof.next.equals(proof.history))return history;
++  JSONArray next=new JSONArray(proof.next);
++  if(!prefs.edit().putString("chat_history",proof.next).commit())throw new IOException("Nie potwierdzono zapisu wyniku");
++  return next;
++ }}
+  JSONArray publish(JSONArray history,NativeReadPilot070 host,Map<String,Object>x,Map<String,Object>result)throws Exception{synchronized(prefs){
+   if(!"done".equals(result.get("phase"))||!same(load(),x))throw new IOException(NativeReadPilot070.HOLD);
+   NativeReadPilot070.Prepared p=current(history,host,x);

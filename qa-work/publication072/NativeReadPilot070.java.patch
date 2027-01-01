@@ -1,0 +1,11 @@
+--- a/bob-android/src/pl/localagent/ai/NativeReadPilot070.java
++++ b/bob-android/src/pl/localagent/ai/NativeReadPilot070.java
+@@ -7,7 +7,7 @@
+  static final String ENABLED="local_goal_pilot_opt_in070";
+  static final String HOLD="Nie potwierdziłem zakresu lokalnego planu. Niczego nie zmieniam.";
+  static final String LIVE_DOMAIN="BobAI/read-pilot070/1\u0000",RUN_DOMAIN="BobAI/read-pilot-run070/1\u0000";
+- interface Source{boolean available(String path)throws Exception;byte[] read(String path)throws Exception;}
++ interface Source{boolean available(String path)throws Exception;byte[] read(String path)throws Exception;default String publicationIdentity(String path)throws Exception{return null;}}
+  final Source source;final String project;
+  NativeReadPilot070(String project,Source source){if(!sha(project)||source==null)throw new IllegalArgumentException("scope");this.project=project;this.source=source;}
+  static Map<String,Object> schema(Map<String,Object> props,List<Object> required){return map("type","object","properties",props,"required",required,"additionalProperties",false);}
