@@ -1,0 +1,141 @@
+--- a/bob-android/src/pl/localagent/ai/MainActivity.java
++++ b/bob-android/src/pl/localagent/ai/MainActivity.java
+@@ -239,7 +239,7 @@
+         button("Tworzenie programu (test lokalny)",v->showProgramPilot070());
+         button("Plan publiczny (test)",v->showPublicPilot070());
+         button("Pamięć metod (test)",v->showNativeMethods070());
+-        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!retireFrameEdit070(prefs.edit()).remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).remove(PublicUiScope070.KEY).remove(NativePublicState070.CHECKPOINT).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();resetBrowserReview071();hideNativeFrame070();if(geometryPilot070!=null)geometryPilot070.cancel();chatPreviews.clear();sphereCache068.clear();resetResearchPreview();renderChat();}).show();});
++        button("Wyczyść historię rozmowy",v->{if(!busy)new AlertDialog.Builder(this).setTitle("Wyczyścić rozmowę?").setNegativeButton("Anuluj",null).setPositiveButton("Wyczyść",(d,w)->{if(!NativeSuspendedDraft073.erase(retireFrameEdit070(prefs.edit())).remove("chat_history").remove("local_patch_draft").remove(GoalRunner068.KEY).remove(GoalFlow068.SCOPE_KEY).remove(DerivedFollow068.KEY).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).remove(PublicUiScope070.KEY).remove(NativePublicState070.CHECKPOINT).commit()){showChatStatus("Nie udało się wyczyścić historii.");return;}chatHistory=new JSONArray();resetBrowserReview071();hideNativeFrame070();if(geometryPilot070!=null)geometryPilot070.cancel();chatPreviews.clear();sphereCache068.clear();resetResearchPreview();renderChat();}).show();});
+         renderChat();refreshChatActions();
+         label("Model, projekt i narzędzia zaawansowane",20);
+ 
+@@ -707,7 +707,7 @@
+         });
+     }
+     private AndroidReadState070 nativePilotState070(boolean explicitNew)throws Exception{
+-        boolean create=explicitNew&&!prefs.contains("local_goal_pilot_ever070")&&!AndroidReadState070.retained(prefs);
++        boolean create=explicitNew&&!prefs.contains("local_goal_pilot_ever070")&&!AndroidReadState070.retained(prefs)&&!NativeSuspendedDraft073.retained(prefs);
+         return new AndroidReadState070(prefs,PilotKeys070.live(create),PilotKeys070.run(false));
+     }
+     private volatile long programEpoch070=0;
+@@ -860,12 +860,16 @@
+                     try{nativeFrameHost070(tree).enable(true);showChatStatus("Doprecyzowanie włączone.");}
+                     catch(Exception e){showChatStatus(NativeTurnFrame070.HOLD);}
+                 }).show();
+-        }else new AlertDialog.Builder(this).setTitle("Doprecyzowanie rozmowy")
+-            .setMessage("Przy niejasnym nawiązaniu możesz wybrać nowy cel, zachowany wynik lub przerwane polecenie.")
+-            .setNegativeButton("Zamknij",null).setPositiveButton("Wyłącz",(d,w)->{
+-                if(retireFrameEdit070(prefs.edit()).putBoolean(NativeTurnFrame070.ENABLED,false).commit()){hideNativeFrame070();showChatStatus("Doprecyzowanie wyłączone.");}
++        }else{
++            AlertDialog.Builder settings=new AlertDialog.Builder(this).setTitle("Doprecyzowanie rozmowy")
++              .setMessage("Przy niejasnym nawiązaniu możesz wybrać nowy cel, zachowany wynik lub przerwane polecenie.")
++              .setNegativeButton("Zamknij",null).setPositiveButton("Wyłącz",(d,w)->{
++                if(NativeSuspendedDraft073.erase(retireFrameEdit070(prefs.edit())).putBoolean(NativeTurnFrame070.ENABLED,false).commit()){hideNativeFrame070();showChatStatus("Doprecyzowanie wyłączone.");}
+                 else showChatStatus(NativeTurnFrame070.HOLD);
+-            }).show();
++              });
++            if(NativeSuspendedDraft073.retained(prefs))settings.setNeutralButton("Wstrzymane polecenia",(d,w)->showSuspendedDrafts073());
++            settings.show();
++        }
+     }
+     private String frameChoiceLabel070(String choice){
+         switch(choice){case "new":return "Nowe zadanie";case "continue":return "Pokaż poprzedni potwierdzony wynik";case "retry":return "Wróć do przerwanego polecenia";case "cancel":return "Anuluj";default:return "";}
+@@ -892,9 +896,80 @@
+                 Button b=chatButton(label,v->nativeFrameChoose070((String)view[0].get("token"),draft,choice,folder,before,epoch));
+                 nativeFramePanel070.addView(b);
+             }
+-            showChatStatus("Wybierz, do czego mam się odnieść.");scrollChatBottom();
++            boolean interrupted="interrupted_draft".equals(view[0].get("binding"));
++            if(interrupted)nativeFramePanel070.addView(chatButton("Wstrzymaj i przejdź do nowego odczytu",v->{if(v.isAttachedToWindow())showSuspendDraft073((String)view[0].get("token"),draft,folder,before,epoch);}));
++            showChatStatus("Wybierz, do czego mam się odnieść.");if(interrupted)anchorSuspended073();else scrollChatBottom();
+         });
+         return true;
++    }
++    private NativeSuspendedDraft073 nativeSuspendedHost073(Uri folder)throws Exception{
++        return NativeSuspendedDraft073.protectedHost(nativePilotState070(false),nativePilotHost070(folder));
++    }
++    private boolean suspensionPeers073(Uri folder){
++        return !closed&&!appHidden&&Objects.equals(folder,tree)&&folder!=null&&nativeFrameEnabled070()&&proposal==null&&groupProposal==null&&ghPlan==null&&!chatFlow.hasRun()&&!chatFlow.hasRecovery()&&!prefs.contains("local_patch_draft")&&!(geometryPilot070!=null&&geometryPilot070.pending())&&!PublicUiScope070.retained(prefs);
++    }
++    private void anchorSuspended073(){
++        if(nativeFramePanel070==null||chatScroll==null||nativeFramePanel070.getChildCount()==0)return;
++        final View first=nativeFramePanel070.getChildAt(0);final long epoch=nativeFrameEpoch070;
++        Runnable align=()->{if(epoch==nativeFrameEpoch070&&nativeFramePanel070.getVisibility()==View.VISIBLE&&nativeFramePanel070.getChildCount()>0&&nativeFramePanel070.getChildAt(0)==first&&first.isAttachedToWindow())chatScroll.scrollTo(0,nativeFramePanel070.getTop());};
++        nativeFramePanel070.post(align);
++        nativeFramePanel070.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){public void onLayoutChange(View v,int l,int t,int r,int bottom,int ol,int ot,int oright,int obottom){v.removeOnLayoutChangeListener(this);v.post(align);}});
++    }
++    private void showSuspendDraft073(String token,String clarification,Uri folder,String before,long epoch){
++        if(busy||epoch!=nativeFrameEpoch070||!suspensionPeers073(folder)||!before.equals(chatHistory.toString())||!clarification.equals(chatInput.getText().toString().trim()))return;
++        hideKeyboard();nativeFramePanel070.removeAllViews();
++        nativeFrameMessage070("Wstrzymam odwołanie do przerwanego polecenia na godzinę. Nie zapisuję treści doprecyzowania. Podaj niezależne warunki lokalnego odczytu.");
++        EditText rules=new EditText(this);rules.setHint("Nowe warunki dla konkretnych plików");rules.setContentDescription("Warunki nowego lokalnego odczytu");nativeFramePanel070.addView(rules);
++        nativeFramePanel070.addView(chatButton("Sprawdź zakres i wstrzymaj polecenie",v->{
++            if(busy||epoch!=nativeFrameEpoch070||!v.isAttachedToWindow()||!suspensionPeers073(folder)||!before.equals(chatHistory.toString())||!clarification.equals(chatInput.getText().toString().trim()))return;
++            final String body=rules.getText().toString().trim();final long program=programEpoch070,method=methodEpoch070.get(),foreground=nativeReadForeground071.capture();
++            final NativeSuspendedDraft073[] owner=new NativeSuspendedDraft073[1];final NativeSuspendedDraft073.Review[] review=new NativeSuspendedDraft073.Review[1];
++            job("Sprawdzam niezależny zakres odczytu…",()->{owner[0]=nativeSuspendedHost073(folder);review[0]=owner[0].preflight(token,clarification,body,true,()->suspensionPeers073(folder));},()->{
++                if(busy||epoch!=nativeFrameEpoch070||program!=programEpoch070||method!=methodEpoch070.get()||!nativeReadForeground071.current(foreground,appHidden)||!v.isAttachedToWindow()||!suspensionPeers073(folder)||!before.equals(chatHistory.toString())||!clarification.equals(chatInput.getText().toString().trim())||!body.equals(rules.getText().toString().trim())){showChatStatus(NativeSuspendedDraft073.HOLD);return;}
++                try{
++                    Map<String,Object> result=owner[0].suspend(review[0],true,()->suspensionPeers073(folder));
++                    hideKeyboard();hideNativeFrame070();chatInput.setText((String)result.get("new_body"));chatInput.setSelection(chatInput.length());
++                    nativeFrameMessage070("Przerwane polecenie wstrzymane. Nowy odczyt wymaga osobnego zatwierdzenia. Niczego jeszcze nie odczytałem.");
++                    nativeFramePanel070.addView(chatButton("Przejrzyj nowy plan lokalny",w->{if(!busy&&w.isAttachedToWindow()){hideNativeFrame070();nativePilotDraft070();}}));
++                    nativeFramePanel070.addView(chatButton("Wstrzymane polecenia",w->{if(!busy&&w.isAttachedToWindow())showSuspendedDrafts073();}));
++                    anchorSuspended073();
++                }catch(Exception e){showChatStatus(NativeSuspendedDraft073.HOLD);}
++            });
++        }));
++        nativeFramePanel070.addView(chatButton("Anuluj wstrzymanie",v->{if(!busy&&v.isAttachedToWindow()&&epoch==nativeFrameEpoch070){hideNativeFrame070();showChatStatus("Polecenie w polu rozmowy. Niczego nie wstrzymałem.");}}));
++        anchorSuspended073();
++    }
++    private void showSuspendedDrafts073(){
++        if(busy||!nativeFrameEnabled070()||tree==null)return;hideKeyboard();hideNativeFrame070();final Uri folder=tree;final long epoch=nativeFrameEpoch070;
++        try{
++            NativeSuspendedDraft073 queue=nativeSuspendedHost073(folder);List<Object> items=queue.list(true);
++            nativeFrameMessage070(items.isEmpty()?"Nie ma wstrzymanych poleceń w tym projekcie.":"Wstrzymane polecenia: "+items.size()+". Przywracam tylko tekst do pustego pola rozmowy.");
++            int count=0;for(Object raw:items){
++                final Map<String,Object> item=Portable070.obj(raw);final String id=Portable070.s(item,"id");final int number=++count;boolean current="suspended".equals(item.get("status"));
++                Button restore=chatButton("Przywróć polecenie "+number+" do pola",v->{
++                    if(busy||epoch!=nativeFrameEpoch070||!v.isAttachedToWindow()||!suspensionPeers073(folder)||chatInput.length()!=0){showChatStatus("Pole musi być puste, a poprzedni odczyt zakończony.");return;}
++                    try{
++                        Map<String,Object> result=queue.restore(id,true,chatInput.length()==0,()->suspensionPeers073(folder));
++                        if(chatInput.length()!=0||epoch!=nativeFrameEpoch070)throw new IOException(NativeSuspendedDraft073.HOLD);
++                        hideNativeFrame070();chatInput.setText((String)result.get("draft"));chatInput.setSelection(chatInput.length());showChatStatus("Polecenie w polu. W razie potrzeby doprecyzuj i wyślij samodzielnie.");
++                    }catch(Exception e){showChatStatus(NativeSuspendedDraft073.HOLD);}
++                });restore.setEnabled(current);nativeFramePanel070.addView(restore);
++                nativeFramePanel070.addView(chatButton("Odrzuć wstrzymane polecenie "+number,v->{if(busy||epoch!=nativeFrameEpoch070||!v.isAttachedToWindow()||appHidden||!Objects.equals(folder,tree))return;try{queue.cancel(id,true);showSuspendedDrafts073();}catch(Exception e){showChatStatus(NativeSuspendedDraft073.HOLD);}}));
++            }
++            if(AndroidReadState070.retained(prefs)){
++                final String active=prefs.getString(NativeReadPilot070.ACTIVE,null),checkpoint=prefs.getString(NativeReadPilot070.CHECKPOINT,null);
++                nativeFramePanel070.addView(chatButton("Odrzuć bieżący zapisany odczyt",v->{if(busy||epoch!=nativeFrameEpoch070||!v.isAttachedToWindow()||!suspensionPeers073(folder))return;
++                    new AlertDialog.Builder(this).setTitle("Odrzucić zapisany odczyt?").setMessage("Nie usuwam wyniku z rozmowy ani plików. Wstrzymane polecenia pozostaną.").setNegativeButton("Nie",null).setPositiveButton("Odrzuć",(d,w)->{
++                        if(busy||epoch!=nativeFrameEpoch070||!suspensionPeers073(folder))return;
++                        try{synchronized(prefs){
++                            if(!Objects.equals(active,prefs.getString(NativeReadPilot070.ACTIVE,null))||!Objects.equals(checkpoint,prefs.getString(NativeReadPilot070.CHECKPOINT,null))||!hash(folder.toString()).equals(nativePilotState070(false).load().get("project"))||!AndroidReadState070.revoke(prefs))throw new IOException(NativeSuspendedDraft073.HOLD);
++                        }showSuspendedDrafts073();}catch(Exception e){showChatStatus(NativeSuspendedDraft073.HOLD);}
++                    }).show();
++                }));
++            }
++            if(NativeSuspendedDraft073.retained(prefs))nativeFramePanel070.addView(chatButton("Usuń wszystkie wstrzymane polecenia",v->{if(busy||epoch!=nativeFrameEpoch070||!v.isAttachedToWindow()||appHidden)return;new AlertDialog.Builder(this).setTitle("Usunąć wstrzymane polecenia?").setNegativeButton("Nie",null).setPositiveButton("Usuń",(d,w)->{if(busy||epoch!=nativeFrameEpoch070||appHidden||!Objects.equals(folder,tree))return;try{queue.eraseAll(true);showSuspendedDrafts073();}catch(Exception e){showChatStatus(NativeSuspendedDraft073.HOLD);}}).show();}));
++        }catch(Exception e){nativeFrameMessage070(NativeSuspendedDraft073.HOLD);}
++        anchorSuspended073();
+     }
+     private void nativeFrameChoose070(String token,String draft,String choice,Uri folder,String before,long epoch){
+         if(epoch!=nativeFrameEpoch070||busy||!nativeFrameEnabled070()||!Objects.equals(folder,tree)||!before.equals(chatHistory.toString())||!draft.equals(chatInput.getText().toString().trim()))return;
+@@ -965,7 +1040,7 @@
+             .setItems(new String[]{"Nowy plan","Wznów zapisany plan","Wyłącz test"},(d,w)->{
+                 if(w==0)nativePilotDraft070();
+                 else if(w==1)nativePilotResume070();
+-                else if(AndroidReadState070.revoke(prefs)&&prefs.edit().putBoolean(NativeReadPilot070.ENABLED,false).commit())showChatStatus("Test planu wyłączony.");
++                else if(NativeSuspendedDraft073.erase(retireFrameEdit070(prefs.edit())).remove(NativeReadPilot070.ACTIVE).remove(NativeReadPilot070.CHECKPOINT).putBoolean(NativeReadPilot070.ENABLED,false).commit())showChatStatus("Test planu wyłączony.");
+             }).setNegativeButton("Zamknij",null).show();
+     }
+     private void nativePilotDraft070(){
+@@ -6106,6 +6181,7 @@
+                 if ("user_name".equals(memoryCommand.action))
+                     next.getJSONObject(next.length()-1).put("anchor", new JSONObject().put("kind", "local_chat_history").put("personal_fact", true));
+                 SharedPreferences.Editor edit = prefs.edit().putString("chat_history", next.toString());
++                if(result.resetContext||Arrays.asList("forget","clear","clear_sensitive","reset_context").contains(memoryCommand.action))NativeSuspendedDraft073.erase(edit);
+                 if (result.notes != null) edit.putString("personal_memory", result.notes.toString());
+                 if (!edit.commit()) throw new IOException("Zapis niepotwierdzony.");
+                 chatHistory = next;

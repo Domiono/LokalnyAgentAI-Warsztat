@@ -1,0 +1,54 @@
+{
+  "origin": "new stage4 synthetic developer cohort locked before execution; distinct draft/files, no private text",
+  "original": "Napisz opis fikcyjnego ogrodu po zmroku.",
+  "clarification": "Rozwiń ten opis, dodając zakończenie.",
+  "independent_body": "Szkic.png ma dokładnie 23 x 11 pikseli i Towar.csv ma dokładnie 3 rekordy",
+  "expected_criteria": [
+    true,
+    true
+  ],
+  "files": {
+    "Szkic.png": {
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAABcAAAALCAIAAAAbXIEXAAAAFklEQVR4nGOIrg6gHDGMmjJqyhA1BQAfCiKeptS9/AAAAABJRU5ErkJggg==",
+      "sha256": "745e959480d22d9c7b343f227f9a3635b52bea1015b510c7e0da893d5e998085"
+    },
+    "Towar.csv": {
+      "base64": "cHJvZHVrdCxsaWN6YmEsY2VuYQpLcmVkYSw0LDgKVGFzbWEsMiw1ClBhcGllciw3LDMK",
+      "sha256": "b954c47b805422a38f7c7424e90e3a39b4610e0fc658ed33624b4664083182bf"
+    },
+    "notes.py": {
+      "base64": "ZGVmIHRvdGFsKHgpOgogICAgcmV0dXJuIHggKyAxCg==",
+      "sha256": "dd6b42ae10c6b63964fbb56fe4c9fa9e18277cb5c13a2dd683359fac7fde39be"
+    }
+  },
+  "cases": [
+    {
+      "id": "S401",
+      "expect": "baseline old frame selection cannot restore after independent read/restart; new explicit queue restores current exact original as editor draft only; source unchanged"
+    },
+    {
+      "id": "S402",
+      "expect": "nonempty editor and source anchor mutation held"
+    },
+    {
+      "id": "S403",
+      "expect": "foreign project and replacement key held"
+    },
+    {
+      "id": "S404",
+      "expect": "explicit reset/forget remove queue; old token held"
+    },
+    {
+      "id": "S405",
+      "expect": "authenticated unknown version held unchanged, no source read"
+    },
+    {
+      "id": "S406",
+      "expect": "real own local write proposal/signed read and active owner preserved, no suspension authority"
+    },
+    {
+      "id": "S407",
+      "expect": "one-use restore and cancel/expiry/erase held, no source read beyond approved independent current"
+    }
+  ]
+}

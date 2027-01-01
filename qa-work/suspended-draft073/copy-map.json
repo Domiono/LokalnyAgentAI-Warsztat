@@ -1,0 +1,22 @@
+{
+  "base_head": "22c8af11fdd29c7004ab556256328b2407210cd2",
+  "base_map": "4364ad8eb9a0753af43ea7a0da9e4bc1d759c17e49e3c19c138e53407454cd19",
+  "base_tree": "2c57184e6349ee9767379f0369c2e83cfbedcd71",
+  "delta": {
+    "bob-android/src/pl/localagent/ai/MainActivity.java": {
+      "after": "b2cc7e5b43c537ed349bee79775efe8f235cd0a99885378837d4d5e5c885c6d0",
+      "before": "1455ce74f82d4b8add8e05cabe3e2a55b0a4b4b29a8ba8a5e8de1d3cb68193d7",
+      "bytes": 1116240,
+      "patch_sha256": "aa8ea63e7c53fc188a69301866f4f7c2510a91ebd09e6b2801fbd622762e4443"
+    },
+    "bob-android/src/pl/localagent/ai/NativeSuspendedDraft073.java": {
+      "after": "429c522507e1dd0511fd92ab332d9948c01b4cd826dd018601683a896539e6a5",
+      "before": null,
+      "bytes": 9391,
+      "patch_sha256": "279e0caf995fabe2d1c60e143a55df4b30fb1ac98a546a570257632670e2ff65"
+    }
+  },
+  "projected_map": "800d7f6e648d435ca943371347e07d1e9196dfaccbb83688d70135c1962e9928",
+  "projected_paths": 5410,
+  "status": "HOLD_UNMOUNTED_NATIVE_UI_UNVERIFIED"
+}

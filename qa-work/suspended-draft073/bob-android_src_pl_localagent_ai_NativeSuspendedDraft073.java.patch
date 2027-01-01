@@ -1,0 +1,116 @@
+--- /dev/null
++++ b/bob-android/src/pl/localagent/ai/NativeSuspendedDraft073.java
+@@ -0,0 +1,113 @@
++package pl.localagent.ai;
++import android.content.SharedPreferences;
++import org.json.*;
++import java.util.*;
++import java.util.function.*;
++import java.io.IOException;
++import static pl.localagent.ai.Portable070.*;
++
++/** Explicit suspended interrupted request reference. No duplicate text, no effect authority. */
++final class NativeSuspendedDraft073{
++ static final String KEY="conversation_suspended073_HOLD",DOMAIN="BobAI/suspended-draft073/native/1\u0000";
++ static final int CAP=4;static final long TTL=3600;
++ static final String HOLD="Nie potwierdziłem zakresu wstrzymanego polecenia. Niczego nie uruchamiam.";
++ final SharedPreferences prefs;final NativeTurnFrame070 frame;final NativeReadPilot070 host;final Auth auth;final LongSupplier now;
++ NativeSuspendedDraft073(SharedPreferences p,NativeTurnFrame070 f,NativeReadPilot070 h,Auth a,LongSupplier clock){
++  if(p==null||f==null||h==null||a==null||clock==null||!DOMAIN.equals(a.domain))throw new IllegalArgumentException("scope");
++  prefs=p;frame=f;host=h;auth=a;now=clock;
++ }
++ static NativeSuspendedDraft073 protectedHost(AndroidReadState070 state,NativeReadPilot070 host)throws Exception{
++  Auth live=PilotKeys070.live(false);
++  return new NativeSuspendedDraft073(state.prefs,NativeTurnFrame070.protectedHost(state,host),host,new Auth(live.provider,DOMAIN),()->System.currentTimeMillis()/1000);
++ }
++ static boolean retained(SharedPreferences p){return p.contains(KEY);}
++ static SharedPreferences.Editor erase(SharedPreferences.Editor edit){return edit.remove(KEY);}
++ static void need(boolean ok)throws IOException{if(!ok)throw new IOException(HOLD);}
++ void require(boolean explicit)throws Exception{frame.require(explicit);}
++ List<Object> entries(String raw)throws Exception{
++  if(raw==null)return new ArrayList<>();
++  Map<String,Object>x=auth.open(raw);need(keys(x,"version","entries")&&n(x,"version")==1);
++  List<Object> list=arr(x.get("entries"));need(list.size()<=CAP);Set<String> ids=new HashSet<>();
++  for(Object item:list){Map<String,Object>e=obj(item);
++   need(keys(e,"id","project","history_len","history_sha","generation","user_sha","clarification_sha","frame_sha","created","expires")&&NativeTurnFrame070.nonce(e.get("id"))&&ids.add(s(e,"id"))&&NativeTurnFrame070.nonce(e.get("generation")));
++   for(String k:Arrays.asList("project","history_sha","user_sha","clarification_sha","frame_sha"))need(sha(e.get(k)));
++   long len=n(e,"history_len"),created=n(e,"created"),expires=n(e,"expires");need(len>=1&&len<=40&&created>=0&&created<=Long.MAX_VALUE-TTL&&expires==created+TTL);
++  }
++  return new ArrayList<>(list);
++ }
++ boolean time(Map<String,Object>e)throws Exception{long t=now.getAsLong();return n(e,"created")<=t&&t<=n(e,"expires");}
++ JSONArray history()throws Exception{
++  String raw=prefs.getString("chat_history","[]");NativeTurnFrame070.boundedHistory(raw);JSONArray h=new JSONArray(raw);need(h.length()<=40);return h;
++ }
++ String original(Map<String,Object>e)throws Exception{
++  need(host.project.equals(e.get("project"))&&time(e));JSONArray h=history();int length=(int)n(e,"history_len");
++  // Original exact prefix must still exist. Chat pruning or context reset holds.
++  need(h.length()>=length);JSONArray prefix=new JSONArray();
++  for(int i=0;i<length;i++)prefix.put(h.getJSONObject(i));
++  need(NativeReadPilot070.strHash(prefix.toString()).equals(e.get("history_sha")));
++  JSONObject last=prefix.getJSONObject(length-1),u="user".equals(last.optString("role"))?last:prefix.optJSONObject(length-2);
++  need(u!=null&&"user".equals(u.optString("role"))&&GoalFlow068.validText(u.optString("content"))&&NativeReadPilot070.strHash(u.optString("content")).equals(e.get("user_sha")));
++  int userPosition="user".equals(last.optString("role"))?length-1:length-2;
++  for(int i=userPosition;i<h.length();i++)need(!h.getJSONObject(i).optBoolean("context_reset",false));
++  return u.optString("content");
++ }
++ void clearPeers(BooleanSupplier guard)throws Exception{need(guard.getAsBoolean()&&!AndroidReadState070.retained(prefs)&&!PublicUiScope070.retained(prefs));}
++ static final class Review{
++  private final NativeSuspendedDraft073 owner;private final String frameRaw,queueRaw,historyRaw,body,clarification,token,planSha;private final long issued;
++  private boolean used;
++  Review(NativeSuspendedDraft073 o,String fr,String qr,String h,String b,String d,String t,String ps,long i){owner=o;frameRaw=fr;queueRaw=qr;historyRaw=h;body=b;clarification=d;token=t;planSha=ps;issued=i;}
++ }
++ // Source metadata preflight on worker; does not commit or dispatch.
++ Review preflight(String token,String clarification,String body,boolean explicit,BooleanSupplier guard)throws Exception{
++  require(explicit);clearPeers(guard);need(GoalFlow068.validText(clarification)&&GoalFlow068.validText(body));
++  final String fr,qr,h;final Map<String,Object>x;
++  synchronized(prefs){
++   require(true);clearPeers(guard);fr=prefs.getString(NativeTurnFrame070.KEY,null);qr=prefs.getString(KEY,null);h=prefs.getString("chat_history","[]");
++   x=frame.load();need("offered".equals(x.get("phase"))&&Objects.equals(token,x.get("id"))&&"interrupted_draft".equals(obj(x.get("binding")).get("kind")));
++   frame.current(x,clarification);entries(qr);
++  }
++  NativeReadPilot070.Prepared plan=host.prepareCurrent(body,true);
++  need(host.project.equals(plan.spec.get("project"))&&!NativeReadPilot070.strHash(body).equals(obj(x.get("binding")).get("user_sha"))&&!NativeReadPilot070.strHash(body).equals(x.get("draft_sha")));
++  return new Review(this,fr,qr,h,body,clarification,token,s(plan.plan,"execution_sha"),now.getAsLong());
++ }
++ // UI commit only exact reviewed frame, history, queue; no source metadata call.
++ Map<String,Object> suspend(Review r,boolean explicit,BooleanSupplier guard)throws Exception{synchronized(prefs){
++  require(explicit);clearPeers(guard);need(r!=null&&r.owner==this&&!r.used&&r.issued<=now.getAsLong()&&now.getAsLong()-r.issued<=120L);
++  need(Objects.equals(r.frameRaw,prefs.getString(NativeTurnFrame070.KEY,null))&&Objects.equals(r.queueRaw,prefs.getString(KEY,null))&&r.historyRaw.equals(prefs.getString("chat_history","[]")));
++  Map<String,Object>x=frame.load();need("offered".equals(x.get("phase"))&&Objects.equals(r.token,x.get("id"))&&"interrupted_draft".equals(obj(x.get("binding")).get("kind")));
++  NativeTurnFrame070.Context c=frame.current(x,r.clarification);JSONArray h=history();long created=now.getAsLong();need(created>=0&&created<=Long.MAX_VALUE-TTL);
++  Map<String,Object>e=map("id",NativeTurnFrame070.id(),"project",host.project,"history_len",(long)h.length(),"history_sha",c.historySha,"generation",c.generation,"user_sha",obj(c.binding).get("user_sha"),"clarification_sha",x.get("draft_sha"),"frame_sha",digest(x),"created",created,"expires",created+TTL);
++  need(Objects.equals(original(e),c.payload));
++  List<Object>live=new ArrayList<>();for(Object o:entries(r.queueRaw))if(time(obj(o)))live.add(o);
++  need(live.size()<CAP);live.add(e);r.used=true;
++  // Same protected commit: old frame cannot coexist with a new suspended record.
++  need(prefs.edit().putString(KEY,auth.seal(map("version",1L,"entries",live))).remove(NativeTurnFrame070.KEY).commit());
++  return map("status","suspended","id",e.get("id"),"new_body",r.body,"new_review_sha",r.planSha,"performed",false,"source_read",false,"network",false);
++ }}
++ void save(String raw,List<Object>list)throws Exception{
++  need(Objects.equals(raw,prefs.getString(KEY,null)));
++  SharedPreferences.Editor edit=prefs.edit();if(list.isEmpty())edit.remove(KEY);else edit.putString(KEY,auth.seal(map("version",1L,"entries",list)));need(edit.commit());
++ }
++ List<Object> list(boolean explicit)throws Exception{synchronized(prefs){
++  require(explicit);String raw=prefs.getString(KEY,null);List<Object>all=entries(raw),live=new ArrayList<>(),out=new ArrayList<>();
++  for(Object o:all){Map<String,Object>e=obj(o);if(!time(e))continue;live.add(e);if(!host.project.equals(e.get("project")))continue;
++    String status="suspended";try{original(e);}catch(Exception stale){status="stale";}
++    out.add(map("id",e.get("id"),"expires",e.get("expires"),"status",status));
++  }
++  if(live.size()!=all.size())save(raw,live);return out;
++ }}
++ Map<String,Object> restore(String id,boolean explicit,boolean editorEmpty,BooleanSupplier guard)throws Exception{synchronized(prefs){
++  require(explicit);need(editorEmpty);clearPeers(guard);
++  if(prefs.contains(NativeTurnFrame070.KEY)){Map<String,Object>x=frame.load();need(!one(x.get("phase"),"offered","new_selected"));}
++  String raw=prefs.getString(KEY,null);List<Object>all=entries(raw),keep=new ArrayList<>();Map<String,Object>item=null;
++  for(Object o:all){Map<String,Object>e=obj(o);if(Objects.equals(id,e.get("id")))item=e;else keep.add(e);}
++  need(item!=null);String text=original(item);save(raw,keep);
++  return map("status","editor_draft","draft",text,"performed",false,"source_read",false,"network",false,"requires_fresh_submit",true);
++ }}
++ void cancel(String id,boolean explicit)throws Exception{synchronized(prefs){
++  require(explicit);String raw=prefs.getString(KEY,null);List<Object>all=entries(raw),keep=new ArrayList<>();boolean found=false;
++  for(Object o:all){Map<String,Object>e=obj(o);if(Objects.equals(id,e.get("id"))&&host.project.equals(e.get("project")))found=true;else keep.add(e);}
++  need(found);save(raw,keep);
++ }}
++ void eraseAll(boolean explicit)throws Exception{synchronized(prefs){require(explicit);need(erase(prefs.edit()).commit());}}
++}
