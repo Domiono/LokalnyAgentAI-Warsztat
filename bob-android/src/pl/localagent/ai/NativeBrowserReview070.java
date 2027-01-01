@@ -127,6 +127,27 @@ final class NativeBrowserReview070 {
   JSONObject b=new JSONObject().put("kind","visible_browser_comparison070_HOLD").put("plan_sha",sha).put("sources",sources).put("criteria",values).put("truth_verified",false).put("network_attempted",false);
   req(GoalContract068.bounded(b,160000));guard();JSONObject out=sign("comparison",b);change();return out;
  }
+
+ // Prototype-only additional same-URL observation operation; no new fetch or UI mount.
+ private Seen[] revisionPair071(String pinId,BrowserPanel.Entry shown)throws Exception{
+  guard();req(shown!=null&&shown==current&&pinId!=null);Seen fresh=seenCurrent(),old=null;for(Seen pin:pins)if(GoalContract068.digest(pin.receipt).equals(pinId))old=pin;req(old!=null);checked(old.receipt);checked(fresh.receipt);
+  JSONObject a=BrowserRevision071.meta(old.receipt),b=BrowserRevision071.meta(fresh.receipt);req(old.id<fresh.id&&old.entry.address.equals(fresh.entry.address)&&a.getString("url").equals(b.getString("url"))&&a.getString("url").equals(shown.address)&&a.getLong("captured_ms")<b.getLong("captured_ms")&&!a.getString("receipt_id").equals(b.getString("receipt_id")));return new Seen[]{old,fresh};
+ }
+ synchronized String availableRevisionPin071(BrowserPanel.Entry shown)throws Exception{
+  guard();if(shown==null||shown!=current)return null;for(Seen pin:pins){if(!pin.entry.address.equals(shown.address))continue;String id=GoalContract068.digest(pin.receipt);try{revisionPair071(id,shown);return id;}catch(IllegalArgumentException held){return null;}}return null;
+ }
+ private JSONObject revisionRecord071(Seen[] pair,PublicCaptureBridge070.Goal g,String pinId)throws Exception{
+  return new JSONObject().put("scope",scope).put("revision",revision).put("old_pin_id",pinId).put("current_entry_id",pair[1].id).put("goal",BrowserRevision071.record(g)).put("before",BrowserRevision071.meta(pair[0].receipt)).put("after",BrowserRevision071.meta(pair[1].receipt)).put("network_required",false);
+ }
+ synchronized JSONObject offerRevision071(String pinId,BrowserPanel.Entry shown,String question,List<PublicCaptureBridge070.Criterion> criteria,boolean event,boolean pilot)throws Exception{
+  req(pilot&&event);Seen[] pair=revisionPair071(pinId,shown);PublicCaptureBridge070.Goal g=new PublicCaptureBridge070.Goal(scope,question,BrowserRevision071.PURPOSE,criteria,Collections.singletonList(shown.address),true);BrowserRevision071.record(g);change();JSONObject record=revisionRecord071(pair,g,pinId);pending=new Pending("revision071",revision,record,g,Collections.singletonList(pinId));return new JSONObject().put("token",pending.token).put("plan",cloneJson(record)).put("plan_sha",pending.sha).put("network_attempted",false);
+ }
+ synchronized JSONObject executeRevision071(String token,String sha,boolean event,boolean pilot)throws Exception{
+  req(pilot);Pending p=own("revision071",token,sha,event);Seen[] pair=revisionPair071(p.ids.get(0),current);req(p.sha.equals(GoalContract068.digest(revisionRecord071(pair,p.goal,p.ids.get(0)))));JSONObject b=BrowserRevision071.result(sha,p.goal,pair[0].receipt,pair[1].receipt);req(GoalContract068.bounded(b,60000));guard();req(pending==p);JSONObject out=sign(BrowserRevision071.PURPOSE,b);change();return out;
+ }
+ synchronized boolean verifyRevision071(JSONObject plan,JSONObject receipt,PublicCaptureBridge070.Goal g)throws Exception{
+  req(plan.getString("scope").equals(scope)&&!plan.getBoolean("network_required")&&receipt.length()==2);Seen[] pair=revisionPair071(plan.getString("old_pin_id"),current);req(plan.getLong("current_entry_id")==pair[1].id&&GoalContract068.canonical(plan.getJSONObject("goal")).equals(GoalContract068.canonical(BrowserRevision071.record(g)))&&GoalContract068.canonical(plan.getJSONObject("before")).equals(GoalContract068.canonical(BrowserRevision071.meta(pair[0].receipt)))&&GoalContract068.canonical(plan.getJSONObject("after")).equals(GoalContract068.canonical(BrowserRevision071.meta(pair[1].receipt))));JSONObject expected=BrowserRevision071.result(GoalContract068.digest(plan),g,pair[0].receipt,pair[1].receipt);req(GoalContract068.canonical(expected).equals(GoalContract068.canonical(receipt.getJSONObject("body")))&&MessageDigest.isEqual(Portable070.unhex(receipt.getString("mac")),Portable070.unhex(tag(BrowserRevision071.PURPOSE,expected))));return true;
+ }
  synchronized JSONObject offerLinks(BrowserPanel.Entry shown,String root,boolean event)throws Exception{
   guard();req(event&&shown==current&&shown==rawEntry&&raw!=null);Seen seen=seenCurrent();
   LinkedSection070.Scope s=new LinkedSection070.Scope(scope,seen.id,root,shown.address,true);final long rev=revision;final LinkedSection070.Source source=raw;

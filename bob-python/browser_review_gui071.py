@@ -6,7 +6,7 @@ from public_evidence070 import Capture,digest,require
 from public_pilot_gui070 import safe_text
 from coordinator070 import Criterion
 import linked_section070 as linked
-import public_web,turn_ceiling071 as ceiling,typed_research071 as typed,research,current_research066
+import public_web,turn_ceiling071 as ceiling,typed_research071 as typed,research,current_research066,research_stop059
 
 class ReviewSession(VisibleReview):
  def __init__(self,state,prior):
@@ -31,8 +31,17 @@ class ReviewSession(VisibleReview):
   result=super().action(chat,data)
   if data.get('op') in ('back','forward','search','source','share') and (self.current['id'] if self.current else None)!=before:self.clear_raw()
   return result
+ def revision_pin071(self):
+  # The action exists only for a newer exact saved URL read under this owner.
+  import browser_revision071 as revision
+  if self.current and 'capture070' in self.current:
+   for p in self.pins:
+    if p['url']!=self.current['address'] or p['entry_id']>=self.current['id']:continue
+    try:revision.checked_pair(self,p['receipt_id'],self.current['id']);return p['receipt_id']
+    except (ValueError,TypeError,KeyError,research_stop059.Cancelled):return None
+  return None
  def summary(self):
-  self.current_scope();return {'enabled':True,'session':self.scope,'pins':self.pinned(),'can_pin':bool(self.current and 'capture070' in self.current),'can_link':bool(self.raw is not None and self.current and self.raw_id==self.current['id']),'result':copy.deepcopy(self.result)}
+  self.current_scope();return {'enabled':True,'session':self.scope,'pins':self.pinned(),'can_pin':bool(self.current and 'capture070' in self.current),'can_link':bool(self.raw is not None and self.current and self.raw_id==self.current['id']),'revision_pin071':self.revision_pin071(),'result':copy.deepcopy(self.result)}
  def offer_links(self,entry_id,root):
   self.current_scope();require(type(entry_id)is int and self.current and self.current['id']==entry_id)
   source=self.source();root=safe_text(root,550);scope=linked.Scope(self.scope,entry_id,root,source.requested_url,True);sha=digest(linked.scope_record(scope));rev=self.rev
@@ -117,6 +126,15 @@ def action_scoped(state,data):
   require(set(d)=={'ids','question','phrase','before','unit','after'} and type(d['ids']) is list);q=safe_text(d['question'],200);p=b.offer_compare(tuple(d['ids']),q,criteria(d),explicit_event=True);b.held_offer=None;b.held_follow=None;b.held_typed=None;return {**p,'display_question':q}
  if op=='review_compare_run':
   require(set(d)=={'token','plan_sha','confirmation'} and d['confirmation'] is True);b.result=b.execute_compare(d['token'],d['plan_sha'],explicit_event=True)['body'];return b.summary()
+ if op=='review_revision_prepare':
+  import browser_revision071 as revision
+  require(set(d)=={'id','pin_id','question','phrase','before','unit','after'} and d['pin_id']==b.revision_pin071() and d['pin_id'] is not None)
+  q=safe_text(d['question'],200);cs=criteria(d);p=revision.offer(b,d['pin_id'],d['id'],q,cs,explicit_event=True,enabled=True)
+  return {**p,'display_question':q}
+ if op=='review_revision_run':
+  import browser_revision071 as revision
+  require(set(d)=={'token','plan_sha','confirmation'} and d['confirmation'] is True)
+  b.result=revision.execute(b,d['token'],d['plan_sha'],explicit_event=True,enabled=True)['body'];return b.summary()
  if op=='review_links':require(set(d)=={'id','root'});return b.offer_links(d['id'],d['root'])
  if op=='review_follow_prepare':return b.prepare_follow(d)
  if op=='review_follow_run':return b.run_follow(d)

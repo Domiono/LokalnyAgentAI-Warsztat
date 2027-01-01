@@ -1,0 +1,1218 @@
+[
+  {
+    "id": "V1",
+    "url": "https://revision-1.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Ovaris?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Ovaris wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Limit bufora Ovaris wynosi 18 MiB w trybie lokalnym.</p></main></body></html>",
+    "after": "<html><body><main><p>Limit bufora Ovaris wynosi 42 MiB w trybie lokalnym.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "9058a45e31a052a22be6f82dfc6fa94ac2981a404243cdc71cd555e14cfa8ff4",
+      "before": {
+        "url": "https://revision-1.example.org/manual",
+        "receipt_id": "2ad944a22fc19a65f563edcda82cd57e49ab9a861f5cbea25c81efc33c8cce4d",
+        "captured_ms": 1000,
+        "raw_sha": "1cdfeb61bc34a8edb78ee560d65a8fd9da479f4cc17a6474a45990cf91b34c19",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-1.example.org/manual",
+        "receipt_id": "3f8943bc7e6ef187868017f40506ab1e6a0ac488178581e3aa7b39584d009f55",
+        "captured_ms": 1100,
+        "raw_sha": "fed158d3994ced2dc59acf7eb140a561cc8b09a6fe53558edb3f200ab4e60895",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "observed_measure_changed",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 52,
+                "body_sha": "1f1dec5be9c6f16090f826e45077d4f1c8b9a7c531e4a56e63be8f178a8c6a1c",
+                "span_sha": "d53c848a10ca3db5a6647db8752541e89283171a290d35a5915a350c95cb80aa",
+                "origin_sha": "f7d97bf565f71b755b7efc19e4a54c7ae289c212ce8011fa96133d3792b8c645"
+              },
+              "url": "https://revision-1.example.org/manual",
+              "context": "Limit bufora Ovaris wynosi 18 MiB w trybie lokalnym.",
+              "receipt_id": "2ad944a22fc19a65f563edcda82cd57e49ab9a861f5cbea25c81efc33c8cce4d",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 52,
+                "body_sha": "e96507cc7bec520bcbe98f48dfc8e01d16c78568caa3d0a26388a6e2ee0db8b9",
+                "span_sha": "4d0eb787a3a02fa2de12fc7d16bb2508bc98b857fa466a154e7b8b7c9b7c0416",
+                "origin_sha": "98777fe4293ba975824e7112e456bd6d7af4ee10d8522828e2dad64edf869a62"
+              },
+              "url": "https://revision-1.example.org/manual",
+              "context": "Limit bufora Ovaris wynosi 42 MiB w trybie lokalnym.",
+              "receipt_id": "3f8943bc7e6ef187868017f40506ab1e6a0ac488178581e3aa7b39584d009f55",
+              "captured_ms": 1100
+            }
+          ],
+          "before_count": 1,
+          "after_count": 1
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V2",
+    "url": "https://revision-2.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Pelor?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Pelor wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Limit bufora Pelor wynosi 64 MiB w trybie lokalnym.</p><p>Tryb synchroniczny obsługuje bufor bez dodatkowego przełącznika.</p></main></body></html>",
+    "after": "<html><body><main><p>Opis przełącznika uzupełniono o procedurę zamknięcia.</p><p>Limit bufora Pelor wynosi 64 MiB w trybie lokalnym.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "f99662d71de8c370becc00b83e95660d99d4604f3c61946ee06ef6e195d7da8d",
+      "before": {
+        "url": "https://revision-2.example.org/manual",
+        "receipt_id": "dda398eb79413bb760e697287fea5c9a16dcfae1e188853e1d20c42ea3817d57",
+        "captured_ms": 1000,
+        "raw_sha": "f99689144e0e8085de17eee42c7c0aa3398b9237fb4d9cd660b5f74a1f2c831f",
+        "row_count": 2,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-2.example.org/manual",
+        "receipt_id": "f3c949d79fac4159bbafd6baa483a920b556ad668d1680f1be5250bbe44ad7eb",
+        "captured_ms": 1100,
+        "raw_sha": "29fad845895ed7e0c5578122e74b6521ceb5d868256aa0c5bcf1ac4d5b24c178",
+        "row_count": 2,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "observed_measure_same",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 51,
+                "body_sha": "4cf22abee3c1de3d2fa9e8feb08215ed6fc333d7a947eb89ad7d70c40d263816",
+                "span_sha": "bd4ad86cc52c336817c06fa6fa481484c7de7f92552c03e31a85b399b20b797f",
+                "origin_sha": "83d222f48f74c72cfec765d8b92c54872b5426f16446868ee63c20ec2185ffa9"
+              },
+              "url": "https://revision-2.example.org/manual",
+              "context": "Limit bufora Pelor wynosi 64 MiB w trybie lokalnym.",
+              "receipt_id": "dda398eb79413bb760e697287fea5c9a16dcfae1e188853e1d20c42ea3817d57",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 1,
+                "start": 0,
+                "end": 51,
+                "body_sha": "b4412e18d0d8a092aa453857930e362514fef725b61d55f5223ee62fcb900b43",
+                "span_sha": "bd4ad86cc52c336817c06fa6fa481484c7de7f92552c03e31a85b399b20b797f",
+                "origin_sha": "8d78e757f6df7e416a9d9501ff3594fbe48dfabd76e355761f962a4128dc622d"
+              },
+              "url": "https://revision-2.example.org/manual",
+              "context": "Limit bufora Pelor wynosi 64 MiB w trybie lokalnym.",
+              "receipt_id": "f3c949d79fac4159bbafd6baa483a920b556ad668d1680f1be5250bbe44ad7eb",
+              "captured_ms": 1100
+            }
+          ],
+          "before_count": 1,
+          "after_count": 1
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V3",
+    "url": "https://revision-3.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Zavren?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Zavren wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Limit bufora Zavren wynosi 12,0 MiB w trybie lokalnym.</p></main></body></html>",
+    "after": "<html><body><main><p>Limit bufora Zavren wynosi 12 MiB w trybie lokalnym.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "c99a6bf1a61c7c454cffe0e24d3fb4b94620a5bf61b232a30db49196d70150be",
+      "before": {
+        "url": "https://revision-3.example.org/manual",
+        "receipt_id": "0bd24e607d4a01f126c664e41824b9a2282cb4fc1f8e54ca415bce8aa6c0871f",
+        "captured_ms": 1000,
+        "raw_sha": "1b33cc80e1addfdd1839226d4df7ccf4b0909c01e839858a301bf51f0493e736",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-3.example.org/manual",
+        "receipt_id": "b6fafb39286929689e94684d3c8fb50186ff45db587f1b699e933dd7771bd8e9",
+        "captured_ms": 1100,
+        "raw_sha": "f5e51372cbdf534f959456ffa61f9206d10711bae834ae4c9a7c7397251ebf2b",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "observed_measure_same",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 54,
+                "body_sha": "bc816f49c9c884239a3d9ca4834d35de4afbcaaba4d826985310ebe635d7d167",
+                "span_sha": "0209998863e3958fb9ebb0d14921eec431bd782dae0a817b0e65144b95ea236c",
+                "origin_sha": "0301ebca06fdc416bb24ea33572cecd381dd5e30d7e0568a2cc4cfb90f91f30a"
+              },
+              "url": "https://revision-3.example.org/manual",
+              "context": "Limit bufora Zavren wynosi 12,0 MiB w trybie lokalnym.",
+              "receipt_id": "0bd24e607d4a01f126c664e41824b9a2282cb4fc1f8e54ca415bce8aa6c0871f",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 52,
+                "body_sha": "78e84c245419b0a0accea140df4f3f35e085b55c5c7a0469c570878bfdee9d9f",
+                "span_sha": "50766025d7d33b624c9968447dd86f9c129d3dba54379c3c9363066af4f37958",
+                "origin_sha": "f656cc85d79521e55859e863029df3b763e323a8af7835ce92935451b4c592d3"
+              },
+              "url": "https://revision-3.example.org/manual",
+              "context": "Limit bufora Zavren wynosi 12 MiB w trybie lokalnym.",
+              "receipt_id": "b6fafb39286929689e94684d3c8fb50186ff45db587f1b699e933dd7771bd8e9",
+              "captured_ms": 1100
+            }
+          ],
+          "before_count": 1,
+          "after_count": 1
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V4",
+    "url": "https://revision-4.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Qorlin?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Qorlin wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Limit bufora Qorlin wynosi 32 MiB w trybie lokalnym.</p></main></body></html>",
+    "after": "<html><body><main><p>Dokument zawiera ogólny opis, bez podanej deklaracji pamięci.</p><p hidden>Limit bufora Qorlin wynosi 90 MiB w trybie lokalnym.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "e7b922155c7e495bddd90d611a90dc3ecc7cb0420809738125ed09e72641d1c8",
+      "before": {
+        "url": "https://revision-4.example.org/manual",
+        "receipt_id": "9153411f65a846478615d8a0da3b3f80a0916d09bf903c8739c014544857a372",
+        "captured_ms": 1000,
+        "raw_sha": "9365a5dd89ecc6fb2b10b8fbafa0c36b580f5a8794b4a74ee38616afa4e21331",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-4.example.org/manual",
+        "receipt_id": "f14a226220fac6394cc70260b56ea469f7bbf3f468f879742da3dac4c580cd78",
+        "captured_ms": 1100,
+        "raw_sha": "31a26ceff438947965b220254ae7d12404a8d5d98cf5a9dfd866e90751802a41",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "after_not_observed",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 52,
+                "body_sha": "ef016529782e4b4b8e0d6d3909d9565e5ff4a8da05113275db794725a646d43e",
+                "span_sha": "c3d07cd87c872d86f22784e177d22d677715c5d41123bd39802686d7c203eea9",
+                "origin_sha": "3e4899cf21c0295897b9e796e912c824c0c4f8fa3ddbf0f401daf4f9c7846b1d"
+              },
+              "url": "https://revision-4.example.org/manual",
+              "context": "Limit bufora Qorlin wynosi 32 MiB w trybie lokalnym.",
+              "receipt_id": "9153411f65a846478615d8a0da3b3f80a0916d09bf903c8739c014544857a372",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [],
+          "before_count": 1,
+          "after_count": 0
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V5",
+    "url": "https://revision-5.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Wesro?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Wesro wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Opis roboczy nie podaje wymagań tego bufora.</p></main></body></html>",
+    "after": "<html><body><main><p>Limit bufora Wesro wynosi 70 MiB w trybie lokalnym.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "32c38df7b38d237155056d0fefe47ef524d41e26a7ce37bea8e26c3ef71f23aa",
+      "before": {
+        "url": "https://revision-5.example.org/manual",
+        "receipt_id": "9dc28dea7f85a4ccc0bcc8f3f08507d09e9caa278dd6bbb33497675464c0a80c",
+        "captured_ms": 1000,
+        "raw_sha": "e7b4ab952bc9f0998d07468cf9b0d9d33c7d453e81428c9eb7f39063736bb1a2",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-5.example.org/manual",
+        "receipt_id": "43a69a43a574c7c159ae8b36a11419196c6b21ca17efcf0582f7ace00a41f119",
+        "captured_ms": 1100,
+        "raw_sha": "83d5a392b764730cc0871f8aefb369ba0e07f6cd2d1b4e78f10e309de12da817",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "before_not_observed",
+          "before": [],
+          "after": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 51,
+                "body_sha": "f7c3c110f33a327a8124fbcda42587083f1ae64cf158dfe95c6dd4589e8f5844",
+                "span_sha": "f9237bf61187bec8b42b7337c828a88453949cb72724c325a5136046a0b323ce",
+                "origin_sha": "04b6730b455b429e908e12b36b9f04489b04110181ac0f2a62aff974364050f3"
+              },
+              "url": "https://revision-5.example.org/manual",
+              "context": "Limit bufora Wesro wynosi 70 MiB w trybie lokalnym.",
+              "receipt_id": "43a69a43a574c7c159ae8b36a11419196c6b21ca17efcf0582f7ace00a41f119",
+              "captured_ms": 1100
+            }
+          ],
+          "before_count": 0,
+          "after_count": 1
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V6",
+    "url": "https://revision-6.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Armel?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Armel wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Limit bufora Armel wynosi 16 MiB w trybie lokalnym.</p><p>Limit bufora Armel wynosi 32 MiB w trybie lokalnym.</p></main></body></html>",
+    "after": "<html><body><main><p>Limit bufora Armel wynosi 48 MiB w trybie lokalnym.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "f0f3317e4c90bbe91ef2afdc34cdff6528f78f80c162942ffdc96033ab2e9048",
+      "before": {
+        "url": "https://revision-6.example.org/manual",
+        "receipt_id": "97fde4d9fd1fa5bc788b21b77ffb58721e7616ae19070997dd960d12c2597b11",
+        "captured_ms": 1000,
+        "raw_sha": "07630b7311a5e39a50d276a25bf2f3ca1165992bb5b6a030c9f964b45fea287f",
+        "row_count": 2,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-6.example.org/manual",
+        "receipt_id": "970b671afba0358e80a416da7d68a94af253fa5c3c00401a1a0fdad4b698e55c",
+        "captured_ms": 1100,
+        "raw_sha": "73b334a0e686eea98104e4f4c26ebe707853e3c34888257e8c0283fbe22ee771",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "ambiguous_observation",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 51,
+                "body_sha": "62ddf05f2f19b8198bdda8e2fef6e794426274ea0a9ee524ff0e20600740975e",
+                "span_sha": "9131ed8ade43f147d0532f4d8f846d950f4043d4cd2d1a028034e944d925df62",
+                "origin_sha": "8a849ec2b6da310342431b7ca75ffd28ff4363f5609dd0381e1a7cb698b59536"
+              },
+              "url": "https://revision-6.example.org/manual",
+              "context": "Limit bufora Armel wynosi 16 MiB w trybie lokalnym.",
+              "receipt_id": "97fde4d9fd1fa5bc788b21b77ffb58721e7616ae19070997dd960d12c2597b11",
+              "captured_ms": 1000
+            },
+            {
+              "ref": {
+                "source": 0,
+                "row": 1,
+                "start": 0,
+                "end": 51,
+                "body_sha": "e13cfb62a8ede58a47674603ca8218cda55095c95d681e0859ccd265b0bdd603",
+                "span_sha": "77bca1c4762434429592bf978fef45c14d9e69c667faaaae60e6019c4374e7df",
+                "origin_sha": "8a849ec2b6da310342431b7ca75ffd28ff4363f5609dd0381e1a7cb698b59536"
+              },
+              "url": "https://revision-6.example.org/manual",
+              "context": "Limit bufora Armel wynosi 32 MiB w trybie lokalnym.",
+              "receipt_id": "97fde4d9fd1fa5bc788b21b77ffb58721e7616ae19070997dd960d12c2597b11",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 51,
+                "body_sha": "30e584e140bc6059bc7dcf6134b2482efe9a34839c3c08543dad1d20fd7254c8",
+                "span_sha": "5e841bdadf08c55e6f2f8bf5e53ca83ec29ed07a0ee79beba9b0d49c1b3483b8",
+                "origin_sha": "231af0189f735b1b252d27a605c7e71c0075d1456c9e10838db6489790049354"
+              },
+              "url": "https://revision-6.example.org/manual",
+              "context": "Limit bufora Armel wynosi 48 MiB w trybie lokalnym.",
+              "receipt_id": "970b671afba0358e80a416da7d68a94af253fa5c3c00401a1a0fdad4b698e55c",
+              "captured_ms": 1100
+            }
+          ],
+          "before_count": 2,
+          "after_count": 1
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V7",
+    "url": "https://revision-7.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Vortel?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Vortel wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Limit bufora Vortel wynosi 8 MiB w trybie lokalnym.</p></main></body></html>",
+    "after": "<html><body><main><p>Limit bufora Vortel wynosi 16 MiB w trybie zdalnym.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "e93f447f9379f15bf84d36ee11e4e43f687f5f1b7ce135adb5caffdf9ff7d195",
+      "before": {
+        "url": "https://revision-7.example.org/manual",
+        "receipt_id": "c6daba330dc6cc6332786d16fa35f4eaaa15bd030491af1cd62f3e4e8e78f45c",
+        "captured_ms": 1000,
+        "raw_sha": "572659c210a95bce8d8a9a369682469794913b426b67b839764984664948173c",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-7.example.org/manual",
+        "receipt_id": "cf551de0fd56773f4c8d7f7aa53dbd2f144d3eba7c5e5f23f25fc6acfb8b4489",
+        "captured_ms": 1100,
+        "raw_sha": "fc6eefdee74e5569cf7ace95428f459a88e8ce4de5eb6936fc440b8924f8537d",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "after_not_observed",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 51,
+                "body_sha": "5dc2874ce6b5f29d91e68dcfc64b50f03e4713c80bcef22fd172735bb6e4350e",
+                "span_sha": "7ca211e781a8a727c5a337f6b2d2764026c9485b5ff5a00a3659a8e4982069fb",
+                "origin_sha": "96cc440c8e4350f834ed2b9cbebd555e196caceae68fa1ba3d52aa0338b9a14f"
+              },
+              "url": "https://revision-7.example.org/manual",
+              "context": "Limit bufora Vortel wynosi 8 MiB w trybie lokalnym.",
+              "receipt_id": "c6daba330dc6cc6332786d16fa35f4eaaa15bd030491af1cd62f3e4e8e78f45c",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [],
+          "before_count": 1,
+          "after_count": 0
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V8",
+    "url": "https://revision-8.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Bravel?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Bravel wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      },
+      {
+        "id": "tryb",
+        "kind": "literal",
+        "text": [
+          "tryb Delta"
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Limit bufora Bravel wynosi 96 MiB w trybie lokalnym.</p><p>Bravel obsługuje tryb Delta w terminalu.</p></main></body></html>",
+    "after": "<html><body><main><p>Limit bufora Bravel wynosi 96 MiB w trybie lokalnym.</p><p>Bravel obsługuje tryb Delta tylko w kontrolowanym środowisku.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "1282f9ffd38677fdc98f5ac2b6c9f85d161fe156555842388082bc3dae1c7196",
+      "before": {
+        "url": "https://revision-8.example.org/manual",
+        "receipt_id": "38b6ce296daa8662b619129aca798154cfa867ef23744aaaf66c6c37bf5e9c92",
+        "captured_ms": 1000,
+        "raw_sha": "716cfcd069adf3ea89d198988a96734a2715dc7de019528ac87d0478fc20d98c",
+        "row_count": 2,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-8.example.org/manual",
+        "receipt_id": "acec27099660cf7dbd6e73efc9bc5bba89dcfb94088c6bc96c14e80f26203170",
+        "captured_ms": 1100,
+        "raw_sha": "bf14a63d00b39f07fc42ba11589656d9f72880ddd4b0607eec3095a2bf006113",
+        "row_count": 2,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "observed_measure_same",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 52,
+                "body_sha": "45bf1b04081f31e85094a34c74c76e8275e2a8eeff6652de1c9a453d4d29e126",
+                "span_sha": "993589bb394eb97faf47ca593d989466ba77d6e59775bd670a32c6f668c5c67a",
+                "origin_sha": "e2a3c0d0b5a7291a23962fd59e567b32b4157bca7d61f437332c76bead6ca7d8"
+              },
+              "url": "https://revision-8.example.org/manual",
+              "context": "Limit bufora Bravel wynosi 96 MiB w trybie lokalnym.",
+              "receipt_id": "38b6ce296daa8662b619129aca798154cfa867ef23744aaaf66c6c37bf5e9c92",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 52,
+                "body_sha": "45bf1b04081f31e85094a34c74c76e8275e2a8eeff6652de1c9a453d4d29e126",
+                "span_sha": "993589bb394eb97faf47ca593d989466ba77d6e59775bd670a32c6f668c5c67a",
+                "origin_sha": "6ee9959b1e736b5f92184b92bf930dc62a8a2f52675e6917ffcf3b0c04926b4c"
+              },
+              "url": "https://revision-8.example.org/manual",
+              "context": "Limit bufora Bravel wynosi 96 MiB w trybie lokalnym.",
+              "receipt_id": "acec27099660cf7dbd6e73efc9bc5bba89dcfb94088c6bc96c14e80f26203170",
+              "captured_ms": 1100
+            }
+          ],
+          "before_count": 1,
+          "after_count": 1
+        },
+        {
+          "id": "tryb",
+          "state": "literal_in_both",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 1,
+                "start": 17,
+                "end": 27,
+                "body_sha": "1526557c22f8f54b60629adfc98ce0cb8b3735b939cffc3d8185d9c1b2c6e3e0",
+                "span_sha": "cd9ea635ec9059f18e2ea7bd4e0d46cac3207f9cef0453a5376eba1b51b820b3",
+                "origin_sha": "e2a3c0d0b5a7291a23962fd59e567b32b4157bca7d61f437332c76bead6ca7d8"
+              },
+              "url": "https://revision-8.example.org/manual",
+              "context": "Bravel obsługuje tryb Delta w terminalu.",
+              "receipt_id": "38b6ce296daa8662b619129aca798154cfa867ef23744aaaf66c6c37bf5e9c92",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 1,
+                "start": 17,
+                "end": 27,
+                "body_sha": "3c7f7f3995100b5134a64e015404ceb5810d536baa25c6d7a76b2c9ff0f169a4",
+                "span_sha": "cd9ea635ec9059f18e2ea7bd4e0d46cac3207f9cef0453a5376eba1b51b820b3",
+                "origin_sha": "6ee9959b1e736b5f92184b92bf930dc62a8a2f52675e6917ffcf3b0c04926b4c"
+              },
+              "url": "https://revision-8.example.org/manual",
+              "context": "Bravel obsługuje tryb Delta tylko w kontrolowanym środowisku.",
+              "receipt_id": "acec27099660cf7dbd6e73efc9bc5bba89dcfb94088c6bc96c14e80f26203170",
+              "captured_ms": 1100
+            }
+          ],
+          "before_count": 1,
+          "after_count": 1
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V9",
+    "url": "https://revision-9.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Xorel?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Xorel wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Dokument przedstawia starszy opis interfejsu bez wymagań bufora.</p></main></body></html>",
+    "after": "<html><body><main><p>Nowa dokumentacja opisuje interfejs bez deklaracji wymagań bufora.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "04e13b3ad173783008be8ec5606c74a82c68efa1d06e9fbc5ec002b123e1921e",
+      "before": {
+        "url": "https://revision-9.example.org/manual",
+        "receipt_id": "d7fd02a08fa2717f95f4ed1a371d1ddb6f960a9b56505efa997d7e71176b30c8",
+        "captured_ms": 1000,
+        "raw_sha": "41d70a0f14762609f6e444afa22932d713ffd0cb831b91850f2f9a5ec1aa29d7",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-9.example.org/manual",
+        "receipt_id": "ba9ceda29d05d16996b27d640ee93a0299ac57e28df8786a78273bab8d0dee51",
+        "captured_ms": 1100,
+        "raw_sha": "05c24a73273450439ef994fae908babea5dd96507e4ce412892845a1940bb58b",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "neither_observed",
+          "before": [],
+          "after": [],
+          "before_count": 0,
+          "after_count": 0
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V10",
+    "url": "https://revision-10.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Tervel?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Tervel wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Limit bufora Tervel wynosi 28 MiB w trybie lokalnym.</p><p>Obsługa strumieni pozwala na lokalne przetwarzanie danych.</p></main></body></html>",
+    "after": "<html><body><main><p>Limit bufora Tervel wynosi 28 MiB w trybie lokalnym.</p><p>Obsługa strumieni pozwala na lokalne przetwarzanie danych.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "83bc33677019b63bce03d3fd68efaed792f871021554fd49e31d5d72222409c9",
+      "before": {
+        "url": "https://revision-10.example.org/manual",
+        "receipt_id": "e559c707e2a58b510d9cd56f0788afbf5a2e78cc88d8959fbc65d7f099aeebaa",
+        "captured_ms": 1000,
+        "raw_sha": "caf61ae2e50ca6d0feffce8e4e4b025912ece8edbfa6d25a0e9876600e824263",
+        "row_count": 2,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-10.example.org/manual",
+        "receipt_id": "50bbd144b3a5d1ec911dacf07dd2820d458e207b699fe3f9cf5839997cb21efc",
+        "captured_ms": 1100,
+        "raw_sha": "caf61ae2e50ca6d0feffce8e4e4b025912ece8edbfa6d25a0e9876600e824263",
+        "row_count": 2,
+        "bounded_capture": true
+      },
+      "same_body_bytes": true,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "observed_measure_same",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 52,
+                "body_sha": "07b54703bc21b901363984b34a7543104cebe3facc2ab87aa19f8600364264ff",
+                "span_sha": "1a1110f3c56dcdd5445666977e10d43a4bd4a85d0d8653ba70fe63e5259b3231",
+                "origin_sha": "eecf82cacbc809e570c6dd8128db121a4bfcd3f5390d9e0930d252f48c8a3dfa"
+              },
+              "url": "https://revision-10.example.org/manual",
+              "context": "Limit bufora Tervel wynosi 28 MiB w trybie lokalnym.",
+              "receipt_id": "e559c707e2a58b510d9cd56f0788afbf5a2e78cc88d8959fbc65d7f099aeebaa",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 52,
+                "body_sha": "07b54703bc21b901363984b34a7543104cebe3facc2ab87aa19f8600364264ff",
+                "span_sha": "1a1110f3c56dcdd5445666977e10d43a4bd4a85d0d8653ba70fe63e5259b3231",
+                "origin_sha": "eecf82cacbc809e570c6dd8128db121a4bfcd3f5390d9e0930d252f48c8a3dfa"
+              },
+              "url": "https://revision-10.example.org/manual",
+              "context": "Limit bufora Tervel wynosi 28 MiB w trybie lokalnym.",
+              "receipt_id": "50bbd144b3a5d1ec911dacf07dd2820d458e207b699fe3f9cf5839997cb21efc",
+              "captured_ms": 1100
+            }
+          ],
+          "before_count": 1,
+          "after_count": 1
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V11",
+    "url": "https://revision-11.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Durex?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Durex wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Odrębna informacja niezwiązana z kryterium oznaczona literą A.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą B.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą C.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą D.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą E.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą F.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą G.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą H.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą I.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą J.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą K.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą L.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą M.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą N.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą O.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą P.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą Q.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą R.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą S.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą T.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą U.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą V.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą W.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą X.</p><p>Limit bufora Durex wynosi 8 MiB w trybie lokalnym.</p></main></body></html>",
+    "after": "<html><body><main><p>Odrębna informacja niezwiązana z kryterium oznaczona literą A.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą B.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą C.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą D.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą E.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą F.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą G.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą H.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą I.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą J.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą K.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą L.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą M.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą N.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą O.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą P.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą Q.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą R.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą S.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą T.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą U.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą V.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą W.</p><p>Odrębna informacja niezwiązana z kryterium oznaczona literą X.</p><p>Limit bufora Durex wynosi 72 MiB w trybie lokalnym.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "a05388a3afc7772071dbb802f6f9397144a722d4f1586e4b887ca4a13540f000",
+      "before": {
+        "url": "https://revision-11.example.org/manual",
+        "receipt_id": "fa2bed607d262a90ad0b1bae23d51fdb91297de42a09541158518896bbd2db8b",
+        "captured_ms": 1000,
+        "raw_sha": "76828400d9263364eac09682d265e63bc09ece8fba96f9b65c346c682313224a",
+        "row_count": 24,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-11.example.org/manual",
+        "receipt_id": "f59da270c611ed4942272e4c8cac7037ad183717153d7e6e9fa446bfa24a0cfd",
+        "captured_ms": 1100,
+        "raw_sha": "7278f3df11fafdd88d12da3f6fb8631f27a960aaf1e607523273f987f25f58a4",
+        "row_count": 24,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "neither_observed",
+          "before": [],
+          "after": [],
+          "before_count": 0,
+          "after_count": 0
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V12",
+    "url": "https://revision-12.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Narex?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Narex wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      },
+      {
+        "id": "tryb",
+        "kind": "literal",
+        "text": [
+          "Tryb Sigma"
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Limit bufora Narex wynosi 22 MiB w trybie lokalnym.</p><p>Tryb Sigma i Tryb Sigma są wymienione w jednym akapicie.</p></main></body></html>",
+    "after": "<html><body><main><p>Limit bufora Narex wynosi 22 MiB w trybie lokalnym.</p><p>Tryb Sigma pozostaje wymieniony w dokumentacji.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "3d82dc0358f3bd1bfc95f40781b83aca669b7de564cad408dba61560348cc01d",
+      "before": {
+        "url": "https://revision-12.example.org/manual",
+        "receipt_id": "62cb385609f31cc02d968a4439f49effcf2bf0429600babdf6c2c141446b304c",
+        "captured_ms": 1000,
+        "raw_sha": "049fa153b6685beccadba8e68a169e916a2f39410f77e5f02a77903169591d6e",
+        "row_count": 2,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-12.example.org/manual",
+        "receipt_id": "16466e5152bddbd81388fb26c77abb315c553e5d157298b26bc91acc38061df2",
+        "captured_ms": 1100,
+        "raw_sha": "c1bd4497ba7f2eb9a10c208bfa751574bcaf3d633df52880457c53830d81deb9",
+        "row_count": 2,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "observed_measure_same",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 51,
+                "body_sha": "7513a8b9ae1a764b7716ebee9b0dbc75dffac7051b7bd1c364784275dfbaa8a1",
+                "span_sha": "c59c0b5bde13323707d7bd8bb26f18f62db5a11311c2ea4460682a51fd9afa65",
+                "origin_sha": "7cb54a6dad94193185002fe177d6dc58f1f704496f8b68d952174da50c13a95c"
+              },
+              "url": "https://revision-12.example.org/manual",
+              "context": "Limit bufora Narex wynosi 22 MiB w trybie lokalnym.",
+              "receipt_id": "62cb385609f31cc02d968a4439f49effcf2bf0429600babdf6c2c141446b304c",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 51,
+                "body_sha": "7513a8b9ae1a764b7716ebee9b0dbc75dffac7051b7bd1c364784275dfbaa8a1",
+                "span_sha": "c59c0b5bde13323707d7bd8bb26f18f62db5a11311c2ea4460682a51fd9afa65",
+                "origin_sha": "e02612deb119e079015372dd77fda26ffb44f2516b312a0906155ef06464d9ef"
+              },
+              "url": "https://revision-12.example.org/manual",
+              "context": "Limit bufora Narex wynosi 22 MiB w trybie lokalnym.",
+              "receipt_id": "16466e5152bddbd81388fb26c77abb315c553e5d157298b26bc91acc38061df2",
+              "captured_ms": 1100
+            }
+          ],
+          "before_count": 1,
+          "after_count": 1
+        },
+        {
+          "id": "tryb",
+          "state": "ambiguous_observation",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 1,
+                "start": 0,
+                "end": 10,
+                "body_sha": "c1a072d66f4b06fab8dc5e38a09a64be2ead5ed64db07c8807b9162ba9417fc4",
+                "span_sha": "2b2d21dc5d4de2766fdfdd84fbe7e290d884590c20272ee292a2101ef167f4cd",
+                "origin_sha": "7cb54a6dad94193185002fe177d6dc58f1f704496f8b68d952174da50c13a95c"
+              },
+              "url": "https://revision-12.example.org/manual",
+              "context": "Tryb Sigma i Tryb Sigma są wymienione w jednym akapicie.",
+              "receipt_id": "62cb385609f31cc02d968a4439f49effcf2bf0429600babdf6c2c141446b304c",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 1,
+                "start": 0,
+                "end": 10,
+                "body_sha": "9e80a87554135b6002d7a93d544cf2bd148c3df1a0c81cec4bf361b0636bab9d",
+                "span_sha": "2b2d21dc5d4de2766fdfdd84fbe7e290d884590c20272ee292a2101ef167f4cd",
+                "origin_sha": "e02612deb119e079015372dd77fda26ffb44f2516b312a0906155ef06464d9ef"
+              },
+              "url": "https://revision-12.example.org/manual",
+              "context": "Tryb Sigma pozostaje wymieniony w dokumentacji.",
+              "receipt_id": "16466e5152bddbd81388fb26c77abb315c553e5d157298b26bc91acc38061df2",
+              "captured_ms": 1100
+            }
+          ],
+          "before_count": 1,
+          "after_count": 1
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V13",
+    "url": "https://revision-13.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Cyron?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Cyron wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Limit bufora Cyron wynosi 2048 MiB w trybie lokalnym.</p></main></body></html>",
+    "after": "<html><body><main><p>Limit bufora Cyron wynosi 2 GiB w trybie lokalnym.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "379ceb80bc41e3eca960e201b6e12a958d33adde8498148c6423026f157a37e7",
+      "before": {
+        "url": "https://revision-13.example.org/manual",
+        "receipt_id": "c785fe5e7785a58d874970c93d8d48d28a3a5ea1d4cbbf58422c18f54decf748",
+        "captured_ms": 1000,
+        "raw_sha": "11269eae5abe32b89df5cb39177e7b8b47d5aeae515d82703810d5bf5a298756",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-13.example.org/manual",
+        "receipt_id": "1c4010c9a5a139ca8f30fb4378e29586149491887190eba7be81705a7d32883b",
+        "captured_ms": 1100,
+        "raw_sha": "19edc522087662211eb9a0c0e7a2f9e86bbe2ccdd521f153c8e7e159f9935505",
+        "row_count": 1,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "after_not_observed",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 53,
+                "body_sha": "a7e030032aa5b1ea64e5f111ef6897679c41c51bbd4362792075d88b5a2ff823",
+                "span_sha": "1cab94412e747a5987e7bd180ccf21f35c175e0bafab5bfb44556691d51cae2f",
+                "origin_sha": "f8a1fd0a726c2094d225ec000cff6ac77c040f96d1e41a1e94c949743164a671"
+              },
+              "url": "https://revision-13.example.org/manual",
+              "context": "Limit bufora Cyron wynosi 2048 MiB w trybie lokalnym.",
+              "receipt_id": "c785fe5e7785a58d874970c93d8d48d28a3a5ea1d4cbbf58422c18f54decf748",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [],
+          "before_count": 1,
+          "after_count": 0
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  },
+  {
+    "id": "V14",
+    "url": "https://revision-14.example.org/manual",
+    "question": "Co zmieniło się w wymaganiach bufora Pelven?",
+    "criteria": [
+      {
+        "id": "limit",
+        "kind": "measure",
+        "text": [
+          "Limit bufora Pelven wynosi ",
+          "MiB",
+          " w trybie lokalnym."
+        ]
+      },
+      {
+        "id": "tryb",
+        "kind": "literal",
+        "text": [
+          "Tryb Aurora"
+        ]
+      }
+    ],
+    "before": "<html><body><main><p>Limit bufora Pelven wynosi 11 MiB w trybie lokalnym.</p><p>🧪 Tryb Aurora działa w opisanym kontekście.</p></main></body></html>",
+    "after": "<html><body><main><p>Limit bufora Pelven nie wynosi 44 MiB w trybie lokalnym.</p><p>🧪 Tryb Aurora wymaga teraz dodatkowego ustawienia.</p></main></body></html>",
+    "expected_body": {
+      "kind": "browser_same_url_revision071_HOLD",
+      "plan_sha": "533e140b1933a735d81f52dde73f7f4c578635f6d9ba8b171f2cb963a2f2d26d",
+      "before": {
+        "url": "https://revision-14.example.org/manual",
+        "receipt_id": "eba83928a7b74a888193273fc281f7cc7ccb1a74b8d9e0ac0fbc2c8f1aa0574e",
+        "captured_ms": 1000,
+        "raw_sha": "4dd6802d49cb584860252c6017b122b96078ef27ca444fe52cfd4913559554b4",
+        "row_count": 2,
+        "bounded_capture": true
+      },
+      "after": {
+        "url": "https://revision-14.example.org/manual",
+        "receipt_id": "cf78c4a44d2a6c6702a8689aff2e023c0f4a912ea5ae3ce8f2e1cc1de6887ec8",
+        "captured_ms": 1100,
+        "raw_sha": "84350e85ac60836c45bf0611b396ec2e000f5f130e36789b2ae0ef5058abd291",
+        "row_count": 2,
+        "bounded_capture": true
+      },
+      "same_body_bytes": false,
+      "criteria": [
+        {
+          "id": "limit",
+          "state": "after_not_observed",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 0,
+                "start": 0,
+                "end": 52,
+                "body_sha": "78460d4b484cebfb758a2b08b0274fac2282cb7a61b87d2e755d79438a17561c",
+                "span_sha": "f6978cc212a8b833a91562fad788e362564f5c86711275701e37b5e2d3480885",
+                "origin_sha": "17507185b8ca09efe217bac6b24356735c3fa7f9d2034a5a7f5e87267ab4c635"
+              },
+              "url": "https://revision-14.example.org/manual",
+              "context": "Limit bufora Pelven wynosi 11 MiB w trybie lokalnym.",
+              "receipt_id": "eba83928a7b74a888193273fc281f7cc7ccb1a74b8d9e0ac0fbc2c8f1aa0574e",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [],
+          "before_count": 1,
+          "after_count": 0
+        },
+        {
+          "id": "tryb",
+          "state": "literal_in_both",
+          "before": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 1,
+                "start": 2,
+                "end": 13,
+                "body_sha": "b0f059b21bede78037ed4c43ae99a930bb1cdbe0ed40b318d9a0e2af8a61cd21",
+                "span_sha": "be2ef126ae657103a645413be78f6ebd8e9a0f03c6fbca9697af02ca22309d8a",
+                "origin_sha": "17507185b8ca09efe217bac6b24356735c3fa7f9d2034a5a7f5e87267ab4c635"
+              },
+              "url": "https://revision-14.example.org/manual",
+              "context": "🧪 Tryb Aurora działa w opisanym kontekście.",
+              "receipt_id": "eba83928a7b74a888193273fc281f7cc7ccb1a74b8d9e0ac0fbc2c8f1aa0574e",
+              "captured_ms": 1000
+            }
+          ],
+          "after": [
+            {
+              "ref": {
+                "source": 0,
+                "row": 1,
+                "start": 2,
+                "end": 13,
+                "body_sha": "91e75b1e034c98791d711e46521673527b04da57969921eeb9a3d84e74184fbb",
+                "span_sha": "be2ef126ae657103a645413be78f6ebd8e9a0f03c6fbca9697af02ca22309d8a",
+                "origin_sha": "f0f8a554cf5a0d5eb9c8f8ce09d0912a1385fa12bd6e06f4c758eb8e9cfea27a"
+              },
+              "url": "https://revision-14.example.org/manual",
+              "context": "🧪 Tryb Aurora wymaga teraz dodatkowego ustawienia.",
+              "receipt_id": "cf78c4a44d2a6c6702a8689aff2e023c0f4a912ea5ae3ce8f2e1cc1de6887ec8",
+              "captured_ms": 1100
+            }
+          ],
+          "before_count": 1,
+          "after_count": 1
+        }
+      ],
+      "network_attempted": false,
+      "truth_verified": false,
+      "complete_page_verified": false,
+      "independent_sources_confirmed": false,
+      "observation_scope": "two_bounded_captures_same_exact_url"
+    }
+  }
+]

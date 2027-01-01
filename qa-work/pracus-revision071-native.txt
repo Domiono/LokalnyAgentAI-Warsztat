@@ -1,0 +1,1 @@
+Bob 0.71 stage11: conditional in-browser comparison of two signed observed versions of the same exact URL. Typed literal/measure criteria only, no automatic search or third GET. Actual one-shot disposable UI with synthetic loopback HTTP, no live publication claims.
