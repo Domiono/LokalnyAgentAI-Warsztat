@@ -1,0 +1,24 @@
+root A exact full result+byte-span parity document_value actual Java reads 2
+root B exact full result+byte-span parity document_value actual Java reads 2
+root C exact full result+byte-span parity conflict actual Java reads 4
+root D exact full result+byte-span parity missing actual Java reads 4
+root E exact full result+byte-span parity document_value actual Java reads 2
+self S01 exact full result+byte-span parity document_value actual Java reads 4
+self S02 exact full result+byte-span parity document_value actual Java reads 4
+self S03 exact full result+byte-span parity document_value actual Java reads 4
+self S04 exact full result+byte-span parity document_value actual Java reads 6
+self S05 exact full result+byte-span parity missing actual Java reads 6
+self S06 exact full result+byte-span parity conflict actual Java reads 4
+self S07 exact full result+byte-span parity document_value actual Java reads 4
+self S08 exact full result+byte-span parity unsupported actual Java reads 2
+self S09 exact full result+byte-span parity unsupported actual Java reads 2
+self S10 exact full result+byte-span parity hold actual Java reads 0
+self S11 exact full result+byte-span parity unsupported actual Java reads 2
+PASS exact owner scope, authority/body/field/chat/expiry/replay, stale source/deleted/symlink/mutation, signed manifest mid-clear and late cancel, restart and wrong key, revoke preserves other project
+adversarial Q01 exact full result+byte-span parity document_value actual Java reads 2
+adversarial Q02 exact full result+byte-span parity unsupported actual Java reads 1
+adversarial Q03 exact full result+byte-span parity unsupported actual Java reads 1
+adversarial Q04 exact full result+byte-span parity unsupported actual Java reads 1
+adversarial Q05 exact full result+byte-span parity unsupported actual Java reads 1
+adversarial Q06 exact full result+byte-span parity unsupported actual Java reads 1
+PASS exact full Java/Python result equality: {'root': 5, 'self': 11, 'adversarial': 6} no model or action authority, original bytes retained

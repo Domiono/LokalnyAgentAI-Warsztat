@@ -1,0 +1,10 @@
+--- a/Answerability071.java
++++ b/Answerability071.java
+@@ -33,6 +33,7 @@
+   for(Line l:lines(raw)){String text=l.text;Matcher fm=FENCE.matcher(strip(text));boolean isFence=fm.matches();
+    if(fence!=null){if(isFence&&fm.group(1).charAt(0)==fence.charAt(0)&&fm.group(1).length()>=fence.length()&&strip(fm.group(2)).isEmpty())fence=null;continue;}
+    if(isFence){if(selected)throw new IOException("structured scope");fence=fm.group(1);continue;}
++   if(text.indexOf('<')>=0||text.indexOf('>')>=0||text.indexOf('`')>=0)throw new IOException("unsupported markup outside fence");
+    Matcher h=HEAD.matcher(text);if(h.matches()){headingSeen=true;selected=strip(h.group(1)).equals(f.subject);continue;}
+    if(strip(text).isEmpty())continue;Matcher m=FIELD.matcher(text);if(!headingSeen||ws(text.codePointAt(0))||!m.matches())throw new IOException("structured scope");
+    if(!selected||!strip(m.group(1)).equals(f.aspect))continue;

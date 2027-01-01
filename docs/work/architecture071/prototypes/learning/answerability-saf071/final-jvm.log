@@ -1,0 +1,1 @@
+PASS actual synthetic SAF-shaped metadata/bytes: zero preview/denied reads, exact owner/grant/child IDs, complete bounded Markdown inventory, explicit selection, exact signed conflict/value spans, old scope revoked, mid-read grant/inventory changes held, stale file revoke and restart missing-source forget no reads; actual Android runtime not run; content opens=16

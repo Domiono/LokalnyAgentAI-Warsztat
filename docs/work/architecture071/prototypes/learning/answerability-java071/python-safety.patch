@@ -1,0 +1,89 @@
+--- a/answerability071.py
++++ b/answerability071.py
+@@ -34,41 +34,47 @@
+ HEAD=re.compile(r'#{1,6}[ \t]+(.{1,160})')
+ FIELD=re.compile(r'(?:[-*][ \t]+)?([^:\r\n]{1,120}):[ \t]*(.{1,256})')
+ def exact_fields(path,raw,spec):
+- """Strict plain Markdown heading + field lines; selected section cannot be prose.
++ """Strict plain Markdown heading + field lines; prose/HTML anywhere unsupported.
+  Unselected field values are never interpreted nor emitted. All selected matches
+  must have the expected type/unit; no inference from adjacent fields.
+  """
+- found=[];offset=0;selected=False;in_fence=False
++ found=[];offset=0;selected=False;have_heading=False;fence_mark=None
+  for lineno,line in enumerate(raw.splitlines(keepends=True),1):
+   text=line.decode('utf-8','strict').rstrip('\r\n')
+-  fence=text.strip().startswith(('```','~~~'))
++  fence=re.fullmatch(r'(`{3,}|~{3,})(.*)',text.strip())
++  if fence_mark is not None:
++   if fence and fence.group(1)[0]==fence_mark[0] and len(fence.group(1))>=len(fence_mark) and not fence.group(2).strip():fence_mark=None
++   offset+=len(line);continue
+   if fence:
+    if selected:raise ValueError('unstructured selected section')
+-   in_fence=not in_fence;offset+=len(line);continue
+-  if in_fence:offset+=len(line);continue
++   fence_mark=fence.group(1);offset+=len(line);continue
++  if any(ch in text for ch in '<>`'):raise ValueError('unsupported markup outside fence')
+   heading=HEAD.fullmatch(text)
+   if heading:
+-   selected=heading.group(1).strip()==spec.subject;offset+=len(line);continue
+-  if selected and text.strip():
+-   m=FIELD.fullmatch(text)
+-   if not m:raise ValueError('unstructured selected section')
++   have_heading=True;selected=heading.group(1).strip()==spec.subject;offset+=len(line);continue
++  if text.strip():
++   m=FIELD.fullmatch(text) if have_heading and not text[0].isspace() else None
++   if not m:raise ValueError('unsupported plain structured document')
+    label=m.group(1).strip()
+-   if label==spec.aspect:
++   if selected and label==spec.aspect:
+     val=m.group(2).rstrip(' \t');check=value_key(val,spec)
+     start=offset+len(text[:m.start(2)].encode('utf-8'));end=start+len(val.encode('utf-8'))
+     assert raw[start:end].decode('utf-8')==val
+     found.append((check,dict(path=path,source_sha=k.sha(raw),line_start=lineno,line_end=lineno,byte_start=start,byte_end=end,span_sha=k.sha(raw[start:end]),quote=val)))
+   offset+=len(line)
+- if in_fence:raise ValueError('unclosed fenced block')
++ if fence_mark is not None:raise ValueError('unclosed fenced block')
+  return found
+ 
+ def held(status='hold',citations=()):return {'status':status,'answer':None,'citations':list(citations),'truth_verified':False,'execution_authority':False}
++
++def generation(index):
++ return index.db.total_changes,index.db.execute('PRAGMA data_version').fetchone()[0]
+ 
+ def inspect_current(index,s,spec,*,cancelled=lambda:False):
+  """No reliance on top-ranked hits; verify complete current authorized Markdown manifest."""
+  if type(s) is not k.Scope or s.authorized is not True or type(spec) is not Field or not spec.valid():return held()
+  try:
+-  identity=k.scope_key(s)
++  identity=k.scope_key(s);version=generation(index)
+   if index.db.execute('SELECT manifest_sha FROM scopes WHERE project=?',(s.project,)).fetchone()!=(identity,):return held()
+   if any(not p.lower().endswith('.md') for p in s.manifest):return held('unsupported')
+   docs={};sections={};raws={}
+@@ -103,7 +109,7 @@
+    if cancelled():return held('cancelled')
+    if k.sha(s.reader.read(path))!=docs[i]:return held('stale')
+   if cancelled():return held('cancelled')
+-  if k.scope_key(s)!=identity or index.db.execute('SELECT manifest_sha FROM scopes WHERE project=?',(s.project,)).fetchone()!=(identity,) or dict(index.db.execute('SELECT ordinal,digest FROM source WHERE project=?',(s.project,)))!=docs or index_rows()!=captured:return held('stale')
++  if generation(index)!=version or k.scope_key(s)!=identity or index.db.execute('SELECT manifest_sha FROM scopes WHERE project=?',(s.project,)).fetchone()!=(identity,) or dict(index.db.execute('SELECT ordinal,digest FROM source WHERE project=?',(s.project,)))!=docs or index_rows()!=captured:return held('stale')
+   if not hits:return held('missing')
+   if len(hits)>16:return held('unsupported')
+   cites=[v for _,v in hits]
+@@ -123,14 +129,14 @@
+    scope=k.scope_key(s);ctx=self.context()
+    if not isinstance(ctx,str) or not ctx:return None
+    if self.index.db.execute('SELECT manifest_sha FROM scopes WHERE project=?',(s.project,)).fetchone()!=(scope,):return None
+-   token=secrets.token_hex(16);self.pending=(token,scope,k.sha(question.encode()),spec,ctx,self.clock());return {'token':token,'status':'advisory_only','source_read':False,'subject':spec.subject,'aspect':spec.aspect,'kind':spec.kind,'unit':spec.unit,'execution_authority':False}
++   token=secrets.token_hex(16);self.pending=(token,scope,k.sha(question.encode()),spec,ctx,self.clock(),generation(self.index));return {'token':token,'status':'advisory_only','source_read':False,'subject':spec.subject,'aspect':spec.aspect,'kind':spec.kind,'unit':spec.unit,'execution_authority':False}
+   except (ValueError,TypeError,KeyError,OSError,sqlite3.Error):return None
+  def execute(self,token,s,question,spec,*,explicit_selection=False,cancelled=lambda:False):
+   pending=self.pending;self.pending=None
+   if explicit_selection is not True or pending is None:return held()
+   try:
+-   t,scope,q,saved,ctx,issued=pending
+-   if token!=t or not clean(question,500) or k.sha(question.encode())!=q or spec!=saved or k.scope_key(s)!=scope or self.context()!=ctx or not 0<=self.clock()-issued<=120:return held()
++   t,scope,q,saved,ctx,issued,version=pending
++   if token!=t or not clean(question,500) or k.sha(question.encode())!=q or spec!=saved or k.scope_key(s)!=scope or self.context()!=ctx or generation(self.index)!=version or not 0<=self.clock()-issued<=120:return held()
+    result=inspect_current(self.index,s,spec,cancelled=lambda:cancelled() or self.context()!=ctx)
+    return result if self.context()==ctx else held()
+   except (ValueError,TypeError,KeyError,OSError,sqlite3.Error):return held()

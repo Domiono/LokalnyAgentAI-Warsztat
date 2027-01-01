@@ -1,0 +1,108 @@
+{
+  "base_java_dependencies": {
+    "GoalFlow068.java": "77b80445f912a1fb31af97a743f0adce079c1afb86053ecc59399dfc79f02f6e",
+    "NativeReadPilot070.java": "db1910526a84f522a3b4c1403c1c93745ec76c5404f0bd4b8f93c50d2eb2c265",
+    "PersonalMemory.java": "76429b86ba25f1a5a806b4fe2a2e6add19e1bc1fd37a00106f030cba2621d2d0",
+    "Portable070.java": "c28df81709e1c452842c3d6d2d2386a45af269d9ebee52189c4bb613d75f2598",
+    "ProjectReadPolicy.java": "f4aac6aef2598e9d6f5ecaa79c2e9d43ea9458c9c04cd779c27c25b5ac4ab010",
+    "Runner070.java": "17db3420cf4770f08c70e755ba3468c65afa397761a24578bffe48245e84ed39"
+  },
+  "files": {
+    "Answerability071.java": {
+      "bytes": 13096,
+      "sha256": "b40690285262abf01315788a9892ec4003f99f0fc2dbc9a8cff10d17ed17a78e"
+    },
+    "README.md": {
+      "bytes": 4333,
+      "sha256": "33268d022dbdd2ebfcf40ff1f1b0bc85d1e92dbc1e887469fd4b1d3f3830fa64"
+    },
+    "TestAnswerability071.java": {
+      "bytes": 11441,
+      "sha256": "7b97755507f2524f47b0831141e82f6939967d1651506658c522e96d963ac7a0"
+    },
+    "adversarial-locked.json": {
+      "bytes": 1519,
+      "sha256": "3fe7ada854d8bbcc55698489ad690deec3491c610966f71e5554173f1a84ebb9"
+    },
+    "answerability071.py": {
+      "bytes": 8546,
+      "sha256": "e2975608ea533a611cd017b96f560039f9a41ae345fe5fbe6c7ffbbca0aa9d92"
+    },
+    "before-generation-parity.log": {
+      "bytes": 2221,
+      "sha256": "7c71402a1f219edb1fddcb8714866ca75774712387609e5b856225f801e20e49"
+    },
+    "before-markup-parity.log": {
+      "bytes": 2052,
+      "sha256": "8117fc17b64e534d31fbbe72750b7ec0262ab5533362658135b23818d08653e5"
+    },
+    "final-parity.log": {
+      "bytes": 2255,
+      "sha256": "964e2403c5ed824e3bc853fb6aa77ad7313d143c5100c12be239534d6957b371"
+    },
+    "generation-java.patch": {
+      "bytes": 4501,
+      "sha256": "0119a6e73836fa70dcab897a3259fe4495851703843dbb7845f06626cd5cff70"
+    },
+    "markup-before.log": {
+      "bytes": 92,
+      "sha256": "e54b694b6dfe7b5a11f2689e0e31618b29e64c712d10e8344042173bec12695d"
+    },
+    "markup-java.patch": {
+      "bytes": 930,
+      "sha256": "6e23bf20d1c85508cd7995e4e173ecbb3e8424f7f90a586f53d2e9cd394bde7e"
+    },
+    "markup-locked.json": {
+      "bytes": 553,
+      "sha256": "07a4c87720ff1c07b5b98d134a34dc9d2bb823f12575e4723f69bc46234b4c5b"
+    },
+    "original-adversarial.log": {
+      "bytes": 253,
+      "sha256": "3390375254b7c9acfd6dc0857126cf1342381634c61efce94dafa024de300c29"
+    },
+    "preregister.json": {
+      "bytes": 1258,
+      "sha256": "b9586a694a51d9b804916652672c17d235a4b82dc8803ad7bfd55c1c6c6f1f92"
+    },
+    "python-regression.log": {
+      "bytes": 3275,
+      "sha256": "6be4fa0089d0881e93219fffd41b94708bd9d78b6565573c36f1914d2bdc30ea"
+    },
+    "python-safety.patch": {
+      "bytes": 6155,
+      "sha256": "c66708356662531152db00565ea26f5db6f5916d352fdb995c71164d57d30b44"
+    },
+    "result.json": {
+      "bytes": 5324,
+      "sha256": "8e5de240b89d758072a6388d515240f8e290b852eecb9f830c8d25e9f00c2959"
+    },
+    "root-locked.json": {
+      "bytes": 1396,
+      "sha256": "185d10367f150d365b5f9262327ae1ee644872b9010de735ca052e24f23488ef"
+    },
+    "sdk-compile-sanitized.log": {
+      "bytes": 304,
+      "sha256": "fa41594d1798d08ab019e1aed7c2d7645fd625b53b55ea2ad516a4d300a115d9"
+    },
+    "self-locked.json": {
+      "bytes": 2728,
+      "sha256": "4da61e1eefaf5172e4266bdf1108d2992d1448b8937853343a61f274ab2b3a7b"
+    },
+    "test_java_parity071.py": {
+      "bytes": 2687,
+      "sha256": "67f140315615d76b1aa639d24a4fb159c2e9fa40dc05cd932f1951393f599e5d"
+    },
+    "test_python_regression071.py": {
+      "bytes": 8528,
+      "sha256": "994d340e82e857529c052e94fb1d78ffbeae47cc8bdbc5c86d69e7eaecd99697"
+    }
+  },
+  "intermediate_hashes": {
+    "Answerability-before-generation.java": "a5d1078b90f302797f3238f385c6844eb071ec4288c17dc9a635017b152de1db",
+    "Answerability-before-markup.java": "4f22829f096a3d15ad57510042f79799ff134da9268c40f34fadbe9f585c4b57",
+    "answerability-before-generation.py": "54c5757ec58534f42c428b34fa5a5f58c64f97fe2de016681fc9fdc331b18de6",
+    "answerability-before-markup.py": "aa51a34dd37e366aa7f409b9dcd64f05fcaa07bdfdca49428b64ccab14dcbef1"
+  },
+  "python_base_sha256": "aec9ea980106d962bcba6d1538c6317244165d1feba6a40693c8ba07c757d056",
+  "status": "HOLD_NATIVE_SOURCE_AND_UI"
+}

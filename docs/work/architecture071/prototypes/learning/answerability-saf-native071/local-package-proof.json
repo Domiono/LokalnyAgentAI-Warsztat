@@ -1,0 +1,63 @@
+{
+  "environment": {
+    "adb_present": false,
+    "kvm_present": false
+  },
+  "first_packaging": {
+    "log_sha256": "380a345ddf3db0efd7e5b9c9285cb766f2d1026a2a874387cbaa39eefb7367d7",
+    "sha256": "7672523d1b1d93c9cc67734bda549c8bc3ef524822723e3c5fcba111529a268d",
+    "status": "badging verifier assertion failed after actual APK packaging/signature; actual label minSdkVersion not old sdkVersion; no code or runtime change, final packaging rerun"
+  },
+  "local_compile": {
+    "product_main_activity_class": false,
+    "sdk": 35,
+    "transitive_classes": 515
+  },
+  "local_qa_apk": {
+    "bytes": 1675760,
+    "certificate_sha256": "28db2ebfc51a78cb858bb0a8ae2b3c0077682e67e1a301cdf4789b899c513246",
+    "members": {
+      "AndroidManifest.xml": {
+        "bytes": 2088,
+        "sha256": "d13319b29cc6286d6cadf1ec7cc975b4e51b41c164fb554f3673732a63e4686f"
+      },
+      "META-INF/DISPOSAB.RSA": {
+        "bytes": 1152,
+        "sha256": "e61bde4c62773a259966444049adbb20d99cc0c98e6646bd24cd5a694d1d2315"
+      },
+      "META-INF/DISPOSAB.SF": {
+        "bytes": 507,
+        "sha256": "814eace83f3f326113289d15f18302348945c43c3771edb9501e0e84fa8cd47e"
+      },
+      "META-INF/MANIFEST.MF": {
+        "bytes": 380,
+        "sha256": "245cd21675891cf9d1b122b1cec5fabd0a55bf4d3e338e30a2915264e0c5831c"
+      },
+      "assets/root-locked.json": {
+        "bytes": 1396,
+        "sha256": "185d10367f150d365b5f9262327ae1ee644872b9010de735ca052e24f23488ef"
+      },
+      "classes.dex": {
+        "bytes": 1665296,
+        "sha256": "c1e1ea4c499df58d581e5ca871fb55ac63ab0fe8a9860637dc3411440ec63004"
+      },
+      "resources.arsc": {
+        "bytes": 40,
+        "sha256": "1fa3cb291285348ec1b33c85e7317d989467707f4791c4e5302f2d312d1e18c8"
+      }
+    },
+    "min_sdk": 28,
+    "package": "pl.bob.safqa071",
+    "requested_permissions": [],
+    "sha256": "eebdc4885f530094b2288b94378a7a921ea706d74344ef2e5505129745c983a9",
+    "signature_verify": "actual apksigner verifies v3",
+    "target_sdk": 35
+  },
+  "native_runtime": {
+    "android_keystore_runtime_tested": false,
+    "emulator_run": false,
+    "installed": false,
+    "saf_persisted_grant_tested": false
+  },
+  "status": "HOLD_NATIVE_NOT_RUN"
+}

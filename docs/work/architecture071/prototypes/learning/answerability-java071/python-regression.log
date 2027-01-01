@@ -1,0 +1,18 @@
+self S01 {'id': 'S01', 'status': 'document_value', 'answer': '80 cm', 'sources': ['a.md'], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 4, 'ms': 0.832473}
+self S02 {'id': 'S02', 'status': 'document_value', 'answer': 'w serwisie', 'sources': ['b.md'], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 4, 'ms': 0.464963}
+self S03 {'id': 'S03', 'status': 'document_value', 'answer': '2027-01-19', 'sources': ['a.md'], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 4, 'ms': 0.855497}
+self S04 {'id': 'S04', 'status': 'document_value', 'answer': '-4,5 °C', 'sources': ['a.md', 'b.md'], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 6, 'ms': 0.894775}
+self S05 {'id': 'S05', 'status': 'missing', 'answer': None, 'sources': [], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 6, 'ms': 1.016693}
+self S06 {'id': 'S06', 'status': 'conflict', 'answer': None, 'sources': ['a.md', 'b.md'], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 4, 'ms': 1.114757}
+self S07 {'id': 'S07', 'status': 'document_value', 'answer': '50 zł', 'sources': ['a.md', 'b.md'], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 4, 'ms': 1.003965}
+self S08 {'id': 'S08', 'status': 'unsupported', 'answer': None, 'sources': [], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 2, 'ms': 0.55842}
+self S09 {'id': 'S09', 'status': 'unsupported', 'answer': None, 'sources': [], 'fts_question_only_status': 'ambiguous', 'fts_source_paths': ['a.md', 'b.md'], 'actual_reads': 2, 'ms': 0.952099}
+self S10 {'id': 'S10', 'status': 'hold', 'answer': None, 'sources': [], 'fts_question_only_status': 'hold', 'fts_source_paths': [], 'actual_reads': 0, 'ms': 0.001453}
+self S11 {'id': 'S11', 'status': 'unsupported', 'answer': None, 'sources': [], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 2, 'ms': 0.515878}
+PASS explicit host, token replay/body/type/context/expiry/cancel/foreign/deleted, mid-read mutation and index clear/rebuild detected, revoked selection cannot resurrect, final cancellation, quoted fence excluded, manifest revoke and clear, unrelated project unchanged
+root A {'id': 'A', 'status': 'document_value', 'answer': '7 kW', 'sources': ['a.md'], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 2, 'ms': 0.563188}
+root B {'id': 'B', 'status': 'document_value', 'answer': '45 %', 'sources': ['b.md'], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 2, 'ms': 0.909476}
+root C {'id': 'C', 'status': 'conflict', 'answer': None, 'sources': ['c1.md', 'c2.md'], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 4, 'ms': 0.685637}
+root D {'id': 'D', 'status': 'missing', 'answer': None, 'sources': [], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 4, 'ms': 0.532673}
+root E {'id': 'E', 'status': 'document_value', 'answer': '16 A', 'sources': ['e.md'], 'fts_question_only_status': 'none', 'fts_source_paths': [], 'actual_reads': 2, 'ms': 0.556918}
+PASS both typed cohorts, no truth/automatic execution authority; root synthetic independent5

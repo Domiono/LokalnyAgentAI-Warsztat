@@ -1,0 +1,48 @@
+{
+  "answerability_dependency_sha256": "b40690285262abf01315788a9892ec4003f99f0fc2dbc9a8cff10d17ed17a78e",
+  "files": {
+    "AndroidAnswerabilitySaf071.java": {
+      "bytes": 5566,
+      "sha256": "827466efd69c7cf8458d60138c8594d8bf83e38e7c074a135563d7daa301fb69"
+    },
+    "AnswerabilitySaf071.java": {
+      "bytes": 12048,
+      "sha256": "ab9f9ae6f6ddcbb7284864f722ce682e27684e31e20d3d18febe98b8f3782374"
+    },
+    "README.md": {
+      "bytes": 4441,
+      "sha256": "4fe010a3b735ae8eb61a1acf2fa78b4b64ee6de6b4d9dc695a71723a4546a39f"
+    },
+    "TestAnswerabilitySaf071.java": {
+      "bytes": 13163,
+      "sha256": "e7c0be303a6480ff603b60860efa392001aa2bcb18db356bc21584fc0073d059"
+    },
+    "answerability-regression.log": {
+      "bytes": 2255,
+      "sha256": "964e2403c5ed824e3bc853fb6aa77ad7313d143c5100c12be239534d6957b371"
+    },
+    "final-jvm.log": {
+      "bytes": 366,
+      "sha256": "a4d4b18aa366703be4ed47d27a7c299110daa7d1b1d9c61bd1363c3213bbac36"
+    },
+    "native-ui-gate-proposal.md": {
+      "bytes": 3681,
+      "sha256": "f698b174cc1fe48f60517236a03a67f577a506bb0aa0b3ce3acdf7b0e08f760e"
+    },
+    "sdk-compile-sanitized.log": {
+      "bytes": 304,
+      "sha256": "fa41594d1798d08ab019e1aed7c2d7645fd625b53b55ea2ad516a4d300a115d9"
+    }
+  },
+  "stage07_android_dependencies": {
+    "ArtifactPhoto.java": "05bcf9a1201b811aad477b9f8b512da24a4556c2906620994dc6de08e76ca330",
+    "GoalFlow068.java": "77b80445f912a1fb31af97a743f0adce079c1afb86053ecc59399dfc79f02f6e",
+    "MainActivity.java": "cc2ceb55688e46c142f6694d34e646335366bc3731d5b0c1598ab419a8ca69b9",
+    "NativeReadPilot070.java": "db1910526a84f522a3b4c1403c1c93745ec76c5404f0bd4b8f93c50d2eb2c265",
+    "PersonalMemory.java": "76429b86ba25f1a5a806b4fe2a2e6add19e1bc1fd37a00106f030cba2621d2d0",
+    "Portable070.java": "c28df81709e1c452842c3d6d2d2386a45af269d9ebee52189c4bb613d75f2598",
+    "ProjectReadPolicy.java": "f4aac6aef2598e9d6f5ecaa79c2e9d43ea9458c9c04cd779c27c25b5ac4ab010",
+    "Runner070.java": "17db3420cf4770f08c70e755ba3468c65afa397761a24578bffe48245e84ed39"
+  },
+  "status": "HOLD_NATIVE_SAF_RUNTIME"
+}

@@ -1,0 +1,53 @@
+{
+  "files": {
+    "AndroidManifest.xml": {
+      "bytes": 689,
+      "sha256": "963fc7fd39a441b6ec754e3aed1acd7859b40ea16226c67381386f99f7e767b1"
+    },
+    "README.md": {
+      "bytes": 4288,
+      "sha256": "3c4ae4cab7cb39a8d9ae54a88314570acd95d60436f7d085def9ce94c97a6db7"
+    },
+    "SafGateActivity071.java": {
+      "bytes": 14660,
+      "sha256": "200912441cb8d755f0068ebe80893e9988595f04fc47b03e38eadba049c10773"
+    },
+    "assets/root-locked.json": {
+      "bytes": 1396,
+      "sha256": "185d10367f150d365b5f9262327ae1ee644872b9010de735ca052e24f23488ef"
+    },
+    "badging-proof.log": {
+      "bytes": 650,
+      "sha256": "d3969223b98a5a4d6f2276b5b4294de0181f07c625fcb4328d47b384199a8752"
+    },
+    "build_native_gate071.sh": {
+      "bytes": 4676,
+      "sha256": "15ec3b59fac5f4b6b99d214a3966d628a9abf5a3a360eaad03aa7d72c83dd393"
+    },
+    "compile-proof.log": {
+      "bytes": 456,
+      "sha256": "3f29516099c0ea797a6209ede9f40af25764f1a8c6746d5a15779f18941a008d"
+    },
+    "first-package-sanitized.log": {
+      "bytes": 634,
+      "sha256": "380a345ddf3db0efd7e5b9c9285cb766f2d1026a2a874387cbaa39eefb7367d7"
+    },
+    "local-package-proof.json": {
+      "bytes": 2209,
+      "sha256": "21ab4c37e524f282b26d2aa30cf837f75cdb32af6e16ed7c39e5cb41b07dc507"
+    },
+    "package-sanitized.log": {
+      "bytes": 723,
+      "sha256": "c8e54672b2aab0af5145974175580f96dc8e63844b421116e5a42cd749077611"
+    },
+    "run_native_gate071.py": {
+      "bytes": 8851,
+      "sha256": "7d78ef0c869a14c0b41761ff487a09fa7910ff1293f3ccbc1eea9cc2d227066e"
+    },
+    "signature-proof.log": {
+      "bytes": 946,
+      "sha256": "179b7df0d8e9529baaf2d2e2cdf23f42dc87c012e0b5c270d17500ec6f62fd7b"
+    }
+  },
+  "status": "HOLD_NATIVE_NOT_RUN"
+}
