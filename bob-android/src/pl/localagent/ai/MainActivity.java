@@ -671,6 +671,18 @@ public class MainActivity extends Activity {
         if(folder==null||!Objects.equals(folder,tree))throw new IOException("Wybierz folder projektu.");
         return new NativeReadPilot070(hash(folder.toString()),new NativeReadPilot070.Source(){
             public boolean available(String path)throws Exception{return Objects.equals(folder,tree)&&GoalFlow068.lexical(path)&&!GoalFlow068.autoPrivate(path)&&projectAssetExists(path);}
+            public String publicationIdentity(String path)throws Exception{
+                if(!Objects.equals(folder,tree)||!GoalFlow068.lexical(path)||GoalFlow068.autoPrivate(path))return null;
+                Uri u=resolveAny(path);if(u==null)return null;
+                try(Cursor c=getContentResolver().query(u,new String[]{DocumentsContract.Document.COLUMN_MIME_TYPE,DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED},null,null,null)){
+                    if(c==null||!c.moveToFirst())return null;
+                    int mime=c.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE),size=c.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE),modified=c.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                    if(mime<0||c.isNull(mime)||DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(mime)))return null;
+                    String bytes=size>=0&&!c.isNull(size)&&c.getLong(size)>=0?Long.toString(c.getLong(size)):"?";
+                    String time=modified>=0&&!c.isNull(modified)&&c.getLong(modified)>0?Long.toString(c.getLong(modified)):"?";
+                    return Objects.equals(folder,tree)?hash(u.toString()+"\n"+c.getString(mime)+"\n"+bytes+"\n"+time):null;
+                }
+            }
             public byte[] read(String path)throws Exception{
                 if(!available(path))throw new IOException(NativeReadPilot070.HOLD);
                 Uri u=resolveAny(path);if(u==null)throw new IOException(NativeReadPilot070.HOLD);
@@ -993,13 +1005,16 @@ public class MainActivity extends Activity {
             Map<String,Object> result=null;NativeReadPilot070 host=null;
             try{host=nativePilotHost070(folder);result=state.run(history,host,scope,()->closed||!nativeReadForeground071.current(foregroundTicket,appHidden)||stop.get()||!Objects.equals(folder,tree)||Thread.currentThread().isInterrupted(),event->ui(()->{if(pilotStop070==stop)showChatStatus("Lokalny krok "+event.get("id")+" · "+event.get("event"));}));}catch(Exception ignored){}
             final Map<String,Object> done=result;final NativeReadPilot070 owning=host;
+            AndroidReadState070.Publication prepared=null;
+            try{if(done!=null&&owning!=null&&"done".equals(done.get("phase"))&&!stop.get()&&!closed&&nativeReadForeground071.current(foregroundTicket,appHidden)&&Objects.equals(folder,tree))prepared=state.preparePublication(history,owning,scope,done);}catch(Exception ignored){}
+            final AndroidReadState070.Publication publication=prepared;
             ui(()->{
                 if(pilotStop070!=stop)return;pilotStop070=null;activeGoalStop068=null;busy=false;researchStopButton.setVisibility(View.GONE);
                 String next=pilotNext070;TurnCeiling071.Mode ceiling=pilotNextCeiling071;pilotNext070=null;pilotNextCeiling071=null;
                 if(next!=null){boolean widens=ceiling==TurnCeiling071.Mode.STANDARD&&TurnCeiling071.current()==TurnCeiling071.Mode.LOCAL_ONLY;if(!closed&&nativeReadForeground071.current(foregroundTicket,appHidden)&&!widens&&next.equals(chatInput.getText().toString().trim())&&ceiling==nextCeiling071){try(TurnCeiling071.Scope ignored=TurnCeiling071.enter(ceiling)){chatSend();}}else{String held="Polecenie czeka. Sprawdź zakres i wyślij ponownie.";status.setText(held);showChatStatus(held);}return;}
                 try{
                     if(done==null||owning==null||!folder.equals(tree))throw new IOException(NativeReadPilot070.HOLD);
-                    if(!stop.get()&&!closed&&nativeReadForeground071.current(foregroundTicket,appHidden)&&"done".equals(done.get("phase"))){chatHistory=state.publish(chatHistory,owning,scope,done);renderChat();showChatStatus("Lokalny wynik zapisany w rozmowie.");}
+                    if(!stop.get()&&!closed&&nativeReadForeground071.current(foregroundTicket,appHidden)&&"done".equals(done.get("phase"))){chatHistory=state.commitPublication(chatHistory,publication);renderChat();showChatStatus("Lokalny wynik zapisany w rozmowie.");}
                     else {String held=(String)NativeReadPilot070.view(done,false).get("answer");if(!nativeReadForeground071.current(foregroundTicket,appHidden))status.setText(held);showChatStatus(held);}
                 }catch(Exception e){showChatStatus(NativeReadPilot070.HOLD);}
             });
