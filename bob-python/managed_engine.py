@@ -212,6 +212,17 @@ class ManagedEngine:
                 return self.proc is owner and owner.poll() is None
             if attempt==0:time.sleep(.15)
         return False
+    def warm_advisory_client071(self):
+        """Optional offline advisory: never create or replace a process."""
+        if not self.is_ready() or self.active!=self.preferred:return None
+        owner,client,selected=self.proc,self.client,self.preferred
+        def same():
+            return (self.proc is owner and self.client is client and self.preferred==selected
+                    and self.active==selected and self.is_ready())
+        self.preflight_warm_pressure069()
+        if not same() or not self.probe_ready067() or not same():return None
+        self.use_serial+=1
+        return client
     def ensure(self,*,cancelled=None,force_restart=False):
         if force_restart or self.client is None or self.proc is None or self.proc.poll() is not None:
             if cancelled is None:self.start(self.preferred)

@@ -7,6 +7,9 @@ def objective(s):
  if not isinstance(s,str) or not 1<=len(s.strip())<=1000 or sensitive(s) or scrub(s)!=s:raise ValueError("Podaj cel bez danych prywatnych.")
  return s.strip()
 def preview(goal):
+ if type(goal)is dict and goal.get("platform")=="android_records":
+  import collection_form071
+  return collection_form071.preview(goal)
  if type(goal)is dict and goal.get("platform")=="android":
   import document_form071
   return document_form071.preview(goal)
@@ -25,6 +28,9 @@ def preview(goal):
  rows.append("Wyniki: "+", ".join(outs))
  return "\n".join(rows)
 def manual(form):
+ if type(form)is dict and form.get("profile")=="collection":
+  import collection_form071
+  return collection_form071.manual(form)
  if type(form)is dict and form.get("profile")=="documents":
   import document_form071
   return document_form071.manual(form)

@@ -687,12 +687,12 @@ public class MainActivity extends Activity {
     private void showProgramPilot070(){
         if(busy)return;showChat();
         if(!prefs.getBoolean(ProgramReceipt070.ENABLED,false)){
-            new AlertDialog.Builder(this).setTitle("Włączyć tworzenie programu (test lokalny)?").setMessage("Jawnie wybrane obliczenia, warunki lub przetwarzanie lokalnych dokumentów offline, bez zapisu projektu i instalacji.").setNegativeButton("Nie",null).setPositiveButton("Włącz",(d,w)->{
+            new AlertDialog.Builder(this).setTitle("Włączyć tworzenie programu (test lokalny)?").setMessage("Jawnie wybrane obliczenia, dokumenty lub rejestry i widoki offline, bez zapisu projektu i instalacji.").setNegativeButton("Nie",null).setPositiveButton("Włącz",(d,w)->{
                 try{boolean retained=false;for(int z=0;z<chatHistory.length();z++){JSONObject row=chatHistory.optJSONObject(z);if(row!=null&&row.has(ProgramReceipt070.KEY))retained=true;}ProgramReceipt070.auth(!prefs.contains(ProgramReceipt070.EVER)&&!retained);if(!prefs.edit().putBoolean(ProgramReceipt070.ENABLED,true).putBoolean(ProgramReceipt070.EVER,true).commit())throw new IOException();showProgramPilot070();}
                 catch(Exception e){showChatStatus("Nie potwierdziłem prywatnego klucza programu.");}
             }).show();return;
         }
-        new AlertDialog.Builder(this).setTitle("Tworzenie programu").setItems(new String[]{"Nowy program","Nowy program dokumentów","Wyłącz test"},(d,w)->{if(w==0)programDraft070();else if(w==1)documentDraft071();else if(prefs.edit().putBoolean(ProgramReceipt070.ENABLED,false).commit()){programEpoch070++;renderChat();}}).setNegativeButton("Zamknij",null).show();
+        new AlertDialog.Builder(this).setTitle("Tworzenie programu").setItems(new String[]{"Nowy program","Nowy program dokumentów","Nowy program rejestru","Wyłącz test"},(d,w)->{if(w==0)programDraft070();else if(w==1)documentDraft071();else if(w==2)collectionDraft071();else if(prefs.edit().putBoolean(ProgramReceipt070.ENABLED,false).commit()){programEpoch070++;renderChat();}}).setNegativeButton("Zamknij",null).show();
     }
     private void programDraft070(){
         hideNativeFrame070();
@@ -710,24 +710,52 @@ public class MainActivity extends Activity {
             }catch(Exception e){showChatStatus("Nie potwierdziłem celu programu.");}
         }).show();
     }
-    private void documentDraft071(){
+    private void documentDraft071(){typedProgramDraft071("documents");}
+    private void collectionDraft071(){typedProgramDraft071("collection");}
+    private void typedProgramDraft071(String profile){
         hideNativeFrame070();
         if(busy||!projectGrantValid()){showChatStatus("Wybierz folder projektu.");return;}
         final Uri folder=tree;final String before=chatHistory.toString();final long programEpoch=++programEpoch070;
-        EditText input=new EditText(this);input.setHint("Co program ma robić?");input.setContentDescription("Cel programu dokumentów");input.setText(chatInput.getText().toString().trim());
-        new AlertDialog.Builder(this).setTitle("Cel programu dokumentów offline").setView(input).setNegativeButton("Anuluj",null).setPositiveButton("Ustaw pola i kroki",(d,w)->{
+        final boolean doc="documents".equals(profile);final String label=doc?"dokumentów":"rejestru";
+        EditText input=new EditText(this);input.setHint("Co program ma robić?");input.setContentDescription("Cel programu "+label);input.setText(chatInput.getText().toString().trim());
+        new AlertDialog.Builder(this).setTitle("Cel programu "+label+" offline").setView(input).setNegativeButton("Anuluj",null).setNeutralButton("Zaproponuj plan z modelu",(d,w)->{
             try{final String text=ProgramAdvice070.objective(input.getText().toString());if(!programCurrent070(folder,before,programEpoch))throw new IOException();
-                new DocumentManualDialog071(this,g->programReview070(folder,before,text,g,programEpoch));
+                if(!textRunning()){typedProgramManual071(profile,folder,before,text,programEpoch);return;}
+                final String[] ops=ProgramAdvisory071.operations(profile),names=ProgramAdvisory071.labels(profile);final boolean[] checked=new boolean[ops.length];
+                new AlertDialog.Builder(this).setTitle("Wybierz potrzebne rodzaje działań").setMultiChoiceItems(names,checked,(x,index,v)->checked[index]=v).setNegativeButton("Anuluj",null).setPositiveButton("Zaproponuj",(x,y)->{
+                    if(!programCurrent070(folder,before,programEpoch))return;
+                    JSONArray choices=new JSONArray();for(int j=0;j<ops.length;j++)if(checked[j])choices.put(ops[j]);
+                    if(choices.length()==0){typedProgramManual071(profile,folder,before,text,programEpoch);return;}
+                    typedProgramModel071(profile,folder,before,text,programEpoch,choices);
+                }).show();
             }catch(Exception e){showChatStatus("Nie potwierdziłem celu programu.");}
+        }).setPositiveButton("Ustaw pola i kroki",(d,w)->{
+            try{final String text=ProgramAdvice070.objective(input.getText().toString());if(!programCurrent070(folder,before,programEpoch))throw new IOException();typedProgramManual071(profile,folder,before,text,programEpoch);}catch(Exception e){showChatStatus("Nie potwierdziłem celu programu.");}
         }).show();
+    }
+    private void typedProgramModel071(String profile,Uri folder,String before,String text,long programEpoch,JSONArray choices){
+        if(!programCurrent070(folder,before,programEpoch))return;
+        if(!textRunning()){typedProgramManual071(profile,folder,before,text,programEpoch);return;}
+        final ProgramAdvisory071.Draft[] proposal={null};final java.lang.Process owner=engine;final long method=methodEpoch070.get();
+        job("Przygotowuję propozycję planu…",()->{
+            try{if(engine!=owner||!textRunning()||methodEpoch070.get()!=method)return;JSONObject req=new JSONObject().put("model","local").put("messages",new JSONArray().put(new JSONObject().put("role","system").put("content",ProgramAdvisory071.prompt(profile,choices))).put(new JSONObject().put("role","user").put("content",text))).put("temperature",0.1).put("max_tokens",1700);
+                try(TurnCeiling071.Scope local=TurnCeiling071.enter(TurnCeiling071.Mode.LOCAL_ONLY)){proposal[0]=ProgramAdvisory071.parse(ConversationFailure070.responseText(conversationRequest(req)),profile,text,choices);}
+            }catch(Exception e){proposal[0]=null;}
+        },()->{if(!programCurrent070(folder,before,programEpoch)||methodEpoch070.get()!=method)return;if(proposal[0]==null)typedProgramManual071(profile,folder,before,text,programEpoch);else programReview070(folder,before,text,proposal[0].graph,programEpoch,proposal[0].evidence);});
+    }
+    private void typedProgramManual071(String profile,Uri folder,String before,String text,long programEpoch){
+        if(!programCurrent070(folder,before,programEpoch))return;
+        if("documents".equals(profile))new DocumentManualDialog071(this,g->programReview070(folder,before,text,g,programEpoch));
+        else if("collection".equals(profile))new CollectionManualDialog071(this,g->programReview070(folder,before,text,g,programEpoch));
     }
     private void programManual070(Uri folder,String before,String text,long programEpoch){
         if(!programCurrent070(folder,before,programEpoch))return;new ProgramManualDialog070(this,g->programReview070(folder,before,text,g,programEpoch));
     }
-    private void programReview070(Uri folder,String before,String text,JSONObject graph,long programEpoch){
+    private void programReview070(Uri folder,String before,String text,JSONObject graph,long programEpoch){programReview070(folder,before,text,graph,programEpoch,null);}
+    private void programReview070(Uri folder,String before,String text,JSONObject graph,long programEpoch,String modelEvidence){
         if(!programCurrent070(folder,before,programEpoch))return;
         try{
-            final String preview=ProgramBackend071.preview(graph),graphSha=GoalContract068.digest(graph);final ProgramPilot070 flow=new ProgramPilot070(true);
+            final String preview=ProgramBackend071.preview(graph)+(modelEvidence==null?"":"\n\n"+modelEvidence),graphSha=GoalContract068.digest(graph);final ProgramPilot070 flow=new ProgramPilot070(true);
             final ProgramPilot070.Scope scope=new ProgramPilot070.Scope(hash(folder.toString()),chatHistory.length()+1L,methodEpoch070.get(),hash(text));
             final ProgramPilot070.Advisory advisory=flow.prepare(scope,graph,true,android.os.SystemClock.elapsedRealtime());
             new AlertDialog.Builder(this).setTitle("Sprawdź plan programu").setMessage(text+"\n\n"+preview+"\n\nJeszcze niczego nie zapisano.").setNegativeButton("Anuluj",(d,w)->flow.cancel()).setPositiveButton("Przygotuj źródła",(d,w)->{
@@ -2936,7 +2964,7 @@ public class MainActivity extends Activity {
         try{
             readAppSource069(f,a);
             pendingAppSource069=f;pendingAppAnchor069=new JSONObject(a.toString());
-            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/zip");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,DocumentFlowSource070.KIND.equals(a.optString("kind"))?"Bob-Dokumenty-source.zip":FlowProgram070.KIND.equals(a.optString("kind"))?"Bob-Flow-source.zip":NativeFormIntent069.KIND.equals(a.optString("kind"))?"Bob-Form-source.zip":NativeCalcIntent069.KIND.equals(a.optString("kind"))?"Bob-Calc-source.zip":NativeTimerIntent069.KIND.equals(a.optString("kind"))?"Bob-Timer-source.zip":NativeComposeIntent069.KIND.equals(a.optString("kind"))?"Bob-Ledger-source.zip":"Bob-DOCX-source.zip");startActivityForResult(i,PICK_APP_SOURCE069);
+            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/zip");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,CollectionSource071.KIND.equals(a.optString("kind"))?"Bob-Rejestr-source.zip":DocumentFlowSource070.KIND.equals(a.optString("kind"))?"Bob-Dokumenty-source.zip":FlowProgram070.KIND.equals(a.optString("kind"))?"Bob-Flow-source.zip":NativeFormIntent069.KIND.equals(a.optString("kind"))?"Bob-Form-source.zip":NativeCalcIntent069.KIND.equals(a.optString("kind"))?"Bob-Calc-source.zip":NativeTimerIntent069.KIND.equals(a.optString("kind"))?"Bob-Timer-source.zip":NativeComposeIntent069.KIND.equals(a.optString("kind"))?"Bob-Ledger-source.zip":"Bob-DOCX-source.zip");startActivityForResult(i,PICK_APP_SOURCE069);
         }catch(Exception e){pendingAppSource069=null;pendingAppAnchor069=null;showChatStatus("Nie potwierdziłem źródeł do zapisu.");}
     }
     private void exportChatModel(File f){if(busy||!f.isFile()||programProtectedArchive071(f))return;pendingModelExport=f;Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("application/zip");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"LokalnyAgentAI-model3D.zip");startActivityForResult(intent,PICK_CHAT_MODEL);}

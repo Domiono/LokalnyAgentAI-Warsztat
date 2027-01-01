@@ -78,12 +78,24 @@ def action(s,name,d):
   return status(s)
  p=pilot(s)
  if name in ('pilot070_program_prepare','pilot070_program_manual'):
-  if set(d)!=({'objective'} if name.endswith('_prepare') else {'objective','form'}):raise Hold("Zakres")
-  text=advice.objective(d['objective']);before=_scope(s,p)
-  goal=advice.propose(s,text) if name.endswith('_prepare') else advice.manual(d['form'])
+  prepare=name.endswith('_prepare');profile=None
+  if prepare and set(d)=={'objective','profile','operations'}:
+   import program_advisory071
+   profile=d['profile']
+   if type(profile) is not str or profile not in program_advisory071.PROFILES:raise Hold("Zakres")
+   program_advisory071.selected_operations(profile,d['operations'])
+  elif set(d)!=({'objective'} if prepare else {'objective','form'}):raise Hold("Zakres")
+  text=advice.objective(d['objective']);before=_scope(s,p);evidence=None
+  if profile:
+   proposal=program_advisory071.propose(s,profile,text,d['operations'])
+   goal,evidence=proposal if proposal is not None else (None,None)
+  else:goal=advice.propose(s,text) if prepare else advice.manual(d['form'])
   if _scope(s,p)!=before:raise Hold("Cel programu zmienił się. Nie przyjąłem starej propozycji.")
-  if goal is None:return {'status':'clarify','message':'Brakuje sprawdzonego planu. Wybierz pola i działania w formularzu.'}
-  preview=advice.preview(goal);closure=_closure(s,p)
+  if goal is None:
+   result={'status':'clarify','message':'Brakuje sprawdzonego planu. Wybierz pola i działania w formularzu.'}
+   if profile:result['profile']=profile
+   return result
+  preview=advice.preview(goal)+(('\n\n'+evidence) if evidence else '');closure=_closure(s,p)
   if _scope(s,p)!=before:raise Hold("Cel programu zmienił się. Nie przyjąłem starej propozycji.")
   # Commit accepted replacement first. Failed validation, SQLite commit or
   # sealing preserves previous program/read/public ownership and history.

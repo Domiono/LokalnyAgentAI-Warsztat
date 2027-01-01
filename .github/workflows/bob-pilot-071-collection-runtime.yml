@@ -1,0 +1,84 @@
+name: Bob 0.71 generated offline collection apps native runtime
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-collection071.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  collection-runtime:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and only three locked generated QA APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = d47a9d7f1cf8e0654a470fd4aa86f421004ec1f7
+          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-collection-android.yml' '.github/workflows/bob-pilot-071-collection-runtime.yml' '.github/workflows/bob-pilot-071-collection-windows.yml' 'bob-android/assets/collection-template071.zip' 'bob-android/src/pl/bob/collection/CollectionRules.java' 'bob-android/src/pl/bob/form/FormRules.java' 'bob-android/src/pl/localagent/ai/CollectionManual071.java' 'bob-android/src/pl/localagent/ai/CollectionManualDialog071.java' 'bob-android/src/pl/localagent/ai/CollectionSource071.java' 'bob-android/src/pl/localagent/ai/MainActivity.java' 'bob-android/src/pl/localagent/ai/ProgramAdvisory071.java' 'bob-android/src/pl/localagent/ai/ProgramBackend071.java' 'bob-python/app_build069.py' 'bob-python/collection_form071.py' 'bob-python/collection_graph071.py' 'bob-python/collection_program071.py' 'bob-python/document_program070.py' 'bob-python/managed_engine.py' 'bob-python/program_advice070.py' 'bob-python/program_advisory071.py' 'bob-python/program_backend071.py' 'bob-python/program_pilot_gui070.py' 'bob-python/program_pilot_panel070.py' 'bob-python/template/CollectionActivity.java' 'bob-python/template/CollectionRules.java' 'qa-work/CollectionHostProbe071.java' 'qa-work/android_collection_host071.py' 'qa-work/browser_collection_host071.py' 'qa-work/collection071/CollectionProbe071.java' 'qa-work/collection071/android_collection071.py' 'qa-work/collection071/baseline_chat071.py' 'qa-work/collection071/build_collection_native071.py' 'qa-work/collection071/heldout071.py' 'qa-work/collection071/test_collection071.py' 'qa-work/collection_advisory_cases071.py' 'qa-work/pracus-collection071.txt' 'qa-work/test_collection_advisory_host071.py' 'qa-work/test_collection_advisory_scope071.py' 'qa-work/test_collection_form_js071.py' 'qa-work/test_collection_host_jvm071.py' 'qa-work/test_collection_warm_scope071.py' | LC_ALL=C sort)
+          test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-collection071.txt)" = "$(printf 'A\tqa-work/pracus-collection071.txt')"
+          test "$(sha256sum bob-android/assets/collection-template071.zip | cut -d' ' -f1)" = 8d9c2a3c28b5c2315cd3e192554f8f231fc6be9928844d5ba04380df4947a0b6
+          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = 17a770ac55398c575b3df08b3caa703530d71c8972cfb3acbce7dc8606c95ac5
+          test "$(sha256sum qa-work/android_collection_host071.py | cut -d' ' -f1)" = e2317beeb57c66ef5940d0aa5a91c5ca3edf8311171150f47b724f81b251f6cb
+          test "$(sha256sum qa-work/collection071/android_collection071.py | cut -d' ' -f1)" = 1b7a1b1899bd3328d93f3a914fcf9009bba1153d54a240769fdd9d8ea869fbaf
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa_json="$RUNNER_TEMP/json-20240303.jar"
+          curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+          BOB_DOC_TEST_JSON_JAR="$qa_json" PYTHONPATH="$PWD/bob-python:$PWD/qa-work" python3 qa-work/test_collection_host_jvm071.py 2>&1 | tee result/collection-jvm.log
+          export BOB_DISPOSABLE_HISTORY=1 PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/collection071"
+          python3 qa-work/collection071/build_collection_native071.py "$RUNNER_TEMP/collection071-apps"
+          for i in 1 2 3; do cp "$RUNNER_TEMP/collection071-apps/case$i.json" "result/generated-proof-$i.json"; done
+      - name: Actual generated collection APK persistence/restart/filter/export/SAF
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/collection071"
+          echo 'no' | avdmanager create avd --force -n bobreadqa -p "$ANDROID_AVD_HOME/bobreadqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobreadqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb logcat -c
+          python3 qa-work/collection071/android_collection071.py "$RUNNER_TEMP/collection071-apps" 2>&1 | tee result/native-generated-ui.txt
+          for i in 1 2 3; do grep -q "^PASS native collection app $i " result/native-generated-ui.txt; done
+          echo 'PASS actual emulator three standalone offline collection apps, exact record persistence/restart, typed views and SAF export/cancel' > result/status.txt
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result read-android
