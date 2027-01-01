@@ -1,0 +1,1 @@
+reviewed stage3 inline geometry manual fallback synthetic native QA only
