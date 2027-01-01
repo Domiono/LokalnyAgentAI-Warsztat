@@ -10,7 +10,7 @@ MESSAGE=("Przygotowałem działające źródła prostego czytnika DOCX na Androi
          "Otwiera wybrany dokument lokalnie, wyświetla tekst i akapity; bez edycji, dokładnego układu stron ani obrazów. "
          "Nie pobiera nic z internetu. APK to osobny wynik kompilacji, a instalacja wymaga Twojej decyzji.")
 UNAVAILABLE=("Można przygotować APK, ale na tym urządzeniu nie potwierdziłem kompletnego lokalnego Android SDK i JDK. "
-             "Źródła ZIP są gotowe. Zbuduj je na komputerze z SDK; niczego nie wysłałem i nie zainstalowałem.")
+             "Źródła ZIP są gotowe. Potrzebny jest komputer ze skonfigurowanym Android SDK (platforma 35, Build Tools 36.0.0) i JDK. Nie pobieram narzędzi automatycznie; niczego nie wysłałem i nie zainstalowałem.")
 def digest(raw):return hashlib.sha256(raw).hexdigest()
 def source_archive():
  if digest(SOURCE)!=SOURCE_SHA:raise ValueError("Niepotwierdzone źródło.")
@@ -87,7 +87,7 @@ def handle(chat,text,action,prior=None):
   message=("APK jest już w zachowanym ZIP. Nie zainstalowałem go." if state=="apk_ready" else ("Mam lokalny zestaw SDK/JDK; mogę spróbować zbudować APK po poleceniu. Nie zainstaluję go sam." if toolchain_status() else UNAVAILABLE))
  if action=="build" and state=="apk_ready":message="APK jest już w zachowanym ZIP. Podpis był zweryfikowany; nie kompilowałem ponownie ani nie instalowałem."
  if action=="build" and state!="apk_ready":
-  try:raw=build_archive();state="apk_ready";message="Zbudowałem testowo podpisany APK i sprawdziłem podpis oraz pakiet. ZIP zawiera APK, źródła i raport. Nie instalowałem ani nie testowałem go na telefonie. Kolejna kompilacja użyje innego testowego klucza, więc nie jest aktualizacją tego APK."
+  try:raw=build_archive();state="apk_ready";message="Zbudowałem testowo podpisany APK i sprawdziłem podpis oraz pakiet. ZIP zawiera APK, źródła i raport. Nie instalowałem ani nie testowałem go na telefonie. Kolejna kompilacja użyje innego testowego klucza, więc nie jest aktualizacją tego APK. Kliknij „Pobierz APK czytnika”, aby zapisać ten APK. Następnie skopiuj plik na telefon przez kabel; sam zdecydujesz, czy otworzyć go w instalatorze systemu."
   except FileNotFoundError:message=UNAVAILABLE
   except (OSError,ValueError,AssertionError,subprocess.SubprocessError):message="Kompilacja nie została potwierdzona. Zachowałem źródła ZIP; nie twierdzę, że powstał APK."
  return chat.result(message,anchor(raw,state),model_archive=base64.b64encode(raw).decode("ascii"))

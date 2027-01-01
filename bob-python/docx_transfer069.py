@@ -12,7 +12,7 @@ KIND="docx_transfer069";REPO="domiono/lokalnyagentai-warsztat";REF="bob/pracus-0
 WORKFLOW=".github/workflows/bob-docx-workshop069.yml";WORKFLOW_NAME="Bob 0.69 offline DOCX viewer build workshop"
 WORKFLOW_SHA="b5d97ca06d5587f7dbd56d40dd6be94449d9e586bf69e50a09f4ba63deed33ea"
 SOURCE_LIMIT=65536
-TOP="Przenieś dokładny ZIP źródeł przez kabel lub zwykłe kopiowanie pliku do komputera. Otwórz Bob AI na Windows i napisz: „Wczytaj ZIP czytnika DOCX z telefonu”. Wybierzesz ten plik w rozmowie. Potem napisz „Przygotuj APK”. Niczego nie przesyłam do internetu ani nie instaluję."
+TOP="Zapisz ZIP źródeł i skopiuj go przez kabel na komputer. W Bob AI na Windows napisz: „Wczytaj ZIP czytnika DOCX z telefonu i przygotuj APK”, a następnie wybierz ten ZIP. Jeśli komputer ma skonfigurowane Android SDK i JDK, Bob spróbuje zbudować APK lokalnie. Gdy pojawi się „Pobierz APK czytnika”, pobierz plik i skopiuj go na telefon. Tam sam zdecydujesz, czy otworzyć plik w instalatorze systemu. Niczego nie przesyłam do internetu ani nie instaluję."
 MISSING="Najpierw przygotuj źródła czytnika DOCX w rozmowie. Nie ma jeszcze potwierdzonego ZIP do przeniesienia."
 PICK="Wybierz zapisany ZIP czytnika DOCX z telefonu. Sprawdzę dokładne bajty ze wzorcem Boba, nie uruchomię żadnego obcego projektu ani pliku DOCX."
 WRONG="Nie potwierdziłem identycznych źródeł czytnika. Wybierz oryginalny ZIP zapisany z Boba; nie uruchomiłem plików ani kompilacji."

@@ -18,5 +18,5 @@ final class DocxProgram069 {
   try{return raw!=null&&a!=null&&a.length()==4&&"docx_program069".equals(a.optString("kind"))&&SHA.equals(a.optString("source_sha"))&&SHA.equals(a.optString("archive_sha"))&&"source_ready".equals(a.optString("build_state"))&&SHA.equals(ArtifactPhoto.sha(raw));}catch(Exception e){return false;}
  }
  static String message(){return "Przygotowałem źródła prostego czytnika DOCX na Androida (ZIP). Otwiera wybrany dokument lokalnie, wyświetla tekst i akapity; bez edycji, dokładnego układu stron ani obrazów. Nie pobiera nic z internetu. APK to osobny wynik kompilacji, a instalacja wymaga Twojej decyzji.";}
- static String buildUnavailable(){return "Można przygotować APK, ale na telefonie nie mam potwierdzonego zestawu Android SDK i JDK. Źródła ZIP są gotowe. Do kompilacji użyj komputera z SDK lub osobno zatwierdzonego warsztatu. Niczego nie wysłałem i nie zainstalowałem.";}
+ static String buildUnavailable(){return "Można przygotować APK, ale na telefonie nie mam potwierdzonego zestawu Android SDK i JDK. Źródła ZIP są gotowe. Nie potwierdziłem gotowego APK z warsztatu. Niczego nie wysłałem i nie zainstalowałem. "+DocxTransfer069.TOP;}
 }
