@@ -1,0 +1,112 @@
+name: Bob 0.71 reviewed collection DAG on Android QA-only scroll retry
+on:
+  push:
+    branches: [bob/collection071-android-qa-retry]
+    paths: ['qa-work/pracus-collection071-android-qa-retry.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  collection-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.ref == 'refs/heads/bob/collection071-android-qa-retry'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source, collection DAG QA-only build
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 00e609d24b4a751dc86384962baab35d23dfcc68
+          test "$(git rev-parse "HEAD^^{tree}")" = c69b6023e5ea0453cc03eec52011a2a4f82e5720
+          expected=$(printf '%s\n' '.github/workflows/bob-pilot-071-collection-android-retry.yml' 'qa-work/android_collection_host071.py' 'qa-work/pracus-collection071-android-qa-retry.txt' | LC_ALL=C sort)
+          test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-collection071-android-qa-retry.txt)" = "$(printf 'A\tqa-work/pracus-collection071-android-qa-retry.txt')"
+          echo 'f82740e5e25c3ae10c18d11aed4b3dea80a7d83f9230c49adc9ececaf94d732a  qa-work/pracus-collection071-android-qa-retry.txt' | sha256sum -c -
+          test "$(sha256sum bob-android/assets/collection-template071.zip | cut -d' ' -f1)" = 8d9c2a3c28b5c2315cd3e192554f8f231fc6be9928844d5ba04380df4947a0b6
+          test "$(sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | cut -d' ' -f1)" = 17a770ac55398c575b3df08b3caa703530d71c8972cfb3acbce7dc8606c95ac5
+          test "$(sha256sum qa-work/android_collection_host071.py | cut -d' ' -f1)" = b85f0432d7c77ebd5b8d9f875ea54f440b09e254a3fb6106d0995edeee9c7d29
+          test "$(sha256sum qa-work/collection071/android_collection071.py | cut -d' ' -f1)" = 1b7a1b1899bd3328d93f3a914fcf9009bba1153d54a240769fdd9d8ea869fbaf
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa_json="$RUNNER_TEMP/json-20240303.jar"
+          curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+          BOB_DOC_TEST_JSON_JAR="$qa_json" PYTHONPATH="$PWD/bob-python:$PWD/qa-work" python3 qa-work/test_collection_host_jvm071.py 2>&1 | tee result/collection-jvm.log
+          # Same exact disposable SAF directory hook from final069.
+          export BOB_DISPOSABLE_HISTORY=1
+          sha256sum qa-work/android_collection_host071.py | tee result/qa-injections.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('bob-android/src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PY
+          sed -i 's/versionCode="50"/versionCode="71"/;s/versionName="0.50"/versionName="0.71"/' bob-android/AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
+          git diff --stat | tee -a result/qa-injections.txt
+          sha256sum bob-android/AndroidManifest.xml bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+          archive="$RUNNER_TEMP/geometry-manifold4.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/geometry-assets" "$PWD" | tee result/geometry-assets.log
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          # Scratch-only key generated and removed in this isolated job.
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+      - name: Actual API35 reviewed collection DAG, KeyStore and SAF restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          export PYTHONPATH="$PWD/bob-python:$PWD/qa-work"
+          echo 'no' | avdmanager create avd --force -n bobreadqa -p "$ANDROID_AVD_HOME/bobreadqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobreadqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          adb logcat -c
+          python3 qa-work/android_collection_host071.py 2>&1 | tee result/native-collection-ui.txt
+          grep -q '^PASS native collection visual DAG review/cancel/keep' result/native-collection-ui.txt
+          # Reset disposable history and independently exercise existing numeric workflow.
+          adb shell pm clear pl.localagent.ai.bob
+          python3 qa-work/android_program_pilot070.py 2>&1 | tee result/native-numeric-ui.txt
+          echo 'PASS actual emulator collection DAG and legacy numeric review/SAF restart' > result/status.txt
+      - name: Emit exact bounded QA proof to logs only
+        if: always()
+        run: python qa-work/emit_pilot070_proof.py result read-android

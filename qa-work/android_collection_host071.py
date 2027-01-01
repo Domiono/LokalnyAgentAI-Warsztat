@@ -53,6 +53,9 @@ def spinner_choice(label,value):
   return matches[0] if len(matches)==1 else None
  selected=wait_for(option);capture('program-operator-popup')
  tap(selected)
+ # Changing an operation may relayout and move the same spinner off-screen.
+ # Re-find it by its exact accessible label; do not tap or choose again.
+ exact(label,'android.widget.Spinner',True)
  wait_for(lambda r:spinner_node(r,label,value));capture('program-operator-selected')
 def menu():
  tap(node('Narzędzia i ustawienia'));tap(node('Tworzenie programu (test lokalny)'))
