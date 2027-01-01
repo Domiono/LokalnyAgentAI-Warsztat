@@ -1,0 +1,1 @@
+Exact official LiteRT CPU wheel only; independently capped acquisition + networkless import, no model, prompt, credentials, or deployment.
