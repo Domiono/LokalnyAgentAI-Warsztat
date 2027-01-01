@@ -1,0 +1,304 @@
+name: Bob 0.73 synthetic cold file cgroup charge only
+on:
+  push:
+    branches: [bob/qa-litert-docker-cold073]
+    paths: ['qa-work/pracus-litert-docker-cold073.txt']
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-litert-docker-cold073' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.before == '966c62f79c2f19dc84ffdf05579a5f2ef748a001' && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Synthetic 32MiB cold file charge and owned live handshake
+        shell: bash
+        env:
+          REVIEWED_SYNTHETIC_COLD_073: "yes"
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d "$RUNNER_TEMP/bob073-cold.XXXXXXXX")
+          trap 'rm -rf -- "$d"' EXIT
+          cat > "$d/cold_host.py" <<'BOB073_COLD_COLD_HOST_PY'
+          """Inert synthetic cold mounted file probe; no model, wheel or runtime acquisition."""
+          import hashlib,json,os, pathlib,selectors,shutil,subprocess,sys,tempfile,time,uuid
+          from cold_residency import verify_and_cold
+          IMAGE="docker.io/library/python@sha256:139b4d7d7a59d354cc889099e972f4b3e1652b71ee03209024e74c76660d8ac7"
+          CONFIG="sha256:979e616872f487315bfcbf0363702aec93e81d3caa74ffd134082fa0e0631c68"
+          CAP=3758096384
+          SIZE=32*1024**2
+          def need(v,what):
+              if not v:raise RuntimeError(what)
+          def docker(*args,timeout=30,check=True):
+              return subprocess.run(["docker",*args],text=True,capture_output=True,timeout=timeout,check=check)
+          def inspect(cid):
+              x=json.loads(docker("inspect",cid).stdout)
+              need(len(x)==1 and x[0]["Id"]==cid,"container identity")
+              return x[0]
+          def host_gate():
+              need(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("RUNNER_OS")=="Linux" and os.environ.get("RUNNER_ARCH")=="X64" and os.environ.get("REVIEWED_SYNTHETIC_COLD_073")=="yes","explicit synthetic hosted x64 required")
+              need(pathlib.Path("/sys/fs/cgroup/cgroup.controllers").is_file(),"host cgroup v2")
+              mem=int(next(x.split()[1] for x in pathlib.Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:")))*1024
+              need(mem>=CAP+1024**3 and shutil.disk_usage(os.environ["RUNNER_TEMP"]).free>=6*1024**3,"host reserve")
+              info=json.loads(docker("info","--format","{{json .}}").stdout)
+              need(info["CgroupVersion"]=="2" and info["OSType"]=="linux" and info["Architecture"]=="x86_64","Docker cgroup2 x64")
+              return mem
+          def create_synthetic(path):
+              digest=hashlib.sha256()
+              block=bytes(range(256))*4096
+              with path.open("xb") as f:
+                  for i in range(SIZE//len(block)):
+                      f.write(block);digest.update(block)
+                  f.flush();os.fsync(f.fileno())
+              path.chmod(0o444)
+              return digest.hexdigest()
+          def cleanup(label,cid):
+              q=docker("container","ls","-a","--no-trunc","--filter","label="+label,"--format","{{.ID}}")
+              ids=[x for x in q.stdout.splitlines() if x];need(len(ids)<=1,"ambiguous cleanup")
+              if ids:
+                  x=ids[0];j=inspect(x)
+                  need((cid is None or cid==x) and j["Name"]=="/"+label and j["Image"]==CONFIG and label in j["Config"]["Labels"],"cleanup ownership")
+                  docker("rm","-f",x)
+              need(not docker("container","ls","-a","--no-trunc","--filter","label="+label,"--format","{{.ID}}").stdout.strip(),"cleanup unverified")
+          def live_cgroup(cid,worker,prior=None):
+              # External read of exactly this container's existing cgroup, no changes.
+              state=inspect(cid)["State"];pid=state["Pid"]
+              need(state["Running"] and type(pid) is int and pid>0,"not live")
+              proc=pathlib.Path("/proc")/str(pid)
+              start=lambda: (proc/"stat").read_text().rsplit(")",1)[1].split()[19]
+              st=start();fd=os.pidfd_open(pid,0)
+              try:
+                  rel=(proc/"cgroup").read_text().strip()
+                  need(rel.startswith("0::/") and "\n" not in rel,"host exact cgroup")
+                  cg=(pathlib.Path("/sys/fs/cgroup")/rel[4:]).resolve(strict=True)
+                  need(cg.is_relative_to("/sys/fs/cgroup") and cg.name in {cid,"docker-"+cid+".scope"},"scope owner")
+                  v=lambda n:(cg/n).read_text().strip()
+                  kv=lambda n:{k:int(x) for k,x in (s.split() for s in v(n).splitlines())}
+                  need(v("memory.max")==str(CAP) and v("memory.swap.max")=="0" and v("memory.oom.group")=="0","external cap")
+                  need({int(x) for x in v("cgroup.procs").split()}=={pid},"external sole PID")
+                  events=kv("memory.events");stats=kv("memory.stat");peak=int(v("memory.peak"))
+                  need(events==worker["events"] and all(n==0 for n in events.values()) and worker["peak"]<=peak<=CAP,"external zero events/peak")
+                  if prior is not None:
+                      need(prior["owner"]==(pid,st) and stats["file"]-prior["actual_external_file_bytes"]>=SIZE and worker["file_delta"]>=SIZE,"external full cache charge")
+                  else:
+                      need(worker["phase"]=="COLD_BASELINE_CANDIDATE","baseline proof order")
+                  reserve=int(next(x.split()[1] for x in pathlib.Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:")))*1024
+                  need(reserve>=1024**3,"external available reserve")
+                  again=inspect(cid)["State"];need(again["Running"] and again["Pid"]==pid and start()==st,"owner changed")
+                  import select
+                  need(not select.select([fd],[],[],0)[0],"PID exited")
+                  return {"actual_external_file_bytes":stats["file"],"external_anon":stats["anon"],"external_peak":peak,"external_events":events,"sole_pid":True,"owner":(pid,st),"host_available":reserve}
+              finally:os.close(fd)
+          def first_line(p):
+              end=time.monotonic()+45
+              with selectors.DefaultSelector() as s:
+                  s.register(p.stdout,selectors.EVENT_READ,"stdout");s.register(p.stderr,selectors.EVENT_READ,"stderr")
+                  out=b"";err=b""
+                  while time.monotonic()<end:
+                      for k,_ in s.select(timeout=.25):
+                          b=os.read(k.fileobj.fileno(),4096)
+                          if not b:
+                              s.unregister(k.fileobj);continue
+                          if k.data=="stdout":out+=b
+                          else:err+=b
+                          need(len(out)<=4096 and len(err)<=16384,"bounded output")
+                      if b"\n" in out:
+                          row,rest=out.split(b"\n",1)
+                          need(not rest and not err,"unexpected extra synthetic output")
+                          return json.loads(row)
+                      need(p.poll() is None,"worker exited before external verification")
+              raise RuntimeError("cold proof timeout")
+          def run(code):
+              avail=host_gate()
+              with tempfile.TemporaryDirectory(prefix="bob-cold-073-",dir=os.environ["RUNNER_TEMP"]) as d:
+                  path=pathlib.Path(d)/"cold.bin";expected=create_synthetic(path);nonce=uuid.uuid4().hex;label="bob-cold-073-"+uuid.uuid4().hex
+                  cfg=pathlib.Path(d)/"docker-config";cfg.mkdir();os.environ["DOCKER_CONFIG"]=str(cfg)
+                  prior=docker("image","inspect",IMAGE,check=False).returncode==0
+                  cid=None;p=None
+                  try:
+                      docker("pull","--platform=linux/amd64",IMAGE,timeout=90)
+                      im=json.loads(docker("image","inspect",IMAGE).stdout)[0]
+                      need(im["Id"]==CONFIG and im["Architecture"]=="amd64" and im["Os"]=="linux","image digest/config")
+                      cid=docker("create","--pull=never","--platform=linux/amd64","--name",label,"--label",label,
+                          "--network=none","--cgroupns=private","--ipc=none","--user=65534:65534",
+                          "--cap-drop=ALL","--security-opt=no-new-privileges:true","--read-only",
+                          "--memory",str(CAP),"--memory-swap",str(CAP),"--cpus=2","--pids-limit=64",
+                          "--restart=no","--log-driver=none","--no-healthcheck",
+                          "--mount",f"type=bind,source={path},target=/input/cold.bin,readonly",
+                          "--tmpfs","/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777","--env","HOME=/tmp","--env","PYTHONDONTWRITEBYTECODE=1","-i",
+                          "--entrypoint","/usr/local/bin/python",IMAGE,"-I","-c",code,expected,str(SIZE),nonce).stdout.strip()
+                      need(len(cid)==64 and all(x in "0123456789abcdef" for x in cid),"container ID")
+                      j=inspect(cid);h=j["HostConfig"]
+                      need(j["Image"]==CONFIG and j["Config"]["User"]=="65534:65534" and label in j["Config"]["Labels"],"owner")
+                      need(h["Memory"]==h["MemorySwap"]==CAP and h["NetworkMode"]=="none" and h["CgroupnsMode"]=="private" and h["ReadonlyRootfs"] and not h["Privileged"] and h["CapDrop"]==["ALL"],"Docker constraints")
+                      need(h["PidsLimit"]==64 and h["NanoCpus"]==2000000000 and not h.get("Binds") and not h.get("Devices") and not h.get("PortBindings") and not h.get("CapAdd"),"devices/ports")
+                      mount=j["Mounts"];binds=[m for m in mount if m["Type"]=="bind"]
+                      need(len(binds)==1 and binds[0]["Source"]==str(path) and binds[0]["Destination"]=="/input/cold.bin" and binds[0]["RW"] is False,"exact read-only file only")
+                      need(all(m["Type"]=="bind" or (m["Type"]=="tmpfs" and m["Destination"]=="/tmp" and not m.get("Source")) for m in mount),"unexpected mount or volume")
+                      keys={x.split("=",1)[0] for x in j["Config"]["Env"]};need(keys<={"PATH","LANG","GPG_KEY","PYTHON_VERSION","PYTHON_SHA256","HOME","PYTHONDONTWRITEBYTECODE"},"unexpected env key")
+                      # Deliberately cold AFTER docker create, immediate attach.
+                      cold=verify_and_cold(path,SIZE,expected)
+                      p=subprocess.Popen(["docker","start","-ai",cid],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+                      baseline=first_line(p)
+                      need(baseline["phase"]=="COLD_BASELINE_CANDIDATE" and baseline["nonce"]==nonce and baseline["cap"]==CAP and baseline["pid"]==1 and baseline["group"]==0 and baseline["swap"]==0,"baseline binding")
+                      external_before=live_cgroup(cid,baseline)
+                      p.stdin.write(("READ "+nonce+"\n").encode());p.stdin.flush()
+                      row=first_line(p)
+                      need(row["phase"]=="COLD_FILE_CHARGE_CANDIDATE" and row["nonce"]==nonce and row["file_sha256"]==expected and row["file_size"]==SIZE and row["cap"]==CAP and row["pid"]==1 and row["group"]==0 and row["swap"]==0,"worker binding")
+                      need(row["file_before"]==baseline["file_before"] and row["anon_before"]==baseline["anon_before"] and row["baseline_current"]==baseline["baseline_current"],"baseline changed")
+                      external=live_cgroup(cid,row,external_before)
+                      p.stdin.write(("ACK "+nonce+"\n").encode());p.stdin.flush()
+                      stdout,stderr=p.communicate(timeout=10);end=inspect(cid)["State"]
+                      need(not stdout and not stderr and p.returncode==0 and not end["Running"] and end["ExitCode"]==0 and not end["OOMKilled"],"terminal acceptance")
+                  finally:
+                      if p is not None and p.poll() is None:p.kill();p.wait()
+                      cleanup(label,cid)
+                      if not prior:docker("image","rm",IMAGE,check=False)
+                  # Print accepted result only after owned cleanup. No host paths or nonce.
+                  row.pop("nonce");baseline.pop("nonce");external_before.pop("owner");external.pop("owner")
+                  print(json.dumps({"result":"PASS_SYNTHETIC_COLD_FILE_CHARGE","host_available_before":avail,"cold":cold,"worker_baseline":baseline,"worker":row,"external_before":external_before,"external":external,"cleanup":True,"terminal_exit":0,"oom_killed":False},sort_keys=True))
+          if __name__=="__main__":run(pathlib.Path(sys.argv[1]).read_text())
+          BOB073_COLD_COLD_HOST_PY
+          printf "%s  %s\n" "aca4b7a79b0d975942598abc905a67d7d73f4e13889285dacac4cbcbe948187e" "$d/cold_host.py" | sha256sum -c -
+          cat > "$d/cold_worker.py" <<'BOB073_COLD_COLD_WORKER_PY'
+          """Research-only additive x86-64 seccomp for one Python inference PID.
+          No child process or exec; ordinary native threads remain allowed.
+          """
+          import ctypes, errno, os, platform
+          from pathlib import Path
+          C=ctypes.CDLL(None,use_errno=True)
+          C.prctl.argtypes=[ctypes.c_int,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong]
+          C.prctl.restype=ctypes.c_int
+          class Insn(ctypes.Structure):
+              _fields_=[("code",ctypes.c_ushort),("jt",ctypes.c_ubyte),("jf",ctypes.c_ubyte),("k",ctypes.c_uint32)]
+          class Program(ctypes.Structure):
+              _fields_=[("len",ctypes.c_ushort),("filter",ctypes.POINTER(Insn))]
+          def status(name):
+              return next(s.split(":",1)[1].strip() for s in Path("/proc/self/status").read_text().splitlines() if s.startswith(name+":"))
+          def checked(v,msg):
+              if not v:raise RuntimeError(msg)
+          def install():
+              checked(platform.machine()=="x86_64" and ctypes.sizeof(ctypes.c_void_p)==8,"x86_64 ABI only")
+              prior=int(status("Seccomp_filters"))
+              # Linux classic BPF: load W absolute, jump EQ/JSET, RET K.
+              # seccomp_data nr=0, arch=4, argv[0] low word=16 (little endian x86_64).
+              # Bad architecture/x32 syscalls fail closed. Native thread clone has
+              # CLONE_THREAD; kernel enforces required VM/SIGHAND semantics.
+              LD=0x20; EQ=0x15; JS=0x45; RET=0x06
+              KILL=0x80000000; ALLOW=0x7fff0000; ERR=0x00050000
+              rows=[(LD,0,0,4),(EQ,1,0,0xc000003e),(RET,0,0,KILL),
+                    (LD,0,0,0),(JS,0,1,0x40000000),(RET,0,0,KILL)]
+              for nr in (57,58,59,322): # fork, vfork, execve, execveat
+                  rows.extend([(EQ,0,1,nr),(RET,0,0,ERR|errno.EPERM)])
+              # glibc's clone3 thread creation must fall back to clone.
+              rows.extend([(EQ,0,1,435),(RET,0,0,ERR|errno.ENOSYS)])
+              rows.extend([(EQ,0,3,56),(LD,0,0,16),(JS,1,0,0x00010000),
+                           (RET,0,0,ERR|errno.EPERM),(RET,0,0,ALLOW)])
+              filters=(Insn*len(rows))(*(Insn(*r) for r in rows))
+              p=Program(len(rows),filters)
+              # No root/CAP_SYS_ADMIN needed, monotonic additive kernel filter.
+              checked(C.prctl(38,1,0,0,0)==0,"PR_SET_NO_NEW_PRIVS failed")
+              if C.prctl(22,2,ctypes.addressof(p),0,0)!=0:
+                  raise OSError(ctypes.get_errno(),"PR_SET_SECCOMP failed")
+              checked(status("NoNewPrivs")=="1" and int(status("Seccomp_filters"))==prior+1,"filter installation unproved")
+              return prior+1
+          # Combined after exact single_pid.py; CG avoids ctypes namespace collision.
+          import hashlib,json,os,socket,sys,time
+          from pathlib import Path
+          CG=Path("/sys/fs/cgroup")
+          CAP=3758096384
+          def need(v,what):
+              if not v:raise RuntimeError(what)
+          def cv(n):return (CG/n).read_text().strip()
+          def counts(n):return {k:int(v) for k,v in (x.split() for x in cv(n).splitlines())}
+          def main():
+              need(os.getpid()==1 and os.getuid()==os.geteuid()==65534,"single nonroot private PID")
+              need(Path("/proc/self/cgroup").read_text().strip()=="0::/","private cgroup")
+              need(cv("memory.max")==str(CAP) and cv("memory.swap.max")=="0" and cv("memory.oom.group")=="0","hard cap")
+              need(cv("pids.max")=="64","PIDs bound")
+              need(os.statvfs("/").f_flag & os.ST_RDONLY and os.statvfs(CG).f_flag & os.ST_RDONLY,"read-only")
+              need(set(p.name for p in Path("/sys/class/net").iterdir())=={"lo"},"only loopback")
+              need(not Path("/var/run/docker.sock").exists(),"no Docker socket")
+              with socket.socket() as s:
+                  s.settimeout(1);need(s.connect_ex(("192.0.2.1",443)) in (101,113),"not locally unroutable")
+              need(int(status("CapEff"),16)==0 and status("NoNewPrivs")=="1","no privileges")
+              install()
+              need({int(x) for x in cv("cgroup.procs").split()}=={1},"sole PID after seccomp")
+              path=Path("/input/cold.bin"); expected=sys.argv[1];size=int(sys.argv[2]); nonce=sys.argv[3]
+              need(size==32*1024**2 and len(expected)==64 and len(nonce)==32,"synthetic-only fixed size")
+              initial=counts("memory.events");need(initial and all(v==0 for v in initial.values()),"preexisting memory events")
+              before=counts("memory.stat");baseline=int(cv("memory.current"))
+              print(json.dumps({"phase":"COLD_BASELINE_CANDIDATE","nonce":nonce,"file_before":before["file"],"anon_before":before["anon"],"baseline_current":baseline,"peak":int(cv("memory.peak")),"events":initial,"cap":CAP,"swap":0,"group":0,"pid":1,"seccomp_filters":int(status("Seccomp_filters"))},separators=(",",":")),flush=True)
+              need(sys.stdin.buffer.readline(64)==("READ "+nonce+"\n").encode(),"missing exact external READ")
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+              try:
+                  st=os.fstat(fd);need(st.st_size==size and st.st_nlink==1 and not st.st_mode&0o222,"immutable synthetic file")
+                  with os.fdopen(os.dup(fd),"rb") as f:actual=hashlib.file_digest(f,"sha256").hexdigest()
+                  need(actual==expected and os.fstat(fd).st_ino==st.st_ino,"file exact")
+              finally:os.close(fd)
+              # Strict full physical cache charge; no tolerance. Counter may update late,
+              # poll boundedly, no further reads of artifact and no external process.
+              for i in range(20):
+                  after=counts("memory.stat")
+                  if after["file"]-before["file"]>=size:break
+                  time.sleep(.05)
+              need(after["file"]-before["file"]>=size,"full file cache charge not verified")
+              peak=int(cv("memory.peak"));events=counts("memory.events")
+              need(peak<=CAP and events==initial and all(v==0 for v in events.values()),"memory over cap/events")
+              need({int(x) for x in cv("cgroup.procs").split()}=={1},"solo PID")
+              out={"phase":"COLD_FILE_CHARGE_CANDIDATE","nonce":nonce,"file_sha256":actual,"file_size":size,
+                   "file_before":before["file"],"file_after":after["file"],"file_delta":after["file"]-before["file"],
+                   "anon_before":before["anon"],"anon_after":after["anon"],"baseline_current":baseline,
+                   "peak":peak,"events":events,"cap":CAP,"swap":0,"group":0,"pid":1,"seccomp_filters":int(status("Seccomp_filters"))}
+              print(json.dumps(out,separators=(",",":")),flush=True)
+              # Candidate result is not accepted unless external host proves exactly same
+              # live cgroup/PID/accounting and sends that nonce. No more file/model reads.
+              need(sys.stdin.buffer.readline(64)==("ACK "+nonce+"\n").encode(),"missing exact external ACK")
+              os._exit(0)
+          if __name__=="__main__":main()
+          BOB073_COLD_COLD_WORKER_PY
+          printf "%s  %s\n" "23ab7e5bbda253d885952f97eaad388b9640bef80bf5a07c2b08fd4b63a7d1e8" "$d/cold_worker.py" | sha256sum -c -
+          cat > "$d/cold_residency.py" <<'BOB073_COLD_COLD_RESIDENCY_PY'
+          """Future separately authorized exact artifact accounting helper, not a downloader."""
+          import ctypes, hashlib, os, stat
+          from pathlib import Path
+          C=ctypes.CDLL(None,use_errno=True)
+          C.mmap.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_long]
+          C.mmap.restype=ctypes.c_void_p
+          C.mincore.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_void_p]
+          C.mincore.restype=ctypes.c_int
+          C.munmap.argtypes=[ctypes.c_void_p,ctypes.c_size_t]
+          C.munmap.restype=ctypes.c_int
+          def need(test,msg):
+              if not test:raise RuntimeError(msg)
+          def resident(fd,size):
+              n=(size+os.sysconf("SC_PAGE_SIZE")-1)//os.sysconf("SC_PAGE_SIZE")
+              # PROT_READ, MAP_PRIVATE. No page faults, queries every page.
+              ptr=C.mmap(None,size,1,2,fd,0)
+              need(ptr!=ctypes.c_void_p(-1).value,"mmap failed")
+              try:
+                  v=(ctypes.c_ubyte*n)()
+                  need(C.mincore(ptr,size,v)==0,"mincore unavailable")
+                  bitmap=bytes(i&1 for i in v)
+                  return {"pages":n,"resident":sum(bitmap),"bitmap_sha":hashlib.sha256(bitmap).hexdigest()}
+              finally:need(C.munmap(ptr,size)==0,"munmap failed")
+          def verify_and_cold(path,expected_size,expected_sha):
+              # Caller must ensure owned private directory, no other reader, exact file.
+              fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
+              try:
+                  st=os.fstat(fd)
+                  need(stat.S_ISREG(st.st_mode) and st.st_uid==os.getuid() and st.st_nlink==1 and st.st_size==expected_size and not (st.st_mode&0o222),"not exact owned immutable single-link artifact")
+                  with os.fdopen(os.dup(fd),"rb") as f: need(hashlib.file_digest(f,"sha256").hexdigest()==expected_sha,"SHA mismatch")
+                  warm=resident(fd,st.st_size)
+                  need(warm["resident"]>0,"mincore failed warm positive control")
+                  os.posix_fadvise(fd,0,st.st_size,os.POSIX_FADV_DONTNEED)
+                  cold=resident(fd,st.st_size)
+                  need(cold["resident"]==0,"some pages still resident")
+                  last=os.fstat(fd);lst=os.stat(path,follow_symlinks=False)
+                  ident=lambda x:(x.st_dev,x.st_ino,x.st_size,x.st_mtime_ns,x.st_ctime_ns)
+                  need(ident(st)==ident(last)==ident(lst),"file changed")
+                  return {"size":st.st_size,"sha":expected_sha,"warm":warm,"cold":cold}
+              finally:os.close(fd)
+          BOB073_COLD_COLD_RESIDENCY_PY
+          printf "%s  %s\n" "c5abebfb8051747ab68803723968ddcb1e75ab43af7461d0b948c212f245b0da" "$d/cold_residency.py" | sha256sum -c -
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/cold_host.py" "$d/cold_worker.py"

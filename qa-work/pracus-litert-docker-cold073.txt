@@ -1,0 +1,1 @@
+Synthetic-only 32MiB cold file charge and exact independent live cgroup handshake; no model, wheel, private data, or deployment.
