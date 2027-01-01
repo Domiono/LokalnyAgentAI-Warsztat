@@ -1,0 +1,142 @@
+name: Bob 0.72 disposable ordinary own-name provenance QA
+on:
+  push:
+    branches: [bob/own-name072-native-probe]
+    paths: ['qa-work/own-name072-native-probe.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  own-name-windows:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '3d5ac9347f78c7abde3079ecfbda3215da5fe714' && github.ref == 'refs/heads/bob/own-name072-native-probe'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and ordinary local Chromium conversation
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          git rev-parse HEAD | Tee-Object result/source.txt
+          git rev-parse 'HEAD^' | Tee-Object result/source-parent.txt
+          $proof=(Resolve-Path result).Path
+          $exactRoot="$env:RUNNER_TEMP/own-name-overlay-source"
+          python -c "import subprocess,hashlib; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/own-name072-overlay/materialize.py']); assert hashlib.sha256(b).hexdigest()=='a34203ade5d98896e4fba653b29a889acbea259f57a937f16dc52da3dfec5663'; exec(compile(b,'exact-overlay-materializer','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object "$proof/exact-current-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BOB_DISPOSABLE_HISTORY='1'
+          $env:PYTHONPATH="$exactRoot/bob-python;$exactRoot/qa-work"
+          Push-Location $exactRoot
+          python qa-work/browser_own_name072.py 2>&1 | Tee-Object "$proof/ui.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proof/ui.txt" -Pattern '^PASS native Windows Chromium ordinary own-name')) { throw 'missing actual UI gate' }
+          'PASS exact source, ordinary native Chromium source/correction, duplicate/conflict/stale/reset and second independent local profile' | Out-File -Encoding utf8 "$proof/status.txt"
+          Pop-Location
+      - name: Exact bounded proof only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
+      - name: Remove disposable overlay
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path "$env:RUNNER_TEMP/own-name-overlay-source") { Remove-Item -Recurse -Force -LiteralPath "$env:RUNNER_TEMP/own-name-overlay-source" }
+  own-name-android:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '3d5ac9347f78c7abde3079ecfbda3215da5fe714' && github.ref == 'refs/heads/bob/own-name072-native-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and disposable QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          exactRoot="$RUNNER_TEMP/own-name-overlay-source"
+          python3 -c "import subprocess,hashlib; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/own-name072-overlay/materialize.py']); assert hashlib.sha256(b).hexdigest()=='a34203ade5d98896e4fba653b29a889acbea259f57a937f16dc52da3dfec5663'; exec(compile(b,'exact-overlay-materializer','exec'))" "$PWD" "$exactRoot" "$GITHUB_SHA" | tee result/exact-current-source.txt
+          cp -a result "$exactRoot/result"
+          cd "$exactRoot"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          # Isolated test APK only; exact baseline manifest and exact single approved injection.
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('bob-android/AndroidManifest.xml');raw=p.read_bytes();assert hashlib.sha256(raw).hexdigest()=='0905d817ccbe1c5274027d4b80e87344b5969be6e665c7fd33dad77f95f49c08'
+          s=raw.decode('utf-8');n='<application android:label';assert s.count(n)==1
+          b=s.replace('versionCode="50"','versionCode="72"').replace('versionName="0.50"','versionName="0.72"').replace(n,'<application android:debuggable="true" android:label').encode('utf-8')
+          assert hashlib.sha256(b).hexdigest()=='a368ce142702e78622edb3246eb7a6fa4c52022ffd6924d77b76d7bd4120281e';p.write_bytes(b)
+          print('PASS exact source manifest and only approved debug/version test injection',hashlib.sha256(b).hexdigest())
+          PY
+          sha256sum bob-android/AndroidManifest.xml | tee result/qa-injections.txt
+          bash bob-android/build-unsigned.sh 2>&1 | tee result/bob-build.log
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-QA.apk"
+          sha256sum "$RUNNER_TEMP/Bob-QA.apk" | sed 's@  .*@  Bob-QA.apk@' > result/apk.sha256
+      - name: Actual API35 emulator ordinary chat and persisted synthetic owner memory
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/own-name-overlay-source"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1 PYTHONPATH="$PWD/bob-python:$PWD/qa-work"
+          echo 'no' | avdmanager create avd --force -n bobownnameqa -p "$ANDROID_AVD_HOME/bobownnameqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -avd bobownnameqa -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'kill "$ep" || true; tail -100 "$RUNNER_TEMP/emulator.log" > result/emulator.log || true' EXIT
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb get-serialno | grep -q '^emulator-'
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/Bob-QA.apk"
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb logcat -c
+          python3 qa-work/android_own_name072.py 2>&1 | tee result/ui.txt
+          grep -q '^PASS native Android ordinary own-name' result/ui.txt
+          echo 'PASS exact source, Android API35 native ordinary owner provenance, correction, stale/duplicate/conflict/reset; no model, not physical S25' > result/status.txt
+      - name: Exact bounded proof only
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/own-name-overlay-source/result"
+          if [ ! -d "$proof" ]; then proof=result; fi
+          python3 qa-work/emit_final071_proof.py "$proof"
+      - name: Remove disposable QA app and overlay
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$RUNNER_TEMP/own-name-overlay-source" "$RUNNER_TEMP/Bob-QA.apk" "$RUNNER_TEMP/bob-android-user" "$RUNNER_TEMP/bob-android-avd"

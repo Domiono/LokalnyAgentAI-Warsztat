@@ -1,0 +1,76 @@
+{
+  "base": "3d5ac9347f78c7abde3079ecfbda3215da5fe714",
+  "base_manifest_sha256": "328b2a8cb6473153885dc4edda95c22b9ec9a81341b6f79bdfa86643dbdcdd59",
+  "base_paths": 5394,
+  "source": [
+    {
+      "base_sha256": "9738194854dcf7c098aacc35ecb4929d4ba9e9bc9a405ddf54165283e73f08ca",
+      "bytes": 14123,
+      "dest": "bob-python/personal_memory.py",
+      "patch": "bob-python__personal_memory.py.patch",
+      "patch_sha256": "1d940c749c3d7cd9f3c3eca40eee25668daf924aab2453f76806890c78b24384",
+      "sha256": "fc02a1e1864b54551b00f39ff0aa04c4b92f5f21cb93ca50c0d4cb188f7fff28"
+    },
+    {
+      "base_sha256": "acf7fb9e3d4cf8e544b1d379557e69382f4c6d1d0e66f935c7a2a762336beeb0",
+      "bytes": 10638,
+      "dest": "bob-python/personal_facts059.py",
+      "patch": "bob-python__personal_facts059.py.patch",
+      "patch_sha256": "3b0048734ed7d8562901cb0c4ef57059c572adfad2faaa04cbad9adbcdfe3e14",
+      "sha256": "38568d272145b2b803e41e9da57017240b20d0a8c3019e73a179694ea2fae126"
+    },
+    {
+      "base_sha256": "76429b86ba25f1a5a806b4fe2a2e6add19e1bc1fd37a00106f030cba2621d2d0",
+      "bytes": 21512,
+      "dest": "bob-android/src/pl/localagent/ai/PersonalMemory.java",
+      "patch": "bob-android__src__pl__localagent__ai__PersonalMemory.java.patch",
+      "patch_sha256": "48be5580e56be831fc570a63e6f47569fd7765e5b4f0da543dabdafbb957859c",
+      "sha256": "ec76d5df997e51514b141a12895f23b3b01a479b0c8ba3251eca204ad1d523d4"
+    },
+    {
+      "base_sha256": "8c1a99439f566f0e9102e76980a26478033f64bcd0320c8585e72628e0a82693",
+      "bytes": 15815,
+      "dest": "bob-android/src/pl/localagent/ai/PersonalFacts059.java",
+      "patch": "bob-android__src__pl__localagent__ai__PersonalFacts059.java.patch",
+      "patch_sha256": "9ed3c9c7f9848f1a1d956364fa80066eed8ed10d000580961f33fd4bcb6abf60",
+      "sha256": "16fb8844e210deb5953fa77269d92d65acf996c0cae5793c82e25f277f0e6d00"
+    },
+    {
+      "base_sha256": "1663cb86c2e19a50467904f7d853782e6561b4ce884ed01779ea1fb51b71cf78",
+      "bytes": 226056,
+      "dest": "bob-python/chat_agent.py",
+      "patch": "bob-python__chat_agent.py.patch",
+      "patch_sha256": "77dc0157a6115030db11fde72de88eaf54d2d1619dd7d6eb37b2d8739f78cf87",
+      "sha256": "a565cd4671b54e0ee38577ebeb38ab90339e7b0087343424ed3b8c97710b0b10"
+    },
+    {
+      "base_sha256": "8973586426f1b6b4e8a7f2c3fda07adf2eda59893b191fd20f9f43c9232bd247",
+      "bytes": 1092703,
+      "dest": "bob-android/src/pl/localagent/ai/MainActivity.java",
+      "patch": "bob-android__src__pl__localagent__ai__MainActivity.java.patch",
+      "patch_sha256": "b9c359dad2ab43f5b4762c8f44c0379be2acb45944e0e0561645e358dd33138a",
+      "sha256": "f1726c534a02fcf9b8c6728f7dc54e6a4941fa21cd54d75e08da8d2f36c73608"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 3191,
+      "copy": "qa-work/own_name_ui_fixture072.py",
+      "dest": "qa-work/own_name_ui_fixture072.py",
+      "sha256": "008d64591b58a17a9f17d34744818a458d7afa388cc096b57183ec00ecc29f07"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 3642,
+      "copy": "qa-work/android_own_name072.py",
+      "dest": "qa-work/android_own_name072.py",
+      "sha256": "93c079920f2b929fb82885f99d606d1faf5f5f22b6c86dca8c0290906508d869"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 3951,
+      "copy": "qa-work/browser_own_name072.py",
+      "dest": "qa-work/browser_own_name072.py",
+      "sha256": "c3ba6691b4688c2e29b85b08a48793584561a56496b05a60e85566f6bc3e4b8a"
+    }
+  ]
+}
