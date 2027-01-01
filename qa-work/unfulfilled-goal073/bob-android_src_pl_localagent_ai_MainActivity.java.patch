@@ -1,0 +1,33 @@
+--- a/bob-android/src/pl/localagent/ai/MainActivity.java
++++ b/bob-android/src/pl/localagent/ai/MainActivity.java
+@@ -4206,7 +4206,7 @@
+         String recoveryBoundary070=ConversationFailure070.boundary(chatHistory);
+         final boolean frameEnabled070=nativeFrameEnabled070();
+         if(frameEnabled070&&"orphan".equals(recoveryBoundary070)&&runOrphanRecovery070(text))return;
+-        if(nativeFrameOffer070(text))return;
++        if(!UnfulfilledGoal073.candidate(lastChatAnchor(),text)&&nativeFrameOffer070(text))return;
+         hideNativeFrame070();
+         try{
+             if(PublicUiScope070.retained(prefs)&&!PublicUiScope070.revoke(prefs))throw new IOException(PublicUiScope070.HOLD);
+@@ -4220,7 +4220,11 @@
+             publishConversationFailure070(ConversationFailure070.ORPHAN);
+             if(!"interrupted".equals(ConversationFailure070.boundary(chatHistory)))return;
+         }
+-        if(recoveryBoundary070!=null&&ConversationFailure070.unresolvedReference(text)){
++        try{
++            UnfulfilledGoal073.Resolved retained=UnfulfilledGoal073.resolve(chatHistory,tree==null?"none":hash(tree.toString()),text);
++            if(retained!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(retained.text,null,retained.anchor);return;}
++        }catch(Exception e){if(UnfulfilledGoal073.candidate(lastChatAnchor(),text)){showChatStatus(UnfulfilledGoal073.MISSING);return;}}
++        if(recoveryBoundary070!=null&&!UnfulfilledGoal073.quotedAntecedent(lastChatAnchor(),text)&&ConversationFailure070.unresolvedReference(text)){
+             hideKeyboard();chatInput.setText("");
+             chatAppend("user",PersonalMemory.sensitive(text)||!ProjectReadPolicy.scrub(text).equals(text)?"[Pominięto prywatny zakres]":text);
+             publishConversationFailure070(ConversationFailure070.UNBOUND);return;
+@@ -9215,7 +9219,7 @@
+                     creativePlan("model3d",preset,message);
+                 });return;
+             }
+-            if(previewModel()){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppend("assistant","W tym profilu przygotowuję proste modele 3D z gotowych szablonów: ławkę, stołek, stół, skrzynię, donicę, słupek, latarnię, ogrodzenie, szafkę i krzesło. Złożony lub niestandardowy model wymaga dalszego dopracowania.");return;}
++            if(previewModel()){try{JSONObject unmet=UnfulfilledGoal073.mark(tree==null?"none":hash(tree.toString()),text,null,0);hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(UnfulfilledGoal073.NOTICE,null,unmet);}catch(Exception e){showChatStatus(UnfulfilledGoal073.MISSING);}return;}
+         }
+         String offlineKind=("programming".equals(intent)||"diagnosis".equals(intent))?OfflineRepair.kind(text):null;
+         boolean skipOffline=text.equals(offlineSkipText);offlineSkipText=null;

@@ -1,0 +1,42 @@
+[
+  {
+    "text": "„rozwiń” to słowo, jak je odmienić?",
+    "quote": true,
+    "continuation": false
+  },
+  {
+    "text": "to słowo, co znaczy?",
+    "quote": false,
+    "continuation": false
+  },
+  {
+    "text": "„rozwiń” to wyślij plik, czy możesz?",
+    "quote": false,
+    "continuation": false
+  },
+  {
+    "text": "„rozwiń” to słowo, co znaczy i popraw to?",
+    "quote": false,
+    "continuation": false
+  },
+  {
+    "text": "„rozwiń» to słowo, co znaczy?",
+    "quote": false,
+    "continuation": false
+  },
+  {
+    "text": "„dopracuj”",
+    "quote": false,
+    "continuation": false
+  },
+  {
+    "text": "proszę, dopracuj to",
+    "quote": false,
+    "continuation": true
+  },
+  {
+    "text": "dopracuj nowy szkic wiaduktu",
+    "quote": false,
+    "continuation": false
+  }
+]

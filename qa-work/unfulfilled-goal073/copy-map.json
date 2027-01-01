@@ -1,0 +1,39 @@
+{
+  "base_head": "966c62f79c2f19dc84ffdf05579a5f2ef748a001",
+  "base_map": "aa096e85f2f244ccdd4671b6fa5f2efbac0eab97ad41e77d4da15a276a8ed27a",
+  "delta": {
+    "bob-android/src/pl/localagent/ai/ConversationFailure070.java": {
+      "after": "9b51e6c29e8805c7bda53ea992465421274023d3a2614c6ec0557822e570e4c6",
+      "before": "85c0c10299cfec07b8215436bc5ce41bb95d570ea81bdb38330bbda7931f8e04",
+      "bytes": 5436
+    },
+    "bob-android/src/pl/localagent/ai/MainActivity.java": {
+      "after": "05957df88f78fedef1a7bf652304b31c3b0f9d08bbbb5c437f22162e3e35c437",
+      "before": "d8017f1762bc48882c043ab94e7187ed26246a548e467dd4b6d7f11050e1f80e",
+      "bytes": 1105238
+    },
+    "bob-android/src/pl/localagent/ai/UnfulfilledGoal073.java": {
+      "after": "448b90a29982eb827deac2daa2443803774402916491ad37f445fcb34827e414",
+      "before": null,
+      "bytes": 6308
+    },
+    "bob-python/chat_agent.py": {
+      "after": "65776e1e88373f9dc653dba41103dd1e34af76e41679216edf2def4fbebc194b",
+      "before": "855f69bb0c0027d71685c0465a702e86ea5691999fd81816299101c63ebeba62",
+      "bytes": 227738
+    },
+    "bob-python/conversation_failure070.py": {
+      "after": "fba3e4e57adc98acc6ec8cfa4fafda9e4fd780dd76cee3bb21ea020942796704",
+      "before": "cb1454421d02723a715dbc789eb0cc468896390b4fc5fd26e61eaca2aca21d90",
+      "bytes": 8655
+    },
+    "bob-python/unfulfilled_goal073.py": {
+      "after": "92d4953e0b3c883815919c65ccd05c5e42438bff2809241f222402119e103b4c",
+      "before": null,
+      "bytes": 5125
+    }
+  },
+  "projected_map": "03c4c0d52a0556ee56274d0ce21b97e4493c9457151dfddd1e79cb5a7bbf3b86",
+  "projected_paths": 5406,
+  "status": "HOLD_UNMOUNTED_NATIVE_UI_UNVERIFIED"
+}
