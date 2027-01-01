@@ -1,0 +1,158 @@
+name: Bob 0.71 exact Windows regression and representative UI
+on:
+  push:
+    branches: [bob/pracus-0.71]
+    paths: ['qa-work/pracus-release071.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  regression:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/pracus-0.71' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact source and full regression including real Blender, Godot, SDK and JDK
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $parent='6e51bf6c756eb8ca8511ea56bcef26764567be8f'
+          if ($parent -notmatch '^[a-f0-9]{40}$' -or (git rev-parse 'HEAD^').Trim() -ne $parent) { throw 'reviewed parent mismatch' }
+          if ((git diff --name-status HEAD^ HEAD -- qa-work/pracus-release071.txt).Trim() -ne "A`tqa-work/pracus-release071.txt") { throw 'release marker must be newly added' }
+          if ((git rev-parse "$parent^{tree}").Trim() -ne 'b251302f88b0e4ba6ba8bb8bda0a5f413d9b918f') { throw 'reviewed parent tree mismatch' }
+          git rev-parse 'HEAD^' | Tee-Object "$proof/source-parent.txt"
+          git rev-parse HEAD | Tee-Object result/source.txt
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'source mismatch' }
+          $exactRoot="$env:RUNNER_TEMP/bob-final-exact"
+          python -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" $exactRoot $env:GITHUB_SHA | Tee-Object "$proof/exact-current-source.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,expected_delta,expected_projection,expected_count= sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{64}',expected_delta) and re.fullmatch('[a-f0-9]{64}',expected_projection) and expected_count.isascii() and expected_count.isdecimal(),'unresolved exact release pins')
+          raw_delta=git('diff','--no-renames','--name-status','-z','HEAD^','HEAD')
+          need(sha(raw_delta)==expected_delta,'reviewed exact delta status/path list mismatch')
+          changed=set(x.decode('utf-8','strict') for x in git('diff','--no-renames','--name-only','-z','HEAD^','HEAD').split(b'\0') if x)
+          base=pathlib.Path(source).resolve(strict=True)
+          hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file required')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          projected={k:v for k,v in hashes.items() if k not in changed}
+          need(len(projected)==int(expected_count) and manifest(projected)==expected_projection,'unchanged source projection mismatch')
+          print(json.dumps({'status':'PASS_EXACT_RELEASE_PROJECTION','delta_sha256':sha(raw_delta),'projected_count':len(projected),'projected_sha256':manifest(projected),'tracked_count':len(hashes),'full_source_manifest_sha256':manifest(hashes)},sort_keys=True))
+          '@ | python - "$PWD" $exactRoot 'af8d65fd4ca10924a97fd1016c165d018772b4da985343efe92f563f8954762e' 'b9728859c21307f301989fccf0f83f1c79c6f8a9f3c17434d8ce1c2f688268c4' '5388' | Tee-Object "$proof/exact-projection.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash "$exactRoot/bob-python/browser_file_choice_memory069.py").Hash -ne '950b7b6b76a8d0819890f54e46a20e97c78e86d02feea4c2078d96da6fa9e273') { throw 'known exact QA-only history correction absent' }
+          Set-Location $exactRoot
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          curl.exe -fsSL --retry 2 --max-time 300 https://download.blender.org/release/Blender4.3/blender-4.3.2-windows-x64.zip -o blender.zip
+          if ((Get-FileHash blender.zip).Hash -ne '933a62a770c941e316535f893629ff106ddd2aa5a956f0081ec557439073d4f6') { throw 'Blender archive mismatch' }
+          tar -xf blender.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BOB_QA_BLENDER = (Resolve-Path blender-4.3.2-windows-x64/blender.exe).Path
+          $env:PATH = "$(Split-Path $env:BOB_QA_BLENDER);$env:PATH"
+          # The exact trusted Godot archive/hash already used in the 0.59 final engine gate.
+          curl.exe -fsSL --retry 2 --max-time 240 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip -o gd.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash gd.zip).Hash -ne 'a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001') { throw 'Godot archive mismatch' }
+          Expand-Archive gd.zip -DestinationPath gd
+          $godot = Get-ChildItem gd -Recurse -Filter '*win64_console.exe' -File | Select-Object -First 1
+          if (-not $godot) { $godot = Get-ChildItem gd -Recurse -Filter '*win64.exe' -File | Select-Object -First 1 }
+          if (-not $godot) { throw 'No Godot executable' }
+          $env:BOB_GODOT_TEST_EXE = $godot.FullName
+          if (-not $env:ANDROID_HOME) { throw 'Android SDK not available on Windows runner' }
+          if (-not $env:JAVA_HOME_21_X64) { throw 'JDK21 not available on Windows runner' }
+          $env:JAVA_HOME = $env:JAVA_HOME_21_X64
+          $env:PATH = "$env:JAVA_HOME/bin;$env:PATH"
+          $sdkmanager = Get-ChildItem $env:ANDROID_HOME -Filter sdkmanager.bat -Recurse -File | Select-Object -First 1
+          if (-not $sdkmanager) { throw 'Android SDK manager unavailable' }
+          if (-not (Test-Path "$env:ANDROID_HOME/platforms/android-35/android.jar")) { & $sdkmanager.FullName "--sdk_root=$env:ANDROID_HOME" 'platforms;android-35'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          if (-not (Test-Path "$env:ANDROID_HOME/build-tools/36.0.0/lib/d8.jar")) { & $sdkmanager.FullName "--sdk_root=$env:ANDROID_HOME" 'build-tools;36.0.0'; if($LASTEXITCODE){exit $LASTEXITCODE} }
+          $env:BOB_DOCX_REQUIRE_APK = '1'
+          $env:BOB_COMPOSE_REQUIRE_APK = '1'
+          node --version | Tee-Object "$proof/node.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:JAVA_HOME/bin/java.exe" -version 2>&1 | Tee-Object "$proof/jdk.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cd bob-python
+          python -c "import docx_program069 as d, shutil, os; assert d.toolchain_status() and shutil.which('blender') and shutil.which('node') and os.path.isfile(os.environ['BOB_GODOT_TEST_EXE'])"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -v 2>&1 | Tee-Object "$proof/regression.log"
+          $suite=$LASTEXITCODE
+          # With the actual configured toolchains and full checkout, skipped
+          # tests are a gate failure, not a way to count an incomplete suite.
+          $summary=Select-String -Path "$proof/regression.log" -Pattern '^OK(?: \(.*\))?$' | Select-Object -Last 1
+          if (($suite -eq 0) -and ((-not $summary) -or ($summary.Line.Trim() -ne 'OK'))) { $suite=1; Write-Host 'Full regression did not report unqualified OK (check skipped tests).' }
+          $summaryLines=Select-String -Path "$proof/regression.log" -Pattern '^Ran [0-9]+ tests? in |^OK(?: \(.*\))?$|^FAILED(?: \(.*\))?$'
+          $summaryLines | ForEach-Object {$_.Line} | Set-Content -Encoding utf8 "$proof/regression-summary.txt"
+          "full-regression=$suite" | Tee-Object "$proof/status.txt"
+          $cases=@(
+            @("web_capability066","webcap066"), @("presetlocal066","presetlocal066"),
+            @("workshop_generator066","workshop066"), @("naturalcomposition066","naturalcomposition066"),
+            @("modelreopen054","modelreopen054"), @("modelmaterial067","modelmaterial067"),
+            @("task_status067","taskstatus067"), @("copytests067","copytests067"),
+            @("goal_flow068","goalflow068"), @("goal_repair_follow068","goalrepairfollow068"),
+            @("wav_trim_follow068","wavtrimfollow068"), @("goal_report068","goalreport068"),
+            @("codinggoal068","codinggoal068"), @("scenegoal068","scenegoal068"),
+            @("radialgoal068","radialgoal068"), @("goal_public068","goalpublic068"),
+            @("research_report068","report068"),
+            @("app_intent069","appintent069"), @("native_compose_intent069","nativecomposeintent069"),
+            @("file_choice_memory069","filechoice069"), @("branch_transfer069","branchtransfer069"),
+            @("goal_selective_recheck069","goalselective069"), @("parametricrevision069","parametricrevision069"),
+            @("glbfitdims069","glbfitdims069"), @("javagraph069","javagraph069"),
+            @("godotstart069","godotstart069"), @("research_recovery_body069","recoverybody069"),
+            @("research_twoquestions069","twoquestions069")
+          )
+          $failed=$suite
+          foreach ($entry in $cases) {
+            $case=$entry[0]
+            $prefix=$entry[1]
+            $out="$proof/$case"
+            New-Item -ItemType Directory -Force $out | Out-Null
+            python "browser_$case.py" 2>&1 | Tee-Object "$out/ui.txt"
+            $rc=$LASTEXITCODE
+            "$case ui=$rc" | Tee-Object -Append "$proof/status.txt"
+            # Collect only known synthetic fixture outputs, including actual downloaded bytes.
+            foreach ($extension in @("png","html","zip","txt","wav","glb","apk","csv","json")) {
+              Copy-Item "$prefix*.$extension" $out -ErrorAction SilentlyContinue
+            }
+            if ($rc) {$failed=1}
+          }
+          # Integrated 071 cross-owner boundary checks; bounded synthetic local data only.
+          Set-Location $exactRoot
+          $env:PYTHONPATH="$PWD/bob-python;$PWD/bob-python/tests;$PWD/qa-work;$PWD/qa-work/handoff071;$PWD/qa-work/revision071"
+          $focusRoot="$env:RUNNER_TEMP/bob-final-071-focus"
+          New-Item -ItemType Directory -Force "$focusRoot/project","$focusRoot/local-appdata" | Out-Null
+          $env:BOB071_TEST_ROOT="$focusRoot/project"
+          $env:HOME=$focusRoot
+          $env:USERPROFILE=$focusRoot
+          $env:LOCALAPPDATA="$focusRoot/local-appdata"
+          foreach ($case in @('test_document_build_owner071.py','handoff071/test_handoff_stage07_scope071.py','revision071/windows_revision071_ui.py')) {
+            python "qa-work/$case" 2>&1 | Tee-Object -Append "$proof/shared-owner071.log"
+            $rc=$LASTEXITCODE
+            "$case shared-owner=$rc" | Tee-Object -Append "$proof/status.txt"
+            if ($rc) {$failed=1}
+          }
+          if ($failed) { exit 1 }
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
