@@ -1,0 +1,1 @@
+Bob 071 exact x86-only no-weight worker stable Ubuntu snapshot package correction (first attempt; no generation).
