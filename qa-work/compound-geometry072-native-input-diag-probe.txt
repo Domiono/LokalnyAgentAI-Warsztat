@@ -1,0 +1,1 @@
+QA-only Android input diagnostic on exact unchanged prior product overlay. Preserve actual field/focus/window/IME state on first mismatch; no input retries or Windows duplicate.
