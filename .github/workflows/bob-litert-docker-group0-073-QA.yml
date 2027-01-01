@@ -1,0 +1,293 @@
+name: Bob 0.73 synthetic Docker group0 equivalence only
+on:
+  push:
+    branches: [bob/qa-litert-docker-group0-073]
+    paths: ['qa-work/pracus-litert-docker-group0-073.txt']
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-litert-docker-group0-073' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.before == '966c62f79c2f19dc84ffdf05579a5f2ef748a001' && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Synthetic normal and deliberate tiny OOM rejection only
+        shell: bash
+        env:
+          REVIEWED_SYNTHETIC_GROUP0_073: "yes"
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d "$RUNNER_TEMP/bob073-group0.XXXXXXXX")
+          trap 'rm -rf -- "$d"' EXIT
+          cat > "$d/probe_host_group0.py" <<'BOB073_GROUP0_PROBE_HOST_GROUP0_PY'
+          """Only a frozen synthetic source proposal, no acquisition or model inference.
+          Requires an independently authorized public standard runner activation.
+          """
+          import json, os, pathlib, shutil, subprocess, sys, tempfile, uuid
+          IMAGE="docker.io/library/python@sha256:139b4d7d7a59d354cc889099e972f4b3e1652b71ee03209024e74c76660d8ac7"
+          CONFIG="sha256:979e616872f487315bfcbf0363702aec93e81d3caa74ffd134082fa0e0631c68"
+          CAP=3758096384
+          def need(v,what):
+              if not v: raise RuntimeError(what)
+          def docker(*args,timeout=30,input=None,check=True):
+              return subprocess.run(["docker",*args],input=input,text=True,capture_output=True,timeout=timeout,check=check)
+          def inspect(cid):
+              x=json.loads(docker("inspect",cid).stdout)
+              need(len(x)==1 and x[0]["Id"]==cid,"container identity")
+              return x[0]
+          def host_preflight():
+              need(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("RUNNER_OS")=="Linux" and os.environ.get("RUNNER_ARCH")=="X64","hosted x64 only")
+              need(os.environ.get("REVIEWED_SYNTHETIC_GROUP0_073")=="yes","explicit synthetic activation only")
+              need(pathlib.Path("/sys/fs/cgroup/cgroup.controllers").is_file(),"host cgroup v2 required")
+              mem=int(next(x.split()[1] for x in pathlib.Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:")))*1024
+              need(mem>=CAP+1024**3,"host reserve")
+              need(shutil.disk_usage(os.environ["RUNNER_TEMP"]).free>=6*1024**3,"private disk reserve")
+              info=json.loads(docker("info","--format","{{json .}}").stdout)
+              need(info["CgroupVersion"]=="2" and info["OSType"]=="linux" and info["Architecture"]=="x86_64","Docker cgroup2 x64")
+              # Only use existing Docker daemon. No sudo, daemon edits, host cgroup writes.
+              print(json.dumps({"host_mem_available":mem,"free_disk":shutil.disk_usage(os.environ["RUNNER_TEMP"]).free,
+                  "docker_server":info["ServerVersion"],"cgroup_driver":info["CgroupDriver"]}))
+          def remove_owned(label,cid):
+              # A create timeout can leave an object before its ID reaches stdout.
+              # Recover only exact random name + unique label + immutable image.
+              q=docker("container","ls","-a","--no-trunc","--filter","label="+label,"--format","{{.ID}}")
+              ids=[x for x in q.stdout.splitlines() if x]
+              need(len(ids)<=1,"ambiguous owned container identity")
+              if ids:
+                  x=ids[0];need(len(x)==64 and all(y in "0123456789abcdef" for y in x),"invalid cleanup ID")
+                  need(cid is None or cid==x,"cleanup ID differs")
+                  j=inspect(x)
+                  need(j["Name"]=="/"+label and j["Image"]==CONFIG and label in j["Config"]["Labels"],"cleanup owner mismatch")
+                  docker("rm","-f",x)
+              check=docker("container","ls","-a","--no-trunc","--filter","label="+label,"--format","{{.ID}}")
+              need(not check.stdout.strip(),"owned container cleanup failed")
+              print("owned container cleanup verified",label)
+          def one(code,cap,negative):
+              cid=None
+              label="bob-synthetic-group0-073-"+uuid.uuid4().hex
+              try:
+                  cid=docker("create","--pull=never","--platform=linux/amd64","--name",label,"--label",label,
+                      "--network=none","--cgroupns=private","--ipc=none","--user=65534:65534",
+                      "--cap-drop=ALL","--security-opt=no-new-privileges:true","--read-only",
+                      "--memory",str(cap),"--memory-swap",str(cap),"--cpus=2","--pids-limit=64",
+                      "--restart=no","--log-driver=none","--no-healthcheck",
+                      "--tmpfs","/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777",
+                      "--env","HOME=/tmp","--env","PYTHONDONTWRITEBYTECODE=1","-i",
+                      "--entrypoint","/usr/local/bin/python",IMAGE,"-I","-").stdout.strip()
+                  need(len(cid)==64 and all(x in "0123456789abcdef" for x in cid),"invalid container id")
+                  j=inspect(cid); h=j["HostConfig"]
+                  need(j["Image"]==CONFIG and j["Name"]=="/"+label and j["Config"]["User"]=="65534:65534" and label in j["Config"]["Labels"],"owner mismatch")
+                  need(h["Memory"]==h["MemorySwap"]==cap and h["NetworkMode"]=="none" and h["CgroupnsMode"]=="private" and h["ReadonlyRootfs"] and not h["Privileged"] and h["CapDrop"]==["ALL"],"Docker constraints")
+                  need(h["PidsLimit"]==64 and h["NanoCpus"]==2000000000 and not h.get("Binds") and not h.get("Mounts") and not h.get("Devices") and not h.get("PortBindings") and not h.get("CapAdd"),"unexpected devices/mounts/ports")
+                  keys={x.split("=",1)[0] for x in j["Config"]["Env"]}
+                  need(keys <= {"PATH","LANG","GPG_KEY","PYTHON_VERSION","PYTHON_SHA256","HOME","PYTHONDONTWRITEBYTECODE"},"unexpected env key")
+                  proc=docker("start","-ai",cid,input=code,check=False,timeout=45)
+                  end=inspect(cid)["State"]
+                  need(not end["Running"] and end["Status"]=="exited","container was not terminal")
+                  need(len(proc.stdout.encode())<=4096,"unexpected result length")
+                  out=json.loads(proc.stdout)
+                  need(out["memory.max"]==cap and out["memory.swap.max"]==0 and out["memory.oom.group"]==0,"wrong group0 proof")
+                  if negative:
+                      need(proc.returncode==42 and end["ExitCode"]==42 and out["result"]=="REJECT_CHILD_OOM" and out["accepted"] is False,"negative not rejected")
+                      need(out["child_rc"]==-9 and out["parent_reject_exit"]==42 and out["children_reaped"] is True,"negative reaping")
+                      need(all(v==0 for v in out["initial"].values()) and out["final"]["oom_kill"]>0 and out["final"]["oom"]>0 and out["memory.peak"]<=cap,"negative kernel events/peak")
+                      need("answer" not in out,"negative contained an answer")
+                      # Docker OOMKilled can reflect any member, not only PID1; record
+                      # actual value, never treat child OOM as success/accepted output.
+                  else:
+                      need(proc.returncode==0 and end["ExitCode"]==0 and not end["OOMKilled"] and out["result"]=="PASS","normal probe failed")
+                      need(out["single_pid_seccomp"] is True and out["thread_ok"] is True and out["fork_spawn_exec_denied"] is True and all(v==0 for v in out["events"].values()) and out["aggregate_peak"]<=cap,"normal seccomp/zero-event proof")
+                  print(json.dumps({"container_terminal_exit":end["ExitCode"],"docker_OOMKilled":end["OOMKilled"],
+                                    "negative":negative,"proof":out},sort_keys=True))
+              finally:remove_owned(label,cid if cid and len(cid)==64 else None)
+          def run(normal,negative):
+              host_preflight()
+              with tempfile.TemporaryDirectory(prefix="bob-docker-public-",dir=os.environ["RUNNER_TEMP"]) as d:
+                  os.environ["DOCKER_CONFIG"]=d
+                  prior=docker("image","inspect",IMAGE,check=False).returncode==0
+                  try:
+                      docker("pull","--platform=linux/amd64",IMAGE,timeout=90)
+                      im=json.loads(docker("image","inspect",IMAGE).stdout)[0]
+                      need(im["Id"]==CONFIG and im["Architecture"]=="amd64" and im["Os"]=="linux","image digest/config")
+                      one(normal,CAP,False)
+                      one(negative,96*1024**2,True)
+                      print("PASS synthetic normal + independent OOM rejection; no model authority")
+                  finally:
+                      if not prior:docker("image","rm",IMAGE,check=False)
+          if __name__=="__main__":
+              run(pathlib.Path(sys.argv[1]).read_text(),pathlib.Path(sys.argv[2]).read_text())
+          BOB073_GROUP0_PROBE_HOST_GROUP0_PY
+          printf "%s  %s\n" "ce34e25b1fe5bf9a2a6b3bc42e54515d5c559f41192e40b3909745353cacef0c" "$d/probe_host_group0.py" | sha256sum -c -
+          cat > "$d/probe_normal.py" <<'BOB073_GROUP0_PROBE_NORMAL_PY'
+          """Research-only additive x86-64 seccomp for one Python inference PID.
+          No child process or exec; ordinary native threads remain allowed.
+          """
+          import ctypes, errno, os, platform
+          from pathlib import Path
+          C=ctypes.CDLL(None,use_errno=True)
+          C.prctl.argtypes=[ctypes.c_int,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong]
+          C.prctl.restype=ctypes.c_int
+          class Insn(ctypes.Structure):
+              _fields_=[("code",ctypes.c_ushort),("jt",ctypes.c_ubyte),("jf",ctypes.c_ubyte),("k",ctypes.c_uint32)]
+          class Program(ctypes.Structure):
+              _fields_=[("len",ctypes.c_ushort),("filter",ctypes.POINTER(Insn))]
+          def status(name):
+              return next(s.split(":",1)[1].strip() for s in Path("/proc/self/status").read_text().splitlines() if s.startswith(name+":"))
+          def checked(v,msg):
+              if not v:raise RuntimeError(msg)
+          def install():
+              checked(platform.machine()=="x86_64" and ctypes.sizeof(ctypes.c_void_p)==8,"x86_64 ABI only")
+              prior=int(status("Seccomp_filters"))
+              # Linux classic BPF: load W absolute, jump EQ/JSET, RET K.
+              # seccomp_data nr=0, arch=4, argv[0] low word=16 (little endian x86_64).
+              # Bad architecture/x32 syscalls fail closed. Native thread clone has
+              # CLONE_THREAD; kernel enforces required VM/SIGHAND semantics.
+              LD=0x20; EQ=0x15; JS=0x45; RET=0x06
+              KILL=0x80000000; ALLOW=0x7fff0000; ERR=0x00050000
+              rows=[(LD,0,0,4),(EQ,1,0,0xc000003e),(RET,0,0,KILL),
+                    (LD,0,0,0),(JS,0,1,0x40000000),(RET,0,0,KILL)]
+              for nr in (57,58,59,322): # fork, vfork, execve, execveat
+                  rows.extend([(EQ,0,1,nr),(RET,0,0,ERR|errno.EPERM)])
+              # glibc's clone3 thread creation must fall back to clone.
+              rows.extend([(EQ,0,1,435),(RET,0,0,ERR|errno.ENOSYS)])
+              rows.extend([(EQ,0,3,56),(LD,0,0,16),(JS,1,0,0x00010000),
+                           (RET,0,0,ERR|errno.EPERM),(RET,0,0,ALLOW)])
+              filters=(Insn*len(rows))(*(Insn(*r) for r in rows))
+              p=Program(len(rows),filters)
+              # No root/CAP_SYS_ADMIN needed, monotonic additive kernel filter.
+              checked(C.prctl(38,1,0,0,0)==0,"PR_SET_NO_NEW_PRIVS failed")
+              if C.prctl(22,2,ctypes.addressof(p),0,0)!=0:
+                  raise OSError(ctypes.get_errno(),"PR_SET_SECCOMP failed")
+              checked(status("NoNewPrivs")=="1" and int(status("Seccomp_filters"))==prior+1,"filter installation unproved")
+              return prior+1
+          
+          """Synthetic-only test. Executed as unprivileged container PID 1 (no model/runtime)."""
+          import ctypes, json, os, platform, socket, subprocess, sys
+          from pathlib import Path
+          C=Path("/sys/fs/cgroup")
+          CAP=3758096384
+          def need(test,reason):
+              if not test: raise RuntimeError(reason)
+          def val(key): return (C/key).read_text().strip()
+          def events(): return {k:int(v) for k,v in (x.split() for x in val("memory.events").splitlines())}
+          def main():
+              need(os.getuid()==65534 and os.geteuid()==65534 and os.getpid()==1,"nonroot private PID namespace required")
+              status=dict(s.split(":",1) for s in Path("/proc/self/status").read_text().splitlines() if ":" in s)
+              need(int(status["CapEff"].strip(),16)==0 and status["NoNewPrivs"].strip()=="1","privileges")
+              need(Path("/proc/self/cgroup").read_text().strip()=="0::/","private cgroup namespace")
+              need(val("memory.max")==str(CAP) and val("memory.swap.max")=="0","memory/swap cap")
+              need(val("memory.oom.group")=="0","group0 equivalence test requires actual group0")
+              need(int(val("pids.max"))==64 and val("cpu.max").split()==["200000","100000"],"resource limits")
+              need(int(val("memory.current"))<128*1024*1024,"unexpected initial memory")
+              need(os.statvfs("/").f_flag & os.ST_RDONLY,"root not readonly")
+              need(os.statvfs(C).f_flag & os.ST_RDONLY,"cgroup not readonly")
+              need(set(p.name for p in Path("/sys/class/net").iterdir())=={"lo"},"network")
+              need(not Path("/var/run/docker.sock").exists() and not Path("/input").exists(),"unexpected host mount")
+              # Outbound attempt to reserved TEST-NET address, not a real service.
+              with socket.socket() as sock:
+                  sock.settimeout(1)
+                  result=sock.connect_ex(("192.0.2.1",443))
+                  need(result in (101,113),"not proven locally unroutable")
+              with socket.socket() as sock:
+                  sock.bind(("127.0.0.1",0)); need(sock.getsockname()[0]=="127.0.0.1","loopback")
+              initial=events(); need(initial and all(v==0 for v in initial.values()),"nonzero initial memory events")
+              baseline=int(val("memory.current"))
+              p=subprocess.Popen([sys.executable,"-c","import sys; x=bytearray(16*1024**2); print('ready',flush=True); sys.stdin.read()"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+              try:
+                  need(p.stdout.readline()=="ready\n","child allocation")
+                  own=bytearray(16*1024**2)
+                  current=int(val("memory.current")); peak=int(val("memory.peak"))
+                  need(current>=baseline+24*1024**2 and current<=peak<=CAP,"aggregate charge not observed")
+                  pids={int(x) for x in val("cgroup.procs").split()}; need(pids=={os.getpid(),p.pid},"unexpected tasks")
+              finally:
+                  if p.stdin: p.stdin.close()
+                  if p.wait(timeout=5): raise RuntimeError("child did not finish")
+              final=events()
+              need(final==initial and final.get("oom",1)==0 and final.get("oom_kill",1)==0,"OOM/events changed")
+              need({int(x) for x in val("cgroup.procs").split()}=={os.getpid()},"child leak")
+              import errno,threading
+              count=install()
+              worker=[]
+              t=threading.Thread(target=lambda:worker.append(threading.get_native_id()));t.start();t.join()
+              need(len(worker)==1 and worker[0]!=threading.get_native_id(),"native thread failed")
+              try:
+                  pid=os.fork()
+              except OSError as err:
+                  need(err.errno==errno.EPERM,"unexpected fork rejection")
+              else:
+                  if pid==0:os._exit(22)
+                  os.waitpid(pid,0);raise RuntimeError("fork allowed")
+              try:subprocess.run(['/usr/bin/true'],check=True)
+              except OSError as err:need(err.errno==errno.EPERM,"unexpected spawn rejection")
+              else:raise RuntimeError("spawn allowed")
+              try:os.execv('/usr/local/bin/python',['python','-c','raise SystemExit(29)'])
+              except OSError as err:need(err.errno==errno.EPERM,"unexpected exec rejection")
+              else:raise RuntimeError("exec allowed")
+              need({int(x) for x in val("cgroup.procs").split()}=={os.getpid()},"non-thread process after filter")
+              need(events()==final and all(v==0 for v in events().values()),"memory event after filter")
+              peak=int(val("memory.peak"));need(peak<=CAP,"peak after filter")
+              libc=ctypes.CDLL(None); libc.gnu_get_libc_version.restype=ctypes.c_char_p
+              need(sys.version_info[:3]==(3,12,16) and platform.machine()=="x86_64","base runtime")
+              glibc=libc.gnu_get_libc_version().decode()
+              need(tuple(map(int,glibc.split(".")))>=(2,27),"manylinux glibc")
+              print(json.dumps({"result":"PASS","python":platform.python_version(),"glibc":glibc,"uid":os.getuid(),
+                  "memory.max":CAP,"memory.swap.max":0,"memory.oom.group":0,"aggregate_current":current,
+                  "aggregate_peak":peak,"baseline":baseline,"events":final,"network_errno":result,
+                  "children_reaped":True,"single_pid_seccomp":True,"seccomp_filters":count,"thread_ok":True,"fork_spawn_exec_denied":True,"network":"lo only","root_readonly":True}))
+          if __name__=="__main__": main()
+          BOB073_GROUP0_PROBE_NORMAL_PY
+          printf "%s  %s\n" "19fa32ac6011fc7df9213fa21bfa46c438d641df86187c1d945a8bbe19aff5e3" "$d/probe_normal.py" | sha256sum -c -
+          cat > "$d/probe_oom.py" <<'BOB073_GROUP0_PROBE_OOM_PY'
+          """Independent 96MiB synthetic negative; no model, no accepted output."""
+          import errno,json,os,socket,subprocess,sys
+          from pathlib import Path
+          C=Path("/sys/fs/cgroup")
+          CAP=96*1024**2
+          def need(v,why):
+              if not v:raise RuntimeError(why)
+          def val(key):return (C/key).read_text().strip()
+          def events():return {k:int(v) for k,v in (x.split() for x in val("memory.events").splitlines())}
+          def main():
+              need(os.getuid()==65534 and os.geteuid()==65534 and os.getpid()==1,"nonroot private PID namespace")
+              need(Path("/proc/self/cgroup").read_text().strip()=="0::/","private cgroup")
+              need(val("memory.max")==str(CAP) and val("memory.swap.max")=="0" and val("memory.oom.group")=="0","tiny group0 cap")
+              need(val("pids.max")=="64","pids limit")
+              need(os.statvfs("/").f_flag & os.ST_RDONLY and os.statvfs(C).f_flag & os.ST_RDONLY,"read-only")
+              status=dict(s.split(":",1) for s in Path("/proc/self/status").read_text().splitlines() if ":" in s)
+              need(int(status["CapEff"].strip(),16)==0 and status["NoNewPrivs"].strip()=="1","privileges")
+              need({p.name for p in Path("/sys/class/net").iterdir()}=={"lo"},"network")
+              need(not Path("/var/run/docker.sock").exists() and not Path("/input").exists(),"unexpected mount")
+              need({int(x) for x in val("cgroup.procs").split()}=={1},"initial sole PID")
+              initial=events()
+              need(initial and all(v==0 for v in initial.values()),"nonzero initial events")
+              # Child intentionally bounded to max160 MiB private pages, kernel cap96 MiB.
+              # Touch every page explicitly. Positive oom_score_adj is self-only to
+              # encourage selecting child, no privilege escalation. If denied, HOLD.
+              code="""import os
+          with open('/proc/self/oom_score_adj','w') as f:f.write('500')
+          pages=[]
+          for n in range(10):
+           x=bytearray(16*1024**2)
+           for i in range(0,len(x),4096):x[i]=1
+           pages.append(x)
+          raise SystemExit(39)
+          """
+              p=subprocess.Popen([sys.executable,"-I","-c",code],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              try:rc=p.wait(timeout=15)
+              except BaseException:
+                  p.kill();p.wait();raise
+              final=events(); peak=int(val("memory.peak"))
+              need(rc==-9,"child was not actual OOM SIGKILL")
+              need(final.get("oom_kill",0)>initial.get("oom_kill",0) and final.get("oom",0)>initial.get("oom",0),"no proven OOM events")
+              need(0<peak<=CAP,"hard peak absent/over")
+              need({int(x) for x in val("cgroup.procs").split()}=={1},"child not reaped")
+              # Do NOT claim successful computation. Exactly one rejection proof.
+              print(json.dumps({"result":"REJECT_CHILD_OOM","accepted":False,"child_rc":rc,
+                                "memory.max":CAP,"memory.swap.max":0,"memory.oom.group":0,
+                                "memory.peak":peak,"initial":initial,"final":final,"parent_reject_exit":42,
+                                "children_reaped":True}),flush=True)
+              raise SystemExit(42)
+          if __name__=="__main__":main()
+          BOB073_GROUP0_PROBE_OOM_PY
+          printf "%s  %s\n" "bf380036681b5ace008fd0939b07aa80b120bcbf4710f2f9978cd53f5595e3ff" "$d/probe_oom.py" | sha256sum -c -
+          python3 "$d/probe_host_group0.py" "$d/probe_normal.py" "$d/probe_oom.py"

@@ -1,0 +1,1 @@
+Synthetic-only isolated Docker group0 normal + 96MiB deliberate child OOM rejection; no model, wheel, private data, or deployment.
