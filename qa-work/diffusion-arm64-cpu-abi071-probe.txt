@@ -1,0 +1,2 @@
+Bob AI 0.71: reviewed isolated ARM64 CPU-only ABI/API corrective compile feasibility.
+First probe failed its legacy-toolchain API sentinel check. No models, no OpenCL, no execution, no release, no artifacts.
