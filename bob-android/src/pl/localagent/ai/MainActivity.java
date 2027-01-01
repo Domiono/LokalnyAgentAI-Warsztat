@@ -1997,12 +1997,16 @@ public class MainActivity extends Activity {
         }
     }
     private JSONObject conversationRequest(JSONObject body)throws Exception {
+        return conversationRequest(body,null);
+    }
+    private JSONObject conversationRequest(JSONObject body,RequiredContext072.Requirement required)throws Exception {
         final String base="http://127.0.0.1:"+port;
         if(ModelProfiles.qwen3(model.getName()))body.put("chat_template_kwargs",new JSONObject().put("enable_thinking",false));
         int capacity=ModelProfiles.compact(model.getName())?2048:3072;
         JSONObject bounded;
-        try{bounded=ContextWindow059.fit(body,capacity,
-                candidate->ContextWindow059.tokens(candidate,(path,payload)->request(base+path,payload,true)));}
+        try{bounded=RequiredContext072.bounded(body,capacity,
+                candidate->ContextWindow059.tokens(candidate,(path,payload)->request(base+path,payload,true)),required);}
+        catch(RequiredContext072.Held held){throw new ConversationFailure070.Invalid(held.getMessage(),held);}
         catch(IOException known){if(ContextWindow059.LIMIT_MESSAGE.equals(known.getMessage())||ContextWindow059.COUNT_MESSAGE.equals(known.getMessage()))throw new ConversationFailure070.Invalid(known.getMessage(),known);throw known;}
         try{return request(base+"/v1/chat/completions",bounded,true);}
         catch(JSONException invalid){throw new ConversationFailure070.Invalid(ConversationFailure070.INVALID,invalid);}
@@ -9249,15 +9253,24 @@ public class MainActivity extends Activity {
             Exception failure059=null;
             try {
                 boolean writing059 = "writing".equals(tool);
-                JSONObject payload059 = ChatProtocol.conversation(ModelStop059.context(context), personalMemory(), assistantName(), writing059);
+                JSONArray notes072=personalMemory();
+                JSONObject payload059 = ChatProtocol.conversation(ModelStop059.context(context), notes072, assistantName(), writing059);
+                String memory072=notes072!=null&&notes072.length()>0?PersonalMemory.context(notes072,text):null;
+                JSONArray required072=DraftContext072.bind(context,payload059,text,writing059,memory072);
                 WritingCheck059.Generator checkedWriter059 = request059 -> {
                     turn059.check();
                     return ConversationFailure070.responseText(conversationRequest(request059));
                 };
                 boolean constrained059 = writing059 && model != null && ModelProfiles.BIELIK_SMALL.filename.equals(model.getName())
                         && model.length() == ModelProfiles.BIELIK_SMALL.size;
-                generated059 = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059, constrained059)
+                if(required072!=null)generated059=BoundWriting072.checked(text,payload059,required072,memory072,(request072,requirement072)->{
+                    turn059.check();
+                    return ConversationFailure070.responseText(conversationRequest(request072,requirement072));
+                });
+                else generated059 = writing059 ? WritingCheck059.checked(text, payload059, checkedWriter059, constrained059)
                         : checkedWriter059.write(payload059);
+            } catch (RequiredContext072.Held held) {
+                failure059=new ConversationFailure070.Invalid(held.getMessage(),held);
             } catch (Exception failure) {
                 failure059=failure;
             }

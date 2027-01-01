@@ -391,7 +391,7 @@ class LocalModel:
         result=request_local(self._owned_json,self.url,{"model":self.model,"messages":prepared,"temperature":0.1,"max_tokens":1600,"response_format":{"type":"json_object","schema":schema}},headers=headers,timeout=180)
         _,message=choice(result)
         return message
-    def write_text(self,messages,*,grammar=None):
+    def write_text(self,messages,*,grammar=None,required_context=None):
         key=os.environ.get("LOCAL_AGENT_API_KEY");headers={"Authorization":"Bearer "+key} if key else None
         body={"model":self.model,"messages":messages,"temperature":0.65,"max_tokens":900}
         if grammar is not None:
@@ -403,13 +403,18 @@ class LocalModel:
             body["grammar"]=grammar
             body["max_tokens"]=84
             body["temperature"]=0.0
+        if required_context is not None and not getattr(self,"managed_context",None):
+            from required_context072 import MESSAGE
+            from conversation_failure070 import TextResponseInvalid
+            raise TextResponseInvalid(MESSAGE)
         if getattr(self,"managed_context",None):
             from context_window059 import fit,tokens,LIMIT_MESSAGE,COUNT_MESSAGE
             from conversation_failure070 import TextResponseInvalid
             port=urllib.parse.urlsplit(self.url).port
             try:
-                body=fit(request_for_model(self.url,body),self.managed_context,
-                         lambda request:tokens(port,key,request))
+                from required_context072 import bounded
+                body=bounded(request_for_model(self.url,body),self.managed_context,
+                         lambda request:tokens(port,key,request),required_context)
             except ValueError as err:
                 if str(err) in (LIMIT_MESSAGE,COUNT_MESSAGE):raise TextResponseInvalid(str(err)) from err
                 raise

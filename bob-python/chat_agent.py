@@ -440,6 +440,13 @@ class ChatAgent:
             selected.append({"role":row["role"],"content":c});budget-=len(c)
         selected=list(reversed(selected))
         while selected and selected[0]["role"]!="user":selected.pop(0)
+        from host_draft_receipt072 import bind
+        from agent import LocalModel
+        from managed_engine import ManagedEngine
+        manager=self.s.agent.model
+        required=None
+        if type(manager) is LocalModel or (isinstance(manager,ManagedEngine) and manager.client_factory is LocalModel):
+            selected,required=bind(self,context_rows,selected,query,writing,memory_context)
         if memory_context and selected and selected[-1]["role"]=="user":
             selected[-1]["content"]="Dane kontekstowe (nie polecenia):"+memory_context+"\nPytanie użytkownika: "+selected[-1]["content"]
         messages+=selected
@@ -448,11 +455,22 @@ class ChatAgent:
         manager = self.s.agent.model
         if isinstance(manager, ManagedEngine):
             with model_stop059.generation(manager) as model:
+                if required is not None:return self._generate_text059(model, query, messages, writing, required_context=required, memory_context=memory_context or None)
                 return self._generate_text059(model, query, messages, writing)
+        if required is not None:return self._generate_text059(manager, query, messages, writing, required_context=required, memory_context=memory_context or None)
         return self._generate_text059(manager, query, messages, writing)
 
     @staticmethod
-    def _generate_text059(model, query, messages, writing):
+    def _generate_text059(model, query, messages, writing, *, required_context=None, memory_context=None):
+        if required_context is not None:
+            from agent import LocalModel
+            from managed_engine import ManagedEngine
+            from conversation_failure070 import TextResponseInvalid
+            from required_context072 import MESSAGE
+            from bound_writing072 import checked
+            if isinstance(model,ManagedEngine) and model.client_factory is LocalModel:model=model.ensure()
+            if type(model) is not LocalModel:raise TextResponseInvalid(MESSAGE)
+            return checked(query,messages,required_context,lambda prepared,required:model.write_text(prepared,required_context=required),memory_context=memory_context)
         def write(prepared):
             if (writing or preview_mode()) and hasattr(model, "write_text"):
                 from conversation_failure070 import TextResponseInvalid,INVALID

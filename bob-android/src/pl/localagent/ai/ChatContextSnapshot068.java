@@ -14,6 +14,7 @@ final class ChatContextSnapshot068 {
    if(anchor!=null)next.put("anchor",new JSONObject().put("kind",anchor.optString("kind")));
    copy.put(next);
   }
+  DraftContext072.mark(history,copy);
   return copy;
  }
 }
