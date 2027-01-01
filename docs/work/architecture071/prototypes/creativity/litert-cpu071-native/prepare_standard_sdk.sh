@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 here=$(cd -- "$(dirname -- "$0")" && pwd)
-sdk=$(realpath -- "$1")
+sdk=$(realpath -- "$1");scratch=$(realpath -- "$2")
 [[ -d "$sdk" && -n "${ANDROID_HOME:-}" && "$sdk" = "$(realpath -- "$ANDROID_HOME")" ]]
 tool="$sdk/cmdline-tools/latest/bin/sdkmanager";avd="$sdk/cmdline-tools/latest/bin/avdmanager"
 test -x "$tool" && test -x "$avd"
@@ -21,6 +21,8 @@ if (( ${#missing[@]} ));then
  fi
 fi
 python3 "$here/verify_standard_sdk.py" "$sdk"
-version=$("$sdk/emulator/emulator" -version 2>&1) || { printf '%s\n' "$version";echo 'HOLD exact standard emulator version/loader unavailable';exit 1; }
+python3 "$here/provision_emulator_deps.py" "$scratch" "$sdk"
+pulse_lib="$scratch/emulator-deps/usr/lib/x86_64-linux-gnu"
+version=$(env -u LD_PRELOAD "LD_LIBRARY_PATH=$pulse_lib:$pulse_lib/pulseaudio" "$sdk/emulator/emulator" -version 2>&1) || { printf '%s\n' "$version";echo 'HOLD exact standard emulator version/loader unavailable';exit 1; }
 printf '%s\n' "$version";grep -F 'Android emulator version 37.3.10.0 (build_id 16970787)' <<<"$version"
 echo 'PASS standard runner pinned official SDK/image/loader preflight; actual AVD/native boot pending'
