@@ -61,10 +61,11 @@ final class AppIntent069{
   if(modal&&match(SOURCE_CAP,body)&&(find(PLATFORM_CUE,body)||find(APK_CUE,body)))return scope?"build_info":unhandled?"other":"generic_info";
   if(match(BUILD,body)){if(scope)return modal&&!personal?"build_info":active?"build":"create_build";if(unhandled)return "other";return modal&&!personal?"generic_info":"missing";}
   if(contextual&&match(SOURCE,body))return active?"status":planned&&modal&&!personal?"docx_info":planned?"create":"other";
-  if(match(DOCX_CREATE,body)||match(DOCX_PACKAGE,body)){
+  String appBody=CapabilityLiteral073.resolve(body,new Pattern[]{DOCX_CREATE,DOCX_PACKAGE},java.util.Collections.singleton("docx"),CapabilityLiteral073.FORMATS);
+  if(match(DOCX_CREATE,appBody)||match(DOCX_PACKAGE,appBody)){
     if(secret(text))return "hold";
     if(modal&&!personal)return "docx_info";
-    return match(DOCX_PACKAGE,body)?"create_build":"create";
+    return match(DOCX_PACKAGE,appBody)?"create_build":"create";
   }
   if(prefix(APP_HEAD,body)&&find(PLATFORM_CUE,body)||prefix(APK_HEAD,body)&&find(MIXED,body)||contextual&&prefix(TEST,body)){
     if(secret(text)||find(MIXED,body)||find(EXTRA,body))return "hold";

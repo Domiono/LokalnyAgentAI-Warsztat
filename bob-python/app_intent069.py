@@ -75,10 +75,14 @@ def classify(text,prior=None,*,verified_program=False):
   return "generic_info" if modal and not personal else "missing"
  if contextual and SOURCE.fullmatch(body):
   return "status" if active else "docx_info" if planned and modal and not personal else "create" if planned else "other"
- if DOCX_CREATE.fullmatch(body) or DOCX_PACKAGE.fullmatch(body):
+ # Resolve only a unique adjacent-swapped format inside the complete existing
+ # DOCX capability grammar. Keep the original user message and effect policy.
+ from capability_literal073 import resolve
+ app_body=resolve(body,(DOCX_CREATE,DOCX_PACKAGE),{"docx"})
+ if DOCX_CREATE.fullmatch(app_body) or DOCX_PACKAGE.fullmatch(app_body):
   if sensitive(text) or scrub(text)!=text:return "hold"
   if modal and not personal:return "docx_info"
-  return "create_build" if DOCX_PACKAGE.fullmatch(body) else "create"
+  return "create_build" if DOCX_PACKAGE.fullmatch(app_body) else "create"
  # Mixed package/control request: never silently perform a safe prefix.
  # A local project/file-specific request is different and must retain existing
  # Godot/archive/inspection routes. Unknown quoted/hypothetical text likewise.
