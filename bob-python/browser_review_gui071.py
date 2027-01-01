@@ -41,7 +41,7 @@ class ReviewSession(VisibleReview):
     except (ValueError,TypeError,KeyError,research_stop059.Cancelled):return None
   return None
  def summary(self):
-  self.current_scope();return {'enabled':True,'session':self.scope,'pins':self.pinned(),'can_pin':bool(self.current and 'capture070' in self.current),'can_link':bool(self.raw is not None and self.current and self.raw_id==self.current['id']),'revision_pin071':self.revision_pin071(),'result':copy.deepcopy(self.result)}
+  self.current_scope();return {'enabled':True,'session':self.scope,'pins':self.pinned(),'can_pin':self.can_pin072(),'pin_status072':self.pin_status072(),'can_link':bool(self.raw is not None and self.current and self.raw_id==self.current['id']),'revision_pin071':self.revision_pin071(),'result':copy.deepcopy(self.result)}
  def offer_links(self,entry_id,root):
   self.current_scope();require(type(entry_id)is int and self.current and self.current['id']==entry_id)
   source=self.source();root=safe_text(root,550);scope=linked.Scope(self.scope,entry_id,root,source.requested_url,True);sha=digest(linked.scope_record(scope));rev=self.rev
@@ -123,6 +123,8 @@ def action_scoped(state,data):
   require(set(d)=={'confirmation'} and d['confirmation'] is True);b.change();return b.summary()
  if op=='review_pin':
   require(set(d)=={'id'});p=b.offer_pin(d['id'],explicit_event=True);b.held_offer=None;b.held_follow=None;b.held_typed=None;return p
+ if op=='review_remove_pin072':
+  require(set(d)=={'receipt_id','confirmation'} and d['confirmation'] is True);b.remove_pin072(d['receipt_id'],explicit_event=True);return b.summary()
  if op=='review_pin_approve':require(set(d)=={'token','display_sha','confirmation'} and d['confirmation'] is True);b.approve_pin(d['token'],d['display_sha'],explicit_event=True);return b.summary()
  if op=='review_compare':
   require(set(d)=={'ids','question','phrase','before','unit','after'} and type(d['ids']) is list);q=safe_text(d['question'],200);p=b.offer_compare(tuple(d['ids']),q,criteria(d),explicit_event=True);b.held_offer=None;b.held_follow=None;b.held_typed=None;return {**p,'display_question':q}

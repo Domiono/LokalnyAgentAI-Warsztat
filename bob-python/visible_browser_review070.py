@@ -87,9 +87,27 @@ class VisibleReview(Browser066):
         plan={'goal':record,'receipt_ids':list(receipt_ids),'revision':self.rev}
         token=secrets.token_hex(32);self.pending={'kind':'compare','revision':self.rev,'token':token,'plan_sha':digest(plan),'goal':goal,'ids':receipt_ids}
         return {'token':token,'plan':plan,'plan_sha':digest(plan),'network_attempted':False}
-    def _checked_pin(self,p):
+    def can_pin072(self):
+        self.current_scope()
+        try:
+            if len(self.pins)>=3 or not self.current:return False
+            r=self._checked(self.current);url=r['body']['sources'][0]['url']
+            return not any(p['url']==url for p in self.pins)
+        except (ValueError,TypeError,KeyError):return False
+    def pin_status072(self):
+        self.current_scope();out={}
+        for p in self.pins:
+            self._checked_pin(p,fresh=False)
+            out[p['receipt_id']]=self.now()<p['receipt']['body']['expires_ms']
+        return out
+    def remove_pin072(self,receipt_id,*,explicit_event=False):
+        self.current_scope();require(explicit_event is True and type(receipt_id)is str)
+        p=next((x for x in self.pins if hmac.compare_digest(x['receipt_id'],receipt_id)),None);require(p is not None)
+        self._checked_pin(p,fresh=False);self.current_scope();self.pins.remove(p);self.change()
+        return self.pinned()
+    def _checked_pin(self,p,*,fresh=True):
         r=p['receipt'];b=r['body'];src=b['sources'][0]
-        require(hmac.compare_digest(r['mac'],mac(self.key,b)) and digest(r)==p['receipt_id'] and b['scope']==self.scope and b['topic_sha']==digest(p['url']) and b['capture_question_sha']==digest('browser_public_selection070') and len(b['sources'])==1 and src['url']==p['url'] and src['rows']==p['rows'] and src['origin_sha']==digest({'url':p['url'],'raw_sha':src['raw_sha']}) and b['captured_ms']==p['captured_ms']<=self.now()<b['expires_ms'])
+        require(hmac.compare_digest(r['mac'],mac(self.key,b)) and digest(r)==p['receipt_id'] and b['scope']==self.scope and b['topic_sha']==digest(p['url']) and b['capture_question_sha']==digest('browser_public_selection070') and len(b['sources'])==1 and src['url']==p['url'] and src['rows']==p['rows'] and src['origin_sha']==digest({'url':p['url'],'raw_sha':src['raw_sha']}) and b['captured_ms']==p['captured_ms']<=self.now() and b['expires_ms']-b['captured_ms']==600_000 and (not fresh or self.now()<b['expires_ms']))
         return r
     def execute_compare(self,token,plan_sha,*,explicit_event=False):
         self.current_scope();p=self.pending

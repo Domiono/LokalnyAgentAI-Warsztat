@@ -40,10 +40,11 @@ final class NativeBrowserReview070 {
   byte[] signed=key.sign(Portable070.utf8(DOMAIN+GoalContract068.canonical(new JSONObject().put("purpose",purpose).put("body",b))));req(signed!=null&&signed.length==32);return Portable070.hex(signed);
  }
  private JSONObject sign(String purpose,JSONObject b)throws Exception{return new JSONObject().put("body",b).put("mac",tag(purpose,b));}
- private JSONObject checked(JSONObject r)throws Exception{
+ private JSONObject checked(JSONObject r)throws Exception{return checked(r,true);}
+ private JSONObject checked(JSONObject r,boolean fresh)throws Exception{
   guard();JSONObject b=r.getJSONObject("body");req(r.length()==2&&MessageDigest.isEqual(Portable070.unhex(r.getString("mac")),Portable070.unhex(tag("source",b))));
   req(b.getInt("version")==1&&b.getString("scope").equals(scope)&&b.getString("capture_question_sha").equals(GoalContract068.digest("browser_public_selection070")));
-  long at=b.getLong("captured_ms"),t=now.getAsLong();req(at>=0&&at<=t&&t<b.getLong("expires_ms")&&b.getLong("expires_ms")-at==TTL);
+  long at=b.getLong("captured_ms"),t=now.getAsLong();req(at>=0&&at<=t&&(!fresh||t<b.getLong("expires_ms"))&&b.getLong("expires_ms")-at==TTL);
   JSONArray sources=b.getJSONArray("sources");req(sources.length()==1);JSONObject s=sources.getJSONObject(0);String url=s.getString("url");PublicWeb.validate(new java.net.URI(url));
   req(b.getString("topic_sha").equals(GoalContract068.digest(url))&&s.getString("origin_sha").equals(GoalContract068.digest(new JSONObject().put("url",url).put("raw_sha",s.getString("raw_sha")))));
   JSONArray rows=s.getJSONArray("rows");req(rows.length()>0&&rows.length()<=24);return s;
@@ -90,8 +91,9 @@ final class NativeBrowserReview070 {
  synchronized void abort(Open o){if(pendingOpen==o)pendingOpen=null;}
  synchronized void navigateDisplayed(BrowserPanel.Entry e)throws Exception{guard();if(e!=current){raw=null;rawEntry=null;}current=e;change();}
  private Seen seenCurrent()throws Exception{guard();Seen s=observed.get(current);req(s!=null&&s.entry==current);checked(s.receipt);return s;}
- private JSONObject preview(Seen s)throws Exception{
-  JSONObject src=checked(s.receipt);return new JSONObject().put("entry_id",s.id).put("url",src.getString("url")).put("receipt_id",GoalContract068.digest(s.receipt)).put("rows",src.getJSONArray("rows")).put("captured_ms",s.receipt.getJSONObject("body").getLong("captured_ms"));
+ private JSONObject preview(Seen s)throws Exception{return preview(s,true);}
+ private JSONObject preview(Seen s,boolean fresh)throws Exception{
+  JSONObject src=checked(s.receipt,fresh);return new JSONObject().put("entry_id",s.id).put("url",src.getString("url")).put("receipt_id",GoalContract068.digest(s.receipt)).put("rows",src.getJSONArray("rows")).put("captured_ms",s.receipt.getJSONObject("body").getLong("captured_ms"));
  }
  synchronized JSONObject offerPin(BrowserPanel.Entry shown,boolean explicitEvent)throws Exception{
   req(explicitEvent&&shown==current&&pins.size()<3);Seen s=seenCurrent();JSONObject v=preview(s);for(Seen pin:pins)req(!pin.entry.address.equals(s.entry.address));
@@ -104,7 +106,15 @@ final class NativeBrowserReview070 {
   Pending p=own("pin",token,sha,explicitEvent);Seen s=seenCurrent();req(p.sha.equals(GoalContract068.digest(preview(s)))&&pins.size()<3);
   for(Seen pin:pins)req(!pin.entry.address.equals(s.entry.address));pins.add(s);change();return pinned();
  }
- synchronized JSONArray pinned()throws Exception{guard();JSONArray a=new JSONArray();for(Seen s:pins)a.put(preview(s));return cloneJson(new JSONObject().put("rows",a)).getJSONArray("rows");}
+ synchronized JSONArray pinned()throws Exception{guard();JSONArray a=new JSONArray();for(Seen s:pins)a.put(preview(s,false));return cloneJson(new JSONObject().put("rows",a)).getJSONArray("rows");}
+ synchronized boolean pinSelectable072(String receiptId)throws Exception{
+  guard();for(Seen s:pins)if(GoalContract068.digest(s.receipt).equals(receiptId)){checked(s.receipt,false);return now.getAsLong()<s.receipt.getJSONObject("body").getLong("expires_ms");}return false;
+ }
+ synchronized JSONArray removePin072(String receiptId,boolean explicitEvent)throws Exception{
+  guard();req(explicitEvent&&receiptId!=null);Seen target=null;
+  for(Seen s:pins)if(GoalContract068.digest(s.receipt).equals(receiptId))target=s;
+  req(target!=null);checked(target.receipt,false);guard();pins.remove(target);change();return pinned();
+ }
  private List<Seen> selected(List<String> ids)throws Exception{
   req(ids!=null&&ids.size()>=2&&ids.size()<=3&&new HashSet<>(ids).size()==ids.size());List<Seen> chosen=new ArrayList<>();
   for(String id:ids){Seen match=null;for(Seen s:pins)if(GoalContract068.digest(s.receipt).equals(id)){checked(s.receipt);match=s;}req(match!=null);chosen.add(match);}return chosen;
