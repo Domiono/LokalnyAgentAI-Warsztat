@@ -136,13 +136,27 @@ def command(text):
     return None
 
 
+def name_note(note):
+    m = _NAME_NOTE.fullmatch(" ".join(note.split()))
+    return m[1] if m else None
+
+
 def _user_name(notes):
     names = {}
+    denied = set()
     for note in notes:
-        m = _NAME_NOTE.fullmatch(" ".join(note.split()))
-        if m:
-            names.setdefault(normalize(m[1]), m[1])
-    if len(names) == 1:
+        value = name_note(note)
+        if value:
+            names.setdefault(normalize(value), value)
+        else:
+            # An explicitly negated identical self-name is a conflict, not a
+            # second name or inferred replacement. Do not ignore that denial.
+            words = note.split(maxsplit=1)
+            if len(words) == 2 and words[0].lower() == "nie":
+                value = name_note(words[1])
+                if value:
+                    denied.add(normalize(value))
+    if len(names) == 1 and not denied.intersection(names):
         return "Masz na imię " + next(iter(names.values())) + "."
     if names:
         return "Mam zapisane różne imiona. Napisz „Co pamiętasz?”, a potem usuń nieaktualny wpis poleceniem „Zapomnij, że…”."

@@ -175,13 +175,25 @@ final class PersonalMemory {
         return null;
     }
 
+    static String nameNote(String note) {
+        Matcher m = NAME_NOTE.matcher(SPACES.matcher(SEPARATORS.matcher(strip(note)).replaceAll(" ")).replaceAll(" "));
+        return m.matches() ? m.group(1) : null;
+    }
     private static String userName(JSONArray notes) {
         Map<String,String> names = new LinkedHashMap<>();
+        Set<String> denied = new HashSet<>();
         for (int i = 0; i < notes.length(); i++) {
-            Matcher m = NAME_NOTE.matcher(SPACES.matcher(SEPARATORS.matcher(strip(notes.optString(i))).replaceAll(" ")).replaceAll(" "));
-            if (m.matches()) names.putIfAbsent(normalize(m.group(1)), m.group(1));
+            String note = notes.optString(i), value = nameNote(note);
+            if (value != null) names.putIfAbsent(normalize(value), value);
+            else {
+                String[] words = SPACES.matcher(SEPARATORS.matcher(strip(note)).replaceAll(" ")).replaceAll(" ").split(" ", 2);
+                if (words.length == 2 && words[0].equalsIgnoreCase("nie")) {
+                    value = nameNote(words[1]);
+                    if (value != null) denied.add(normalize(value));
+                }
+            }
         }
-        if (names.size() == 1) return "Masz na imię " + names.values().iterator().next() + ".";
+        if (names.size() == 1 && Collections.disjoint(names.keySet(), denied)) return "Masz na imię " + names.values().iterator().next() + ".";
         if (!names.isEmpty())
             return "Mam zapisane różne imiona. Napisz „Co pamiętasz?”, a potem usuń nieaktualny wpis poleceniem „Zapomnij, że…”.";
         return "Nie mam zapisanego imienia. Możesz napisać np. „Zapamiętaj, że mam na imię Ala”.";

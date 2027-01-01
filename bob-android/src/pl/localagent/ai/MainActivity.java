@@ -6006,6 +6006,8 @@ public class MainActivity extends Activity {
                 JSONArray next = ChatProtocol.append(chatHistory, "user", text);
                 if (result.resetContext) next.getJSONObject(next.length()-1).put("context_reset", true);
                 next = ChatProtocol.append(next, "assistant", result.answer);
+                if ("user_name".equals(memoryCommand.action))
+                    next.getJSONObject(next.length()-1).put("anchor", new JSONObject().put("kind", "local_chat_history").put("personal_fact", true));
                 SharedPreferences.Editor edit = prefs.edit().putString("chat_history", next.toString());
                 if (result.notes != null) edit.putString("personal_memory", result.notes.toString());
                 if (!edit.commit()) throw new IOException("Zapis niepotwierdzony.");

@@ -88,7 +88,18 @@ final class PersonalFacts059 {
         return VERBS.containsKey(a) ? new Question("habit", b, a) : new Question("habit", a, b);
     }
 
+    private static Question sourceQuestion(String text) {
+        Question q = question(text);
+        if (q != null) return q;
+        PersonalMemory.Command own = PersonalMemory.command(text);
+        return own != null && "user_name".equals(own.action) ? new Question("self_name", "", "") : null;
+    }
+
     private static String match(Question q, String raw) {
+        if ("self_name".equals(q.kind)) {
+            String name = PersonalMemory.nameNote(raw);
+            return name == null ? null : "Masz na imię " + name + ".";
+        }
         // Keep the original spelling, including accents. Never take character
         // offsets from folded text because a ligature may have expanded.
         String clean = Normalizer.normalize(raw, Normalizer.Form.NFC)
@@ -169,6 +180,14 @@ final class PersonalFacts059 {
     static String answer(JSONArray notes, Question q) {
         if (q == null) return null;
         if (notes == null || notes.length() > PersonalMemory.MAX_NOTES) return PersonalMemory.STORAGE_ERROR;
+        if ("self_name".equals(q.kind)) {
+            for (int i = 0; i < notes.length(); ++i) {
+                if (!(notes.opt(i) instanceof String)) return PersonalMemory.STORAGE_ERROR;
+                String note = notes.optString(i);
+                if (note.isEmpty() || note.codePointCount(0, note.length()) > PersonalMemory.MAX_NOTE) return PersonalMemory.STORAGE_ERROR;
+            }
+            return PersonalMemory.apply(notes, new PersonalMemory.Command("user_name", "")).answer;
+        }
         Map<String,String> candidates = new LinkedHashMap<>();
         boolean ambiguous = false;
         for (int i = 0; i < notes.length(); ++i) {
@@ -236,7 +255,7 @@ final class PersonalFacts059 {
                 cited = displayed;
                 continue;
             }
-            Question q = question(text);
+            Question q = sourceQuestion(text);
             if (q == null || !displayed.equals(answer(notes, q))) return null;
             String found = null;
             for (int i = 0; i < notes.length(); i++) {

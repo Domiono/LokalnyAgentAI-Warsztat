@@ -9,7 +9,7 @@ from typing import NamedTuple
 import unicodedata
 
 from natural_chat import fold
-from personal_memory import MAX_NOTE, MAX_NOTES, STORAGE_ERROR, apply_stored, normalize, sensitive, stored
+from personal_memory import command, name_note, apply, MAX_NOTE, MAX_NOTES, STORAGE_ERROR, apply_stored, normalize, sensitive, stored
 
 _PREFIX = re.compile(
     r"^(?:(?:hej|czesc|witaj|bob|bobie|prosze|a|wiec)[, ]+){0,5}"
@@ -69,7 +69,18 @@ def question(text):
     return None
 
 
+def _source_question(text):
+    q = question(text)
+    if q is not None:
+        return q
+    own = command(text)
+    return Question("self_name", "") if own and own[0] == "user_name" else None
+
+
 def _match(q, raw):
+    if q.kind == "self_name":
+        name = name_note(raw)
+        return "Masz na imię " + name + "." if name else None
     # Work in whole words to keep the original spelling, including accents.
     raw = unicodedata.normalize("NFC", raw.strip()).removesuffix(".")
     words = raw.split()
@@ -132,6 +143,10 @@ def answer(notes, q):
         return None
     if not isinstance(notes, list) or len(notes) > MAX_NOTES:
         return STORAGE_ERROR
+    if q.kind == "self_name":
+        if any(not isinstance(note, str) or not 1 <= len(note) <= MAX_NOTE for note in notes):
+            return STORAGE_ERROR
+        return apply(notes, "user_name")[1]
     candidates = {}
     ambiguous = False
     for note in notes:
@@ -207,7 +222,7 @@ def _source(notes, history):
         if source_request(text):
             citations.append(displayed)
             continue
-        q = question(text)
+        q = _source_question(text)
         if q is None or displayed != answer(notes, q):
             return None
         matches = [note for note in notes if not sensitive(note) and _match(q, note)]

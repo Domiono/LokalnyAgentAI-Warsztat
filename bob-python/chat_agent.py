@@ -305,7 +305,8 @@ class ChatAgent:
                                 (json.dumps(replacement, ensure_ascii=False),))
             if reset:
                 self.db.execute("UPDATE chat_messages SET context_reset=1 WHERE id=(SELECT MAX(id) FROM chat_messages)")
-        return self.result(answer)
+        anchor = {"kind": "local_chat_history", "personal_fact": True} if action == "user_name" else None
+        return self.result(answer, anchor=anchor)
 
     def auto_enabled(self):
         row=self.db.execute("SELECT value FROM chat_options WHERE name='auto_workshop'").fetchone()
