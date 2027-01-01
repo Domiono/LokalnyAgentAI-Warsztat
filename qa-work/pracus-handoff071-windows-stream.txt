@@ -1,0 +1,1 @@
+QA only: observe exact flushed real stream, one authenticated browser request and exact persistent history.
