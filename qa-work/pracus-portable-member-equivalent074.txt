@@ -1,0 +1,1 @@
+Exact stage8 Bob 0.74 Windows packaged synthetic member-equivalent runtime gate, no model weights or publication.
