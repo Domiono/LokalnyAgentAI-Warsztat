@@ -1,0 +1,21 @@
+{
+  "actual_full_map_sha256": "dca08826f786a7ba8b1f0afab9a8d7363d82d780c5456be31f6141f0abe07be5",
+  "prior_actual_passed_cases": [
+    "default_off_explicit_opt_in_and_empty_plan_cancel",
+    "positive_exact_saved_glb",
+    "wrong_ray_actual_native_rejection",
+    "review_draft_preserved",
+    "expired_review_no_worker"
+  ],
+  "prior_case_proof_sha256": "d52ce6770eebfc601290e1d2317e0f1ddba5ed7ee47ea959da53878702f65515",
+  "prior_emitted_manifest_sha256": "621fa228879f461bf167af322363d7d297fc6bbb12a205752da05c23a004db3b",
+  "prior_head": "a689ccef3b39f37fb5e30f40ea244173d0a9d10d",
+  "prior_independently_verified_summary_sha256": "72f84a4e9331777b5403456e27315883138baaa1d9357b33aed50246ea64ffc3",
+  "prior_job": 164827630383,
+  "prior_raw_sha256": "86b21d6f7220f2ae06b946ae683f3b2c58c3a1172d2cde09931803dd4514afaa",
+  "prior_run": 53225995741,
+  "prior_status": "FAILURE during later QA logcat prefix assertion; first five independently verified actual complete cases, no same-run full pass",
+  "prior_tree": "8e854a85ae0239dc3908f8e67b87d08540c6cbc7",
+  "product_projection_sha256": "0080a6ae2ba7c31cf22cb0d338dae356d18ddaf37de9488f6a8d40a4ae763686",
+  "remainder_scope": "Actual new positive saved setup and expiry repeat, fresh explicit verified model and SAF cancel, project switch, foreign followup, new goal restart, reset; require exact same product for aggregate coverage."
+}
