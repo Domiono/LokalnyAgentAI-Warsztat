@@ -1,0 +1,1 @@
+One reviewed standard public Linux x86_64 offline namespace metadata diagnostic only. No model or runtime download, no inference, no network probe. Do not rerun.

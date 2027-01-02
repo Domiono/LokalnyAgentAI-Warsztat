@@ -1,0 +1,63 @@
+name: Gemma E2B 077 network namespace preflight only
+on:
+  push:
+    branches: ['bob/gemma4-e2b077-net-preflight-probe']
+    paths: ['qa-work/gemma4-e2b077-net-preflight-probe.txt']
+permissions:
+  contents: read
+jobs:
+  diagnostic-only:
+    if: github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.ref == 'refs/heads/bob/gemma4-e2b077-net-preflight-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact QA-only source and activation
+        shell: bash
+        env:
+          CREATED: ${{ github.event.created }}
+          FORCED: ${{ github.event.forced }}
+          BEFORE_SHA: ${{ github.event.before }}
+          EVENT_REPO_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == Domiono/LokalnyAgentAI-Warsztat && "$GITHUB_REF" == refs/heads/bob/gemma4-e2b077-net-preflight-probe && "$GITHUB_RUN_ATTEMPT" == 1 && "$EVENT_REPO_PRIVATE" == false && "$CREATED" == false && "$FORCED" == false ]]
+          [[ "$BEFORE_SHA" == 46b70366115183d1d09798def232ca327a91489b && "$(git rev-parse HEAD)" == "$GITHUB_SHA" && "$(git rev-parse HEAD^)" == 46b70366115183d1d09798def232ca327a91489b && "$(git rev-parse HEAD^^)" == ac4c6fb91a574b40a7219092a56dc3d7cab18ef6 ]]
+          [[ "$(git rev-parse 'HEAD~1^{tree}')" == 5e850b85f2ef16c9a4b6b89ed666dbdbecb6869e && "$(git rev-parse 'HEAD~2^{tree}')" == d30b12b9a909b45b5de437c5bf9a559ad6520d8c ]]
+          [[ "$(git diff-tree --no-commit-id --name-status -r HEAD^ HEAD)" == $'A\t.github/workflows/bob-gemma4-e2b077-net-preflight-probe.yml\nA\tqa-work/gemma4-e2b077-net-preflight-probe.txt' ]]
+          [[ "$(git diff-tree --no-commit-id --name-status -r HEAD^^ HEAD^)" == $'A\tqa-work/gemma4-e2b077-net-preflight-probe/manifest.sha256\nA\tqa-work/gemma4-e2b077-net-preflight-probe/preflight.py' ]]
+          P=qa-work/gemma4-e2b077-net-preflight-probe
+          printf '%s  %s\n' 56ada975aa596a4ba58e5fc81f3e66bd75f53e01f8920156166d6858ef379ebc "$P/manifest.sha256" | sha256sum -c -
+          (cd "$P" && sha256sum -c manifest.sha256)
+          [[ -f "$P/preflight.py" && ! -L "$P/preflight.py" && -f "$P/manifest.sha256" && ! -L "$P/manifest.sha256" ]]
+          git diff --exit-code
+          echo 'PASS exact 2 QA source additions and 2 activation additions; no model/runtime source'
+      - name: Read-only namespace proof with same scoped privilege drop, no acquisition
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          S="$(mktemp -d -- "$RUNNER_TEMP/gemma4-e2b077.XXXXXXXX")"
+          [[ -d "$S" && ! -L "$S" && "$(realpath "$S")" == "$S" && "$(dirname "$S")" == "$(realpath "$RUNNER_TEMP")" && "$(stat -c %u "$S")" == "$(id -u)" ]]
+          TOKEN="$(cat /proc/sys/kernel/random/uuid)"
+          printf '%s\n' "$TOKEN" > "$S/.owned-qa"
+          cleanup() {
+            [[ -d "$S" && ! -L "$S" && "$(realpath "$S")" == "$S" && "$(dirname "$S")" == "$(realpath "$RUNNER_TEMP")" && "$(basename "$S")" =~ ^gemma4-e2b077\.[A-Za-z0-9]{8}$ && "$(stat -c %u "$S")" == "$(id -u)" && -f "$S/.owned-qa" && ! -L "$S/.owned-qa" && "$(stat -c %u "$S/.owned-qa")" == "$(id -u)" && "$(cat "$S/.owned-qa")" == "$TOKEN" && "$TOKEN" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || { echo 'HOLD cleanup ownership guard'; return 1; }
+            rm -rf -- "$S" || { echo 'HOLD owned scratch cleanup failed'; return 1; }
+            [[ ! -e "$S" && ! -L "$S" ]] || { echo 'HOLD owned scratch remains'; return 1; }
+            echo 'PASS owned scratch removed; no artifact/cache upload'
+          }
+          trap 'rc=$?; trap - EXIT; cleanup || rc=1; exit "$rc"' EXIT
+          P=qa-work/gemma4-e2b077-net-preflight-probe
+          cp -a -- "$P/." "$S/"
+          (cd "$S" && sha256sum -c manifest.sha256)
+          PY=/usr/bin/python3
+          [[ -x "$PY" && "$(realpath "$PY")" == /usr/bin/python3.* ]]
+          "$PY" -I "$S/preflight.py" selftest
+          UID_QA="$(id -u)"; GID_QA="$(id -g)"; HOST_NET="$(readlink /proc/self/ns/net)"
+          [[ "$UID_QA" != 0 && "$GID_QA" != 0 ]]
+          OFFLINE=(sudo -n /usr/bin/unshare --net -- /usr/bin/setpriv --reuid "$UID_QA" --regid "$GID_QA" --clear-groups --no-new-privs /usr/bin/env -i PATH=/usr/bin:/bin HOME="$S" TMPDIR="$S" LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 "$PY" -I)
+          "${OFFLINE[@]}" "$S/preflight.py" namespace --parent-net "$HOST_NET" --uid "$UID_QA"
