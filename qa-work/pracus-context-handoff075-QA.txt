@@ -1,0 +1,1 @@
+Bob 0.75 contextual no-output ownership: exact synthetic native and Windows QA only; no model weights, no product activation.
