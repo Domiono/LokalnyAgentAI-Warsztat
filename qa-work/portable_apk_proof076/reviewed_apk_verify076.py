@@ -18,6 +18,33 @@ def bounded(raw,limit,partlimit,count):
   if any(i.is_dir() or stat.S_ISLNK(i.external_attr>>16) or i.flag_bits&1 or i.compress_type not in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED) or i.file_size>partlimit or not re.fullmatch(r'[A-Za-z0-9._/-]+',i.filename) or any(x in ('','.','..') for x in i.filename.split('/')) for i in infos):raise ValueError('archive member')
   if sum(i.file_size for i in infos)>limit:raise ValueError('archive expanded bounds')
   return {i.filename:z.read(i) for i in infos}
+def activity_fqn(package,name):
+ ident=r'[A-Za-z_$][A-Za-z0-9_$]*'
+ if type(package)is not str or not re.fullmatch(ident+r'(?:\.'+ident+r')+',package) or type(name)is not str or not name:raise ValueError('invalid component identity')
+ # Match Android/AAPT2 manifest semantics; never derive from the APK's claim.
+ if name.startswith('.'):canonical=package+name
+ elif '.' not in name:canonical=package+'.'+name
+ else:canonical=name
+ if not re.fullmatch(ident+r'(?:\.'+ident+r')+',canonical):raise ValueError('invalid component identity')
+ return canonical
+def manifest_evidence(bad,si):
+ lines=bad.splitlines()
+ packages=[l for l in lines if l.startswith('package:')]
+ launch=[l for l in lines if l.startswith('launchable-activity:')]
+ sdks=[l for l in lines if l.startswith('sdkVersion:')]
+ targets=[l for l in lines if l.startswith('targetSdkVersion:')]
+ permissions=[l for l in lines if l.startswith('uses-permission')]
+ issues=[]
+ if len(packages)!=1 or not packages[0].startswith(f"package: name='{si['package']}' versionCode='1' versionName='1.0'"):issues.append('package_version')
+ if len(launch)!=1 or not launch[0].startswith(f"launchable-activity: name='{si['activity']}'"):issues.append('launcher')
+ if sdks!=["sdkVersion:'28'"]:issues.append('min_sdk')
+ if targets!=["targetSdkVersion:'35'"]:issues.append('target_sdk')
+ if permissions:issues.append('uses_permission')
+ # Bounded parsed nonsecret values only, no raw command output/keys.
+ def parsed(seq,prefix,pattern):
+  if len(seq)!=1:return None
+  m=re.match(prefix+pattern,seq[0]);return m.group(1) if m else None
+ return issues,{'expected_package':si['package'],'expected_launcher':si['activity'],'observed_package':parsed(packages,r"package: name='",r"([A-Za-z0-9_.$]{1,160})'"),'observed_launcher':parsed(launch,r"launchable-activity: name='",r"([A-Za-z0-9_.$]{1,160})'"),'observed_min_sdk':parsed(sdks,"sdkVersion:'",r"([0-9]{1,3})'$"),'observed_target_sdk':parsed(targets,"targetSdkVersion:'",r"([0-9]{1,3})'$"),'package_count':len(packages),'launcher_count':len(launch),'permission_count':len(permissions)}
 def source_info(source,kind):
  provider,stem=PROVIDERS[kind]
  members=bounded(source,65536,65536,32)
@@ -26,7 +53,7 @@ def source_info(source,kind):
  app=manifest.find('application');acts=app.findall('activity') if app is not None else []
  uses=manifest.find('uses-sdk')
  if not pkg or len(acts)!=1 or uses is None or manifest.get(ANDROID+'versionCode')!='1' or manifest.get(ANDROID+'versionName')!='1.0' or uses.get(ANDROID+'minSdkVersion')!='28' or uses.get(ANDROID+'targetSdkVersion')!='35':raise ValueError('unexpected source manifest')
- return {'package':pkg,'activity':acts[0].get(ANDROID+'name'),'assets':{n:b for n,b in members.items() if n.startswith('assets/')},'members':members}
+ return {'package':pkg,'activity':activity_fqn(pkg,acts[0].get(ANDROID+'name')),'assets':{n:b for n,b in members.items() if n.startswith('assets/')},'members':members}
 def inspect(raw,anchor,tc=None,*,rebuild_dex=False):
  result={'state':'hold','source_verified':False,'signature_verified':False,'manifest_verified':False,'assets_verified':False,'source_dex_verified':False,'installed':False,'device_tested':False}
  try:
@@ -59,10 +86,10 @@ def inspect(raw,anchor,tc=None,*,rebuild_dex=False):
    if not any(re.search(r'^Verified using v'+ver+r' scheme .*: true$',cert,re.M) for ver in ('2','3')):return result
    result['signature_verified']=True
    bad=run(tc['aapt2'],'dump','badging',path)
-   package_lines=[l for l in bad.splitlines() if l.startswith('package:')]
-   launch=[l for l in bad.splitlines() if l.startswith('launchable-activity:')]
-   if len(package_lines)!=1 or not package_lines[0].startswith(f"package: name='{si['package']}' versionCode='1' versionName='1.0'") or len(launch)!=1 or not launch[0].startswith(f"launchable-activity: name='{si['activity']}'") or "sdkVersion:'28'" not in bad.splitlines() or "targetSdkVersion:'35'" not in bad.splitlines() or any(l.startswith('uses-permission') for l in bad.splitlines()):return result
-   run(tc['zipalign'],'-c','4',path)
+   issues,observed=manifest_evidence(bad,si);result.update(manifest_failures=issues,manifest_observed=observed)
+   if issues:return result
+   try:run(tc['zipalign'],'-c','4',path)
+   except (OSError,subprocess.SubprocessError):result['manifest_failures']=['zipalign'];return result
    result.update(state='signed_structure_verified',manifest_verified=True,apk_sha=SHA(apk),certificate_sha=digests[0],apk_member_sha={n:SHA(b) for n,b in actual.items()})
    # Optional independent source-to-DEX reproduction using only already exactly
    # validated reviewed Java members, no project scripts, processors or execution.

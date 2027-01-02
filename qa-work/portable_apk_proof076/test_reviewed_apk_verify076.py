@@ -27,6 +27,7 @@ def main():
    built=build(source);a=anchor(provider,built,'apk_ready',source);assert provider.verified_apk(built,a) is not None
    valid=v.inspect(built,a,tc,rebuild_dex=True)
    print(name,'actual valid',valid['state'],valid['signature_verified'],valid['manifest_verified'],valid['source_dex_verified'],flush=True)
+   print(name,'actual bounded manifest proof',json.dumps({'observed':valid.get('manifest_observed'),'predicate_failures':valid.get('manifest_failures')},sort_keys=True),flush=True)
    # Only synthetic own generated package. Repack reviewed contents without signing
    # blocks to verify the historical structural checker does not actually check signature.
    stem=v.PROVIDERS[provider.KIND][1]
