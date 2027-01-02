@@ -1,0 +1,115 @@
+name: Bob 0.78 final direct stage4 mixed-axis Windows QA
+on:
+  push:
+    branches: [bob/final-axis-editor078-windows]
+    paths: ['qa-work/final-axis-editor078-windows.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+jobs:
+  windows:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.ref == 'refs/heads/bob/final-axis-editor078-windows' && github.event.before == '66806ee0afcd8554364dfafc7881c4cc22842696'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 5
+      - name: Exact direct stage4 source and exclusive disposable Windows runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/axis_editor078_windows/owner.py']); assert hashlib.sha256(b).hexdigest()=='18a89ac5fe00f8fc65ec08137323be60799a9ff4e5e10eb43e46574b7d365296'; exec(compile(b,'owner','exec'))" create
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $root="$env:RUNNER_TEMP/bob-axis-editor078-native"
+          $proof="$root/proof";if (Test-Path -LiteralPath $proof) { throw 'fresh proof directory required' }; New-Item -ItemType Directory -Path $proof | Out-Null
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/axis_editor078_windows/materialize.py']); assert hashlib.sha256(b).hexdigest()=='e0903aeef754f4ec4b1a5758502e31f7e5838488ca6a2d0ce942eba013b6f518'; exec(compile(b,'materialize','exec'))" $env:GITHUB_SHA '66806ee0afcd8554364dfafc7881c4cc22842696' 'e496038ce943e240125f1022cba8d12508c32a85' 'fe640f677cd5c7827a308b4782ff6088e9fbeb7d45e5bd1510351effa8bdf2ec' | Tee-Object "$proof/source-proof.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Installed pinned Edge and prior exact official runtime provision
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference='Stop'
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/axis_editor078_windows/owner.py']); assert hashlib.sha256(b).hexdigest()=='18a89ac5fe00f8fc65ec08137323be60799a9ff4e5e10eb43e46574b7d365296'; exec(compile(b,'owner','exec'))" check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $root="$env:RUNNER_TEMP/bob-axis-editor078-native";$proof="$root/proof";$scratch="$root/axis-editor078-native";$exact="$scratch/exact"
+          if ((Get-Content "$proof/source-proof.json" -Raw | ConvertFrom-Json).product_map -cne '4cff092c1e819f96a0ef562db58b0162ebcf1a201aa730a3d3f6b232c35494dd') { throw 'exact direct geometry product absent' }
+          $allowed=@("${env:ProgramFiles(x86)}/Microsoft/Edge/Application/msedge.exe","$env:ProgramFiles/Microsoft/Edge/Application/msedge.exe")
+          $browser=$allowed | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+          if (-not $browser) { throw 'HOLD prior installed Edge not present' }
+          $browser=(Resolve-Path -LiteralPath $browser).Path
+          $bi=Get-Item -LiteralPath $browser -Force
+          if (($bi.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $bi.PSIsContainer) { throw 'system browser must be a regular file' }
+          $dir=$bi.Directory
+          while ($dir) { if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'unexpected browser path reparse point' }; $dir=$dir.Parent }
+          $browserSha=(Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant();$browserVersion=$bi.VersionInfo.ProductVersion
+          if ($browserSha -cne '16a60fd58dc3af1437acd28130f0b14e5bdeffb270ab2bebf2be5b40cdf7ff43' -or $browserVersion -cne '159.0.4402.55') { throw 'HOLD installed Edge differs from prior passing identity' }
+          @{distribution='installed_system_Microsoft_Edge';executable_sha256=$browserSha;product_version=$browserVersion;preexisting=$true;browser_download=$false} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$proof/system-browser.json"
+          "$browser" | Set-Content -Encoding utf8 "$root/edge-path.txt"
+          New-Item -ItemType Directory "$scratch/qa-runtime","$scratch/temp" | Out-Null
+          $env:TMP="$scratch/temp";$env:TEMP=$env:TMP;$env:TMPDIR=$env:TMP
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PYTHONPATH="$exact/bob-python;$exact/qa-work"
+          $qa="$exact/qa-work/geometry070";$archive="$scratch/manifold-3d-4.0.0.tgz";$nodeZip="$scratch/node-v24.24.0-win-x64.zip"
+          if ((Test-Path -LiteralPath $archive) -or (Test-Path -LiteralPath $nodeZip)) { throw 'fresh runtime paths required' }
+          curl.exe --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o $archive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python "$qa/provision_geometry_ci070.py" desktop "$qa/reference" $archive "$scratch/engine" $exact | Tee-Object "$proof/geometry-assets.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          curl.exe --fail --location --proto '=https' --max-time 120 --max-filesize 37858374 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -o $nodeZip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python "$qa/test_node_pin070.py" $nodeZip | Tee-Object "$proof/node-distribution.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Path "$proof/node-distribution.txt" -Pattern '^PASS actual exact official ZIP/exe/full distributed LICENSE provision')) { throw 'missing official distribution proof' }
+      - name: Actual visible mixed-axis Windows editor and DPAPI saved lineage
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference='Stop'
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/axis_editor078_windows/owner.py']); assert hashlib.sha256(b).hexdigest()=='18a89ac5fe00f8fc65ec08137323be60799a9ff4e5e10eb43e46574b7d365296'; exec(compile(b,'owner','exec'))" check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $root="$env:RUNNER_TEMP/bob-axis-editor078-native";$proof="$root/proof";$scratch="$root/axis-editor078-native";$exact="$scratch/exact";$qa="$exact/qa-work/axis_editor078_windows"
+          $browser=(Get-Content -Raw -LiteralPath "$root/edge-path.txt").Trim()
+          $bi=Get-Item -LiteralPath $browser -Force
+          if ($bi.VersionInfo.ProductVersion -cne '159.0.4402.55' -or (Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant() -cne '16a60fd58dc3af1437acd28130f0b14e5bdeffb270ab2bebf2be5b40cdf7ff43') { throw 'system browser changed' }
+          if ((Get-FileHash -LiteralPath "$qa/diagnostic078.py" -Algorithm SHA256).Hash.ToLowerInvariant() -cne '5a58801c165437bb496f07d7b48cf2bda805853e508373023546168bfdc97f46') { throw 'exact diagnostic source missing' }
+          $env:BOB_DISPOSABLE_HISTORY='1';$env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD='1'
+          $env:PLAYWRIGHT_BROWSERS_PATH="$scratch/browser-cache";$env:PYTHONPATH="$exact/bob-python;$qa";$env:TMP="$scratch/temp";$env:TEMP=$env:TMP;$env:TMPDIR=$env:TMP
+          Set-Location $scratch
+          python -B "$qa/diagnostic078.py" "$qa/browser078.py" "$scratch/node-v24.24.0-win-x64.zip" "$scratch/engine/geometry.mjs" $browser "$scratch/qa-runtime" 'f3a6c6de584b2bd85505b16ebbe40faf93fa16112a839fe88619d896fffe59de' *> "$scratch/native-private.log"
+          $rc=$LASTEXITCODE
+          foreach ($n in @('first-failure078.json','early-failure078.json','native-proof078.json')) { if (Test-Path -LiteralPath "$scratch/result/$n" -PathType Leaf) { Copy-Item -LiteralPath "$scratch/result/$n" -Destination "$proof/$n" } }
+          if (Test-Path -LiteralPath "$scratch/qa-runtime/native-reaped.json" -PathType Leaf) { Copy-Item -LiteralPath "$scratch/qa-runtime/native-reaped.json" -Destination "$proof/native-reaped.json" }
+          if ($rc -ne 0) { throw "HOLD actual native visible fixture exit $rc (bounded phase evidence only)" }
+          $p=Get-Content -Raw "$proof/native-proof078.json" | ConvertFrom-Json
+          if ($p.status -cne 'PASS_ACTUAL_WINDOWS_DPAPI_AXIS_EDITOR078' -or -not $p.actual_dpapi -or $p.worker_count -ne 7 -or $p.external_requests -ne 0 -or $p.page_errors -ne 0 -or -not $p.project_unchanged -or $p.protected_versions -ne 3 -or $p.protected_scopes -ne 2 -or -not $p.all_exports_unchanged -or $p.visible_old_Z_sha -cne 'd34f002ff6b6904884ed2c5f890edb0040793e202df115abfc3b4e37a14983a3') { throw 'exact native proof absent' }
+          $reaped=Get-Content -Raw "$proof/native-reaped.json" | ConvertFrom-Json
+          if (-not $reaped.browser_closed -or -not $reaped.all_reaped -or ($reaped.children | Where-Object {-not $_.reaped})) { throw 'owned children not reaped' }
+          if ((Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant() -cne '16a60fd58dc3af1437acd28130f0b14e5bdeffb270ab2bebf2be5b40cdf7ff43') { throw 'system browser changed' }
+          'axis-editor078 windows=0' | Set-Content -Encoding utf8 "$proof/status.txt"
+          Set-Location $env:GITHUB_WORKSPACE
+          git diff --exit-code HEAD -- bob-android bob-python
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Bounded proof only from verified owned root
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root="$env:RUNNER_TEMP/bob-axis-editor078-native";if (-not (Test-Path -LiteralPath $root)) { 'No owned root; no native proof'; exit 0 }
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/axis_editor078_windows/owner.py']); assert hashlib.sha256(b).hexdigest()=='18a89ac5fe00f8fc65ec08137323be60799a9ff4e5e10eb43e46574b7d365296'; exec(compile(b,'owner','exec'))" check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/axis_editor078_windows/emit.py']); assert hashlib.sha256(b).hexdigest()=='1efc8483c3a79312b48349f1ed501a7ea43e774a66afa3d835e95bfb3f3f63bf'; exec(compile(b,'emitter','exec'))" "$root/proof"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Exact owned scratch cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/axis_editor078_windows/owner.py']); assert hashlib.sha256(b).hexdigest()=='18a89ac5fe00f8fc65ec08137323be60799a9ff4e5e10eb43e46574b7d365296'; exec(compile(b,'owner','exec'))" cleanup
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
