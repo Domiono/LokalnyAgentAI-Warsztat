@@ -29,6 +29,12 @@ final class GeometryPilotAndroid070 {
    dialog.setOnDismissListener(x->{if(!accepted[0]&&current(e,scope)){try{state.discard(d.token,scope,true);}catch(Exception ignored){}}});dialog.show();
   }catch(Exception x){host.status(GeometryReviewState070.HOLD);}
  }
+ void openSpatial(String goal){
+  if(!host.validForeground()||claimed||picker.pending())return;
+  try{String scope=host.scope();long owner=epoch,serial=++formSerial;java.util.function.BooleanSupplier live=()->formSerial==serial&&!claimed&&!picker.pending()&&current(owner,scope);
+   SpatialAssemblyVisual075.show(host.activity(),goal,scope,live,proposal->{if(!live.getAsBoolean())return;try{GeometryAssemblyTyped071 plan=proposal.reviewed(goal,scope,true);if(!live.getAsBoolean())return;GeometryReviewState070.Draft d=state.offerAssembly(plan,scope,true);showAssemblyDraft(d,scope);}catch(Exception x){host.status(GeometryReviewState070.HOLD);}});
+  }catch(Exception x){host.status(GeometryReviewState070.HOLD);}
+ }
  void openAssembly(){if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryAssemblyVisual071.show(host.activity(),plan->draftAssembly(plan,serial));}
  private void draftAssembly(GeometryAssemblyTyped071 plan,long serial){
   if(formSerial!=serial||claimed||picker.pending()||!host.validForeground())return;

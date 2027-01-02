@@ -39,13 +39,17 @@ final class GeometryTypedPlan070 {
   GeometryReceiptBridge070.Ray ray()throws Exception{return new GeometryReceiptBridge070.Ray(origin,2,-1,clear,clear?0:Math.max(.00001,distance-.001),clear?0:distance+.001);}
   String summary(){return "Pionowo w dół od "+n(origin[0]*100)+" / "+n(origin[1]*100)+" / "+n(origin[2]*100)+" cm: "+(clear?"wolny przelot":"pierwsza powierzchnia po "+n(distance*100)+" cm (±1 mm)");}
  }
- private final byte[] source;private final double[] material,lo,hi;final int holes;private final Check[] checks;private final Part[] retainedParts;final String human;final double maxVolume;
+ private final byte[] source;private final double[] material,lo,hi;final int holes;private final Check[] checks;private final Part[] retainedParts;final String human;final double minVolume,maxVolume;
  GeometryTypedPlan070(List<Part> input,double[] m,double[] loCm,double[] hiCm,int holes,List<Check> checks)throws Exception{
+  this(input,m,loCm,hiCm,holes,checks,null);
+ }
+ GeometryTypedPlan070(List<Part> input,double[] m,double[] loCm,double[] hiCm,int holes,List<Check> checks,double[] objectiveVolume)throws Exception{
   need(input!=null&&input.size()>=1&&input.size()<=6&&m!=null&&m.length==5&&checks!=null&&checks.size()>=1&&checks.size()<=8,"Wybierz bryły, materiał i kontrolę.");
   retainedParts=input.toArray(new Part[0]);this.material=m.clone();for(double v:material)finite(v,0,1);
   lo=cm(loCm,-1500,1500);hi=cm(hiCm,-1500,1500);for(int i=0;i<3;i++)need(lo[i]<hi[i],"Nieprawidłowe granice modelu.");
   need(holes>=0&&holes<=20,"Liczba otworów.");this.holes=holes;this.checks=checks.toArray(new Check[0]);double vmax=1;
-  for(int i=0;i<3;i++)vmax*=hi[i]-lo[i];maxVolume=Math.min(1000,vmax+1.e-6);need(maxVolume>1.e-10,"Nieprawidłowa objętość.");
+  for(int i=0;i<3;i++)vmax*=hi[i]-lo[i];double broadMax=Math.min(1000,vmax+1.e-6);need(broadMax>1.e-10,"Nieprawidłowa objętość.");
+  if(objectiveVolume==null){minVolume=1.e-10;maxVolume=broadMax;}else{need(objectiveVolume.length==2,"Objective volume");minVolume=finite(objectiveVolume[0],1.e-10,broadMax);maxVolume=finite(objectiveVolume[1],1.e-10,broadMax);need(minVolume<maxVolume,"Objective volume range");}
   StringBuilder human=new StringBuilder("Bryły i działania — cm, osie X/Y/Z; Z jest wysokością:\n");
   int cost=0,depth=0;String shape=null;Op group=null;List<String> groupShapes=new ArrayList<>();
   for(int i=0;i<input.size();i++){Part p=input.get(i);need(p!=null&&(i==0?p.op==Op.BASE:p.op!=Op.BASE),"Kolejność brył.");cost+=p.cost();need(cost<=16000,"Budżet siatki.");
@@ -67,14 +71,14 @@ final class GeometryTypedPlan070 {
  double[] materialPercent(){return toCm(material);}
  GeometryTypedPlan070 withMaterialPercent(double[] values)throws Exception{
   need(values!=null&&values.length==5,"Materiał.");double[] m=new double[5];for(int i=0;i<5;i++)m[i]=BigDecimal.valueOf(finite(values[i],0,100)).movePointLeft(2).doubleValue();
-  return new GeometryTypedPlan070(Arrays.asList(retainedParts),m,toCm(lo),toCm(hi),holes,Arrays.asList(checks));
+  return new GeometryTypedPlan070(Arrays.asList(retainedParts),m,toCm(lo),toCm(hi),holes,Arrays.asList(checks),new double[]{minVolume,maxVolume});
  }
  String sourceText(){return new String(source,StandardCharsets.UTF_8);}
  byte[] source(){return source.clone();}
  /** Exact existing typed form facts for independently checked multi-part host assembly. */
  String assemblyApproved(){
   StringJoiner ray=new StringJoiner(",","[","]");for(Check r:checks)ray.add("{\"origin\":"+vec(r.origin)+",\"axis\":2,\"direction\":-1,\"hit\":"+(!r.clear)+"}");
-  return "{\"geometry\":"+sourceText()+",\"proof\":{\"bounds\":["+vec(lo)+","+vec(hi)+"],\"genus\":"+holes+",\"volume_range\":[0.0000000001,"+n(maxVolume)+"],\"rays\":"+ray+"}}";
+  return "{\"geometry\":"+sourceText()+",\"proof\":{\"bounds\":["+vec(lo)+","+vec(hi)+"],\"genus\":"+holes+",\"volume_range\":["+n(minVolume)+","+n(maxVolume)+"],\"rays\":"+ray+"}}";
  }
- GeometryReceiptBridge070 bridge()throws Exception{GeometryReceiptBridge070.Ray[] r=new GeometryReceiptBridge070.Ray[checks.length];for(int i=0;i<r.length;i++)r[i]=checks[i].ray();return new GeometryReceiptBridge070(source,material,lo,hi,holes,1.e-10,maxVolume,r);}
+ GeometryReceiptBridge070 bridge()throws Exception{GeometryReceiptBridge070.Ray[] r=new GeometryReceiptBridge070.Ray[checks.length];for(int i=0;i<r.length;i++)r[i]=checks[i].ray();return new GeometryReceiptBridge070(source,material,lo,hi,holes,minVolume,maxVolume,r);}
 }
