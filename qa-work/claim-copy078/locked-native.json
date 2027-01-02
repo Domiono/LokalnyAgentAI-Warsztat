@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "id": "copy-opposing-later",
+      "claim": "Pakiet Szron obsługuje format STL",
+      "negative": "Pakiet Szron nie obsługuje formatu STL.",
+      "q2": "Pakiet Szron format STL",
+      "urls": [
+        "https://rowan-notes.example.org/capability",
+        "https://beechnotes.example.net/capability",
+        "https://hemlock-guide.example.com/capability"
+      ],
+      "first": [
+        0,
+        1
+      ],
+      "second": [
+        0,
+        1,
+        2
+      ],
+      "expected": "conflict",
+      "input_claim": "Pakiet Szron obsluguje format STL"
+    },
+    {
+      "id": "conflict-present",
+      "claim": "System Mewa obsługuje format TIFF",
+      "negative": "System Mewa nie obsługuje formatu TIFF.",
+      "q2": "System Mewa format TIFF",
+      "urls": [
+        "https://lavender-data.example.org/capability",
+        "https://iris-manual.example.net/capability",
+        "https://mint-test.example.com/capability"
+      ],
+      "first": [
+        0,
+        2
+      ],
+      "second": [],
+      "expected": "conflict-first",
+      "input_claim": "System Mewa obsluguje format TIFF"
+    },
+    {
+      "id": "copy-unavailable",
+      "claim": "Program Lotos obsługuje format OBJ",
+      "negative": "Program Lotos nie obsługuje formatu OBJ.",
+      "q2": "Program Lotos format OBJ",
+      "urls": [
+        "https://cedar-handbook.example.org/capability",
+        "https://tulip-guide.example.net/capability",
+        "https://spruce-test.example.com/capability"
+      ],
+      "first": [
+        0,
+        1
+      ],
+      "second": [],
+      "second_status": 429,
+      "expected": "hold-one-polarity",
+      "input_claim": "Program Lotos obsluguje format OBJ"
+    },
+    {
+      "id": "copy-same-only",
+      "claim": "Silnik Nurt obsługuje format SVG",
+      "negative": "Silnik Nurt nie obsługuje formatu SVG.",
+      "q2": "Silnik Nurt format SVG",
+      "urls": [
+        "https://fern-guide.example.org/capability",
+        "https://chestnut-manual.example.net/capability",
+        "https://ash-test.example.com/capability"
+      ],
+      "first": [
+        0,
+        1
+      ],
+      "second": [
+        0,
+        1
+      ],
+      "expected": "hold-one-polarity",
+      "input_claim": "Silnik Nurt obsluguje format SVG"
+    },
+    {
+      "id": "unknown-provider-scope",
+      "claim": "Program Koral obsługuje format JPEG",
+      "negative": "Program Koral nie obsługuje formatu JPEG.",
+      "q2": "Program Koral format JPEG",
+      "urls": [
+        "https://poppy-doc.example.org/capability",
+        "https://fir-guide.example.net/capability",
+        "https://cypress-test.example.com/capability"
+      ],
+      "first": [
+        0,
+        1
+      ],
+      "second": [],
+      "expected": "hold-unknown-provider",
+      "mask_scope": true,
+      "input_claim": "Program Koral obsluguje format JPEG"
+    }
+  ]
+}

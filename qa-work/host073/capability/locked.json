@@ -1,0 +1,20 @@
+[
+{"id":"user","prompt":"zrób program do odczytu plików doxc na androida","expected":"create"},
+{"id":"fresh1","prompt":"Stwórz mi aplikację na Androidzie do otwierania dokumentów DCOX","expected":"create"},
+{"id":"fresh2","prompt":"Napisz prosty czytnik odcx na telefon z androidem offline","expected":"create"},
+{"id":"fresh3","prompt":"Czy możesz zrobić program do czytania plików .doxc na Androida?","expected":"docx_info"},
+{"id":"fresh4","prompt":"Zbuduj apk dla czytnika dcox na androida lokalnie","expected":"create_build"},
+{"id":"known","prompt":"Zrób program do odczytu plików DOC na Androida","expected":"other"},
+{"id":"macro","prompt":"Zrób program do odczytu plików DOCM na Androida","expected":"other"},
+{"id":"substitution","prompt":"Zrób program do odczytu plików DOCZ na Androida","expected":"other"},
+{"id":"unrelated","prompt":"Zrób program do odczytu plików PDF na Androida","expected":"other"},
+{"id":"unrelated_swap","prompt":"Zrób program do odczytu plików fd p na Androida","expected":"other"},
+{"id":"mixed_upload","prompt":"Zrób program do odczytu plików doxc na Androida i wyślij na GitHub","expected":"hold"},
+{"id":"mixed_install","prompt":"Zrób program do odczytu plików dcox na Androida, zainstaluj go","expected":"hold"},
+{"id":"file","prompt":"Zrób program do odczytu plików raport.doxc na Androida","expected":null},
+{"id":"path","prompt":"Zrób program do odczytu plików folder/doxc na Androida","expected":null},
+{"id":"discussion","prompt":"Co wiesz o formacie doxc?","expected":null},
+{"id":"quoted","prompt":"Czy słowa zrób program do odczytu plików doxc na androida są poleceniem?","expected":null},
+{"id":"two_formats","prompt":"Zrób program do odczytu plików doxc i PDF na Androida","expected":"hold"},
+{"id":"exact","prompt":"Zrób program do odczytu plików DOCX na Androida","expected":"create"}
+]
