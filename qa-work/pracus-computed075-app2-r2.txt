@@ -1,0 +1,1 @@
+Blind app2 only native QA observation correction, exact original source unchanged; original native HOLD preserved.
