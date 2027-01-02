@@ -6,6 +6,57 @@ import org.json.*;
 /** Fresh capture only of selected verified source, compare bounded literal excerpts. */
 final class ResearchRefresh054{
  static Integer request(String text){Matcher m=Pattern.compile("(?:odswiez|odczytaj ponownie|sprawdz ponownie) zrodlo\\s+s?(\\d{1,2})[.!?]*").matcher(ResearchPolicy.fold(text));return m.matches()?Integer.parseInt(m.group(1)):null;}
+
+ static int[] batchRequest(String text){
+  if(text==null)return null;
+  String t=ResearchPolicy.fold(text).trim().replaceFirst("[ .!?]+$","");
+  if(!Pattern.compile("^(?:odswiez|odczytaj ponownie|sprawdz ponownie) zrodla(?=\\s|$)").matcher(t).find())return null;
+  if(text.length()>350)return new int[0];for(int c=0;c<text.length();c++)if(text.charAt(c)<32)return new int[0];
+  Matcher h=Pattern.compile("(?:odswiez|odczytaj ponownie|sprawdz ponownie) zrodla(?:\\s+(.*))?").matcher(t);
+  if(!h.matches())return new int[0];String b=h.group(1)==null?"":h.group(1);
+  if(!b.matches("s[1-9](?:(?:, ?| (?:i|oraz) )s[1-9]){1,2}"))return new int[0];
+  Matcher m=Pattern.compile("s([1-9])").matcher(b);List<Integer> selected=new ArrayList<>();while(m.find())selected.add(Integer.parseInt(m.group(1)));
+  int[] out=new int[selected.size()];for(int i=0;i<out.length;i++)out[i]=selected.get(i);return out;
+ }
+ static final String BATCH_HOLD="Nie potwierdziłem pełnego odświeżenia wskazanego zestawu. Zachowuję poprzednie odczyty; nie łączę częściowo odświeżonych danych.";
+ static final String BATCH_SCOPE="Wskaż dwa lub trzy różne numery odczytanych źródeł z bieżącego zestawienia. Nie szukam nowych adresów.";
+ static Result runBatch(JSONObject a,int[] indexes,PublicResearch.Reader reader,PublicResearch.Progress progress,PublicResearch.Preview preview){
+  JSONObject keep=setEnabled(a)&&!ResearchAudit059.sources(a).isEmpty()?a:null;
+  if(!TurnCeiling071.permits(TurnCeiling071.Effect.PUBLIC_READ))return new Result(TurnCeiling071.MESSAGE,keep);
+  if(indexes==null||indexes.length<2||indexes.length>3||keep==null)return new Result(BATCH_SCOPE,keep);
+  try{
+   String q=ResearchRefine061.safe(a.optString("research_query"));if(q==null||ResearchMore054.saved(a)==null)return new Result(BATCH_SCOPE,keep);
+   int keys=PageEvidence.localKeys(q).size();if(keys<1||keys>PageEvidence.MAX_QUERY_TERMS)return new Result(BATCH_SCOPE,keep);
+   Set<Integer> selected=new LinkedHashSet<>();Set<String> urls=new HashSet<>();
+   for(int i:indexes){JSONObject row=target(a,i);if(!selected.add(i)||row==null||ResearchAudit059.quoted(row).isEmpty()||!urls.add(row.getString("url")))return new Result(BATCH_SCOPE,keep);}
+   JSONObject working=a;int n=0;
+   for(int i:indexes){
+    ResearchStop059.check();if(progress!=null)progress.report("Odczytuję wybrane źródło S"+i+" ("+(++n)+"/"+indexes.length+")…");
+    Result stage=run(working,i,reader);
+    if(stage.evidence==working||stage.evidence==null)return new Result(BATCH_HOLD,a);
+    working=stage.evidence;
+   }
+   ResearchStop059.check();
+   if(!GoalContract068.digest(a.getJSONArray("sources")).equals(GoalContract068.digest(working.getJSONArray("sources")))||ResearchAudit059.sources(working).isEmpty())return new Result(BATCH_HOLD,a);
+   JSONArray rows=working.getJSONArray("read_sources"),before=a.getJSONArray("read_sources");
+   for(int i=1;i<=rows.length();i++){
+    JSONObject r=rows.getJSONObject(i-1);
+    if(selected.contains(i)){if(ResearchAudit059.quoted(r).isEmpty())return new Result(BATCH_HOLD,a);}
+    else if(!GoalContract068.digest(r).equals(GoalContract068.digest(before.getJSONObject(i-1))))return new Result(BATCH_HOLD,a);
+   }
+   List<String> labels=new ArrayList<>();for(int i:indexes)labels.add("[S"+i+"]");
+   StringBuilder out=new StringBuilder("Odświeżyłem wszystkie wybrane źródła: "+String.join(", ",labels)+". Porównuję tylko te odczyty. Numery i adresy bez zmian.");
+   for(int i=1;i<=rows.length();i++){
+    JSONObject r=rows.getJSONObject(i-1),d=r.optJSONObject("source_dates065");
+    out.append("\n[S"+i+"] "+r.getString("url")+" — "+(selected.contains(i)?"ponowny odczyt":"wcześniejszy odczyt, nie pobierano ponownie")+"\n"+CaptureTime053.label(r)+"\nPublikacja deklarowana: "+SourceDates065.label(d==null?null:d.optJSONObject("published"))+"\nAktualizacja deklarowana: "+SourceDates065.label(d==null?null:d.optJSONObject("updated")));
+   }
+   for(int x=0;x<indexes.length;x++)for(int y=x+1;y<indexes.length;y++)out.append("\n").append(ResearchAudit059.result(working,new ResearchAudit059.Request(indexes[x],indexes[y])).answer);
+   out.append("\nDaty są deklaracjami stron, a czas odczytu nie potwierdza aktualności ani prawdziwości. Nie szukałem nowych adresów.");
+   if(out.length()>12000)return new Result(BATCH_HOLD,a);
+   if(preview!=null)for(int i:indexes){JSONObject r=rows.getJSONObject(i-1);preview.show(r.getString("url"),"Ponowny odczyt S"+i,String.join("\n",ResearchAudit059.quoted(r)));}
+   return new Result(out.toString(),working);
+  }catch(ResearchStop059.Cancelled stop){throw stop;}catch(Exception invalid){ResearchStop059.check();return new Result(BATCH_HOLD,a);}
+ }
  static JSONObject target(JSONObject a,int index){
   if(a==null||!"research".equals(a.optString("kind")))return null;
   for(SourceLinks053.Link l:SourceLinks053.verified(a))if(l.number==index)return a.optJSONArray("read_sources").optJSONObject(index-1);

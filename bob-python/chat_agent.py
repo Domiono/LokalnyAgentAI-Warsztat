@@ -736,6 +736,12 @@ class ChatAgent:
         projected=self.history(context_only=True,_with_ids=True)
         immediate_prior=self.immediate_context_user(projected)
         previous=[{k:v for k,v in row.items() if k!="_context_id"} for row in projected];a=self.last_anchor()
+        import research_refresh054
+        refresh_batch=research_refresh054.batch_request(text)
+        if refresh_batch is not None:
+            self.add("user",text if refresh_batch else "Wybór źródeł do ponownego odczytu (nieprawidłowy zakres)")
+            answer,kept=research_refresh054.run_batch(a,refresh_batch,progress=progress,preview=preview)
+            return self.result(answer,anchor=kept)
         import docx_transfer069
         transfer_result=docx_transfer069.route(self,text,a)
         if transfer_result is not None:return transfer_result

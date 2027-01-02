@@ -142,7 +142,8 @@ class ResearchStop(unittest.TestCase):
         calls, prior = [], []
         def read(url):
             calls.append(url)
-            text = HTML if url == A else HTML.replace(b"4 GB", b"8 GB")
+            exact = HTML.replace(b"co najmniej ", b"")
+            text = exact if url == A else exact.replace(b"4 GB", b"8 GB")
             return public_web.extract(b"<main>" + text + filler + b"</main>", url)
         for _ in range(2):
             with stop.observe(lambda _: None, lambda: False):

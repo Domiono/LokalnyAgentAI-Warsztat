@@ -210,7 +210,8 @@ public final class TestResearchStop059 {
                 "program RAM", "program RAM", matches(), progress -> {}, (u,t,b) -> {},
                 Collections.emptySet(), url -> {
                     visited.add(url);
-                    return PublicWeb.extractPage(url, A.equals(url) ? article : article.replace("4 GB", "8 GB"));
+                    String exact=article.replace("co najmniej ", "");
+                    return PublicWeb.extractPage(url, A.equals(url) ? exact : exact.replace("4 GB", "8 GB"));
                 }));
             ensure(signal.finish() && outcome.text.contains("[S1] 4 GB, [S2] 8 GB"), "missing values");
             JSONObject a = ResearchMore054.anchor("program RAM", outcome, Collections.emptySet(), 1);

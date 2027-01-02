@@ -32,14 +32,36 @@ def _quote(raw):
     return line
 
 
+# For additional explicit unit types, scan a complete numeric + unit token
+# first, then reuse the existing exact scalar parser. This avoids prefix
+# ambiguities from applying the table's full-cell regex as a substring regex.
+_EXPLICIT_TOKEN = re.compile(r"(?<!\S)([0-9][0-9.,]*) ([\w%]+)(?=$|[ .,!?;:])")
+_QUALIFIED = re.compile(r"(?:\b(?:około|ok\.|approx\.?|approximately|roughly|minimum|maximum|min\.|max\.|at least|at most|co najmniej|co najwyżej|od|do)\s*)$", re.IGNORECASE)
+def _explicit_measure(line):
+    import table_schema075
+    matches=list(_EXPLICIT_TOKEN.finditer(line))
+    if len(matches)!=1:return None
+    m=matches[0];before,after=line[:m.start()],line[m.end():]
+    if (modified(before) or _QUALIFIED.search(before)
+            or after.lstrip().startswith(("/", "⁄", "∕"))
+            or any(c.isdigit() for c in before+after)):return None
+    # In prose both 1,000 and 1.000 can mean grouping or decimals.
+    # Keep only integer or one/two decimal digits; explicit table cells differ.
+    if not re.fullmatch(r"[0-9]+(?:[.,][0-9]{1,2})?", m.group(1)):return None
+    value=table_schema075.value(m.group())
+    if value is None:return None
+    number,unit=value
+    return (before,unit,after),number,m.group()
+
 def _measure(line):
     m = _MEASURE.search(line)
     if not m:
-        return None
+        return _explicit_measure(line)
     before, after = line[:m.start()], line[m.end():]
     # Other digits can indicate a range, thousands separator, model or date.
     # Skip such cases instead of comparing different contexts.
-    if (modified(before) or after.lstrip().startswith(("/", "⁄", "∕"))
+    if (modified(before) or _QUALIFIED.search(before)
+            or after.lstrip().startswith(("/", "⁄", "∕"))
             or any(c.isdigit() for c in before + after)):
         return None
     amount, unit = m.groups()
