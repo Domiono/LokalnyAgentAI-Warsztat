@@ -1,0 +1,1 @@
+Bob 0.74 owner continuity: exact synthetic native and Windows QA only. No product activation.
