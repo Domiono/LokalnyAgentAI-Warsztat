@@ -63,6 +63,69 @@ def signature(n):
         if len(ps)>40 or any(not ident(x.name) for x in ps):return None
         return inspect.Signature(ps)
     except (ValueError,TypeError):return None
+def constructor_signature(node):
+    """Plain class only; exclude inheritance, metaclass, decorators and descriptors."""
+    if node.bases or node.keywords or node.decorator_list or getattr(node,'type_params',[]):return None
+    methods={}
+    for n in node.body:
+        if isinstance(n,ast.Expr) and isinstance(n.value,ast.Constant) and isinstance(n.value.value,str) and n is node.body[0]:continue
+        if not isinstance(n,ast.FunctionDef) or n.decorator_list or n.name in methods or (n.name.startswith('__') and n.name!='__init__'):return None
+        methods[n.name]=n
+    init=methods.get('__init__')
+    if init is None:return None
+    sig=signature(init)
+    if sig is None:return None
+    params=list(sig.parameters.values())
+    if not params or params[0].kind not in (P.POSITIONAL_ONLY,P.POSITIONAL_OR_KEYWORD) or params[0].default is not P.empty:return None
+    return (init.lineno,sig.replace(parameters=params[1:]))
+
+def class_escapes(parsed,modules):
+    """Hold visible class/module aliases escaping direct use or mutating class shape.
+    Static only: external runtime code may still change classes; no claim otherwise.
+    """
+    unsafe_classes=set()
+    if not any(m['classes'] for m in parsed.values()):return unsafe_classes
+    for path,m in parsed.items():
+        parents={id(c):n for n in ast.walk(m['tree']) for c in ast.iter_child_nodes(n)}
+        # A class reference in its own declaration module may escape or be
+        # rebound through an alias; direct calls are the only accepted use.
+        refs={name:('class',path,name,()) for name in m['classes']}
+        for root,entry in m['aliases'].items():
+            kind,target,tail,_=entry
+            if kind=='function' and tail in parsed[target]['classes']:
+                refs[root]=('class',target,tail,())
+            elif kind=='module' and parsed[target]['classes']:
+                refs[root]=('module',target,None,tail)
+        # Rebinding via imported aliases not present in the unique map is
+        # ambiguous; conservatively hold all target constructors.
+        for n in m['tree'].body:
+            if isinstance(n,ast.ImportFrom):
+                mod=absol(n.module,n.level,m['package']);target=modules.get(mod)
+                if target:
+                    for a in n.names:
+                        if a.name in parsed[target]['classes'] and (a.asname or a.name) not in refs:unsafe_classes.add((target,a.name))
+            elif isinstance(n,ast.Import):
+                for a in n.names:
+                    target=modules.get(a.name)
+                    if target and (a.asname or a.name.split('.')[0]) not in refs:
+                        unsafe_classes.update((target,k) for k in parsed[target]['classes'])
+        for n in ast.walk(m['tree']):
+            if isinstance(n,ast.Attribute) and isinstance(n.ctx,(ast.Store,ast.Del)) and n.attr in ('__init__','__new__','__class__','__bases__','__mro__','__signature__'):
+                unsafe_classes.update((q,k) for q,t in parsed.items() for k in t['classes'])
+            if not isinstance(n,ast.Name) or not isinstance(n.ctx,ast.Load) or n.id not in refs:continue
+            kind,target,name,tail=refs[n.id];parent=parents.get(id(n));cur=n;attrs=[]
+            while isinstance(parent,ast.Attribute) and parent.value is cur:
+                attrs.append(parent.attr);cur=parent;parent=parents.get(id(cur))
+            direct=isinstance(parent,ast.Call) and parent.func is cur
+            if kind=='class':
+                if attrs or not direct:unsafe_classes.add((target,name))
+            elif len(attrs)<=len(tail) or tuple(attrs[:len(tail)])!=tail:
+                unsafe_classes.update((target,k) for k in parsed[target]['classes'])
+            else:
+                name=attrs[len(tail)]
+                if name in parsed[target]['classes'] and (len(attrs)!=len(tail)+1 or not direct):unsafe_classes.add((target,name))
+    return unsafe_classes
+
 def bind(sig,n):
     if len(n.args)+len(n.keywords)>40 or any(isinstance(x,ast.Starred) for x in n.args) or any(x.arg is None for x in n.keywords):return None
     kw=[x.arg for x in n.keywords]
@@ -130,7 +193,7 @@ def inspect_sources(paths,sources):
             binds=ModuleBindings();binds.visit(tree)
             imports={a.asname or (a.name.split('.')[0] if isinstance(n,ast.Import) else a.name) for n in tree.body if isinstance(n,(ast.Import,ast.ImportFrom)) for a in n.names}
             dynamic=unsafe(nodes,imports)
-            parsed[p]={'name':name,'tree':tree,'table':tab,'binds':binds.names,'unsafe':dynamic,'dynamic':dynamic,'init':p.endswith('/__init__.py'),'defs':{},'aliases':{},'imports':imports,'deps':set()}
+            parsed[p]={'name':name,'tree':tree,'table':tab,'binds':binds.names,'unsafe':dynamic,'dynamic':dynamic,'init':p.endswith('/__init__.py'),'defs':{},'classes':set(),'aliases':{},'imports':imports,'deps':set()}
         except (SyntaxError,ValueError,TypeError,RecursionError):result['unsupported_modules']+=1
     ambiguous={k for k,v in names.items() if len(v)!=1}
     # Native extension or module/package collision in visible scope: no guessing.
@@ -153,6 +216,10 @@ def inspect_sources(paths,sources):
             if isinstance(n,ast.FunctionDef) and not n.decorator_list and m['binds'][n.name]==1 and ident(n.name):
                 sig=signature(n)
                 if sig is not None:m['defs'][n.name]=(n.lineno,sig)
+            elif isinstance(n,ast.ClassDef) and m['binds'][n.name]==1 and ident(n.name):
+                decl=constructor_signature(n)
+                if decl is not None:m['defs'][n.name]=decl;m['classes'].add(n.name)
+
     def getmod(name):
         p=modules.get(name) if name and not conflicted(name) else None
         return p if p is not None else None
@@ -172,6 +239,8 @@ def inspect_sources(paths,sources):
                     t=parsed[target];child=getmod(name+'.'+a.name)
                     if a.name in t['defs'] and child is None:m['aliases'][root]=('function',target,a.name,n.lineno)
                     elif t['init'] and child is not None and a.name not in t['defs']:m['aliases'][root]=('module',child,(),n.lineno);m['deps'].add(child)
+    for target,name in class_escapes(parsed,modules):
+        parsed[target]['defs'].pop(name,None)
     # Visible module alias monkeypatch/dynamic code may alter an imported
     # provider even if the caller imports it independently. Do not diagnose
     # bindings in this connected local dependency component as exact.
