@@ -1,0 +1,42 @@
+[
+  {
+    "after": "a9edc8fb00d5aeb6d62540d26f92b4b5ab47f0ec5f1488d58228c460fbe141d6",
+    "before": "bcf9a65b3f7f12885b3859bd392af2d5d3a3dc2291e9a6326834d95d8f9da7d2",
+    "bytes": 1109026,
+    "dest": "bob-android/src/pl/localagent/ai/MainActivity.java",
+    "patch": "bob-android_src_pl_localagent_ai_MainActivity.java.patch",
+    "patch_sha": "08d22b7aee0977ee7707ffb0911f082cec9200b0fc136d44670e75b8f4837cc2"
+  },
+  {
+    "after": "87a5cf38fd25e0667d2bb4522b05929baa5adb9e83c9195b58c37f5cb1ce7c54",
+    "before": "a55deb5eb9db91c97125941dcbf7326229c5cbc0d52af732f5653608e0fe5ca5",
+    "bytes": 7719,
+    "dest": "bob-android/src/pl/localagent/ai/PhotoMaterialEngine.java",
+    "patch": "bob-android_src_pl_localagent_ai_PhotoMaterialEngine.java.patch",
+    "patch_sha": "246c0d974814d3f129aaee74dcd6d0e3878a1ef9ef101ad00101ed55d1b19eea"
+  },
+  {
+    "after": "ea758f9493ff3ff84783b741a3239412f08325dbfa088cfcce4247b267370010",
+    "before": "999ddbd6a14de1fb8d64d2a6620feca32eaaeb82554e09859854e125851b68fa",
+    "bytes": 181518,
+    "dest": "bob-python/gui.py",
+    "patch": "bob-python_gui.py.patch",
+    "patch_sha": "c3b5cf2f5eae89d7805756abf87c8926a3049efb6fcbbe5e0e9abb8c642a02d8"
+  },
+  {
+    "after": "6469960a3e19202a51ccaac6d9b66c015a323eadf6de6f971fb477c32be321b9",
+    "before": "d04ca922b2b62f3eeee9ca11a43ead53cd33cc58704327cbc6891c1da584874c",
+    "bytes": 12154,
+    "dest": "bob-python/material_photo.py",
+    "patch": "bob-python_material_photo.py.patch",
+    "patch_sha": "1459c4a3a23794cf4d416d53774610b58c18608897722a554e82c72d18b3764f"
+  },
+  {
+    "after": "6469960a3e19202a51ccaac6d9b66c015a323eadf6de6f971fb477c32be321b9",
+    "before": "d04ca922b2b62f3eeee9ca11a43ead53cd33cc58704327cbc6891c1da584874c",
+    "bytes": 12154,
+    "dest": "creative/material_photo.py",
+    "patch": "creative_material_photo.py.patch",
+    "patch_sha": "c11a344ef6f789fc7f58b68130ad3a95957522f1783a0fe93b8cfd31a1781674"
+  }
+]
