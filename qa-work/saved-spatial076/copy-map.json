@@ -1,0 +1,51 @@
+{
+  "base": "76d6205982a40ec2eee2750583ba5382ce20ca58",
+  "base_manifest_sha256": "a4576f99186804203fa35ceacca7b67280a485d511210e91a01766b8ff6ceb72",
+  "base_paths": 5427,
+  "source": [
+    {
+      "base_sha256": "3d827bf3d0e5e84fe08e342145541452dd15ba3c915d5443d821f4482f382d6a",
+      "bytes": 7782,
+      "dest": "bob-python/geometry_gui070.py",
+      "patch": "geometry_gui070.py.patch",
+      "patch_sha256": "54d6bece23672a0eccdb127838d43849f523b863daaf73b7beaa652737df72c4",
+      "sha256": "22f0036d9824b40b846cf129fe6e6a85c7b97b71b8b30b180982b90b84cbd800"
+    },
+    {
+      "base_sha256": "6f64d47a1d027b6c332809e6c5c2c690812827dc8f133005e5f6f9846cf2f8c5",
+      "bytes": 199922,
+      "dest": "bob-python/gui.py",
+      "patch": "gui.py.patch",
+      "patch_sha256": "7a89d9500e80d5fd4fd475eb430db27d0280bb6f848151a319f5e1cccfdbf4e2",
+      "sha256": "da145e02bf292b2a3f507092c07f7b173ab514f79442d30fb1476ed1746d0840"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 12104,
+      "copy": "saved_revision076.py",
+      "dest": "bob-python/saved_revision076.py",
+      "sha256": "9db290f3765f421ce1fd7cb73b762595fc46c30b8daac104693cf7e3c7df96a7"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 7031,
+      "copy": "saved_spatial_gui076.py",
+      "dest": "bob-python/saved_spatial_gui076.py",
+      "sha256": "3b67993f99f585b2415236b4b8388453901a3d1f7760511c05cd240c7283391b"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 7645,
+      "copy": "spatial_assembly075.py",
+      "dest": "bob-python/spatial_assembly075.py",
+      "sha256": "f67112b35502da9332e206ada86fd929998bc6dbe3e33fb805ff719ace7212f0"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 3798,
+      "copy": "spatial_review075.py",
+      "dest": "bob-python/spatial_review075.py",
+      "sha256": "a9d5f3b85842f9ba83c0b4e72719b8bad92862c80221ec94a4175d06782c5e7f"
+    }
+  ]
+}
