@@ -1,0 +1,12 @@
+package pl.bob.ecjcoreqa;
+import java.io.*;import java.nio.file.*;import java.nio.charset.StandardCharsets;import java.util.*;
+public final class HostCore {
+ static void need(boolean b,String m){if(!b)throw new IllegalStateException(m);}
+ static SortedMap<String,String> fixtures(Path p)throws Exception{SortedMap<String,String> m=new TreeMap<>();try(java.util.stream.Stream<Path> s=Files.walk(p)){Iterator<Path> i=s.filter(Files::isRegularFile).iterator();while(i.hasNext()){Path f=i.next();need(f.toRealPath().startsWith(p)&&!Files.isSymbolicLink(f)&&f.toString().endsWith(".java")&&Files.size(f)<=4096,"fixture scope");String n=p.relativize(f).toString().replace(File.separatorChar,'.');m.put(n.substring(0,n.length()-5),new String(Files.readAllBytes(f),StandardCharsets.UTF_8));}}return m;}
+ public static void main(String[] args)throws Exception{Path root=Paths.get(args[0]).toRealPath();byte[] boot=Files.readAllBytes(root.resolve("bootstrap/java/lang/Object.class"));
+ need(!ModuleLayer.boot().findModule("java.compiler").isPresent()&&!ModuleLayer.boot().findModule("jdk.compiler").isPresent(),"compiler module present");try{Class.forName("javax.lang.model.SourceVersion");throw new AssertionError("SourceVersion reachable");}catch(ClassNotFoundException expected){}System.out.println("NO_DESKTOP_COMPILER_MODULE");
+ String[] cases={"bad","good","missing","valid","ambiguous"};for(String c:cases){CoreCompile.Result r=CoreCompile.check(fixtures(root.resolve(c)),boot);boolean valid=c.equals("good")||c.equals("valid");need(r.ok==valid,"wrong outcome "+c+" "+r.diagnostics);System.out.println("CASE "+c+" seen="+r.seen+" lookups="+r.lookups+" discarded="+r.discarded+" ok="+r.ok);for(String d:r.diagnostics)System.out.println("DIAG "+d);
+ if(valid){Path dest=root.resolve(c+"-out");Files.createDirectory(dest);for(Map.Entry<String,byte[]> x:r.classes.entrySet()){Path f=dest.resolve(x.getKey());Files.createDirectories(f.getParent());Files.write(f,x.getValue(),StandardOpenOption.CREATE_NEW);System.out.println("CLASS "+c+" "+x.getKey()+" "+CoreCompile.sha(x.getValue()));}}
+ else{need(r.classes.isEmpty()&&!Files.exists(root.resolve(c+"-out")),"failed output escaped");String diagnostic=String.join("\n",r.diagnostics);need(c.equals("bad")?diagnostic.contains("Invoice.java:3:")&&diagnostic.contains("not applicable"):c.equals("missing")?diagnostic.contains("Result.java:3:")&&diagnostic.contains("The method unknown(int, int) is undefined"):diagnostic.contains("ambiguous"),"not intended error "+diagnostic);}}
+ }
+}
