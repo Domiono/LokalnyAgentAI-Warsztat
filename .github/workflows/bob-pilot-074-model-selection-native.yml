@@ -1,0 +1,219 @@
+name: Bob 0.74 exact model selection label rollback
+on:
+  push:
+    branches: [bob/model-selection074-native-probe]
+    paths: ['qa-work/pracus-model-selection074-native.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-model-selection074-native-once
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  read-foreground-android:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/model-selection074-native-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact immutable product, inert overlay and disposable sources
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          base=bb9a813e7617f70026051bad1a55baf434d5a2d0
+          base_tree=5301889ce5331c47d252d31ec7c0ce3e9627e6c3
+          parent=c7536d721b00d2ae90b4e6420154cb0e43a0edfe
+          parent_tree=d9c5012bc26a2d7a73dd24c2a09f3d480de7b57f
+          [[ "$parent" =~ ^[a-f0-9]{40}$ && "$parent_tree" =~ ^[a-f0-9]{40}$ ]]
+          test "$BEFORE" = "$parent"
+          test "$AFTER" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$parent"
+          test "$(git rev-parse HEAD^^)" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = "$base_tree"
+          test "$(git rev-parse "$parent^{tree}")" = "$parent_tree"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-pilot-074-model-selection-native.yml\nA\tqa-work/pracus-model-selection074-native.txt')"
+          expected=$(printf 'A\tqa-work/model-selection074/%s\n' MainActivity.java.patch README.md TestModelSelectionSnapshot073.java android_import072.py inject_import072.py manifest.sha256 sanitize_proof.py scoped_cleanup.sh verify_selection074.py | LC_ALL=C sort)
+          test "$(git diff --name-status "$base" HEAD^ | LC_ALL=C sort)" = "$expected"
+          git diff --exit-code "$base" HEAD -- bob-android bob-python
+          echo '12cb3fc1ba3eff64c0cad240bf1a0d6c56440d5bd0193fa6edfddc237502ea47  qa-work/pracus-model-selection074-native.txt' | sha256sum -c
+          echo '5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4  qa-work/geometry070/materialize_git_tree070.py' | sha256sum -c
+          exact="$RUNNER_TEMP/bob-foreground-exact071"
+          python3 -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" "$exact" "$GITHUB_SHA" | tee result/exact-source.txt
+          (cd "$exact/qa-work/model-selection074"; echo 'ef72d63787376391dec6cd80f4754db6c2bf29b68c0a3bc0538477a2f12fcb63  manifest.sha256' | sha256sum -c; sha256sum -c manifest.sha256) | tee result/overlay-hashes.txt
+          cd "$exact"
+          echo '1455ce74f82d4b8add8e05cabe3e2a55b0a4b4b29a8ba8a5e8de1d3cb68193d7  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c
+          echo 'ed59db92f43fcc2963d4664a00c3f5982a535995cdc943d9375038ed3d9f763b  bob-android/src/pl/localagent/ai/SafeModelImport072.java' | sha256sum -c
+          echo '3b537f4af6c97de1116a1e78f8a3b6e03479570aa868f7037108fea2b1dbec6c  bob-android/src/pl/localagent/ai/ImportedModelSelection072.java' | sha256sum -c
+          echo '17db3420cf4770f08c70e755ba3468c65afa397761a24578bffe48245e84ed39  bob-android/src/pl/localagent/ai/Runner070.java' | sha256sum -c
+          echo 'b17b853bc755a65ebc1eaba4135ee34b6ef2adb9df6b4cd5274ccdbe478faa0f  bob-android/src/pl/localagent/ai/StartupCancel066.java' | sha256sum -c
+          echo '9df27c77e2fcc4b5763a8a7891f570c1143293661acd83f48d96f5e779c5dbd3  bob-android/src/pl/localagent/ai/ReadForeground071.java' | sha256sum -c
+          echo '6245378e1174c11dbc0f527c04d7913a8cf86acb9f0177abc34a726f8a8f554d  bob-android/src/pl/localagent/ai/SetupLoad072.java' | sha256sum -c
+          test ! -e bob-android/src/pl/localagent/ai/ImportJournal073.java
+          test ! -e bob-android/src/pl/localagent/ai/AndroidImportJournal073.java
+          test ! -e bob-android/src/pl/localagent/ai/JournaledModelImport073.java
+          echo '0905d817ccbe1c5274027d4b80e87344b5969be6e665c7fd33dad77f95f49c08  bob-android/AndroidManifest.xml' | sha256sum -c
+          echo "BOB_FOREGROUND_ROOT=$exact" >> "$GITHUB_ENV"
+      - name: Pinned SDK, exact label JVM regression and disposable APK
+        shell: bash
+        timeout-minutes: 28
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa_json="$RUNNER_TEMP/json-20240303.jar"
+          curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+          cd "$BOB_FOREGROUND_ROOT"
+          overlay="$BOB_FOREGROUND_ROOT/qa-work/model-selection074"
+          # Exact current product geometry packaging dependency; no model.
+          archive="$RUNNER_TEMP/geometry-manifold4.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/geometry-assets" "$PWD" | tee "$proof/geometry-assets.log"
+          for mode in gated; do
+            dst="$RUNNER_TEMP/bob-foreground-$mode"
+            test ! -e "$dst";cp -a "$BOB_FOREGROUND_ROOT" "$dst"
+            cd "$dst"
+            patch --dry-run --batch --fuzz=0 -p1 < "$overlay/MainActivity.java.patch"
+            patch --batch --fuzz=0 -p1 < "$overlay/MainActivity.java.patch"
+            echo '4e6636a07d3feb5bf5b60199c8f17b24dce3b3b5897867af34b9dcc576abcc21  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c
+            common="$ANDROID_HOME/platforms/android-35/android.jar:$dst/bob-android/vendor/jsoup-1.24.1.jar"
+            classes="$RUNNER_TEMP/fg-$mode-classes";fixture_classes="$RUNNER_TEMP/fg-$mode-fixture-classes"
+            mkdir -p "$classes" "$fixture_classes"
+            find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/fg-$mode-sources.txt"
+            javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$classes" @"$RUNNER_TEMP/fg-$mode-sources.txt" 2>&1 | tee "$proof/$mode-java-compile.log"
+            javac -source 8 -target 8 -encoding UTF-8 -cp "$qa_json:$classes:$common" -d "$fixture_classes" "$overlay/TestModelSelectionSnapshot073.java"
+            java -Xmx128m -cp "$qa_json:$fixture_classes:$classes:$common" pl.localagent.ai.TestModelSelectionSnapshot073 | tee "$proof/gated-label-jvm.log"
+            grep -q '^PASS exact fixed Java method in deterministic two-thread rollback' "$proof/gated-label-jvm.log"
+            BOB_DISPOSABLE_HISTORY=1 python3 "$overlay/inject_import072.py"
+            echo '37e3399b776885406233e7ca3cdc7d1d6bad94dc831e50b0ac648127a7c6b795  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c
+            echo '8f24afd6dd158704eb869ba427a2c435d25df4f55fdcd7d927df9e59304aaae7  bob-android/src/pl/localagent/ai/SafeModelImport072.java' | sha256sum -c
+            sed -i 's/versionCode="50"/versionCode="74"/;s/versionName="0.50"/versionName="0.74"/' bob-android/AndroidManifest.xml
+            sed -i 's/<application android:label/<application android:debuggable="true" android:label/' bob-android/AndroidManifest.xml
+            sha256sum bob-android/AndroidManifest.xml bob-android/src/pl/localagent/ai/MainActivity.java bob-android/src/pl/localagent/ai/SafeModelImport072.java | tee "$proof/$mode-qa-overlay.sha256"
+            bash bob-android/build-unsigned.sh 2>&1 | tee "$proof/$mode-build.log"
+            keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+            trap 'rm -rf "$keydir"' EXIT
+            ephemeral="$(openssl rand -hex 18)"
+            keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-$mode-QA.apk" bob-android/Bob-AI-unsigned.apk
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$RUNNER_TEMP/Bob-$mode-QA.apk"
+            rm -rf -- "$keydir"; test ! -e "$keydir" && test ! -L "$keydir";trap - EXIT
+            sha256sum "$RUNNER_TEMP/Bob-$mode-QA.apk" | tee "$proof/$mode-apk.sha256"
+          done
+      - name: Actual API35 SAF selection label rollback and protected receipt continuity
+        shell: bash
+        timeout-minutes: 29
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          overlay="$BOB_FOREGROUND_ROOT/qa-work/model-selection074"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-foreground-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-foreground-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          export BOB_DISPOSABLE_HISTORY=1
+          echo no | avdmanager create avd --force -n bobforegroundqa -p "$ANDROID_AVD_HOME/bobforegroundqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/bobforegroundqa.ini"
+          emulator -list-avds | grep -Fx bobforegroundqa
+          serial=emulator-5554
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          export ANDROID_SERIAL="$serial"
+          setsid emulator -avd bobforegroundqa -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/foreground-emulator.log" 2>&1 &
+          ep=$!
+          owned=0
+          source "$overlay/scoped_cleanup.sh"
+          trap cleanup_guest EXIT
+          for i in $(seq 1 40); do
+            pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg=''
+            if [ "$pg" = "$ep" ]; then owned=1; break; fi
+            sleep .1
+          done
+          test "$owned" = 1
+          timeout 150 adb -s "$serial" wait-for-device
+          for i in $(seq 1 90);do test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d "\r")" = 1 && break;sleep 4;done
+          test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d "\r")" = 1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          devices="$(timeout 20 adb devices)"
+          test "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')" = "$serial"
+          guest_identity
+          adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r' | tee "$proof/api.txt"
+          adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r' | tee "$proof/abi.txt"
+          grep -qx 35 "$proof/api.txt";grep -qx x86_64 "$proof/abi.txt"
+          adb -s "$serial" shell input keyevent 82
+          sleep 12
+          for mode in gated; do
+            if adb -s "$serial" shell pm path pl.localagent.ai.bob |grep -q '^package:';then echo 'HOLD unexpected preexisting app';exit 1;fi
+            adb -s "$serial" install "$RUNNER_TEMP/Bob-$mode-QA.apk"
+            adb -s "$serial" logcat -c
+            export BOB_READ_FOREGROUND071_MODE="$mode" PYTHONPATH="$BOB_FOREGROUND_ROOT/bob-python:$BOB_FOREGROUND_ROOT/qa-work"
+            run="$RUNNER_TEMP/fg-run-$mode";mkdir -p "$run";cd "$run"
+            set +e
+            timeout 1200 python3 "$overlay/android_import072.py" 2>&1 | tee "$proof/$mode-ui.log"
+            rc=${PIPESTATUS[0]}
+            set -e
+            adb -s "$serial" logcat -d -s BobImport072:I > "$proof/$mode-lifecycle-final.log" || true
+            adb -s "$serial" logcat -d -b crash > "$proof/$mode-crash.log" || true
+            test ! -e "$proof/$mode"
+            if [[ -d result ]];then cp -a result "$proof/$mode";fi
+            test "$rc" = 0
+            test ! -s "$proof/$mode-crash.log"
+            adb -s "$serial" uninstall pl.localagent.ai.bob
+          done
+          grep -q '^PASS actual Android selection label overlap rollback' "$proof/gated-ui.log"
+          python3 "$overlay/verify_selection074.py" "$proof" | tee "$proof/native-import-independent.json"
+          echo 'PASS actual x86_64 SAF selection overlap rollback, old/valid model restart and signed protected state; no inference or physical device' > "$proof/status.txt"
+      - name: Remove exact disposable source, APK and verify guest absent
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          mkdir -p "$proof"
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          test ! -e "$RUNNER_TEMP/bob-foreground-android-user" && test ! -L "$RUNNER_TEMP/bob-foreground-android-user"
+          test ! -e "$RUNNER_TEMP/bob-foreground-android-avd" && test ! -L "$RUNNER_TEMP/bob-foreground-android-avd"
+          if [ -f "$proof/status.txt" ]; then grep -q '^PASS exact own emulator serial emulator-5554 process group ' "$proof/android-runtime.log"; fi
+          # Exact files/directories created by this one disposable gate, not
+          # checkout, SDK/runtime, runner root, other jobs or user paths.
+          paths=(bob-foreground-exact071 bob-foreground-gated Bob-gated-QA.apk fg-gated-classes fg-gated-fixture-classes fg-gated-sources.txt json-20240303.jar geometry-manifold4.tgz geometry-assets fg-run-gated foreground-emulator.log)
+          for name in "${paths[@]}"; do
+            target="$RUNNER_TEMP/$name"
+            test ! -L "$target"
+            rm -rf -- "$target"
+            test ! -e "$target" && test ! -L "$target"
+          done
+          printf 'PASS exact disposable source/APK/guest and %s scoped host paths absent\n' "${#paths[@]}" > "$proof/cleanup-host.log"
+          cat "$proof/cleanup-host.log"
+      - name: Exact bounded synthetic proof text with sanitized runner paths only
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD -- bob-android bob-python
+          copy="$RUNNER_TEMP/foreground-proof071"
+          test ! -e "$copy" && test ! -L "$copy"
+          trap 'rm -rf -- "$copy"; test ! -e "$copy" && test ! -L "$copy"' EXIT
+          python3 qa-work/model-selection074/sanitize_proof.py result "$copy"
+          python3 qa-work/emit_pilot070_proof.py "$copy" read-android
+          rm -rf -- "$copy"; test ! -e "$copy" && test ! -L "$copy"; trap - EXIT
