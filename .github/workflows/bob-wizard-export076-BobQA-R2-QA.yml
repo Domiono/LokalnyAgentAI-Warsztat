@@ -1,0 +1,390 @@
+name: Bob 0.76 focused reviewed source export BobQA R2 Android UI
+on:
+  push:
+    branches: [bob/qa-wizard-export076-BobQA-R2]
+    paths: ['qa-work/pracus-wizard-export076-BobQA-R2-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-wizard-export076-BobQA-R2' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '33abd1215db690b02993868d7cae4c5e505346ba'
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [legacy, computed]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      BOB_DISPOSABLE_HISTORY: "1"
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Exact source and ephemeral Android QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          parent='33abd1215db690b02993868d7cae4c5e505346ba'
+          tree='786350dd0e86e7d14c35a6dc5c795d225d073c3b'
+          python3 - "$PWD" "$GITHUB_EVENT_PATH" "$GITHUB_SHA" "$parent" "$tree" <<'PYEXACT' | tee result/source-proof.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,event,head,parent,tree=sys.argv[1:]
+          base_head='58d49ca268b8c15eec5b6dbc631392db46034c0a';base_tree='efe7a7968930570659938fe6fba625eb30e1af6d';original_parent='8a30c482a1d00b4841ba8cd7017fab3cfa20c491';original_tree='f54b63d8fd48b47d73e376d87045b9f5336fc402'
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          for v in (head,parent,tree,base_head,base_tree,original_parent,original_tree):need(re.fullmatch('[a-f0-9]{40}',v),'unbound reviewed commit/tree')
+          ev=json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))
+          need(ev['before']==parent and ev['after']==head and ev['ref']=='refs/heads/bob/qa-wizard-export076-BobQA-R2' and ev['forced'] is False and ev['created'] is False and ev['deleted'] is False,'exact event mismatch')
+          for r,v in (('HEAD',head),('HEAD^',parent),('HEAD~2',original_parent),('HEAD~3',base_head),(parent+'^{tree}',tree),(original_parent+'^{tree}',original_tree),(base_head+'^{tree}',base_tree)):need(git('rev-parse',r).decode().strip()==v,'exact ancestor/tree: '+r)
+          def delta(before,after,expected,expected_hash):
+           b=git('diff','--no-renames','--name-status','-z',before,after);need(sha(b)==expected_hash,'exact delta hash')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)};need(len(rows)==(len(x)-1)//2 and rows==expected,'exact delta paths/status')
+           return rows
+          a=delta('HEAD^','HEAD',{'.github/workflows/bob-wizard-export076-BobQA-R2-QA.yml': 'A', 'qa-work/pracus-wizard-export076-BobQA-R2-QA.txt': 'A'},'34f3532a16d34fd702c4369c86aef4b43fe706f3bc0d9fd1336418a6eb0510da')
+          c=delta('HEAD~2','HEAD^',{'qa-work/wizard_export076/picker_scope.py': 'M', 'qa-work/wizard_export076/android_computed_host076.py': 'M'},'e806f05ebb52aa62fc1e70204036b98908d8ce136eafd420b09798724896c63e')
+          s=delta('HEAD~3','HEAD~2',{'bob-android/assets/computed-template075.zip': 'A', 'bob-android/src/pl/localagent/ai/CollectionManual071.java': 'M', 'bob-android/src/pl/localagent/ai/CollectionManualDialog071.java': 'M', 'bob-android/src/pl/localagent/ai/CollectionSource071.java': 'M', 'bob-android/src/pl/localagent/ai/CollectionWizard076.java': 'A', 'bob-android/src/pl/localagent/ai/ComputedCollectionSource075.java': 'A', 'bob-android/src/pl/localagent/ai/MainActivity.java': 'M', 'bob-android/src/pl/localagent/ai/ProgramAdvisory071.java': 'M', 'bob-android/src/pl/localagent/ai/ProgramBackend071.java': 'M', 'qa-work/wizard_export076/test_scoped_scroll076.py': 'A', 'qa-work/wizard_export076/focused_input075.py': 'A', 'qa-work/wizard_export076/android_computed_host076.py': 'A', 'qa-work/wizard_export076/picker_scope.py': 'A', 'qa-work/wizard_export076/native_spec076.json': 'A', 'qa-work/wizard_export076/scoped_scroll076.py': 'A'},'65c28c3a6044f73af4549f8c8785e2b9a6e6bf5808e8624b13e78daee7a28c66')
+          base=pathlib.Path(repo).resolve(strict=True);hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5446 and hashes['qa-work/pracus-wizard-export076-BobQA-R2-QA.txt']=='c231247fa9d73d8c6fd54ff604e9cc506efa56209300210b94e78dea165c6b74','full count/marker')
+          corrected={k:v for k,v in hashes.items() if k not in a};need(len(corrected)==5444 and manifest(corrected)=='f9c2aed1d127a89b77e740c396ebf5a8aab9924b7fb47bc51f46a5bb80856e60','exact corrected source-only projection')
+          source=dict(corrected)
+          for k,v in {'qa-work/wizard_export076/picker_scope.py': {'before': '11dec58557a90cea7ef893d5369332433a0439e4416ce2105520999f66de861f', 'after': 'ed7e25f628c136698aeeebb008701c7d74a9b0b48a7713a178589dd76dd61582'}, 'qa-work/wizard_export076/android_computed_host076.py': {'before': 'ae1566905a77132fbaf6e0d6b6f68452ffc7d11c19b7c178ea836108e6efbc3b', 'after': '24b3b9e7478bd18ffef458d81025a7f094b732bb37b991cb7b15b43988f88a0a'}}.items():
+           need(source[k]==v['after'],'corrected QA source SHA');need(sha(git('cat-file','blob','HEAD~2:'+k))==v['before'],'original QA source SHA');source[k]=v['before']
+          need(len(source)==5444 and manifest(source)=='c8a148bbb2547c5247adb4b8a156964c03c5a5cdb346b5e008df840fa6a3c5bb','exact original source-only projection')
+          product=dict(source);original=dict(source)
+          for k,v in {'bob-android/assets/computed-template075.zip': {'after_sha256': 'f409575f819618160677d3c5173eb0f4a0b4c3f29fd1cb5222771be0eb9f9c23', 'before_sha256': None, 'change': 'A'}, 'bob-android/src/pl/localagent/ai/CollectionManual071.java': {'after_sha256': '993ca6b3db49f1c3fcf0f505f82a50ebf6f04e9b35d71229e2b31dc760d9e910', 'before_sha256': '974a9f0c7a4e4dcb9714572643be55897f7d6fbf68d7129b890b3b704ee2a43a', 'change': 'M'}, 'bob-android/src/pl/localagent/ai/CollectionManualDialog071.java': {'after_sha256': 'afcb17148345e260204ecee2420340ad1ab5e1fb235619ae0cda5043cbca60ff', 'before_sha256': 'cb4dfdf7adfaa05ff5c6ca4614a64fa8e8fce9ca6ad2aabc2b21ff06cc89fdd4', 'change': 'M'}, 'bob-android/src/pl/localagent/ai/CollectionSource071.java': {'after_sha256': '4af0de7018ee30777eca6342d610c227a2b81651a14f51049a54ff020d1000ac', 'before_sha256': '67a43d64f9ea63a8298af5bb3ec4af7fc81e6fc35a0c9c748149ec7f32854745', 'change': 'M'}, 'bob-android/src/pl/localagent/ai/CollectionWizard076.java': {'after_sha256': '9ce4c13ee1f682763cda8801854200c12d0087f06f410598d3b8ca985a052764', 'before_sha256': None, 'change': 'A'}, 'bob-android/src/pl/localagent/ai/ComputedCollectionSource075.java': {'after_sha256': '0844b81a32db03f08c2874994e5d66232304375dd8dbb8dd7990a7d365992119', 'before_sha256': None, 'change': 'A'}, 'bob-android/src/pl/localagent/ai/MainActivity.java': {'after_sha256': 'd8303bcba31be671bea7bf2ce6cb06e9d1fca8126ba62c8dbf67a2977a6d09ce', 'before_sha256': '9ade2d4b190493e131f3705b8e83cf4c08fa6e6fa142385ed56dcf6b8c16a511', 'change': 'M'}, 'bob-android/src/pl/localagent/ai/ProgramAdvisory071.java': {'after_sha256': '6559990408f2836e5a2a9d9d657b344328eb0611f6fb78a552db581b595d67c2', 'before_sha256': '3f72a68c169ec58aa6b4c662a17422e092bc25759480970403567da0fdf0aa0f', 'change': 'M'}, 'bob-android/src/pl/localagent/ai/ProgramBackend071.java': {'after_sha256': 'c5392c639f973670919433e8ef455cb332bb0bae3364867b1a9033a7f4918783', 'before_sha256': '832a719332a1c0c9bc5efde535970e99728ebf6f229d02615b5970e53992eac3', 'change': 'M'}, 'qa-work/wizard_export076/test_scoped_scroll076.py': {'change': 'A', 'before_sha256': None, 'after_sha256': '5c839db91daa1c4cd67c52822b2af02e72f540edf24a2f6d886243e1cd2cf6ad'}, 'qa-work/wizard_export076/focused_input075.py': {'change': 'A', 'before_sha256': None, 'after_sha256': 'e1a3728cebdbbcb0289da92c76247465d50e74c6ee564e94875c840f38536c2a'}, 'qa-work/wizard_export076/android_computed_host076.py': {'change': 'A', 'before_sha256': None, 'after_sha256': 'ae1566905a77132fbaf6e0d6b6f68452ffc7d11c19b7c178ea836108e6efbc3b'}, 'qa-work/wizard_export076/picker_scope.py': {'change': 'A', 'before_sha256': None, 'after_sha256': '11dec58557a90cea7ef893d5369332433a0439e4416ce2105520999f66de861f'}, 'qa-work/wizard_export076/native_spec076.json': {'change': 'A', 'before_sha256': None, 'after_sha256': '0b1fa3debcb2f363539fb0b8c8d80a381a2ad0766062aee1319420344a848bac'}, 'qa-work/wizard_export076/scoped_scroll076.py': {'change': 'A', 'before_sha256': None, 'after_sha256': 'b6f8cc886e8d73ce317b08f00a37e382afbc05a348c735b8b262a121ed50d864'}}.items():
+           need(source[k]==v['after_sha256'],'reviewed source after SHA: '+k)
+           if k.startswith('qa-work/'):product.pop(k)
+           if v['change']=='A':original.pop(k)
+           else:
+            old=git('cat-file','blob','HEAD~3:'+k);need(sha(old)==v['before_sha256'],'stage4 source before SHA: '+k);original[k]=v['before_sha256']
+          need(len(product)==5438 and manifest(product)=='f29aaa98d66b839debc73341e8482b313115e9d2faf33246c884b854ccb717ae','exact reviewed product projection')
+          need(len(original)==5435 and manifest(original)=='7b9996b65b32a5c8b08a76f2cdf903a1979ce4dcc857051187769db4ebbba6e4','exact stage4 baseline projection')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':parent,'parent_tree':tree,'baseline':base_head,'baseline_tree':base_tree,'baseline_count':len(original),'baseline_map_sha256':manifest(original),'product_count':len(product),'product_map_sha256':manifest(product),'original_parent':original_parent,'original_tree':original_tree,'original_source_only_map_sha256':manifest(source),'source_only_count':len(corrected),'source_only_map_sha256':manifest(corrected),'full_count':len(hashes),'full_map_sha256':manifest(hashes)},sort_keys=True))
+          PYEXACT
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          build="$RUNNER_TEMP/wizard-export076-build"
+          test ! -e "$build" && test ! -L "$build"
+          mkdir "$build"
+          mkdir -p result/native-runtime
+          printf 'wizard-export076-build-owned\n' > result/native-runtime/build-owner.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$build/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$build/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$build/cmdline-tools.zip" -d "$build/bob-tools"
+            tool="$build/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          {
+            echo '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  '"$ANDROID_HOME/platforms/android-35/android.jar" | sha256sum -c
+            echo '4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240  '"$ANDROID_HOME/build-tools/36.0.0/lib/d8.jar" | sha256sum -c
+            echo '1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7  '"$ANDROID_HOME/build-tools/36.0.0/aapt2" | sha256sum -c
+            echo 'c076aeeee8bd3ce58395a093747202265ab80c6c12e59358f598a30a81fde13b  '"$ANDROID_HOME/build-tools/36.0.0/aapt" | sha256sum -c
+            echo 'c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a  '"$ANDROID_HOME/build-tools/36.0.0/zipalign" | sha256sum -c
+            echo '3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec  '"$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" | sha256sum -c
+          } | tee result/native-runtime/sdk-pins.txt
+          archive="$build/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$build/final-geometry-assets" "$PWD" | tee result/geometry-assets.log
+          # Known QA-only initial SAF folder hook; no semantic/model/source-provider injection.
+          printf 'QA-only initial SAF folder and manifest debug/version; no provider changes\n' | tee result/qa-injections.txt
+          echo 'd8303bcba31be671bea7bf2ce6cb06e9d1fca8126ba62c8dbf67a2977a6d09ce  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c
+          python3 -B qa-work/wizard_export076/test_scoped_scroll076.py | tee result/native-runtime/scroll-policy.txt
+          python3 -B qa-work/wizard_export076/picker_scope.py | tee result/native-runtime/picker-policy.txt
+          sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+          python3 - <<'PYSAF'
+          from pathlib import Path
+          p=Path('bob-android/src/pl/localagent/ai/MainActivity.java');s=p.read_bytes()
+          n=b'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_bytes(s.replace(n,b'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PYSAF
+          echo 'c668e26417d4b03ec4d290338c440664f3eeae43531e5b33dc4c90e927d4d766  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c
+          cd bob-android
+          test ! -e Bob-AI-unsigned.apk && test ! -L Bob-AI-unsigned.apk
+          printf 'wizard-export076-unsigned-owned\n' > ../result/native-runtime/unsigned-owner.txt
+          # Update version metadata only in disposable emulator build.
+          test "$(grep -o 'versionCode="50"' AndroidManifest.xml | wc -l)" = 1
+          test "$(grep -o 'versionName="0.50"' AndroidManifest.xml | wc -l)" = 1
+          sed -i 's/versionCode="50"/versionCode="76"/;s/versionName="0.50"/versionName="0.76"/' AndroidManifest.xml
+          grep -q 'versionCode="76"' AndroidManifest.xml
+          grep -q 'versionName="0.76"' AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          mkdir -p result ../result
+          git diff --stat | tee -a ../result/qa-injections.txt
+          sha256sum AndroidManifest.xml src/pl/localagent/ai/MainActivity.java | tee -a ../result/qa-injections.txt
+          bash build-unsigned.sh > "$build/bob-build.log" 2>&1 || { cp "$build/bob-build.log" ../result/; tail -100 "$build/bob-build.log"; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$build/ephemeral-qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$build/ephemeral-qa.p12" --ks-pass pass:"$ephemeral" --ks-key-alias qa --out "$build/QA-ONLY.apk" Bob-AI-unsigned.apk
+          rm -f "$build/ephemeral-qa.p12" Bob-AI-unsigned.apk
+          cd ..
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$build/QA-ONLY.apk"
+          sha256sum "$build/QA-ONLY.apk" > result/qa-apk-proof.txt
+          python3 - "$build/QA-ONLY.apk" <<'PYGEOMETRY' | tee result/geometry-apk-assets.txt
+          import hashlib,json,zipfile,sys
+          from pathlib import Path
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          with zipfile.ZipFile(sys.argv[1]) as z:
+           for n,h in m.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+             print(n,h,len(b))
+           b=z.read('assets/computed-template075.zip');assert hashlib.sha256(b).hexdigest()=='f409575f819618160677d3c5173eb0f4a0b4c3f29fd1cb5222771be0eb9f9c23'
+           print('computed-template075.zip',hashlib.sha256(b).hexdigest(),len(b))
+           assert not any(n.startswith('lib/') or n.lower().endswith(('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')) for n in z.namelist()),'no model/engine in QA package'
+           print('PASS no model weights or native engine; Bob-only ephemeral QA APK')
+          PYGEOMETRY
+      - name: Actual API35 focused real source review and marker-bound export
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          proof="$PWD/result"
+          build="$RUNNER_TEMP/wizard-export076-build"
+          test -d "$build" && test ! -L "$build"
+          cp "$build/bob-build.log" "$proof/"
+          mkdir -p "$proof/native-runtime"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/wizard-export076-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/wizard-export076-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+          test ! -e "$RUNNER_TEMP/wizard-export076-emulator.log" && test ! -L "$RUNNER_TEMP/wizard-export076-emulator.log"
+          serial=emulator-5554
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          printf 'wizard-export076-guest-scratch-owned\n' > "$proof/native-runtime/guest-scratch-owner.txt"
+          echo 'no' | avdmanager create avd --force -n bobwizardexportqa -p "$ANDROID_AVD_HOME/bobwizardexportqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/bobwizardexportqa.ini"
+          emulator -list-avds | grep -Fx bobwizardexportqa
+          # Recheck sole-device boundary immediately before launch as well.
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          export ANDROID_SERIAL="$serial"
+          setsid emulator -avd bobwizardexportqa -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/wizard-export076-emulator.log" 2>&1 &
+          ep=$!
+          owned=0
+          guest_identity() {
+            local name
+            name="$(timeout 20 adb -s "$serial" emu avd name | tr -d '\r')" || return 1
+            test "$name" = "$(printf 'bobwizardexportqa\nOK')"
+          }
+          guest_stopped() {
+            local devices processes
+            devices="$(timeout 10 adb devices)" || return 2
+            processes="$(ps -eo pgid=,stat=)" || return 2
+            if printf '%s\n' "$devices" | awk -v target="$serial" 'NR>1 && $1==target{found=1} END{exit !found}'; then return 1; fi
+            if printf '%s\n' "$processes" | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then return 1; fi
+            if kill -0 "$ep" 2>/dev/null; then return 1; fi
+            return 0
+          }
+          cleanup_guest() {
+            local prior=$? code=0 requested=0 stopped=0 wait_status=0 test_status=0
+            trap - EXIT
+            if [ "$owned" != 1 ] || [ "$serial" != emulator-5554 ] || [ "${ANDROID_SERIAL:-}" != "$serial" ] || [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/wizard-export076-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/wizard-export076-android-avd" ]; then
+              echo 'HOLD: no confirmed owned emulator process group' >&2
+              code=1
+            elif guest_stopped; then
+              stopped=1
+            elif guest_identity && ps -eo pgid=,stat= | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then
+              # This is the exact launched serial and AVD, never bare adb emu kill.
+              if timeout 20 adb -s "$serial" emu kill; then requested=1; else code=1; fi
+            else
+              echo 'HOLD: own emulator identity unavailable; no unscoped kill' >&2
+              code=1
+            fi
+            if [ "$code" = 0 ] && [ "$stopped" = 0 ]; then
+              for i in $(seq 1 60); do
+                if guest_stopped; then stopped=1; break; else test_status=$?; fi
+                if [ "$test_status" != 1 ]; then code=1; break; fi
+                sleep 1
+              done
+            fi
+            if [ "$stopped" != 1 ]; then code=1; fi
+            if [ "$code" = 0 ]; then
+              # Reap exactly the launched child; require clean wait=0 for this gate.
+              if wait "$ep"; then wait_status=0; else wait_status=$?; fi
+              if [ "$wait_status" != 0 ]; then code=1; fi
+            fi
+            if ! tail -100 "$RUNNER_TEMP/wizard-export076-emulator.log" > "$proof/emulator.log"; then code=1; fi
+            if [ "$code" = 0 ]; then
+              if [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/wizard-export076-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/wizard-export076-android-avd" ]; then code=1
+              elif ! guest_stopped; then code=1
+              elif ! rm -rf -- "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"; then code=1
+              elif [ -e "$ANDROID_USER_HOME" ] || [ -L "$ANDROID_USER_HOME" ] || [ -e "$ANDROID_AVD_HOME" ] || [ -L "$ANDROID_AVD_HOME" ]; then code=1
+              fi
+            fi
+            if [ "$code" = 0 ]; then
+              printf 'PASS exact own emulator serial %s process group %s exited and reaped (wait=%s), disposable guest paths absent\n' "$serial" "$ep" "$wait_status" > "$proof/native-runtime/cleanup.txt"
+              cat "$proof/native-runtime/cleanup.txt"
+            else
+              echo 'HOLD: scoped emulator cleanup not confirmed' >&2
+            fi
+            if [ "$prior" != 0 ]; then exit "$prior"; fi
+            exit "$code"
+          }
+          trap cleanup_guest EXIT
+          for i in $(seq 1 40); do
+            pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg=''
+            if [ "$pg" = "$ep" ]; then owned=1; break; fi
+            sleep .1
+          done
+          test "$owned" = 1
+          timeout 150 adb -s "$serial" wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          devices="$(timeout 20 adb devices)"
+          test "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')" = "$serial"
+          guest_identity
+          adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r' | tee "$proof/native-runtime/api.txt"
+          adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r' | tee "$proof/native-runtime/abi.txt"
+          grep -qx 35 "$proof/native-runtime/api.txt"; grep -qx x86_64 "$proof/native-runtime/abi.txt"
+          adb -s "$serial" shell input keyevent 82
+          sleep 12
+          adb -s "$serial" shell settings put global window_animation_scale 0
+          adb -s "$serial" shell settings put global transition_animation_scale 0
+          adb -s "$serial" shell settings put global animator_duration_scale 0
+          if adb -s "$serial" shell pm path pl.localagent.ai.bob | grep -q '^package:'; then echo 'HOLD unexpected preexisting app'; exit 1; fi
+          adb -s "$serial" install "$build/QA-ONLY.apk"
+          export BOB_DISPOSABLE_HISTORY=1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          adb -s "$serial" shell pm clear pl.localagent.ai.bob | grep -q Success
+          adb -s "$serial" logcat -c
+          src="$PWD"
+          export PYTHONPATH="$src/bob-python:$src/qa-work:$src/qa-work/wizard_export076"
+          arm="${{ matrix.arm }}"
+          case "$arm" in legacy|computed) ;; *) exit 1 ;; esac
+          for arm in "$arm"; do
+            guest_identity
+            test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+            # This is our installed disposable Bob and a fresh separate synthetic profile.
+            adb -s "$serial" shell pm clear pl.localagent.ai.bob | grep -q Success
+            adb -s "$serial" logcat -c
+            mkdir -p "$proof/$arm/result"
+            set +e
+            (cd "$proof/$arm" && python3 "$src/qa-work/wizard_export076/android_computed_host076.py" "--$arm") 2>&1 | tee "$proof/$arm/ui.txt"
+            rc=${PIPESTATUS[0]}
+            set -e
+            if [ "$rc" != 0 ]; then
+              guest_identity
+              test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+              if timeout 40 adb -s "$serial" shell uiautomator dump /sdcard/bob076-failure.xml >/dev/null 2>&1; then
+                if ! adb -s "$serial" exec-out cat /sdcard/bob076-failure.xml > "$proof/$arm/result/failure-final.xml"; then printf 'HOLD failure XML exact read failed\n' > "$proof/native-runtime/$arm-failure-capture.txt"; fi
+              else
+                printf 'HOLD fresh failure XML unavailable; preserving existing fixture capture\n' > "$proof/native-runtime/$arm-failure-capture.txt"
+              fi
+            fi
+            adb -s "$serial" logcat -d -s AndroidRuntime:E > "$proof/$arm/android-runtime.log" || true
+            adb -s "$serial" logcat -d -b crash > "$proof/$arm/crash.log" || rc=1
+            test ! -s "$proof/$arm/crash.log" || rc=1
+            if [ "$rc" = 0 ]; then
+              grep -Fxq "PASS short independently typed real review/prepare/keep, exact fresh receipt/history" "$proof/$arm/ui.txt" || rc=1
+              grep -Fxq "PASS first actual marker-bound SAF new file exact source SHA and independent members" "$proof/$arm/ui.txt" || rc=1
+              grep -Fxq "PASS native --$arm review/keep/export/restart, unchanged project; no generated app installed or signed" "$proof/$arm/ui.txt" || rc=1
+              test -s "$proof/$arm/result/computed-host-proof.json" || rc=1
+              test -s "$proof/$arm/result/input-progress.json" || rc=1
+              test -s "$proof/$arm/result/modal-after-enable.xml" || rc=1
+            fi
+            for n in computed-host-proof input-progress; do
+              if [ -f "$proof/$arm/result/$n.json" ]; then cp "$proof/$arm/result/$n.json" "$proof/native-runtime/$arm-$n.txt"; fi
+            done
+            python3 - "$proof/$arm/result" "$proof/native-runtime" "$arm" <<'PYXML'
+          import hashlib,json,pathlib,sys,xml.etree.ElementTree as ET
+          src,dst=map(pathlib.Path,sys.argv[1:3]);arm=sys.argv[3];manifest=[];total=0
+          for name in ('failure-final','last-ui','picker-last','modal-after-enable'):
+           p=src/(name+'.xml')
+           if not p.is_file():continue
+           raw=p.read_bytes();item={'name':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'parts':[]}
+           if 0<len(raw)<=256*1024 and total+len(raw)<=512*1024:
+            total+=len(raw)
+            try:text=raw.decode('utf-8','strict')
+            except UnicodeError:item['hold']='XML not valid UTF-8';manifest.append(item);continue
+            try:ET.fromstring(text);item['valid_xml']=True
+            except ET.ParseError:item['valid_xml']=False
+            chunks=[];current=bytearray()
+            for c in text:
+             cb=c.encode('utf-8')
+             if len(current)+len(cb)>16000:chunks.append(bytes(current));current=bytearray()
+             current.extend(cb)
+            if current:chunks.append(bytes(current))
+            assert b''.join(chunks)==raw
+            for i,b in enumerate(chunks):
+             path=f'{arm}-{name}-{i:02d}.txt';(dst/path).write_bytes(b);item['parts'].append({'path':path,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})
+           else:item['hold']='XML empty/over explicit individual or total bound'
+           manifest.append(item)
+          (dst/f'{arm}-xml-manifest.txt').write_text(json.dumps(manifest,sort_keys=True)+'\n',encoding='utf-8')
+          PYXML
+            echo "wizard-export076 $arm ui=$rc" | tee -a "$proof/status.txt"
+            test "$rc" = 0
+          done
+          adb -s "$serial" uninstall pl.localagent.ai.bob | grep -q '^Success'
+      - name: Confirm scoped Android guest and scratch cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          mkdir -p "$proof/native-runtime"
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          for name in wizard-export076-android-user wizard-export076-android-avd; do
+            test ! -e "$RUNNER_TEMP/$name" && test ! -L "$RUNNER_TEMP/$name"
+          done
+          if [ -f "$proof/status.txt" ]; then
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+          fi
+          build="$RUNNER_TEMP/wizard-export076-build"
+          test ! -L "$build"
+          if [ -e "$build" ]; then
+            grep -qx 'wizard-export076-build-owned' "$proof/native-runtime/build-owner.txt"
+            rm -rf -- "$build"
+          fi
+          test ! -e "$build" && test ! -L "$build"
+          unsigned="$PWD/bob-android/Bob-AI-unsigned.apk"
+          test ! -L "$unsigned"
+          if [ -e "$unsigned" ]; then
+            grep -qx 'wizard-export076-unsigned-owned' "$proof/native-runtime/unsigned-owner.txt"
+            test -f "$unsigned"
+            rm -- "$unsigned"
+          fi
+          test ! -e "$unsigned" && test ! -L "$unsigned"
+          emulog="$RUNNER_TEMP/wizard-export076-emulator.log"
+          test ! -L "$emulog"
+          if [ -e "$emulog" ]; then
+            grep -qx 'wizard-export076-guest-scratch-owned' "$proof/native-runtime/guest-scratch-owner.txt"
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+            rm -- "$emulog"
+          fi
+          test ! -e "$emulog" && test ! -L "$emulog"
+          printf 'PASS exact wizard-export076 disposable build and guest scratch paths absent; owned guest reaped wait=0 required for UI proof.\n' > "$proof/native-runtime/scratch-cleanup.txt"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
