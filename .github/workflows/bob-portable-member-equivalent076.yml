@@ -1,0 +1,100 @@
+name: Bob 0.76 exact-member portable Windows runtime smoke
+on:
+  push:
+    branches: [bob/portable-member-equivalent076]
+    paths: ['qa-work/pracus-portable-member-equivalent076.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-portable-member-equivalent076-first
+  cancel-in-progress: false
+jobs:
+  exact:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/portable-member-equivalent076' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          path: probe
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          path: product
+          ref: ac4c6fb91a574b40a7219092a56dc3d7cab18ef6
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify raw exact source and reviewed package, actual Windows no-weight runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $probe=(Resolve-Path probe).Path
+          $product=(Resolve-Path product).Path
+          $parent='1cc8d3d9000eb47d637310c32ab2c5e797b215c5'
+          $tree='4ea63984681fc7a322405b0ee2986caa4c935dad'
+          $final='ac4c6fb91a574b40a7219092a56dc3d7cab18ef6'
+          $finalTree='d30b12b9a909b45b5de437c5bf9a559ad6520d8c'
+          $manifest='06ac09638e533dbc44cf0384ca1ca23d034f10d4fb968a5c6fbd32f18f6fdb2f'
+          $package='9db8ca4f20a9262406d91b96066b3b7e8086a83a20d00fa91b7870bfe3b138ad'
+          $expectedProof='99cbf99d7fbfa2494a3e447571424a05cb38d67b4fcbdf97103571a2b04abb75'
+          if ($parent -notmatch '^[a-f0-9]{40}$' -or $tree -notmatch '^[a-f0-9]{40}$' -or $final -notmatch '^[a-f0-9]{40}$' -or $finalTree -notmatch '^[a-f0-9]{40}$' -or $manifest -notmatch '^[a-f0-9]{64}$' -or $package -notmatch '^[a-f0-9]{64}$' -or $expectedProof -notmatch '^[a-f0-9]{64}$') { throw 'unbound reviewed final/probe/package pins' }
+          if ($env:GITHUB_EVENT_PATH -eq '') { throw 'missing event' }
+          $event=Get-Content $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json
+          if ($event.before -ne $parent) { throw 'expected nonforce activation parent' }
+          if ((git -C $probe rev-parse HEAD).Trim() -ne $env:GITHUB_SHA -or (git -C $probe rev-parse 'HEAD^').Trim() -ne $parent -or (git -C $probe rev-parse 'HEAD^^').Trim() -ne $final -or (git -C $probe rev-parse "$parent^{tree}").Trim() -ne $tree) { throw 'exact probe parent/tree required' }
+          if ((git -C $product rev-parse HEAD).Trim() -ne $final -or (git -C $product rev-parse 'HEAD^{tree}').Trim() -ne $finalTree) { throw 'exact released source required' }
+          $activation=@(('A'+[char]9+'.github/workflows/bob-portable-member-equivalent076.yml'),('A'+[char]9+'qa-work/pracus-portable-member-equivalent076.txt')) | Sort-Object
+          if (((git -C $probe diff --no-renames --name-status HEAD^ HEAD | Sort-Object) -join [char]10) -cne ($activation -join [char]10)) { throw 'activation only exact workflow+marker' }
+          $overlay='qa-work/portable-member-equivalent076'
+          $files=@('README.md','binding076.py','package_common076.py','windows-member-plan076.json','reconstruct_ephemeral076.py','smoke_extracted_windows076.py','embedded_smoke076.py','manifest.sha256')
+          $expected=$files | ForEach-Object {'A'+[char]9+$overlay+'/'+$_} | Sort-Object
+          if (((git -C $probe diff --no-renames --name-status HEAD^^ HEAD^ | Sort-Object) -join [char]10) -cne ($expected -join [char]10)) { throw 'source-only overlay scope' }
+          $owned=Join-Path $env:RUNNER_TEMP ("portable076-"+$env:GITHUB_RUN_ID)
+          if (Test-Path $owned) { throw 'owned scratch not fresh' }
+          New-Item -ItemType Directory $owned | Out-Null
+          "BOB_PORTABLE_OWNED=$owned" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+          $raw=Join-Path $owned raw
+          $source=Join-Path $owned source
+          $ephemeral=Join-Path $owned ephemeral
+          New-Item -ItemType Directory $raw,$ephemeral | Out-Null
+          @'
+          import hashlib,pathlib,subprocess,sys
+          repo,overlay,dest,parent,manifest=sys.argv[1:]
+          base=pathlib.Path(dest)
+          def get(n):return subprocess.check_output(['git','-C',repo,'cat-file','blob',parent+':'+overlay+'/'+n],timeout=30)
+          raw=get('manifest.sha256')
+          assert hashlib.sha256(raw).hexdigest()==manifest
+          expected={'README.md','binding076.py','package_common076.py','windows-member-plan076.json','reconstruct_ephemeral076.py','smoke_extracted_windows076.py','embedded_smoke076.py'}
+          seen=set()
+          for line in raw.decode('ascii').splitlines():
+           h,n=line.split('  ',1);assert n in expected and n not in seen;seen.add(n);b=get(n);assert hashlib.sha256(b).hexdigest()==h
+           (base/n).write_bytes(b)
+          assert seen==expected
+          '@ | python - $probe $overlay $raw $parent $manifest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $sourceProof="$raw/source-proof.json"
+          python -c "import hashlib,subprocess,sys; b=subprocess.check_output(['git','-C',sys.argv[1],'cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']); assert hashlib.sha256(b).hexdigest()=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4'; exec(compile(b,'exact-final-git-source','exec'))" $product $source $final | Tee-Object -FilePath $sourceProof
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $sourceSHA=(Get-FileHash $sourceProof -Algorithm SHA256).Hash.ToLowerInvariant()
+          python "$raw/reconstruct_ephemeral076.py" --plan "$raw/windows-member-plan076.json" --source $source --source-proof $sourceProof --source-proof-sha $sourceSHA --directory $ephemeral | Tee-Object -FilePath "$raw/equivalence-proof.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $proof=Get-Content "$raw/equivalence-proof.json" -Raw | ConvertFrom-Json
+          $plan=Get-Content "$raw/windows-member-plan076.json" -Raw | ConvertFrom-Json
+          if ($proof.status -ne 'PASS_EPHEMERAL_MEMBER_EQUIVALENCE' -or $proof.member_count -ne $plan.entry_count -or $proof.uncompressed_bytes -ne $plan.uncompressed_bytes -or $proof.outer_release_package_identity -ne 'MATCHED_REVIEWED_SHA256' -or $proof.payload_upload -ne $false -or $proof.ephemeral_package_sha256 -ne $package -or $proof.ephemeral_proof_sha256 -ne $expectedProof) { throw 'exact member/outer equivalence gate' }
+          python "$raw/smoke_extracted_windows076.py" --archive "$ephemeral/LokalnyAgentAI-0.76-Windows-x64-portable.zip" --proof "$ephemeral/windows-portable-member-proof076.json" --plan "$raw/windows-member-plan076.json" --package-sha $proof.ephemeral_package_sha256 --proof-sha $proof.ephemeral_proof_sha256
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Write-Host 'PASS exact reviewed outer package reconstructed and actual ephemeral Windows runtime; synthetic local browser/memory; no payload upload.'
+
+      - name: Confirm scoped ephemeral package and source cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $wanted=Join-Path $env:RUNNER_TEMP ("portable076-"+$env:GITHUB_RUN_ID)
+          if ($env:BOB_PORTABLE_OWNED) {
+            if ([IO.Path]::GetFullPath($env:BOB_PORTABLE_OWNED) -ne [IO.Path]::GetFullPath($wanted)) { throw 'cleanup escaped owned scratch' }
+            if (Test-Path $wanted) { Remove-Item -LiteralPath $wanted -Recurse -Force -ErrorAction Stop }
+          }
+          if (Test-Path $wanted) { throw 'owned scratch remains or was never created by this run' }
+          Write-Host 'PASS exact own ephemeral package/source/download scratch absent'
