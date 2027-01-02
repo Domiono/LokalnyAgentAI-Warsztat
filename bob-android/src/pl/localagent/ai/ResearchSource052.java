@@ -22,14 +22,10 @@ final class ResearchSource052 {
   try{
    PublicWeb.validate(new URI(url));
    List<String> rows=new ArrayList<>();
-   if(!request.query.isEmpty()&&(source.has("citation_indexes")||source.has("body_indexes"))){
-    rows=ResearchAudit059.passages(source);
-   }else{
-    JSONArray data=source.optJSONArray("excerpts");
-    for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));
-   }
+   JSONArray data=source.optJSONArray("excerpts");
+   for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));
    String context=request.query.isEmpty()?SectionEvidence066.label(source):"";
-   return "Źródło S"+i+" z ostatniego wyszukiwania.\n"+CaptureTime053.label(source)+"\n"+(context.isEmpty()?"":context+"\n")+PageEvidence.result(url,rows,request.query)+"\nNie pobierałem strony ponownie; to zachowany fragment.";
+   return "Źródło S"+i+" z ostatniego wyszukiwania.\n"+CaptureTime053.label(source)+"\n"+(context.isEmpty()?"":context+"\n")+PageEvidence.result(url,rows,request.query,PageEvidence.boundRows(source))+"\nNie pobierałem strony ponownie; to zachowany fragment.";
   }catch(Exception e){return "Nie potwierdzono zapisanego odczytu tego źródła.";}
  }
 }

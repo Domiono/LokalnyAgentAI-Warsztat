@@ -32,7 +32,11 @@ def run(chat,cmd):
     w=chat.s.w
     if len(w.pending)!=1 or w.groups:return chat.result(BAD)
     old_id,draft=next(iter(w.pending.items()))
-    if not safe(draft.get("path")) or draft.get("old") is None or set(draft)-{"path","old","text","exact_old"}:return chat.result(BAD)
+    from patch_draft import EXACT_KEY,EXACT_FLAG,exact_pending
+    if not safe(draft.get("path")) or draft.get("old") is None or set(draft)-{"path","old","text","exact_old",EXACT_FLAG}:return chat.result(BAD)
+    saved=chat.drafts.load()
+    was_exact=EXACT_FLAG in draft or bool(saved and saved[0].get("proposal")==old_id and EXACT_KEY in saved[0])
+    if was_exact and not (saved and saved[0].get("proposal")==old_id and EXACT_KEY in saved[0] and exact_pending(saved[0],draft)):return chat.result(STALE)
     path=draft["path"];manager=chat.s.agent.model;mode,value=cmd
     try:
         if not fresh(w,draft):return chat.result(STALE)
@@ -52,7 +56,12 @@ def run(chat,cmd):
             w.pending[new_id]["exact_old"]=digest(source.decode("utf-8"))
         except (RuntimeError,ValueError,OSError,UnicodeError):
             w.pending.pop(new_id,None);return chat.result(STALE)
+        if was_exact and chat.drafts.load()!=saved:
+            w.pending.pop(new_id,None);return chat.result(STALE)
         del w.pending[old_id]
-        anchor=chat.diagnosis_anchor(result)
+        anchor=chat.exact_proposal_anchor(result,replacing=old_id) if was_exact else chat.diagnosis_anchor(result)
+        if was_exact and anchor is None:
+            w.pending.pop(new_id,None);w.pending[old_id]=draft
+            return chat.result(STALE)
         return chat.result("Przygotowałem nową wersję poprawki w "+path+". Zastąpiłem tylko propozycję, nie plik. Przejrzyj ją ponownie i sprawdź testy przed zapisem. Nie uruchomiłem kodu.",anchor=anchor)
     except (ValueError,OSError,TypeError,SyntaxError,KeyError,UnicodeError,ArithmeticError,RuntimeError):return chat.result(HOLD)

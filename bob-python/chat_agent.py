@@ -399,10 +399,17 @@ class ChatAgent:
             import local_bundle069
             archive_only=local_bundle069.valid_archive(archive,anchor)
             if not archive_only:archive=None;anchor=None;text=local_bundle069.BAD
+        if isinstance(anchor,dict) and anchor.get("kind")=="patch":
+            from patch_draft import EXACT_KEY,EXACT_FLAG
+            pending=self.s.w.pending.get(anchor.get("proposal"));prior=self.drafts.load()
+            if EXACT_KEY not in anchor and (pending and pending.get(EXACT_FLAG) is True or prior and EXACT_KEY in prior[0]):
+                text+=" Nie zapisuję tej propozycji do odtworzenia po restarcie."
+                if prior and EXACT_KEY in prior[0]:text+=" Poprzednia zabezpieczona wersja robocza pozostaje zachowana."
         with self.db:
             mid=self.add("assistant",text,png,url,archive,commit=False,archive_only=archive_only)
             if anchor:
-                self.db.execute("INSERT INTO chat_anchors VALUES(?,?)",(mid,json.dumps(anchor,ensure_ascii=False)))
+                from patch_draft import encode_anchor
+                self.db.execute("INSERT INTO chat_anchors VALUES(?,?)",(mid,json.dumps(encode_anchor(anchor),ensure_ascii=False)))
                 if anchor.get("kind")=="patch":self.drafts.stash(anchor,self.s.w)
         if media_bytes069 is not None:
             import media_result069
@@ -547,7 +554,8 @@ class ChatAgent:
         return prior
     def last_anchor(self):
         row=self.db.execute("SELECT a.detail FROM chat_messages m JOIN chat_anchors a ON a.message_id=m.id WHERE m.id=(SELECT MAX(id) FROM chat_messages) AND m.role='assistant'").fetchone()
-        try:return json.loads(row[0]) if row else None
+        from patch_draft import decode_anchor
+        try:return decode_anchor(json.loads(row[0])) if row else None
         except (ValueError,TypeError):return None
     def recent_web_sources(self):
         reset=self.db.execute("SELECT COALESCE(MAX(id),0) FROM chat_messages WHERE context_reset=1").fetchone()[0]
@@ -589,6 +597,26 @@ class ChatAgent:
         p=self.s.w.pending.get(detail["proposal"])
         if not p or not p["old"]:return None
         return {"kind":"patch","project":self.project_key(),"path":p["path"],"old":p["old"],"new":hashlib.sha256(p["text"].encode()).hexdigest(),"proposal":detail["proposal"],"case":detail.get("arithmetic_case")}
+    def exact_draft_available(self):
+        # A single durable review slot; never replace a different saved or
+        # active proposal merely because another supported tool can run.
+        return not self.s.w.pending and not self.s.w.groups and not self.db.execute("SELECT 1 FROM chat_patch_draft LIMIT 1").fetchone()
+    def exact_proposal_anchor(self,proposal,replacing=None):
+        from patch_draft import EXACT_KEY,EXACT_FLAG,exact_pending,exact_source
+        a=self.diagnosis_anchor(proposal)
+        if a is None:return None
+        w=self.s.w;p=w.pending.get(a["proposal"]);saved=self.drafts.load()
+        if w.groups or set(w.pending)!={a["proposal"]} or (saved is not None and (saved[0].get("proposal")!=replacing or EXACT_KEY not in saved[0])):return None
+        if not isinstance(p,dict) or not isinstance(p.get("exact_old"),str):return None
+        a[EXACT_KEY]=p["exact_old"]
+        try:
+            if not exact_pending(a,p,unmarked=True) or not exact_source(w,a):return None
+            p[EXACT_FLAG]=True
+            return a
+        except (OSError,ValueError,TypeError,UnicodeError,KeyError):return None
+    def exact_proposal_result(self,proposal,answer):
+        a=self.exact_proposal_anchor(proposal)
+        return self.result(answer if a else answer+" Nie potwierdziłem zapisu wersji roboczej na później.",anchor=a)
     def continue_patch(self,a,explain=False):
         if not isinstance(a,dict) or a.get("kind")!="patch" or a.get("project")!=self.project_key():
             return self.result("Którą poprawkę mam sprawdzić? Opisz problem lub podaj plik.")
@@ -596,7 +624,18 @@ class ChatAgent:
             path=a["path"];source=self.s.w.read(path);current=hashlib.sha256(source.encode()).hexdigest()
             p=self.s.w.pending.get(a["proposal"])
             match=bool(p and p["path"]==path and p["old"]==a["old"] and hashlib.sha256(p["text"].encode()).hexdigest()==a["new"])
-            state=followup.patch_status(a["old"],a["new"],current,match)
+            from patch_draft import EXACT_KEY,exact_pending
+            if EXACT_KEY in a:
+                from project_audit052 import read_bytes
+                actual=hashlib.sha256(read_bytes(self.s.w,path)).hexdigest()
+                if actual==a["new"]:state="saved"
+                elif actual!=a[EXACT_KEY]:state="changed"
+                elif self.s.w.groups or set(self.s.w.pending)-{a["proposal"]}:
+                    return self.result("Nie potwierdziłem jednej bieżącej wersji roboczej. Najpierw rozstrzygnij pozostałe propozycje.")
+                elif p is not None and not exact_pending(a,p):
+                    return self.result("Poprzednia propozycja nie odpowiada zapisanej wersji. Niczego nie zmieniłem.")
+                else:state="pending" if exact_pending(a,p) else "missing"
+            else:state=followup.patch_status(a["old"],a["new"],current,match)
         except (ValueError,OSError,KeyError,TypeError):
             return self.result("Poprzedni plik jest niedostępny. Wybierz właściwy folder i opisz problem.")
         if state=="changed":return self.result("Plik "+path+" zmienił się od diagnozy. Opisz aktualny problem, żebym nie poprawiał nieaktualnego kodu.")
@@ -1640,29 +1679,33 @@ class ChatAgent:
         import gd_const057
         const=gd_const057.request(text)
         if const is not None:
+            if not self.exact_draft_available():return self.result("Najpierw wznów, zatwierdź lub odrzuć wcześniejszą propozycję. Niczego nie zmieniłem.")
             try:proposal=gd_const057.prepare(self.s.w,const)
             except (OSError,ValueError,TypeError,UnicodeError):return self.result("Nie potwierdziłem jednej prostej stałej numerycznej GDScript o podanej starej wartości. Niczego nie zmieniłem.")
-            return self.result("Przygotowałem zmianę stałej "+const[0]+" z "+const[1]+" na "+const[2]+" w "+const[3]+". Pozostała treść bez zmian. Zatwierdź zapis; nie uruchamiałem Godot.")
+            return self.exact_proposal_result(proposal,"Przygotowałem zmianę stałej "+const[0]+" z "+const[1]+" na "+const[2]+" w "+const[3]+". Pozostała treść bez zmian. Zatwierdź zapis; nie uruchamiałem Godot.")
         import ui_label055
         label=ui_label055.request(text)
         if label is not None:
+            if not self.exact_draft_available():return self.result("Najpierw wznów, zatwierdź lub odrzuć wcześniejszą propozycję. Niczego nie zmieniłem.")
             try:proposal=ui_label055.prepare(self.s.w,label)
             except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem jednego prostego przypisania .text w "+label[2]+". Niczego nie zmieniłem.")
-            return self.result("Przygotowałem zmianę jednego napisu .text w "+label[2]+". Pozostała treść bez zmian. Zatwierdź zapis; nie uruchamiałem Godot.")
+            return self.exact_proposal_result(proposal,"Przygotowałem zmianę jednego napisu .text w "+label[2]+". Pozostała treść bez zmian. Zatwierdź zapis; nie uruchamiałem Godot.")
         import json_dedup056
         duplicate=json_dedup056.request(text)
         if duplicate is not None:
+            if not self.exact_draft_available():return self.result("Najpierw wznów, zatwierdź lub odrzuć wcześniejszą propozycję. Niczego nie zmieniłem.")
             try:proposal,count=json_dedup056.prepare(self.s.w,duplicate)
             except (OSError,ValueError,TypeError,UnicodeError,RecursionError):return self.result("Nie przygotowałem zmiany. Duplikaty muszą dotyczyć identycznych niechronionych liczb, true/false lub null na najwyższym poziomie; wynik musi mieć poprawny JSON bez duplikatów.")
             if not count:return self.result("Nie ma identycznych duplikatów do usunięcia. Niczego nie zapisałem.")
-            return self.result(f"Przygotowałem usunięcie {count} wcześniejszych identycznych wpisów w {duplicate}. Ostatnie wartości zachowane; zatwierdź zapis.")
+            return self.exact_proposal_result(proposal,f"Przygotowałem usunięcie {count} wcześniejszych identycznych wpisów w {duplicate}. Ostatnie wartości zachowane; zatwierdź zapis.")
         import json_scalar055
         setting=json_scalar055.request(text)
         if setting:
+            if not self.exact_draft_available():return self.result("Najpierw wznów, zatwierdź lub odrzuć wcześniejszą propozycję. Niczego nie zmieniłem.")
             try:proposal=json_scalar055.prepare(self.s.w,setting)
             except (OSError,ValueError,UnicodeError,RecursionError):return self.result("Nie zmieniłem JSON: wymagany istniejący klucz najwyższego poziomu, ta sama liczba lub wartość logiczna, poprawny plik bez duplikatów i niechroniony klucz.")
             if proposal is None:return self.result("Parametr ma już tę wartość. Niczego nie zapisałem.")
-            return self.result("Przygotowałem zmianę parametru "+setting[0]+" w "+setting[1]+". Pozostała treść bez zmian. Zatwierdź zapis.")
+            return self.exact_proposal_result(proposal,"Przygotowałem zmianę parametru "+setting[0]+" w "+setting[1]+". Pozostała treść bez zmian. Zatwierdź zapis.")
         import json_trailing054
         trailing_path=json_trailing054.request(text)
         if trailing_path is not None:
@@ -1741,11 +1784,12 @@ class ChatAgent:
         import bounded_repair052
         bounded=bounded_repair052.request(text)
         if bounded:
+            if not self.exact_draft_available():return self.result("Najpierw wznów, zatwierdź lub odrzuć wcześniejszą propozycję. Niczego nie zmieniłem.")
             if self.s.w.pending or self.s.w.groups:
                 return self.result("Najpierw zapisz lub odrzuć bieżącą propozycję.")
             try:proposal,desc=bounded_repair052.prepare(self.s.w,bounded)
             except (OSError,ValueError,UnicodeError):return self.result("Nie potwierdziłem bezpiecznego, dokładnego wzorca w wybranym pliku. Niczego nie zmieniłem.")
-            return self.result("Przygotowałem ograniczoną poprawkę "+bounded[1]+" bez modelu. "+desc+" Nie uruchamiałem projektu. Zatwierdź zapis.")
+            return self.exact_proposal_result(proposal,"Przygotowałem ograniczoną poprawkę "+bounded[1]+" bez modelu. "+desc+" Nie uruchamiałem projektu. Zatwierdź zapis.")
         import animation_info055
         animation=animation_info055.request(read_text)
         if animation is not None:

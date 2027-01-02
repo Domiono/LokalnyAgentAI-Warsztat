@@ -89,12 +89,39 @@ def _actual_rows(row):
     indexes=row.get("page_body_indexes069");parts=row.get("excerpts")
     if not isinstance(parts,list) or len(parts)>128 or not isinstance(indexes,list) or not all(type(i) is int and 0<=i<len(parts) for i in indexes) or sorted(set(indexes))!=indexes:return []
     return [parts[i] for i in indexes if isinstance(parts[i],str) and parts[i]==clean(parts[i],350)]
+def _bound_rows(row):
+    # None is an older unindexed capture; [] is an indexed capture with
+    # no usable body. Never silently substitute metadata for the latter.
+    markers=("citation_indexes","body_indexes","page_body_indexes069")
+    if not any(key in row for key in markers):
+        return None
+    parts=row.get("excerpts")
+    if not isinstance(parts,list) or not 1<=len(parts)<=128:
+        return []
+    def valid(ids,*,allow_empty=False,sorted_ids=False):
+        return (isinstance(ids,list) and (allow_empty or bool(ids)) and
+                len(ids)<=len(parts) and all(type(i) is int and 0<=i<len(parts) for i in ids) and
+                len(set(ids))==len(ids) and (not sorted_ids or sorted(ids)==ids) and
+                all(isinstance(parts[i],str) and parts[i] and parts[i]==clean(parts[i],350) for i in ids))
+    if "citation_indexes" in row:
+        ids=row["citation_indexes"]
+        if not valid(ids) or len(ids)>3 or "page_body_indexes069" in row:return []
+        if "body_indexes" in row:
+            body=row["body_indexes"]
+            if not valid(body,sorted_ids=True) or not set(ids).issubset(body):return []
+    elif "body_indexes" in row or not valid(row.get("page_body_indexes069"),allow_empty=True,sorted_ids=True):
+        return []
+    return _actual_rows(row)
+
+LEGACY_NOTE="Zapis bez oznaczenia fragmentów treści (np. ze starszej wersji): mogą to być metadane; nie potwierdzam cytatu z treści."
+BODY_HOLD="Nie ma potwierdzonych fragmentów treści w zapisanym odczycie strony. Nie odczytuję jej ponownie."
+
 def _literal_rows(row,query):
     import research_literal_phrase069 as literal,research_numbers066
     constraints=research_numbers066.constraints(query);keys=local_keys(query)
     if constraints[2] is None:return None
     if len(keys)>MAX_QUERY_TERMS:return None
-    rows=[v for v in _actual_rows(row) if research_numbers066.permits(v,constraints)]
+    rows=[v for v in (_bound_rows(row) or []) if research_numbers066.permits(v,constraints)]
     if not keys:return rows
     return [v for covered,_,v in matches(rows,keys) if covered==keys]
 
@@ -113,6 +140,11 @@ def result(saved,query):
         exact=_literal_rows(saved,query)
         if not exact:return LITERAL_HOLD+". Nie sprawdzałem całej witryny ani nie pobierałem ponownie.\nŹródło: "+url
         return LITERAL_OK+" (bez internetu):\n"+"\n".join("• „"+v+"”" for v in exact[:4])+"\nŹródło: "+url
+    bound=_bound_rows(saved)
+    legacy=bound is None
+    if not legacy:
+        rows=bound
+        if not rows:return BODY_HOLD+"\nŹródło: "+url
     if query:
         if len(query)>120:return "Podaj krótsze hasło do znalezienia na tej stronie."
         keys = local_keys(query)
@@ -126,7 +158,7 @@ def result(saved,query):
             note = "Żaden fragment nie zawiera wszystkich haseł. Poniżej pokazuję częściowe dopasowania.\n"
             rows = [text for _, _, text in scored[:4]]
     else:rows=rows[:8]
-    return note + "Fragmenty zapisanego odczytu (cytaty ze strony, nie nowe wyszukiwanie):\n"+"\n".join("• „"+r+"”" for r in rows)+"\nŹródło: "+url
+    return note + ((LEGACY_NOTE+"\nFragmenty nieoznaczonego zapisu:\n") if legacy else "Fragmenty zapisanego odczytu (cytaty ze strony, nie nowe wyszukiwanie):\n")+"\n".join("• „"+r+"”" for r in rows)+"\nŹródło: "+url
 
 # Explicit offline retrieval over the existing bounded conversation only.
 # No extra store, no model prompt, no network, no result from a search snippet.
@@ -168,16 +200,18 @@ def history_search(anchors,query):
         except (ValueError,TypeError):continue
         seen.add(url)
         rows=list(dict.fromkeys(clean(x,350) for x in a["excerpts"][:128] if isinstance(x,str) and clean(x,350)))
-        rated = matches(rows, keys, standalone=False)
+        bound=_bound_rows(a)
+        legacy=bound is None
+        rated = matches(rows if legacy else bound, keys, standalone=False)
         if rated and set().union(*(item[0] for item in rated)) == keys:
             chosen, visible = _visible(rated, len(keys))
-            hits.append((sum(item[1] for item in chosen), pos, url, [item[2] for item in chosen], visible))
+            hits.append((sum(item[1] for item in chosen), pos, url, [item[2] for item in chosen], visible,legacy))
     if not hits:return header+" Nie znalazłem wszystkich haseł w zachowanych fragmentach. To nie jest przeszukanie internetu ani całych witryn.",[]
     hits.sort(key=lambda x:(-x[0],x[1]))
     links=[];lines=[header]
-    for i, (_, _, url, rows, visible) in enumerate(hits[:4], 1):
+    for i, (_, _, url, rows, visible,legacy) in enumerate(hits[:4], 1):
         links.append(url)
-        text = f"[S{i}] " + " • ".join("„" + row + "”" for row in rows)
+        text = f"[S{i}] " + ((LEGACY_NOTE+" ") if legacy else "") + " • ".join("„" + row + "”" for row in rows)
         if visible < len(keys):
             text += f" (w tych fragmentach {visible}/{len(keys)} haseł, reszta w dalszej części odczytu)"
         lines.append(text)

@@ -21,8 +21,6 @@ def result(anchor,index,query):
         return "Nie potwierdzono zapisanego odczytu tego źródła."
     try:
         public_web.validate(source["url"])
-        if query and ("citation_indexes" in source or "body_indexes" in source):
-            source = {**source, "excerpts": research_audit059.passages(source)}
         answer = page_evidence.result(source, query)
         if not query:
             import section_evidence066
