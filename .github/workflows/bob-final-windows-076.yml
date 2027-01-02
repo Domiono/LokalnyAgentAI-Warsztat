@@ -1,0 +1,697 @@
+name: Bob 0.76 six independently isolated missing Windows statuses
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  spatial:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-stage6-076-windows-missing6-independent' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 4
+    - name: Exact source-only projection and reviewed prior dependency provisioning
+      id: prepare
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/windows-missing11-prepare.ps1'
+        New-Item -ItemType Directory -Force (Split-Path $script) | Out-Null
+        New-Item -ItemType Directory -Force result/native-runtime | Out-Null
+        @'
+        import hashlib,os,subprocess
+        path='qa-work/pracus-windows076-probe.txt'
+        def git(*args):return subprocess.check_output(['git',*args],timeout=30)
+        assert git('rev-parse','HEAD').decode('ascii').strip()==os.environ['GITHUB_SHA'],'activation HEAD mismatch'
+        assert git('diff','--no-renames','--name-status','-z','HEAD^','HEAD','--',path)==b'A\0'+path.encode('ascii')+b'\0','exact marker addition required'
+        expected_blob='d17c26d468288b6c80778612c641cd1cb646444c'
+        entry=git('ls-tree','-z','HEAD','--',path)
+        assert entry==('100644 blob '+expected_blob+'\t'+path+'\0').encode('ascii'),'exact regular marker path/blob required'
+        raw=git('cat-file','blob','HEAD:'+path)
+        assert len(raw)==103 and hashlib.sha1(b'blob 103\0'+raw).hexdigest()==expected_blob and hashlib.sha256(raw).hexdigest()=='76c23bdb79d44272da1903810d56ee0d2560860bd40b5e4d52616892688d9ddf','reviewed Git marker pin mismatch'
+        print('PASS exact new Git marker path mode blob length and SHA256 (not working-tree line endings)')
+        '@ | python - | Tee-Object result/native-runtime/marker-proof.txt
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+        @'
+        import hashlib,subprocess,sys,pathlib
+        raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final076/windows_legacy.ps1'])
+        assert hashlib.sha256(raw).hexdigest()=='c8a93fb0e1e70ad811bb46fa3d931081d352944b9dadd0015913dd83947245cd'
+        cut=b'Set-Location $exactRoot\npython -m pip install'
+        assert raw.count(cut)==1
+        prefix=raw.split(cut,1)[0]
+        start=prefix.index(b"$baseline='8781");end=prefix.index(b'if ((git rev-parse HEAD)')
+        prefix=prefix[:start]+prefix[end:]
+        assert hashlib.sha256(prefix).hexdigest()=='c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73' and b'git fetch' not in prefix and b'unittest discover' not in prefix
+        with pathlib.Path(sys.argv[1]).open('xb') as f:f.write(prefix)
+        '@ | python - "$script"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedParent '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c' -ExpectedTree 'b27be917acd2e5e2b11a94342092c42163e33f1e' -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7' -ExpectedCount '5587' -SourceDelta '58aaa793691911cb052959ed185e963acdd8275a2165e24d64d6745977fbe9de'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne 'c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73') { throw 'QA preflight changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA preflight scratch remains' }
+        }
+        $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-final-browser"
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Exact bounded spatial fixture only
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/spatial.ps1'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('cGFyYW0oW1BhcmFtZXRlcihNYW5kYXRvcnk9JHRydWUpXVtzdHJpbmddJEV4cGVjdGVkUHJvamVjdGlvbikKJEVycm9yQWN0aW9uUHJlZmVyZW5jZT0nU3RvcCcKJHByb29mPShSZXNvbHZlLVBhdGggcmVzdWx0KS5QYXRoCiRleGFjdFJvb3Q9IiRlbnY6UlVOTkVSX1RFTVAvYm9iLWZpbmFsLWV4YWN0IgppZiAoKEdldC1Db250ZW50ICIkcHJvb2YvZXhhY3QtcHJvamVjdGlvbi50eHQiIC1SYXcgfCBDb252ZXJ0RnJvbS1Kc29uKS5wcm9qZWN0ZWRfc2hhMjU2IC1jbmUgJEV4cGVjdGVkUHJvamVjdGlvbikgeyB0aHJvdyAnZXhhY3QgcHJvamVjdGlvbiBhYnNlbnQnIH0KJGVudjpQWVRIT05ET05UV1JJVEVCWVRFQ09ERT0nMSc7JGVudjpCT0JfRElTUE9TQUJMRV9ISVNUT1JZPScxJwokZW52OlBMQVlXUklHSFRfQlJPV1NFUlNfUEFUSD0iJGVudjpSVU5ORVJfVEVNUC9ib2ItZmluYWwtYnJvd3NlciIKJG5hdGl2ZT0iJHByb29mL25hdGl2ZS1ydW50aW1lIjtOZXctSXRlbSAtSXRlbVR5cGUgRGlyZWN0b3J5IC1Gb3JjZSAkbmF0aXZlIHwgT3V0LU51bGwKIyBFeGFjdCBwcmV2aW91c2x5IHN1Y2Nlc3NmdWwgaW5zdGFsbGVkIEVkZ2U7IG5vIGZhbGxiYWNrLCBkb3dubG9hZCwgb3IgcG9saWN5IGNoYW5nZS4KJGFsbG93ZWQ9QCgiJHtlbnY6UHJvZ3JhbUZpbGVzKHg4Nil9L01pY3Jvc29mdC9FZGdlL0FwcGxpY2F0aW9uL21zZWRnZS5leGUiLCIkZW52OlByb2dyYW1GaWxlcy9NaWNyb3NvZnQvRWRnZS9BcHBsaWNhdGlvbi9tc2VkZ2UuZXhlIikKJGJyb3dzZXI9JGFsbG93ZWQgfCBXaGVyZS1PYmplY3QgeyBUZXN0LVBhdGggLUxpdGVyYWxQYXRoICRfIC1QYXRoVHlwZSBMZWFmIH0gfCBTZWxlY3QtT2JqZWN0IC1GaXJzdCAxCmlmICgtbm90ICRicm93c2VyKSB7IHRocm93ICdIT0xEIHByaW9yIGluc3RhbGxlZCBFZGdlIG5vdCBwcmVzZW50JyB9CiRicm93c2VyPShSZXNvbHZlLVBhdGggLUxpdGVyYWxQYXRoICRicm93c2VyKS5QYXRoCiRiaT1HZXQtSXRlbSAtTGl0ZXJhbFBhdGggJGJyb3dzZXIgLUZvcmNlCmlmICgoJGJpLkF0dHJpYnV0ZXMgLWJhbmQgW0lPLkZpbGVBdHRyaWJ1dGVzXTo6UmVwYXJzZVBvaW50KSAtb3IgJGJpLlBTSXNDb250YWluZXIpIHsgdGhyb3cgJ3N5c3RlbSBicm93c2VyIG11c3QgYmUgYSByZWd1bGFyIGZpbGUnIH0KJGRpcj0kYmkuRGlyZWN0b3J5CndoaWxlICgkZGlyKSB7IGlmICgkZGlyLkF0dHJpYnV0ZXMgLWJhbmQgW0lPLkZpbGVBdHRyaWJ1dGVzXTo6UmVwYXJzZVBvaW50KSB7IHRocm93ICd1bmV4cGVjdGVkIGJyb3dzZXIgcGF0aCByZXBhcnNlIHBvaW50JyB9OyAkZGlyPSRkaXIuUGFyZW50IH0KJGJyb3dzZXJTaGE9KEdldC1GaWxlSGFzaCAtTGl0ZXJhbFBhdGggJGJyb3dzZXIgLUFsZ29yaXRobSBTSEEyNTYpLkhhc2guVG9Mb3dlckludmFyaWFudCgpOyRicm93c2VyVmVyc2lvbj0kYmkuVmVyc2lvbkluZm8uUHJvZHVjdFZlcnNpb24KaWYgKCRicm93c2VyU2hhIC1jbmUgJzE2YTYwZmQ1OGRjM2FmMTQzN2FjZDI4MTMwZjBiMTRlNWJkZWZmYjI3MGFiMmJlYmYyYmU1YjQwY2RmN2ZmNDMnIC1vciAkYnJvd3NlclZlcnNpb24gLWNuZSAnMTU5LjAuNDQwMi41NScpIHsgdGhyb3cgJ0hPTEQgaW5zdGFsbGVkIEVkZ2UgZGlmZmVycyBmcm9tIHByaW9yIHBhc3NpbmcgaWRlbnRpdHknIH0KQHtkaXN0cmlidXRpb249J2luc3RhbGxlZF9zeXN0ZW1fTWljcm9zb2Z0X0VkZ2UnOyBleGVjdXRhYmxlX3NoYTI1Nj0kYnJvd3NlclNoYTsgcHJvZHVjdF92ZXJzaW9uPSRicm93c2VyVmVyc2lvbjsgcHJlZXhpc3Rpbmc9JHRydWU7IGJyb3dzZXJfZG93bmxvYWQ9JGZhbHNlfSB8IENvbnZlcnRUby1Kc29uIC1Db21wcmVzcyB8IFNldC1Db250ZW50IC1FbmNvZGluZyB1dGY4ICIkbmF0aXZlL3N0YWdlMDc2LXN5c3RlbS1icm93c2VyLnR4dCIKZnVuY3Rpb24gQnJvd3Nlci1QaW4geyBpZiAoKEdldC1GaWxlSGFzaCAtQWxnb3JpdGhtIFNIQTI1NiAtTGl0ZXJhbFBhdGggJGJyb3dzZXIpLkhhc2guVG9Mb3dlckludmFyaWFudCgpIC1jbmUgJGJyb3dzZXJTaGEpIHsgdGhyb3cgJ3N5c3RlbSBicm93c2VyIGNoYW5nZWQnIH0gfQokZW52OkJPQl9SRVZJRVdFRF9TWVNURU1fQlJPV1NFUjA3Nj0kYnJvd3NlcgokZW52OlBMQVlXUklHSFRfU0tJUF9CUk9XU0VSX0RPV05MT0FEPScxJwokb3duZWQ9IiRleGFjdFJvb3QvZmluYWwwNzYtc3ludGhldGljIgppZiAoR2V0LUl0ZW0gLUxpdGVyYWxQYXRoICRvd25lZCAtRm9yY2UgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUpIHsgdGhyb3cgJ3VuZXhwZWN0ZWQgc3ludGhldGljIHJvb3QnIH0KTmV3LUl0ZW0gLUl0ZW1UeXBlIERpcmVjdG9yeSAkb3duZWQgfCBPdXQtTnVsbAojIFN0YWdlMSsyOiBleGFjdCBwcmV2aW91cyBtaXhlZCBzYXZlZCBzcGF0aWFsL3Byb2dyYW0gZml4dHVyZSB3aXRoIGZyZXNoIGV4YWN0CiMgY3VycmVudCBzb3VyY2UsIG5vdCBhIHJlcGxheSBvZiBpdHMgaGlzdG9yaWMgcHJvZHVjdCBwYXRjaGVzLgokc2NyYXRjaD0iJG93bmVkL3NhdmVkLXNwYXRpYWwtcHJvZ3JhbS1jb21iaW5lZDA3NiI7JHNwYXRpYWxTb3VyY2U9IiRzY3JhdGNoL2V4YWN0IjskcWE9IiRzcGF0aWFsU291cmNlL3FhLXdvcmsvZ2VvbWV0cnkwNzAiCk5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgJHNjcmF0Y2ggfCBPdXQtTnVsbApTZXQtTG9jYXRpb24gJGVudjpHSVRIVUJfV09SS1NQQUNFCnB5dGhvbiAtYyAiaW1wb3J0IHN1YnByb2Nlc3M7IGV4ZWMoY29tcGlsZShzdWJwcm9jZXNzLmNoZWNrX291dHB1dChbJ2dpdCcsJ2NhdC1maWxlJywnYmxvYicsJ0hFQUQ6cWEtd29yay9nZW9tZXRyeTA3MC9tYXRlcmlhbGl6ZV9naXRfdHJlZTA3MC5weSddKSwnZXhhY3QtZ2l0LXNvdXJjZScsJ2V4ZWMnKSkiICIkUFdEIiAkc3BhdGlhbFNvdXJjZSAkZW52OkdJVEhVQl9TSEEgfCBUZWUtT2JqZWN0ICIkbmF0aXZlL3NwYXRpYWwwNzYtZXhhY3Qtc291cmNlLnR4dCIKaWYgKCRMQVNURVhJVENPREUpIHsgZXhpdCAkTEFTVEVYSVRDT0RFIH0KJGVudjpQWVRIT05QQVRIPSIkc3BhdGlhbFNvdXJjZS9ib2ItcHl0aG9uOyRzcGF0aWFsU291cmNlL3FhLXdvcmsiCiRhcmNoaXZlPSIkc2NyYXRjaC9tYW5pZm9sZC0zZC00LjAuMC50Z3oiOyRub2RlWmlwPSIkc2NyYXRjaC9ub2RlLXYyNC4yNC4wLXdpbi14NjQuemlwIgpjdXJsLmV4ZSAtLWZhaWwgLS1sb2NhdGlvbiAtLXByb3RvICc9aHR0cHMnIC0tbWF4LXRpbWUgNjAgLS1tYXgtZmlsZXNpemUgMjg5MDkwICdodHRwczovL3JlZ2lzdHJ5Lm5wbWpzLm9yZy9tYW5pZm9sZC0zZC8tL21hbmlmb2xkLTNkLTQuMC4wLnRneicgLW8gJGFyY2hpdmUKaWYgKCRMQVNURVhJVENPREUpIHsgZXhpdCAkTEFTVEVYSVRDT0RFIH0KcHl0aG9uICIkcWEvcHJvdmlzaW9uX2dlb21ldHJ5X2NpMDcwLnB5IiBkZXNrdG9wICIkcWEvcmVmZXJlbmNlIiAkYXJjaGl2ZSAiJHNjcmF0Y2gvZW5naW5lIiAkc3BhdGlhbFNvdXJjZSB8IFRlZS1PYmplY3QgIiRwcm9vZi9zcGF0aWFsMDc2LWdlb21ldHJ5LWFzc2V0cy5sb2ciCmlmICgkTEFTVEVYSVRDT0RFKSB7IGV4aXQgJExBU1RFWElUQ09ERSB9CmN1cmwuZXhlIC0tZmFpbCAtLWxvY2F0aW9uIC0tcHJvdG8gJz1odHRwcycgLS1tYXgtdGltZSAxMjAgLS1tYXgtZmlsZXNpemUgMzc4NTgzNzQgJ2h0dHBzOi8vbm9kZWpzLm9yZy9kaXN0L3YyNC4yNC4wL25vZGUtdjI0LjI0LjAtd2luLXg2NC56aXAnIC1vICRub2RlWmlwCmlmICgkTEFTVEVYSVRDT0RFKSB7IGV4aXQgJExBU1RFWElUQ09ERSB9CnB5dGhvbiAiJHFhL3Rlc3Rfbm9kZV9waW4wNzAucHkiICRub2RlWmlwIHwgVGVlLU9iamVjdCAiJG5hdGl2ZS9zcGF0aWFsMDc2LW5vZGUtZGlzdHJpYnV0aW9uLnR4dCIKaWYgKCRMQVNURVhJVENPREUpIHsgZXhpdCAkTEFTVEVYSVRDT0RFIH0KaWYgKC1ub3QgKFNlbGVjdC1TdHJpbmcgLVBhdGggIiRuYXRpdmUvc3BhdGlhbDA3Ni1ub2RlLWRpc3RyaWJ1dGlvbi50eHQiIC1QYXR0ZXJuICdeUEFTUyBhY3R1YWwgZXhhY3Qgb2ZmaWNpYWwgWklQL2V4ZS9mdWxsIGRpc3RyaWJ1dGVkIExJQ0VOU0UgcHJvdmlzaW9uJykpIHsgdGhyb3cgJ21pc3Npbmcgb2ZmaWNpYWwgZGlzdHJpYnV0aW9uIHByb29mJyB9CkJyb3dzZXItUGluCk5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgIiRzY3JhdGNoL3FhLXJ1bnRpbWUiLCIkc2NyYXRjaC90ZW1wIiB8IE91dC1OdWxsCiRvbGRUbXA9JGVudjpUTVA7JG9sZFRlbXA9JGVudjpURU1QOyRlbnY6VE1QPSIkc2NyYXRjaC90ZW1wIjskZW52OlRFTVA9IiRzY3JhdGNoL3RlbXAiClNldC1Mb2NhdGlvbiAkc2NyYXRjaAp0cnkgewogIHB5dGhvbiAiJGVudjpHSVRIVUJfV09SS1NQQUNFL3Jlc3VsdC9zcGF0aWFsLWRpYWdub3N0aWMwNzYucHkiICIkc3BhdGlhbFNvdXJjZS9xYS13b3JrL3NhdmVkLXNwYXRpYWwtcHJvZ3JhbS1jb21iaW5lZDA3Ni9icm93c2VyX2xpZmVjeWNsZTA3Ni5weSIgIiRzY3JhdGNoL25vZGUtdjI0LjI0LjAtd2luLXg2NC56aXAiICIkc2NyYXRjaC9lbmdpbmUvZ2VvbWV0cnkubWpzIiAkYnJvd3NlciAiJHNjcmF0Y2gvcWEtcnVudGltZSIgJzU1YmE0NGU1MGEyNmM0Y2Y2OTI1NjU1YzU4ZTdhODg3ZGE1NTM3OTkyZGUzYTBiMjQyNmEwMmM5OTBkNWYwYWMnICo+ICIkc2NyYXRjaC9uYXRpdmUtcHJpdmF0ZS5sb2ciCiAgJHJjPSRMQVNURVhJVENPREUKICBpZiAoJHJjIC1uZSAwKSB7IGlmIChUZXN0LVBhdGggIiRzY3JhdGNoL3Jlc3VsdC9maXJzdC1mYWlsdXJlMDc2Lmpzb24iKSB7IENvcHktSXRlbSAiJHNjcmF0Y2gvcmVzdWx0L2ZpcnN0LWZhaWx1cmUwNzYuanNvbiIgIiRuYXRpdmUvc3BhdGlhbDA3Ni1maXJzdC1mYWlsdXJlLnR4dCIgfTtpZiAoVGVzdC1QYXRoICIkc2NyYXRjaC9yZXN1bHQvZWFybHktZmFpbHVyZTA3Ni5qc29uIikgeyBDb3B5LUl0ZW0gIiRzY3JhdGNoL3Jlc3VsdC9lYXJseS1mYWlsdXJlMDc2Lmpzb24iICIkbmF0aXZlL3NwYXRpYWwwNzYtZWFybHktZmFpbHVyZS50eHQiIH07dGhyb3cgIkhPTEQgbmF0aXZlIGJyb3dzZXIgZml4dHVyZSBleGl0ICRyYyAoYm91bmRlZCBwaGFzZSBldmlkZW5jZSBvbmx5KSIgfQogICRwPUdldC1Db250ZW50IC1SYXcgIiRzY3JhdGNoL3Jlc3VsdC9uYXRpdmUtcHJvb2YwNzYuanNvbiIgfCBDb252ZXJ0RnJvbS1Kc29uCiAgaWYgKCRwLnN0YXR1cyAtY25lICdQQVNTX0FDVFVBTF9XSU5ET1dTX0RQQVBJX01JWEVEX1NBVkVEX1NQQVRJQUxfUFJPR1JBTScgLW9yIC1ub3QgJHAuYWN0dWFsX2RwYXBpIC1vciAkcC53b3JrZXJfY291bnQgLW5lIDcgLW9yICRwLmV4dGVybmFsX3JlcXVlc3RzIC1uZSAwIC1vciAkcC5wYWdlX2Vycm9ycyAtbmUgMCAtb3IgLW5vdCAkcC5wcm9qZWN0X3VuY2hhbmdlZCAtb3IgJHAubG9naWNhbF9lcmFzZWRfdmVyc2lvbnMgLW5lIDQgLW9yICRwLmxvZ2ljYWxfZXJhc2VkX3Njb3BlcyAtbmUgMiAtb3IgLW5vdCAkcC5rZXlfZW52ZWxvcGVfYWJzZW50IC1vciAtbm90ICRwLmV4cG9ydHNfdW5jaGFuZ2VkIC1vciAtbm90ICRwLm90aGVyX3N0b3JlX3VuY2hhbmdlZCAtb3IgLW5vdCAkcC5ub19waHlzaWNhbF93aXBlX2NsYWltIC1vciAtbm90ICRwLnByb2dyYW1fYXJjaGl2ZV91bmNoYW5nZWQgLW9yIC1ub3QgJHAucHJvZ3JhbV9kcGFwaV9rZXlfdW5jaGFuZ2VkIC1vciAtbm90ICRwLnByb2dyYW1fc3RhbGVfY29tbWl0X2hlbGQgLW9yIC1ub3QgJHAucHJvZ3JhbV9lcmFzZV9wZWVyX2NsYXJpZmllZCAtb3IgLW5vdCAkcC5wcm9ncmFtX2FmdGVyX2VyYXNlX25ld19yZXZpZXcgLW9yIC1ub3QgJHAucHJvZ3JhbV9ub19leGVjdXRpb24gLW9yICRwLnByb2dyYW1fYXJjaGl2ZV9ieXRlcyAtbGUgMCkgeyB0aHJvdyAnZXhhY3QgbmF0aXZlIHByb29mIGFic2VudCcgfQogICRyZWFwZWQ9R2V0LUNvbnRlbnQgLVJhdyAiJHNjcmF0Y2gvcWEtcnVudGltZS9uYXRpdmUtcmVhcGVkLmpzb24iIHwgQ29udmVydEZyb20tSnNvbgogIGlmICgtbm90ICRyZWFwZWQuYnJvd3Nlcl9jbG9zZWQgLW9yIC1ub3QgJHJlYXBlZC5hbGxfcmVhcGVkIC1vciAoJHJlYXBlZC5jaGlsZHJlbiB8IFdoZXJlLU9iamVjdCB7LW5vdCAkXy5yZWFwZWR9KSkgeyB0aHJvdyAnc3BhdGlhbCBvd25lZCBjaGlsZHJlbiBub3QgcmVhcGVkJyB9CiAgQ29weS1JdGVtICIkc2NyYXRjaC9yZXN1bHQvbmF0aXZlLXByb29mMDc2Lmpzb24iICIkbmF0aXZlL3NwYXRpYWwwNzYtbmF0aXZlLXByb29mLnR4dCIKICBDb3B5LUl0ZW0gIiRzY3JhdGNoL3FhLXJ1bnRpbWUvbmF0aXZlLXJlYXBlZC5qc29uIiAiJG5hdGl2ZS9zcGF0aWFsMDc2LW5hdGl2ZS1yZWFwZWQudHh0IgogICdzYXZlZC1zcGF0aWFsLXByb2dyYW0wNzYgd2luZG93cz0wJyB8IFRlZS1PYmplY3QgLUFwcGVuZCAiJHByb29mL3N0YXR1cy50eHQiCn0gZmluYWxseSB7ICRlbnY6VE1QPSRvbGRUbXA7JGVudjpURU1QPSRvbGRUZW1wO1NldC1Mb2NhdGlvbiAkZXhhY3RSb290IH0KQnJvd3Nlci1QaW4KU2V0LUxvY2F0aW9uICRlbnY6R0lUSFVCX1dPUktTUEFDRQpnaXQgZGlmZiAtLWV4aXQtY29kZSBIRUFEIC0tIGJvYi1hbmRyb2lkIGJvYi1weXRob24gY3JlYXRpdmUKaWYgKCRMQVNURVhJVENPREUpIHsgZXhpdCAkTEFTVEVYSVRDT0RFIH0K',validate=True); assert hashlib.sha256(b).hexdigest()=='b433e237f84c7e9e55779a5fc14825668a415915d06b966a8e329ea1fe298c71'; open(sys.argv[1],'xb').write(b)" $script
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $wrapper=Join-Path $env:GITHUB_WORKSPACE 'result/spatial-diagnostic076.py'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('IiIiUUEtb25seSBleGFjdCBvcmlnaW5hbCBmaXh0dXJlIGV4ZWN1dGlvbiB3aXRoIHNhbml0aXplZCBmYWlsdXJlIGV2aWRlbmNlLiIiIgppbXBvcnQgaGFzaGxpYixqc29uLHBhdGhsaWIscnVucHksc3lzLHRyYWNlYmFjawpzY3JhdGNoPXBhdGhsaWIuUGF0aC5jd2QoKS5yZXNvbHZlKHN0cmljdD1UcnVlKQphc3NlcnQgc2NyYXRjaC5uYW1lPT0nc2F2ZWQtc3BhdGlhbC1wcm9ncmFtLWNvbWJpbmVkMDc2JwpmaXh0dXJlPXBhdGhsaWIuUGF0aChzeXMuYXJndlsxXSkucmVzb2x2ZShzdHJpY3Q9VHJ1ZSkKc291cmNlPXNjcmF0Y2gvJ2V4YWN0Jwphc3NlcnQgZml4dHVyZT09c291cmNlLydxYS13b3JrL3NhdmVkLXNwYXRpYWwtcHJvZ3JhbS1jb21iaW5lZDA3Ni9icm93c2VyX2xpZmVjeWNsZTA3Ni5weScKYXNzZXJ0IGhhc2hsaWIuc2hhMjU2KGZpeHR1cmUucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKT09JzQ1MjI2MWVlNmQ1NWRjZmQ3NDMxYTJiMTJmMDBjZjYxZjhkYWU5M2VhMGU3ZGI2YWIyY2EwMzhmYjlkNzhkY2InCnN5cy5hcmd2PXN5cy5hcmd2WzE6XQpzeXMucGF0aFswXT1zdHIoZml4dHVyZS5wYXJlbnQpCnRyeToKIHJ1bnB5LnJ1bl9wYXRoKHN0cihmaXh0dXJlKSxydW5fbmFtZT0nX19tYWluX18nKQpleGNlcHQgQmFzZUV4Y2VwdGlvbiBhcyBleGM6CiBrbm93bj17J3FhLXdvcmsvc2F2ZWQtc3BhdGlhbC1wcm9ncmFtLWNvbWJpbmVkMDc2L2Jyb3dzZXJfbGlmZWN5Y2xlMDc2LnB5JywnYm9iLXB5dGhvbi9ub2RlX3dpbmRvd3NfcGluMDcwLnB5JywnYm9iLXB5dGhvbi9nZW9tZXRyeV9wYWNrYWdlMDcwLnB5JywnYm9iLXB5dGhvbi9ndWkucHknLCdib2ItcHl0aG9uL3ByaXZhdGVfZXhwZXJpZW5jZTA3MC5weScsJ2JvYi1weXRob24vZ2VvbWV0cnlfZ3VpMDcwLnB5JywnYm9iLXB5dGhvbi9zYXZlZF9yZXZpc2lvbjA3Ni5weScsJ2JvYi1weXRob24vcmV2aXNpb24wNzYucHknLCdib2ItcHl0aG9uL3NhdmVkX3NwYXRpYWxfZ3VpMDc2LnB5JywnYm9iLXB5dGhvbi9wcm9ncmFtX3BpbG90X3BhbmVsMDcwLnB5JywnYm9iLXB5dGhvbi9nZW9tZXRyeV9jaGF0X3BpbG90LnB5JywnYm9iLXB5dGhvbi9yZXZpc2lvbl9ndWkwNzYucHknfQogZnJhbWVzPVtdO2ZpeHR1cmVfbGluZT1Ob25lCiBmb3IgZnIsbGluZSBpbiB0cmFjZWJhY2sud2Fsa190YihleGMuX190cmFjZWJhY2tfXyk6CiAgdHJ5OnJlbGF0aXZlPXBhdGhsaWIuUGF0aChmci5mX2NvZGUuY29fZmlsZW5hbWUpLnJlc29sdmUoKS5yZWxhdGl2ZV90byhzb3VyY2UpLmFzX3Bvc2l4KCkKICBleGNlcHQgKFZhbHVlRXJyb3IsT1NFcnJvcik6Y29udGludWUKICBpZiByZWxhdGl2ZSBub3QgaW4ga25vd246Y29udGludWUKICBpZiByZWxhdGl2ZT09J3FhLXdvcmsvc2F2ZWQtc3BhdGlhbC1wcm9ncmFtLWNvbWJpbmVkMDc2L2Jyb3dzZXJfbGlmZWN5Y2xlMDc2LnB5JzpmaXh0dXJlX2xpbmU9bGluZQogIGlmIGxlbihmcmFtZXMpPDI0OmZyYW1lcy5hcHBlbmQoeydzb3VyY2UnOnJlbGF0aXZlLCdsaW5lJzpsaW5lfSkKIHBoYXNlPSd1bnJlc29sdmVkJwogaWYgZml4dHVyZV9saW5lIGlzIG5vdCBOb25lOgogIHBoYXNlPSdpbXBvcnRzX29yX2ZpeHR1cmVfbG9jaycgaWYgZml4dHVyZV9saW5lPDMzIGVsc2UgJ3J1bnRpbWVfcGFja2FnZV9vcl9ub2RlJyBpZiBmaXh0dXJlX2xpbmU8PTM3IGVsc2UgJ2Jyb3dzZXJfcGF0aF9vcl9vd25lZF93b3Jrc3BhY2UnIGlmIGZpeHR1cmVfbGluZTw9NDIgZWxzZSAnaGVscGVyX29yX2Jyb3dzZXJfbGF1bmNoJyBpZiBmaXh0dXJlX2xpbmU8PTE5NiBlbHNlICduYXRpdmVfdGVzdF9vcl9jbGVhbnVwJwogYWxsb3dlZD17J0Fzc2VydGlvbkVycm9yJywnSW1wb3J0RXJyb3InLCdNb2R1bGVOb3RGb3VuZEVycm9yJywnRmlsZU5vdEZvdW5kRXJyb3InLCdGaWxlRXhpc3RzRXJyb3InLCdQZXJtaXNzaW9uRXJyb3InLCdPU0Vycm9yJywnVmFsdWVFcnJvcicsJ1J1bnRpbWVFcnJvcicsJ1RpbWVvdXRFcnJvcicsJ0NhbGxlZFByb2Nlc3NFcnJvcicsJ0Vycm9yJywnVHlwZUVycm9yJywnQXR0cmlidXRlRXJyb3InLCdTeXN0ZW1FeGl0JywnS2V5Ym9hcmRJbnRlcnJ1cHQnfQoga2luZD10eXBlKGV4YykuX19uYW1lX187a2luZD1raW5kIGlmIGtpbmQgaW4gYWxsb3dlZCBlbHNlICdPdGhlckV4Y2VwdGlvbicKIG91dD1zY3JhdGNoLydyZXN1bHQnO291dC5ta2RpcihleGlzdF9vaz1UcnVlKQogYXNzZXJ0IG5vdCBvdXQuaXNfc3ltbGluaygpIGFuZCBvdXQucmVzb2x2ZSgpPT1zY3JhdGNoLydyZXN1bHQnCiBkYXRhPXsnc3RhdGUnOidIT0xEX09SSUdJTkFMX0ZJWFRVUkVfRkFJTEVEJywnZXhjZXB0aW9uX2NsYXNzJzpraW5kLCdmaXh0dXJlX2xpbmUnOmZpeHR1cmVfbGluZSwncGhhc2UnOnBoYXNlLCdrbm93bl9mcmFtZXMnOmZyYW1lc30KIHJhdz1qc29uLmR1bXBzKGRhdGEsc29ydF9rZXlzPVRydWUsc2VwYXJhdG9ycz0oJywnLCc6JykpLmVuY29kZSgnYXNjaWknKTthc3NlcnQgbGVuKHJhdyk8ODE5Mgogd2l0aCAob3V0LydlYXJseS1mYWlsdXJlMDc2Lmpzb24nKS5vcGVuKCd4YicpIGFzIGY6Zi53cml0ZShyYXcpCiByYWlzZSBTeXN0ZW1FeGl0KDEpIGZyb20gTm9uZQo=',validate=True); assert hashlib.sha256(b).hexdigest()=='ad1b991c491a3a36aa937d93f77be7712d6dd645e58593c7eed429cb933cddc0'; open(sys.argv[1],'xb').write(b)" $wrapper
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne 'b433e237f84c7e9e55779a5fc14825668a415915d06b966a8e329ea1fe298c71') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+         if ((Get-FileHash -LiteralPath $wrapper).Hash.ToLowerInvariant() -ne 'ad1b991c491a3a36aa937d93f77be7712d6dd645e58593c7eed429cb933cddc0') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $wrapper -Force
+         if (Get-Item -LiteralPath $wrapper -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+        }
+    - name: Verify one exact completed status
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import json,pathlib
+        p=pathlib.Path('result')
+        expected='saved-spatial-program076 windows=0'
+        actual=[x.strip().lstrip('\ufeff') for x in (p/'status.txt').read_text(encoding='utf-8-sig').splitlines() if x.strip()]
+        assert actual==[expected],len(actual)
+        (p/'native-runtime'/'missing076-spatial-summary.txt').write_text(json.dumps({'status':'PASS_EXACT_MISSING076','mode':'spatial','statuses':actual},sort_keys=True)+'\n')
+        '@ | python -
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Verify and remove exact owned Windows QA scratch
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $PWD 'result/cleanup';New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-final-exact','bob-final-browser','bob-final-071-focus','bob-final073-host','bob-final073-scope-http','bob-final073-scope-ui','bob-final073-pin-http','bob-final073-memory-browser-http','bob-final073-pin-memory-ui','bob-final073-own-name-ui','bob-final073-context072')) {
+          $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+          if ($item) {
+            if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'final074-reviewed-scratch-owned') { throw 'no prior fresh path ownership proof; leave unchanged' }
+            if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+            if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+            Remove-Item -LiteralPath $path -Recurse -Force
+          }
+          if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact final074 reviewed Windows source/browser/fixture roots absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+    - name: Bounded proof to logs only
+      if: always()
+      run: |-
+        python qa-work/emit_final071_proof.py result
+  research:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-stage6-076-windows-missing6-independent' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 4
+    - name: Exact source-only projection and reviewed prior dependency provisioning
+      id: prepare
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/windows-missing11-prepare.ps1'
+        New-Item -ItemType Directory -Force (Split-Path $script) | Out-Null
+        New-Item -ItemType Directory -Force result/native-runtime | Out-Null
+        @'
+        import hashlib,os,subprocess
+        path='qa-work/pracus-windows076-probe.txt'
+        def git(*args):return subprocess.check_output(['git',*args],timeout=30)
+        assert git('rev-parse','HEAD').decode('ascii').strip()==os.environ['GITHUB_SHA'],'activation HEAD mismatch'
+        assert git('diff','--no-renames','--name-status','-z','HEAD^','HEAD','--',path)==b'A\0'+path.encode('ascii')+b'\0','exact marker addition required'
+        expected_blob='d17c26d468288b6c80778612c641cd1cb646444c'
+        entry=git('ls-tree','-z','HEAD','--',path)
+        assert entry==('100644 blob '+expected_blob+'\t'+path+'\0').encode('ascii'),'exact regular marker path/blob required'
+        raw=git('cat-file','blob','HEAD:'+path)
+        assert len(raw)==103 and hashlib.sha1(b'blob 103\0'+raw).hexdigest()==expected_blob and hashlib.sha256(raw).hexdigest()=='76c23bdb79d44272da1903810d56ee0d2560860bd40b5e4d52616892688d9ddf','reviewed Git marker pin mismatch'
+        print('PASS exact new Git marker path mode blob length and SHA256 (not working-tree line endings)')
+        '@ | python - | Tee-Object result/native-runtime/marker-proof.txt
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+        @'
+        import hashlib,subprocess,sys,pathlib
+        raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final076/windows_legacy.ps1'])
+        assert hashlib.sha256(raw).hexdigest()=='c8a93fb0e1e70ad811bb46fa3d931081d352944b9dadd0015913dd83947245cd'
+        cut=b'Set-Location $exactRoot\npython -m pip install'
+        assert raw.count(cut)==1
+        prefix=raw.split(cut,1)[0]
+        start=prefix.index(b"$baseline='8781");end=prefix.index(b'if ((git rev-parse HEAD)')
+        prefix=prefix[:start]+prefix[end:]
+        assert hashlib.sha256(prefix).hexdigest()=='c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73' and b'git fetch' not in prefix and b'unittest discover' not in prefix
+        with pathlib.Path(sys.argv[1]).open('xb') as f:f.write(prefix)
+        '@ | python - "$script"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedParent '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c' -ExpectedTree 'b27be917acd2e5e2b11a94342092c42163e33f1e' -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7' -ExpectedCount '5587' -SourceDelta '58aaa793691911cb052959ed185e963acdd8275a2165e24d64d6745977fbe9de'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne 'c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73') { throw 'QA preflight changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA preflight scratch remains' }
+        }
+        $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-final-browser"
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Exact bounded research fixture only
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/research.ps1'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('cGFyYW0oW1BhcmFtZXRlcihNYW5kYXRvcnk9JHRydWUpXVtzdHJpbmddJEV4cGVjdGVkUHJvamVjdGlvbikKJEVycm9yQWN0aW9uUHJlZmVyZW5jZT0nU3RvcCcKJHByb29mPShSZXNvbHZlLVBhdGggcmVzdWx0KS5QYXRoCiRleGFjdFJvb3Q9IiRlbnY6UlVOTkVSX1RFTVAvYm9iLWZpbmFsLWV4YWN0IgppZiAoKEdldC1Db250ZW50ICIkcHJvb2YvZXhhY3QtcHJvamVjdGlvbi50eHQiIC1SYXcgfCBDb252ZXJ0RnJvbS1Kc29uKS5wcm9qZWN0ZWRfc2hhMjU2IC1jbmUgJEV4cGVjdGVkUHJvamVjdGlvbikgeyB0aHJvdyAnZXhhY3QgcHJvamVjdGlvbiBhYnNlbnQnIH0KJGVudjpQWVRIT05ET05UV1JJVEVCWVRFQ09ERT0nMSc7JGVudjpCT0JfRElTUE9TQUJMRV9ISVNUT1JZPScxJwokZW52OlBMQVlXUklHSFRfQlJPV1NFUlNfUEFUSD0iJGVudjpSVU5ORVJfVEVNUC9ib2ItZmluYWwtYnJvd3NlciIKJG5hdGl2ZT0iJHByb29mL25hdGl2ZS1ydW50aW1lIjtOZXctSXRlbSAtSXRlbVR5cGUgRGlyZWN0b3J5IC1Gb3JjZSAkbmF0aXZlIHwgT3V0LU51bGwKIyBFeGFjdCBwcmV2aW91c2x5IHN1Y2Nlc3NmdWwgaW5zdGFsbGVkIEVkZ2U7IG5vIGZhbGxiYWNrLCBkb3dubG9hZCwgb3IgcG9saWN5IGNoYW5nZS4KJGFsbG93ZWQ9QCgiJHtlbnY6UHJvZ3JhbUZpbGVzKHg4Nil9L01pY3Jvc29mdC9FZGdlL0FwcGxpY2F0aW9uL21zZWRnZS5leGUiLCIkZW52OlByb2dyYW1GaWxlcy9NaWNyb3NvZnQvRWRnZS9BcHBsaWNhdGlvbi9tc2VkZ2UuZXhlIikKJGJyb3dzZXI9JGFsbG93ZWQgfCBXaGVyZS1PYmplY3QgeyBUZXN0LVBhdGggLUxpdGVyYWxQYXRoICRfIC1QYXRoVHlwZSBMZWFmIH0gfCBTZWxlY3QtT2JqZWN0IC1GaXJzdCAxCmlmICgtbm90ICRicm93c2VyKSB7IHRocm93ICdIT0xEIHByaW9yIGluc3RhbGxlZCBFZGdlIG5vdCBwcmVzZW50JyB9CiRicm93c2VyPShSZXNvbHZlLVBhdGggLUxpdGVyYWxQYXRoICRicm93c2VyKS5QYXRoCiRiaT1HZXQtSXRlbSAtTGl0ZXJhbFBhdGggJGJyb3dzZXIgLUZvcmNlCmlmICgoJGJpLkF0dHJpYnV0ZXMgLWJhbmQgW0lPLkZpbGVBdHRyaWJ1dGVzXTo6UmVwYXJzZVBvaW50KSAtb3IgJGJpLlBTSXNDb250YWluZXIpIHsgdGhyb3cgJ3N5c3RlbSBicm93c2VyIG11c3QgYmUgYSByZWd1bGFyIGZpbGUnIH0KJGRpcj0kYmkuRGlyZWN0b3J5CndoaWxlICgkZGlyKSB7IGlmICgkZGlyLkF0dHJpYnV0ZXMgLWJhbmQgW0lPLkZpbGVBdHRyaWJ1dGVzXTo6UmVwYXJzZVBvaW50KSB7IHRocm93ICd1bmV4cGVjdGVkIGJyb3dzZXIgcGF0aCByZXBhcnNlIHBvaW50JyB9OyAkZGlyPSRkaXIuUGFyZW50IH0KJGJyb3dzZXJTaGE9KEdldC1GaWxlSGFzaCAtTGl0ZXJhbFBhdGggJGJyb3dzZXIgLUFsZ29yaXRobSBTSEEyNTYpLkhhc2guVG9Mb3dlckludmFyaWFudCgpOyRicm93c2VyVmVyc2lvbj0kYmkuVmVyc2lvbkluZm8uUHJvZHVjdFZlcnNpb24KaWYgKCRicm93c2VyU2hhIC1jbmUgJzE2YTYwZmQ1OGRjM2FmMTQzN2FjZDI4MTMwZjBiMTRlNWJkZWZmYjI3MGFiMmJlYmYyYmU1YjQwY2RmN2ZmNDMnIC1vciAkYnJvd3NlclZlcnNpb24gLWNuZSAnMTU5LjAuNDQwMi41NScpIHsgdGhyb3cgJ0hPTEQgaW5zdGFsbGVkIEVkZ2UgZGlmZmVycyBmcm9tIHByaW9yIHBhc3NpbmcgaWRlbnRpdHknIH0KQHtkaXN0cmlidXRpb249J2luc3RhbGxlZF9zeXN0ZW1fTWljcm9zb2Z0X0VkZ2UnOyBleGVjdXRhYmxlX3NoYTI1Nj0kYnJvd3NlclNoYTsgcHJvZHVjdF92ZXJzaW9uPSRicm93c2VyVmVyc2lvbjsgcHJlZXhpc3Rpbmc9JHRydWU7IGJyb3dzZXJfZG93bmxvYWQ9JGZhbHNlfSB8IENvbnZlcnRUby1Kc29uIC1Db21wcmVzcyB8IFNldC1Db250ZW50IC1FbmNvZGluZyB1dGY4ICIkbmF0aXZlL3N0YWdlMDc2LXN5c3RlbS1icm93c2VyLnR4dCIKZnVuY3Rpb24gQnJvd3Nlci1QaW4geyBpZiAoKEdldC1GaWxlSGFzaCAtQWxnb3JpdGhtIFNIQTI1NiAtTGl0ZXJhbFBhdGggJGJyb3dzZXIpLkhhc2guVG9Mb3dlckludmFyaWFudCgpIC1jbmUgJGJyb3dzZXJTaGEpIHsgdGhyb3cgJ3N5c3RlbSBicm93c2VyIGNoYW5nZWQnIH0gfQokZW52OkJPQl9SRVZJRVdFRF9TWVNURU1fQlJPV1NFUjA3Nj0kYnJvd3NlcgokZW52OlBMQVlXUklHSFRfU0tJUF9CUk9XU0VSX0RPV05MT0FEPScxJwokb3duZWQ9IiRleGFjdFJvb3QvZmluYWwwNzYtc3ludGhldGljIgppZiAoR2V0LUl0ZW0gLUxpdGVyYWxQYXRoICRvd25lZCAtRm9yY2UgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUpIHsgdGhyb3cgJ3VuZXhwZWN0ZWQgc3ludGhldGljIHJvb3QnIH0KTmV3LUl0ZW0gLUl0ZW1UeXBlIERpcmVjdG9yeSAkb3duZWQgfCBPdXQtTnVsbAokZW52OlRNUD0iJG93bmVkL2Jyb3dzZXItdGVtcCI7JGVudjpURU1QPSRlbnY6VE1QOyRlbnY6VE1QRElSPSRlbnY6VE1QCk5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgJGVudjpUTVAgfCBPdXQtTnVsbApTZXQtTG9jYXRpb24gJGV4YWN0Um9vdAojIFN0YWdlczMgYW5kNTogcHJldmlvdXMgZXhhY3QgYXV0aGVudGljYXRlZCBIVFRQICsgc3lzdGVtIENocm9taXVtIGZpeHR1cmVzLgpmb3JlYWNoICgkZ3JvdXAgaW4gQCgncmVzZWFyY2gtY29tYmluZWQwNzYnKSkgewogJG91dD0iJHByb29mLyRncm91cCI7TmV3LUl0ZW0gLUl0ZW1UeXBlIERpcmVjdG9yeSAtRm9yY2UgIiRvdXQvaG9zdCIsIiRvdXQvYnJvd3NlciIgfCBPdXQtTnVsbAogJGVudjpQWVRIT05QQVRIPSIkZXhhY3RSb290L2JvYi1weXRob247JGV4YWN0Um9vdC9xYS13b3JrLyRncm91cCIKIEJyb3dzZXItUGluCiBweXRob24gLUIgIiRlbnY6R0lUSFVCX1dPUktTUEFDRS9yZXN1bHQvYm91bmRlZC1maXh0dXJlMDc2LnB5IiAicWEtd29yay8kZ3JvdXAvd2luZG93czA3Ni5weSIgLS1wcm9vZi1kaXIgIiRvdXQvYnJvd3NlciIgfCBUZWUtT2JqZWN0ICIkb3V0L2Jyb3dzZXIvdWkudHh0IgogaWYgKCRMQVNURVhJVENPREUpIHsgZXhpdCAkTEFTVEVYSVRDT0RFIH0KIGlmICgkZ3JvdXAgLWVxICdyZXNlYXJjaC1jb21iaW5lZDA3NicpIHsKICBpZiAoLW5vdCAoU2VsZWN0LVN0cmluZyAtUGF0aCAiJG91dC9icm93c2VyL3VpLnR4dCIgLVNpbXBsZU1hdGNoICdQQVNTIGFjdHVhbCBXaW5kb3dzIENocm9taXVtIFVJIGNvbWJpbmVkIHJlc2VhcmNoIGV4YWN0IHJlZnJlc2gsIHJvbGxiYWNrLCBzY2FsYXIgY29tcGFyaXNvbiBhbmQgYWJzdGVudGlvbiwgbG9jYWwgemVybzsgb3duZXIgcmVzZXQuJykpIHsgdGhyb3cgJ2FjdHVhbCBicm93c2VyIHByb29mIGFic2VudCcgfQogIGZvcmVhY2ggKCRraW5kIGluIEAoJ2Nocm9taXVtJykpIHsgZm9yZWFjaCAoJGNhc2UgaW4gQCgndHJpYWQnLCdzdWJzZXQnLCdyb2xsYmFjaycsJ2VxdWFsJywncXVhbGlmaWVkJywnZ3JvdXBpbmcnKSkgeyBmb3JlYWNoICgkcGFydCBpbiBAKCdhbmNob3InLCdhZnRlcicsJ3Jlc3VsdCcsJ3BhaXInLCdpbml0aWFsJykpIHsgJGZpbGU9IiRncm91cC0ka2luZC0kY2FzZS0kcGFydC50eHQiO2lmICgtbm90IChUZXN0LVBhdGggLUxpdGVyYWxQYXRoICIkb3V0L25hdGl2ZS1ydW50aW1lLyRmaWxlIiAtUGF0aFR5cGUgTGVhZikpIHsgdGhyb3cgJ21pc3NpbmcgYm91bmRlZCBjYXNlIHByb29mJyB9O0NvcHktSXRlbSAiJG91dC9uYXRpdmUtcnVudGltZS8kZmlsZSIgIiRuYXRpdmUvJGZpbGUiIH0gfSB9CiB9IGVsc2UgewogIGlmICgtbm90IChTZWxlY3QtU3RyaW5nIC1QYXRoICIkb3V0L2Jyb3dzZXIvdWkudHh0IiAtU2ltcGxlTWF0Y2ggJ1BBU1MgYWN0dWFsIFdpbmRvd3MgQ2hyb21pdW0gVUkgdGFibGUgaWRlbnRpdHkgY29tcGFyaXNvbiB0d28gZXhhY3QgcGFpcnMsIHR3byBob2xkcywgMTIgc3ludGhldGljIEdFVCBhbmQgbG9jYWwgemVybzsgb3duZXIgcmVzZXQuJykpIHsgdGhyb3cgJ2FjdHVhbCBicm93c2VyIHByb29mIGFic2VudCcgfQogIGZvcmVhY2ggKCRraW5kIGluIEAoJ2Nocm9taXVtJykpIHsgZm9yZWFjaCAoJGNhc2UgaW4gQCgnZGlmZmVyaW5nLWxvdCcsJ2ludmFsaWQtZHVwbGljYXRlJywnZHVwbGljYXRlLWNvdW50JywnZGF0ZS1zZXBhcmF0ZScpKSB7ICRmaWxlPSIkZ3JvdXAtJGtpbmQtJGNhc2UudHh0IjtpZiAoLW5vdCAoVGVzdC1QYXRoIC1MaXRlcmFsUGF0aCAiJG91dC9uYXRpdmUtcnVudGltZS8kZmlsZSIgLVBhdGhUeXBlIExlYWYpKSB7IHRocm93ICdtaXNzaW5nIGJvdW5kZWQgY2FzZSBwcm9vZicgfTtDb3B5LUl0ZW0gIiRvdXQvbmF0aXZlLXJ1bnRpbWUvJGZpbGUiICIkbmF0aXZlLyRmaWxlIiB9IH0KIH0KICIkZ3JvdXAgY2hyb21pdW09MCIgfCBUZWUtT2JqZWN0IC1BcHBlbmQgIiRwcm9vZi9zdGF0dXMudHh0Igp9CkJyb3dzZXItUGluClNldC1Mb2NhdGlvbiAkZW52OkdJVEhVQl9XT1JLU1BBQ0UKZ2l0IGRpZmYgLS1leGl0LWNvZGUgSEVBRCAtLSBib2ItYW5kcm9pZCBib2ItcHl0aG9uIGNyZWF0aXZlCmlmICgkTEFTVEVYSVRDT0RFKSB7IGV4aXQgJExBU1RFWElUQ09ERSB9Cg==',validate=True); assert hashlib.sha256(b).hexdigest()=='e2140579705108b9cf44abbe5bc8c737155808c599c26cf67ae941d8f8324c15'; open(sys.argv[1],'xb').write(b)" $script
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $wrapper=Join-Path $env:GITHUB_WORKSPACE 'result/bounded-fixture076.py'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('IiIiUUEgb25seTogZXhlY3V0ZSBleGFjdCBmcm96ZW4gc3ludGhldGljIGZpeHR1cmU7IG5vIHJhdyBmYWlsdXJlIG91dHB1dC4iIiIKaW1wb3J0IGNvbnRleHRsaWIsaGFzaGxpYixpbyxqc29uLG9zLHBhdGhsaWIscnVucHksc3lzLHRyYWNlYmFjawpFWFBFQ1RFRD17J3FhLXdvcmsvcmVzZWFyY2gtY29tYmluZWQwNzYvd2luZG93czA3Ni5weSc6ICdlODI5YWNjNjdiZDQ5NzYxNzlhYzkxMmNkOTI4MmJmY2I3YzQ4MjgxYjUxMDdjZGFkZGQ4NDMxZGFiNjk2MzM5JywgJ3FhLXdvcmsvdGFibGUtaWRlbnRpdHkwNzYvd2luZG93czA3Ni5weSc6ICcxZGZkZTUxMTE4YjBmY2UzODcyMDlmNDQ3ZjlkZjE0NTljMDk3OTMzMWViZGZiODNhNjJkMDRlYWIzNDEzZjk2JywgJ3FhLXdvcmsvZG9jeC1waWNrZXIwNzYvYnJvd3NlcjA3Ni5weSc6ICdiMDliMWI5OWU0ODRiYzlhZGNjMTYyN2QwYTU1ZTFlNDBlYjQ2MWVkNjcxYWJlYzc5NmNlMjQxYjdkMzZjYzQwJywgJ3FhLXdvcmsvY29uc3RydWN0b3IwNzYvdGVzdF9zZWxlY3RlZDA3Ni5weSc6ICczOGI2MjVjZTEyMDUxMGMxOWUyNzQyOTBiMzkxZDM2MDZiNzA0YjBiMzI5ZjAxNzg3N2ZhM2QyMzU0MGQ3OTBmJywgJ3FhLXdvcmsvY29uc3RydWN0b3IwNzYvYnJvd3Nlcl9zZWxlY3RlZDA3Ni5weSc6ICdiMGRkNzMyYmMyOWI2YWQ3NmZjNGE5YmIzMzUzYjc3MGQwMmEwNzQ3YTlkYzE3ZGQ3ZjgyYTA3YzRkYjVmOWNmJ30KY2xhc3MgQm91bmRlZChpby5TdHJpbmdJTyk6CiBkZWYgd3JpdGUoc2VsZixzKToKICBpZiBzZWxmLnRlbGwoKStsZW4ocyk+MTA0ODU3NjpyYWlzZSBSdW50aW1lRXJyb3IoJ2JvdW5kZWQgb3V0cHV0IGV4Y2VlZGVkJykKICByZXR1cm4gc3VwZXIoKS53cml0ZShzKQpyb290PXBhdGhsaWIuUGF0aChvcy5lbnZpcm9uWydSVU5ORVJfVEVNUCddLCdib2ItZmluYWwtZXhhY3QnKS5yZXNvbHZlKHN0cmljdD1UcnVlKQpwcm9vZj1wYXRobGliLlBhdGgob3MuZW52aXJvblsnR0lUSFVCX1dPUktTUEFDRSddLCdyZXN1bHQnLCduYXRpdmUtcnVudGltZScpLnJlc29sdmUoc3RyaWN0PVRydWUpCmZpeHR1cmU9cGF0aGxpYi5QYXRoKHN5cy5hcmd2WzFdKS5yZXNvbHZlKHN0cmljdD1UcnVlKQpyZWw9Zml4dHVyZS5yZWxhdGl2ZV90byhyb290KS5hc19wb3NpeCgpCmFzc2VydCByZWwgaW4gRVhQRUNURUQgYW5kIGhhc2hsaWIuc2hhMjU2KGZpeHR1cmUucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKT09RVhQRUNURURbcmVsXQpzeXMuYXJndj1zeXMuYXJndlsxOl07c3lzLnBhdGhbMF09c3RyKGZpeHR1cmUucGFyZW50KQpidWYsZXJyPUJvdW5kZWQoKSxCb3VuZGVkKCkKdHJ5Ogogd2l0aCBjb250ZXh0bGliLnJlZGlyZWN0X3N0ZG91dChidWYpLGNvbnRleHRsaWIucmVkaXJlY3Rfc3RkZXJyKGVycik6CiAgcnVucHkucnVuX3BhdGgoc3RyKGZpeHR1cmUpLHJ1bl9uYW1lPSdfX21haW5fXycpCmV4Y2VwdCBCYXNlRXhjZXB0aW9uIGFzIGV4YzoKIGtpbmQ9dHlwZShleGMpLl9fbmFtZV9fCiBhbGxvd2VkPXsnQXNzZXJ0aW9uRXJyb3InLCdJbXBvcnRFcnJvcicsJ01vZHVsZU5vdEZvdW5kRXJyb3InLCdGaWxlTm90Rm91bmRFcnJvcicsJ0ZpbGVFeGlzdHNFcnJvcicsJ1Blcm1pc3Npb25FcnJvcicsJ09TRXJyb3InLCdWYWx1ZUVycm9yJywnUnVudGltZUVycm9yJywnVGltZW91dEVycm9yJywnVHlwZUVycm9yJywnQXR0cmlidXRlRXJyb3InLCdTeXN0ZW1FeGl0JywnVGFyZ2V0Q2xvc2VkRXJyb3InLCdFcnJvcicsJ0tleWJvYXJkSW50ZXJydXB0J30KIGZyYW1lcz1bXQogZm9yIGYsbGluZSBpbiB0cmFjZWJhY2sud2Fsa190YihleGMuX190cmFjZWJhY2tfXyk6CiAgdHJ5Oms9cGF0aGxpYi5QYXRoKGYuZl9jb2RlLmNvX2ZpbGVuYW1lKS5yZXNvbHZlKCkucmVsYXRpdmVfdG8ocm9vdCkuYXNfcG9zaXgoKQogIGV4Y2VwdCAoVmFsdWVFcnJvcixPU0Vycm9yKTpjb250aW51ZQogIGlmIGs9PXJlbDpmcmFtZXMuYXBwZW5kKHsnc291cmNlJzprLCdsaW5lJzpsaW5lfSkKIHJlYz17J3N0YXRlJzonSE9MRF9PUklHSU5BTF9GSVhUVVJFX0ZBSUxFRCcsJ2V4Y2VwdGlvbl9jbGFzcyc6a2luZCBpZiBraW5kIGluIGFsbG93ZWQgZWxzZSAnT3RoZXJFeGNlcHRpb24nLCdrbm93bl9mcmFtZXMnOmZyYW1lc1s6MjRdLCdwaGFzZSc6J2V4YWN0X2ZpeHR1cmUnfQogZGVzdD1wcm9vZi8oZml4dHVyZS5wYXJlbnQubmFtZSsnLScrZml4dHVyZS5zdGVtKyctZmFpbHVyZS50eHQnKQogd2l0aCBkZXN0Lm9wZW4oJ3gnLGVuY29kaW5nPSdhc2NpaScpIGFzIGY6anNvbi5kdW1wKHJlYyxmLHNvcnRfa2V5cz1UcnVlKQogcmFpc2UgU3lzdGVtRXhpdCgxKSBmcm9tIE5vbmUKIyBBY3R1YWwgY29tcGxldGUgZml4dHVyZSBzdGRvdXQgY29uc2lzdHMgc29sZWx5IG9mIHJldmlld2VkIHN5bnRoZXRpYyBwcm9vZi4KIyBEbyBub3QgcmVsZWFzZSBwcml2YXRlIGVycm9yIHN0cmVhbSwgZXZlbiBvbiBzdWNjZXNzLgpzeXMuc3Rkb3V0LndyaXRlKGJ1Zi5nZXR2YWx1ZSgpKQo=',validate=True); assert hashlib.sha256(b).hexdigest()=='8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8'; open(sys.argv[1],'xb').write(b)" $wrapper
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne 'e2140579705108b9cf44abbe5bc8c737155808c599c26cf67ae941d8f8324c15') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+         if ((Get-FileHash -LiteralPath $wrapper).Hash.ToLowerInvariant() -ne '8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $wrapper -Force
+         if (Get-Item -LiteralPath $wrapper -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+        }
+    - name: Verify one exact completed status
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import json,pathlib
+        p=pathlib.Path('result')
+        expected='research-combined076 chromium=0'
+        actual=[x.strip().lstrip('\ufeff') for x in (p/'status.txt').read_text(encoding='utf-8-sig').splitlines() if x.strip()]
+        assert actual==[expected],len(actual)
+        (p/'native-runtime'/'missing076-research-summary.txt').write_text(json.dumps({'status':'PASS_EXACT_MISSING076','mode':'research','statuses':actual},sort_keys=True)+'\n')
+        '@ | python -
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Verify and remove exact owned Windows QA scratch
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $PWD 'result/cleanup';New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-final-exact','bob-final-browser','bob-final-071-focus','bob-final073-host','bob-final073-scope-http','bob-final073-scope-ui','bob-final073-pin-http','bob-final073-memory-browser-http','bob-final073-pin-memory-ui','bob-final073-own-name-ui','bob-final073-context072')) {
+          $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+          if ($item) {
+            if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'final074-reviewed-scratch-owned') { throw 'no prior fresh path ownership proof; leave unchanged' }
+            if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+            if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+            Remove-Item -LiteralPath $path -Recurse -Force
+          }
+          if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact final074 reviewed Windows source/browser/fixture roots absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+    - name: Bounded proof to logs only
+      if: always()
+      run: |-
+        python qa-work/emit_final071_proof.py result
+  table:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-stage6-076-windows-missing6-independent' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 4
+    - name: Exact source-only projection and reviewed prior dependency provisioning
+      id: prepare
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/windows-missing11-prepare.ps1'
+        New-Item -ItemType Directory -Force (Split-Path $script) | Out-Null
+        New-Item -ItemType Directory -Force result/native-runtime | Out-Null
+        @'
+        import hashlib,os,subprocess
+        path='qa-work/pracus-windows076-probe.txt'
+        def git(*args):return subprocess.check_output(['git',*args],timeout=30)
+        assert git('rev-parse','HEAD').decode('ascii').strip()==os.environ['GITHUB_SHA'],'activation HEAD mismatch'
+        assert git('diff','--no-renames','--name-status','-z','HEAD^','HEAD','--',path)==b'A\0'+path.encode('ascii')+b'\0','exact marker addition required'
+        expected_blob='d17c26d468288b6c80778612c641cd1cb646444c'
+        entry=git('ls-tree','-z','HEAD','--',path)
+        assert entry==('100644 blob '+expected_blob+'\t'+path+'\0').encode('ascii'),'exact regular marker path/blob required'
+        raw=git('cat-file','blob','HEAD:'+path)
+        assert len(raw)==103 and hashlib.sha1(b'blob 103\0'+raw).hexdigest()==expected_blob and hashlib.sha256(raw).hexdigest()=='76c23bdb79d44272da1903810d56ee0d2560860bd40b5e4d52616892688d9ddf','reviewed Git marker pin mismatch'
+        print('PASS exact new Git marker path mode blob length and SHA256 (not working-tree line endings)')
+        '@ | python - | Tee-Object result/native-runtime/marker-proof.txt
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+        @'
+        import hashlib,subprocess,sys,pathlib
+        raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final076/windows_legacy.ps1'])
+        assert hashlib.sha256(raw).hexdigest()=='c8a93fb0e1e70ad811bb46fa3d931081d352944b9dadd0015913dd83947245cd'
+        cut=b'Set-Location $exactRoot\npython -m pip install'
+        assert raw.count(cut)==1
+        prefix=raw.split(cut,1)[0]
+        start=prefix.index(b"$baseline='8781");end=prefix.index(b'if ((git rev-parse HEAD)')
+        prefix=prefix[:start]+prefix[end:]
+        assert hashlib.sha256(prefix).hexdigest()=='c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73' and b'git fetch' not in prefix and b'unittest discover' not in prefix
+        with pathlib.Path(sys.argv[1]).open('xb') as f:f.write(prefix)
+        '@ | python - "$script"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedParent '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c' -ExpectedTree 'b27be917acd2e5e2b11a94342092c42163e33f1e' -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7' -ExpectedCount '5587' -SourceDelta '58aaa793691911cb052959ed185e963acdd8275a2165e24d64d6745977fbe9de'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne 'c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73') { throw 'QA preflight changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA preflight scratch remains' }
+        }
+        $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-final-browser"
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Exact bounded table fixture only
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/table.ps1'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('cGFyYW0oW1BhcmFtZXRlcihNYW5kYXRvcnk9JHRydWUpXVtzdHJpbmddJEV4cGVjdGVkUHJvamVjdGlvbikKJEVycm9yQWN0aW9uUHJlZmVyZW5jZT0nU3RvcCcKJHByb29mPShSZXNvbHZlLVBhdGggcmVzdWx0KS5QYXRoCiRleGFjdFJvb3Q9IiRlbnY6UlVOTkVSX1RFTVAvYm9iLWZpbmFsLWV4YWN0IgppZiAoKEdldC1Db250ZW50ICIkcHJvb2YvZXhhY3QtcHJvamVjdGlvbi50eHQiIC1SYXcgfCBDb252ZXJ0RnJvbS1Kc29uKS5wcm9qZWN0ZWRfc2hhMjU2IC1jbmUgJEV4cGVjdGVkUHJvamVjdGlvbikgeyB0aHJvdyAnZXhhY3QgcHJvamVjdGlvbiBhYnNlbnQnIH0KJGVudjpQWVRIT05ET05UV1JJVEVCWVRFQ09ERT0nMSc7JGVudjpCT0JfRElTUE9TQUJMRV9ISVNUT1JZPScxJwokZW52OlBMQVlXUklHSFRfQlJPV1NFUlNfUEFUSD0iJGVudjpSVU5ORVJfVEVNUC9ib2ItZmluYWwtYnJvd3NlciIKJG5hdGl2ZT0iJHByb29mL25hdGl2ZS1ydW50aW1lIjtOZXctSXRlbSAtSXRlbVR5cGUgRGlyZWN0b3J5IC1Gb3JjZSAkbmF0aXZlIHwgT3V0LU51bGwKIyBFeGFjdCBwcmV2aW91c2x5IHN1Y2Nlc3NmdWwgaW5zdGFsbGVkIEVkZ2U7IG5vIGZhbGxiYWNrLCBkb3dubG9hZCwgb3IgcG9saWN5IGNoYW5nZS4KJGFsbG93ZWQ9QCgiJHtlbnY6UHJvZ3JhbUZpbGVzKHg4Nil9L01pY3Jvc29mdC9FZGdlL0FwcGxpY2F0aW9uL21zZWRnZS5leGUiLCIkZW52OlByb2dyYW1GaWxlcy9NaWNyb3NvZnQvRWRnZS9BcHBsaWNhdGlvbi9tc2VkZ2UuZXhlIikKJGJyb3dzZXI9JGFsbG93ZWQgfCBXaGVyZS1PYmplY3QgeyBUZXN0LVBhdGggLUxpdGVyYWxQYXRoICRfIC1QYXRoVHlwZSBMZWFmIH0gfCBTZWxlY3QtT2JqZWN0IC1GaXJzdCAxCmlmICgtbm90ICRicm93c2VyKSB7IHRocm93ICdIT0xEIHByaW9yIGluc3RhbGxlZCBFZGdlIG5vdCBwcmVzZW50JyB9CiRicm93c2VyPShSZXNvbHZlLVBhdGggLUxpdGVyYWxQYXRoICRicm93c2VyKS5QYXRoCiRiaT1HZXQtSXRlbSAtTGl0ZXJhbFBhdGggJGJyb3dzZXIgLUZvcmNlCmlmICgoJGJpLkF0dHJpYnV0ZXMgLWJhbmQgW0lPLkZpbGVBdHRyaWJ1dGVzXTo6UmVwYXJzZVBvaW50KSAtb3IgJGJpLlBTSXNDb250YWluZXIpIHsgdGhyb3cgJ3N5c3RlbSBicm93c2VyIG11c3QgYmUgYSByZWd1bGFyIGZpbGUnIH0KJGRpcj0kYmkuRGlyZWN0b3J5CndoaWxlICgkZGlyKSB7IGlmICgkZGlyLkF0dHJpYnV0ZXMgLWJhbmQgW0lPLkZpbGVBdHRyaWJ1dGVzXTo6UmVwYXJzZVBvaW50KSB7IHRocm93ICd1bmV4cGVjdGVkIGJyb3dzZXIgcGF0aCByZXBhcnNlIHBvaW50JyB9OyAkZGlyPSRkaXIuUGFyZW50IH0KJGJyb3dzZXJTaGE9KEdldC1GaWxlSGFzaCAtTGl0ZXJhbFBhdGggJGJyb3dzZXIgLUFsZ29yaXRobSBTSEEyNTYpLkhhc2guVG9Mb3dlckludmFyaWFudCgpOyRicm93c2VyVmVyc2lvbj0kYmkuVmVyc2lvbkluZm8uUHJvZHVjdFZlcnNpb24KaWYgKCRicm93c2VyU2hhIC1jbmUgJzE2YTYwZmQ1OGRjM2FmMTQzN2FjZDI4MTMwZjBiMTRlNWJkZWZmYjI3MGFiMmJlYmYyYmU1YjQwY2RmN2ZmNDMnIC1vciAkYnJvd3NlclZlcnNpb24gLWNuZSAnMTU5LjAuNDQwMi41NScpIHsgdGhyb3cgJ0hPTEQgaW5zdGFsbGVkIEVkZ2UgZGlmZmVycyBmcm9tIHByaW9yIHBhc3NpbmcgaWRlbnRpdHknIH0KQHtkaXN0cmlidXRpb249J2luc3RhbGxlZF9zeXN0ZW1fTWljcm9zb2Z0X0VkZ2UnOyBleGVjdXRhYmxlX3NoYTI1Nj0kYnJvd3NlclNoYTsgcHJvZHVjdF92ZXJzaW9uPSRicm93c2VyVmVyc2lvbjsgcHJlZXhpc3Rpbmc9JHRydWU7IGJyb3dzZXJfZG93bmxvYWQ9JGZhbHNlfSB8IENvbnZlcnRUby1Kc29uIC1Db21wcmVzcyB8IFNldC1Db250ZW50IC1FbmNvZGluZyB1dGY4ICIkbmF0aXZlL3N0YWdlMDc2LXN5c3RlbS1icm93c2VyLnR4dCIKZnVuY3Rpb24gQnJvd3Nlci1QaW4geyBpZiAoKEdldC1GaWxlSGFzaCAtQWxnb3JpdGhtIFNIQTI1NiAtTGl0ZXJhbFBhdGggJGJyb3dzZXIpLkhhc2guVG9Mb3dlckludmFyaWFudCgpIC1jbmUgJGJyb3dzZXJTaGEpIHsgdGhyb3cgJ3N5c3RlbSBicm93c2VyIGNoYW5nZWQnIH0gfQokZW52OkJPQl9SRVZJRVdFRF9TWVNURU1fQlJPV1NFUjA3Nj0kYnJvd3NlcgokZW52OlBMQVlXUklHSFRfU0tJUF9CUk9XU0VSX0RPV05MT0FEPScxJwokb3duZWQ9IiRleGFjdFJvb3QvZmluYWwwNzYtc3ludGhldGljIgppZiAoR2V0LUl0ZW0gLUxpdGVyYWxQYXRoICRvd25lZCAtRm9yY2UgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUpIHsgdGhyb3cgJ3VuZXhwZWN0ZWQgc3ludGhldGljIHJvb3QnIH0KTmV3LUl0ZW0gLUl0ZW1UeXBlIERpcmVjdG9yeSAkb3duZWQgfCBPdXQtTnVsbAokZW52OlRNUD0iJG93bmVkL2Jyb3dzZXItdGVtcCI7JGVudjpURU1QPSRlbnY6VE1QOyRlbnY6VE1QRElSPSRlbnY6VE1QCk5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgJGVudjpUTVAgfCBPdXQtTnVsbApTZXQtTG9jYXRpb24gJGV4YWN0Um9vdAojIFN0YWdlczMgYW5kNTogcHJldmlvdXMgZXhhY3QgYXV0aGVudGljYXRlZCBIVFRQICsgc3lzdGVtIENocm9taXVtIGZpeHR1cmVzLgpmb3JlYWNoICgkZ3JvdXAgaW4gQCgndGFibGUtaWRlbnRpdHkwNzYnKSkgewogJG91dD0iJHByb29mLyRncm91cCI7TmV3LUl0ZW0gLUl0ZW1UeXBlIERpcmVjdG9yeSAtRm9yY2UgIiRvdXQvaG9zdCIsIiRvdXQvYnJvd3NlciIgfCBPdXQtTnVsbAogJGVudjpQWVRIT05QQVRIPSIkZXhhY3RSb290L2JvYi1weXRob247JGV4YWN0Um9vdC9xYS13b3JrLyRncm91cCIKIHB5dGhvbiAtQiAiJGVudjpHSVRIVUJfV09SS1NQQUNFL3Jlc3VsdC9ib3VuZGVkLWZpeHR1cmUwNzYucHkiICJxYS13b3JrLyRncm91cC93aW5kb3dzMDc2LnB5IiAtLWh0dHAtb25seSAtLXByb29mLWRpciAiJG91dC9ob3N0IiB8IFRlZS1PYmplY3QgIiRvdXQvaG9zdC91aS50eHQiCiBpZiAoJExBU1RFWElUQ09ERSkgeyBleGl0ICRMQVNURVhJVENPREUgfQogQnJvd3Nlci1QaW4KIHB5dGhvbiAtQiAiJGVudjpHSVRIVUJfV09SS1NQQUNFL3Jlc3VsdC9ib3VuZGVkLWZpeHR1cmUwNzYucHkiICJxYS13b3JrLyRncm91cC93aW5kb3dzMDc2LnB5IiAtLXByb29mLWRpciAiJG91dC9icm93c2VyIiB8IFRlZS1PYmplY3QgIiRvdXQvYnJvd3Nlci91aS50eHQiCiBpZiAoJExBU1RFWElUQ09ERSkgeyBleGl0ICRMQVNURVhJVENPREUgfQogaWYgKCRncm91cCAtZXEgJ3Jlc2VhcmNoLWNvbWJpbmVkMDc2JykgewogIGlmICgtbm90IChTZWxlY3QtU3RyaW5nIC1QYXRoICIkb3V0L2Jyb3dzZXIvdWkudHh0IiAtU2ltcGxlTWF0Y2ggJ1BBU1MgYWN0dWFsIFdpbmRvd3MgQ2hyb21pdW0gVUkgY29tYmluZWQgcmVzZWFyY2ggZXhhY3QgcmVmcmVzaCwgcm9sbGJhY2ssIHNjYWxhciBjb21wYXJpc29uIGFuZCBhYnN0ZW50aW9uLCBsb2NhbCB6ZXJvOyBvd25lciByZXNldC4nKSkgeyB0aHJvdyAnYWN0dWFsIGJyb3dzZXIgcHJvb2YgYWJzZW50JyB9CiAgZm9yZWFjaCAoJGtpbmQgaW4gQCgnaG9zdCcsJ2Nocm9taXVtJykpIHsgZm9yZWFjaCAoJGNhc2UgaW4gQCgndHJpYWQnLCdzdWJzZXQnLCdyb2xsYmFjaycsJ2VxdWFsJywncXVhbGlmaWVkJywnZ3JvdXBpbmcnKSkgeyBmb3JlYWNoICgkcGFydCBpbiBAKCdhbmNob3InLCdhZnRlcicsJ3Jlc3VsdCcsJ3BhaXInLCdpbml0aWFsJykpIHsgJGZpbGU9IiRncm91cC0ka2luZC0kY2FzZS0kcGFydC50eHQiO2lmICgtbm90IChUZXN0LVBhdGggLUxpdGVyYWxQYXRoICIkb3V0L25hdGl2ZS1ydW50aW1lLyRmaWxlIiAtUGF0aFR5cGUgTGVhZikpIHsgdGhyb3cgJ21pc3NpbmcgYm91bmRlZCBjYXNlIHByb29mJyB9O0NvcHktSXRlbSAiJG91dC9uYXRpdmUtcnVudGltZS8kZmlsZSIgIiRuYXRpdmUvJGZpbGUiIH0gfSB9CiB9IGVsc2UgewogIGlmICgtbm90IChTZWxlY3QtU3RyaW5nIC1QYXRoICIkb3V0L2Jyb3dzZXIvdWkudHh0IiAtU2ltcGxlTWF0Y2ggJ1BBU1MgYWN0dWFsIFdpbmRvd3MgQ2hyb21pdW0gVUkgdGFibGUgaWRlbnRpdHkgY29tcGFyaXNvbiB0d28gZXhhY3QgcGFpcnMsIHR3byBob2xkcywgMTIgc3ludGhldGljIEdFVCBhbmQgbG9jYWwgemVybzsgb3duZXIgcmVzZXQuJykpIHsgdGhyb3cgJ2FjdHVhbCBicm93c2VyIHByb29mIGFic2VudCcgfQogIGZvcmVhY2ggKCRraW5kIGluIEAoJ2hvc3QnLCdjaHJvbWl1bScpKSB7IGZvcmVhY2ggKCRjYXNlIGluIEAoJ2RpZmZlcmluZy1sb3QnLCdpbnZhbGlkLWR1cGxpY2F0ZScsJ2R1cGxpY2F0ZS1jb3VudCcsJ2RhdGUtc2VwYXJhdGUnKSkgeyAkZmlsZT0iJGdyb3VwLSRraW5kLSRjYXNlLnR4dCI7aWYgKC1ub3QgKFRlc3QtUGF0aCAtTGl0ZXJhbFBhdGggIiRvdXQvbmF0aXZlLXJ1bnRpbWUvJGZpbGUiIC1QYXRoVHlwZSBMZWFmKSkgeyB0aHJvdyAnbWlzc2luZyBib3VuZGVkIGNhc2UgcHJvb2YnIH07Q29weS1JdGVtICIkb3V0L25hdGl2ZS1ydW50aW1lLyRmaWxlIiAiJG5hdGl2ZS8kZmlsZSIgfSB9CiB9CiAiJGdyb3VwIGhvc3Q9MCBjaHJvbWl1bT0wIiB8IFRlZS1PYmplY3QgLUFwcGVuZCAiJHByb29mL3N0YXR1cy50eHQiCn0KQnJvd3Nlci1QaW4KU2V0LUxvY2F0aW9uICRlbnY6R0lUSFVCX1dPUktTUEFDRQpnaXQgZGlmZiAtLWV4aXQtY29kZSBIRUFEIC0tIGJvYi1hbmRyb2lkIGJvYi1weXRob24gY3JlYXRpdmUKaWYgKCRMQVNURVhJVENPREUpIHsgZXhpdCAkTEFTVEVYSVRDT0RFIH0K',validate=True); assert hashlib.sha256(b).hexdigest()=='96bcd0e63fd392de45e20fdaaf251e267f1675b8e4954b2cc9e40285767e462a'; open(sys.argv[1],'xb').write(b)" $script
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $wrapper=Join-Path $env:GITHUB_WORKSPACE 'result/bounded-fixture076.py'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('IiIiUUEgb25seTogZXhlY3V0ZSBleGFjdCBmcm96ZW4gc3ludGhldGljIGZpeHR1cmU7IG5vIHJhdyBmYWlsdXJlIG91dHB1dC4iIiIKaW1wb3J0IGNvbnRleHRsaWIsaGFzaGxpYixpbyxqc29uLG9zLHBhdGhsaWIscnVucHksc3lzLHRyYWNlYmFjawpFWFBFQ1RFRD17J3FhLXdvcmsvcmVzZWFyY2gtY29tYmluZWQwNzYvd2luZG93czA3Ni5weSc6ICdlODI5YWNjNjdiZDQ5NzYxNzlhYzkxMmNkOTI4MmJmY2I3YzQ4MjgxYjUxMDdjZGFkZGQ4NDMxZGFiNjk2MzM5JywgJ3FhLXdvcmsvdGFibGUtaWRlbnRpdHkwNzYvd2luZG93czA3Ni5weSc6ICcxZGZkZTUxMTE4YjBmY2UzODcyMDlmNDQ3ZjlkZjE0NTljMDk3OTMzMWViZGZiODNhNjJkMDRlYWIzNDEzZjk2JywgJ3FhLXdvcmsvZG9jeC1waWNrZXIwNzYvYnJvd3NlcjA3Ni5weSc6ICdiMDliMWI5OWU0ODRiYzlhZGNjMTYyN2QwYTU1ZTFlNDBlYjQ2MWVkNjcxYWJlYzc5NmNlMjQxYjdkMzZjYzQwJywgJ3FhLXdvcmsvY29uc3RydWN0b3IwNzYvdGVzdF9zZWxlY3RlZDA3Ni5weSc6ICczOGI2MjVjZTEyMDUxMGMxOWUyNzQyOTBiMzkxZDM2MDZiNzA0YjBiMzI5ZjAxNzg3N2ZhM2QyMzU0MGQ3OTBmJywgJ3FhLXdvcmsvY29uc3RydWN0b3IwNzYvYnJvd3Nlcl9zZWxlY3RlZDA3Ni5weSc6ICdiMGRkNzMyYmMyOWI2YWQ3NmZjNGE5YmIzMzUzYjc3MGQwMmEwNzQ3YTlkYzE3ZGQ3ZjgyYTA3YzRkYjVmOWNmJ30KY2xhc3MgQm91bmRlZChpby5TdHJpbmdJTyk6CiBkZWYgd3JpdGUoc2VsZixzKToKICBpZiBzZWxmLnRlbGwoKStsZW4ocyk+MTA0ODU3NjpyYWlzZSBSdW50aW1lRXJyb3IoJ2JvdW5kZWQgb3V0cHV0IGV4Y2VlZGVkJykKICByZXR1cm4gc3VwZXIoKS53cml0ZShzKQpyb290PXBhdGhsaWIuUGF0aChvcy5lbnZpcm9uWydSVU5ORVJfVEVNUCddLCdib2ItZmluYWwtZXhhY3QnKS5yZXNvbHZlKHN0cmljdD1UcnVlKQpwcm9vZj1wYXRobGliLlBhdGgob3MuZW52aXJvblsnR0lUSFVCX1dPUktTUEFDRSddLCdyZXN1bHQnLCduYXRpdmUtcnVudGltZScpLnJlc29sdmUoc3RyaWN0PVRydWUpCmZpeHR1cmU9cGF0aGxpYi5QYXRoKHN5cy5hcmd2WzFdKS5yZXNvbHZlKHN0cmljdD1UcnVlKQpyZWw9Zml4dHVyZS5yZWxhdGl2ZV90byhyb290KS5hc19wb3NpeCgpCmFzc2VydCByZWwgaW4gRVhQRUNURUQgYW5kIGhhc2hsaWIuc2hhMjU2KGZpeHR1cmUucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKT09RVhQRUNURURbcmVsXQpzeXMuYXJndj1zeXMuYXJndlsxOl07c3lzLnBhdGhbMF09c3RyKGZpeHR1cmUucGFyZW50KQpidWYsZXJyPUJvdW5kZWQoKSxCb3VuZGVkKCkKdHJ5Ogogd2l0aCBjb250ZXh0bGliLnJlZGlyZWN0X3N0ZG91dChidWYpLGNvbnRleHRsaWIucmVkaXJlY3Rfc3RkZXJyKGVycik6CiAgcnVucHkucnVuX3BhdGgoc3RyKGZpeHR1cmUpLHJ1bl9uYW1lPSdfX21haW5fXycpCmV4Y2VwdCBCYXNlRXhjZXB0aW9uIGFzIGV4YzoKIGtpbmQ9dHlwZShleGMpLl9fbmFtZV9fCiBhbGxvd2VkPXsnQXNzZXJ0aW9uRXJyb3InLCdJbXBvcnRFcnJvcicsJ01vZHVsZU5vdEZvdW5kRXJyb3InLCdGaWxlTm90Rm91bmRFcnJvcicsJ0ZpbGVFeGlzdHNFcnJvcicsJ1Blcm1pc3Npb25FcnJvcicsJ09TRXJyb3InLCdWYWx1ZUVycm9yJywnUnVudGltZUVycm9yJywnVGltZW91dEVycm9yJywnVHlwZUVycm9yJywnQXR0cmlidXRlRXJyb3InLCdTeXN0ZW1FeGl0JywnVGFyZ2V0Q2xvc2VkRXJyb3InLCdFcnJvcicsJ0tleWJvYXJkSW50ZXJydXB0J30KIGZyYW1lcz1bXQogZm9yIGYsbGluZSBpbiB0cmFjZWJhY2sud2Fsa190YihleGMuX190cmFjZWJhY2tfXyk6CiAgdHJ5Oms9cGF0aGxpYi5QYXRoKGYuZl9jb2RlLmNvX2ZpbGVuYW1lKS5yZXNvbHZlKCkucmVsYXRpdmVfdG8ocm9vdCkuYXNfcG9zaXgoKQogIGV4Y2VwdCAoVmFsdWVFcnJvcixPU0Vycm9yKTpjb250aW51ZQogIGlmIGs9PXJlbDpmcmFtZXMuYXBwZW5kKHsnc291cmNlJzprLCdsaW5lJzpsaW5lfSkKIHJlYz17J3N0YXRlJzonSE9MRF9PUklHSU5BTF9GSVhUVVJFX0ZBSUxFRCcsJ2V4Y2VwdGlvbl9jbGFzcyc6a2luZCBpZiBraW5kIGluIGFsbG93ZWQgZWxzZSAnT3RoZXJFeGNlcHRpb24nLCdrbm93bl9mcmFtZXMnOmZyYW1lc1s6MjRdLCdwaGFzZSc6J2V4YWN0X2ZpeHR1cmUnfQogZGVzdD1wcm9vZi8oZml4dHVyZS5wYXJlbnQubmFtZSsnLScrZml4dHVyZS5zdGVtKyctZmFpbHVyZS50eHQnKQogd2l0aCBkZXN0Lm9wZW4oJ3gnLGVuY29kaW5nPSdhc2NpaScpIGFzIGY6anNvbi5kdW1wKHJlYyxmLHNvcnRfa2V5cz1UcnVlKQogcmFpc2UgU3lzdGVtRXhpdCgxKSBmcm9tIE5vbmUKIyBBY3R1YWwgY29tcGxldGUgZml4dHVyZSBzdGRvdXQgY29uc2lzdHMgc29sZWx5IG9mIHJldmlld2VkIHN5bnRoZXRpYyBwcm9vZi4KIyBEbyBub3QgcmVsZWFzZSBwcml2YXRlIGVycm9yIHN0cmVhbSwgZXZlbiBvbiBzdWNjZXNzLgpzeXMuc3Rkb3V0LndyaXRlKGJ1Zi5nZXR2YWx1ZSgpKQo=',validate=True); assert hashlib.sha256(b).hexdigest()=='8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8'; open(sys.argv[1],'xb').write(b)" $wrapper
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne '96bcd0e63fd392de45e20fdaaf251e267f1675b8e4954b2cc9e40285767e462a') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+         if ((Get-FileHash -LiteralPath $wrapper).Hash.ToLowerInvariant() -ne '8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $wrapper -Force
+         if (Get-Item -LiteralPath $wrapper -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+        }
+    - name: Verify one exact completed status
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import json,pathlib
+        p=pathlib.Path('result')
+        expected='table-identity076 host=0 chromium=0'
+        actual=[x.strip().lstrip('\ufeff') for x in (p/'status.txt').read_text(encoding='utf-8-sig').splitlines() if x.strip()]
+        assert actual==[expected],len(actual)
+        (p/'native-runtime'/'missing076-table-summary.txt').write_text(json.dumps({'status':'PASS_EXACT_MISSING076','mode':'table','statuses':actual},sort_keys=True)+'\n')
+        '@ | python -
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Verify and remove exact owned Windows QA scratch
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $PWD 'result/cleanup';New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-final-exact','bob-final-browser','bob-final-071-focus','bob-final073-host','bob-final073-scope-http','bob-final073-scope-ui','bob-final073-pin-http','bob-final073-memory-browser-http','bob-final073-pin-memory-ui','bob-final073-own-name-ui','bob-final073-context072')) {
+          $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+          if ($item) {
+            if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'final074-reviewed-scratch-owned') { throw 'no prior fresh path ownership proof; leave unchanged' }
+            if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+            if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+            Remove-Item -LiteralPath $path -Recurse -Force
+          }
+          if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact final074 reviewed Windows source/browser/fixture roots absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+    - name: Bounded proof to logs only
+      if: always()
+      run: |-
+        python qa-work/emit_final071_proof.py result
+  docx:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-stage6-076-windows-missing6-independent' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 4
+    - name: Exact source-only projection and reviewed prior dependency provisioning
+      id: prepare
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/windows-missing11-prepare.ps1'
+        New-Item -ItemType Directory -Force (Split-Path $script) | Out-Null
+        New-Item -ItemType Directory -Force result/native-runtime | Out-Null
+        @'
+        import hashlib,os,subprocess
+        path='qa-work/pracus-windows076-probe.txt'
+        def git(*args):return subprocess.check_output(['git',*args],timeout=30)
+        assert git('rev-parse','HEAD').decode('ascii').strip()==os.environ['GITHUB_SHA'],'activation HEAD mismatch'
+        assert git('diff','--no-renames','--name-status','-z','HEAD^','HEAD','--',path)==b'A\0'+path.encode('ascii')+b'\0','exact marker addition required'
+        expected_blob='d17c26d468288b6c80778612c641cd1cb646444c'
+        entry=git('ls-tree','-z','HEAD','--',path)
+        assert entry==('100644 blob '+expected_blob+'\t'+path+'\0').encode('ascii'),'exact regular marker path/blob required'
+        raw=git('cat-file','blob','HEAD:'+path)
+        assert len(raw)==103 and hashlib.sha1(b'blob 103\0'+raw).hexdigest()==expected_blob and hashlib.sha256(raw).hexdigest()=='76c23bdb79d44272da1903810d56ee0d2560860bd40b5e4d52616892688d9ddf','reviewed Git marker pin mismatch'
+        print('PASS exact new Git marker path mode blob length and SHA256 (not working-tree line endings)')
+        '@ | python - | Tee-Object result/native-runtime/marker-proof.txt
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+        @'
+        import hashlib,subprocess,sys,pathlib
+        raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final076/windows_legacy.ps1'])
+        assert hashlib.sha256(raw).hexdigest()=='c8a93fb0e1e70ad811bb46fa3d931081d352944b9dadd0015913dd83947245cd'
+        cut=b'Set-Location $exactRoot\npython -m pip install'
+        assert raw.count(cut)==1
+        prefix=raw.split(cut,1)[0]
+        start=prefix.index(b"$baseline='8781");end=prefix.index(b'if ((git rev-parse HEAD)')
+        prefix=prefix[:start]+prefix[end:]
+        assert hashlib.sha256(prefix).hexdigest()=='c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73' and b'git fetch' not in prefix and b'unittest discover' not in prefix
+        with pathlib.Path(sys.argv[1]).open('xb') as f:f.write(prefix)
+        '@ | python - "$script"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedParent '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c' -ExpectedTree 'b27be917acd2e5e2b11a94342092c42163e33f1e' -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7' -ExpectedCount '5587' -SourceDelta '58aaa793691911cb052959ed185e963acdd8275a2165e24d64d6745977fbe9de'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne 'c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73') { throw 'QA preflight changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA preflight scratch remains' }
+        }
+        $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-final-browser"
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Exact bounded docx fixture only
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/docx.ps1'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('cGFyYW0oW1BhcmFtZXRlcihNYW5kYXRvcnk9JHRydWUpXVtzdHJpbmddJEV4cGVjdGVkUHJvamVjdGlvbikKJEVycm9yQWN0aW9uUHJlZmVyZW5jZT0nU3RvcCcKJHByb29mPShSZXNvbHZlLVBhdGggcmVzdWx0KS5QYXRoCiRleGFjdFJvb3Q9IiRlbnY6UlVOTkVSX1RFTVAvYm9iLWZpbmFsLWV4YWN0IgppZiAoKEdldC1Db250ZW50ICIkcHJvb2YvZXhhY3QtcHJvamVjdGlvbi50eHQiIC1SYXcgfCBDb252ZXJ0RnJvbS1Kc29uKS5wcm9qZWN0ZWRfc2hhMjU2IC1jbmUgJEV4cGVjdGVkUHJvamVjdGlvbikgeyB0aHJvdyAnZXhhY3QgcHJvamVjdGlvbiBhYnNlbnQnIH0KJGVudjpQWVRIT05ET05UV1JJVEVCWVRFQ09ERT0nMSc7JGVudjpCT0JfRElTUE9TQUJMRV9ISVNUT1JZPScxJwokZW52OlBMQVlXUklHSFRfQlJPV1NFUlNfUEFUSD0iJGVudjpSVU5ORVJfVEVNUC9ib2ItZmluYWwtYnJvd3NlciIKJG5hdGl2ZT0iJHByb29mL25hdGl2ZS1ydW50aW1lIjtOZXctSXRlbSAtSXRlbVR5cGUgRGlyZWN0b3J5IC1Gb3JjZSAkbmF0aXZlIHwgT3V0LU51bGwKIyBFeGlzdGluZyAwNzUgcnVuIHVzZWQgaXRzIHBpbm5lZCBQbGF5d3JpZ2h0IGJyb3dzZXIuIFRoZSBuZXcgaW5zdGFsbGVkLXN5c3RlbQojIGJyb3dzZXIgdGVzdHMgcmV0YWluIGFjdHVhbCBtYWNoaW5lIENocm9tZSBpZGVudGl0eSBhbmQgbm8gYnJvd3NlciBzdWJzdGl0dXRpb24uCiRyZWdpc3RlcmVkPShHZXQtSXRlbVByb3BlcnR5IC1MaXRlcmFsUGF0aCAnSEtMTTpcU09GVFdBUkVcTWljcm9zb2Z0XFdpbmRvd3NcQ3VycmVudFZlcnNpb25cQXBwIFBhdGhzXGNocm9tZS5leGUnIC1FcnJvckFjdGlvbiBTdG9wKS4nKGRlZmF1bHQpJwppZiAoLW5vdCAkcmVnaXN0ZXJlZCAtb3IgLW5vdCBbU3lzdGVtLklPLlBhdGhdOjpJc1BhdGhSb290ZWQoJHJlZ2lzdGVyZWQpKSB7IHRocm93ICdpbnN0YWxsZWQgc3lzdGVtIENocm9tZSByZWdpc3RyeSBwYXRoIG1pc3NpbmcnIH0KJGFsbG93ZWQ9QCgkZW52OlByb2dyYW1GaWxlcyxbRW52aXJvbm1lbnRdOjpHZXRFbnZpcm9ubWVudFZhcmlhYmxlKCdQcm9ncmFtRmlsZXMoeDg2KScpLCRlbnY6UHJvZ3JhbVc2NDMyKSB8IFdoZXJlLU9iamVjdCB7ICRfIH0gfCBGb3JFYWNoLU9iamVjdCB7IFtTeXN0ZW0uSU8uUGF0aF06OkdldEZ1bGxQYXRoKChKb2luLVBhdGggJF8gJ0dvb2dsZS9DaHJvbWUvQXBwbGljYXRpb24vY2hyb21lLmV4ZScpKSB9CiRicm93c2VyPShSZXNvbHZlLVBhdGggLUxpdGVyYWxQYXRoICRyZWdpc3RlcmVkIC1FcnJvckFjdGlvbiBTdG9wKS5QYXRoCmlmICgkYnJvd3NlciAtbm90aW4gJGFsbG93ZWQgLW9yIC1ub3QgKFRlc3QtUGF0aCAtTGl0ZXJhbFBhdGggJGJyb3dzZXIgLVBhdGhUeXBlIExlYWYpKSB7IHRocm93ICdpbnN0YWxsZWQgYnJvd3NlciBvdXRzaWRlIHN0YW5kYXJkIG1hY2hpbmUgYXBwbGljYXRpb24gcGF0aHMnIH0KJGJpPUdldC1JdGVtIC1MaXRlcmFsUGF0aCAkYnJvd3NlciAtRm9yY2UKaWYgKCgkYmkuQXR0cmlidXRlcyAtYmFuZCBbSU8uRmlsZUF0dHJpYnV0ZXNdOjpSZXBhcnNlUG9pbnQpIC1vciAkYmkuUFNJc0NvbnRhaW5lcikgeyB0aHJvdyAnc3lzdGVtIGJyb3dzZXIgbXVzdCBiZSBhIHJlZ3VsYXIgZmlsZScgfQokZGlyPSRiaS5EaXJlY3RvcnkKd2hpbGUgKCRkaXIpIHsgaWYgKCRkaXIuQXR0cmlidXRlcyAtYmFuZCBbSU8uRmlsZUF0dHJpYnV0ZXNdOjpSZXBhcnNlUG9pbnQpIHsgdGhyb3cgJ3VuZXhwZWN0ZWQgYnJvd3NlciBwYXRoIHJlcGFyc2UgcG9pbnQnIH07ICRkaXI9JGRpci5QYXJlbnQgfQokYnJvd3NlclNoYT0oR2V0LUZpbGVIYXNoIC1MaXRlcmFsUGF0aCAkYnJvd3NlciAtQWxnb3JpdGhtIFNIQTI1NikuSGFzaC5Ub0xvd2VySW52YXJpYW50KCk7JGJyb3dzZXJWZXJzaW9uPSRiaS5WZXJzaW9uSW5mby5Qcm9kdWN0VmVyc2lvbgppZiAoJGJyb3dzZXJTaGEgLW5vdG1hdGNoICdeW2EtZjAtOV17NjR9JCcgLW9yICRicm93c2VyVmVyc2lvbiAtbm90bWF0Y2ggJ15bMC05XStcLlswLTldK1wuWzAtOV0rXC5bMC05XSskJykgeyB0aHJvdyAnYnJvd3NlciBpZGVudGl0eSB1bmF2YWlsYWJsZScgfQpAe2Rpc3RyaWJ1dGlvbj0naW5zdGFsbGVkX3N5c3RlbV9Hb29nbGVfQ2hyb21lJzsgZXhlY3V0YWJsZV9zaGEyNTY9JGJyb3dzZXJTaGE7IHByb2R1Y3RfdmVyc2lvbj0kYnJvd3NlclZlcnNpb247IHByZWV4aXN0aW5nPSR0cnVlOyBicm93c2VyX2Rvd25sb2FkPSRmYWxzZX0gfCBDb252ZXJ0VG8tSnNvbiAtQ29tcHJlc3MgfCBTZXQtQ29udGVudCAtRW5jb2RpbmcgdXRmOCAiJG5hdGl2ZS9zdGFnZTA3Ni1zeXN0ZW0tYnJvd3Nlci50eHQiCmZ1bmN0aW9uIEJyb3dzZXItUGluIHsgaWYgKChHZXQtRmlsZUhhc2ggLUFsZ29yaXRobSBTSEEyNTYgLUxpdGVyYWxQYXRoICRicm93c2VyKS5IYXNoLlRvTG93ZXJJbnZhcmlhbnQoKSAtY25lICRicm93c2VyU2hhKSB7IHRocm93ICdzeXN0ZW0gYnJvd3NlciBjaGFuZ2VkJyB9IH0KJGVudjpCT0JfUkVWSUVXRURfU1lTVEVNX0JST1dTRVIwNzY9JGJyb3dzZXIKJGVudjpCT0JfRE9DWDA3Nl9CUk9XU0VSX0VYRT0kYnJvd3NlcjskZW52OkJPQl9ET0NYMDc2X0JST1dTRVJfU0hBMjU2PSRicm93c2VyU2hhOyRlbnY6Qk9CX0RPQ1gwNzZfQlJPV1NFUl9WRVJTSU9OPSRicm93c2VyVmVyc2lvbgokZW52OlBMQVlXUklHSFRfU0tJUF9CUk9XU0VSX0RPV05MT0FEPScxJwokb3duZWQ9IiRleGFjdFJvb3QvZmluYWwwNzYtc3ludGhldGljIgppZiAoR2V0LUl0ZW0gLUxpdGVyYWxQYXRoICRvd25lZCAtRm9yY2UgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUpIHsgdGhyb3cgJ3VuZXhwZWN0ZWQgc3ludGhldGljIHJvb3QnIH0KTmV3LUl0ZW0gLUl0ZW1UeXBlIERpcmVjdG9yeSAkb3duZWQgfCBPdXQtTnVsbAokZW52OlRNUD0iJG93bmVkL2Jyb3dzZXItdGVtcCI7JGVudjpURU1QPSRlbnY6VE1QOyRlbnY6VE1QRElSPSRlbnY6VE1QCk5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgJGVudjpUTVAgfCBPdXQtTnVsbApTZXQtTG9jYXRpb24gJGV4YWN0Um9vdAojIFN0YWdlNDogZXhhY3QgcHJldmlvdXNseSBwYXNzaW5nIENocm9tZSBmaWxlY2hvb3NlciBmaXh0dXJlLCBzZXBhcmF0ZQojIHN5bnRoZXRpYyByb290OyBzYW1lIGVpZ2h0IHN0YWdlcyBhbmQgbmF0aXZlL3BlcnNpc3RlZCBldmlkZW5jZSBhc3NlcnRpb25zLgokb3V0PSIkcHJvb2YvZG9jeDA3NiI7TmV3LUl0ZW0gLUl0ZW1UeXBlIERpcmVjdG9yeSAtRm9yY2UgIiRvdXQvYnJvd3NlciIgfCBPdXQtTnVsbAokZml4dHVyZVJvb3Q9IiRvd25lZC9kb2N4LWZpeHR1cmVzIjtOZXctSXRlbSAtSXRlbVR5cGUgRGlyZWN0b3J5ICRmaXh0dXJlUm9vdCB8IE91dC1OdWxsCiRlbnY6Qk9CX0RPQ1gwNzZfRklYVFVSRV9ST09UPSRmaXh0dXJlUm9vdAokZG9jeFVudXNlZEJyb3dzZXI9IiRvd25lZC9kb2N4LXVudXNlZC1icm93c2VyLWNhY2hlIgppZiAoR2V0LUl0ZW0gLUxpdGVyYWxQYXRoICRkb2N4VW51c2VkQnJvd3NlciAtRm9yY2UgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUpIHsgdGhyb3cgJ3VuZXhwZWN0ZWQgYnJvd3NlciBjYWNoZSBhY3F1aXNpdGlvbicgfQokcHJpb3JCcm93c2VyUGF0aD0kZW52OlBMQVlXUklHSFRfQlJPV1NFUlNfUEFUSAokZW52OlBMQVlXUklHSFRfQlJPV1NFUlNfUEFUSD0kZG9jeFVudXNlZEJyb3dzZXIKcHl0aG9uIC1jICJpbXBvcnQgaW1wb3J0bGliLm1ldGFkYXRhIGFzIG0scGxheXdyaWdodCxwYXRobGliLGhhc2hsaWIsanNvbjsgcD1wYXRobGliLlBhdGgocGxheXdyaWdodC5fX2ZpbGVfXykucmVzb2x2ZSgpLnBhcmVudDsgYXNzZXJ0IG0udmVyc2lvbigncGxheXdyaWdodCcpPT0nMS42Mi4wJzsgcGF0aHM9WydfX2luaXRfXy5weScsJ2RyaXZlci9ub2RlLmV4ZScsJ2RyaXZlci9wYWNrYWdlL2NsaS5qcyddOyBhc3NlcnQgYWxsKChwL3gpLmlzX2ZpbGUoKSBmb3IgeCBpbiBwYXRocyk7IHByaW50KGpzb24uZHVtcHMoeyd2ZXJzaW9uJzptLnZlcnNpb24oJ3BsYXl3cmlnaHQnKSwnaW5zdGFsbGVkX2ZpbGVzX3NoYTI1Nic6e3g6aGFzaGxpYi5zaGEyNTYoKHAveCkucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKSBmb3IgeCBpbiBwYXRoc319LHNvcnRfa2V5cz1UcnVlKSkiIHwgVGVlLU9iamVjdCAiJG5hdGl2ZS9kb2N4MDc2LXBsYXl3cmlnaHQudHh0IgppZiAoJExBU1RFWElUQ09ERSkgeyBleGl0ICRMQVNURVhJVENPREUgfQoKJGVudjpQWVRIT05QQVRIPSIkZXhhY3RSb290L2JvYi1weXRob247JGV4YWN0Um9vdC9xYS13b3JrOyRleGFjdFJvb3QvcWEtd29yay9kb2N4LXBpY2tlcjA3NiIKQnJvd3Nlci1QaW4KcHl0aG9uIC1CICIkZW52OkdJVEhVQl9XT1JLU1BBQ0UvcmVzdWx0L2JvdW5kZWQtZml4dHVyZTA3Ni5weSIgcWEtd29yay9kb2N4LXBpY2tlcjA3Ni9icm93c2VyMDc2LnB5IC0tbmF0aXZlLWRwYXBpIHwgVGVlLU9iamVjdCAiJG91dC9icm93c2VyL3VpLnR4dCIKaWYgKCRMQVNURVhJVENPREUpIHsgZXhpdCAkTEFTVEVYSVRDT0RFIH0KQnJvd3Nlci1QaW4KaWYgKC1ub3QgKFNlbGVjdC1TdHJpbmcgLVBhdGggIiRvdXQvYnJvd3Nlci91aS50eHQiIC1TaW1wbGVNYXRjaCAnUEFTUyBhY3R1YWwgaW5zdGFsbGVkIFdpbmRvd3MgQ2hyb21pdW0gRE9DWCBmaWxlIGNob29zZXIsIGV4YWN0IGJvdW5kZWQgbG9jYWwgYnl0ZXMsIGhpc3RvcmljYWwgcmVjZWlwdCBhbmQgb3duZXIgaXNvbGF0aW9uOyBubyBpbmZlcmVuY2Ugb3IgcGVyc2lzdGVuY2UuJykpIHsgdGhyb3cgJ2FjdHVhbCBicm93c2VyIHByb29mIGFic2VudCcgfQokc3RhZ2VzPUAoR2V0LUNvbnRlbnQgIiRvdXQvYnJvd3Nlci91aS50eHQiIHwgV2hlcmUtT2JqZWN0IHsgJF8uU3RhcnRzV2l0aCgnUUFfRE9DWF9TVEFHRSAnKSB9IHwgRm9yRWFjaC1PYmplY3QgeyAkXy5TdWJzdHJpbmcoMTQpIH0pCiRleHBlY3RlZFN0YWdlcz1AKCdjaG9vc2VyX2NhbmNlbF9kaXNjYXJkX25vX2J5dGVzJywnbGFyZ2VfYXR0YWNobWVudF9xdWVzdGlvbnMnLCdzYW1lX25hbWVfcmVzZWxlY3RfZXh0ZXJuYWxfaG9sZCcsJ25hdGl2ZV9udGZzX3BhdGgnLCdwZWVyX29yZGluYXJ5X3N0YWxlX2hlbGQnLCduYXRpdmVfZHBhcGlfcGVlcl9oZWxkJywncmVzZXRfdmlzaWJsZV9hbmRfc3RhbGUnLCdyZXN0YXJ0X2V4YWN0JykKaWYgKCgkc3RhZ2VzIC1qb2luICd8JykgLWNuZSAoJGV4cGVjdGVkU3RhZ2VzIC1qb2luICd8JykpIHsgdGhyb3cgJ2FjdHVhbCBwcm9ncmVzc2l2ZSBjaGVja3BvaW50IHByb29mIGFic2VudCcgfQokYnJvd3NlclByb29mPShHZXQtQ29udGVudCAiJG91dC9icm93c2VyL3VpLnR4dCIgfCBXaGVyZS1PYmplY3QgeyAkXy5TdGFydHNXaXRoKCd7JykgfSB8IFNlbGVjdC1PYmplY3QgLUxhc3QgMSkgfCBDb252ZXJ0RnJvbS1Kc29uCmlmICgtbm90ICRicm93c2VyUHJvb2YuZml4dHVyZV90ZW1wX2Fic2VudCAtb3IgLW5vdCAkYnJvd3NlclByb29mLm93bmVkX2NoaWxkX3JlYXBlZCAtb3IgLW5vdCAkYnJvd3NlclByb29mLm5hdGl2ZV9kcGFwaV9wZWVyIC1vciAtbm90ICRicm93c2VyUHJvb2YuYWN0dWFsX2ZpbGVjaG9vc2VyX2V2ZW50IC1vciAkYnJvd3NlclByb29mLnBoeXNpY2FsX29zX2RpYWxvZ19odW1hbiAtb3IgJGJyb3dzZXJQcm9vZi5tb2RlbF9jYWxscyAtbmUgMCAtb3IgJGJyb3dzZXJQcm9vZi5leHRlcm5hbF9wYWdlX3JlcXVlc3RzIC1uZSAwIC1vciAkYnJvd3NlclByb29mLnBhZ2VfZXJyb3JzIC1uZSAwIC1vciAtbm90ICRicm93c2VyUHJvb2Yubm9fZG9jeF9wZXJzaXN0ZW5jZSAtb3IgJGJyb3dzZXJQcm9vZi5iaW5hcnlfdHJhbnNmZXJzLkNvdW50IC1uZSA4IC1vciAtbm90ICRicm93c2VyUHJvb2Yuc3RhbGVfcGVlcl9yZXNldF9yZXN0YXJ0X2hlbGQpIHsgdGhyb3cgJ2FjdHVhbCBicm93c2VyIGNsZWFudXAgYW5kIHJlY2VpcHQgcHJvb2YgYWJzZW50JyB9CmlmIChHZXQtQ2hpbGRJdGVtIC1MaXRlcmFsUGF0aCAkZml4dHVyZVJvb3QgLUZvcmNlIHwgU2VsZWN0LU9iamVjdCAtRmlyc3QgMSkgeyB0aHJvdyAnSE9MRCBicm93c2VyIGZpeHR1cmUgcm9vdCBub3QgZW1wdHkgYWZ0ZXIgZXhhY3QgY2xlYW51cCcgfQppZiAoR2V0LUl0ZW0gLUxpdGVyYWxQYXRoICRkb2N4VW51c2VkQnJvd3NlciAtRm9yY2UgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUpIHsgdGhyb3cgJ3VuZXhwZWN0ZWQgYnJvd3NlciBhY3F1aXNpdGlvbi9jYWNoZSBjcmVhdGVkJyB9CiRlbnY6UExBWVdSSUdIVF9CUk9XU0VSU19QQVRIPSRwcmlvckJyb3dzZXJQYXRoCgonZG9jeDA3NiB3aW5kb3dzPTAnIHwgVGVlLU9iamVjdCAtQXBwZW5kICIkcHJvb2Yvc3RhdHVzLnR4dCIKQnJvd3Nlci1QaW4KU2V0LUxvY2F0aW9uICRlbnY6R0lUSFVCX1dPUktTUEFDRQpnaXQgZGlmZiAtLWV4aXQtY29kZSBIRUFEIC0tIGJvYi1hbmRyb2lkIGJvYi1weXRob24gY3JlYXRpdmUKaWYgKCRMQVNURVhJVENPREUpIHsgZXhpdCAkTEFTVEVYSVRDT0RFIH0K',validate=True); assert hashlib.sha256(b).hexdigest()=='24458ff13fbb1433c24879297f19519ad2a22b110b8e80210825fc95a5f073b4'; open(sys.argv[1],'xb').write(b)" $script
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $wrapper=Join-Path $env:GITHUB_WORKSPACE 'result/bounded-fixture076.py'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('IiIiUUEgb25seTogZXhlY3V0ZSBleGFjdCBmcm96ZW4gc3ludGhldGljIGZpeHR1cmU7IG5vIHJhdyBmYWlsdXJlIG91dHB1dC4iIiIKaW1wb3J0IGNvbnRleHRsaWIsaGFzaGxpYixpbyxqc29uLG9zLHBhdGhsaWIscnVucHksc3lzLHRyYWNlYmFjawpFWFBFQ1RFRD17J3FhLXdvcmsvcmVzZWFyY2gtY29tYmluZWQwNzYvd2luZG93czA3Ni5weSc6ICdlODI5YWNjNjdiZDQ5NzYxNzlhYzkxMmNkOTI4MmJmY2I3YzQ4MjgxYjUxMDdjZGFkZGQ4NDMxZGFiNjk2MzM5JywgJ3FhLXdvcmsvdGFibGUtaWRlbnRpdHkwNzYvd2luZG93czA3Ni5weSc6ICcxZGZkZTUxMTE4YjBmY2UzODcyMDlmNDQ3ZjlkZjE0NTljMDk3OTMzMWViZGZiODNhNjJkMDRlYWIzNDEzZjk2JywgJ3FhLXdvcmsvZG9jeC1waWNrZXIwNzYvYnJvd3NlcjA3Ni5weSc6ICdiMDliMWI5OWU0ODRiYzlhZGNjMTYyN2QwYTU1ZTFlNDBlYjQ2MWVkNjcxYWJlYzc5NmNlMjQxYjdkMzZjYzQwJywgJ3FhLXdvcmsvY29uc3RydWN0b3IwNzYvdGVzdF9zZWxlY3RlZDA3Ni5weSc6ICczOGI2MjVjZTEyMDUxMGMxOWUyNzQyOTBiMzkxZDM2MDZiNzA0YjBiMzI5ZjAxNzg3N2ZhM2QyMzU0MGQ3OTBmJywgJ3FhLXdvcmsvY29uc3RydWN0b3IwNzYvYnJvd3Nlcl9zZWxlY3RlZDA3Ni5weSc6ICdiMGRkNzMyYmMyOWI2YWQ3NmZjNGE5YmIzMzUzYjc3MGQwMmEwNzQ3YTlkYzE3ZGQ3ZjgyYTA3YzRkYjVmOWNmJ30KY2xhc3MgQm91bmRlZChpby5TdHJpbmdJTyk6CiBkZWYgd3JpdGUoc2VsZixzKToKICBpZiBzZWxmLnRlbGwoKStsZW4ocyk+MTA0ODU3NjpyYWlzZSBSdW50aW1lRXJyb3IoJ2JvdW5kZWQgb3V0cHV0IGV4Y2VlZGVkJykKICByZXR1cm4gc3VwZXIoKS53cml0ZShzKQpyb290PXBhdGhsaWIuUGF0aChvcy5lbnZpcm9uWydSVU5ORVJfVEVNUCddLCdib2ItZmluYWwtZXhhY3QnKS5yZXNvbHZlKHN0cmljdD1UcnVlKQpwcm9vZj1wYXRobGliLlBhdGgob3MuZW52aXJvblsnR0lUSFVCX1dPUktTUEFDRSddLCdyZXN1bHQnLCduYXRpdmUtcnVudGltZScpLnJlc29sdmUoc3RyaWN0PVRydWUpCmZpeHR1cmU9cGF0aGxpYi5QYXRoKHN5cy5hcmd2WzFdKS5yZXNvbHZlKHN0cmljdD1UcnVlKQpyZWw9Zml4dHVyZS5yZWxhdGl2ZV90byhyb290KS5hc19wb3NpeCgpCmFzc2VydCByZWwgaW4gRVhQRUNURUQgYW5kIGhhc2hsaWIuc2hhMjU2KGZpeHR1cmUucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKT09RVhQRUNURURbcmVsXQpzeXMuYXJndj1zeXMuYXJndlsxOl07c3lzLnBhdGhbMF09c3RyKGZpeHR1cmUucGFyZW50KQpidWYsZXJyPUJvdW5kZWQoKSxCb3VuZGVkKCkKdHJ5Ogogd2l0aCBjb250ZXh0bGliLnJlZGlyZWN0X3N0ZG91dChidWYpLGNvbnRleHRsaWIucmVkaXJlY3Rfc3RkZXJyKGVycik6CiAgcnVucHkucnVuX3BhdGgoc3RyKGZpeHR1cmUpLHJ1bl9uYW1lPSdfX21haW5fXycpCmV4Y2VwdCBCYXNlRXhjZXB0aW9uIGFzIGV4YzoKIGtpbmQ9dHlwZShleGMpLl9fbmFtZV9fCiBhbGxvd2VkPXsnQXNzZXJ0aW9uRXJyb3InLCdJbXBvcnRFcnJvcicsJ01vZHVsZU5vdEZvdW5kRXJyb3InLCdGaWxlTm90Rm91bmRFcnJvcicsJ0ZpbGVFeGlzdHNFcnJvcicsJ1Blcm1pc3Npb25FcnJvcicsJ09TRXJyb3InLCdWYWx1ZUVycm9yJywnUnVudGltZUVycm9yJywnVGltZW91dEVycm9yJywnVHlwZUVycm9yJywnQXR0cmlidXRlRXJyb3InLCdTeXN0ZW1FeGl0JywnVGFyZ2V0Q2xvc2VkRXJyb3InLCdFcnJvcicsJ0tleWJvYXJkSW50ZXJydXB0J30KIGZyYW1lcz1bXQogZm9yIGYsbGluZSBpbiB0cmFjZWJhY2sud2Fsa190YihleGMuX190cmFjZWJhY2tfXyk6CiAgdHJ5Oms9cGF0aGxpYi5QYXRoKGYuZl9jb2RlLmNvX2ZpbGVuYW1lKS5yZXNvbHZlKCkucmVsYXRpdmVfdG8ocm9vdCkuYXNfcG9zaXgoKQogIGV4Y2VwdCAoVmFsdWVFcnJvcixPU0Vycm9yKTpjb250aW51ZQogIGlmIGs9PXJlbDpmcmFtZXMuYXBwZW5kKHsnc291cmNlJzprLCdsaW5lJzpsaW5lfSkKIHJlYz17J3N0YXRlJzonSE9MRF9PUklHSU5BTF9GSVhUVVJFX0ZBSUxFRCcsJ2V4Y2VwdGlvbl9jbGFzcyc6a2luZCBpZiBraW5kIGluIGFsbG93ZWQgZWxzZSAnT3RoZXJFeGNlcHRpb24nLCdrbm93bl9mcmFtZXMnOmZyYW1lc1s6MjRdLCdwaGFzZSc6J2V4YWN0X2ZpeHR1cmUnfQogZGVzdD1wcm9vZi8oZml4dHVyZS5wYXJlbnQubmFtZSsnLScrZml4dHVyZS5zdGVtKyctZmFpbHVyZS50eHQnKQogd2l0aCBkZXN0Lm9wZW4oJ3gnLGVuY29kaW5nPSdhc2NpaScpIGFzIGY6anNvbi5kdW1wKHJlYyxmLHNvcnRfa2V5cz1UcnVlKQogcmFpc2UgU3lzdGVtRXhpdCgxKSBmcm9tIE5vbmUKIyBBY3R1YWwgY29tcGxldGUgZml4dHVyZSBzdGRvdXQgY29uc2lzdHMgc29sZWx5IG9mIHJldmlld2VkIHN5bnRoZXRpYyBwcm9vZi4KIyBEbyBub3QgcmVsZWFzZSBwcml2YXRlIGVycm9yIHN0cmVhbSwgZXZlbiBvbiBzdWNjZXNzLgpzeXMuc3Rkb3V0LndyaXRlKGJ1Zi5nZXR2YWx1ZSgpKQo=',validate=True); assert hashlib.sha256(b).hexdigest()=='8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8'; open(sys.argv[1],'xb').write(b)" $wrapper
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne '24458ff13fbb1433c24879297f19519ad2a22b110b8e80210825fc95a5f073b4') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+         if ((Get-FileHash -LiteralPath $wrapper).Hash.ToLowerInvariant() -ne '8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $wrapper -Force
+         if (Get-Item -LiteralPath $wrapper -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+        }
+    - name: Verify one exact completed status
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import json,pathlib
+        p=pathlib.Path('result')
+        expected='docx076 windows=0'
+        actual=[x.strip().lstrip('\ufeff') for x in (p/'status.txt').read_text(encoding='utf-8-sig').splitlines() if x.strip()]
+        assert actual==[expected],len(actual)
+        (p/'native-runtime'/'missing076-docx-summary.txt').write_text(json.dumps({'status':'PASS_EXACT_MISSING076','mode':'docx','statuses':actual},sort_keys=True)+'\n')
+        '@ | python -
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Verify and remove exact owned Windows QA scratch
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $PWD 'result/cleanup';New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-final-exact','bob-final-browser','bob-final-071-focus','bob-final073-host','bob-final073-scope-http','bob-final073-scope-ui','bob-final073-pin-http','bob-final073-memory-browser-http','bob-final073-pin-memory-ui','bob-final073-own-name-ui','bob-final073-context072')) {
+          $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+          if ($item) {
+            if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'final074-reviewed-scratch-owned') { throw 'no prior fresh path ownership proof; leave unchanged' }
+            if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+            if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+            Remove-Item -LiteralPath $path -Recurse -Force
+          }
+          if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact final074 reviewed Windows source/browser/fixture roots absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+    - name: Bounded proof to logs only
+      if: always()
+      run: |-
+        python qa-work/emit_final071_proof.py result
+  constructor-locked:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-stage6-076-windows-missing6-independent' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 4
+    - name: Exact source-only projection and reviewed prior dependency provisioning
+      id: prepare
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/windows-missing11-prepare.ps1'
+        New-Item -ItemType Directory -Force (Split-Path $script) | Out-Null
+        New-Item -ItemType Directory -Force result/native-runtime | Out-Null
+        @'
+        import hashlib,os,subprocess
+        path='qa-work/pracus-windows076-probe.txt'
+        def git(*args):return subprocess.check_output(['git',*args],timeout=30)
+        assert git('rev-parse','HEAD').decode('ascii').strip()==os.environ['GITHUB_SHA'],'activation HEAD mismatch'
+        assert git('diff','--no-renames','--name-status','-z','HEAD^','HEAD','--',path)==b'A\0'+path.encode('ascii')+b'\0','exact marker addition required'
+        expected_blob='d17c26d468288b6c80778612c641cd1cb646444c'
+        entry=git('ls-tree','-z','HEAD','--',path)
+        assert entry==('100644 blob '+expected_blob+'\t'+path+'\0').encode('ascii'),'exact regular marker path/blob required'
+        raw=git('cat-file','blob','HEAD:'+path)
+        assert len(raw)==103 and hashlib.sha1(b'blob 103\0'+raw).hexdigest()==expected_blob and hashlib.sha256(raw).hexdigest()=='76c23bdb79d44272da1903810d56ee0d2560860bd40b5e4d52616892688d9ddf','reviewed Git marker pin mismatch'
+        print('PASS exact new Git marker path mode blob length and SHA256 (not working-tree line endings)')
+        '@ | python - | Tee-Object result/native-runtime/marker-proof.txt
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+        @'
+        import hashlib,subprocess,sys,pathlib
+        raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final076/windows_legacy.ps1'])
+        assert hashlib.sha256(raw).hexdigest()=='c8a93fb0e1e70ad811bb46fa3d931081d352944b9dadd0015913dd83947245cd'
+        cut=b'Set-Location $exactRoot\npython -m pip install'
+        assert raw.count(cut)==1
+        prefix=raw.split(cut,1)[0]
+        start=prefix.index(b"$baseline='8781");end=prefix.index(b'if ((git rev-parse HEAD)')
+        prefix=prefix[:start]+prefix[end:]
+        assert hashlib.sha256(prefix).hexdigest()=='c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73' and b'git fetch' not in prefix and b'unittest discover' not in prefix
+        with pathlib.Path(sys.argv[1]).open('xb') as f:f.write(prefix)
+        '@ | python - "$script"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedParent '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c' -ExpectedTree 'b27be917acd2e5e2b11a94342092c42163e33f1e' -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7' -ExpectedCount '5587' -SourceDelta '58aaa793691911cb052959ed185e963acdd8275a2165e24d64d6745977fbe9de'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne 'c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73') { throw 'QA preflight changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA preflight scratch remains' }
+        }
+        $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-final-browser"
+    - name: Exact bounded constructor-locked fixture only
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/constructor-locked.ps1'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('cGFyYW0oW1BhcmFtZXRlcihNYW5kYXRvcnk9JHRydWUpXVtzdHJpbmddJEV4cGVjdGVkUHJvamVjdGlvbikKJEVycm9yQWN0aW9uUHJlZmVyZW5jZT0nU3RvcCcKJHByb29mPShSZXNvbHZlLVBhdGggcmVzdWx0KS5QYXRoCiRleGFjdFJvb3Q9IiRlbnY6UlVOTkVSX1RFTVAvYm9iLWZpbmFsLWV4YWN0IgppZiAoKEdldC1Db250ZW50ICIkcHJvb2YvZXhhY3QtcHJvamVjdGlvbi50eHQiIC1SYXcgfCBDb252ZXJ0RnJvbS1Kc29uKS5wcm9qZWN0ZWRfc2hhMjU2IC1jbmUgJEV4cGVjdGVkUHJvamVjdGlvbikgeyB0aHJvdyAnZXhhY3QgcHJvamVjdGlvbiBhYnNlbnQnIH0KJGVudjpQWVRIT05ET05UV1JJVEVCWVRFQ09ERT0nMSc7JGVudjpCT0JfRElTUE9TQUJMRV9ISVNUT1JZPScxJwokZW52OlBMQVlXUklHSFRfQlJPV1NFUlNfUEFUSD0iJGVudjpSVU5ORVJfVEVNUC9ib2ItZmluYWwtYnJvd3NlciIKJG5hdGl2ZT0iJHByb29mL25hdGl2ZS1ydW50aW1lIjtOZXctSXRlbSAtSXRlbVR5cGUgRGlyZWN0b3J5IC1Gb3JjZSAkbmF0aXZlIHwgT3V0LU51bGwKJGVudjpQTEFZV1JJR0hUX1NLSVBfQlJPV1NFUl9ET1dOTE9BRD0nMScKJG93bmVkPSIkZXhhY3RSb290L2ZpbmFsMDc2LXN5bnRoZXRpYyIKaWYgKEdldC1JdGVtIC1MaXRlcmFsUGF0aCAkb3duZWQgLUZvcmNlIC1FcnJvckFjdGlvbiBTaWxlbnRseUNvbnRpbnVlKSB7IHRocm93ICd1bmV4cGVjdGVkIHN5bnRoZXRpYyByb290JyB9Ck5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgJG93bmVkIHwgT3V0LU51bGwKJGVudjpIT01FPSIkb3duZWQvaG9tZSI7JGVudjpVU0VSUFJPRklMRT0kZW52OkhPTUU7JGVudjpMT0NBTEFQUERBVEE9IiRvd25lZC9sb2NhbCI7JGVudjpBUFBEQVRBPSIkb3duZWQvYXBwZGF0YSIKTmV3LUl0ZW0gLUl0ZW1UeXBlIERpcmVjdG9yeSAkZW52OkhPTUUsJGVudjpMT0NBTEFQUERBVEEsJGVudjpBUFBEQVRBIHwgT3V0LU51bGwKU2V0LUxvY2F0aW9uICRleGFjdFJvb3QKIyBTdGFnZTY6IGV4YWN0IGNvbnN0cnVjdG9yIGZpeHR1cmUgYW5kIHByZXZpb3VzIGFjdHVhbCBDaHJvbWl1bSBhc3NlcnRpb25zLgokb3V0PSIkcHJvb2YvY29uc3RydWN0b3IwNzYiO05ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgLUZvcmNlICRvdXQgfCBPdXQtTnVsbAokZW52OlBZVEhPTlBBVEg9IiRleGFjdFJvb3QvYm9iLXB5dGhvbjskZXhhY3RSb290L3FhLXdvcmsvY29uc3RydWN0b3IwNzYiCnB5dGhvbiAtQiAiJGVudjpHSVRIVUJfV09SS1NQQUNFL3Jlc3VsdC9ib3VuZGVkLWZpeHR1cmUwNzYucHkiIHFhLXdvcmsvY29uc3RydWN0b3IwNzYvdGVzdF9zZWxlY3RlZDA3Ni5weSAyPiYxIHwgVGVlLU9iamVjdCAiJG91dC9yZWdyZXNzaW9uLmxvZyIKaWYgKCRMQVNURVhJVENPREUgLW9yIC1ub3QgKFNlbGVjdC1TdHJpbmcgLVBhdGggIiRvdXQvcmVncmVzc2lvbi5sb2ciIC1TaW1wbGVNYXRjaCAnUEFTUyBsb2NrZWQgMTAvMTA6IGZvdXIgZXhhY3QgaW5pdGlhbCBmaW5kaW5ncywgb25lIGZyZXNoIGFmdGVyIHN0YWxlLCBjbGVhbi9keW5hbWljL293bmVyIGhvbGRzLCBubyBuZXR3b3JrL21vZGVsL3dyaXRlOyBwbGF0Zm9ybT1udCcpKSB7IHRocm93ICdjb25zdHJ1Y3RvciBsb2NrZWQgY2FzZSBwcm9vZiBhYnNlbnQnIH0KJ2NvbnN0cnVjdG9yLWxvY2tlZD0wJyB8IFRlZS1PYmplY3QgLUFwcGVuZCAiJHByb29mL3N0YXR1cy50eHQiClNldC1Mb2NhdGlvbiAkZW52OkdJVEhVQl9XT1JLU1BBQ0UKZ2l0IGRpZmYgLS1leGl0LWNvZGUgSEVBRCAtLSBib2ItYW5kcm9pZCBib2ItcHl0aG9uIGNyZWF0aXZlCmlmICgkTEFTVEVYSVRDT0RFKSB7IGV4aXQgJExBU1RFWElUQ09ERSB9Cg==',validate=True); assert hashlib.sha256(b).hexdigest()=='6700c67e23e3686f2d37049d176f2123e172d1fa00acb60b212a9918c19ce8bd'; open(sys.argv[1],'xb').write(b)" $script
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $wrapper=Join-Path $env:GITHUB_WORKSPACE 'result/bounded-fixture076.py'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('IiIiUUEgb25seTogZXhlY3V0ZSBleGFjdCBmcm96ZW4gc3ludGhldGljIGZpeHR1cmU7IG5vIHJhdyBmYWlsdXJlIG91dHB1dC4iIiIKaW1wb3J0IGNvbnRleHRsaWIsaGFzaGxpYixpbyxqc29uLG9zLHBhdGhsaWIscnVucHksc3lzLHRyYWNlYmFjawpFWFBFQ1RFRD17J3FhLXdvcmsvcmVzZWFyY2gtY29tYmluZWQwNzYvd2luZG93czA3Ni5weSc6ICdlODI5YWNjNjdiZDQ5NzYxNzlhYzkxMmNkOTI4MmJmY2I3YzQ4MjgxYjUxMDdjZGFkZGQ4NDMxZGFiNjk2MzM5JywgJ3FhLXdvcmsvdGFibGUtaWRlbnRpdHkwNzYvd2luZG93czA3Ni5weSc6ICcxZGZkZTUxMTE4YjBmY2UzODcyMDlmNDQ3ZjlkZjE0NTljMDk3OTMzMWViZGZiODNhNjJkMDRlYWIzNDEzZjk2JywgJ3FhLXdvcmsvZG9jeC1waWNrZXIwNzYvYnJvd3NlcjA3Ni5weSc6ICdiMDliMWI5OWU0ODRiYzlhZGNjMTYyN2QwYTU1ZTFlNDBlYjQ2MWVkNjcxYWJlYzc5NmNlMjQxYjdkMzZjYzQwJywgJ3FhLXdvcmsvY29uc3RydWN0b3IwNzYvdGVzdF9zZWxlY3RlZDA3Ni5weSc6ICczOGI2MjVjZTEyMDUxMGMxOWUyNzQyOTBiMzkxZDM2MDZiNzA0YjBiMzI5ZjAxNzg3N2ZhM2QyMzU0MGQ3OTBmJywgJ3FhLXdvcmsvY29uc3RydWN0b3IwNzYvYnJvd3Nlcl9zZWxlY3RlZDA3Ni5weSc6ICdiMGRkNzMyYmMyOWI2YWQ3NmZjNGE5YmIzMzUzYjc3MGQwMmEwNzQ3YTlkYzE3ZGQ3ZjgyYTA3YzRkYjVmOWNmJ30KY2xhc3MgQm91bmRlZChpby5TdHJpbmdJTyk6CiBkZWYgd3JpdGUoc2VsZixzKToKICBpZiBzZWxmLnRlbGwoKStsZW4ocyk+MTA0ODU3NjpyYWlzZSBSdW50aW1lRXJyb3IoJ2JvdW5kZWQgb3V0cHV0IGV4Y2VlZGVkJykKICByZXR1cm4gc3VwZXIoKS53cml0ZShzKQpyb290PXBhdGhsaWIuUGF0aChvcy5lbnZpcm9uWydSVU5ORVJfVEVNUCddLCdib2ItZmluYWwtZXhhY3QnKS5yZXNvbHZlKHN0cmljdD1UcnVlKQpwcm9vZj1wYXRobGliLlBhdGgob3MuZW52aXJvblsnR0lUSFVCX1dPUktTUEFDRSddLCdyZXN1bHQnLCduYXRpdmUtcnVudGltZScpLnJlc29sdmUoc3RyaWN0PVRydWUpCmZpeHR1cmU9cGF0aGxpYi5QYXRoKHN5cy5hcmd2WzFdKS5yZXNvbHZlKHN0cmljdD1UcnVlKQpyZWw9Zml4dHVyZS5yZWxhdGl2ZV90byhyb290KS5hc19wb3NpeCgpCmFzc2VydCByZWwgaW4gRVhQRUNURUQgYW5kIGhhc2hsaWIuc2hhMjU2KGZpeHR1cmUucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKT09RVhQRUNURURbcmVsXQpzeXMuYXJndj1zeXMuYXJndlsxOl07c3lzLnBhdGhbMF09c3RyKGZpeHR1cmUucGFyZW50KQpidWYsZXJyPUJvdW5kZWQoKSxCb3VuZGVkKCkKdHJ5Ogogd2l0aCBjb250ZXh0bGliLnJlZGlyZWN0X3N0ZG91dChidWYpLGNvbnRleHRsaWIucmVkaXJlY3Rfc3RkZXJyKGVycik6CiAgcnVucHkucnVuX3BhdGgoc3RyKGZpeHR1cmUpLHJ1bl9uYW1lPSdfX21haW5fXycpCmV4Y2VwdCBCYXNlRXhjZXB0aW9uIGFzIGV4YzoKIGtpbmQ9dHlwZShleGMpLl9fbmFtZV9fCiBhbGxvd2VkPXsnQXNzZXJ0aW9uRXJyb3InLCdJbXBvcnRFcnJvcicsJ01vZHVsZU5vdEZvdW5kRXJyb3InLCdGaWxlTm90Rm91bmRFcnJvcicsJ0ZpbGVFeGlzdHNFcnJvcicsJ1Blcm1pc3Npb25FcnJvcicsJ09TRXJyb3InLCdWYWx1ZUVycm9yJywnUnVudGltZUVycm9yJywnVGltZW91dEVycm9yJywnVHlwZUVycm9yJywnQXR0cmlidXRlRXJyb3InLCdTeXN0ZW1FeGl0JywnVGFyZ2V0Q2xvc2VkRXJyb3InLCdFcnJvcicsJ0tleWJvYXJkSW50ZXJydXB0J30KIGZyYW1lcz1bXQogZm9yIGYsbGluZSBpbiB0cmFjZWJhY2sud2Fsa190YihleGMuX190cmFjZWJhY2tfXyk6CiAgdHJ5Oms9cGF0aGxpYi5QYXRoKGYuZl9jb2RlLmNvX2ZpbGVuYW1lKS5yZXNvbHZlKCkucmVsYXRpdmVfdG8ocm9vdCkuYXNfcG9zaXgoKQogIGV4Y2VwdCAoVmFsdWVFcnJvcixPU0Vycm9yKTpjb250aW51ZQogIGlmIGs9PXJlbDpmcmFtZXMuYXBwZW5kKHsnc291cmNlJzprLCdsaW5lJzpsaW5lfSkKIHJlYz17J3N0YXRlJzonSE9MRF9PUklHSU5BTF9GSVhUVVJFX0ZBSUxFRCcsJ2V4Y2VwdGlvbl9jbGFzcyc6a2luZCBpZiBraW5kIGluIGFsbG93ZWQgZWxzZSAnT3RoZXJFeGNlcHRpb24nLCdrbm93bl9mcmFtZXMnOmZyYW1lc1s6MjRdLCdwaGFzZSc6J2V4YWN0X2ZpeHR1cmUnfQogZGVzdD1wcm9vZi8oZml4dHVyZS5wYXJlbnQubmFtZSsnLScrZml4dHVyZS5zdGVtKyctZmFpbHVyZS50eHQnKQogd2l0aCBkZXN0Lm9wZW4oJ3gnLGVuY29kaW5nPSdhc2NpaScpIGFzIGY6anNvbi5kdW1wKHJlYyxmLHNvcnRfa2V5cz1UcnVlKQogcmFpc2UgU3lzdGVtRXhpdCgxKSBmcm9tIE5vbmUKIyBBY3R1YWwgY29tcGxldGUgZml4dHVyZSBzdGRvdXQgY29uc2lzdHMgc29sZWx5IG9mIHJldmlld2VkIHN5bnRoZXRpYyBwcm9vZi4KIyBEbyBub3QgcmVsZWFzZSBwcml2YXRlIGVycm9yIHN0cmVhbSwgZXZlbiBvbiBzdWNjZXNzLgpzeXMuc3Rkb3V0LndyaXRlKGJ1Zi5nZXR2YWx1ZSgpKQo=',validate=True); assert hashlib.sha256(b).hexdigest()=='8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8'; open(sys.argv[1],'xb').write(b)" $wrapper
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne '6700c67e23e3686f2d37049d176f2123e172d1fa00acb60b212a9918c19ce8bd') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+         if ((Get-FileHash -LiteralPath $wrapper).Hash.ToLowerInvariant() -ne '8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $wrapper -Force
+         if (Get-Item -LiteralPath $wrapper -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+        }
+    - name: Verify one exact completed status
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import json,pathlib
+        p=pathlib.Path('result')
+        expected='constructor-locked=0'
+        actual=[x.strip().lstrip('\ufeff') for x in (p/'status.txt').read_text(encoding='utf-8-sig').splitlines() if x.strip()]
+        assert actual==[expected],len(actual)
+        (p/'native-runtime'/'missing076-constructor-locked-summary.txt').write_text(json.dumps({'status':'PASS_EXACT_MISSING076','mode':'constructor-locked','statuses':actual},sort_keys=True)+'\n')
+        '@ | python -
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Verify and remove exact owned Windows QA scratch
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $PWD 'result/cleanup';New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-final-exact','bob-final-browser','bob-final-071-focus','bob-final073-host','bob-final073-scope-http','bob-final073-scope-ui','bob-final073-pin-http','bob-final073-memory-browser-http','bob-final073-pin-memory-ui','bob-final073-own-name-ui','bob-final073-context072')) {
+          $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+          if ($item) {
+            if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'final074-reviewed-scratch-owned') { throw 'no prior fresh path ownership proof; leave unchanged' }
+            if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+            if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+            Remove-Item -LiteralPath $path -Recurse -Force
+          }
+          if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact final074 reviewed Windows source/browser/fixture roots absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+    - name: Bounded proof to logs only
+      if: always()
+      run: |-
+        python qa-work/emit_final071_proof.py result
+  constructor-browser:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-stage6-076-windows-missing6-independent' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 4
+    - name: Exact source-only projection and reviewed prior dependency provisioning
+      id: prepare
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/windows-missing11-prepare.ps1'
+        New-Item -ItemType Directory -Force (Split-Path $script) | Out-Null
+        New-Item -ItemType Directory -Force result/native-runtime | Out-Null
+        @'
+        import hashlib,os,subprocess
+        path='qa-work/pracus-windows076-probe.txt'
+        def git(*args):return subprocess.check_output(['git',*args],timeout=30)
+        assert git('rev-parse','HEAD').decode('ascii').strip()==os.environ['GITHUB_SHA'],'activation HEAD mismatch'
+        assert git('diff','--no-renames','--name-status','-z','HEAD^','HEAD','--',path)==b'A\0'+path.encode('ascii')+b'\0','exact marker addition required'
+        expected_blob='d17c26d468288b6c80778612c641cd1cb646444c'
+        entry=git('ls-tree','-z','HEAD','--',path)
+        assert entry==('100644 blob '+expected_blob+'\t'+path+'\0').encode('ascii'),'exact regular marker path/blob required'
+        raw=git('cat-file','blob','HEAD:'+path)
+        assert len(raw)==103 and hashlib.sha1(b'blob 103\0'+raw).hexdigest()==expected_blob and hashlib.sha256(raw).hexdigest()=='76c23bdb79d44272da1903810d56ee0d2560860bd40b5e4d52616892688d9ddf','reviewed Git marker pin mismatch'
+        print('PASS exact new Git marker path mode blob length and SHA256 (not working-tree line endings)')
+        '@ | python - | Tee-Object result/native-runtime/marker-proof.txt
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+        @'
+        import hashlib,subprocess,sys,pathlib
+        raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final076/windows_legacy.ps1'])
+        assert hashlib.sha256(raw).hexdigest()=='c8a93fb0e1e70ad811bb46fa3d931081d352944b9dadd0015913dd83947245cd'
+        cut=b'Set-Location $exactRoot\npython -m pip install'
+        assert raw.count(cut)==1
+        prefix=raw.split(cut,1)[0]
+        start=prefix.index(b"$baseline='8781");end=prefix.index(b'if ((git rev-parse HEAD)')
+        prefix=prefix[:start]+prefix[end:]
+        assert hashlib.sha256(prefix).hexdigest()=='c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73' and b'git fetch' not in prefix and b'unittest discover' not in prefix
+        with pathlib.Path(sys.argv[1]).open('xb') as f:f.write(prefix)
+        '@ | python - "$script"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedParent '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c' -ExpectedTree 'b27be917acd2e5e2b11a94342092c42163e33f1e' -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7' -ExpectedCount '5587' -SourceDelta '58aaa793691911cb052959ed185e963acdd8275a2165e24d64d6745977fbe9de'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne 'c7d7b788447d93d101dd956c86d9abba9c79fd6b40232be041209d833c962e73') { throw 'QA preflight changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA preflight scratch remains' }
+        }
+        $env:PLAYWRIGHT_BROWSERS_PATH="$env:RUNNER_TEMP/bob-final-browser"
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -m playwright install chromium
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Exact bounded constructor-browser fixture only
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $script=Join-Path $env:GITHUB_WORKSPACE 'result/constructor-browser.ps1'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('cGFyYW0oW1BhcmFtZXRlcihNYW5kYXRvcnk9JHRydWUpXVtzdHJpbmddJEV4cGVjdGVkUHJvamVjdGlvbikKJEVycm9yQWN0aW9uUHJlZmVyZW5jZT0nU3RvcCcKJHByb29mPShSZXNvbHZlLVBhdGggcmVzdWx0KS5QYXRoCiRleGFjdFJvb3Q9IiRlbnY6UlVOTkVSX1RFTVAvYm9iLWZpbmFsLWV4YWN0IgppZiAoKEdldC1Db250ZW50ICIkcHJvb2YvZXhhY3QtcHJvamVjdGlvbi50eHQiIC1SYXcgfCBDb252ZXJ0RnJvbS1Kc29uKS5wcm9qZWN0ZWRfc2hhMjU2IC1jbmUgJEV4cGVjdGVkUHJvamVjdGlvbikgeyB0aHJvdyAnZXhhY3QgcHJvamVjdGlvbiBhYnNlbnQnIH0KJGVudjpQWVRIT05ET05UV1JJVEVCWVRFQ09ERT0nMSc7JGVudjpCT0JfRElTUE9TQUJMRV9ISVNUT1JZPScxJwokZW52OlBMQVlXUklHSFRfQlJPV1NFUlNfUEFUSD0iJGVudjpSVU5ORVJfVEVNUC9ib2ItZmluYWwtYnJvd3NlciIKJG5hdGl2ZT0iJHByb29mL25hdGl2ZS1ydW50aW1lIjtOZXctSXRlbSAtSXRlbVR5cGUgRGlyZWN0b3J5IC1Gb3JjZSAkbmF0aXZlIHwgT3V0LU51bGwKJGVudjpQTEFZV1JJR0hUX1NLSVBfQlJPV1NFUl9ET1dOTE9BRD0nMScKJG93bmVkPSIkZXhhY3RSb290L2ZpbmFsMDc2LXN5bnRoZXRpYyIKaWYgKEdldC1JdGVtIC1MaXRlcmFsUGF0aCAkb3duZWQgLUZvcmNlIC1FcnJvckFjdGlvbiBTaWxlbnRseUNvbnRpbnVlKSB7IHRocm93ICd1bmV4cGVjdGVkIHN5bnRoZXRpYyByb290JyB9Ck5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgJG93bmVkIHwgT3V0LU51bGwKJGVudjpIT01FPSIkb3duZWQvaG9tZSI7JGVudjpVU0VSUFJPRklMRT0kZW52OkhPTUU7JGVudjpMT0NBTEFQUERBVEE9IiRvd25lZC9sb2NhbCI7JGVudjpBUFBEQVRBPSIkb3duZWQvYXBwZGF0YSIKTmV3LUl0ZW0gLUl0ZW1UeXBlIERpcmVjdG9yeSAkZW52OkhPTUUsJGVudjpMT0NBTEFQUERBVEEsJGVudjpBUFBEQVRBIHwgT3V0LU51bGwKU2V0LUxvY2F0aW9uICRleGFjdFJvb3QKIyBTdGFnZTY6IGV4YWN0IGNvbnN0cnVjdG9yIGZpeHR1cmUgYW5kIHByZXZpb3VzIGFjdHVhbCBDaHJvbWl1bSBhc3NlcnRpb25zLgokb3V0PSIkcHJvb2YvY29uc3RydWN0b3IwNzYiO05ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgLUZvcmNlICRvdXQgfCBPdXQtTnVsbAokZW52OlBZVEhPTlBBVEg9IiRleGFjdFJvb3QvYm9iLXB5dGhvbjskZXhhY3RSb290L3FhLXdvcmsvY29uc3RydWN0b3IwNzYiCnB5dGhvbiAtQiAiJGVudjpHSVRIVUJfV09SS1NQQUNFL3Jlc3VsdC9ib3VuZGVkLWZpeHR1cmUwNzYucHkiIHFhLXdvcmsvY29uc3RydWN0b3IwNzYvYnJvd3Nlcl9zZWxlY3RlZDA3Ni5weSAyPiYxIHwgVGVlLU9iamVjdCAiJG91dC91aS50eHQiCmlmICgkTEFTVEVYSVRDT0RFIC1vciAtbm90IChTZWxlY3QtU3RyaW5nIC1QYXRoICIkb3V0L3VpLnR4dCIgLVNpbXBsZU1hdGNoICdQQVNTIGFjdHVhbCBhdXRoZW50aWNhdGVkIENocm9taXVtIHNlbGVjdGVkLXByb2plY3QgcG9zaXRpdmUvY2xlYW4gdmlzaWJsZSByZXNwb25zZSwgZXhhY3Qgc291cmNlIHVuY2hhbmdlZDsgcGxhdGZvcm09bnQnKSAtb3IgLW5vdCAoU2VsZWN0LVN0cmluZyAtUGF0aCAiJG91dC91aS50eHQiIC1TaW1wbGVNYXRjaCAnUEFTUyBhY3R1YWwgYXV0aGVudGljYXRlZCBIVFRQIHN0cmVhbWVkIHJlc3BvbnNlLCB0b2tlbmxlc3MgaGVsZCBhbmQgZXhhY3QgYnl0ZXMgdW5jaGFuZ2VkJykpIHsgdGhyb3cgJ2NvbnN0cnVjdG9yIGFjdHVhbCBicm93c2VyIHByb29mIGFic2VudCcgfQonY29uc3RydWN0b3ItYnJvd3Nlcj0wJyB8IFRlZS1PYmplY3QgLUFwcGVuZCAiJHByb29mL3N0YXR1cy50eHQiClNldC1Mb2NhdGlvbiAkZW52OkdJVEhVQl9XT1JLU1BBQ0UKZ2l0IGRpZmYgLS1leGl0LWNvZGUgSEVBRCAtLSBib2ItYW5kcm9pZCBib2ItcHl0aG9uIGNyZWF0aXZlCmlmICgkTEFTVEVYSVRDT0RFKSB7IGV4aXQgJExBU1RFWElUQ09ERSB9Cg==',validate=True); assert hashlib.sha256(b).hexdigest()=='c24a33c42a7a01a62fc2c8720fd5f5bfabb8a0501ee9f8d7ae22675798c754bc'; open(sys.argv[1],'xb').write(b)" $script
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $wrapper=Join-Path $env:GITHUB_WORKSPACE 'result/bounded-fixture076.py'
+        python -c "import base64,hashlib,sys; b=base64.b64decode('IiIiUUEgb25seTogZXhlY3V0ZSBleGFjdCBmcm96ZW4gc3ludGhldGljIGZpeHR1cmU7IG5vIHJhdyBmYWlsdXJlIG91dHB1dC4iIiIKaW1wb3J0IGNvbnRleHRsaWIsaGFzaGxpYixpbyxqc29uLG9zLHBhdGhsaWIscnVucHksc3lzLHRyYWNlYmFjawpFWFBFQ1RFRD17J3FhLXdvcmsvcmVzZWFyY2gtY29tYmluZWQwNzYvd2luZG93czA3Ni5weSc6ICdlODI5YWNjNjdiZDQ5NzYxNzlhYzkxMmNkOTI4MmJmY2I3YzQ4MjgxYjUxMDdjZGFkZGQ4NDMxZGFiNjk2MzM5JywgJ3FhLXdvcmsvdGFibGUtaWRlbnRpdHkwNzYvd2luZG93czA3Ni5weSc6ICcxZGZkZTUxMTE4YjBmY2UzODcyMDlmNDQ3ZjlkZjE0NTljMDk3OTMzMWViZGZiODNhNjJkMDRlYWIzNDEzZjk2JywgJ3FhLXdvcmsvZG9jeC1waWNrZXIwNzYvYnJvd3NlcjA3Ni5weSc6ICdiMDliMWI5OWU0ODRiYzlhZGNjMTYyN2QwYTU1ZTFlNDBlYjQ2MWVkNjcxYWJlYzc5NmNlMjQxYjdkMzZjYzQwJywgJ3FhLXdvcmsvY29uc3RydWN0b3IwNzYvdGVzdF9zZWxlY3RlZDA3Ni5weSc6ICczOGI2MjVjZTEyMDUxMGMxOWUyNzQyOTBiMzkxZDM2MDZiNzA0YjBiMzI5ZjAxNzg3N2ZhM2QyMzU0MGQ3OTBmJywgJ3FhLXdvcmsvY29uc3RydWN0b3IwNzYvYnJvd3Nlcl9zZWxlY3RlZDA3Ni5weSc6ICdiMGRkNzMyYmMyOWI2YWQ3NmZjNGE5YmIzMzUzYjc3MGQwMmEwNzQ3YTlkYzE3ZGQ3ZjgyYTA3YzRkYjVmOWNmJ30KY2xhc3MgQm91bmRlZChpby5TdHJpbmdJTyk6CiBkZWYgd3JpdGUoc2VsZixzKToKICBpZiBzZWxmLnRlbGwoKStsZW4ocyk+MTA0ODU3NjpyYWlzZSBSdW50aW1lRXJyb3IoJ2JvdW5kZWQgb3V0cHV0IGV4Y2VlZGVkJykKICByZXR1cm4gc3VwZXIoKS53cml0ZShzKQpyb290PXBhdGhsaWIuUGF0aChvcy5lbnZpcm9uWydSVU5ORVJfVEVNUCddLCdib2ItZmluYWwtZXhhY3QnKS5yZXNvbHZlKHN0cmljdD1UcnVlKQpwcm9vZj1wYXRobGliLlBhdGgob3MuZW52aXJvblsnR0lUSFVCX1dPUktTUEFDRSddLCdyZXN1bHQnLCduYXRpdmUtcnVudGltZScpLnJlc29sdmUoc3RyaWN0PVRydWUpCmZpeHR1cmU9cGF0aGxpYi5QYXRoKHN5cy5hcmd2WzFdKS5yZXNvbHZlKHN0cmljdD1UcnVlKQpyZWw9Zml4dHVyZS5yZWxhdGl2ZV90byhyb290KS5hc19wb3NpeCgpCmFzc2VydCByZWwgaW4gRVhQRUNURUQgYW5kIGhhc2hsaWIuc2hhMjU2KGZpeHR1cmUucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKT09RVhQRUNURURbcmVsXQpzeXMuYXJndj1zeXMuYXJndlsxOl07c3lzLnBhdGhbMF09c3RyKGZpeHR1cmUucGFyZW50KQpidWYsZXJyPUJvdW5kZWQoKSxCb3VuZGVkKCkKdHJ5Ogogd2l0aCBjb250ZXh0bGliLnJlZGlyZWN0X3N0ZG91dChidWYpLGNvbnRleHRsaWIucmVkaXJlY3Rfc3RkZXJyKGVycik6CiAgcnVucHkucnVuX3BhdGgoc3RyKGZpeHR1cmUpLHJ1bl9uYW1lPSdfX21haW5fXycpCmV4Y2VwdCBCYXNlRXhjZXB0aW9uIGFzIGV4YzoKIGtpbmQ9dHlwZShleGMpLl9fbmFtZV9fCiBhbGxvd2VkPXsnQXNzZXJ0aW9uRXJyb3InLCdJbXBvcnRFcnJvcicsJ01vZHVsZU5vdEZvdW5kRXJyb3InLCdGaWxlTm90Rm91bmRFcnJvcicsJ0ZpbGVFeGlzdHNFcnJvcicsJ1Blcm1pc3Npb25FcnJvcicsJ09TRXJyb3InLCdWYWx1ZUVycm9yJywnUnVudGltZUVycm9yJywnVGltZW91dEVycm9yJywnVHlwZUVycm9yJywnQXR0cmlidXRlRXJyb3InLCdTeXN0ZW1FeGl0JywnVGFyZ2V0Q2xvc2VkRXJyb3InLCdFcnJvcicsJ0tleWJvYXJkSW50ZXJydXB0J30KIGZyYW1lcz1bXQogZm9yIGYsbGluZSBpbiB0cmFjZWJhY2sud2Fsa190YihleGMuX190cmFjZWJhY2tfXyk6CiAgdHJ5Oms9cGF0aGxpYi5QYXRoKGYuZl9jb2RlLmNvX2ZpbGVuYW1lKS5yZXNvbHZlKCkucmVsYXRpdmVfdG8ocm9vdCkuYXNfcG9zaXgoKQogIGV4Y2VwdCAoVmFsdWVFcnJvcixPU0Vycm9yKTpjb250aW51ZQogIGlmIGs9PXJlbDpmcmFtZXMuYXBwZW5kKHsnc291cmNlJzprLCdsaW5lJzpsaW5lfSkKIHJlYz17J3N0YXRlJzonSE9MRF9PUklHSU5BTF9GSVhUVVJFX0ZBSUxFRCcsJ2V4Y2VwdGlvbl9jbGFzcyc6a2luZCBpZiBraW5kIGluIGFsbG93ZWQgZWxzZSAnT3RoZXJFeGNlcHRpb24nLCdrbm93bl9mcmFtZXMnOmZyYW1lc1s6MjRdLCdwaGFzZSc6J2V4YWN0X2ZpeHR1cmUnfQogZGVzdD1wcm9vZi8oZml4dHVyZS5wYXJlbnQubmFtZSsnLScrZml4dHVyZS5zdGVtKyctZmFpbHVyZS50eHQnKQogd2l0aCBkZXN0Lm9wZW4oJ3gnLGVuY29kaW5nPSdhc2NpaScpIGFzIGY6anNvbi5kdW1wKHJlYyxmLHNvcnRfa2V5cz1UcnVlKQogcmFpc2UgU3lzdGVtRXhpdCgxKSBmcm9tIE5vbmUKIyBBY3R1YWwgY29tcGxldGUgZml4dHVyZSBzdGRvdXQgY29uc2lzdHMgc29sZWx5IG9mIHJldmlld2VkIHN5bnRoZXRpYyBwcm9vZi4KIyBEbyBub3QgcmVsZWFzZSBwcml2YXRlIGVycm9yIHN0cmVhbSwgZXZlbiBvbiBzdWNjZXNzLgpzeXMuc3Rkb3V0LndyaXRlKGJ1Zi5nZXR2YWx1ZSgpKQo=',validate=True); assert hashlib.sha256(b).hexdigest()=='8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8'; open(sys.argv[1],'xb').write(b)" $wrapper
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        try {
+         & $script -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7'
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+         if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne 'c24a33c42a7a01a62fc2c8720fd5f5bfabb8a0501ee9f8d7ae22675798c754bc') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $script -Force
+         if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+         if ((Get-FileHash -LiteralPath $wrapper).Hash.ToLowerInvariant() -ne '8f25766d926c4f59d94a2594ab290840873db11b5d837ae160176494965237c8') { throw 'QA review bytes changed' }
+         Remove-Item -LiteralPath $wrapper -Force
+         if (Get-Item -LiteralPath $wrapper -ErrorAction SilentlyContinue) { throw 'QA review scratch remains' }
+        }
+    - name: Verify one exact completed status
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import json,pathlib
+        p=pathlib.Path('result')
+        expected='constructor-browser=0'
+        actual=[x.strip().lstrip('\ufeff') for x in (p/'status.txt').read_text(encoding='utf-8-sig').splitlines() if x.strip()]
+        assert actual==[expected],len(actual)
+        (p/'native-runtime'/'missing076-constructor-browser-summary.txt').write_text(json.dumps({'status':'PASS_EXACT_MISSING076','mode':'constructor-browser','statuses':actual},sort_keys=True)+'\n')
+        '@ | python -
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Verify and remove exact owned Windows QA scratch
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $PWD 'result/cleanup';New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-final-exact','bob-final-browser','bob-final-071-focus','bob-final073-host','bob-final073-scope-http','bob-final073-scope-ui','bob-final073-pin-http','bob-final073-memory-browser-http','bob-final073-pin-memory-ui','bob-final073-own-name-ui','bob-final073-context072')) {
+          $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+          if ($item) {
+            if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'final074-reviewed-scratch-owned') { throw 'no prior fresh path ownership proof; leave unchanged' }
+            if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+            if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+            Remove-Item -LiteralPath $path -Recurse -Force
+          }
+          if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact final074 reviewed Windows source/browser/fixture roots absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+    - name: Bounded proof to logs only
+      if: always()
+      run: |-
+        python qa-work/emit_final071_proof.py result
+'on':
+  push:
+    branches:
+    - bob/qa-stage6-076-windows-missing6-independent
+    paths:
+    - qa-work/pracus-windows076-probe.txt
