@@ -1,0 +1,1 @@
+Android-only R2: actual short SAF source readback and supported locator before cleanup; same exact product patches, no Windows rerun
