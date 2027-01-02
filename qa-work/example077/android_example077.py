@@ -3,7 +3,7 @@ No model/provider injection, no generated app build/install, no external export.
 """
 import os,time,re,json,shlex,hashlib,sys,xml.etree.ElementTree as ET
 from pathlib import Path
-from android_controls import adb,dump,capture,OUT,last_turn
+from android_controls import adb,dump,capture,OUT,last_turn,wait_for as proven_wait_for
 PKG='pl.localagent.ai.bob';ACT=PKG+'/pl.localagent.ai.MainActivity';DATA='/sdcard/Documents/BobQA';MARK=b'untouched-example077'
 assert os.getenv('BOB_DISPOSABLE_HISTORY')=='1' and os.environ.get('ANDROID_SERIAL')=='emulator-5554' and adb('get-serialno').strip()==b'emulator-5554'
 assert adb('shell','getprop','ro.build.version.sdk').strip()==b'35' and adb('shell','getprop','ro.product.cpu.abi').strip()==b'x86_64'
@@ -107,7 +107,7 @@ def unchanged(base):
 def menu():
  press('Narzędzia i ustawienia');press('Tworzenie programu (test lokalny)')
 def start():
- adb('shell','am','start','-W','-n',ACT);wait(lambda r:True if owner()==PKG and any(n.get('package')==PKG for n in r.iter('node')) else None,60)
+ adb('shell','am','start','-W','-n',ACT);proven_wait_for(lambda r:True if owner()==PKG and any(n.get('package')==PKG for n in r.iter('node')) else None,timeout=60)
 def setup():
  adb('shell','mkdir','-p',DATA);f=OUT/'original.txt';f.write_bytes(MARK);adb('push',str(f),DATA+'/original.txt');start()
  # Exact initial URI QA hook only. Actual provider grant and selected project.
@@ -133,7 +133,7 @@ def draft():
  else:
   press('Nowy program');dialog('Cel programu offline');edit('Cel programu',GOALS[ARM]);press('Zaproponuj plan','android.widget.Button')
   dialog('Pola i działania programu (bez kodu)');edit('Nazwa programu','Dwie wartosci');edit('Nazwa pola 1','Piersza');edit('Nazwa pola 2','Druga')
-  press('Pokaż pole 1 w wynikach',scroll=True);press('Pokaż pole 2 w wynikach',scroll=True)
+  press('Dodaj działanie',scroll=True);edit('Nazwa działania 1','Suma');choose('Pierwsze pole działania 1','p1 · Piersza');choose('Operator działania 1','+');choose('Drugie pole działania 1','p2 · Druga')
  press('Pokaż plan','android.widget.Button');dialog('Sprawdź plan programu')
 def sample_begin():
  press('Próba na przykładzie','android.widget.Button')
