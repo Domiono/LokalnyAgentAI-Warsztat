@@ -34,8 +34,12 @@ final class TableComparison075 {
    for(int ri=1;ri<cellsList.size();ri++){
     List<String> cells=cellsList.get(ri);List<TableSchema075.V> vals=new ArrayList<>();List<List<String>> key=new ArrayList<>();boolean measure=false,text=false,bad=false;
     for(int col:idx){String x=cells.get(col);TableSchema075.V v=value(x,hs.get(col));vals.add(v);bad|=hs.get(col)!=null&&v==null;
-     if(v==null){text|=x.codePoints().anyMatch(Character::isLetter);key.add(Arrays.asList("k",x));}else{measure=true;key.add(Arrays.asList("v",v.unit));}}
-    if(!measure||!text||bad)continue;if(keys.containsKey(key)){keys.put(key,null);continue;}
+     // Explicit header role stays known for an invalid cell, but never
+     // interpret its value. Record this identity as unusable before skipping.
+     String role=v==null?null:v.unit;
+     if(role==null&&hs.get(col)!=null){Matcher hunit=TableSchema075.HEADER.matcher(hs.get(col));if(!hunit.matches())return null;role=hunit.group(2);}
+     if(role==null){text|=x.codePoints().anyMatch(Character::isLetter);key.add(Arrays.asList("k",x));}else{measure=true;key.add(Arrays.asList("v",role));}}
+    if(!measure||!text)continue;if(bad||keys.containsKey(key)){keys.put(key,null);continue;}
     keys.put(key,new Row(ti+1,ri+1,h,cells,idx,vals,hs));
    }
    groups.put(order,keys);
