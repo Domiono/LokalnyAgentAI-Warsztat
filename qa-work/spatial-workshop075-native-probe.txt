@@ -1,0 +1,1 @@
+Reviewed compact Workshop 0.75 paired production native UI synthetic QA only; no release or inference.
