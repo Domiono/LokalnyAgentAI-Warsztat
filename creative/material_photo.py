@@ -114,6 +114,18 @@ def align_crop(w,h,rgb):
     x0,x1=find(0,0,h-1);y0,y1=find(1,x0,x1)
     return x0,y0,x1,y1
 
+def square_crop(crop):
+    """Use the largest centered square inside the edge-aligned crop.
+
+    The output must be square: crop rather than stretch rectangular source
+    pixels. Endpoint spans (not sample counts) determine the sampling scale.
+    """
+    x0,y0,x1,y1=crop
+    span=min(x1-x0,y1-y0)
+    if span<=0:raise ValueError("Nieprawidłowy obszar źródłowy.")
+    left=x0+(x1-x0-span)//2;top=y0+(y1-y0-span)//2
+    return left,top,left+span,top+span
+
 def resample_crop(w,h,rgb,n,crop=None):
     if crop is None:
         side=min(w,h);left=(w-side)//2;top=(h-side)//2;crop=(left,top,left+side-1,top+side-1)
@@ -162,7 +174,7 @@ def generate_from_image(source,out,resolution=512,roughness=.8,strength=1.5,*,be
         def before_pixels(w,h):
             if large_import(resolution,w,h):before_compute()
     w,h,raw,sha=decode_png(source,before_pixels=before_pixels);n=resolution;period=n-1
-    crop=align_crop(w,h,raw)
+    edge_crop=align_crop(w,h,raw);crop=square_crop(edge_crop)
     tiled=tile_crossfade(resample_crop(w,h,raw,n,crop),n)
     luminance=array("f",(.2126*tiled[i]+.7152*tiled[i+1]+.0722*tiled[i+2] for i in range(0,len(tiled),3)))
     # Remove low-frequency shading from *derived height*, not from source colors.
@@ -197,5 +209,9 @@ def generate_from_image(source,out,resolution=512,roughness=.8,strength=1.5,*,be
         assert b[:stride]==b[(n-1)*stride:]
         png(out/name,n,n,bytes(b),channels)
     report={"kind":"photo_derived","source_sha256":sha,"source_dimensions":[w,h],"aligned_crop":list(crop),"resolution":n,"roughness":roughness,"height_strength":strength,"maps":["basecolor.png","normal.png","roughness.png","height.png"],"edge_continuity":"exact duplicated boundary on all 4 maps","note":"Mapa koloru z wybranego PNG (mogą pozostać cienie); mapy wysokości, normalne i szorstkość są heurystyczne, nie są pomiarem fizycznym. Upscaling nie dodaje szczegółów źródłowych."}
+    if crop!=edge_crop:
+        retained=(crop[2]-crop[0]+1)*(crop[3]-crop[1]+1)
+        report.update(edge_aligned_crop=list(edge_crop),crop_mode="center_square_no_stretch",source_crop_pixels=[retained,w*h])
+        report["note"]+=" Kwadrat bez rozciągania: centralny kwadrat obszaru dopasowanego do krawędzi. Zachowano "+str((100*retained+w*h//2)//(w*h))+"% pikseli źródłowego kadru przed skalowaniem; reszta pominięta."
     (out/"report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf-8")
     return report

@@ -30,6 +30,14 @@ final class PhotoMaterialEngine {
         int[] x=find(w,h,rgb,0,0,h-1),y=find(w,h,rgb,1,x[0],x[1]);
         return new int[]{x[0],y[0],x[1],y[1]};
     }
+    /** Square output uses isotropic sampling; center-crop the aligned region instead of stretching it. */
+    static int[] squareCrop(int[] crop)throws IOException{
+        if(crop==null||crop.length!=4)throw new IOException("Nieprawidłowy obszar źródłowy.");
+        int span=Math.min(crop[2]-crop[0],crop[3]-crop[1]);
+        if(span<=0)throw new IOException("Nieprawidłowy obszar źródłowy.");
+        int left=crop[0]+(crop[2]-crop[0]-span)/2,top=crop[1]+(crop[3]-crop[1]-span)/2;
+        return new int[]{left,top,left+span,top+span};
+    }
     static MaterialEngine.Maps maps(int w,int h,byte[] rgb,int[] crop,int n,double rough,double strength)throws Exception{
         if(w<16||h<16||w>2048||h>2048||rgb.length!=w*h*3||!Arrays.asList(256,512,1024).contains(n)||!Double.isFinite(rough)||!Double.isFinite(strength)||rough<.1||rough>1||strength<.2||strength>4)throw new IOException("Nieprawidłowe dane materiału.");
         float[] scaled=new float[n*n*3];
@@ -88,8 +96,14 @@ final class PhotoMaterialEngine {
     }
     static void write(File dir,int w,int h,byte[] rgb,int n,double rough,double strength,String sourceSha)throws Exception{
         if(w<16||h<16||w>2048||h>2048||rgb.length!=w*h*3)throw new IOException("Nieprawidłowe dane PNG.");
-        int[] crop=crop(w,h,rgb);MaterialEngine.Maps m=maps(w,h,rgb,crop,n,rough,strength);
+        int[] edgeCrop=crop(w,h,rgb),crop=squareCrop(edgeCrop);MaterialEngine.Maps m=maps(w,h,rgb,crop,n,rough,strength);
         JSONObject report=new JSONObject().put("kind","photo_derived").put("source_sha256",sourceSha).put("source_dimensions",new JSONArray().put(w).put(h)).put("aligned_crop",new JSONArray().put(crop[0]).put(crop[1]).put(crop[2]).put(crop[3])).put("resolution",n).put("roughness",rough).put("height_strength",strength).put("note","Mapy wyliczone z koloru, nie pomiar fizyczny. Cienie ze źródła mogą pozostać. Upscaling nie dodaje szczegółów.");
+        if(!Arrays.equals(crop,edgeCrop)){
+            int retained=(crop[2]-crop[0]+1)*(crop[3]-crop[1]+1);
+            report.put("edge_aligned_crop",new JSONArray().put(edgeCrop[0]).put(edgeCrop[1]).put(edgeCrop[2]).put(edgeCrop[3]))
+                  .put("crop_mode","center_square_no_stretch").put("source_crop_pixels",new JSONArray().put(retained).put(w*h));
+            report.put("note",report.getString("note")+" Kwadrat bez rozciągania: centralny kwadrat obszaru dopasowanego do krawędzi. Zachowano "+((100L*retained+(w*h)/2)/(w*h))+"% pikseli źródłowego kadru przed skalowaniem; reszta pominięta.");
+        }
         MaterialEngine.writeMaps(dir,m,report);
     }
 }

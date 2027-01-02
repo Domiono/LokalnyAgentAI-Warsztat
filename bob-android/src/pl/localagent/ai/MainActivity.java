@@ -1812,7 +1812,7 @@ public class MainActivity extends Activity {
         }byte[] bytes=ChatMedia.readVerifiedPng068(f);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Brak dostępu do pliku.");out.write(bytes);out.flush();}showChatStatus("Zdjęcie zapisane.");});return;}
         if(request==PICK_MATERIAL_SOURCE){
             final int size=sourceMaterialSize;final double rough=sourceMaterialRough,strength=sourceMaterialStrength;
-            new AlertDialog.Builder(this).setTitle("Przetworzyć wybrany PNG?").setMessage("Powstaną cztery mapy "+size+"×"+size+". Oryginał nie zmieni się; relief i roughness będą przybliżone.").setNegativeButton("Anuluj",null).setPositiveButton("Generuj",(d,w)->job("Przetwarzam teksturę…",()->{
+            new AlertDialog.Builder(this).setTitle("Przetworzyć wybrany PNG?").setMessage("Powstaną cztery mapy "+size+"×"+size+". Prostokątny obszar zostanie przycięty do centralnego kwadratu bez rozciągania; część kadru może zostać pominięta. Oryginał nie zmieni się; relief i roughness będą przybliżone.").setNegativeButton("Anuluj",null).setPositiveButton("Generuj",(d,w)->job("Przetwarzam teksturę…",()->{
                 int width,height;byte[] rgb;String sourceHash;
                 try(InputStream in=getContentResolver().openInputStream(uri);
                     PhotoImportSnapshot069 snapshot=PhotoImportSnapshot069.capture(getCacheDir(),in)){
@@ -1827,7 +1827,7 @@ public class MainActivity extends Activity {
                 File root=new File(getFilesDir(),"material-jobs");if(!root.exists()&&!root.mkdirs())throw new IOException("Nie utworzono katalogu.");
                 File target=new File(root,UUID.randomUUID().toString());PhotoMaterialEngine.write(target,width,height,rgb,size,rough,strength,sourceHash);materialRecipe=null;materialOutput=target;prefs.edit().putString("last_material_id",target.getName()).apply();
                 File previewFile=new File(target,"basecolor.png");android.graphics.Bitmap preview=MaterialToolsPreview068.decode(previewFile);
-                ui(()->{selectMaterialToolsPreview068(previewFile,preview);materialInfoView.setText("Materiał z PNG: cztery mapy "+size+"×"+size+". Oryginał zachowany.");status.setText("Materiał gotowy.");});
+                ui(()->{selectMaterialToolsPreview068(previewFile,preview);materialInfoView.setText("Materiał z PNG: cztery mapy "+size+"×"+size+". Kwadrat bez rozciągania; obszar kadru w raporcie. Oryginał zachowany.");status.setText("Materiał gotowy.");});
             })).show();return;
         }
         if(request==PICK_MATERIAL){File dir=materialOutput;if(dir==null)return;job("Eksportowanie map PBR…",()->{
