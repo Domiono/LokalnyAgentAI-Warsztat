@@ -161,13 +161,34 @@ def menu():
  tap(at(PKG,'Narzędzia i ustawienia'));tap(at(PKG,'Tworzenie programu (test lokalny)'))
 
 
+
+def program_modal_item(rr,label):
+ # Exact already-visible modal from actual R2 XML. No fallback to an
+ # underlying chat/menu, no guessed coordinates or duplicate clicks.
+ choices=['Nowy program','Nowy program dokumentów','Nowy program rejestru','Wyłącz test']
+ if label not in choices:return None
+ def owned(n,cls,rid):
+  return n.get('package')==PKG and n.get('class')==cls and n.get('resource-id')==rid and n.get('enabled')=='true' and visible(n)
+ titles=[n for n in rr.iter('node') if owned(n,'android.widget.TextView','android:id/alertTitle') and n.get('text')=='Tworzenie programu']
+ lists=[n for n in rr.iter('node') if owned(n,'android.widget.ListView','android:id/select_dialog_listview')]
+ closes=[n for n in rr.iter('node') if owned(n,'android.widget.Button','android:id/button2') and n.get('text','').casefold()=='zamknij']
+ if len(titles)!=1 or len(lists)!=1 or len(closes)!=1:return None
+ items=[n for n in lists[0].iter('node') if owned(n,'android.widget.TextView','android:id/text1')]
+ if [n.get('text') for n in items]!=choices:return None
+ return items[choices.index(label)]
+def choose_program_modal(label):
+ expected=wait(lambda rr:program_modal_item(rr,label));assert foreground_owner()==PKG
+ rr=root();current=program_modal_item(rr,label)
+ assert current is not None and bounds(current)==bounds(expected) and foreground_owner()==PKG
+ tap(current)
+
 def press(label):tap(at(PKG,label,'android.widget.Button'))
 def mark(label):assert at(PKG,label,contains=True) is not None
 def new_field(empty,state,label):assert label not in state;empty[label]=label;state[label]=label
 def edit(label,value,empty,state):enter(PKG,label,value,empty,state)
 def draft(computed):
  goal='Rejestr wylicza koszt wedlug metrow i stawki.' if computed else 'Rejestr sumuje wpisane oplaty.'
- tap(at(PKG,'Nowy program rejestru'))
+ choose_program_modal('Nowy program rejestru')
  label='Cel programu rejestru';empty={label:'Co program ma robić?'};state=dict(empty);edit(label,goal,empty,state);press('Ustaw pola i kroki')
  empty={x:x for x in ('Nazwa programu rejestru','Nazwa pola wpisu 1')};state=dict(empty)
  title='Karta kosztow' if computed else 'Rejestr oplat'
@@ -210,7 +231,10 @@ def run():
  proof_rows=[]
  assert sys.argv[1:] in (['--legacy'],['--computed'])
  for is_comp in (sys.argv[1]=='--computed',):
-  menu()
+  # Enable callback already opened the exact modal; verify it without re-opening.
+  wait(lambda rr:program_modal_item(rr,'Nowy program rejestru'));rr=root()
+  assert foreground_owner()==PKG and program_modal_item(rr,'Nowy program rejestru') is not None
+  (proof/'modal-after-enable.xml').write_bytes(ET.tostring(rr,encoding='utf-8'))
   goal,title=draft(is_comp);before=history();press('Anuluj');assert history()==before
   menu();assert draft(is_comp)==(goal,title);press('Przygotuj źródła');mark('Zachować źródła ZIP?');assert history()==before;press('Zachowaj źródła')
   last_turn('Zachowałem zweryfikowane źródła programu Android (ZIP).',submitted=goal);h=history();assert len(h)==len(before)+2 and h[:-2]==before
@@ -226,7 +250,7 @@ def run():
   adb('shell','am','force-stop',PKG);adb('shell','am','start','-W','-n',ACT);time.sleep(5);assert history()==h
   assert export('Bob-host075-'+suffix+'-2.zip',row)==raw
   proof_rows.append({'kind':row['anchor']['kind'],'sha256':sha(raw),'bytes':len(raw),'goal':g,'restart_exact':True})
- menu();tap(at(PKG,'Wyłącz test'));assert history()==h
+ menu();choose_program_modal('Wyłącz test');assert history()==h
  assert adb('exec-out','cat',DATA+'/original.txt')==b'untouched'
  (OUT/'computed-host-proof.json').write_text(json.dumps(proof_rows,ensure_ascii=False,sort_keys=True),encoding='utf-8')
  print('PASS native '+sys.argv[1]+' review/keep/export/restart, unchanged project; no generated app installed or signed',flush=True)
