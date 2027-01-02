@@ -1,0 +1,150 @@
+name: Bob 0.79 explicit same-definition re-teach Windows QA
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+jobs:
+  windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-reteach079-windows'
+      && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private
+      == false && github.run_attempt == 1 && github.event.created == false && github.event.forced
+      == false && github.event.deleted == false && github.event.before == '032ff211da97605435c8e46d79a68920152d999c'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      BOB_REVIEWED_PARENT: 032ff211da97605435c8e46d79a68920152d999c
+      BOB_REVIEWED_TREE: 52e3314f1f3d6027412c6f68b0c81ae387c9ae64
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 3
+    - name: Exact source-only projection and prior pinned test dependency
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import hashlib,json,os,pathlib,re,subprocess
+        repo=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True);runner=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+        assert runner!=pathlib.Path(runner.anchor) and repo not in runner.parents
+        head=os.environ['GITHUB_SHA'];parent=os.environ['BOB_REVIEWED_PARENT'];tree=os.environ['BOB_REVIEWED_TREE']
+        def git(*a):return subprocess.check_output(['git','-C',str(repo),*a],timeout=90)
+        def sha(b):return hashlib.sha256(b).hexdigest()
+        def need(x,msg):
+         if not x:raise RuntimeError(msg)
+        need(re.fullmatch('[a-f0-9]{40}',head) and re.fullmatch('[a-f0-9]{40}',parent) and re.fullmatch('[a-f0-9]{40}',tree),'unbound reviewed source-only parent')
+        need(json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8-sig'))['before']==parent,'event parent mismatch')
+        need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==parent and git('rev-parse',parent+'^{tree}').decode().strip()==tree,'activation parent/tree mismatch')
+        need(git('rev-parse','HEAD~2').decode().strip()=='cce60d74f683334820746ef8a730f23afec4590a' and git('rev-parse','cce60d74f683334820746ef8a730f23afec4590a^{tree}').decode().strip()=='a0485cfe719bff9dcc7972ed361930461732bbbd','exact reviewed stage2 mismatch')
+        def read_delta(before,after,expected):
+         b=git('diff','--no-renames','--name-status','-z',before,after);need(sha(b)==expected,'exact status/path mismatch')
+         x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+         rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+         need(len(rows)==(len(x)-1)//2,'duplicate delta path');return rows
+        a=read_delta('HEAD^','HEAD','4d4c942cacd8fc46794551c7bcf51bd24b8f8ce94f930eb0c9cda209d0bf336b');need(a=={'.github/workflows/bob-reteach079-windows-QA.yml': 'A', 'qa-work/pracus-reteach079-windows-QA.txt': 'A'},'exact two activation A')
+        s=read_delta('HEAD~2','HEAD^','6bfd6b514ada358c9fcddb89868197d02dbf51aca36a4176f98e6cf0908a9ce0')
+        changes={'bob-python/intent_corrections066.py': ['M', '2fcc9cc6285b6486721dbfcd47fb11e895e7f900e73623bcd937cdc52dd4fe1c', '9cc38144acb072abbdd7007bbe30b4be3b04ce415ad6c097b79f62085676598a'], 'bob-python/intent_health067.py': ['M', 'aa2d1a04614f407f733c84655857373b6fa968d491012cde9bbcd03f239f8d51', 'f9c3dfc288d8cf8e728e5fd6fb3216e883f5c3c7ee2fad55c2abd3583f6edc40'], 'qa-work/reteach079/windows079.py': ['A', None, 'f3117f8f46c85291952c06f9375b38bc145a72587e5bad609fbeea1e911bee10']}
+        need(s=={k:v[0] for k,v in changes.items()},'exact source-only 2M+1A')
+        marker='qa-work/pracus-reteach079-windows-QA.txt';raw=git('cat-file','blob','HEAD:'+marker)
+        need(sha(raw)=='7b664a88da43a9a7a494a13d523afed82b9d7bd9aa176db900ec71a750ce6748','exact marker raw Git blob hash')
+        exact=runner/'bob-reteach079-exact';scratch=runner/'bob-reteach079-scratch'
+        need(not exact.exists() and not exact.is_symlink() and not scratch.exists() and not scratch.is_symlink(),'fresh isolated paths required')
+        proof=repo/'result';proof.mkdir(exist_ok=True);native=proof/'native-runtime';native.mkdir(exist_ok=True)
+        (native/'owned-scratch.txt').write_text('bob-reteach079-owned\n')
+        scratch.mkdir()
+        # Exact preexisting reviewed materializer; raw Git objects, never CRLF checkout.
+        script=git('cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py')
+        need(sha(script)=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4','materializer source pin mismatch')
+        ns={'__name__':'reviewed_materializer'};exec(compile(script,'reviewed-materializer','exec'),ns)
+        hashes=ns['materialize'](repo,exact,head)
+        need(len(hashes)==5443,'exact full source count')
+        def manifest(x):return sha((json.dumps(x,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+        parent_map={k:v for k,v in hashes.items() if k not in a}
+        need(len(parent_map)==5441 and manifest(parent_map)=='54577253c912a28aad1541e33776bbff71ffaf8920753b7e5fef0b1589b21841','exact parent projection')
+        projected=dict(parent_map)
+        for k,(status,before,after) in changes.items():
+         need(parent_map[k]==after,'after SHA mismatch: '+k)
+         if status=='A':del projected[k]
+         else:projected[k]=before
+        need(len(projected)==5440 and manifest(projected)=='3fd8abc404545d291ee1c5990bbf9de3ae858ee89a237b87c7a653bf2d27a576','exact stage2 baseline')
+        product={k:v for k,v in parent_map.items() if not (k in changes and changes[k][0]=='A')}
+        need(len(product)==5440 and manifest(product)=='e3f5507ca224a34e701d2f2914bb1626d81bf4ff6f0c9a0b0038c686e934a883','exact 2M product')
+        (proof/'source.txt').write_bytes((head+'\n').encode());(proof/'source-parent.txt').write_bytes((parent+'\n').encode())
+        record={'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':parent,'parent_tree':tree,'base_count':len(projected),'base_map_sha256':manifest(projected),'product_count':len(product),'product_map_sha256':manifest(product),'source_only_count':len(parent_map),'source_only_map_sha256':manifest(parent_map),'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'6bfd6b514ada358c9fcddb89868197d02dbf51aca36a4176f98e6cf0908a9ce0','activation_delta_sha256':'4d4c942cacd8fc46794551c7bcf51bd24b8f8ce94f930eb0c9cda209d0bf336b' }
+        (proof/'source-proof.txt').write_bytes((json.dumps(record,sort_keys=True)+'\n').encode())
+        print(json.dumps(record,sort_keys=True))
+
+        '@ | python -
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Actual Windows Edge explicit same-definition re-teach after failed audit
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=(Resolve-Path result).Path
+        $exact="$env:RUNNER_TEMP/bob-reteach079-exact"
+        $scratch="$env:RUNNER_TEMP/bob-reteach079-scratch"
+        if ((Get-Content "$proof/source-proof.txt" -Raw | ConvertFrom-Json).status -cne 'PASS_EXACT_SOURCE_PROJECTION') { throw 'source proof absent' }
+        $allowed=@("${env:ProgramFiles(x86)}/Microsoft/Edge/Application/msedge.exe","$env:ProgramFiles/Microsoft/Edge/Application/msedge.exe")
+        $browser=$allowed | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+        if (-not $browser) { throw 'HOLD prior installed Edge not present' }
+        $browser=(Resolve-Path -LiteralPath $browser).Path
+        $bi=Get-Item -LiteralPath $browser -Force
+        if (($bi.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $bi.PSIsContainer) { throw 'system browser must be a regular file' }
+        $dir=$bi.Directory
+        while ($dir) { if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'unexpected browser path reparse point' }; $dir=$dir.Parent }
+        $browserSha=(Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant();$browserVersion=$bi.VersionInfo.ProductVersion
+        if ($browserSha -cne '16a60fd58dc3af1437acd28130f0b14e5bdeffb270ab2bebf2be5b40cdf7ff43' -or $browserVersion -cne '159.0.4402.55') { throw 'HOLD installed Edge differs from prior passing identity' }
+        @{distribution='installed_system_Microsoft_Edge';executable_sha256=$browserSha;product_version=$browserVersion;preexisting=$true;browser_download=$false} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$proof/native-runtime/system-browser.txt"
+        $env:BOB_DISPOSABLE_HISTORY='1'
+        $env:PYTHONPATH="$exact/bob-python;$exact/qa-work/reteach079"
+        $env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD='1'
+        $env:PLAYWRIGHT_BROWSERS_PATH="$scratch/browser-cache"
+        # Parent user's normal HOME and browser policy are unchanged; only temp under
+        # known fresh scratch and backend child HOME as defined in the fixture.
+        $env:TMP="$scratch/temp";$env:TEMP=$env:TMP;$env:TMPDIR=$env:TMP
+        New-Item -ItemType Directory -Path $env:TMP | Out-Null
+        Set-Location $scratch
+        python -c "import os,sys; assert os.name=='nt' and sys.platform=='win32'; print(sys.version); print('ACTUAL_WINDOWS_HOST')" | Tee-Object "$proof/native-runtime/state-platform.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -B "$exact/qa-work/reteach079/windows079.py" --proof-dir "$proof" --browser "$browser" | Tee-Object "$proof/ui.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        if ((Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant() -cne $browserSha) { throw 'system browser changed' }
+        $d=Get-Content -Raw "$proof/native-runtime/reteach079-summary.txt" | ConvertFrom-Json
+        if ($d.status -cne 'PASS_ACTUAL_WINDOWS_EDGE_RETEACH079' -or -not $d.actual_windows_edge -or -not $d.two_exact_definitions_reverified -or -not $d.old_negative_status_timestamp_in_reply -or -not $d.old_negative_timestamp_visible -or -not $d.one_observation_per_reteach -or -not $d.advisory_zero_extra_observations -or -not $d.failed_replacement_and_repair_alone_held -or -not $d.other_and_foreign_health_rows_unchanged -or -not $d.changed_definition_no_inherited_audit -or -not $d.restart_history_and_advisory -or -not $d.foreign_restart_held -or -not $d.source_bytes_exact -or $d.owned_children_reaped -ne 4 -or $d.external_page_requests -ne 0 -or $d.python_nonloopback_attempts -ne 0 -or $d.page_errors -ne 0 -or -not $d.no_model_or_source_exec -or -not $d.disposable_fixture_absent) { throw 'actual bounded re-teach proof absent' }
+        if (-not (Select-String -Path "$proof/ui.txt" -SimpleMatch 'PASS_ACTUAL_WINDOWS_EDGE_RETEACH079')) { throw 'actual UI PASS absent' }
+        'reteach079 windows=0' | Set-Content -Encoding utf8 "$proof/status.txt"
+    - name: Exact owned scratch cleanup
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $env:GITHUB_WORKSPACE 'result/native-runtime'
+        New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-reteach079-exact','bob-reteach079-scratch')) {
+         $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+         if ($item) {
+          if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'bob-reteach079-owned') { throw 'no prior fresh path ownership proof' }
+          if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+          if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+          Remove-Item -LiteralPath $path -Recurse -Force
+         }
+         if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact owned reteach079 source and synthetic scratch roots absent.' | Set-Content -Encoding utf8 "$proof/scratch-cleanup.txt"
+    - name: Bounded proof to logs only
+      if: always()
+      run: |
+        python qa-work/emit_final071_proof.py result
+'on':
+  push:
+    branches:
+    - bob/qa-reteach079-windows
+    paths:
+    - qa-work/pracus-reteach079-windows-QA.txt
