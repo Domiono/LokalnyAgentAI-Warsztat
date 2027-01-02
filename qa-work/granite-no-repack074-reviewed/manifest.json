@@ -1,0 +1,101 @@
+{
+  "members": {
+    "acquire_host.py": {
+      "bytes": 12799,
+      "git_blob_sha1": "46f77434ffe4af8afb5086d102caabf11384e558",
+      "sha256": "da541451f52038796d34b403c4ba6bae6266f8bc5e79e3baa84be18aae1ab2f3"
+    },
+    "acquire_worker.py": {
+      "bytes": 19360,
+      "git_blob_sha1": "27ff4f3cb509e6f806b58a9abeb483f20fc8ee80",
+      "sha256": "a3c64d684ad6ebac2e03a827c05094c4f0de4dfa1861047477c4b7be00e9a136"
+    },
+    "base_host.py": {
+      "bytes": 8987,
+      "git_blob_sha1": "55bbdef96505018ad953dc69e50d0ae785f0d32c",
+      "sha256": "093111a316b1b06f7c136a75ab6641a796d52cf9beb79a63ce169dd8a2e1c30b"
+    },
+    "base_worker.py": {
+      "bytes": 14835,
+      "git_blob_sha1": "2d6135140323d5b6472af8a308617468a3ddeb2d",
+      "sha256": "060eaa232b27fbbbce273b41c3f7df8b3e014aced04987a2a9f3b2503da3b6cb"
+    },
+    "cold_residency.py": {
+      "bytes": 2226,
+      "git_blob_sha1": "2f6d2497f957be110199c30be2a6a69f789162a6",
+      "sha256": "c5abebfb8051747ab68803723968ddcb1e75ab43af7461d0b948c212f245b0da"
+    },
+    "deb_host.py": {
+      "bytes": 12903,
+      "git_blob_sha1": "23795f12847fbc1d07aae9acd82c731752ac6725",
+      "sha256": "5d0493b05714ba0134af9969c1bad5a75cdfa129c15100f0e12ceb0f0c90e37e"
+    },
+    "deb_worker.py": {
+      "bytes": 35016,
+      "git_blob_sha1": "7fda108e367df5f2ddf3dc8043981f76e8be1687",
+      "sha256": "a461c6dec9ee10399c0fff3eb506190de1ea2b17b3d0e67e7d68553477601785"
+    },
+    "driver.py": {
+      "bytes": 6504,
+      "git_blob_sha1": "0f002e712158ec043210a78e2f6c7c52f86faabe",
+      "sha256": "05eb0f93a0ae97927f11dfe18bba3fe3f97fb66a3bff2894a75baea93f478661"
+    },
+    "expected-base.json": {
+      "bytes": 8291,
+      "git_blob_sha1": "5022886e2dff91c037ddcefee49dba049421943c",
+      "sha256": "4ce9b113116688f189d12f5573016ab91e0ff07c74ed4efcac098a37a6181bdb"
+    },
+    "model_acquire_host.py": {
+      "bytes": 14849,
+      "git_blob_sha1": "0f988fa333f1ddfb1e77d37e99cfab4175d15088",
+      "sha256": "aaaf0e5c0306a4ecf158dfeaac24ea13ec711166d4d7f866b391e4208e537a91"
+    },
+    "model_acquire_worker.py": {
+      "bytes": 16003,
+      "git_blob_sha1": "ecfa65934efdf9b8e4ae053e3794dcf487544b66",
+      "sha256": "c8e57d8c089c2e9ce90c7590245617f012c46119554a136ca516551d9d779eea"
+    },
+    "model_child.py": {
+      "bytes": 2473,
+      "git_blob_sha1": "7e1ab9c15fe9310df0977433108294bfe2e491e7",
+      "sha256": "97f16da28e7ab7f921fdbaea706d2af097b9bd89b2fd1a8b85ee3f6c37e5ad57"
+    },
+    "model_host.py": {
+      "bytes": 24586,
+      "git_blob_sha1": "dd10ba1bcb55bd1ce3a077cc162e28a248ad9a79",
+      "sha256": "90f858b49d9a27799376f0fe4ee29fd5baaaa17c7f825fd78150c73cf6e6286b"
+    },
+    "model_parent.py": {
+      "bytes": 96669,
+      "git_blob_sha1": "b8a2bbf729748b8de2cce76718184f134dbc2529",
+      "sha256": "a2e731f6e7aa79a60d857f8790ff16fb089aeb09fbae994d178b98cf34b03d2d"
+    },
+    "paired-blind.json": {
+      "bytes": 14478,
+      "git_blob_sha1": "c7ee4662d1eae42b2c463d2d941af7cf6f888be3",
+      "sha256": "c82a2dc3a43e2d25ca8dbc2979a4b8b2feefc6b805a6df134e79c03a491cd495"
+    },
+    "planning-blind.json": {
+      "bytes": 9907,
+      "git_blob_sha1": "299b05c1441408d75faa56bb52d2d484c0b557a2",
+      "sha256": "56ea63801c6adb6b95aa3af7ba7b69f8c80056cb62aae4f78dfb1085d748337f"
+    },
+    "version_child.py": {
+      "bytes": 2124,
+      "git_blob_sha1": "5dcb1f801ed263e3835e3636258d857b4fb32c54",
+      "sha256": "100d2206dff2b80245b5bf7074dfccbd28be27262250c04b4db1d66336f1ab05"
+    },
+    "version_host.py": {
+      "bytes": 14005,
+      "git_blob_sha1": "70d9145e6cb2ae20e51b95965fa3a3925d6e81f5",
+      "sha256": "5244ae9a4e2f70afebbb427949e251913bfdfdd431f6860db519f50786532130"
+    },
+    "version_parent.py": {
+      "bytes": 82234,
+      "git_blob_sha1": "4373fa3314387e8080a4c175a31f10006271f1e7",
+      "sha256": "8cc40c25f90276ff96233be1d732f507317dbfe8857ab8948dd454bbb61e5d5f"
+    }
+  },
+  "old_bootstrap_sha256": "ed8c1564803836c8f045176fdd7c7156c1cc414c4e91a816e5621cc8e4416aae",
+  "schema": "bob-granite-readable-source-v1"
+}
