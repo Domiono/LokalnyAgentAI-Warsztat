@@ -1,16 +1,20 @@
 """Fresh actual subprocess+HTTP contract, same child fixture; no Chromium claim."""
 import pathlib,tempfile,os,sys,json,copy,hashlib,sqlite3
+from contextlib import closing
 from host import server,stop,api,cases
 import program_backend071 as backend
 import goal_contract068 as contract
 def call(url,route,data,code=200):
  v,b=api(url,route,data);assert v==code,(route,v);return json.loads(b)
 def count(db):
- with sqlite3.connect(str(db),timeout=10) as c:return c.execute('SELECT COUNT(*) FROM chat_media').fetchone()[0]
+ with closing(sqlite3.connect(str(db),timeout=10)) as c:return c.execute('SELECT COUNT(*) FROM chat_media').fetchone()[0]
 def main():
  native='--native-dpapi' in sys.argv
  if native:assert sys.platform=='win32'
- with tempfile.TemporaryDirectory() as td:
+ fixture_root=os.environ.get('BOB_REVISION076_FIXTURE_ROOT')
+ if native:assert fixture_root,'owned fixture root missing'
+ if fixture_root:assert pathlib.Path(fixture_root).resolve(strict=True).is_dir()
+ with tempfile.TemporaryDirectory(dir=fixture_root) as td:
   w=pathlib.Path(td).resolve();project=w/'project';project.mkdir();(project/'original.txt').write_bytes(b'unchanged');db=w/'memory.db';key=os.urandom(32)
   p,url=server(project,db,key,native)
   try:
@@ -27,9 +31,13 @@ def main():
    kept=call(url,'pilot070_program_keep',{'token':prepared['token'],'source_sha':prepared['source_sha'],'confirmation':True});assert kept['status']=='source_ready' and kept['executed'] is False
    code,raw=api(url,'pilot070_program_download',{'id':kept['id']});assert code==200 and backend.source_goal(raw)==expect and backend.valid_archive(raw,kept['anchor']) and count(db)==1
   finally:stop(p,expected=1)
+  assert p.poll()==0
   p,url=server(project,db,key,native)
   try:assert api(url,'pilot070_program_download',{'id':kept['id']})==(200,raw)
   finally:stop(p,expected=0)
+  assert p.poll()==0
   assert (project/'original.txt').read_bytes()==b'unchanged'
-  print(json.dumps({'actual_child_http':True,'native_dpapi':native,'fixture_model_calls':1,'inference':False,'source_sha':hashlib.sha256(raw).hexdigest(),'source_kind':kept['anchor']['kind'],'source_bytes':len(raw),'unchanged_project':True,'restart_exact':True,'prekeep_media':0,'postkeep_media':1,'no_execution':True,'no_browser':True},ensure_ascii=False,sort_keys=True))
+  proof={'actual_child_http':True,'native_dpapi':native,'fixture_model_calls':1,'inference':False,'source_sha':hashlib.sha256(raw).hexdigest(),'source_kind':kept['anchor']['kind'],'source_bytes':len(raw),'unchanged_project':True,'restart_exact':True,'prekeep_media':0,'postkeep_media':1,'no_execution':True,'no_browser':True,'owned_child_reaped':True}
+ assert not pathlib.Path(td).exists(),'fixture temp remains after cleanup'
+ print(json.dumps({**proof,'fixture_temp_absent':True},ensure_ascii=False,sort_keys=True))
 if __name__=='__main__':main()

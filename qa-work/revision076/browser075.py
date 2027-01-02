@@ -1,12 +1,13 @@
 """Actual Windows native DPAPI + Chromium UI; synthetic advisory, no inference."""
 import sys,os,tempfile,json,sqlite3,copy,hashlib
+from contextlib import closing
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from host import server,stop,api,intercept_local,cases
 import program_backend071 as backend
 import goal_contract068 as contract
 def table(db,t):
- with sqlite3.connect(str(db),timeout=10) as c:return c.execute(f'SELECT * FROM {t} ORDER BY 1').fetchall()
+ with closing(sqlite3.connect(str(db),timeout=10)) as c:return c.execute(f'SELECT * FROM {t} ORDER BY 1').fetchall()
 def history(db):return table(db,'chat_messages')
 def media(db):return table(db,'chat_media')
 def result(res,status=200):
@@ -53,7 +54,10 @@ def commit(page):
  return out
 def main():
  assert '--native-dpapi' in sys.argv and sys.platform=='win32'
- with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
+ fixture_root=os.environ.get('BOB_REVISION076_FIXTURE_ROOT');assert fixture_root and Path(fixture_root).resolve(strict=True).is_dir(),'owned fixture root missing'
+ # Playwright/Chrome disposable profile and child temporary files under this same owned parent.
+ for k in ('TEMP','TMP','TMPDIR'):os.environ[k]=fixture_root
+ with tempfile.TemporaryDirectory(dir=fixture_root) as td,sync_playwright() as pw:
   w=Path(td).resolve(strict=True);project=w/'project';project.mkdir();(project/'original.txt').write_bytes(b'unchanged');db=w/'memory.db';key=os.urandom(32)
   opt={'headless':True,'args':['--disable-background-networking','--disable-component-update','--no-first-run','--disable-default-apps','--disable-sync','--no-default-browser-check']}
   # Host preflight selected only installed machine Chrome; never ask
@@ -130,18 +134,20 @@ def main():
    pending=panel(page,cases['peer_goal']);assert pending['status']=='advisory_only'
    vv=start_revision(page,cases['peer_correction']);page.get_by_label('Pole liczbowe 1 · Liczba paczek · Maksimum',exact=True).fill(cases['peer_max']);review(page)
    oldhistory=history(db);assert len(media(db))==1
-   page.close();ended,p=p,None;stop(ended,expected=3)
+   page.close();ended,p=p,None;stop(ended,expected=3);assert ended.poll()==0
    p,url=server(project,db,key,True);page=load(browser,url,errors,external)
    current=click(page,'#pg070 > summary','pilot070_program_status');assert current['enabled'] and current['saved']==[mid]
    expect(page.locator('#pg-revise')).to_be_hidden();expect(page.locator('#pg-select')).to_be_hidden();expect(page.locator('#pg070')).to_contain_text('Po ponownym uruchomieniu programu przygotuj plan od nowa.')
    assert history(db)==oldhistory and api(url,'pilot070_program_download',{'id':mid})==(200,raw) and len(media(db))==1
    assert not errors and not external,(len(errors),len(external))
    assert (project/'original.txt').read_bytes()==b'unchanged'
-   page.close();ended,p=p,None;stop(ended,expected=0)
-   print(json.dumps({'actual_chromium':version,'browser_distribution':'installed_system_Google_Chrome','browser_exe_sha256':expected_sha,'native_dpapi':True,'fixture_reply_count':3,'real_inference':False,'source_sha':hashlib.sha256(raw).hexdigest(),'source_bytes':len(raw),'source_kind':kept['anchor']['kind'],'exact_graph_sha':contract.digest(final),'separate_source_approval':True,'separate_keep_approval':True,'before_keep_media':0,'after_keep_media':1,'stale_field_rereview':True,'cancel_preserved_plan':True,'scope_change_requires_begin':True,'peer_accepted_stale_held':True,'restart_history_exact':True,'restart_archive_exact':True,'volatile_pending_retired':True,'project_unchanged':True,'external_requests':0,'page_errors':0,'no_execution':True},ensure_ascii=False,sort_keys=True))
-   print('PASS actual Windows Chromium native DPAPI pending program revision, exact source-only receipt after explicit prepare/keep and restart; no inference or execution.')
+   page.close();ended,p=p,None;stop(ended,expected=0);assert ended.poll()==0
+   proof={'actual_chromium':version,'browser_distribution':'installed_system_Google_Chrome','browser_exe_sha256':expected_sha,'native_dpapi':True,'fixture_reply_count':3,'real_inference':False,'source_sha':hashlib.sha256(raw).hexdigest(),'source_bytes':len(raw),'source_kind':kept['anchor']['kind'],'exact_graph_sha':contract.digest(final),'separate_source_approval':True,'separate_keep_approval':True,'before_keep_media':0,'after_keep_media':1,'stale_field_rereview':True,'cancel_preserved_plan':True,'scope_change_requires_begin':True,'peer_accepted_stale_held':True,'restart_history_exact':True,'restart_archive_exact':True,'volatile_pending_retired':True,'project_unchanged':True,'external_requests':0,'page_errors':0,'no_execution':True,'owned_child_reaped':True}
   finally:
    if p is not None:stop(p,expected=None)
    browser.close()
    assert hashlib.sha256(executable.read_bytes()).hexdigest()==expected_sha,'system Chrome executable changed during QA'
+ assert not Path(td).exists(),'fixture temp remains after cleanup'
+ print(json.dumps({**proof,'fixture_temp_absent':True},ensure_ascii=False,sort_keys=True))
+ print('PASS actual Windows Chromium native DPAPI pending program revision, exact source-only receipt after explicit prepare/keep and restart; no inference or execution.')
 if __name__=='__main__':main()
