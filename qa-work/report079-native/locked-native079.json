@@ -1,0 +1,504 @@
+{
+  "equipment": {
+    "expected": {
+      "headers": [
+        "Sprzęt",
+        "Data",
+        "Koszt"
+      ],
+      "rows": [
+        [
+          "Crane",
+          "2026-10-01",
+          "35.75"
+        ],
+        [
+          "Drill",
+          "2026-10-02",
+          "21.25"
+        ],
+        [
+          "Lift",
+          "2026-10-03",
+          "12.50"
+        ]
+      ],
+      "summary": [
+        [
+          "Suma kosztów",
+          "69.5"
+        ],
+        [
+          "Liczba pozycji",
+          "3"
+        ]
+      ],
+      "view": "Wybrane przeglądy"
+    },
+    "graph": {
+      "fields": [
+        {
+          "id": "name",
+          "label": "Sprzęt",
+          "type": "tekst"
+        },
+        {
+          "id": "cost",
+          "label": "Koszt",
+          "type": "liczba"
+        },
+        {
+          "id": "date",
+          "label": "Data",
+          "type": "data"
+        },
+        {
+          "id": "internal",
+          "label": "Prywatna uwaga",
+          "type": "tekst"
+        }
+      ],
+      "network": "none",
+      "nodes": [
+        {
+          "field": "cost",
+          "id": "chosen",
+          "input": "records",
+          "op": "where",
+          "parameter": "minimum",
+          "relation": "gte"
+        },
+        {
+          "direction": "desc",
+          "field": "cost",
+          "id": "ordered",
+          "input": "chosen",
+          "op": "sort"
+        },
+        {
+          "fields": [
+            "name",
+            "date",
+            "cost"
+          ],
+          "id": "view",
+          "input": "ordered",
+          "op": "columns"
+        },
+        {
+          "field": "cost",
+          "id": "total",
+          "input": "chosen",
+          "op": "sum"
+        },
+        {
+          "id": "count",
+          "input": "chosen",
+          "op": "count"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "csv",
+          "label": "Wybrane przeglądy",
+          "ref": "view"
+        },
+        {
+          "export": "txt",
+          "label": "Suma kosztów",
+          "ref": "total"
+        },
+        {
+          "export": "txt",
+          "label": "Liczba pozycji",
+          "ref": "count"
+        }
+      ],
+      "parameters": [
+        {
+          "id": "minimum",
+          "label": "Minimum",
+          "type": "liczba"
+        }
+      ],
+      "platform": "android_records",
+      "title": "Przegląd wyposażenia"
+    },
+    "parameters": {
+      "minimum": "12"
+    },
+    "report": {
+      "summary_refs": [
+        "total",
+        "count"
+      ],
+      "table_ref": "view",
+      "title": "Raport przeglądów",
+      "version": 1
+    },
+    "rows": [
+      [
+        "Lift",
+        "12.50",
+        "2026-10-03",
+        "HIDDEN_A"
+      ],
+      [
+        "Crane",
+        "35.75",
+        "2026-10-01",
+        "HIDDEN_B"
+      ],
+      [
+        "Drill",
+        "21.25",
+        "2026-10-02",
+        "HIDDEN_C"
+      ],
+      [
+        "Pump",
+        "10",
+        "2026-10-05",
+        "HIDDEN_D"
+      ]
+    ]
+  },
+  "greenhouse": {
+    "expected": {
+      "headers": [
+        "Sektor",
+        "Liczba donic"
+      ],
+      "rows": [
+        [
+          "A",
+          "7"
+        ],
+        [
+          "C",
+          "5"
+        ]
+      ],
+      "summary": [
+        [
+          "Suma donic",
+          "12"
+        ],
+        [
+          "Liczba sektorów",
+          "2"
+        ]
+      ],
+      "view": "Wybrane sektory"
+    },
+    "graph": {
+      "fields": [
+        {
+          "id": "f1",
+          "label": "Sektor",
+          "type": "tekst"
+        },
+        {
+          "id": "f2",
+          "label": "Liczba donic",
+          "type": "liczba"
+        },
+        {
+          "id": "f3",
+          "label": "Stan",
+          "type": "tekst"
+        }
+      ],
+      "network": "none",
+      "nodes": [
+        {
+          "field": "f3",
+          "id": "r1",
+          "input": "records",
+          "op": "where",
+          "parameter": "p1",
+          "relation": "eq"
+        },
+        {
+          "direction": "desc",
+          "field": "f2",
+          "id": "r2",
+          "input": "r1",
+          "op": "sort"
+        },
+        {
+          "fields": [
+            "f1",
+            "f2"
+          ],
+          "id": "r3",
+          "input": "r2",
+          "op": "columns"
+        },
+        {
+          "field": "f2",
+          "id": "r4",
+          "input": "r1",
+          "op": "sum"
+        },
+        {
+          "id": "r5",
+          "input": "r1",
+          "op": "count"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "none",
+          "label": "Wybrane sektory",
+          "ref": "r3"
+        },
+        {
+          "export": "none",
+          "label": "Suma donic",
+          "ref": "r4"
+        },
+        {
+          "export": "none",
+          "label": "Liczba sektorów",
+          "ref": "r5"
+        }
+      ],
+      "parameters": [
+        {
+          "id": "p1",
+          "label": "Stan do wyboru",
+          "type": "tekst"
+        }
+      ],
+      "platform": "android_records",
+      "title": "Rejestr szklarni"
+    },
+    "next_expected": {
+      "headers": [
+        "Sektor",
+        "Liczba donic"
+      ],
+      "rows": [
+        [
+          "B",
+          "12"
+        ]
+      ],
+      "summary": [
+        [
+          "Suma donic",
+          "12"
+        ],
+        [
+          "Liczba sektorów",
+          "1"
+        ]
+      ],
+      "view": "Wybrane sektory"
+    },
+    "next_parameters": {
+      "p1": "suche"
+    },
+    "parameters": {
+      "p1": "podlane"
+    },
+    "report": {
+      "summary_refs": [
+        "r4",
+        "r5"
+      ],
+      "table_ref": "r3",
+      "title": "Dziennik podlewania",
+      "version": 1
+    },
+    "rows": [
+      [
+        "A",
+        "7",
+        "podlane"
+      ],
+      [
+        "B",
+        "12",
+        "suche"
+      ],
+      [
+        "C",
+        "5",
+        "podlane"
+      ]
+    ]
+  },
+  "measurements": {
+    "expected": {
+      "headers": [
+        "Stanowisko",
+        "Opis",
+        "Wynik"
+      ],
+      "rows": [
+        [
+          "Punkt 01",
+          "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end01",
+          "1"
+        ],
+        [
+          "Punkt 02",
+          "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end02",
+          "2"
+        ],
+        [
+          "Punkt 03",
+          "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end03",
+          "3"
+        ],
+        [
+          "Punkt 04",
+          "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end04",
+          "4"
+        ],
+        [
+          "Punkt 05",
+          "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end05",
+          "5"
+        ],
+        [
+          "Punkt 06",
+          "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end06",
+          "6"
+        ],
+        [
+          "Punkt 07",
+          "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end07",
+          "7"
+        ],
+        [
+          "Punkt 08",
+          "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end08",
+          "8"
+        ],
+        [
+          "Punkt 09",
+          "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end09",
+          "9"
+        ]
+      ],
+      "summary": [
+        [
+          "Liczba pomiarów",
+          "9"
+        ]
+      ],
+      "view": "Pomiary"
+    },
+    "graph": {
+      "fields": [
+        {
+          "id": "tag",
+          "label": "Stanowisko",
+          "type": "tekst"
+        },
+        {
+          "id": "description",
+          "label": "Opis",
+          "type": "tekst"
+        },
+        {
+          "id": "amount",
+          "label": "Wynik",
+          "type": "liczba"
+        }
+      ],
+      "network": "none",
+      "nodes": [
+        {
+          "fields": [
+            "tag",
+            "description",
+            "amount"
+          ],
+          "id": "view",
+          "input": "records",
+          "op": "columns"
+        },
+        {
+          "id": "count",
+          "input": "records",
+          "op": "count"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "csv",
+          "label": "Pomiary",
+          "ref": "view"
+        },
+        {
+          "export": "txt",
+          "label": "Liczba pomiarów",
+          "ref": "count"
+        }
+      ],
+      "parameters": [],
+      "platform": "android_records",
+      "title": "Dziennik pomiarów"
+    },
+    "parameters": {},
+    "report": {
+      "summary_refs": [
+        "count"
+      ],
+      "table_ref": "view",
+      "title": "Dziennik pomiarów",
+      "version": 1
+    },
+    "rows": [
+      [
+        "Punkt 01",
+        "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end01",
+        "1"
+      ],
+      [
+        "Punkt 02",
+        "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end02",
+        "2"
+      ],
+      [
+        "Punkt 03",
+        "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end03",
+        "3"
+      ],
+      [
+        "Punkt 04",
+        "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end04",
+        "4"
+      ],
+      [
+        "Punkt 05",
+        "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end05",
+        "5"
+      ],
+      [
+        "Punkt 06",
+        "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end06",
+        "6"
+      ],
+      [
+        "Punkt 07",
+        "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end07",
+        "7"
+      ],
+      [
+        "Punkt 08",
+        "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end08",
+        "8"
+      ],
+      [
+        "Punkt 09",
+        "Measurement note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end09",
+        "9"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "equipment": {
+    "members": {
+      "AndroidManifest.xml": {
+        "bytes": 663,
+        "crc32": "2925371b",
+        "sha256": "46b539e687b54a16a15b423ed544d89bbc160631591c873139a11cef600d31c0"
+      },
+      "README.txt": {
+        "bytes": 723,
+        "crc32": "a5e5302e",
+        "sha256": "6f0dbd0957fbebb0194c0b0cbc6768613cb99a4ea82d3bc377b62edf5c573847"
+      },
+      "assets/goal.json": {
+        "bytes": 906,
+        "crc32": "c30019ac",
+        "sha256": "df4c6b77636099fb86539c79f363297020b7fc9cc0633ce014320eb844e6e27b"
+      },
+      "src/pl/bob/collection/CollectionActivity.java": {
+        "bytes": 8844,
+        "crc32": "803c2330",
+        "sha256": "7df6caf37ba1ab90404f7fb90f5d4dac03eb386827f1f4ea2d63d6ca48d7e573"
+      },
+      "src/pl/bob/collection/CollectionRules.java": {
+        "bytes": 10217,
+        "crc32": "11a9f1bc",
+        "sha256": "a99c890854119f7e266c76391e72f852dafd01be5f5efc0c846465a15444be89"
+      },
+      "src/pl/bob/form/FormRules.java": {
+        "bytes": 1838,
+        "crc32": "7d399c2f",
+        "sha256": "f99ccf599f351399caf5528d36f36dd29c95012f6679d337d552135254345ea3"
+      }
+    },
+    "reference_archive_bytes": 9565,
+    "reference_archive_sha": "c21f714e34dd18b2ca91019993abd78e8a4e16e59242204a2da9c52f1c2617a9"
+  },
+  "greenhouse": {
+    "members": {
+      "AndroidManifest.xml": {
+        "bytes": 663,
+        "crc32": "30b0c67e",
+        "sha256": "ce0e4ee558ff802a566c96149f7b754c033e833950b45223c29e2aa05fa7eb59"
+      },
+      "README.txt": {
+        "bytes": 664,
+        "crc32": "005d4496",
+        "sha256": "9a17a1d959f57d2c776910ef21285895d07c2f6cd359623e1f8a8eab29c84e24"
+      },
+      "assets/goal.json": {
+        "bytes": 778,
+        "crc32": "c41da195",
+        "sha256": "25ca687ca885cbf74d17290932cbd5eddd432d24011b5fdeb27593ffc9f33c3c"
+      },
+      "src/pl/bob/collection/CollectionActivity.java": {
+        "bytes": 8844,
+        "crc32": "803c2330",
+        "sha256": "7df6caf37ba1ab90404f7fb90f5d4dac03eb386827f1f4ea2d63d6ca48d7e573"
+      },
+      "src/pl/bob/collection/CollectionRules.java": {
+        "bytes": 10217,
+        "crc32": "11a9f1bc",
+        "sha256": "a99c890854119f7e266c76391e72f852dafd01be5f5efc0c846465a15444be89"
+      },
+      "src/pl/bob/form/FormRules.java": {
+        "bytes": 1838,
+        "crc32": "7d399c2f",
+        "sha256": "f99ccf599f351399caf5528d36f36dd29c95012f6679d337d552135254345ea3"
+      }
+    },
+    "reference_archive_bytes": 9460,
+    "reference_archive_sha": "adb4fbfd8f8aad9474b58af2f81a785d222cbe271f4276c42a80ee536f867800"
+  },
+  "measurements": {
+    "members": {
+      "AndroidManifest.xml": {
+        "bytes": 663,
+        "crc32": "888f7c96",
+        "sha256": "536d17dd6fe9e45b2cbcf72aebff95d9eb032f4d6154fe986473fda1c1ff9e50"
+      },
+      "README.txt": {
+        "bytes": 479,
+        "crc32": "c6b308d4",
+        "sha256": "d49172535c7a14757b35b8d98a4cc4af2adaae7ff2205dda5a680609674505ee"
+      },
+      "assets/goal.json": {
+        "bytes": 512,
+        "crc32": "03693b6c",
+        "sha256": "365623bc020976f8809f6b84319e073e3f3523f526295e9c9fe1c7a62195e79a"
+      },
+      "src/pl/bob/collection/CollectionActivity.java": {
+        "bytes": 8844,
+        "crc32": "803c2330",
+        "sha256": "7df6caf37ba1ab90404f7fb90f5d4dac03eb386827f1f4ea2d63d6ca48d7e573"
+      },
+      "src/pl/bob/collection/CollectionRules.java": {
+        "bytes": 10217,
+        "crc32": "11a9f1bc",
+        "sha256": "a99c890854119f7e266c76391e72f852dafd01be5f5efc0c846465a15444be89"
+      },
+      "src/pl/bob/form/FormRules.java": {
+        "bytes": 1838,
+        "crc32": "7d399c2f",
+        "sha256": "f99ccf599f351399caf5528d36f36dd29c95012f6679d337d552135254345ea3"
+      }
+    },
+    "reference_archive_bytes": 9297,
+    "reference_archive_sha": "5b6e7ac5167d355f657b052023a2f0c8a956bf4b7b18dd0229d40bf4b83b19c1"
+  }
+}

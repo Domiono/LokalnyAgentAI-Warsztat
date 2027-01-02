@@ -57,15 +57,20 @@ def _closure(s,p):
   except (ValueError,TypeError,KeyError):pass
  return None
 def status(s):
- rows=[]
+ rows=[];source_only=[]
  if flag(s)=='enabled':
   try:
    p=pilot(s)
    for (mid,) in s.chat.db.execute("SELECT id FROM chat_messages WHERE role='assistant' ORDER BY id DESC LIMIT 40"):
-    try:p.saved_source(mid,explicit_event=True);rows.append(mid)
+    try:
+     raw=p.saved_source(mid,explicit_event=True);rows.append(mid)
+     import collection_report079 as printable
+     if printable.source_goal(raw) is not None:source_only.append(mid)
     except ValueError:pass
   except ValueError:pass
- return {'enabled':flag(s)=='enabled','saved':rows}
+ result={'enabled':flag(s)=='enabled','saved':rows}
+ if source_only:result['source_only']=source_only
+ return result
 def action(s,name,d):
  if name=='pilot070_program_status' and d=={}:return status(s)
  if name in ('pilot070_program_enable','pilot070_program_disable') and d=={'confirmation':True}:

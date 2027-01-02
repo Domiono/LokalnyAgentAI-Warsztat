@@ -8,6 +8,7 @@ import collection_graph071 as collection_graph
 import collection_program071 as collection
 import computed_record075 as computed_graph
 import computed_record_program075 as computed
+import collection_report079 as printable
 from personal_memory import sensitive
 from project_read import scrub
 KIND_DOC=document.KIND
@@ -26,6 +27,7 @@ def document_fields(goal):
     return {'title':goal['title']}
 def compile_goal(goal):
     if type(goal) is not dict:raise ValueError('Niepotwierdzony program.')
+    if goal.get('platform')=='android_records_report':return printable.compile_goal(goal)
     if goal.get('platform')=='offline_browser':return numeric.g.compile_goal(goal)
     if goal.get('platform')=='android':return document_fields(goal)
     if goal.get('platform')=='android_records':
@@ -37,29 +39,33 @@ class Graph:
 g=Graph()
 def source_archive(goal):
     compile_goal(goal)
+    if goal['platform']=='android_records_report':return printable.source_archive(goal)
     if goal['platform']=='android_records':return (computed if 'computed' in goal else collection).source_archive(goal)
     return document_graph.source_archive(goal) if goal['platform']=='android' else numeric.source_archive(goal)
 def source_goal(raw):
     # Every provider proves exact generated member contents independently.
     try:
-        results=[(provider,provider.source_goal(raw)) for provider in (numeric,document,collection,computed)]
+        results=[(provider,provider.source_goal(raw)) for provider in (numeric,document,collection,computed,printable)]
         matches=[(provider,goal) for provider,goal in results if goal is not None]
         if len(matches)!=1:return None
         provider,goal=matches[0]
         if provider is document:document_fields(goal)
         if provider is collection:collection_graph.compile_goal(goal)
         if provider is computed:computed_graph.compile_goal(goal)
+        if provider is printable:printable.compile_goal(goal)
         return goal
     except (ValueError,TypeError,KeyError,OSError,zipfile.BadZipFile,zlib.error,RecursionError):return None
 def backend(raw):
     goal=source_goal(raw)
     if goal is None:raise ValueError('Niepotwierdzone źródło programu.')
+    if goal['platform']=='android_records_report':return printable
     if goal['platform']=='android_records' and 'computed' in goal:return computed
     return {'android':document,'android_records':collection,'offline_browser':numeric}[goal['platform']]
 def anchor(raw,state,source=None):
     if type(raw) is not bytes or state not in ('source_ready','apk_ready'):raise ValueError('Niepotwierdzony wynik.')
     if source is None:source=raw
     provider=backend(source)
+    if provider is printable:return printable.anchor(raw,state,source)
     if provider is numeric:return numeric.anchor(raw,state,source)
     if state=='source_ready' and raw!=source:raise ValueError('Niepotwierdzone źródło.')
     return {'kind':provider.KIND,'source_sha':digest(source),'archive_sha':digest(raw),'build_state':state}
@@ -75,6 +81,7 @@ def _fixed_built(raw,a):
     except (ValueError,TypeError,KeyError,OSError,zipfile.BadZipFile,zlib.error,RecursionError):return None
 def valid_archive(raw,a):
     if type(a) is not dict:return False
+    if a.get('kind')==printable.KIND:return printable.valid_archive(raw,a)
     if a.get('kind')==numeric.KIND:return numeric.valid_archive(raw,a)
     if a.get('kind') not in (document.KIND,collection.KIND,computed.KIND):return False
     try:
@@ -83,16 +90,21 @@ def valid_archive(raw,a):
     except (ValueError,TypeError,KeyError,RecursionError):return False
 def verified_apk(raw,a):
     if type(a) is not dict:return None
+    if a.get('kind')==printable.KIND:return None
     if a.get('kind')==numeric.KIND:return numeric.verified_apk(raw,a)
     verified=_fixed_built(raw,a)
     return verified[0] if verified else None
 def toolchain_status(source):
     provider=backend(source)
+    if provider is printable:return False
     return numeric.toolchain_status() if provider is numeric else docx_program069.toolchain_status()
 def build_archive(raw):return backend(raw).build_archive(raw)
-def build_unavailable():return numeric.build_unavailable()
+def build_unavailable(source=None):
+    if source is not None and backend(source) is printable:return 'Źródła ZIP raportu są gotowe. Nie potwierdzono kompilacji APK dla tego rodzaju programu ani działania PDF na Androidzie. Niczego nie wysłano ani nie zainstalowano.'
+    return numeric.build_unavailable()
 def message(goal):
     compile_goal(goal)
+    if goal['platform']=='android_records_report':return printable.message(goal)
     if goal['platform']=='offline_browser':return numeric.message(goal)
     if goal['platform']=='android_records' and 'computed' in goal:return ('Zachowałem zweryfikowane źródła programu Android (ZIP). '+goal['title']+'. Lokalne wpisy, pola wyliczane, filtry i wyniki; eksport osobnym wyborem. To źródła, nie APK.')
     if goal['platform']=='android_records':return ('Zachowałem zweryfikowane źródła programu Android (ZIP). '+goal['title']+'. Lokalne dopisywanie wpisów, wybrane filtry, widoki i wyniki; eksport osobnym wyborem. To źródła, nie APK.')

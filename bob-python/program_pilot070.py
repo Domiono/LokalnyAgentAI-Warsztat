@@ -137,7 +137,7 @@ class ProgramPilot070:
   source=self.saved_source(mid,explicit_event=True)
   ready=program.toolchain_status(source)
   if scope!=(self.chat.project_key(),self.chat.pilot_owner_epoch070,self.incarnation) or source!=self.saved_source(mid,explicit_event=True):raise Hold("stale build")
-  if not ready:return {"status":"source_ready","message":program.build_unavailable(),"apk_ready":False}
+  if not ready:return {"status":"source_ready","message":program.build_unavailable(source),"apk_ready":False}
   raw=program.build_archive(source);a=program.anchor(raw,"apk_ready",source)
   if program.verified_apk(raw,a) is None:raise Hold("build proof")
   if scope!=(self.chat.project_key(),self.chat.pilot_owner_epoch070,self.incarnation) or source!=self.saved_source(mid,explicit_event=True):raise Hold("stale build")

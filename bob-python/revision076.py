@@ -21,6 +21,13 @@ def need(v):
 # still mandatory, not a local replacement for provider semantics.
 EDITABLE={'title','label','min','max','integer','literal','match','case_sensitive','limit','direction','relation','yes','no'}
 def slots(goal):
+ if type(goal)is dict and goal.get('platform')=='android_records_report':
+  backend.compile_goal(goal)
+  out={}
+  for _,(path,v) in slots(goal['collection']).items():
+   path=('collection',)+path;out[c.digest(list(path))[:24]]=(path,v)
+  path=('report','title');out[c.digest(list(path))[:24]]=(path,goal['report']['title'])
+  need(0<len(out)<=128);return out
  out={}
  def walk(x,p=()):
   if type(x)is dict:
@@ -35,6 +42,8 @@ def slots(goal):
  return out
 def caption(goal,path):
  # Pure UI metadata from exact own typed graph; never authority or parsing.
+ if path==("report","title"):return "Raport PDF"
+ if path[0]=="collection":return caption(goal["collection"],path[1:])
  if len(path)==1:return "Program"
  kind,i,key=path
  node=goal[kind][i]
@@ -109,7 +118,9 @@ class Session:
    path,old=table[e['field']];new=e['new'];need(type(e['old']) is type(old) and e['old']==old and type(new)is type(old) and new!=old)
    if type(new)is str:need(1<=len(new)<=128 and not sensitive(new) and scrub(new)==new and not any(ord(ch)<32 for ch in new))
    seen.add(e['field']);replace(g,path,new);diff.append({'path':list(path),'old':old,'new':new})
-  need(g['network']==a['graph']['network']=='none' and g['platform']==a['graph']['platform'])
+  need(g['platform']==a['graph']['platform'])
+  if g['platform']=='android_records_report':need(g['collection']['network']==a['graph']['collection']['network']=='none' and g['report']['version']==a['graph']['report']['version'] and g['report']['table_ref']==a['graph']['report']['table_ref'] and g['report']['summary_refs']==a['graph']['report']['summary_refs'])
+  else:need(g['network']==a['graph']['network']=='none')
   backend.compile_goal(g);preview=advice.preview(g)
   seal=c.digest([a['text'],a['old'],a['root'],a['turns'],a['mode'].value,c.digest(a['graph']),diff,c.digest(g),preview])
   a.update(candidate=g,diff=diff,seal=seal)
