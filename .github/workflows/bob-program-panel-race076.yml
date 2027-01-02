@@ -1,0 +1,111 @@
+name: Bob 0.76 focused program panel ordering QA
+on:
+  push:
+    branches: [bob/qa-program-panel-race076]
+    paths: ['qa-work/pracus-program-panel-race076.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  focused:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-program-panel-race076' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source and QA-only actual Windows Node regression
+        shell: pwsh
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force result | Out-Null
+          $proof=(Resolve-Path result).Path
+          $owned=Join-Path $env:RUNNER_TEMP ("bob-panel-race076-"+$env:GITHUB_RUN_ID)
+          if (Test-Path $owned) { throw 'scratch not fresh' }
+          New-Item -ItemType Directory $owned | Out-Null
+          "BOB_PANEL_RACE_OWNED=$owned" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+          $dest=Join-Path $owned exact
+          @'
+          import hashlib,json,os,pathlib,re,subprocess,sys
+          root=pathlib.Path(sys.argv[1]).resolve(strict=True)
+          def git(*args):return subprocess.check_output(['git','-C',str(root),*args],timeout=90)
+          def need(v,m):
+           if not v:raise RuntimeError(m)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def man(m):return sha((json.dumps(m,indent=2,sort_keys=True,ensure_ascii=False)+'\n').encode())
+          parent='0378a14ae6d6eac56dec60795e7810e4f5633653';tree='bd0b8902e5347f911cef13153f27421df181e88e'
+          base='ac4c6fb91a574b40a7219092a56dc3d7cab18ef6'
+          need(all(re.fullmatch('[a-f0-9]{40}',x) for x in (parent,tree,base)),'unbound exact refs')
+          need(git('rev-parse','HEAD').decode().strip()==os.environ['GITHUB_SHA'],'head')
+          need(git('rev-parse','HEAD^').decode().strip()==parent==os.environ['EVENT_BEFORE'],'nonforce event parent')
+          need(git('rev-parse',parent+'^{tree}').decode().strip()==tree,'QA parent tree')
+          need(git('rev-parse',parent+'^').decode().strip()==base,'stage6 ancestor')
+          need(git('rev-parse',base+'^{tree}').decode().strip()=='d30b12b9a909b45b5de437c5bf9a559ad6520d8c','stage6 tree')
+          def delta(a,b):
+           x=git('diff','--no-renames','--name-status','-z',a,b).decode().split('\0');need(x[-1]=='','delta format')
+           return dict(zip(x[1:-1:2],x[:-1:2]))
+          path='bob-python/tests/test_program_browser_race070.py'
+          activation={'qa-work/pracus-program-panel-race076.txt':'A','.github/workflows/bob-program-panel-race076.yml':'A'}
+          need(delta(base,parent)=={path:'M'},'one QA-only fixture delta')
+          need(delta(parent,'HEAD')==activation,'activation only exact workflow+marker')
+          need(sha(git('cat-file','blob',base+':'+path))=='7f18e6406be0c9e76c9c79cffe8df9281e8ad294dfe75c41ec0387480a20d12c','old exact fixture')
+          need(sha(git('cat-file','blob','HEAD:'+path))=='934c838ab6974536411a1bd1ca01b8caabdd6f509d6bb57b1ba31700a26fdb0b','new exact QA fixture')
+          p='qa-work/geometry070/materialize_git_tree070.py'
+          raw=git('cat-file','blob','HEAD:'+p)
+          need(sha(raw)=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4','materializer exact hash')
+          ns={'__name__':'qa_materializer'};exec(compile(raw,p,'exec'),ns)
+          hashes=ns['materialize'](root,sys.argv[2],os.environ['GITHUB_SHA'])
+          projected={k:v for k,v in hashes.items() if k not in activation}
+          need(len(projected)==5435 and man(projected)=='2412f52f863bfe32971e65b242dda18293ddc2327cce3076d5cfb77e10523c26','corrected source projection')
+          prior=dict(projected);prior[path]='7f18e6406be0c9e76c9c79cffe8df9281e8ad294dfe75c41ec0387480a20d12c'
+          need(len(prior)==5435 and man(prior)=='be18e167f9352028786be8d4e85c89865d98a090fba60efc293d45c5d9afdca8','unchanged product projection')
+          need(projected['bob-python/program_pilot_panel070.py']=='2d994e6e76a036f83dbfd779733ed14dd4dc49f25a5f96017870be026713e5aa','unchanged current panel')
+          print(json.dumps({'status':'PASS_EXACT_QA_ONLY_PANEL_SOURCE','head':os.environ['GITHUB_SHA'],'parent':parent,'tree':tree,'base':base,'tracked':len(hashes),'full_map':man(hashes),'corrected_projection':man(projected),'product_projection':man(prior)},sort_keys=True))
+          '@ | python - "$PWD" $dest | Tee-Object "$proof/source-proof.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $fixtureHome=Join-Path $owned home
+          New-Item -ItemType Directory $fixtureHome,"$fixtureHome/local" | Out-Null
+          $env:HOME=$fixtureHome
+          $env:USERPROFILE=$fixtureHome
+          $env:LOCALAPPDATA="$fixtureHome/local"
+          $env:PYTHONPATH="$dest/bob-python;$dest/bob-python/tests"
+          Set-Location "$dest/bob-python"
+          node --version | Tee-Object "$proof/node.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m unittest -v test_program_browser_race070.Test.test_program_panel_status_gates_enable 2>&1 | Tee-Object "$proof/regression.log"
+          $rc=$LASTEXITCODE
+          "program-panel-race070=$rc" | Tee-Object "$proof/status.txt"
+          if ($rc) { exit $rc }
+      - name: Cleanup exact owned synthetic scratch
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          $wanted=Join-Path $env:RUNNER_TEMP ("bob-panel-race076-"+$env:GITHUB_RUN_ID)
+          if ($env:BOB_PANEL_RACE_OWNED) {
+            if ([IO.Path]::GetFullPath($env:BOB_PANEL_RACE_OWNED) -ne [IO.Path]::GetFullPath($wanted)) { throw 'unexpected cleanup path' }
+            if (Test-Path $wanted) { Remove-Item -LiteralPath $wanted -Recurse -Force -ErrorAction Stop }
+          }
+          if (Test-Path $wanted) { throw 'owned scratch remains' }
+          'PASS exact own scratch absent' | Tee-Object result/cleanup.txt
+      - name: Bounded proof to logs only
+        if: always()
+        shell: pwsh
+        run: |
+          @'
+          import base64,hashlib,json,pathlib
+          p=pathlib.Path('result');rows=[]
+          for f in sorted(p.glob('*')):
+           assert f.is_file() and not f.is_symlink()
+           b=f.read_bytes();assert len(b)<=32768;b.decode('utf-8-sig',errors='strict')
+           assert b'-----BEGIN PRIVATE KEY-----' not in b and b'github_pat_' not in b
+           h=hashlib.sha256(b).hexdigest()
+           print('BOB071_FINAL_PROOF',f.name,h,len(b));print(base64.b64encode(b).decode());rows.append({'path':f.name,'sha256':h,'bytes':len(b),'included':True})
+          print('BOB071_FINAL_MANIFEST',json.dumps(rows,separators=(',',':')))
+          '@ | python -
