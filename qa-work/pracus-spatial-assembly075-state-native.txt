@@ -1,0 +1,1 @@
+QA-only typed spatial native validation on exact integrated 0.75 source; same-process public preference getters and visible proof pages, no private reads or Bob chat route.
