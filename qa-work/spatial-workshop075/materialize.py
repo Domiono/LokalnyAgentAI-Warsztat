@@ -2,13 +2,17 @@
 import hashlib,json,os,re,subprocess,sys
 from pathlib import Path,PurePosixPath
 BASE='b98621ed7a4008696f5ab4602bcc1284b9463a6d'
+FAILED='55eaedad0a6f89f5a206580d5287042196da258b'
+FAILED_TREE='08b1f54eb5457791fbc322ff1d6d654cd7b2bb9b'
+OLD_PARENT='e0aa4cc22f181deaf3a22930a8898b01e0a4ef58'
+OLD_PARENT_TREE='ebf3b190d4ce0d0bf8caba19c1a0ee3a2903d604'
 BASE_MAP='38bbe7b50cf18c5d5a6b5967f2db25563a09006c1541665015a6d23df4ad29b5'
-MAP_SHA='dfc0a6f27904189eb5c413dd041a7ebb3810e730045b679f7fc2e9fe660f236b'
-OVERLAY_MAP='ae00545e5348ac4ac81e554d3aa6914a253c38b288261cd4f1bd2652e9184df7'
+MAP_SHA='87151c674a02ce17d4a4a7bd7c955534d27f09f5854651fc47bdbcfb2669f117'
+OVERLAY_MAP='1751458382d74fe0149a583612f68c5da759f6f783995e21769754c3a8b5913b'
 PREFIX='qa-work/spatial-workshop075/'
-MARKER='qa-work/spatial-workshop075-native-probe.txt'
-WORKFLOW='.github/workflows/bob-spatial-workshop075-native-probe.yml'
-BRANCH='refs/heads/bob/spatial-workshop075-native-probe'
+MARKER='qa-work/spatial-workshop075-session-native-probe.txt'
+WORKFLOW='.github/workflows/bob-spatial-workshop075-session-native-probe.yml'
+BRANCH='refs/heads/bob/spatial-workshop075-session-native-probe'
 def need(ok,msg):
  if not ok:raise RuntimeError(msg)
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -84,8 +88,8 @@ def main(repo,dest,head):
  parent,parent_tree=sys.argv[4:6];need(re.fullmatch('[a-f0-9]{40}',parent) and re.fullmatch('[a-f0-9]{40}',parent_tree),'exact bound parent')
  need(os.environ.get('GITHUB_REPOSITORY')=='Domiono/LokalnyAgentAI-Warsztat' and os.environ.get('GITHUB_REF')==BRANCH and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.environ.get('GITHUB_SHA')==head and re.fullmatch('[a-f0-9]{40}',head),'one-shot source scope')
  event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes());need(event.get('before')==parent and event.get('after')==head and event.get('ref')==BRANCH and event.get('created') is False and event.get('forced') is False and event.get('deleted') is False and event.get('repository',{}).get('private') is False,'exact non-created, non-forced public push event')
- need(git(repo,'rev-parse','HEAD').strip().decode()==head and git(repo,'rev-list','--parents','-n1',head).decode().split()==[head,parent] and git(repo,'rev-list','--parents','-n1',parent).decode().split()==[parent,BASE] and git(repo,'rev-parse',parent+'^{tree}').decode().strip()==parent_tree and git(repo,'rev-parse',BASE+'^{tree}').decode().strip()=='e9c9ab0fe65a625ea7da886ad5f464e144a30879','exact direct parent');before=git(repo,'status','--porcelain','--untracked-files=no')
- rows=checked_map(git_blob(repo,head+':'+PREFIX+'copy-map.json'));payloads={PREFIX+'payload/'+x.get('copy',x.get('patch')) for x in rows};allowed=payloads|{PREFIX+'copy-map.json',PREFIX+'materialize.py'};changed=git(repo,'diff','--name-status','--no-renames',BASE,parent).decode().splitlines();need(len(changed)==len(allowed) and set(changed)=={'A\t'+n for n in allowed},'only exact QA source additions allowed');changed=git(repo,'diff','--name-status','--no-renames',parent,head).decode().splitlines();need(len(changed)==2 and set(changed)=={'A\t'+MARKER,'A\t'+WORKFLOW},'exact two activation additions')
+ need(git(repo,'rev-parse','HEAD').strip().decode()==head and git(repo,'rev-list','--parents','-n1',head).decode().split()==[head,parent] and git(repo,'rev-list','--parents','-n1',parent).decode().split()==[parent,FAILED] and git(repo,'rev-list','--parents','-n1',FAILED).decode().split()==[FAILED,OLD_PARENT] and git(repo,'rev-list','--parents','-n1',OLD_PARENT).decode().split()==[OLD_PARENT,BASE] and git(repo,'rev-parse',FAILED+'^{tree}').decode().strip()==FAILED_TREE and git(repo,'rev-parse',OLD_PARENT+'^{tree}').decode().strip()==OLD_PARENT_TREE and git(repo,'rev-parse',parent+'^{tree}').decode().strip()==parent_tree and git(repo,'rev-parse',BASE+'^{tree}').decode().strip()=='e9c9ab0fe65a625ea7da886ad5f464e144a30879','exact direct parent');before=git(repo,'status','--porcelain','--untracked-files=no')
+ rows=checked_map(git_blob(repo,head+':'+PREFIX+'copy-map.json'));payloads={PREFIX+'payload/'+x.get('copy',x.get('patch')) for x in rows};allowed=payloads|{PREFIX+'copy-map.json',PREFIX+'materialize.py'};changed=git(repo,'diff','--name-status','--no-renames',BASE,OLD_PARENT).decode().splitlines();need(len(changed)==len(allowed) and set(changed)=={'A\t'+n for n in allowed},'only exact original QA source additions allowed');changed=git(repo,'diff','--name-status','--no-renames',OLD_PARENT,FAILED).decode().splitlines();need(len(changed)==2 and set(changed)=={'A\tqa-work/spatial-workshop075-native-probe.txt','A\t.github/workflows/bob-spatial-workshop075-native-probe.yml'},'exact original activation additions');changed=git(repo,'diff','--name-status','--no-renames',FAILED,parent).decode().splitlines();need(len(changed)==3 and set(changed)=={'M\t'+PREFIX+n for n in ('copy-map.json','materialize.py','payload/browser_spatial_workshop075.py')},'exact Windows QA session correction paths');changed=git(repo,'diff','--name-status','--no-renames',parent,head).decode().splitlines();need(len(changed)==2 and set(changed)=={'A\t'+MARKER,'A\t'+WORKFLOW},'exact two activation additions')
  m=extract(repo,BASE,dest);out=apply_overlay(dest,m,rows,lambda n:git_blob(repo,head+':'+PREFIX+'payload/'+n))
  need(git(repo,'rev-parse','HEAD').strip().decode()==head and git(repo,'status','--porcelain','--untracked-files=no')==before,'checkout changed')
  print(json.dumps({'status':'PASS_EXACT_DISPOSABLE_OVERLAY','head':head,'base':BASE,'base_tree':git(repo,'rev-parse',BASE+'^{tree}').strip().decode(),'base_paths':len(m),'base_manifest_sha256':BASE_MAP,'overlay_paths':len(out),'overlay_manifest_sha256':sha(manifest(out)),'copy_map_sha256':MAP_SHA,'remote_qa_additions':len(allowed),'checkout_unchanged':True},sort_keys=True),flush=True)

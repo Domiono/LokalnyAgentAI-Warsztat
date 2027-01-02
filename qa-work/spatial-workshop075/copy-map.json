@@ -94,10 +94,10 @@
     },
     {
       "base_sha256": null,
-      "bytes": 9683,
+      "bytes": 10934,
       "copy": "browser_spatial_workshop075.py",
       "dest": "qa-work/spatial-workshop075/browser_spatial_workshop075.py",
-      "sha256": "97a1b18a5644462a7b5dc78c2925f28ec0fa8cc9bb160f82eb62acbef7a3629d"
+      "sha256": "782f24be87b6a6a1ed0440d8d24dd92ef7caf56a4cbeb15ecfd23da7e0beb97d"
     },
     {
       "base_sha256": null,

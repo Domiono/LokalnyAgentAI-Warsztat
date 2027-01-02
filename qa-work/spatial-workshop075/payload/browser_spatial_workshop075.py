@@ -62,7 +62,16 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
  root=pathlib.Path(td)/'project';root.mkdir();(root/'keep.txt').write_bytes(b'preserved');db=Path(td)/'db.sqlite';events=Path(td)/'geometry-audit.txt';proc,url=start(root,db,events);browser=None
  try:
   origin=url.split('/#',1)[0];browser=pw.chromium.launch(headless=True);p=browser.new_page(accept_downloads=True);errors=[];external=[];p.on('pageerror',lambda e:errors.append(str(e)));p.on('dialog',lambda d:d.accept());p.route('**/*',lambda route:route.continue_() if route.request.url.startswith(origin+'/') or route.request.url.startswith(('data:','blob:')) else (external.append('nonloopback'),route.abort()));p.goto(url)
-  answer=direct(p,url,'chat_send',{'text':goal},200);assert 'Nie powstał model 3D' in answer['answer'];p.reload()
+  # The production page strips the private URL fragment deliberately. Never reload
+  # its now hashless URL; enter the synthetic goal through normal visible chat.
+  expect(p.locator('#chat-input')).to_be_visible();expect(p.locator('#chat-send')).to_be_enabled()
+  p.locator('#chat-input').fill(goal)
+  with p.expect_response(lambda r:r.url.endswith('/api/chat_stream'),timeout=30000) as sent:p.locator('#chat-send').click()
+  assert sent.value.status==200
+  expect(p.locator('#chat-history .bubble.user').last).to_contain_text(goal,timeout=30000)
+  expect(p.locator('#chat-history .bubble.assistant').last).to_contain_text('Nie powstał model 3D',timeout=30000)
+  expect(p.locator('#chat-send')).to_be_enabled();expect(p.locator('#chat-page')).to_be_visible();expect(p.locator('#session-help')).to_be_hidden()
+  assert count(events)==[];p.screenshot(path=str(D/'browser-visible-no-output.png'))
   p.locator('#geometry070-panel > summary').click();expect(p.locator('#geometry070-enable')).to_be_enabled();expect(p.locator('#geometry070-controls')).to_be_hidden();p.locator('#geometry070-enable').click();expect(p.locator('#geometry070-controls')).to_be_visible();p.locator('#geometry070-spatial > summary').click();expect(p.locator('#geometry070-spatial-goal')).to_contain_text(goal);p.screenshot(path=str(D/'browser-context.png'))
   for i,q in enumerate(source['parts']):p.locator('#geometry070-spatial-add').click();fill(p,p.locator('#geometry070-spatial-parts > fieldset').nth(i),q)
   for i,q in enumerate(source['contacts']):p.locator('#geometry070-spatial-contact').click();row=p.locator('#geometry070-spatial-contacts > fieldset').nth(i);row.get_by_label('Dolna część').select_option(q[0]);row.get_by_label('Górna część').select_option(q[1]);
@@ -72,6 +81,14 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
   ret=resp(p,'discard',lambda:row.get_by_label('Szerokość / średnica (cm)',exact=True).fill('10'));assert ret['saved'] is False;direct(p,url,'pilot070_geometry_select',{'token':d['token'],'confirmation':True},400);assert count(events)==[];expect(p.locator('#geometry070-select')).to_be_hidden();d2=resp(p,'spatial_prepare',lambda:p.locator('#geometry070-spatial-prepare').click());assert d2['token']!=d['token'];expect(p.locator('#geometry070-select')).to_be_visible();r=resp(p,'select',lambda:p.locator('#geometry070-select').click());assert r['assembly'] and len(r['assembly_parts'])==2 and r['sha']=='f2a672aa4d770bfdd495dff2873a4e7d852f61eb7394e0a84d2b0d654b5f9a02' and base64.b64decode(r['preview64']).startswith(b'\x89PNG\r\n\x1a\n');assert count(events)==['geometry-worker']*2;expect(p.locator('#geometry070-preview')).to_be_visible();p.screenshot(path=str(D/'browser-preview.png'))
   with p.expect_download() as save:p.locator('#geometry070-save').click()
   raw=pathlib.Path(save.value.path()).read_bytes();assert hashlib.sha256(raw).hexdigest()==r['sha'];(D/'browser-edited.glb').write_bytes(raw);(D/'geometry-export-proof.json').write_text(json.dumps({'sha256':r['sha'],'length':len(raw),'parts':r['assembly_parts'],'preview_sha256':hashlib.sha256(base64.b64decode(r['preview64'])).hexdigest()},ensure_ascii=False));direct(p,url,'pilot070_geometry_export',{'token':r['token'],'sha':r['sha'],'confirmation':True},400);p.locator('#geometry070-disable').click();expect(p.locator('#geometry070-controls')).to_be_hidden();p.close();stop(proc);proc,url=start(root,db,events);origin=url.split('/#',1)[0];p=browser.new_page();p.route('**/*',lambda rt:rt.continue_() if rt.request.url.startswith(origin+'/') or rt.request.url.startswith(('data:','blob:')) else (external.append('nonloopback'),rt.abort()));p.on('pageerror',lambda e:errors.append(str(e)));p.goto(url);p.locator('#geometry070-panel > summary').click();expect(p.locator('#geometry070-enable')).to_be_enabled();expect(p.locator('#geometry070-controls')).to_be_hidden();assert count(events)==['geometry-worker']*2;direct(p,url,'pilot070_geometry_export',{'token':r['token'],'sha':r['sha'],'confirmation':True},400);assert not errors,errors;assert not external,external;assert list(root.iterdir())==[root/'keep.txt'] and (root/'keep.txt').read_bytes()==b'preserved';print('PASS actual Chromium existing Workshop compact cards, bound goal, old server draft discarded on edit, separate review/run/download, exact GLB',r['sha'],'zero external requests/no JS errors/project unchanged')
+ except BaseException:
+  # No full DOM, URL, token or cookies in failure proof; only actual visible state.
+  try:
+   state={k:p.locator(v).is_visible() for k,v in {'chat':'#chat-page','session_help':'#session-help','workshop_summary':'#geometry070-panel > summary','send':'#chat-send'}.items()}
+   (D/'browser-first-failure-state.json').write_text(json.dumps(state,sort_keys=True))
+   p.screenshot(path=str(D/'browser-first-failure.png'))
+  except Exception:pass
+  raise
  finally:
   if browser:browser.close()
   stop(proc)
