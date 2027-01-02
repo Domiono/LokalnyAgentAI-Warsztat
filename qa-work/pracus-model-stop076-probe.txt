@@ -1,0 +1,1 @@
+One isolated model-stop074 QA-only verification after official Maven HTTP429 cooldown; no retry/mirror/weights/product release.
