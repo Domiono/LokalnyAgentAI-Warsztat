@@ -5,7 +5,9 @@ import re
 OPS={'where':('field','parameter','relation'),'sort':('field','direction'),'columns':('fields',),'take':('limit',),'count':(),'sum':('field',)}
 def manual(f):
     has_computed=type(f)is dict and 'computed' in f
-    expected=('profile','title','fields','parameters','operations','outputs')+(('computed',) if has_computed else ())
+    has_report=type(f)is dict and 'report' in f
+    g.need(not (has_report and has_computed))
+    expected=('profile','title','fields','parameters','operations','outputs')+(('computed',) if has_computed else ())+(('report',) if has_report else ())
     g.need(g.keys(f,*expected) and f['profile']=='collection')
     fields=f['fields'];pars=f['parameters'];ops=f['operations'];outs=f['outputs']
     g.need(type(fields)is list and 1<=len(fields)<=8 and type(pars)is list and len(pars)<=6 and type(ops)is list and 1<=len(ops)<=12 and type(outs)is list and 1<=len(outs)<=6)
@@ -25,6 +27,10 @@ def manual(f):
             goal['computed'].append({'id':cid,'label':item['label'],'formula':formula});available.add(cid)
         computed.compile_goal(goal)
     else:g.compile_goal(goal)
+    if has_report:
+        import collection_report079 as printable
+        wrapped={'platform':'android_records_report','collection':goal,'report':f['report']}
+        printable.compile_goal(wrapped);return wrapped
     return goal
 def tokens_formula(tokens,available):
     g.need(type(tokens)is list and 3<=len(tokens)<=31)
@@ -38,4 +44,8 @@ def tokens_formula(tokens,available):
         else:raise ValueError('Niepotwierdzony element wzoru.')
         result.append(v)
     return ' '.join(result)
-def preview(goal):return computed.preview(goal) if type(goal)is dict and 'computed' in goal else g.preview(goal)
+def preview(goal):
+    if type(goal)is dict and goal.get('platform')=='android_records_report':
+        import collection_report079 as printable
+        return printable.preview(goal)
+    return computed.preview(goal) if type(goal)is dict and 'computed' in goal else g.preview(goal)
