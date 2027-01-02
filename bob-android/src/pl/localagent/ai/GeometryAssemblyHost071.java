@@ -67,14 +67,24 @@ final class GeometryAssemblyHost071{
     need(Double.isFinite(GeometryReceiptBridge070.nearest(mesh,ray))==(Boolean)hit,"semantic ray");
    }
   }
-  double point(int vertex,int axis){return mesh.p[3*vertex+axis]+origin[axis];}
-  double faceZ(double x,double y,boolean top){
-   double best=top?Double.NEGATIVE_INFINITY:Double.POSITIVE_INFINITY;
-   for(int i=0;i<mesh.t.length;i+=3){int a=mesh.t[i],b=mesh.t[i+1],d=mesh.t[i+2];double ax=point(a,0),ay=point(a,1),az=point(a,2),bx=point(b,0)-ax,by=point(b,1)-ay,dx=point(d,0)-ax,dy=point(d,1)-ay,det=bx*dy-by*dx;
+  double faceZ(double x,double y,boolean top){return face(2,x,y,top);}
+  double face(int axis,double x,double y,boolean top){return GeometryAssemblyHost071.face(mesh,origin,axis,x,y,top);}
+ }
+ static double point(GeometryHost070.Result mesh,double[] origin,int vertex,int axis){return mesh.p[3*vertex+axis]+origin[axis];}
+ static double face(GeometryHost070.Result mesh,double[] origin,int axis,double x,double y,boolean top){
+   int a0=axis==0?1:0,a1=axis==2?1:2;double best=top?Double.NEGATIVE_INFINITY:Double.POSITIVE_INFINITY;
+   for(int i=0;i<mesh.t.length;i+=3){int a=mesh.t[i],b=mesh.t[i+1],d=mesh.t[i+2];double ax=point(mesh,origin,a,a0),ay=point(mesh,origin,a,a1),az=point(mesh,origin,a,axis),bx=point(mesh,origin,b,a0)-ax,by=point(mesh,origin,b,a1)-ay,dx=point(mesh,origin,d,a0)-ax,dy=point(mesh,origin,d,a1)-ay,det=bx*dy-by*dx;
     if(Math.abs(det)<1e-14)continue;double u=((x-ax)*dy-(y-ay)*dx)/det,w=(bx*(y-ay)-by*(x-ax))/det;
-    if(u>=-1e-8&&w>=-1e-8&&u+w<=1+1e-8){double z=az+u*(point(b,2)-az)+w*(point(d,2)-az);best=top?Math.max(best,z):Math.min(best,z);}
+    if(u>=-1e-8&&w>=-1e-8&&u+w<=1+1e-8){double z=az+u*(point(mesh,origin,b,axis)-az)+w*(point(mesh,origin,d,axis)-az);best=top?Math.max(best,z):Math.min(best,z);}
    }return best;
-  }
+ }
+ static void verifyContact(GeometryHost070.Result l,double[] lo,GeometryHost070.Result u,double[] uo,int axis,double[][] samples)throws Exception{
+  need(l!=null&&u!=null&&l!=u&&lo!=null&&uo!=null&&lo.length==3&&uo.length==3&&axis>=0&&axis<=2&&samples!=null&&samples.length>=3&&samples.length<=5,"contact inputs");
+  int a0=axis==0?1:0,a1=axis==2?1:2;double area=0;
+  for(double[] q:samples){need(q!=null&&q.length==3,"contact sample");for(double v:q)need(Double.isFinite(v)&&Math.abs(v)<=5,"contact coordinate");}
+  for(double[] q:samples){need(Math.abs(q[axis]-samples[0][axis])<EPS&&Math.abs(l.hi[axis]+lo[axis]-q[axis])<=EPS&&Math.abs(u.lo[axis]+uo[axis]-q[axis])<=EPS,"contact plane");need(Math.abs(face(l,lo,axis,q[a0],q[a1],true)-q[axis])<=EPS&&Math.abs(face(u,uo,axis,q[a0],q[a1],false)-q[axis])<=EPS,"contact sample miss");}
+  for(int x=0;x<samples.length;x++)for(int y=0;y<x;y++)for(int z=0;z<y;z++)area=Math.max(area,Math.abs((samples[y][a0]-samples[x][a0])*(samples[z][a1]-samples[x][a1])-(samples[y][a1]-samples[x][a1])*(samples[z][a0]-samples[x][a0])));
+  need(area>1e-6,"collinear footprint");
  }
  static byte[] build(byte[] plan,String expectedPlanSha,Map<String,byte[]> receipts)throws Exception{
   need(plan!=null&&plan.length>0&&plan.length<=65536,"plan bytes");plan=plan.clone();need(expectedPlanSha!=null&&expectedPlanSha.equals(hash(plan)),"review digest");
@@ -86,11 +96,10 @@ final class GeometryAssemblyHost071{
   List<Part> list=new ArrayList<>(parts.values());
   for(int i=0;i<list.size();i++)for(int k=0;k<i;k++){Part a=list.get(i),b=list.get(k);boolean separate=false;for(int z=0;z<3;z++)separate|=Math.min(a.hi[z],b.hi[z])-Math.max(a.lo[z],b.lo[z])<=EPS;need(separate,"positive AABB overlap");}
   JSONArray contacts=array(p,"contacts",1,15);Map<String,Set<String>> adjacency=new HashMap<>();for(String n:parts.keySet())adjacency.put(n,new HashSet<>());
-  for(int i=0;i<contacts.length();i++){JSONObject e=contacts.getJSONObject(i);fields(e,"lower upper samples");String lower=str(e,"lower"),upper=str(e,"upper");Part l=parts.get(lower),u=parts.get(upper);need(l!=null&&u!=null&&l!=u&&adjacency.get(lower).add(upper),"contact reference/duplicate");adjacency.get(upper).add(lower);
-   JSONArray a=array(e,"samples",3,5);double[][] samples=new double[a.length()][];double area=0;
-   for(int k=0;k<a.length();k++){double[] q=vec(a.getJSONArray(k),-5,5);samples[k]=q;need(Math.abs(q[2]-samples[0][2])<EPS&&Math.abs(l.hi[2]-q[2])<=EPS&&Math.abs(u.lo[2]-q[2])<=EPS,"contact plane");need(Math.abs(l.faceZ(q[0],q[1],true)-q[2])<=EPS&&Math.abs(u.faceZ(q[0],q[1],false)-q[2])<=EPS,"contact sample miss");}
-   for(int x=0;x<a.length();x++)for(int y=0;y<x;y++)for(int z=0;z<y;z++)area=Math.max(area,Math.abs((samples[y][0]-samples[x][0])*(samples[z][1]-samples[x][1])-(samples[y][1]-samples[x][1])*(samples[z][0]-samples[x][0])));
-   need(area>1e-6,"collinear footprint");
+  for(int i=0;i<contacts.length();i++){JSONObject e=contacts.getJSONObject(i);int axis=2;if(e.has("axis")){fields(e,"lower upper samples axis");axis=integer(e.get("axis"),0,1);}else fields(e,"lower upper samples");String lower=str(e,"lower"),upper=str(e,"upper");Part l=parts.get(lower),u=parts.get(upper);need(l!=null&&u!=null&&l!=u&&adjacency.get(lower).add(upper),"contact reference/duplicate");adjacency.get(upper).add(lower);
+   JSONArray a=array(e,"samples",3,5);double[][] samples=new double[a.length()][];
+   for(int k=0;k<a.length();k++)samples[k]=vec(a.getJSONArray(k),-5,5);
+   verifyContact(l.mesh,l.origin,u.mesh,u.origin,axis,samples);
   }
   Set<String> seen=new HashSet<>();ArrayDeque<String> pending=new ArrayDeque<>();pending.add(list.get(0).id);while(!pending.isEmpty()){String s=pending.pop();if(seen.add(s))pending.addAll(adjacency.get(s));}need(seen.equals(parts.keySet()),"disconnected contacts");
   return glb(list);

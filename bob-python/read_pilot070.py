@@ -1,5 +1,5 @@
 """Research HOLD: feature-off local host read pilot. Never a model tool or HTTP route."""
-import hashlib,hmac,secrets,threading,time
+import hashlib,hmac,secrets,threading,time,stat
 import goal_contract068 as c,goal_acceptance069 as a,goal_flow068 as g
 import controller070 as ctl,providers070 as providers,outcome070 as outcome
 from auth070 import Auth
@@ -79,7 +79,11 @@ class ReadPilot:
   if isinstance(x,dict) and 'health_final_sha074' in x:
    if mode!='exact_health074' or not isinstance(x['health_final_sha074'],str) or not c.HEX.fullmatch(x['health_final_sha074']):raise Hold('final receipt scope')
    fields=fields|{'health_final_sha074'}
-  if not isinstance(x,dict) or not (set(x)==fields and mode is None or set(x)==fields|{'binding_mode'} and mode in ('fresh_criteria071','exact_health074')) or not isinstance(x['session'],str) or not c.ID.fullmatch(x['session']) or x['phase'] not in ('approved','revoked') or type(x['turn']) is not int or type(x['read_length']) is not int or not (x['read_length']==0 if mode in ('fresh_criteria071','exact_health074') else 1<=x['read_length']<=1600) or not all(isinstance(x[k],str) and c.HEX.fullmatch(x[k]) for k in ('project','request_sha','execution_sha')) or not isinstance(x['selected'],list) or not isinstance(x['spec'],dict):raise Hold('scope')
+  reviewing=isinstance(x,dict) and x.get('phase')=='review'
+  if reviewing:
+   fields=fields|{'review_started077','review_expires077','review_identity077'}
+   if 'health_final_sha074' in x or type(x.get('review_started077')) is not int or type(x.get('review_expires077')) is not int or x['review_expires077']!=x['review_started077']+120 or not isinstance(x.get('review_identity077'),list):raise Hold('review scope')
+  if not isinstance(x,dict) or not (set(x)==fields and mode is None or set(x)==fields|{'binding_mode'} and mode in ('fresh_criteria071','exact_health074')) or not isinstance(x['session'],str) or not c.ID.fullmatch(x['session']) or x['phase'] not in ('approved','revoked','review') or type(x['turn']) is not int or type(x['read_length']) is not int or not (x['read_length']==0 if mode in ('fresh_criteria071','exact_health074') else 1<=x['read_length']<=1600) or not all(isinstance(x[k],str) and c.HEX.fullmatch(x[k]) for k in ('project','request_sha','execution_sha')) or not isinstance(x['selected'],list) or not isinstance(x['spec'],dict):raise Hold('scope')
   return raw,x
  def save(self,raw,row):
   if not self.store().cas(raw,self.auth.seal(row)):raise Hold('scope conflict')
@@ -95,6 +99,8 @@ class ReadPilot:
   try:
    raw,row=self.load()
    if row and row['phase']=='approved':self.save(raw,{**row,'phase':'revoked'})
+   if row and row['phase']=='review':
+    if not self.store().cas(raw, self.auth.seal({**self._review_approved(row),'phase':'revoked'})):raise Hold('review conflict')
   except (ValueError,TypeError,KeyError):
    # Without an authentic row, a new turn may still revoke, never restore it.
    with self.chat.db:self.chat.db.execute('DELETE FROM chat_options WHERE name=?',(ACTIVE,))
@@ -125,12 +131,76 @@ class ReadPilot:
   program_pilot_gui070.revoke(self.chat,True)
   public_pilot_gui070.before_legacy_turn(self.state,True)
   self.before_legacy_turn()
-  turn=self.chat.add('user',content)
-  row={'session':secrets.token_hex(16),'turn':turn,'project':self.chat.project_key(),'request_sha':sha(content),'read_length':read_length,'spec':ctl.copy(trusted_spec),'selected':list(selected),'execution_sha':p['execution_sha'],'phase':'approved'}
-  if mode is not None:row['binding_mode']=mode
-  token=self.auth.seal({'row':row,'expires':self.now()+120})
+  identity=self._review_identity(selected)
+  started=self.now()
+  if type(started) is not int:raise Hold('review clock')
+  db=self.chat.db
+  if db.in_transaction:raise Hold('busy transaction')
+  db.execute('BEGIN IMMEDIATE')
+  try:
+   raw,old=self.load()
+   if old and old['phase']!='revoked':raise Hold('active goal')
+   turn=self.chat.add('user',content,commit=False)
+   row={'session':secrets.token_hex(16),'turn':turn,'project':self.chat.project_key(),'request_sha':sha(content),'read_length':read_length,'spec':ctl.copy(trusted_spec),'selected':list(selected),'execution_sha':p['execution_sha'],'phase':'approved'}
+   if mode is not None:row['binding_mode']=mode
+   review={**row,'phase':'review','review_started077':started,'review_expires077':started+120,'review_identity077':identity}
+   if self.current(row)[0]!=p or self._review_identity(selected)!=identity:raise Hold('review scope changed')
+   sealed=self.auth.seal(review)
+   if raw is None:updated=db.execute('INSERT OR IGNORE INTO chat_options(name,value) VALUES(?,?)',(ACTIVE,sealed)).rowcount
+   else:updated=db.execute('UPDATE chat_options SET value=? WHERE name=? AND value=?',(sealed,ACTIVE,raw)).rowcount
+   if updated!=1:raise Hold('review conflict')
+   db.commit()
+  except BaseException:
+   db.rollback();raise
+  with self.gate:self.signal.clear()
+  return self._review_offer(review,p,recovered=False)
+ def _review_identity(self,selected):
+  # Metadata only, never source contents or authority. Fresh capture follows explicit approval.
+  import health_read074 as h
+  from program_adapters import safe_path
+  root=h.root_identity(self.chat)
+  if root is None or not 1<=len(selected)<=6:raise Hold('review root')
+  rows=[]
+  for path in selected:
+   st=safe_path(self.chat.s.w.root,path).stat(follow_symlinks=False)
+   if not stat.S_ISREG(st.st_mode) or st.st_ino<=0:raise Hold('review file identity')
+   rows.append([path,st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns])
+  if root!=h.root_identity(self.chat):raise Hold('review root changed')
+  return [root,rows]
+ def _review_approved(self,row):
+  return {**{k:v for k,v in row.items() if k not in ('review_started077','review_expires077','review_identity077')},'phase':'approved'}
+ def _review_identity_matches(self,review,identity,*,recovered):
+  saved=review['review_identity077']
+  # A live review describes current paths, not a byte snapshot. Fresh,
+  # explicitly approved capture remains unchanged. A recovered review is
+  # deliberately stricter and always binds full original metadata.
+  if recovered:return identity==saved
+  return isinstance(saved,list) and len(saved)==2 and len(identity)==2 and identity[0]==saved[0] and isinstance(saved[1],list) and all(isinstance(x,list) and len(x)==6 for x in saved[1]) and [x[:3] for x in identity[1]]==[x[:3] for x in saved[1]]
+ def _review_current(self,review,*,recovered=True):
+  if not review or review['phase']!='review' or not review['review_started077']<=self.now()<=review['review_expires077'] or self.signal.is_set():raise Hold('expired or cancelled review')
+  row=self._review_approved(review)
+  # Same-history peer reviews can exist without a new chat row. Do not select
+  # an old local review whilst another owned preview awaits explicit choice.
+  import turn_frame_gui070
+  peer=getattr(self.chat,'_program_pilot070',None)
+  if getattr(peer,'pending',None) or turn_frame_gui070.review_pending(self.chat):raise Hold('another review owns the selection')
+  # Verify project and original current user turn before inspecting any metadata.
+  pair=self.current(row)
+  if not self._review_identity_matches(review,self._review_identity(row['selected']),recovered=recovered):raise Hold('review source changed')
+  if self.runstore(row).load() is not None:raise Hold('unexpected approval checkpoint')
+  return row,pair
+ def _review_offer(self,review,p,*,recovered):
+  row=self._review_approved(review)
+  token=self.auth.seal({'row':row,'expires':review['review_expires077'],'nonce077':secrets.token_hex(16),'review_mode077':'recovered' if recovered else 'live'})
   self.pending=(token,row)
-  return {'status':'advisory_only','token':token,'plan':ctl.copy(p),'outcome':ctl.copy(trusted_spec),'source_read':False,'saved':False}
+  return {'status':'advisory_only','token':token,'plan':ctl.copy(p),'outcome':ctl.copy(row['spec']),'source_read':False,'saved':False}
+ def recover_review(self,*,explicit_event=False):
+  self.require(explicit_event)
+  if self.busy:raise Hold('busy')
+  raw,review=self.load()
+  row,(p,reg)=self._review_current(review)
+  if self.store().load()!=raw:raise Hold('review conflict')
+  return self._review_offer(review,p,recovered=True)
  def current(self,row,allow_result=False):
   if row['phase']!='approved' or row['project']!=self.chat.project_key():raise Hold('stale scope')
   prev=self.chat.db.execute('SELECT role,content FROM chat_messages WHERE id=?',(row['turn'],)).fetchone()
@@ -167,18 +237,27 @@ class ReadPilot:
   self.pending=None
   signed=self.auth.open(token)
   if not hmac.compare_digest(token.encode('utf-8'),wanted.encode('utf-8')) or signed.get('row')!=row or self.now()>signed.get('expires',0):raise Hold('stale selection')
-  p,reg=self.current(row);raw,old=self.load()
-  if old and old['phase']!='revoked':raise Hold('active goal')
-  with self.gate:self.signal.clear()
-  # Replace scope atomically with bounded pilot-only checkpoint cleanup;
-  # previous ordinary chat evidence remains untouched.
-  with self.chat.db:
-   if raw is None:
-    updated=self.chat.db.execute("INSERT OR IGNORE INTO chat_options(name,value) VALUES(?,?)",(ACTIVE,self.auth.seal(row))).rowcount
-   else:
-    updated=self.chat.db.execute("UPDATE chat_options SET value=? WHERE name=? AND value=?",(self.auth.seal(row),ACTIVE,raw)).rowcount
-   if updated!=1:raise Hold('scope conflict')
-   self.chat.db.execute("DELETE FROM chat_options WHERE name GLOB 'local_goal_pilot070_*'")
+  # Lock exact current SQLite owner and revalidate the unapproved record
+  # before CAS; cancellation observed during validation must never be cleared.
+  db=self.chat.db
+  if db.in_transaction:raise Hold('busy transaction')
+  db.execute('BEGIN IMMEDIATE')
+  try:
+   raw,old=self.load()
+   mode=signed.get('review_mode077')
+   if mode not in ('live','recovered'):raise Hold('review mode')
+   recovered=mode=='recovered'
+   approved,(p,reg)=self._review_current(old,recovered=recovered)
+   if approved!=row:raise Hold('review identity')
+   with self.gate:
+    if self.signal.is_set() or cancelled() or self.store().load()!=raw or self.latest() is None or self.latest()[0]!=row['turn'] or self.latest()[1]!='user' or sha(self.latest()[2])!=row['request_sha'] or self.chat.project_key()!=row['project'] or self.now()>old['review_expires077']:raise Hold('selection superseded')
+    if not self._review_identity_matches(old,self._review_identity(row['selected']),recovered=recovered) or self.signal.is_set() or cancelled():raise Hold('selection changed')
+    updated=db.execute("UPDATE chat_options SET value=? WHERE name=? AND value=?",(self.auth.seal(row),ACTIVE,raw)).rowcount
+    if updated!=1:raise Hold('scope conflict')
+    db.execute("DELETE FROM chat_options WHERE name GLOB 'local_goal_pilot070_*'")
+    db.commit()
+  except BaseException:
+   db.rollback();raise
   return self._run(row,p,reg,False,progress,cancelled)
  def resume(self,*,explicit_resume=False,progress=lambda _:None,cancelled=lambda:False):
   self.require(explicit_resume)
@@ -339,6 +418,9 @@ class ReadPilot:
   return {'status':status,'session':row['session'],'execution_sha':row['execution_sha'],'receipt_sha':c.digest(r),'steps':steps,'verified_count':len(verified),'criterion_met':all(criteria) if present and full and criteria else None,'answer':text[:7900],'project_written':False,'network':False}
  def status(self,*,explicit_event=False):
   self.require(explicit_event);_,row=self.load()
+  if row and row['phase']=='review':
+   try:self._review_current(row);return {'status':'review_available','source_read':False}
+   except (ValueError,OSError,TypeError,KeyError):return {'status':'review_unavailable','source_read':False}
   if not row or row['phase']!='approved':return {'status':'inactive'}
   p,reg=self.current(row,True);st=self.runstore(row);raw=st.load()
   if raw is None:return {'status':'approved','session':row['session'],'project_written':False}

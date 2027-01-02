@@ -822,7 +822,17 @@ public class MainActivity extends Activity {
             final String preview=ProgramBackend071.preview(graph)+(modelEvidence==null?"":"\n\n"+modelEvidence),graphSha=GoalContract068.digest(graph);final ProgramPilot070 flow=new ProgramPilot070(true);
             final ProgramPilot070.Scope scope=new ProgramPilot070.Scope(hash(folder.toString()),chatHistory.length()+1L,methodEpoch070.get(),hash(text));
             final ProgramPilot070.Advisory advisory=flow.prepare(scope,graph,true,android.os.SystemClock.elapsedRealtime());
-            new AlertDialog.Builder(this).setTitle("Sprawdź plan programu").setMessage(text+"\n\n"+preview+"\n\nJeszcze niczego nie zapisano.").setNegativeButton("Anuluj",(d,w)->flow.cancel()).setPositiveButton("Przygotuj źródła",(d,w)->{
+            AlertDialog.Builder planDialog=new AlertDialog.Builder(this).setTitle("Sprawdź plan programu").setMessage(text+"\n\n"+preview+"\n\nJeszcze niczego nie zapisano.").setNegativeButton("Anuluj",(d,w)->flow.cancel());
+            if(ProgramExample077.supported(graph))planDialog.setNeutralButton("Próba na przykładzie",(d,w)->{
+                flow.cancel();
+                try{
+                    final String exact=GoalContract068.canonical(graph),owner=scope.project+":"+scope.request+":"+scope.turn+":"+scope.epoch;
+                    ProgramExampleDialog077.Current current=()->{try{return programCurrent070(folder,before,programEpoch)&&scope.epoch==methodEpoch070.get()&&graphSha.equals(GoalContract068.digest(graph));}catch(Exception e){return false;}};
+                    if(!current.valid()||!graphSha.equals(GoalContract068.digest(graph)))throw new IOException();
+                    new ProgramExampleDialog077(this,owner,exact,current,()->programReview070(folder,before,text,graph,programEpoch,modelEvidence));
+                }catch(Exception e){showChatStatus("Nie potwierdziłem próby programu.");}
+            });
+            planDialog.setPositiveButton("Przygotuj źródła",(d,w)->{
                 try{if(!programCurrent070(folder,before,programEpoch)||scope.epoch!=methodEpoch070.get()||!graphSha.equals(advisory.graphSha))throw new IOException();
                     final ProgramPilot070.Review[] review={null};
                     job("Tworzę i weryfikuję źródła…",()->{review[0]=flow.select(this,scope,advisory.token,graph,true,android.os.SystemClock.elapsedRealtime(),()->programEpoch070!=programEpoch||appHidden||closed||!folder.equals(tree)||scope.epoch!=methodEpoch070.get(),(id,tool,st)->{});},()->{

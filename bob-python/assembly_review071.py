@@ -24,10 +24,14 @@ def compile_assembly(form):
   human.append(f"Część {name}: położenie {p['origin_cm']} cm, punkt obrotu {p['pivot_cm']} cm względem części.\n"+summary)
  contacts=[]
  for e in form["contacts"]:
-  need(gp.fields(e,"lower upper samples_cm") and isinstance(e["samples_cm"],list) and 3<=len(e["samples_cm"])<=5)
+  need((gp.fields(e,"lower upper samples_cm") or gp.fields(e,"lower upper samples_cm axis")) and isinstance(e["samples_cm"],list) and 3<=len(e["samples_cm"])<=5)
   samples=[cm(q,-500,500) for q in e["samples_cm"]]
-  contacts.append({"lower":e["lower"],"upper":e["upper"],"samples":samples})
-  human.append(f"Styk {e['lower']} → {e['upper']}: punkty {e['samples_cm']} cm.")
+  spec={"lower":e["lower"],"upper":e["upper"],"samples":samples}
+  if "axis" in e:
+   need(type(e["axis"])==int and e["axis"] in (0,1));spec["axis"]=e["axis"]
+   human.append(f"Styk boczny ({'XY'[e['axis']]}) {e['lower']} → {e['upper']}: punkty {e['samples_cm']} cm.")
+  else:human.append(f"Styk {e['lower']} → {e['upper']}: punkty {e['samples_cm']} cm.")
+  contacts.append(spec)
  plan={"schema":"bob.csg.assembly.proof.1","parts":rows,"contacts":contacts};expect(plan)
  need(c.bounded_json(form,60000) and c.bounded_json(plan,65536))
  human.append("Osobne edytowalne części, materiały i punkty obrotu. Sprawdzam rzeczywiste siatki, wskazane styki i brak nakładania obwiedni. To kontrola geometrii, nie wytrzymałości. Podgląd nie jest zdjęciem. Bez internetu i zapisu w projekcie.")

@@ -25,6 +25,27 @@ def grid(lo,hi):
  for i,j in itertools.product((.2,.35,.5,.65,.8),repeat=2):yield [lo[0]+i*(hi[0]-lo[0]),lo[1]+j*(hi[1]-lo[1])]
 def area(shape,w,d):return w*d if shape=='box' else 32*math.sin(math.tau/64)*(w/2)**2
 
+def contact_axes(axis):return tuple(i for i in range(3) if i!=axis)
+def contact_spec(q,rows):
+ need(type(q)==list and len(q) in (2,3) and all(safe_name(n) and n in rows for n in q[:2]) and q[0]!=q[1])
+ axis=2
+ if len(q)==3:
+  need(type(q[2])==str and q[2] in ('x','y'));axis=('x','y').index(q[2])
+  # A round extrusion's lateral extremum is tangent, not a planar face.
+  need(all(rows[n]['shape']=='box' for n in q[:2]))
+ return q[0],q[1],axis
+
+def face_inside(r,q,axis):
+ if axis==2:return xyreal(r,q[0],q[1])
+ # Side face of a box. Through-holes are strictly internal to XY,
+ # so the boundary face is solid; physical mesh is independently ray checked.
+ lo,hi=bounds(r);return r['shape']=='box' and all(lo[i]+.05<q[i]<hi[i]-.05 for i in contact_axes(axis))
+
+def world_point(pair,axis,coord):
+ q=[0.,0.,0.];q[axis]=coord
+ for i,v in zip(contact_axes(axis),pair):q[i]=v
+ return q
+
 def validate(spec):
  need(keys(spec,'parts contacts') and c.bounded_json(spec,16000) and type(spec['parts'])==list and 2<=len(spec['parts'])<=6 and type(spec['contacts'])==list and 1<=len(spec['contacts'])<=15)
  rows={}
@@ -41,8 +62,8 @@ def validate(spec):
   rows[r['id']]=r
  seen=set()
  for q in spec['contacts']:
-  need(type(q)==list and len(q)==2 and all(safe_name(n) and n in rows for n in q) and q[0]!=q[1] and tuple(q) not in seen);seen.add(tuple(q))
-  l,u=(bounds(rows[n]) for n in q);need(abs(l[1][2]-u[0][2])<1e-8)
+  a,b,axis=contact_spec(q,rows);need((a,b) not in seen and (b,a) not in seen);seen.add((a,b))
+  l,u=(bounds(rows[n]) for n in (a,b));need(abs(l[1][axis]-u[0][axis])<1e-8)
  for a,b in itertools.combinations(rows,2):
   aa,bb=bounds(rows[a]),bounds(rows[b]);need(not all(min(aa[1][i],bb[1][i])-max(aa[0][i],bb[0][i])>1e-8 for i in range(3)))
  # connected assembly; no unspecified attachment; no noncontacting island.
@@ -60,11 +81,17 @@ def objective(text,spec):
   z=hi[2]+1;need(z<=500);rays=[{'origin':m([*xy,z]),'axis':2,'direction':-1,'distance':.01}]
   for a in r['holes']:rays.append({'origin':m([center[0]+a['xy'][0],center[1]+a['xy'][1],z]),'axis':2,'direction':-1,'distance':None})
   g['parts'][n]={'world_bounds':[m(lo),m(hi)],'pivot':m([a+b for a,b in zip(center,r['pivot'])]),'material':m(r['material']),'genus':len(r['holes']),'volume_range':[vol*(1-1e-5),vol*(1+1e-5)],'rays':rays}
- for a,b in spec['contacts']:
-  l,u=bounds(rows[a]),bounds(rows[b]);lo=[max(x,y) for x,y in zip(l[0],u[0])];hi=[min(x,y) for x,y in zip(l[1],u[1])];need(all(x<y for x,y in zip(lo[:2],hi[:2])))
-  candidates=[p for p in grid(lo,hi) if xyreal(rows[a],*p) and xyreal(rows[b],*p)]
-  best=max(itertools.combinations(candidates,3),key=lambda q:abs((q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[1][1]-q[0][1])*(q[2][0]-q[0][0])),default=None);need(best is not None)
-  g['contacts'].append({'lower':a,'upper':b,'samples':[m([*p,l[1][2]]) for p in best]})
+ for link in spec['contacts']:
+  a,b,axis=contact_spec(link,rows);uv=contact_axes(axis);l,u=bounds(rows[a]),bounds(rows[b])
+  lo=[max(l[0][i],u[0][i]) for i in uv];hi=[min(l[1][i],u[1][i]) for i in uv];need(all(x<y for x,y in zip(lo,hi)))
+  coord=l[1][axis];candidates=[p for p in grid(lo,hi) if all(face_inside(rows[n],world_point(p,axis,coord),axis) for n in (a,b))]
+  triangle=lambda q:abs((q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[1][1]-q[0][1])*(q[2][0]-q[0][0]))
+  best=max(itertools.combinations(candidates,3),key=triangle,default=None);need(best is not None)
+  if axis!=2:need(triangle(best)>.01)
+  # Legacy Z contacts keep identical canonical schema and coordinate order.
+  contact={'lower':a,'upper':b,'samples':[m(world_point(p,axis,coord)) for p in best]}
+  if axis!=2:contact['axis']=axis
+  g['contacts'].append(contact)
  return g
 
 def candidate(spec,g):
@@ -77,7 +104,7 @@ def candidate(spec,g):
   for q in g['parts'][n]['rays']:
    local=[round(100*x-y,10) for x,y in zip(q['origin'],r['center'])];checks.append({'origin_cm':local,'clear':q['distance'] is None,'distance_cm':0 if q['distance'] is None else q['distance']*100})
   a.append({'name':n,'origin_cm':r['center'],'pivot_cm':r['pivot'],'form':{'parts':pr,'material':r['material'],'min_cm':[-x for x in hsize],'max_cm':hsize,'holes':len(r['holes']),'checks':checks}})
- return {'assembly':a,'contacts':[{'lower':e['lower'],'upper':e['upper'],'samples_cm':[[round(100*z,10) for z in p] for p in e['samples']]} for e in g['contacts']]}
+ return {'assembly':a,'contacts':[{**{'lower':e['lower'],'upper':e['upper'],'samples_cm':[[round(100*z,10) for z in p] for p in e['samples']]},**({'axis':e['axis']} if 'axis' in e else {})} for e in g['contacts']]}
 
 @dataclasses.dataclass(frozen=True)
 class Review075:
