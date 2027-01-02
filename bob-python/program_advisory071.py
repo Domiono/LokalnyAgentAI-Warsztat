@@ -28,6 +28,24 @@ def _pairs(xs):
         if k in d:raise ValueError('Powtórzony klucz.')
         d[k]=v
     return d
+def final_advisory_payload(reply):
+    """Only this no-tools advisory accepts the equivalent direct final arguments.
+    No repair of unknown keys, commands, spelling, types, quoted evidence, or intent.
+    Both representations go through the same independent graph validator.
+    """
+    if type(reply) is not dict or type(reply.get('content')) is not str or reply.get('role','assistant')!='assistant':raise ValueError('Niepotwierdzona odpowiedź modelu.')
+    if reply.get('tool_calls') not in (None,[]) or reply.get('function_call') is not None:raise ValueError('Niepotwierdzona odpowiedź modelu.')
+    raw=reply['content']
+    if not 1<=len(raw)<=48000 or len(raw.encode('utf-8','strict'))>64000:raise ValueError('Niepotwierdzona odpowiedź modelu.')
+    outer=json.loads(raw,object_pairs_hook=_pairs,parse_constant=lambda _:(_ for _ in ()).throw(ValueError('number')))
+    if type(outer)is not dict or set(outer)!={'name','arguments'} or outer['name']!='final' or type(outer['arguments'])is not dict:raise ValueError('Niepotwierdzona odpowiedź modelu.')
+    args=outer['arguments']
+    if set(args)=={'text'} and type(args['text'])is str:payload=args['text']
+    elif set(args)=={'graph','evidence'} and reply.get('role')=='assistant':payload=json.dumps(args,ensure_ascii=False,separators=(',',':'),allow_nan=False)
+    else:raise ValueError('Niepotwierdzona odpowiedź modelu.')
+    # Preserve the old final_text limit; direct JSON gains no larger budget.
+    if not payload.strip() or len(payload)>8000 or len(payload.encode('utf-8','strict'))>32000:raise ValueError('Niepotwierdzona odpowiedź modelu.')
+    return payload
 def validate(raw,profile,objective,operations):
     selected=selected_operations(profile,operations)
     if profile not in PROFILES or type(raw)is not str or len(raw)>16000 or len(raw.encode())>24000 or type(objective)is not str or not 1<=len(objective)<=1000:raise ValueError('Niepotwierdzona propozycja.')
@@ -80,7 +98,6 @@ def propose(state,profile,text,operations):
     text=advice.objective(text);model=state.agent.model
     from managed_engine import ManagedEngine
     from turn_ceiling071 import scope,Mode
-    from conversation_failure070 import final_text
     # Explicit offline program advisory never inherits standard external transport.
     # The existing local model binds its exact endpoint inside this scope.
     with scope(Mode.LOCAL_ONLY):
@@ -88,5 +105,5 @@ def propose(state,profile,text,operations):
             if isinstance(model,ManagedEngine):model=model.warm_advisory_client071()
             elif not hasattr(model,'is_ready') or not model.is_ready():return None
             if model is None:return None
-            return validate(final_text(model.complete([{'role':'system','content':prompt(profile,operations)},{'role':'user','content':text}],[])),profile,text,operations)
+            return validate(final_advisory_payload(model.complete([{'role':'system','content':prompt(profile,operations)},{'role':'user','content':text}],[])),profile,text,operations)
         except (ValueError,TypeError,KeyError,OSError,RuntimeError,RecursionError):return None
