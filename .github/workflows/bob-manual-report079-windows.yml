@@ -1,0 +1,104 @@
+name: Bob 0.79 reviewed manual report native Windows QA
+on:
+  push:
+    branches: [bob/qa-manual-report079-windows-portable]
+    paths: ['qa-work/pracus-manual-report079-windows.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-manual-report079-windows-once
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-manual-report079-windows-portable' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '120d3e3f466087d40f54347944bbfe5e72ba2bfd'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        persist-credentials: false
+        fetch-depth: 3
+    - name: Exact candidate source projection from raw Git objects
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $repo=(Resolve-Path .).Path
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        $exact=Join-Path $runner 'bob-report079-win-exact'
+        $scratch=Join-Path $runner 'bob-report079-win-scratch'
+        if ((Get-Item -LiteralPath $exact -Force -ErrorAction SilentlyContinue) -or (Get-Item -LiteralPath $scratch -Force -ErrorAction SilentlyContinue) -or (Test-Path result)) { throw 'not fresh' }
+        New-Item -ItemType Directory result/result-placeholder | Out-Null
+        Remove-Item -LiteralPath result/result-placeholder
+        New-Item -ItemType Directory result/native-runtime | Out-Null
+        'bob-report079-win-owned' | Set-Content -Encoding utf8 result/native-runtime/owned-scratch.txt
+        New-Item -ItemType Directory $scratch | Out-Null
+        $proof=(Resolve-Path result).Path
+        python -B -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/report079-native/guard079.py']); assert hashlib.sha256(b).hexdigest()=='f1182dc0a1f295f36c60514c5bfc99a1169e42700f26c9749cce51a58f535f9a';exec(compile(b,'exact-report-guard','exec'),{'__name__':'__main__'})" --parent 120d3e3f466087d40f54347944bbfe5e72ba2bfd --tree 533160b567e41240508dcfa260eccf3d471ab25d --branch bob/qa-manual-report079-windows-portable --workflow .github/workflows/bob-manual-report079-windows.yml --marker qa-work/pracus-manual-report079-windows.txt --marker-sha d4e33fcc6db0fd0f4eb242073c2a5f2cbcf907b3dbbd3089359702a3d094648b --activation-delta be24b09d213394f87072c10fd680138eec1da518115a7a3e373f2165f6f8282e --source-delta df8329c17163d30f72bab4c2593d6c81b862f189e3efa03c126374016ad14b16 --source-map d3de53458ea3247395492aca79eb5a3eecd527316192d34da82b696d10ea5a01 --count 5448 --product-map c0de7f6a68a93553299f0a420eb28dde7fe949930ff06f925b0f50c40e54423a --product-count 5445 --exact $exact --proof $proof
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Actual Windows Edge manual source review and native DPAPI restart
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=(Resolve-Path result).Path
+        $exact="$env:RUNNER_TEMP/bob-report079-win-exact"
+        $scratch="$env:RUNNER_TEMP/bob-report079-win-scratch"
+        $receipt=Get-Content "$proof/source-proof.txt" -Raw | ConvertFrom-Json
+        if ($receipt.status -cne 'PASS_EXACT_SOURCE_PROJECTION' -or $receipt.source_map -cne 'd3de53458ea3247395492aca79eb5a3eecd527316192d34da82b696d10ea5a01') { throw 'source proof absent' }
+        if ((Get-FileHash -LiteralPath "$exact/qa-work/report079-native/portable-members079.json" -Algorithm SHA256).Hash.ToLowerInvariant() -cne '5a201d1ba09c4766dd4845c2d59ee94d31eeab030614c140f328e2a3a11445c4') { throw 'portable reference mismatch' }
+        $env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD='1'
+        $env:PLAYWRIGHT_BROWSERS_PATH="$scratch/browser-cache"
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $allowed=@("${env:ProgramFiles(x86)}/Microsoft/Edge/Application/msedge.exe","$env:ProgramFiles/Microsoft/Edge/Application/msedge.exe")
+        $browser=$allowed | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+        if (-not $browser) { throw 'HOLD installed Edge absent' }
+        $browser=(Resolve-Path -LiteralPath $browser).Path
+        $bi=Get-Item -LiteralPath $browser -Force
+        if (($bi.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $bi.PSIsContainer) { throw 'regular installed Edge required' }
+        $dir=$bi.Directory
+        while ($dir) { if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'unexpected Edge path reparse point' }; $dir=$dir.Parent }
+        $browserSha=(Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($browserSha -cne '16a60fd58dc3af1437acd28130f0b14e5bdeffb270ab2bebf2be5b40cdf7ff43' -or $bi.VersionInfo.ProductVersion -cne '159.0.4402.55') { throw 'HOLD exact prior installed Edge differs' }
+        @{distribution='installed_system_Microsoft_Edge';executable_sha256=$browserSha;product_version=$bi.VersionInfo.ProductVersion;preexisting=$true;browser_download=$false} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$proof/native-runtime/system-browser.txt"
+        $env:BOB_DISPOSABLE_HISTORY='1'
+        $env:BOB_REPORT_EDGE=$browser
+        $env:BOB_REPORT_EXACT=$exact
+        $env:BOB_REPORT_PROOF="$proof/native-runtime"
+        $env:PYTHONPATH="$exact/bob-python;$exact/qa-work"
+        $env:TMP="$scratch/temp";$env:TEMP=$env:TMP;$env:TMPDIR=$env:TMP
+        New-Item -ItemType Directory -Path $env:TMP | Out-Null
+        Set-Location $scratch
+        python -B "$exact/qa-work/report079-native/windows079.py" | Tee-Object "$proof/ui.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        if ((Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant() -cne $browserSha) { throw 'Edge changed' }
+        $d=Get-Content "$proof/native-runtime/report079-windows-summary.txt" -Raw | ConvertFrom-Json
+        if ($d.status -cne 'PASS_ACTUAL_WINDOWS_EDGE_DPAPI_MANUAL_REPORT' -or $d.cases.Count -ne 2 -or -not $d.same_owner_restart -or -not $d.both_portable_sources_reopened -or @($d.cases | Where-Object { -not $_.portable_exact_linux_reference -or -not $_.old_exact_deflate_receipts_preserved }).Count -ne 0 -or -not $d.wrong_owner_held -or -not $d.project_unchanged -or -not $d.source_only -or -not $d.no_apk -or -not $d.no_model -or $d.external_requests_blocked -ne 0 -or $d.page_errors.Count -ne 0) { throw 'exact native proof absent' }
+        'manual-report079 windows=0' | Set-Content -Encoding utf8 "$proof/status.txt"
+        Set-Location $env:GITHUB_WORKSPACE
+    - name: Exact owned source and fixture scratch cleanup
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $env:GITHUB_WORKSPACE 'result/native-runtime'
+        New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-report079-win-exact','bob-report079-win-scratch')) {
+          $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+          if ($item) {
+            if ((Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'bob-report079-win-owned') { throw 'ownership proof absent' }
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1)) { throw 'unexpected reparse point' }
+            Remove-Item -LiteralPath $path -Recurse -Force
+          }
+          if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact own report079 Windows scratch absent.' | Set-Content -Encoding utf8 "$proof/../scratch-cleanup.txt"
+    - name: Bounded proof to logs only
+      if: always()
+      shell: pwsh
+      run: python qa-work/emit_final071_proof.py result
