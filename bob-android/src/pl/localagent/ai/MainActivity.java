@@ -8910,20 +8910,21 @@ public class MainActivity extends Activity {
         }
         final String followanswer065=ResearchFollowAnswer065.request(text,anchor);
         if(followanswer065!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(ResearchFollowAnswer065.answer(anchor,followanswer065),null,anchor!=null&&"research".equals(anchor.optString("kind"))?anchor:null);return;}
+        // An independent public goal owns only its own evidence; a failed goal has no old source anchor.
         final String[] tables065=TableResearch065.request(text);
         if(tables065!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            if(tables065.length!=3){chatAppendAnchor(TableResearch065.HOLD,null,anchor);return;}
+            if(tables065.length!=3){chatAppendAnchor(TableResearch065.HOLD,null,null);return;}
             researchJob("Porównuję publiczne tabele…",()->{
                 ResearchPair062.Result result=TableResearch065.run(tables065,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
-                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         final String[] investigation065=ResearchInvestigation065.request(text);
         if(investigation065!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            if(investigation065.length<3){chatAppendAnchor(ResearchInvestigation065.HOLD,null,anchor);return;}
+            if(investigation065.length<3){chatAppendAnchor(ResearchInvestigation065.HOLD,null,null);return;}
             researchJob("Badam publiczne zagadnienia…",()->{
                 ResearchPair062.Result result=ResearchInvestigation065.run(investigation065,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
-                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         final String[] followmatrix067=ResearchMatrix066.follow(text,anchor);
@@ -8936,15 +8937,15 @@ public class MainActivity extends Activity {
         }
         final String[] naturalmatrix066=ResearchMatrix066.request(text);
         if(naturalmatrix066!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            if(naturalmatrix066.length<2){chatAppendAnchor(ResearchMatrix066.HOLD,null,anchor);return;}
+            if(naturalmatrix066.length<2){chatAppendAnchor(ResearchMatrix066.HOLD,null,null);return;}
             researchJob("Porównuję publiczne źródła według kryteriów…",()->{
                 ResearchPair062.Result result=ResearchMatrix066.run(naturalmatrix066,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
-                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Porównanie źródeł zakończone.");};
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Porównanie źródeł zakończone.");};
             });return;
         }
         final String[] adaptive064=ResearchAdaptive064.request(text);
         if(adaptive064!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            if(adaptive064.length!=2){chatAppendAnchor(ResearchAdaptive064.HOLD,null,anchor);return;}
+            if(adaptive064.length!=2){chatAppendAnchor(ResearchAdaptive064.HOLD,null,null);return;}
             researchJob("Sprawdzam publiczne pytanie…",()->{
                 ResearchPair062.Result result=ResearchAdaptive064.run(adaptive064,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
                 return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
@@ -8952,18 +8953,18 @@ public class MainActivity extends Activity {
         }
         final String[] multi063=ResearchMultifacet063.request(text);
         if(multi063!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            if(multi063.length!=4){chatAppendAnchor(ResearchMultifacet063.HOLD,null,anchor);return;}
+            if(multi063.length!=4){chatAppendAnchor(ResearchMultifacet063.HOLD,null,null);return;}
             researchJob("Porównuję dwa tematy pod dwoma kryteriami…",()->{
                 ResearchPair062.Result result=ResearchMultifacet063.run(multi063,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
-                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Porównanie źródeł zakończone.");};
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Porównanie źródeł zakończone.");};
             });return;
         }
         final String[] pair062=ResearchPair062.request(text);
         if(pair062!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            if(pair062.length!=3){chatAppendAnchor(ResearchPair062.HOLD,null,anchor);return;}
+            if(pair062.length!=3){chatAppendAnchor(ResearchPair062.HOLD,null,null);return;}
             researchJob("Porównuję dwa publiczne tematy…",()->{
                 ResearchPair062.Result result=ResearchPair062.run(pair062,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
-                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Porównanie źródeł zakończone.");};
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Porównanie źródeł zakończone.");};
             });return;
         }
         final String[] measure067=ResearchMeasure067.request(text,anchor);
@@ -9319,10 +9320,10 @@ public class MainActivity extends Activity {
         final String[] explicitClaim065=writingIntent?null:ResearchClaim065.request(text);
         final String[] claim065=explicitClaim065!=null?explicitClaim065:writingIntent||clarifyLocal||!"chat".equals(ChatProtocol.intent(text))||DiagnosisProtocol.symptom(text)||Followup.resumePatch(text)||Followup.repairCheck(text)?null:ResearchClaimNatural067.request(text);
         if(claim065!=null){hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            if(claim065.length!=2){chatAppendAnchor(ResearchClaim065.HOLD,null,anchor);return;}
+            if(claim065.length!=2){chatAppendAnchor(ResearchClaim065.HOLD,null,null);return;}
             researchJob("Weryfikuję publiczne stwierdzenie…",()->{
                 ResearchPair062.Result result=ResearchClaim065.run(claim065,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
-                return ()->{chatAppendAnchor(result.text,null,result.evidence==null?anchor:result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
+                return ()->{chatAppendAnchor(result.text,null,result.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         final String explicitResearch=writingIntent?null:ResearchPolicy.explicitReadQuery(text);
@@ -9404,10 +9405,10 @@ public class MainActivity extends Activity {
         final String[][] twoQuestions069=clarifyLocal||writingIntent||!"chat".equals(ChatProtocol.intent(text))||DiagnosisProtocol.symptom(text)||Followup.resumePatch(text)||Followup.repairCheck(text)?null:ResearchTwoQuestions069.request(text);
         if(twoQuestions069!=null&&(ResearchPolicy.newTopic(text)||anchor==null||!Arrays.asList("patch","material","writing","project_read").contains(anchor.optString("kind")))){
             hideKeyboard();chatInput.setText("");chatAppend("user",text);
-            if(twoQuestions069.length==0){chatAppendAnchor(ResearchTwoQuestions069.HOLD,null,anchor);return;}
+            if(twoQuestions069.length==0){chatAppendAnchor(ResearchTwoQuestions069.HOLD,null,null);return;}
             researchJob("Sprawdzam dwa samodzielne publiczne pytania…",()->{
                 ResearchPair062.Result r=ResearchTwoQuestions069.run(twoQuestions069,msg->researchEvent(()->researchProgress(msg)),(url,title,body)->researchEvent(()->researchPreview(url,title,body)));
-                return ()->{chatAppendAnchor(r.text,null,r.evidence!=null?r.evidence:anchor);status.setText("Sprawdzanie źródeł zakończone.");};
+                return ()->{chatAppendAnchor(r.text,null,r.evidence);status.setText("Sprawdzanie źródeł zakończone.");};
             });return;
         }
         final String researchQuery=clarifyLocal||writingIntent||!"chat".equals(ChatProtocol.intent(text))||DiagnosisProtocol.symptom(text)||Followup.resumePatch(text)||Followup.repairCheck(text)?null:ResearchPolicy.query(text);
