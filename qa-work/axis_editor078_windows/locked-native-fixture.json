@@ -1,0 +1,222 @@
+{
+  "goal": "R\u0119cznie zdefiniowany zestaw cz\u0119\u015bci",
+  "independent_contacts": [
+    {
+      "axis": 2,
+      "lower": "czesc1",
+      "samples_m": [
+        [
+          0.07,
+          -0.05,
+          0.04
+        ],
+        [
+          0.13,
+          -0.05,
+          0.04
+        ],
+        [
+          0.1,
+          0.05,
+          0.04
+        ]
+      ],
+      "upper": "czesc2"
+    },
+    {
+      "axis": 0,
+      "lower": "czesc2",
+      "samples_m": [
+        [
+          0.15,
+          -0.08,
+          0.055
+        ],
+        [
+          0.15,
+          -0.06,
+          0.055
+        ],
+        [
+          0.15,
+          -0.07,
+          0.085
+        ]
+      ],
+      "upper": "czesc3"
+    }
+  ],
+  "revision": {
+    "material": [
+      37,
+      52,
+      63,
+      65,
+      70
+    ],
+    "name": "czesc2",
+    "pivot": [
+      1,
+      0,
+      -2
+    ]
+  },
+  "solid_controls": [
+    {
+      "axis": 2,
+      "point_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "axis": 0,
+      "point_m": [
+        0,
+        -0.05,
+        0.2
+      ]
+    },
+    {
+      "axis": 1,
+      "point_m": [
+        -0.05,
+        0,
+        0.2
+      ]
+    }
+  ],
+  "spec": {
+    "contacts": [
+      [
+        "czesc1",
+        "czesc2"
+      ],
+      [
+        "czesc2",
+        "czesc3",
+        "x"
+      ]
+    ],
+    "parts": [
+      {
+        "center": [
+          10,
+          0,
+          2
+        ],
+        "dimensions": [
+          10,
+          20,
+          4
+        ],
+        "holes": [],
+        "id": "czesc1",
+        "material": [
+          37,
+          52,
+          63,
+          12,
+          70
+        ],
+        "pivot": [
+          0,
+          0,
+          -2
+        ],
+        "shape": "box"
+      },
+      {
+        "center": [
+          0,
+          0,
+          14
+        ],
+        "dimensions": [
+          30,
+          20,
+          20
+        ],
+        "holes": [
+          {
+            "shape": "box",
+            "size": [
+              4,
+              4
+            ],
+            "xy": [
+              -10,
+              -5
+            ]
+          },
+          {
+            "axis": "x",
+            "shape": "circle",
+            "size": [
+              4,
+              4
+            ],
+            "uv": [
+              5,
+              0
+            ]
+          },
+          {
+            "axis": "y",
+            "shape": "box",
+            "size": [
+              4,
+              4
+            ],
+            "uv": [
+              8,
+              6
+            ]
+          }
+        ],
+        "id": "czesc2",
+        "material": [
+          37,
+          52,
+          63,
+          12,
+          70
+        ],
+        "pivot": [
+          0,
+          0,
+          -2
+        ],
+        "shape": "box"
+      },
+      {
+        "center": [
+          18,
+          -7,
+          7
+        ],
+        "dimensions": [
+          6,
+          4,
+          6
+        ],
+        "holes": [],
+        "id": "czesc3",
+        "material": [
+          40,
+          45,
+          50,
+          70,
+          30
+        ],
+        "pivot": [
+          -3,
+          0,
+          -3
+        ],
+        "shape": "box"
+      }
+    ]
+  }
+}
