@@ -1,0 +1,153 @@
+name: Bob 0.79 actual Windows reviewed local ZIP restore QA
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+jobs:
+  windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-restore079-windows'
+      && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private
+      == false && github.run_attempt == 1 && github.event.created == false && github.event.forced
+      == false && github.event.deleted == false && github.event.before == 'c763ea6965aa416e010f3246b56496228aaf3707'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      BOB_REVIEWED_PARENT: c763ea6965aa416e010f3246b56496228aaf3707
+      BOB_REVIEWED_TREE: 4960d00eeb04af49374157f4dccab8612c9e0fd2
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 3
+    - name: Exact source-only projection and prior pinned test dependency
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import hashlib,json,os,pathlib,re,subprocess
+        repo=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True);runner=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+        assert runner!=pathlib.Path(runner.anchor) and repo not in runner.parents
+        head=os.environ['GITHUB_SHA'];parent=os.environ['BOB_REVIEWED_PARENT'];tree=os.environ['BOB_REVIEWED_TREE']
+        def git(*a):return subprocess.check_output(['git','-C',str(repo),*a],timeout=90)
+        def sha(b):return hashlib.sha256(b).hexdigest()
+        def need(x,msg):
+         if not x:raise RuntimeError(msg)
+        need(re.fullmatch('[a-f0-9]{40}',head) and re.fullmatch('[a-f0-9]{40}',parent) and re.fullmatch('[a-f0-9]{40}',tree),'unbound reviewed source-only parent')
+        need(json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8-sig'))['before']==parent,'event parent mismatch')
+        need(git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==parent and git('rev-parse',parent+'^{tree}').decode().strip()==tree,'activation parent/tree mismatch')
+        need(git('rev-parse','HEAD~2').decode().strip()=='60022c0f52a8b45c0b4be4b6fb82e69e92852a4a' and git('rev-parse','60022c0f52a8b45c0b4be4b6fb82e69e92852a4a^{tree}').decode().strip()=='706241ee3d2a612792960de3cec400e82e8388b4','exact reviewed 0.78 base mismatch')
+        def read_delta(before,after,expected):
+         b=git('diff','--no-renames','--name-status','-z',before,after);need(sha(b)==expected,'exact status/path mismatch')
+         x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+         rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)}
+         need(len(rows)==(len(x)-1)//2,'duplicate delta path');return rows
+        a=read_delta('HEAD^','HEAD','7cb3d6b2248607b2345d639c16bf562a9790ed49113f390b783b63bb53768684');need(a=={'.github/workflows/bob-restore079-windows-QA.yml': 'A', 'qa-work/pracus-restore079-windows-QA.txt': 'A'},'exact two activation A')
+        s=read_delta('HEAD~2','HEAD^','ebd953b52614ae50cbf65c8848aedc27da176e8b4f0242bb1d8933f78db4d8a8')
+        modified={'bob-python/gui.py': ('d0ed9fbb21b5dafc5037f4007c6cdb7123808a6cd93f976046dbbfd0d20493c0', 'e967ee0e44354f7a462a5d1d446a0b36cc10ca556a1090d3c5a33f753bc24fd2')};added={'bob-python/local_restore079.py': '901e52a085d234dedaacb3411ed0a3ab14182ef9c0f18a6641fe35080bcaa4f1', 'bob-python/restore_panel079.py': 'ec8e7da4f670d4946d95403b525237d2665be6649959ef76c7bc336695d7babf', 'qa-work/restore079/test_restore079.py': '8f38fcd13b83c814957e6f0612e8d3efd4c50268b5b5d56208e93099ffe045fd', 'qa-work/restore079/windows079.py': '04e9a3d07f401ba3ccb4660aaed03690403bfcc500400947338bdd442770390a'}
+        need(s=={**{k:'M' for k in modified},**{k:'A' for k in added}},'exact source-only 1M4A')
+        marker='qa-work/pracus-restore079-windows-QA.txt';raw=git('cat-file','blob','HEAD:'+marker)
+        need(sha(raw)=='6bed9fb7fa97627393444ce5b8e07bbd62f0e4b01be442346b12bee85868b20c','exact marker raw Git blob hash')
+        exact=runner/'bob-restore079-exact';scratch=runner/'bob-restore079-scratch'
+        need(not exact.exists() and not exact.is_symlink() and not scratch.exists() and not scratch.is_symlink(),'fresh isolated paths required')
+        proof=repo/'result';proof.mkdir(exist_ok=True);native=proof/'native-runtime';native.mkdir(exist_ok=True)
+        (native/'owned-scratch.txt').write_text('bob-restore079-owned\n')
+        scratch.mkdir()
+        # Exact preexisting reviewed materializer; raw Git objects, never CRLF checkout.
+        script=git('cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py')
+        need(sha(script)=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4','materializer source pin mismatch')
+        ns={'__name__':'reviewed_materializer'};exec(compile(script,'reviewed-materializer','exec'),ns)
+        hashes=ns['materialize'](repo,exact,head)
+        need(len(hashes)==5444,'exact full source count')
+        def manifest(x):return sha((json.dumps(x,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+        parent_map={k:v for k,v in hashes.items() if k not in a}
+        need(len(parent_map)==5442 and manifest(parent_map)=='a80860b88f615bd2af9c1f34dfa6ce46de3abf7b7dfccc68378879ed65bed854','exact parent projection')
+        projected={k:v for k,v in parent_map.items() if k not in s}
+        for k,(before,after) in modified.items():
+         need(parent_map[k]==after,'modified-after SHA mismatch: '+k)
+         raw=git('cat-file','blob','HEAD~2:'+k);need(sha(raw)==before,'modified-before SHA mismatch: '+k);projected[k]=before
+        for k,after in added.items():need(parent_map[k]==after,'added-after SHA mismatch: '+k)
+        need(len(projected)==5438 and manifest(projected)=='4cff092c1e819f96a0ef562db58b0162ebcf1a201aa730a3d3f6b232c35494dd','restored exact 0.78 selected base')
+        product={k:v for k,v in parent_map.items() if not k.startswith('qa-work/restore079/')}
+        need(len(product)==5440 and manifest(product)=='2f037a10e7d2d81c10f6e7c6663969fe5004d6f3705eac07e95ca2291743a9a2','exact candidate product map')
+        (proof/'source.txt').write_bytes((head+'\n').encode());(proof/'source-parent.txt').write_bytes((parent+'\n').encode())
+        record={'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':parent,'parent_tree':tree,'base_count':len(projected),'base_map_sha256':manifest(projected),'product_count':len(product),'product_map_sha256':manifest(product),'source_only_count':len(parent_map),'source_only_map_sha256':manifest(parent_map),'full_count':len(hashes),'full_map_sha256':manifest(hashes),'source_delta_sha256':'ebd953b52614ae50cbf65c8848aedc27da176e8b4f0242bb1d8933f78db4d8a8','activation_delta_sha256':'7cb3d6b2248607b2345d639c16bf562a9790ed49113f390b783b63bb53768684' }
+        (proof/'source-proof.txt').write_bytes((json.dumps(record,sort_keys=True)+'\n').encode())
+        print(json.dumps(record,sort_keys=True))
+
+        '@ | python -
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Actual Windows Edge reviewed ZIP restore, State/atomic rename and exact cleanup
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=(Resolve-Path result).Path
+        $exact="$env:RUNNER_TEMP/bob-restore079-exact"
+        $scratch="$env:RUNNER_TEMP/bob-restore079-scratch"
+        if ((Get-Content "$proof/source-proof.txt" -Raw | ConvertFrom-Json).status -cne 'PASS_EXACT_SOURCE_PROJECTION') { throw 'source proof absent' }
+        $allowed=@("${env:ProgramFiles(x86)}/Microsoft/Edge/Application/msedge.exe","$env:ProgramFiles/Microsoft/Edge/Application/msedge.exe")
+        $browser=$allowed | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+        if (-not $browser) { throw 'HOLD prior installed Edge not present' }
+        $browser=(Resolve-Path -LiteralPath $browser).Path
+        $bi=Get-Item -LiteralPath $browser -Force
+        if (($bi.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $bi.PSIsContainer) { throw 'system browser must be a regular file' }
+        $dir=$bi.Directory
+        while ($dir) { if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'unexpected browser path reparse point' }; $dir=$dir.Parent }
+        $browserSha=(Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant();$browserVersion=$bi.VersionInfo.ProductVersion
+        if ($browserSha -cne '16a60fd58dc3af1437acd28130f0b14e5bdeffb270ab2bebf2be5b40cdf7ff43' -or $browserVersion -cne '159.0.4402.55') { throw 'HOLD installed Edge differs from prior passing identity' }
+        @{distribution='installed_system_Microsoft_Edge';executable_sha256=$browserSha;product_version=$browserVersion;preexisting=$true;browser_download=$false} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$proof/native-runtime/system-browser.txt"
+        $env:BOB_DISPOSABLE_HISTORY='1'
+        $env:PYTHONPATH="$exact/bob-python;$exact/qa-work/restore079"
+        $env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD='1'
+        $env:PLAYWRIGHT_BROWSERS_PATH="$scratch/browser-cache"
+        # Parent user's normal HOME and browser policy are unchanged; only temp under
+        # known fresh scratch and backend child HOME as defined in the fixture.
+        $env:TMP="$scratch/temp";$env:TEMP=$env:TMP;$env:TMPDIR=$env:TMP
+        New-Item -ItemType Directory -Path $env:TMP | Out-Null
+        Set-Location $scratch
+        python -c "import os,sys; assert os.name=='nt' and sys.platform=='win32'; print(sys.version); print('ACTUAL_WINDOWS_HOST')" | Tee-Object "$proof/native-runtime/state-platform.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -B "$exact/qa-work/restore079/test_restore079.py" 2>&1 | Tee-Object "$proof/state-proof.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        if (-not (Select-String -Path "$proof/state-proof.txt" -SimpleMatch 'Ran 7 tests') -or -not (Select-String -Path "$proof/state-proof.txt" -Pattern '^OK$')) { throw 'native State proof absent' }
+        python -B "$exact/qa-work/restore079/windows079.py" --proof-dir "$proof" --browser "$browser" | Tee-Object "$proof/ui.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        if ((Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant() -cne $browserSha) { throw 'system browser changed' }
+        $d=Get-Content -Raw "$proof/native-runtime/restore079-summary.txt" | ConvertFrom-Json
+        if ($d.status -cne 'PASS_ACTUAL_WINDOWS_EDGE_RESTORE079' -or -not $d.actual_windows_edge -or -not $d.visible_review_commit_cancel -or -not $d.real_wall_expiry -or -not $d.confirmation_false_held -or -not $d.wrong_digest_replay_cancel_stale_parent_restart_held -or -not $d.actual_owner_turn_stale_held -or -not $d.old_synthetic_personal_note_unchanged -or -not $d.destination_exact -or -not $d.source_and_existing_db_unchanged -or $d.owned_children_reaped -ne 2 -or $d.external_page_requests -ne 0 -or $d.python_nonloopback_attempts -ne 0 -or $d.page_errors -ne 0 -or $d.auth_origin_denied -ne 3 -or -not $d.no_model -or -not $d.disposable_fixture_absent -or ($d.members.PSObject.Properties | Measure-Object).Count -ne 3) { throw 'actual bounded restore proof absent' }
+        if (-not (Select-String -Path "$proof/ui.txt" -SimpleMatch 'PASS_ACTUAL_WINDOWS_EDGE_RESTORE079')) { throw 'actual UI PASS absent' }
+        'restore079 windows=0' | Set-Content -Encoding utf8 "$proof/status.txt"
+    - name: Exact owned scratch cleanup
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $proof=Join-Path $env:GITHUB_WORKSPACE 'result/native-runtime'
+        New-Item -ItemType Directory -Force $proof | Out-Null
+        $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+        if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+        foreach ($name in @('bob-restore079-exact','bob-restore079-scratch')) {
+         $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+         if ($item) {
+          if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'bob-restore079-owned') { throw 'no prior fresh path ownership proof' }
+          if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+          if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+          Remove-Item -LiteralPath $path -Recurse -Force
+         }
+         if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+        }
+        'PASS exact owned restore079 source and synthetic scratch roots absent.' | Set-Content -Encoding utf8 "$proof/scratch-cleanup.txt"
+    - name: Bounded proof to logs only
+      if: always()
+      run: |
+        python qa-work/emit_final071_proof.py result
+'on':
+  push:
+    branches:
+    - bob/qa-restore079-windows
+    paths:
+    - qa-work/pracus-restore079-windows-QA.txt
