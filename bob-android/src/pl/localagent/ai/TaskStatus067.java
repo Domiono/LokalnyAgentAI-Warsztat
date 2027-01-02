@@ -6,6 +6,13 @@ final class TaskStatus067{
  static final String IDLE="Nie mam bieżącego zadania wykonywanego w tle w tej aplikacji.",NO_EVIDENCE="Nie mam też potwierdzonego wyniku ostatniej pracy. Podaj zadanie, którym mam się zająć.",WAIT="Nie uruchamiam kolejnych działań bez Twojego polecenia.";
  static final Set<String> REQUESTS=new HashSet<>(Arrays.asList("jak idzie","jak idzie praca","jak idzie zadanie","i jak","i jak idzie","i jak postepy","jak postepy","jakie postepy","na czym stoimy","na jakim etapie jestes","co juz zrobiles","co do tej pory zrobiles","pracujesz","czy pracujesz","czy jeszcze pracujesz","status","jaki status"));
  static boolean request(String t){return t!=null&&t.length()<=160&&REQUESTS.contains(NaturalChat.fold(t).replaceAll("\\s+"," ").replaceFirst("[ .!?]+$",""));}
+ /** The Activity supplies its live owner and actual pending snapshot. No tool authority. */
+ static UnfulfilledGoal073.Resolved preserveUnmetIdle(JSONArray history,String project,String text,PendingControl066.Snapshot s,boolean peerClear)throws Exception{
+  if(!peerClear||!request(text)||!UnfulfilledGoal073.safe(text)||s==null||!s.entries.isEmpty()||s.running||s.dormant)return null;
+  UnfulfilledGoal073.Bound b=UnfulfilledGoal073.verifiedGoal(history,project);
+  if(b==null||!UnfulfilledGoal073.NEEDS.equals(b.state)||b.depth>=4)return null;
+  return new UnfulfilledGoal073.Resolved(UnfulfilledGoal073.statusResponse(b.goal),UnfulfilledGoal073.mark(project,text,b.root,b.depth+1,UnfulfilledGoal073.STATUS));
+ }
  static JSONObject keepRead(JSONArray h,JSONObject a,String project)throws Exception{
   JSONObject keep=new JSONObject(a.toString());JSONObject m=MeasurementFollow067.previous(h,a,project);
   if(m!=null)return MeasurementFollow067.add(keep,m);
