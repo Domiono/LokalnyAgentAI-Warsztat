@@ -1,0 +1,66 @@
+[
+  {
+    "id": "U01",
+    "goal": "Zrób model 3D wierzy obserwacyjnej z trzema pomostami",
+    "follow": "Niech z lewej będzie zadaszenie.",
+    "action": "continue",
+    "after": "Dopracuj",
+    "expected": "selected_same_no_output"
+  },
+  {
+    "id": "U02",
+    "goal": "Zrób model 3D zabudowanej figury ogrodowej",
+    "follow": "Wolałbym w niej inny otwór.",
+    "action": "discard",
+    "after": "Kontynuuj",
+    "expected": "discard_no_reuse"
+  },
+  {
+    "id": "U03",
+    "goal": "Zrób model 3D składanego kiosku na plaży",
+    "follow": "Ma jeszcze mieć boczną osłonę.",
+    "action": "continue",
+    "restart": true,
+    "expected": "persist_selected_and_reject_old_token"
+  },
+  {
+    "id": "U04",
+    "goal": "Zrób model 3D dekoracyjnej bramy na festyn",
+    "follow": "Chciałbym ją w innym kolorze.",
+    "action": "continue",
+    "new_goal": "Ile wynosi 15 razy 3?",
+    "expected": "stale_new_independent_goal"
+  },
+  {
+    "id": "U05",
+    "goal": "Zrób model 3D kamiennego labiryntu",
+    "follow": "Niech w środku będzie pusty plac.",
+    "action": "discard",
+    "foreign": true,
+    "expected": "foreign_scope_hold"
+  },
+  {
+    "id": "U06",
+    "goal": "Zrób model 3D makiety toru kolejki górskiej",
+    "follow": "Jeszcze dodaj jeden poziom.",
+    "action": "continue",
+    "clear_recreate": true,
+    "expected": "old_token_after_clear_hold"
+  },
+  {
+    "id": "U07",
+    "goal": "Zrób model 3D zadaszonej studni na dziedzińcu",
+    "follow": "A jeśli damy jej dodatkowe podpory?",
+    "action": "continue",
+    "draft": "Nowy niezapisany tekst użytkownika",
+    "expected": "new_draft_hold"
+  },
+  {
+    "id": "U08",
+    "goal": "Zrób model 3D przestrzennej instalacji przy fontannie",
+    "follow": "Chciałbym mieć w niej drugi moduł.",
+    "action": "discard",
+    "peer_review": true,
+    "expected": "new_peer_owner_hold_unchanged"
+  }
+]

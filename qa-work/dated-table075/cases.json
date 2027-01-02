@@ -1,0 +1,153 @@
+[
+  {
+    "expected": [
+      [
+        "Loans (count)",
+        "132",
+        "127",
+        "different_values"
+      ]
+    ],
+    "id": "library",
+    "left": [
+      [
+        [
+          "Branch",
+          "Date",
+          "Loans (count)"
+        ],
+        [
+          "Cedar",
+          "2027-02-11",
+          "132"
+        ]
+      ]
+    ],
+    "query": "Loans Cedar 2027-02-11",
+    "right": [
+      [
+        [
+          "Date",
+          "Loans (count)",
+          "Branch"
+        ],
+        [
+          "2027-02-11",
+          "127",
+          "Cedar"
+        ]
+      ]
+    ]
+  },
+  {
+    "expected": [
+      [
+        "Volume (L)",
+        "500.00",
+        "500",
+        "same_value"
+      ]
+    ],
+    "id": "plant",
+    "left": [
+      [
+        [
+          "Station",
+          "Date",
+          "Volume (L)"
+        ],
+        [
+          "Alder",
+          "2027-02-12",
+          "500.00"
+        ]
+      ]
+    ],
+    "query": "Volume Alder 2027-02-12",
+    "right": [
+      [
+        [
+          "Station",
+          "Date",
+          "Volume (L)"
+        ],
+        [
+          "Alder",
+          "2027-02-12",
+          "500"
+        ]
+      ]
+    ]
+  },
+  {
+    "expected": [],
+    "id": "body-unit",
+    "left": [
+      [
+        [
+          "Station",
+          "Date",
+          "Volume (L)"
+        ],
+        [
+          "Alder",
+          "2027-02-12",
+          "7 kg"
+        ]
+      ]
+    ],
+    "query": "Volume Alder 2027-02-12",
+    "right": [
+      [
+        [
+          "Station",
+          "Date",
+          "Volume (L)"
+        ],
+        [
+          "Alder",
+          "2027-02-12",
+          "500"
+        ]
+      ]
+    ]
+  },
+  {
+    "expected": [],
+    "id": "duplicate",
+    "left": [
+      [
+        [
+          "Station",
+          "Date",
+          "Volume (L)"
+        ],
+        [
+          "Alder",
+          "2027-02-12",
+          "500"
+        ],
+        [
+          "Alder",
+          "2027-02-12",
+          "510"
+        ]
+      ]
+    ],
+    "query": "Volume Alder 2027-02-12",
+    "right": [
+      [
+        [
+          "Station",
+          "Date",
+          "Volume (L)"
+        ],
+        [
+          "Alder",
+          "2027-02-12",
+          "500"
+        ]
+      ]
+    ]
+  }
+]

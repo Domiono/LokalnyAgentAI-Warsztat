@@ -85,7 +85,7 @@ class Test(unittest.TestCase):
   # Use actual CSV/PNG/WAV fixture in a different temp project, preserving originals.
   with tempfile.TemporaryDirectory() as td:
    import io,struct,zlib,wave
-   root=Path(td);w,h=400,220
+   root=Workspace(td).root;w,h=400,220
    def chunk(t,x):return struct.pack('>I',len(x))+t+x+struct.pack('>I',zlib.crc32(t+x)&0xffffffff)
    png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress((b'\0'+b'\0'*(w*3))*h))+chunk(b'IEND',b'')
    stream=io.BytesIO()
