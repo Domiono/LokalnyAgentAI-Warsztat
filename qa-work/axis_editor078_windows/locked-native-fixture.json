@@ -1,0 +1,429 @@
+{
+  "goal": "Ręcznie zatwierdzony okrągły element Y z prostokątnym przelotem, uchwytem i oddzielną pionową częścią.",
+  "id": "round_crosspiece_y",
+  "independent_contacts": [
+    {
+      "axis": 1,
+      "lower": "round_y",
+      "samples_m": [
+        [
+          0.04,
+          0.1,
+          0.08
+        ],
+        [
+          0.06,
+          0.1,
+          0.08
+        ],
+        [
+          0.05,
+          0.1,
+          0.12
+        ]
+      ],
+      "upper": "support"
+    },
+    {
+      "axis": 2,
+      "lower": "support",
+      "samples_m": [
+        [
+          0.045,
+          0.125,
+          0.14
+        ],
+        [
+          0.055,
+          0.125,
+          0.14
+        ],
+        [
+          0.05,
+          0.14,
+          0.14
+        ]
+      ],
+      "upper": "upright"
+    }
+  ],
+  "revision": {
+    "material": [
+      55,
+      45,
+      35,
+      20,
+      80
+    ],
+    "name": "round_y",
+    "pivot": [
+      1,
+      -9,
+      0
+    ]
+  },
+  "solid_controls": [
+    {
+      "axis": 1,
+      "name": "round_y",
+      "point_m": [
+        0.045,
+        0,
+        0.12
+      ]
+    }
+  ],
+  "spec": {
+    "contacts": [
+      [
+        "round_y",
+        "support",
+        "y"
+      ],
+      [
+        "support",
+        "upright"
+      ]
+    ],
+    "parts": [
+      {
+        "axis": "y",
+        "center": [
+          0,
+          0,
+          10
+        ],
+        "dimensions": [
+          18,
+          20,
+          18
+        ],
+        "holes": [
+          {
+            "axis": "y",
+            "shape": "box",
+            "size": [
+              4,
+              6
+            ],
+            "uv": [
+              -3,
+              -1
+            ]
+          }
+        ],
+        "id": "round_y",
+        "material": [
+          40,
+          51,
+          60,
+          45,
+          50
+        ],
+        "pivot": [
+          0,
+          -10,
+          0
+        ],
+        "shape": "circle"
+      },
+      {
+        "center": [
+          5,
+          13,
+          10
+        ],
+        "dimensions": [
+          5,
+          6,
+          8
+        ],
+        "holes": [],
+        "id": "support",
+        "material": [
+          43,
+          36,
+          26,
+          10,
+          70
+        ],
+        "pivot": [
+          0,
+          -3,
+          -4
+        ],
+        "shape": "box"
+      },
+      {
+        "center": [
+          5,
+          13,
+          16.5
+        ],
+        "dimensions": [
+          4,
+          4,
+          5
+        ],
+        "holes": [],
+        "id": "upright",
+        "material": [
+          65,
+          60,
+          55,
+          70,
+          30
+        ],
+        "pivot": [
+          0,
+          0,
+          -2.5
+        ],
+        "shape": "circle"
+      }
+    ]
+  },
+  "valid_but_old_saved_axis_replacement": {
+    "contacts": [
+      [
+        "round_y",
+        "support",
+        "x"
+      ],
+      [
+        "support",
+        "upright"
+      ]
+    ],
+    "parts": [
+      {
+        "axis": "x",
+        "center": [
+          0,
+          0,
+          10
+        ],
+        "dimensions": [
+          20,
+          18,
+          18
+        ],
+        "holes": [
+          {
+            "axis": "x",
+            "shape": "box",
+            "size": [
+              4,
+              6
+            ],
+            "uv": [
+              -3,
+              -1
+            ]
+          }
+        ],
+        "id": "round_y",
+        "material": [
+          40,
+          51,
+          60,
+          45,
+          50
+        ],
+        "pivot": [
+          -10,
+          0,
+          0
+        ],
+        "shape": "circle"
+      },
+      {
+        "center": [
+          13,
+          5,
+          10
+        ],
+        "dimensions": [
+          6,
+          5,
+          8
+        ],
+        "holes": [],
+        "id": "support",
+        "material": [
+          43,
+          36,
+          26,
+          10,
+          70
+        ],
+        "pivot": [
+          -3,
+          0,
+          -4
+        ],
+        "shape": "box"
+      },
+      {
+        "center": [
+          13,
+          5,
+          16.5
+        ],
+        "dimensions": [
+          4,
+          4,
+          5
+        ],
+        "holes": [],
+        "id": "upright",
+        "material": [
+          65,
+          60,
+          55,
+          70,
+          30
+        ],
+        "pivot": [
+          0,
+          0,
+          -2.5
+        ],
+        "shape": "circle"
+      }
+    ]
+  },
+  "x_case": {
+    "goal": "Ręcznie zatwierdzony element okrągły X z otworem osiowym i osobnym płaskim stykiem.",
+    "id": "round_crosspiece",
+    "independent_contacts": [
+      {
+        "axis": 0,
+        "lower": "round",
+        "samples_m": [
+          [
+            0.12,
+            0.035,
+            0.08
+          ],
+          [
+            0.12,
+            0.055,
+            0.08
+          ],
+          [
+            0.12,
+            0.045,
+            0.12
+          ]
+        ],
+        "upper": "end_tab"
+      }
+    ],
+    "revision": {
+      "material": [
+        48,
+        42,
+        38,
+        25,
+        65
+      ],
+      "name": "round",
+      "pivot": [
+        -10,
+        1,
+        0
+      ]
+    },
+    "solid_controls": [
+      {
+        "axis": 0,
+        "name": "round",
+        "point_m": [
+          0,
+          0.04,
+          0.12
+        ]
+      }
+    ],
+    "spec": {
+      "contacts": [
+        [
+          "round",
+          "end_tab",
+          "x"
+        ]
+      ],
+      "parts": [
+        {
+          "axis": "x",
+          "center": [
+            0,
+            0,
+            10
+          ],
+          "dimensions": [
+            24,
+            16,
+            16
+          ],
+          "holes": [
+            {
+              "axis": "x",
+              "shape": "circle",
+              "size": [
+                4,
+                4
+              ],
+              "uv": [
+                -2,
+                0
+              ]
+            }
+          ],
+          "id": "round",
+          "material": [
+            50,
+            55,
+            60,
+            55,
+            35
+          ],
+          "pivot": [
+            -12,
+            0,
+            0
+          ],
+          "shape": "circle"
+        },
+        {
+          "center": [
+            15,
+            5,
+            10
+          ],
+          "dimensions": [
+            6,
+            5,
+            6
+          ],
+          "holes": [],
+          "id": "end_tab",
+          "material": [
+            40,
+            30,
+            25,
+            10,
+            75
+          ],
+          "pivot": [
+            -3,
+            0,
+            -3
+          ],
+          "shape": "box"
+        }
+      ]
+    }
+  }
+}

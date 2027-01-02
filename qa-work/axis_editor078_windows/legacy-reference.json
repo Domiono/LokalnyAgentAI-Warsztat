@@ -1,0 +1,79 @@
+{
+  "sha256": "d34f002ff6b6904884ed2c5f890edb0040793e202df115abfc3b4e37a14983a3",
+  "spec": {
+    "contacts": [
+      [
+        "base",
+        "cap"
+      ]
+    ],
+    "parts": [
+      {
+        "center": [
+          0,
+          0,
+          2
+        ],
+        "dimensions": [
+          18,
+          14,
+          4
+        ],
+        "holes": [],
+        "id": "base",
+        "material": [
+          40,
+          50,
+          60,
+          10,
+          60
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "shape": "box"
+      },
+      {
+        "center": [
+          0,
+          0,
+          6
+        ],
+        "dimensions": [
+          12,
+          10,
+          4
+        ],
+        "holes": [
+          {
+            "shape": "circle",
+            "size": [
+              2,
+              2
+            ],
+            "xy": [
+              0,
+              0
+            ]
+          }
+        ],
+        "id": "cap",
+        "material": [
+          50,
+          40,
+          30,
+          30,
+          70
+        ],
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "shape": "box"
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "bob-android/src/pl/localagent/ai/GeometryTypedPlan070.java": {
+    "after": "98c3437a8e701d3a10044a2988a7f350c86a79ed305c492bc03e4a142438000a",
+    "before": "0ebe2606e8bba9d220caf50116d80f6f50bdef211360168e00b5db821e9c8407",
+    "bytes": 9062
+  },
+  "bob-android/src/pl/localagent/ai/SpatialAssembly075.java": {
+    "after": "83dc859dfb5fc5ab22c87406b58106cee9b469a0d6cb7e5b4a68f37a53c834d6",
+    "before": "40da742604d0f8f3a1fd6b65971b415a85389c5434e3062aaaf9e90505cdb3c6",
+    "bytes": 12339
+  },
+  "bob-android/src/pl/localagent/ai/SpatialAssemblyVisual075.java": {
+    "after": "b0b1f1b9bc8488db7eb033aac2a1da3234bc814ec025ec996fd36d8c6a17eca9",
+    "before": "65b0b4acd29cf857c31b8f3d044bdc96668c724ecd1b7f7c264d3975ef861440",
+    "bytes": 16814
+  },
+  "bob-python/geometry_form070.py": {
+    "after": "43c38df3754f486189660a45298d43693d9b98dca7d51522a1d9d7f46c6b5bc8",
+    "before": "2afc4726e8e0d73da0ec2a4b7113ff8a0dfa124862fa5372ae8c9f83b585427f",
+    "bytes": 4630
+  },
+  "bob-python/gui.py": {
+    "after": "82dc75bd3b1e1ec8e67d6f3b10df64f0b8a5bf17ec6196204e79705a158d171b",
+    "before": "d0ed9fbb21b5dafc5037f4007c6cdb7123808a6cd93f976046dbbfd0d20493c0",
+    "bytes": 216889
+  },
+  "bob-python/spatial_assembly075.py": {
+    "after": "12fd017049ae5fd48f0b05f96c0b544be200c3f7747835bd05ba715edce59272",
+    "before": "c744b7e7c01817dd709c8d01f6bc753faea8da5977f984d14575c54c537dab51",
+    "bytes": 13244
+  }
+}
