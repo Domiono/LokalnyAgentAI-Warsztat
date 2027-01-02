@@ -1,0 +1,1 @@
+One reviewed standard public Linux x86_64 synthetic Gemma E2B CPU QA attempt after independently verified route metadata correction only; no automatic tools, no model deployment; do not rerun.
