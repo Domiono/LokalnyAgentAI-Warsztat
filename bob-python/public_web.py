@@ -119,11 +119,45 @@ class PinnedHTTPS(http.client.HTTPSConnection):
         raw=socket.create_connection((self.ip,443),self.timeout)
         try:self.sock=self._context.wrap_socket(raw,server_hostname=self.host)
         except Exception:raw.close();raise
+class _ClosedDetails:
+    """Filter static collapsed details before the public capture fan-out.
+
+    Only the first direct summary is exposed. Track nested events even when
+    suppressed; an unmatched closing tag cannot expose a hidden branch.
+    No CSS, JavaScript, or inferred default summary.
+    """
+    def __init__(self):self.stack=[]
+    def start(self,tag,attrs):
+        closed=tag=="details" and "open" not in attrs
+        if not self.stack and not closed:return True
+        parent=self.stack[-1] if self.stack else None
+        allowed=parent is None or parent[1]
+        if parent and parent[2]:
+            allowed=allowed and tag=="summary" and not parent[3]
+            if tag=="summary":parent[3]=True
+        if tag not in VOID:
+            if len(self.stack)>=1024:raise ValueError("Dokument ma zbyt wiele zagnieżdżeń.")
+            self.stack.append([tag,allowed,closed,False])
+        return allowed
+    def data(self):return not self.stack or (self.stack[-1][1] and not self.stack[-1][2])
+    def end(self,tag):
+        if not self.stack:return True
+        if tag in VOID:return False
+        i=next((i for i in range(len(self.stack)-1,-1,-1) if self.stack[i][0]==tag),None)
+        if i is None:return False
+        # Do not publish a malformed unclosed visible summary as evidence.
+        if any(v[1] for v in self.stack[i+1:]):raise ValueError("Niejednoznaczne zagnieżdżenie rozwijanej treści.")
+        allowed=self.stack[i][1];del self.stack[i:];return allowed
+    def finish(self):
+        if any(v[1] and v[0]=="summary" for v in self.stack):raise ValueError("Niedomknięta rozwijana treść.")
+
+
 class Reader(HTMLParser):
     """Tokenize the bounded document once, keeping the three visibility policies separate."""
     def __init__(self, tables=None):
         super().__init__(convert_charrefs=True)
         self.body=BodyCollector(body_only=True)
+        self.details074=_ClosedDetails()
         from section_evidence066 import Collector as SectionCollector
         self.section066=SectionCollector()
         self.tables=tables
@@ -141,6 +175,7 @@ class Reader(HTMLParser):
             research_stop059.check()
             self.tags_since_check=0
         attrs=dict(attrs);tag=tag.lower()
+        if not self.details074.start(tag,attrs):return
         self.body.handle_starttag(tag,attrs)
         self.section066.start(tag,attrs)
         if self.tables is not None:self.tables.handle_starttag(tag,attrs)
@@ -180,7 +215,14 @@ class Reader(HTMLParser):
         if tag in ("p","li","main","article"):self.finish()
         if tag in ("title","h1","h2","h3","h4","h5","h6"):
             self.finish();self.mode=tag;self.buf=[];self.buf_size=0
+    def handle_startendtag(self,tag,attrs):
+        # HTML non-void slash does not close an element. Collapse safety
+        # must not be defeated by an apparent <details/> or hidden child.
+        if tag=="details" or self.details074.stack:
+            self.handle_starttag(tag,attrs)
+        else:super().handle_startendtag(tag,attrs)
     def handle_endtag(self,tag):
+        if not self.details074.end(tag):return
         self.body.handle_endtag(tag)
         self.section066.end(tag)
         if self.tables is not None:self.tables.handle_endtag(tag)
@@ -201,6 +243,7 @@ class Reader(HTMLParser):
             self.href=None;self.linkbuf=[];self.reference068=False;self.internal069=False
         if tag==self.mode:self.finish()
     def handle_data(self,data):
+        if not self.details074.data():return
         self.body.handle_data(data)
         self.section066.data(data)
         if self.tables is not None:self.tables.handle_data(data)
@@ -255,6 +298,7 @@ def extract(raw,url,content_type="text/html"):
         parser.body.handle_data(source)
     else:
         parser.feed(source)
+        parser.details074.finish()
     research_stop059.check()
     parser.finish();parser.body.flush()
     body=parser.body.main_rows or parser.body.rows

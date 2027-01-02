@@ -12,7 +12,7 @@ final class VisibleEvidence {
  static final int CAP=2*1024*1024,MAX_ROWS=300,MAX_BLOCK=18000;
  private static final Pattern SPACE=Pattern.compile("[\\s\\p{Z}]+");
  private static final Pattern BREAK=Pattern.compile("\\n\\s*\\n");
- private static final Set<String> BLOCK=new HashSet<>(Arrays.asList("div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr"));
+ private static final Set<String> BLOCK=new HashSet<>(Arrays.asList("div","p","li","section","article","main","h1","h2","h3","h4","h5","h6","ul","ol","table","tr","td","th","dl","dt","dd","pre","blockquote","br","hr","details","summary"));
  // A wrap must not make a suffix of a quantity into a new verifiable number.
  private static final Pattern UNIT=Pattern.compile(
    "(?:[kmgt]?i?b|[kmgt]?hz|fps|ms|s|kg|g|km|cm|mm|m|zł|pln|eur|usd|"
@@ -91,8 +91,23 @@ final class VisibleEvidence {
  }
  static Extraction detailed(String html){return contentIn(parse(html));}
  static Extraction contentIn(Document doc){return contentIn(doc,()->{});}
+ // Prune static collapsed content, including non-element text. Keep only
+ // the first direct summary, never fabricate the browser's default label.
+ static void closedDetails(Document doc,Runnable checkpoint){
+  int visited=0;
+  for(Element details:doc.select("details:not([open])")){
+   if((visited++&127)==0)checkpoint.run();
+   Element first=null;
+   for(Element child:details.children())if(child.normalName().equals("summary")){first=child;break;}
+   for(Node child:new ArrayList<>(details.childNodes())){
+    if((visited++&127)==0)checkpoint.run();
+    if(child!=first)child.remove();
+   }
+  }
+ }
  static Extraction contentIn(Document doc,Runnable checkpoint){
   checkpoint.run();
+  closedDetails(doc,checkpoint);
   // Remove hidden ancestors before choosing the article. Removing a detached
   // hidden root afterwards would still leave its descendants traversable.
   doc.select("script,style,noscript,template,svg,iframe,dialog:not([open]),[hidden],[aria-hidden=true]").remove();
@@ -193,6 +208,7 @@ final class VisibleEvidence {
  static TableCapture tablesIn(Document doc,Runnable checkpoint){
   int examined=0;
   checkpoint.run();
+  closedDetails(doc,checkpoint);
   List<List<List<String>>> tables=new ArrayList<>();int skipped=0;boolean limited=false;
   for(Element table:doc.select("table")){
    if(tableHidden(table))continue;
