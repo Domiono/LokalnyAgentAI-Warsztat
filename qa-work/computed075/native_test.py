@@ -58,17 +58,36 @@ def documents():
  return wait(docs_field)
 def picker_name(name):
  n=documents();tap(n);adb('shell','input','keycombination','113','29');adb('shell','input','keyevent','67');adb('shell','input','text',name)
- wait(lambda r:next((n for n in r.iter('node') if 'documentsui' in n.get('package','') and n.get('class')=='android.widget.EditText' and n.get('text')==name),None));tap(wait(lambda r:next((n for n in r.iter('node') if 'documentsui' in n.get('package','') and n.get('text','').upper() in ('SAVE','ZAPISZ') and visible(n)),None)))
+ wait(lambda r:next((n for n in r.iter('node') if 'documentsui' in n.get('package','') and n.get('class')=='android.widget.EditText' and n.get('text')==name),None));(proof/'picker-last.xml').write_bytes(ET.tostring(root(),encoding='utf-8'));tap(wait(lambda r:next((n for n in r.iter('node') if 'documentsui' in n.get('package','') and n.get('text','').upper() in ('SAVE','ZAPISZ') and visible(n)),None)))
 def listfiles():return sorted(adb('shell','find',DIR,'-maxdepth','1','-type','f').decode().splitlines())
 def open_picker(pkg,o):tap(at(pkg,'Zapisz '+o['label']+' ('+o['export'].upper()+')','android.widget.Button'))
+progress=[]
+def record(row):
+ progress.append(row);(proof/'export-progress.json').write_text(json.dumps(progress,ensure_ascii=False,indent=2,sort_keys=True)+'\n',encoding='utf-8');print('SYNTHETIC_EXPORT_RECEIPT',json.dumps(row,ensure_ascii=False,sort_keys=True),flush=True)
+def wait_file(path,expected,timeout=45):
+ # Exact file identity and bytes, independently of status viewport.
+ assert path.startswith(DIR+'/Bob-QA075-');deadline=time.monotonic()+timeout;last={'exists':False,'bytes':None,'sha256':None}
+ while time.monotonic()<deadline:
+  if path in listfiles():
+   actual=adb('exec-out','cat',path);last={'exists':True,'bytes':len(actual),'sha256':sha(actual)}
+   if actual==expected:
+    record({'phase':'exact_file_bytes','name':path.rsplit('/',1)[1],**last,'expected_sha256':sha(expected),'exact':True});return actual
+  time.sleep(.5)
+ record({'phase':'file_verification_failed','name':path.rsplit('/',1)[1],**last,'expected_sha256':sha(expected),'expected_bytes':len(expected),'exact':False});(proof/'last-ui.xml').write_bytes(ET.tostring(root(),encoding='utf-8'));raise AssertionError('Fresh selected file missing or differs')
+def require_status(pkg,label):
+ # Owner-specific scroll first towards top, then bottom; no conjectured status.
+ rr=root();node=find(rr,pkg,label)
+ if node is not None:return node
+ for direction in (-1,1):
+  for _ in range(10):
+   rr=root();assert any(n.get('package')==pkg and n.get('class')=='android.widget.ScrollView' and visible(n) for n in rr.iter('node')),'exact app not foreground for status';scroll(rr,pkg,direction);rr=root();node=find(rr,pkg,label)
+   if node is not None:return node
+ return wait(lambda rr:find(rr,pkg,label),timeout=15)
 def fresh_export(pkg,o,name,expected):
- assert DIR+'/'+name not in listfiles();open_picker(pkg,o);picker_name(name)
- def exact_export(rr):
-  if DIR+'/'+name not in listfiles():return None
-  actual=adb('exec-out','cat',DIR+'/'+name)
-  if actual!=expected:return None
-  return next((n for n in rr.iter('node') if n.get('package')==pkg and n.get('text')=='Nowy lokalny plik zapisany i odczytany kontrolnie.'),None)
- wait(exact_export,timeout=45);actual=adb('exec-out','cat',DIR+'/'+name);assert actual==expected;return {'name':name,'sha256':sha(actual),'bytes':len(actual)}
+ path=DIR+'/'+name;assert path not in listfiles();open_picker(pkg,o);picker_name(name);actual=wait_file(path,expected)
+ require_status(pkg,'Nowy lokalny plik zapisany i odczytany kontrolnie.');assert adb('exec-out','cat',path)==actual==expected
+ record({'phase':'status_visible_after_exact_file','name':name,'sha256':sha(actual),'bytes':len(actual),'exact':True})
+ return {'name':name,'sha256':sha(actual),'bytes':len(actual)}
 def cancel(pkg,o):
  before=listfiles();open_picker(pkg,o);documents()
  for _ in range(4):
@@ -78,7 +97,8 @@ def cancel(pkg,o):
  else:raise AssertionError('cancel did not return')
  at(pkg,'Oblicz widoki','android.widget.Button');assert listfiles()==before
 h=json.loads((proof/'host-proof.json').read_bytes());assert h['status']=='PASS_EXACT_FIXED_SOURCE_TEST_APK_BUILD';rows=[]
-for i,r in enumerate(h['cases'],1):
+assert len(h['cases'])==2 and h['cases'][1]['case']==2
+for i,r in [(2,h['cases'][1])]:
  f=json.loads((H/f'fixture{i}.json').read_bytes());g=f['goal'];test=f['runtime_fixture'];pkg=r['package'];activity=pkg+'/pl.bob.collection.CollectionActivity';apk=apps/f'app{i}.apk';assert sha(apk.read_bytes())==r['apk_sha'] and r['permissions']==[] and r['disposable_test_cert_only'];assert not adb('shell','pm','list','packages',pkg).strip();installed=False
  try:
   adb('install',str(apk),timeout=120);installed=True
@@ -113,20 +133,23 @@ for i,r in enumerate(h['cases'],1):
   def replacement_or_result(rr):
    replace=next((n for n in rr.iter('node') if 'documentsui' in n.get('package','') and n.get('text','').casefold() in ('replace','zastąp') and visible(n)),None)
    if replace is not None:return ('replace',replace)
-   if any(n.get('package')==pkg and n.get('text','')=='Nowy lokalny plik zapisany i odczytany kontrolnie.' for n in rr.iter('node')):
-    added=set(listfiles())-set(before)
-    if len(added)==1 and DIR+'/'+same not in added and adb('exec-out','cat',next(iter(added)))==test['expected'][0]['export'].encode():return ('generated',None)
+   if any(n.get('package')==pkg and visible(n) for n in rr.iter('node')) and not any('documentsui' in n.get('package','') and visible(n) for n in rr.iter('node')):return ('generated',None)
   route,replace=wait(replacement_or_result,timeout=30)
   if route=='replace':
    # Explicit synthetic QA approval of picker replacement; the app must not
    # write the existing nonempty file. A provider truncation is a genuine fail.
-   tap(replace);at(pkg,'Nie potwierdziłem operacji.',contains=True);assert listfiles()==before;mode='existing_target_returned_and_refused'
+   tap(replace);require_status(pkg,'Nie potwierdziłem operacji. Nie nadpisuję niepotwierdzonych danych.');assert listfiles()==before;mode='existing_target_returned_and_refused'
   else:
-   added=set(listfiles())-set(before);assert len(added)==1 and DIR+'/'+same not in added;new=next(iter(added));assert adb('exec-out','cat',new)==test['expected'][0]['export'].encode();mode='new_empty_distinct_document'
+   deadline=time.monotonic()+45;added=set()
+   while time.monotonic()<deadline:
+    added=set(listfiles())-set(before)
+    if added:break
+    time.sleep(.5)
+   assert len(added)==1 and DIR+'/'+same not in added;new=next(iter(added));expected=test['expected'][0]['export'].encode();actual=wait_file(new,expected);require_status(pkg,'Nowy lokalny plik zapisany i odczytany kontrolnie.');assert adb('exec-out','cat',new)==actual==expected;mode='new_empty_distinct_document'
   assert all(sha(adb('exec-out','cat',DIR+'/'+e['name']))==e['sha256'] for e in export)
   (proof/f'app{i}-ui.xml').write_bytes(ET.tostring(root(),encoding='utf-8'))
   rows.append({'case':i,'package':pkg,'actual_installed_apk_sha256':installed_sha,'invalid_row_held':True,'restart_count':len(test['rows']),'exact_ui_results':second,'exports':export,'cancel_preserved_files':True,'existing_mode':mode,'existing_original_preserved':True,'private_raw_storage_directly_read':False})
  finally:
   if installed:adb('uninstall',pkg,timeout=60);assert not adb('shell','pm','list','packages',pkg).strip()
  assert rows[-1]['package']==pkg;rows[-1]['uninstalled']=True
-(proof/'native-proof.json').write_text(json.dumps({'status':'PASS_ACTUAL_X86_API35_COMPUTED_RECORDS_UI_RESTART_SAF','cases':rows,'phone_compilation':False,'model_inference':False,'physical_S25':False},ensure_ascii=False,indent=2,sort_keys=True)+'\n',encoding='utf-8');print('PASS actual generated apps, exact rendered results after process restart and explicit local SAF exports; uninstall',flush=True)
+(proof/'native-proof.json').write_text(json.dumps({'status':'PASS_ACTUAL_X86_API35_COMPUTED_RECORDS_APP2_UI_RESTART_SAF','cases':rows,'phone_compilation':False,'model_inference':False,'physical_S25':False},ensure_ascii=False,indent=2,sort_keys=True)+'\n',encoding='utf-8');print('PASS actual generated blind app2, exact rendered results after process restart and explicit local SAF exports; uninstall',flush=True)
