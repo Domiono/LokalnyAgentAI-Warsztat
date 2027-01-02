@@ -1,0 +1,1 @@
+Exact Bob 0.75 Windows packaged synthetic member-equivalent runtime gate, no model weights or publication.
