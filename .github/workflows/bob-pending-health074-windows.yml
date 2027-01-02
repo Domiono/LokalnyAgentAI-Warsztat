@@ -1,0 +1,78 @@
+name: Bob 0.74 disposable protected pending health Windows
+on:
+  push:
+    branches: [bob/pending-health074-windows-probe]
+    paths: ['qa-work/pracus-pending-health074-windows.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-pending-health074-windows-once
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  health-windows:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/pending-health074-windows-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact immutable product and disposable overlay
+        shell: pwsh
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          REVIEWED_PARENT: 47bfd1ec4e370abd22219a4996b1bbd1c23835e5
+          REVIEWED_TREE: 1d3a7393981be9469ec3a7348b0f662b4e768f22
+          QA_MANIFEST_SHA: baf527111722716a8e07c8c0d16d401eb3b9ee5f149124249a0bcd7a93b5ff52
+          MARKER_SHA: c542f3e9093edba06d5125ab73a1679bfa571ec159f7160e393753189378e9aa
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python qa-work/pending-health-windows074/guard.py windows
+          if ($LASTEXITCODE) { exit 1 }
+          $helper = git rev-parse HEAD:qa-work/geometry070/materialize_git_tree070.py
+          if ($LASTEXITCODE) { exit 1 }
+          python -c "import hashlib,subprocess; v=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']); assert hashlib.sha256(v).hexdigest()=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4'; exec(compile(v,'exact-git-source','exec'))" "$PWD" "$env:RUNNER_TEMP/bob-pending-health-exact074" "$env:GITHUB_SHA" | Tee-Object result/exact-current-source.txt
+          if ($LASTEXITCODE) { exit 1 }
+          $exact = Join-Path $env:RUNNER_TEMP 'bob-pending-health-exact074'
+          python "$exact/qa-work/pending-health-windows074/materialize.py" "$exact" | Tee-Object -Append result/source-proof.txt
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Actual Windows DPAPI and pinned Chromium
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit 1 }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit 1 }
+          $exact = Join-Path $env:RUNNER_TEMP 'bob-pending-health-exact074'
+          $env:PYTHONPATH="$exact/bob-python;$exact/qa-work"
+          $env:BOB_NATIVE_HEALTH_QA='1'
+          Remove-Item Env:BOB_METHOD_QA_LINUX -ErrorAction SilentlyContinue
+          python "$exact/qa-work/test_dpapi_read_pilot070.py" 2>&1 | Tee-Object result/regression.log
+          if ($LASTEXITCODE) { exit 1 }
+          python "$exact/qa-work/pending-health-windows074/windows_pending_health074.py" 2>&1 | Tee-Object result/ui-result.log
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Select-String -Quiet '^PASS actual Windows protected pending health lifecycle' result/ui-result.log)) { throw 'native result absent' }
+          'PASS actual Windows protected health browser/DPAPI, no physical S25 claim' | Set-Content result/status.txt -Encoding utf8
+      - name: Exact bounded synthetic proof only
+        if: always()
+        shell: pwsh
+        run: |
+          git diff --exit-code HEAD -- bob-android bob-python
+          if ($LASTEXITCODE) { exit 1 }
+          python -c "import subprocess,hashlib; assert hashlib.sha256(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/emit_final071_proof.py'])).hexdigest()=='c6bae3b8fb4046894e515c219aa01be5a46df24288b8d809d099acd66be47f84'"
+          if ($LASTEXITCODE) { exit 1 }
+          python qa-work/emit_final071_proof.py result
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Remove exact disposable source
+        if: always()
+        shell: pwsh
+        run: |
+          $exact = Join-Path $env:RUNNER_TEMP 'bob-pending-health-exact074'
+          if (Test-Path -LiteralPath $exact) { Remove-Item -Recurse -Force -LiteralPath $exact }
+          if (Test-Path -LiteralPath $exact) { throw 'disposable source remains' }
