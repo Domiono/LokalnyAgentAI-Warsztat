@@ -21,6 +21,7 @@ label='Model: Qwen Coder 3B (tylko badania/testy) · zapisany · Zmień'
 assert race['current_label']==label
 xml=ET.fromstring(log('import072-health-held.xml'))
 assert any(n.get('text')==label for n in xml.iter('node'))
+assert obj('project-scope074.json')=={'authority':'com.android.externalstorage.documents','document_id':'primary:Documents/BobQA','project_label':'Projekt: BobQA'}
 protected=obj('protected-before.json')
 assert protected==obj('protected-after.json') and protected['history_rows']==before['history_rows'] and protected['method_count']==1
 assert re.fullmatch('[a-f0-9]{64}',protected['state_sha']) and len(protected['source_sha'])==6

@@ -149,8 +149,25 @@ install_files();pid=init();old();assert candidates()==[]
 # Actual local goal & protected method, native KeyStore authenticity, no model.
 adb('shell','mkdir','-p',DATA)
 for p,b in ORIG.items():push(p,b)
-tap(node('Projekt:'));tap(wait_for(lambda r:next((n for n in r.iter('node') if 'USE THIS FOLDER' in n.get('text','').upper() and n.get('enabled')=='true'),None)))
-tap(wait_for(lambda r:next((n for n in r.iter('node') if n.get('text','').upper()=='ALLOW'),None)));node('Projekt: BobQA')
+# Explicit actual external-storage Documents/BobQA tree. Never grant root,
+# Downloads or an unrelated provider. The failed native XML showed the
+# Documents row enabled and root USE THIS FOLDER disabled.
+DOCS='com.google.android.documentsui'
+def folder_title(r,name):
+ return next((n for n in r.iter('node') if n.get('package')==DOCS and n.get('resource-id')=='android:id/title' and n.get('text')==name and n.get('enabled')=='true'),None)
+def folder_grant(r):
+ if not any(n.get('package')==DOCS and n.get('resource-id')==DOCS+':id/breadcrumb_text' and n.get('text')=='BobQA' for n in r.iter('node')):return None
+ return next((n for n in r.iter('node') if n.get('package')==DOCS and n.get('resource-id')=='android:id/button1' and n.get('class')=='android.widget.Button' and n.get('text','').upper()=='USE THIS FOLDER' and n.get('enabled')=='true'),None)
+tap(node('Projekt:'))
+tap(wait_for(lambda r:folder_title(r,'Documents')))
+tap(wait_for(lambda r:folder_title(r,'BobQA')))
+tap(wait_for(folder_grant))
+tap(wait_for(lambda r:next((n for n in r.iter('node') if n.get('package') in (DOCS,'com.google.android.permissioncontroller') and n.get('class')=='android.widget.Button' and n.get('text','').upper()=='ALLOW' and n.get('enabled')=='true'),None)))
+node('Projekt: BobQA')
+from urllib.parse import urlsplit,unquote
+uri=urlsplit(prefs()['tree'])
+assert uri.scheme=='content' and uri.netloc=='com.android.externalstorage.documents' and unquote(uri.path)=='/tree/primary:Documents/BobQA' and not uri.query and not uri.fragment
+save('project-scope074.json',{'authority':uri.netloc,'document_id':unquote(uri.path).removeprefix('/tree/'),'project_label':'Projekt: BobQA'})
 one=('Glos.wav','Widok.png','Rejestr.csv')
 r,c=plan(one,enabled=False);run_plan(r,c,'Warunki: 3 spełnionych, 0 niespełnionych.')
 methods();node('Włączyć pamięć sprawdzonych metod?');tap(find_text('Włącz pamięć'));node('Pamięć sprawdzonych metod')
