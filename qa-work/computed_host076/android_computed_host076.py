@@ -5,7 +5,7 @@ Never install or build generated app, never use a real user key/data.
 import hashlib,json,os,re,shlex,sys,time,xml.etree.ElementTree as ET
 from pathlib import Path
 from focused_input075 import nodes as observed_fields, safe_enter, Hold
-from scoped_scroll076 import select as select_viewport, gesture as viewport_gesture
+from scoped_scroll076 import selection as select_viewport, gesture as viewport_gesture
 from android_controls import adb,capture,dump,last_turn,OUT
 proof=OUT;PKG='pl.localagent.ai.bob';DATA='/sdcard/Documents/BobQA';ACT=PKG+'/pl.localagent.ai.MainActivity'
 sha=lambda b:hashlib.sha256(b).hexdigest()
@@ -42,9 +42,9 @@ def wait(pred,timeout=30):
 def scroll(r,pkg,direction):
  # Fresh owner-bound candidate on both observations; no arbitrary first scroll.
  try:
-  b=select_viewport(r,pkg,foreground_owner());current=root()
-  assert select_viewport(current,pkg,foreground_owner())==b
-  x,y,X,Y=viewport_gesture(b,direction)
+  scope=select_viewport(r,pkg,foreground_owner());current=root()
+  assert select_viewport(current,pkg,foreground_owner())==scope
+  x,y,X,Y=viewport_gesture(scope[1],direction)
  except Exception:
   (proof/'last-ui.xml').write_bytes(ET.tostring(root(),encoding='utf-8'))
   raise
