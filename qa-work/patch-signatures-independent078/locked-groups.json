@@ -1,0 +1,127 @@
+{
+  "cases": [
+    {
+      "id": "keyword-required-regression",
+      "files": {
+        "badge_api.py": "def badge(name, *, shade='blue'):\n    return name\n",
+        "dashboard.py": "from badge_api import badge as make_badge\nresult = make_badge('guest')\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-a\"\n"
+      },
+      "edits": {
+        "badge_api.py": "def badge(name, *, shade):\n    return name\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-b\"\n"
+      },
+      "expected": "one new definite incompatible call dashboard.py:2"
+    },
+    {
+      "id": "group-coordinated-clean",
+      "files": {
+        "filtering.py": "def sieve(value, /):\n    return value\n",
+        "worker.py": "from filtering import sieve\nresult = sieve(5)\n"
+      },
+      "edits": {
+        "filtering.py": "def sieve(*, value):\n    return value\n",
+        "worker.py": "from filtering import sieve\nresult = sieve(value=5)\n"
+      },
+      "expected": "zero new definite conflicts with group"
+    },
+    {
+      "id": "existing-and-repaired",
+      "files": {
+        "ratio.py": "def scale(amount, factor):\n    return amount * factor\n",
+        "panel.py": "from ratio import scale\nwrong = scale(3)\nother = scale(3, 5)\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-a\"\n"
+      },
+      "edits": {
+        "ratio.py": "def scale(amount, factor=2):\n    return amount * factor\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-b\"\n"
+      },
+      "expected": "one before definite mismatch, zero after, no new conflict"
+    },
+    {
+      "id": "missing-module-uncertain",
+      "files": {
+        "widget.py": "def draw(size, color):\n    return size\n",
+        "view.py": "from missing_widget import Draw\nresult = Draw(8)\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-a\"\n"
+      },
+      "edits": {
+        "widget.py": "def draw(size, color, *, label):\n    return size\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-b\"\n"
+      },
+      "expected": "no invented definite conflict, explicit unresolved/unsupported uncertainty"
+    },
+    {
+      "id": "dynamic-uncertain",
+      "files": {
+        "shapes.py": "def ellipse(width, height):\n    return width\n",
+        "screen.py": "import shapes\nfn = getattr(shapes, 'ellipse')\nresult = fn(2, 4)\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-a\"\n"
+      },
+      "edits": {
+        "shapes.py": "def ellipse(width, height, *, unit):\n    return width\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-b\"\n"
+      },
+      "expected": "dynamic dispatch unknown, no definite false conflict"
+    },
+    {
+      "id": "stale-file",
+      "files": {
+        "distance.py": "def length(a, b):\n    return a+b\n",
+        "client.py": "from distance import length\nresult = length(3,4)\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-a\"\n"
+      },
+      "edits": {
+        "distance.py": "def length(a,b,*,unit):\n    return a+b\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-b\"\n"
+      },
+      "stale": {
+        "distance.py": "def length(a, b):\n    return a-b\n"
+      },
+      "expected": "stale HOLD no structural proof"
+    },
+    {
+      "id": "old-arithmetic-regression",
+      "files": {
+        "numbers.py": "def total(a, b):\n    return a+b\n",
+        "consumer.py": "from numbers import total\nresult=total(3,4)\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-a\"\n"
+      },
+      "edits": {
+        "numbers.py": "def total(a,b):\n    return a-b\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-b\"\n"
+      },
+      "save_test": "Zapamiętaj testy funkcji w numbers.py dla 3 i 4 wynik 7",
+      "expected": "old arithmetic 1/1 to 0/1 preserved; no new signature conflict"
+    },
+    {
+      "id": "outside-root",
+      "files": {
+        "entry.py": "def pack(x, y):\n    return x\n",
+        "call.py": "from entry import pack\nresult = pack(1,2)\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-a\"\n"
+      },
+      "edits": {
+        "entry.py": "def pack(x,y,*,label):\n    return x\n",
+        "build_stamp.py": "BUILD_LABEL = \"test-b\"\n"
+      },
+      "symlink_outside": "foreign.py",
+      "expected": "never open outside canonical root; hold or exact in-root conflict only"
+    },
+    {
+      "id": "single-file-legacy",
+      "files": {
+        "badge_api.py": "def badge(name, *, shade='blue'):\n    return name\n",
+        "dashboard.py": "from badge_api import badge as make_badge\nresult = make_badge('guest')\n"
+      },
+      "edits": {
+        "badge_api.py": "def badge(name, *, shade):\n    return name\n"
+      },
+      "expected": "existing numerical-only single-file path unchanged; no structural claim"
+    }
+  ],
+  "other_project_control": "stage one proposal in A then switch to separate root B with matching relative name and same original file bytes; no stale proposal or source evidence from A",
+  "review": "Przetestuj całą poprawkę przed zapisem",
+  "scope": "read-only actual State, no project execution or source writes after fixture setup; no external data, no network",
+  "lock_note": "Initial lock retained; before first execution adjusted scope to advertised Python group only by neutral second changed module, preserving all independent target calls/edits and one single-file control."
+}

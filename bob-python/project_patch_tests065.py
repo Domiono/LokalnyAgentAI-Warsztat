@@ -45,6 +45,8 @@ def report(raw,project,sources,overlay):
     return "\n".join(answer)
 def run(chat):
     w=chat.s.w
+    import project_patch_signatures078 as signatures
+    if signatures.applies(w):return signatures.run(chat,report,bad=BAD,stale=STALE,partial=PARTIAL)
     def snapshot():
         if len(w.pending)==1 and not w.groups:
             draft=next(iter(w.pending.values()))
