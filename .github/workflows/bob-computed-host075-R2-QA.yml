@@ -1,0 +1,460 @@
+name: Bob 0.75 exact computed host and legacy paired synthetic UI QA
+on:
+  push:
+    branches: [bob/qa-computed-host075-R2]
+    paths: ['qa-work/pracus-computed-host075-R2-QA.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-computed-host075-R2' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      BOB_DISPOSABLE_HISTORY: "1"
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Exact source and ephemeral Android QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          parent='69d49e5c1f107243ab0e847276a1db8900b242c6'
+          tree='55de6f6d341460c00ebf3f4526e52c2f0b2a5cfd'
+          source_parent='9dc2fcf2080cf5cc69895fbe7e7f2c60703a2f65'
+          source_tree='2df0c9d82c93ab6892012f24243bd11dcaaeed8c'
+          python3 - "$PWD" "$PWD" "$GITHUB_EVENT_PATH" "$GITHUB_SHA" "$parent" "$tree" "$source_parent" "$source_tree" <<'PYEXACT' | tee result/source-proof.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,event,head,expected_parent,expected_tree,expected_source,expected_source_tree=sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          for v in (expected_parent,expected_tree,expected_source,expected_source_tree):need(re.fullmatch('[a-f0-9]{40}',v),'unbound reviewed commit/tree')
+          ev=json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))
+          need(ev['before']==expected_parent and ev['after']==head and ev['ref']=='refs/heads/bob/qa-computed-host075-R2' and ev['forced'] is False and ev['created'] is False and ev['deleted'] is False,'exact event mismatch')
+          for r,v in (('HEAD',head),('HEAD^',expected_parent),('HEAD^^',expected_source),('HEAD^^^','b98621ed7a4008696f5ab4602bcc1284b9463a6d'),(expected_parent+'^{tree}',expected_tree),(expected_source+'^{tree}',expected_source_tree),('b98621ed7a4008696f5ab4602bcc1284b9463a6d^{tree}','e9c9ab0fe65a625ea7da886ad5f464e144a30879')):need(git('rev-parse',r).decode().strip()==v,'exact ancestor/tree: '+r)
+          def delta(before,after,expected,expected_hash):
+           b=git('diff','--no-renames','--name-status','-z',before,after);need(sha(b)==expected_hash,'exact delta hash')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)};need(len(rows)==(len(x)-1)//2 and rows==expected,'exact delta paths/status')
+           return rows
+          a=delta('HEAD^','HEAD',{'.github/workflows/bob-computed-host075-R2-QA.yml': 'A', 'qa-work/pracus-computed-host075-R2-QA.txt': 'A'},'86360961ab15b822f24294cb9c546b32077aa585f3dd2b394bbf69242386ba57')
+          c=delta('HEAD^^','HEAD^',{'qa-work/computed_host075/browser_computed075.py': 'M', 'qa-work/computed_host075/browser_legacy075.py': 'M'},'7879c946fc17d62e005695459d7fd8b4c16aeedebf9cf80c205b02acaa0e4913')
+          s=delta('HEAD^^^','HEAD^^',{'bob-android/assets/computed-template075.zip': 'A', 'bob-android/src/pl/localagent/ai/CollectionManual071.java': 'M', 'bob-android/src/pl/localagent/ai/CollectionManualDialog071.java': 'M', 'bob-android/src/pl/localagent/ai/CollectionSource071.java': 'M', 'bob-android/src/pl/localagent/ai/ComputedCollectionSource075.java': 'A', 'bob-android/src/pl/localagent/ai/MainActivity.java': 'M', 'bob-android/src/pl/localagent/ai/ProgramAdvisory071.java': 'M', 'bob-android/src/pl/localagent/ai/ProgramBackend071.java': 'M', 'bob-python/app_build069.py': 'M', 'bob-python/collection_form071.py': 'M', 'bob-python/computed_record075.py': 'A', 'bob-python/computed_record_program075.py': 'A', 'bob-python/document_program070.py': 'M', 'bob-python/program_advisory071.py': 'M', 'bob-python/program_backend071.py': 'M', 'bob-python/program_handoff071.py': 'M', 'bob-python/program_pilot_panel070.py': 'M', 'bob-python/template/computed075/CalcRules.java': 'A', 'bob-python/template/computed075/CollectionActivity.java': 'A', 'bob-python/template/computed075/CollectionRules.java': 'A', 'qa-work/computed_host075/android_computed_host075.py': 'A', 'qa-work/computed_host075/browser_computed075.py': 'A', 'qa-work/computed_host075/browser_legacy075.py': 'A', 'qa-work/computed_host075/focused_input075.py': 'A', 'qa-work/computed_host075/manual_fixture.json': 'A', 'qa-work/computed_host075/native_spec075.json': 'A'},'f0c219ddd5d65c6bb611b24823b8aed7d346333dfa2f9c5aac95eac990b51641')
+          base=pathlib.Path(source).resolve(strict=True);hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5433 and hashes['qa-work/pracus-computed-host075-R2-QA.txt']=='65e1206d3b42bc908be2ca99a0bbc4d5ef50f94cc1826d223d26de2dcd85e35a','full count/marker')
+          parent={k:v for k,v in hashes.items() if k not in a}
+          need(len(parent)==5431 and manifest(parent)=='0fe7d20d566d67d7a672addb68743b9237e2ece33776d24d38d1dfc38b6b0db8','exact corrected projection')
+          original=dict(parent)
+          for k,v in {'qa-work/computed_host075/browser_computed075.py': {'before_sha256': '95782a8d046282de96103891e96381977df90a972b842044428e10ad46e18250', 'after_sha256': '4ab650e8fb448c3c83c9c53fd866c8828e47ca69f46abd7f690994d3af5c842a', 'change': 'M'}, 'qa-work/computed_host075/browser_legacy075.py': {'before_sha256': '0bd187a992472650f37f53f6eeb633bcddfb9997ef0581c0475bf6171cae6627', 'after_sha256': 'a2a1cfe0c15434d261e7000307cd6c9ee114cb51ed80c9cbf6d6b5249a9179ca', 'change': 'M'}}.items():
+           need(parent[k]==v['after_sha256'],'correction after SHA')
+           old=git('cat-file','blob','HEAD^^:'+k);need(sha(old)==v['before_sha256'],'correction before SHA');original[k]=v['before_sha256']
+          need(len(original)==5431 and manifest(original)=='f17258a0093ebf496a2cd5e87827b469fbdf8a7f84681446a97ac023a66ac64c','exact original source-only projection')
+          for k,h in {'qa-work/computed_host075/android_computed_host075.py': 'a1456c94f1cde936f3efdf143e75105472073a1b2b039291f1799907f909e46c', 'qa-work/computed_host075/browser_computed075.py': '95782a8d046282de96103891e96381977df90a972b842044428e10ad46e18250', 'qa-work/computed_host075/browser_legacy075.py': '0bd187a992472650f37f53f6eeb633bcddfb9997ef0581c0475bf6171cae6627', 'qa-work/computed_host075/focused_input075.py': 'e1a3728cebdbbcb0289da92c76247465d50e74c6ee564e94875c840f38536c2a', 'qa-work/computed_host075/manual_fixture.json': '7ca2c7b51fadc467cf8bd3137ce70ef77714161b3a26dfb48dec5084db51da05', 'qa-work/computed_host075/native_spec075.json': 'e3efae9e4c4a77778beca5c2730364ab7d097e41627218d0b2037ac01c69c500'}.items():need(original[k]==h,'QA file SHA: '+k)
+          product={k:v for k,v in original.items() if k not in ['qa-work/computed_host075/android_computed_host075.py', 'qa-work/computed_host075/browser_computed075.py', 'qa-work/computed_host075/browser_legacy075.py', 'qa-work/computed_host075/focused_input075.py', 'qa-work/computed_host075/manual_fixture.json', 'qa-work/computed_host075/native_spec075.json']}
+          need(len(product)==5425 and manifest(product)=='525b48c451d4db9a388132c188d1b761a18669ee17f71e515037d0b69eb5529f','exact reviewed product projection')
+          stage=dict(product)
+          for k,v in {'bob-android/assets/computed-template075.zip': {'after_sha256': 'f409575f819618160677d3c5173eb0f4a0b4c3f29fd1cb5222771be0eb9f9c23', 'before_sha256': None, 'bytes': 10032, 'change': 'A', 'source': 'candidate/bob-android/assets/computed-template075.zip'}, 'bob-android/src/pl/localagent/ai/CollectionManual071.java': {'after_sha256': '993ca6b3db49f1c3fcf0f505f82a50ebf6f04e9b35d71229e2b31dc760d9e910', 'before_sha256': '974a9f0c7a4e4dcb9714572643be55897f7d6fbf68d7129b890b3b704ee2a43a', 'bytes': 3082, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/CollectionManual071.java'}, 'bob-android/src/pl/localagent/ai/CollectionManualDialog071.java': {'after_sha256': '7a37eb28ef63fe88f9c8292a89528834b7aa725059a4980e11bb66d6b03015bd', 'before_sha256': 'cb4dfdf7adfaa05ff5c6ca4614a64fa8e8fce9ca6ad2aabc2b21ff06cc89fdd4', 'bytes': 10616, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/CollectionManualDialog071.java'}, 'bob-android/src/pl/localagent/ai/CollectionSource071.java': {'after_sha256': '4af0de7018ee30777eca6342d610c227a2b81651a14f51049a54ff020d1000ac', 'before_sha256': '67a43d64f9ea63a8298af5bb3ec4af7fc81e6fc35a0c9c748149ec7f32854745', 'bytes': 5981, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/CollectionSource071.java'}, 'bob-android/src/pl/localagent/ai/ComputedCollectionSource075.java': {'after_sha256': '0844b81a32db03f08c2874994e5d66232304375dd8dbb8dd7990a7d365992119', 'before_sha256': None, 'bytes': 6259, 'change': 'A', 'source': 'candidate/bob-android/src/pl/localagent/ai/ComputedCollectionSource075.java'}, 'bob-android/src/pl/localagent/ai/MainActivity.java': {'after_sha256': 'b696a65ffdf1ba6868acb86ac3fee8039fd1435b0f410cac499aba99225b820d', 'before_sha256': '3d29935ae6a543f88d947319e41413c508bc193be23bd2d52bafa4bd94ceca86', 'bytes': 1121911, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/MainActivity.java'}, 'bob-android/src/pl/localagent/ai/ProgramAdvisory071.java': {'after_sha256': '6559990408f2836e5a2a9d9d657b344328eb0611f6fb78a552db581b595d67c2', 'before_sha256': '3f72a68c169ec58aa6b4c662a17422e092bc25759480970403567da0fdf0aa0f', 'bytes': 9277, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/ProgramAdvisory071.java'}, 'bob-android/src/pl/localagent/ai/ProgramBackend071.java': {'after_sha256': 'c5392c639f973670919433e8ef455cb332bb0bae3364867b1a9033a7f4918783', 'before_sha256': '832a719332a1c0c9bc5efde535970e99728ebf6f229d02615b5970e53992eac3', 'bytes': 6112, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/ProgramBackend071.java'}, 'bob-python/app_build069.py': {'after_sha256': 'ccc4ff539b9d53f0ac5fa292948723d486b909e8e00a5b4fc38a91a264ab8cf2', 'before_sha256': '92ec732691a945d65dc640ebefb4cef88f36b84eb13a2bd52b7f306348073bfd', 'bytes': 6363, 'change': 'M', 'source': 'candidate/bob-python/app_build069.py'}, 'bob-python/collection_form071.py': {'after_sha256': '4eeefc3b4777469a2d68a7470b01f07f1308dc54ee4d5af09b8a2315077d02e0', 'before_sha256': 'ef43a60ac676d528bceba8ffa7ee3059e520fe7d60afa58f7af5a2e2787f943a', 'bytes': 2618, 'change': 'M', 'source': 'candidate/bob-python/collection_form071.py'}, 'bob-python/computed_record075.py': {'after_sha256': 'db7c974c7d102789aa1b4df7a1339dacae56ae705fe0fd9565d707ea1b89628b', 'before_sha256': None, 'bytes': 4388, 'change': 'A', 'source': 'candidate/bob-python/computed_record075.py'}, 'bob-python/computed_record_program075.py': {'after_sha256': '11c28e3d5450e198364ea5c71f1eb3d5c1fc0715865aeb2618d0d7973d5496e8', 'before_sha256': None, 'bytes': 959, 'change': 'A', 'source': 'candidate/bob-python/computed_record_program075.py'}, 'bob-python/document_program070.py': {'after_sha256': '7d6de40a9ed6bb23d4218674eba18c1e5137aa7fe02a2bbf8b065d27cc9280de', 'before_sha256': 'd3baad78d8812f82b4ac4768a6810d0b970d74f0afa923a4962102fa0544a090', 'bytes': 4250, 'change': 'M', 'source': 'candidate/bob-python/document_program070.py'}, 'bob-python/program_advisory071.py': {'after_sha256': '872d52dace8a09bd1b86a3553f67fa46ccd72b01d2840d3b6d5b15500cd6e6dd', 'before_sha256': '9f7e698bd6b6674fdec45fbf770e87c450f661c884d35ddffc927d34b5e683e9', 'bytes': 8245, 'change': 'M', 'source': 'candidate/bob-python/program_advisory071.py'}, 'bob-python/program_backend071.py': {'after_sha256': 'af4206b9ac0edd0707997735250984aa705428b36c20c1d834bf1d8934660554', 'before_sha256': 'c84d919208cb63f4bb5caac9de72abc59f44dad4755beb1630e03254edbc78cb', 'bytes': 6485, 'change': 'M', 'source': 'candidate/bob-python/program_backend071.py'}, 'bob-python/program_handoff071.py': {'after_sha256': '93ecf13c8d6841cae4e0756d03c3266df65a6f44898e904397853155842019b4', 'before_sha256': 'ece850d0cdfea25c395ba3ce56d35fe2d93d0d3ad67c0cee5cd88d615a1e3540', 'bytes': 7451, 'change': 'M', 'source': 'candidate/bob-python/program_handoff071.py'}, 'bob-python/program_pilot_panel070.py': {'after_sha256': '7afd0591d727263643cc5e7cb257ec19995d1f230163c62d37ac12208d32c6f7', 'before_sha256': '0096d776b75b6e71753b33afe1dd8a2412fb83f65a6c8b3ccf6d1cf866c7a23b', 'bytes': 22622, 'change': 'M', 'source': 'candidate/bob-python/program_pilot_panel070.py'}, 'bob-python/template/computed075/CalcRules.java': {'after_sha256': 'f38cc4aab7b262df44dd19e1e167a748c507e99ffc577d5078a0936563009221', 'before_sha256': None, 'bytes': 2834, 'change': 'A', 'source': 'candidate/bob-python/template/computed075/CalcRules.java'}, 'bob-python/template/computed075/CollectionActivity.java': {'after_sha256': '70a61f56b4f23125573e1e1bd5d4ea3856189e8754ae26aaf627714729a4aa21', 'before_sha256': None, 'bytes': 8945, 'change': 'A', 'source': 'candidate/bob-python/template/computed075/CollectionActivity.java'}, 'bob-python/template/computed075/CollectionRules.java': {'after_sha256': '4fa5ece298049e0ba90106808c2ae2783b9a7999414c044235329a6a8a79b709', 'before_sha256': None, 'bytes': 12969, 'change': 'A', 'source': 'candidate/bob-python/template/computed075/CollectionRules.java'}}.items():
+           need(product[k]==v['after_sha256'],'product after SHA: '+k)
+           if v['change']=='A':stage.pop(k)
+           else:
+            old=git('cat-file','blob','HEAD^^^:'+k);need(sha(old)==v['before_sha256'],'product before SHA: '+k);stage[k]=v['before_sha256']
+          need(len(stage)==5418 and manifest(stage)=='38bbe7b50cf18c5d5a6b5967f2db25563a09006c1541665015a6d23df4ad29b5','exact original stage2 projection')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':expected_parent,'parent_tree':expected_tree,'source_only':expected_source,'source_tree':expected_source_tree,'stage2_count':len(stage),'stage2_map_sha256':manifest(stage),'product_count':len(product),'product_map_sha256':manifest(product),'source_only_count':len(original),'source_only_map_sha256':manifest(original),'corrected_count':len(parent),'corrected_map_sha256':manifest(parent),'full_count':len(hashes),'full_map_sha256':manifest(hashes)},sort_keys=True))
+          PYEXACT
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          build="$RUNNER_TEMP/computed-host075-build"
+          test ! -e "$build" && test ! -L "$build"
+          mkdir "$build"
+          mkdir -p result/native-runtime
+          printf 'computed-host075-build-owned\n' > result/native-runtime/build-owner.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$build/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$build/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$build/cmdline-tools.zip" -d "$build/bob-tools"
+            tool="$build/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          archive="$build/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$build/final-geometry-assets" "$PWD" | tee result/geometry-assets.log
+          # Known QA-only initial SAF folder hook; no semantic/model/source-provider injection.
+          printf 'QA-only initial SAF folder and manifest debug/version; no provider changes\n' | tee result/qa-injections.txt
+          sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+          python3 - <<'PYSAF'
+          from pathlib import Path
+          p=Path('bob-android/src/pl/localagent/ai/MainActivity.java');s=p.read_bytes()
+          n=b'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_bytes(s.replace(n,b'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PYSAF
+          cd bob-android
+          # Update version metadata only in disposable emulator build.
+          test "$(grep -o 'versionCode="50"' AndroidManifest.xml | wc -l)" = 1
+          test "$(grep -o 'versionName="0.50"' AndroidManifest.xml | wc -l)" = 1
+          sed -i 's/versionCode="50"/versionCode="75"/;s/versionName="0.50"/versionName="0.75"/' AndroidManifest.xml
+          grep -q 'versionCode="75"' AndroidManifest.xml
+          grep -q 'versionName="0.75"' AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          mkdir -p result ../result
+          git diff --stat | tee -a ../result/qa-injections.txt
+          sha256sum AndroidManifest.xml src/pl/localagent/ai/MainActivity.java | tee -a ../result/qa-injections.txt
+          bash build-unsigned.sh > "$build/bob-build.log" 2>&1 || { cp "$build/bob-build.log" ../result/; tail -100 "$build/bob-build.log"; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$build/ephemeral-qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$build/ephemeral-qa.p12" --ks-pass pass:"$ephemeral" --ks-key-alias qa --out "$build/QA-ONLY.apk" Bob-AI-unsigned.apk
+          rm -f "$build/ephemeral-qa.p12"
+          cd ..
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$build/QA-ONLY.apk"
+          sha256sum "$build/QA-ONLY.apk" > result/qa-apk-proof.txt
+          python3 - "$build/QA-ONLY.apk" <<'PYGEOMETRY' | tee result/geometry-apk-assets.txt
+          import hashlib,json,zipfile,sys
+          from pathlib import Path
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          with zipfile.ZipFile(sys.argv[1]) as z:
+           for n,h in m.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+             print(n,h,len(b))
+           b=z.read('assets/computed-template075.zip');assert hashlib.sha256(b).hexdigest()=='f409575f819618160677d3c5173eb0f4a0b4c3f29fd1cb5222771be0eb9f9c23'
+           print('computed-template075.zip',hashlib.sha256(b).hexdigest(),len(b))
+          PYGEOMETRY
+      - name: Actual API35 computed and legacy source review UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          proof="$PWD/result"
+          build="$RUNNER_TEMP/computed-host075-build"
+          test -d "$build" && test ! -L "$build"
+          cp "$build/bob-build.log" "$proof/"
+          mkdir -p "$proof/native-runtime"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/computed-host075-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/computed-host075-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+          test ! -e "$RUNNER_TEMP/computed-host075-emulator.log" && test ! -L "$RUNNER_TEMP/computed-host075-emulator.log"
+          serial=emulator-5554
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          printf 'computed-host075-guest-scratch-owned\n' > "$proof/native-runtime/guest-scratch-owner.txt"
+          echo 'no' | avdmanager create avd --force -n bobcomputedhostqa -p "$ANDROID_AVD_HOME/bobcomputedhostqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/bobcomputedhostqa.ini"
+          emulator -list-avds | grep -Fx bobcomputedhostqa
+          # Recheck sole-device boundary immediately before launch as well.
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          export ANDROID_SERIAL="$serial"
+          setsid emulator -avd bobcomputedhostqa -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/computed-host075-emulator.log" 2>&1 &
+          ep=$!
+          owned=0
+          guest_identity() {
+            local name
+            name="$(timeout 20 adb -s "$serial" emu avd name | tr -d '\r')" || return 1
+            test "$name" = "$(printf 'bobcomputedhostqa\nOK')"
+          }
+          guest_stopped() {
+            local devices processes
+            devices="$(timeout 10 adb devices)" || return 2
+            processes="$(ps -eo pgid=,stat=)" || return 2
+            if printf '%s\n' "$devices" | awk -v target="$serial" 'NR>1 && $1==target{found=1} END{exit !found}'; then return 1; fi
+            if printf '%s\n' "$processes" | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then return 1; fi
+            if kill -0 "$ep" 2>/dev/null; then return 1; fi
+            return 0
+          }
+          cleanup_guest() {
+            local prior=$? code=0 requested=0 stopped=0 wait_status=0 test_status=0
+            trap - EXIT
+            if [ "$owned" != 1 ] || [ "$serial" != emulator-5554 ] || [ "${ANDROID_SERIAL:-}" != "$serial" ] || [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/computed-host075-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/computed-host075-android-avd" ]; then
+              echo 'HOLD: no confirmed owned emulator process group' >&2
+              code=1
+            elif guest_stopped; then
+              stopped=1
+            elif guest_identity && ps -eo pgid=,stat= | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then
+              # This is the exact launched serial and AVD, never bare adb emu kill.
+              if timeout 20 adb -s "$serial" emu kill; then requested=1; else code=1; fi
+            else
+              echo 'HOLD: own emulator identity unavailable; no unscoped kill' >&2
+              code=1
+            fi
+            if [ "$code" = 0 ] && [ "$stopped" = 0 ]; then
+              for i in $(seq 1 60); do
+                if guest_stopped; then stopped=1; break; else test_status=$?; fi
+                if [ "$test_status" != 1 ]; then code=1; break; fi
+                sleep 1
+              done
+            fi
+            if [ "$stopped" != 1 ]; then code=1; fi
+            if [ "$code" = 0 ]; then
+              # Reap exactly the launched child; require clean wait=0 for this gate.
+              if wait "$ep"; then wait_status=0; else wait_status=$?; fi
+              if [ "$wait_status" != 0 ]; then code=1; fi
+            fi
+            if ! tail -100 "$RUNNER_TEMP/computed-host075-emulator.log" > "$proof/emulator.log"; then code=1; fi
+            if [ "$code" = 0 ]; then
+              if [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/computed-host075-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/computed-host075-android-avd" ]; then code=1
+              elif ! guest_stopped; then code=1
+              elif ! rm -rf -- "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"; then code=1
+              elif [ -e "$ANDROID_USER_HOME" ] || [ -L "$ANDROID_USER_HOME" ] || [ -e "$ANDROID_AVD_HOME" ] || [ -L "$ANDROID_AVD_HOME" ]; then code=1
+              fi
+            fi
+            if [ "$code" = 0 ]; then
+              printf 'PASS exact own emulator serial %s process group %s exited and reaped (wait=%s), disposable guest paths absent\n' "$serial" "$ep" "$wait_status" > "$proof/native-runtime/cleanup.txt"
+              cat "$proof/native-runtime/cleanup.txt"
+            else
+              echo 'HOLD: scoped emulator cleanup not confirmed' >&2
+            fi
+            if [ "$prior" != 0 ]; then exit "$prior"; fi
+            exit "$code"
+          }
+          trap cleanup_guest EXIT
+          for i in $(seq 1 40); do
+            pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg=''
+            if [ "$pg" = "$ep" ]; then owned=1; break; fi
+            sleep .1
+          done
+          test "$owned" = 1
+          timeout 150 adb -s "$serial" wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          devices="$(timeout 20 adb devices)"
+          test "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')" = "$serial"
+          guest_identity
+          adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r' | tee "$proof/native-runtime/api.txt"
+          adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r' | tee "$proof/native-runtime/abi.txt"
+          grep -qx 35 "$proof/native-runtime/api.txt"; grep -qx x86_64 "$proof/native-runtime/abi.txt"
+          adb -s "$serial" shell input keyevent 82
+          sleep 12
+          adb -s "$serial" shell settings put global window_animation_scale 0
+          adb -s "$serial" shell settings put global transition_animation_scale 0
+          adb -s "$serial" shell settings put global animator_duration_scale 0
+          if adb -s "$serial" shell pm path pl.localagent.ai.bob | grep -q '^package:'; then echo 'HOLD unexpected preexisting app'; exit 1; fi
+          adb -s "$serial" install "$build/QA-ONLY.apk"
+          export BOB_DISPOSABLE_HISTORY=1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+          adb -s "$serial" shell pm clear pl.localagent.ai.bob | grep -q Success
+          adb -s "$serial" logcat -c
+          src="$PWD"
+          export PYTHONPATH="$src/bob-python:$src/qa-work:$src/qa-work/computed_host075"
+          for arm in legacy computed; do
+            guest_identity
+            test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial"
+            # This is our installed disposable Bob and a fresh separate synthetic profile.
+            adb -s "$serial" shell pm clear pl.localagent.ai.bob | grep -q Success
+            adb -s "$serial" logcat -c
+            mkdir -p "$proof/$arm"
+            set +e
+            (cd "$proof/$arm" && python3 "$src/qa-work/computed_host075/android_computed_host075.py" "--$arm") 2>&1 | tee "$proof/$arm/ui.txt"
+            rc=${PIPESTATUS[0]}
+            set -e
+            adb -s "$serial" logcat -d -s AndroidRuntime:E > "$proof/$arm/android-runtime.log" || true
+            adb -s "$serial" logcat -d -b crash > "$proof/$arm/crash.log" || rc=1
+            test ! -s "$proof/$arm/crash.log" || rc=1
+            if [ "$rc" = 0 ]; then
+              grep -Fxq "PASS native --$arm review/keep/export/restart, unchanged project; no generated app installed or signed" "$proof/$arm/ui.txt" || rc=1
+              test -s "$proof/$arm/result/computed-host-proof.json" || rc=1
+              test -s "$proof/$arm/result/input-progress.json" || rc=1
+            fi
+            for n in computed-host-proof input-progress; do
+              if [ -f "$proof/$arm/result/$n.json" ]; then cp "$proof/$arm/result/$n.json" "$proof/native-runtime/$arm-$n.txt"; fi
+            done
+            for n in last-ui picker-last; do
+              if [ -f "$proof/$arm/result/$n.xml" ]; then
+                test "$(wc -c < "$proof/$arm/result/$n.xml")" -gt 0
+                cp "$proof/$arm/result/$n.xml" "$proof/native-runtime/$arm-$n.txt"
+              fi
+            done
+            echo "computed-host075 $arm ui=$rc" | tee -a "$proof/status.txt"
+            test "$rc" = 0
+          done
+          adb -s "$serial" uninstall pl.localagent.ai.bob | grep -q '^Success'
+      - name: Confirm scoped Android guest and scratch cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          mkdir -p "$proof/native-runtime"
+          test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          for name in computed-host075-android-user computed-host075-android-avd; do
+            test ! -e "$RUNNER_TEMP/$name" && test ! -L "$RUNNER_TEMP/$name"
+          done
+          if [ -f "$proof/status.txt" ]; then
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+          fi
+          build="$RUNNER_TEMP/computed-host075-build"
+          test ! -L "$build"
+          if [ -e "$build" ]; then
+            grep -qx 'computed-host075-build-owned' "$proof/native-runtime/build-owner.txt"
+            rm -rf -- "$build"
+          fi
+          test ! -e "$build" && test ! -L "$build"
+          emulog="$RUNNER_TEMP/computed-host075-emulator.log"
+          test ! -L "$emulog"
+          if [ -e "$emulog" ]; then
+            grep -qx 'computed-host075-guest-scratch-owned' "$proof/native-runtime/guest-scratch-owner.txt"
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' "$proof/native-runtime/cleanup.txt"
+            rm -- "$emulog"
+          fi
+          test ! -e "$emulog" && test ! -L "$emulog"
+          printf 'PASS exact computed-host075 disposable build and guest scratch paths absent; owned guest reaped wait=0 required for UI proof.\n' > "$proof/native-runtime/scratch-cleanup.txt"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
+  windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/qa-computed-host075-R2' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      BOB_DISPOSABLE_HISTORY: "1"
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Exact materialized source and actual authenticated Chromium DPAPI paired test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result/native-runtime
+          git rev-parse HEAD | tee result/source.txt
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          parent='69d49e5c1f107243ab0e847276a1db8900b242c6'
+          tree='55de6f6d341460c00ebf3f4526e52c2f0b2a5cfd'
+          source_parent='9dc2fcf2080cf5cc69895fbe7e7f2c60703a2f65'
+          source_tree='2df0c9d82c93ab6892012f24243bd11dcaaeed8c'
+          python - <<'PYMATERIALIZE'
+          import hashlib,os,pathlib,subprocess
+          base=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          assert base.is_dir() and base!=pathlib.Path(base.anchor)
+          paths=[base/x for x in ('bob-computed-host075-exact','bob-computed-host075-browser')]
+          assert all(not x.exists() and not x.is_symlink() for x in paths)
+          pathlib.Path('result/native-runtime/windows-scratch-owner.txt').write_text('computed-host075-Windows-scratch-owned\n',encoding='utf-8')
+          b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py'])
+          assert hashlib.sha256(b).hexdigest()=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4'
+          import sys
+          sys.argv=['materialize_git_tree070.py',str(pathlib.Path.cwd()),str(paths[0]),os.environ['GITHUB_SHA']]
+          exec(compile(b,'exact-Materialize','exec'),{'__name__':'__main__'})
+          PYMATERIALIZE
+          exactRoot="$(python -c 'import os,pathlib;print(pathlib.Path(os.environ["RUNNER_TEMP"])/"bob-computed-host075-exact")')"
+          browserRoot="$(python -c 'import os,pathlib;print(pathlib.Path(os.environ["RUNNER_TEMP"])/"bob-computed-host075-browser")')"
+          python - "$PWD" "$exactRoot" "$GITHUB_EVENT_PATH" "$GITHUB_SHA" "$parent" "$tree" "$source_parent" "$source_tree" <<'PYEXACT' | tee result/source-proof.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,event,head,expected_parent,expected_tree,expected_source,expected_source_tree=sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          for v in (expected_parent,expected_tree,expected_source,expected_source_tree):need(re.fullmatch('[a-f0-9]{40}',v),'unbound reviewed commit/tree')
+          ev=json.loads(pathlib.Path(event).read_text(encoding='utf-8-sig'))
+          need(ev['before']==expected_parent and ev['after']==head and ev['ref']=='refs/heads/bob/qa-computed-host075-R2' and ev['forced'] is False and ev['created'] is False and ev['deleted'] is False,'exact event mismatch')
+          for r,v in (('HEAD',head),('HEAD^',expected_parent),('HEAD^^',expected_source),('HEAD^^^','b98621ed7a4008696f5ab4602bcc1284b9463a6d'),(expected_parent+'^{tree}',expected_tree),(expected_source+'^{tree}',expected_source_tree),('b98621ed7a4008696f5ab4602bcc1284b9463a6d^{tree}','e9c9ab0fe65a625ea7da886ad5f464e144a30879')):need(git('rev-parse',r).decode().strip()==v,'exact ancestor/tree: '+r)
+          def delta(before,after,expected,expected_hash):
+           b=git('diff','--no-renames','--name-status','-z',before,after);need(sha(b)==expected_hash,'exact delta hash')
+           x=b.split(b'\0');need(x[-1]==b'' and len(x)%2==1,'malformed delta')
+           rows={x[i+1].decode('utf-8','strict'):x[i].decode('ascii','strict') for i in range(0,len(x)-1,2)};need(len(rows)==(len(x)-1)//2 and rows==expected,'exact delta paths/status')
+           return rows
+          a=delta('HEAD^','HEAD',{'.github/workflows/bob-computed-host075-R2-QA.yml': 'A', 'qa-work/pracus-computed-host075-R2-QA.txt': 'A'},'86360961ab15b822f24294cb9c546b32077aa585f3dd2b394bbf69242386ba57')
+          c=delta('HEAD^^','HEAD^',{'qa-work/computed_host075/browser_computed075.py': 'M', 'qa-work/computed_host075/browser_legacy075.py': 'M'},'7879c946fc17d62e005695459d7fd8b4c16aeedebf9cf80c205b02acaa0e4913')
+          s=delta('HEAD^^^','HEAD^^',{'bob-android/assets/computed-template075.zip': 'A', 'bob-android/src/pl/localagent/ai/CollectionManual071.java': 'M', 'bob-android/src/pl/localagent/ai/CollectionManualDialog071.java': 'M', 'bob-android/src/pl/localagent/ai/CollectionSource071.java': 'M', 'bob-android/src/pl/localagent/ai/ComputedCollectionSource075.java': 'A', 'bob-android/src/pl/localagent/ai/MainActivity.java': 'M', 'bob-android/src/pl/localagent/ai/ProgramAdvisory071.java': 'M', 'bob-android/src/pl/localagent/ai/ProgramBackend071.java': 'M', 'bob-python/app_build069.py': 'M', 'bob-python/collection_form071.py': 'M', 'bob-python/computed_record075.py': 'A', 'bob-python/computed_record_program075.py': 'A', 'bob-python/document_program070.py': 'M', 'bob-python/program_advisory071.py': 'M', 'bob-python/program_backend071.py': 'M', 'bob-python/program_handoff071.py': 'M', 'bob-python/program_pilot_panel070.py': 'M', 'bob-python/template/computed075/CalcRules.java': 'A', 'bob-python/template/computed075/CollectionActivity.java': 'A', 'bob-python/template/computed075/CollectionRules.java': 'A', 'qa-work/computed_host075/android_computed_host075.py': 'A', 'qa-work/computed_host075/browser_computed075.py': 'A', 'qa-work/computed_host075/browser_legacy075.py': 'A', 'qa-work/computed_host075/focused_input075.py': 'A', 'qa-work/computed_host075/manual_fixture.json': 'A', 'qa-work/computed_host075/native_spec075.json': 'A'},'f0c219ddd5d65c6bb611b24823b8aed7d346333dfa2f9c5aac95eac990b51641')
+          base=pathlib.Path(source).resolve(strict=True);hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file needed')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          need(len(hashes)==5433 and hashes['qa-work/pracus-computed-host075-R2-QA.txt']=='65e1206d3b42bc908be2ca99a0bbc4d5ef50f94cc1826d223d26de2dcd85e35a','full count/marker')
+          parent={k:v for k,v in hashes.items() if k not in a}
+          need(len(parent)==5431 and manifest(parent)=='0fe7d20d566d67d7a672addb68743b9237e2ece33776d24d38d1dfc38b6b0db8','exact corrected projection')
+          original=dict(parent)
+          for k,v in {'qa-work/computed_host075/browser_computed075.py': {'before_sha256': '95782a8d046282de96103891e96381977df90a972b842044428e10ad46e18250', 'after_sha256': '4ab650e8fb448c3c83c9c53fd866c8828e47ca69f46abd7f690994d3af5c842a', 'change': 'M'}, 'qa-work/computed_host075/browser_legacy075.py': {'before_sha256': '0bd187a992472650f37f53f6eeb633bcddfb9997ef0581c0475bf6171cae6627', 'after_sha256': 'a2a1cfe0c15434d261e7000307cd6c9ee114cb51ed80c9cbf6d6b5249a9179ca', 'change': 'M'}}.items():
+           need(parent[k]==v['after_sha256'],'correction after SHA')
+           old=git('cat-file','blob','HEAD^^:'+k);need(sha(old)==v['before_sha256'],'correction before SHA');original[k]=v['before_sha256']
+          need(len(original)==5431 and manifest(original)=='f17258a0093ebf496a2cd5e87827b469fbdf8a7f84681446a97ac023a66ac64c','exact original source-only projection')
+          for k,h in {'qa-work/computed_host075/android_computed_host075.py': 'a1456c94f1cde936f3efdf143e75105472073a1b2b039291f1799907f909e46c', 'qa-work/computed_host075/browser_computed075.py': '95782a8d046282de96103891e96381977df90a972b842044428e10ad46e18250', 'qa-work/computed_host075/browser_legacy075.py': '0bd187a992472650f37f53f6eeb633bcddfb9997ef0581c0475bf6171cae6627', 'qa-work/computed_host075/focused_input075.py': 'e1a3728cebdbbcb0289da92c76247465d50e74c6ee564e94875c840f38536c2a', 'qa-work/computed_host075/manual_fixture.json': '7ca2c7b51fadc467cf8bd3137ce70ef77714161b3a26dfb48dec5084db51da05', 'qa-work/computed_host075/native_spec075.json': 'e3efae9e4c4a77778beca5c2730364ab7d097e41627218d0b2037ac01c69c500'}.items():need(original[k]==h,'QA file SHA: '+k)
+          product={k:v for k,v in original.items() if k not in ['qa-work/computed_host075/android_computed_host075.py', 'qa-work/computed_host075/browser_computed075.py', 'qa-work/computed_host075/browser_legacy075.py', 'qa-work/computed_host075/focused_input075.py', 'qa-work/computed_host075/manual_fixture.json', 'qa-work/computed_host075/native_spec075.json']}
+          need(len(product)==5425 and manifest(product)=='525b48c451d4db9a388132c188d1b761a18669ee17f71e515037d0b69eb5529f','exact reviewed product projection')
+          stage=dict(product)
+          for k,v in {'bob-android/assets/computed-template075.zip': {'after_sha256': 'f409575f819618160677d3c5173eb0f4a0b4c3f29fd1cb5222771be0eb9f9c23', 'before_sha256': None, 'bytes': 10032, 'change': 'A', 'source': 'candidate/bob-android/assets/computed-template075.zip'}, 'bob-android/src/pl/localagent/ai/CollectionManual071.java': {'after_sha256': '993ca6b3db49f1c3fcf0f505f82a50ebf6f04e9b35d71229e2b31dc760d9e910', 'before_sha256': '974a9f0c7a4e4dcb9714572643be55897f7d6fbf68d7129b890b3b704ee2a43a', 'bytes': 3082, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/CollectionManual071.java'}, 'bob-android/src/pl/localagent/ai/CollectionManualDialog071.java': {'after_sha256': '7a37eb28ef63fe88f9c8292a89528834b7aa725059a4980e11bb66d6b03015bd', 'before_sha256': 'cb4dfdf7adfaa05ff5c6ca4614a64fa8e8fce9ca6ad2aabc2b21ff06cc89fdd4', 'bytes': 10616, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/CollectionManualDialog071.java'}, 'bob-android/src/pl/localagent/ai/CollectionSource071.java': {'after_sha256': '4af0de7018ee30777eca6342d610c227a2b81651a14f51049a54ff020d1000ac', 'before_sha256': '67a43d64f9ea63a8298af5bb3ec4af7fc81e6fc35a0c9c748149ec7f32854745', 'bytes': 5981, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/CollectionSource071.java'}, 'bob-android/src/pl/localagent/ai/ComputedCollectionSource075.java': {'after_sha256': '0844b81a32db03f08c2874994e5d66232304375dd8dbb8dd7990a7d365992119', 'before_sha256': None, 'bytes': 6259, 'change': 'A', 'source': 'candidate/bob-android/src/pl/localagent/ai/ComputedCollectionSource075.java'}, 'bob-android/src/pl/localagent/ai/MainActivity.java': {'after_sha256': 'b696a65ffdf1ba6868acb86ac3fee8039fd1435b0f410cac499aba99225b820d', 'before_sha256': '3d29935ae6a543f88d947319e41413c508bc193be23bd2d52bafa4bd94ceca86', 'bytes': 1121911, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/MainActivity.java'}, 'bob-android/src/pl/localagent/ai/ProgramAdvisory071.java': {'after_sha256': '6559990408f2836e5a2a9d9d657b344328eb0611f6fb78a552db581b595d67c2', 'before_sha256': '3f72a68c169ec58aa6b4c662a17422e092bc25759480970403567da0fdf0aa0f', 'bytes': 9277, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/ProgramAdvisory071.java'}, 'bob-android/src/pl/localagent/ai/ProgramBackend071.java': {'after_sha256': 'c5392c639f973670919433e8ef455cb332bb0bae3364867b1a9033a7f4918783', 'before_sha256': '832a719332a1c0c9bc5efde535970e99728ebf6f229d02615b5970e53992eac3', 'bytes': 6112, 'change': 'M', 'source': 'candidate/bob-android/src/pl/localagent/ai/ProgramBackend071.java'}, 'bob-python/app_build069.py': {'after_sha256': 'ccc4ff539b9d53f0ac5fa292948723d486b909e8e00a5b4fc38a91a264ab8cf2', 'before_sha256': '92ec732691a945d65dc640ebefb4cef88f36b84eb13a2bd52b7f306348073bfd', 'bytes': 6363, 'change': 'M', 'source': 'candidate/bob-python/app_build069.py'}, 'bob-python/collection_form071.py': {'after_sha256': '4eeefc3b4777469a2d68a7470b01f07f1308dc54ee4d5af09b8a2315077d02e0', 'before_sha256': 'ef43a60ac676d528bceba8ffa7ee3059e520fe7d60afa58f7af5a2e2787f943a', 'bytes': 2618, 'change': 'M', 'source': 'candidate/bob-python/collection_form071.py'}, 'bob-python/computed_record075.py': {'after_sha256': 'db7c974c7d102789aa1b4df7a1339dacae56ae705fe0fd9565d707ea1b89628b', 'before_sha256': None, 'bytes': 4388, 'change': 'A', 'source': 'candidate/bob-python/computed_record075.py'}, 'bob-python/computed_record_program075.py': {'after_sha256': '11c28e3d5450e198364ea5c71f1eb3d5c1fc0715865aeb2618d0d7973d5496e8', 'before_sha256': None, 'bytes': 959, 'change': 'A', 'source': 'candidate/bob-python/computed_record_program075.py'}, 'bob-python/document_program070.py': {'after_sha256': '7d6de40a9ed6bb23d4218674eba18c1e5137aa7fe02a2bbf8b065d27cc9280de', 'before_sha256': 'd3baad78d8812f82b4ac4768a6810d0b970d74f0afa923a4962102fa0544a090', 'bytes': 4250, 'change': 'M', 'source': 'candidate/bob-python/document_program070.py'}, 'bob-python/program_advisory071.py': {'after_sha256': '872d52dace8a09bd1b86a3553f67fa46ccd72b01d2840d3b6d5b15500cd6e6dd', 'before_sha256': '9f7e698bd6b6674fdec45fbf770e87c450f661c884d35ddffc927d34b5e683e9', 'bytes': 8245, 'change': 'M', 'source': 'candidate/bob-python/program_advisory071.py'}, 'bob-python/program_backend071.py': {'after_sha256': 'af4206b9ac0edd0707997735250984aa705428b36c20c1d834bf1d8934660554', 'before_sha256': 'c84d919208cb63f4bb5caac9de72abc59f44dad4755beb1630e03254edbc78cb', 'bytes': 6485, 'change': 'M', 'source': 'candidate/bob-python/program_backend071.py'}, 'bob-python/program_handoff071.py': {'after_sha256': '93ecf13c8d6841cae4e0756d03c3266df65a6f44898e904397853155842019b4', 'before_sha256': 'ece850d0cdfea25c395ba3ce56d35fe2d93d0d3ad67c0cee5cd88d615a1e3540', 'bytes': 7451, 'change': 'M', 'source': 'candidate/bob-python/program_handoff071.py'}, 'bob-python/program_pilot_panel070.py': {'after_sha256': '7afd0591d727263643cc5e7cb257ec19995d1f230163c62d37ac12208d32c6f7', 'before_sha256': '0096d776b75b6e71753b33afe1dd8a2412fb83f65a6c8b3ccf6d1cf866c7a23b', 'bytes': 22622, 'change': 'M', 'source': 'candidate/bob-python/program_pilot_panel070.py'}, 'bob-python/template/computed075/CalcRules.java': {'after_sha256': 'f38cc4aab7b262df44dd19e1e167a748c507e99ffc577d5078a0936563009221', 'before_sha256': None, 'bytes': 2834, 'change': 'A', 'source': 'candidate/bob-python/template/computed075/CalcRules.java'}, 'bob-python/template/computed075/CollectionActivity.java': {'after_sha256': '70a61f56b4f23125573e1e1bd5d4ea3856189e8754ae26aaf627714729a4aa21', 'before_sha256': None, 'bytes': 8945, 'change': 'A', 'source': 'candidate/bob-python/template/computed075/CollectionActivity.java'}, 'bob-python/template/computed075/CollectionRules.java': {'after_sha256': '4fa5ece298049e0ba90106808c2ae2783b9a7999414c044235329a6a8a79b709', 'before_sha256': None, 'bytes': 12969, 'change': 'A', 'source': 'candidate/bob-python/template/computed075/CollectionRules.java'}}.items():
+           need(product[k]==v['after_sha256'],'product after SHA: '+k)
+           if v['change']=='A':stage.pop(k)
+           else:
+            old=git('cat-file','blob','HEAD^^^:'+k);need(sha(old)==v['before_sha256'],'product before SHA: '+k);stage[k]=v['before_sha256']
+          need(len(stage)==5418 and manifest(stage)=='38bbe7b50cf18c5d5a6b5967f2db25563a09006c1541665015a6d23df4ad29b5','exact original stage2 projection')
+          print(json.dumps({'status':'PASS_EXACT_SOURCE_PROJECTION','head':head,'parent':expected_parent,'parent_tree':expected_tree,'source_only':expected_source,'source_tree':expected_source_tree,'stage2_count':len(stage),'stage2_map_sha256':manifest(stage),'product_count':len(product),'product_map_sha256':manifest(product),'source_only_count':len(original),'source_only_map_sha256':manifest(original),'corrected_count':len(parent),'corrected_map_sha256':manifest(parent),'full_count':len(hashes),'full_map_sha256':manifest(hashes)},sort_keys=True))
+          PYEXACT
+          export PYTHONPATH="$(python -c 'import os,pathlib; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"bob-computed-host075-exact";print(os.pathsep.join(map(str,[p/"bob-python",p/"qa-work",p/"qa-work/computed_host075"])))')"
+          export ANDROID_HOME='' ANDROID_SDK_ROOT=''
+          export PLAYWRIGHT_BROWSERS_PATH="$browserRoot"
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          python -m playwright install chromium
+          for arm in legacy computed; do
+            mkdir -p "result/$arm"
+            set +e
+            python -B "$exactRoot/qa-work/computed_host075/browser_${arm}075.py" --native-dpapi 2>&1 | tee "result/$arm/ui.txt"
+            rc=${PIPESTATUS[0]}
+            set -e
+            echo "computed-host075 $arm chromium=$rc" | tee -a result/status.txt
+            test "$rc" = 0
+            grep -q '"source_sha":' "result/$arm/ui.txt"
+            grep -q '^PASS actual ' "result/$arm/ui.txt"
+          done
+      - name: Confirm exact Windows disposable source and browser scratch cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result/native-runtime
+          python - <<'PYCLEAN'
+          import os,pathlib,shutil,stat
+          base=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          assert base.is_dir() and base!=pathlib.Path(base.anchor)
+          marker=pathlib.Path('result/native-runtime/windows-scratch-owner.txt')
+          def safe(p):
+           st=p.lstat()
+           return not p.is_symlink() and not (getattr(st,'st_file_attributes',0)&stat.FILE_ATTRIBUTE_REPARSE_POINT)
+          for n in ('bob-computed-host075-exact','bob-computed-host075-browser'):
+           p=base/n
+           if p.exists() or p.is_symlink():
+            assert marker.is_file() and marker.read_text(encoding='utf-8').strip()=='computed-host075-Windows-scratch-owned'
+            assert safe(p) and p.is_dir()
+            assert all(safe(x) for x in p.rglob('*'))
+            shutil.rmtree(p)
+           assert not p.exists() and not p.is_symlink()
+          pathlib.Path('result/native-runtime/windows-cleanup.txt').write_text('PASS exact computed host Windows materialized source and browser scratch absent.\n',encoding='utf-8')
+          PYCLEAN
+      - name: Bounded proof to logs only
+        if: always()
+        shell: bash
+        run: python qa-work/emit_final071_proof.py result
