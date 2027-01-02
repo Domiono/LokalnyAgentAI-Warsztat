@@ -40,7 +40,7 @@ final class NativeMethod070 implements AutoCloseable{
   if(state==null||host==null||!host.project.equals(project.project()))throw new IOException("scope");
   String before=context();JSONArray h=new JSONArray(history.get().toString());
   if(!h.toString().equals(state.prefs.getString("chat_history","[]")))throw new IOException("history changed");
-  Map<String,Object>x=state.load();NativeReadPilot070.Prepared p=state.current(h,host,x);String raw=state.store(x).load();
+  Map<String,Object>x=state.load();if(NativeHealth074.mode(x))throw new IOException("health not eligible");NativeReadPilot070.Prepared p=state.current(h,host,x);String raw=state.store(x).load();
   Map<String,Object>row=Runner070.read(raw,p.plan,p.reg,state.runAuth);
   if(!"done".equals(row.get("phase")))throw new IOException("incomplete");
   for(Object z:arr(row.get("steps")))if(!"verified".equals(obj(z).get("status")))throw new IOException("not verified");
@@ -75,6 +75,7 @@ final class NativeMethod070 implements AutoCloseable{
  }
  /** Called ONLY after ordinary current host prepare. No read/approval/dispatch. */
  synchronized boolean preview(NativeReadPilot070.Prepared p){
+  if(p==null||p.health)return false;
   reset();if(bank==null||p==null)return false;
   try{
    ExperienceBank070.Bound b=ExperienceBank070.Bound.host(p.plan,p.plan,p.reg,project,new ExperienceBank070.AtomicText(){public String load(){return null;}public boolean cas(String old,String next){return false;}},true);

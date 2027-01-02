@@ -7,7 +7,7 @@ final class NativeReadPilot070{
  static final String ENABLED="local_goal_pilot_opt_in070";
  static final String HOLD="Nie potwierdziłem zakresu lokalnego planu. Niczego nie zmieniam.";
  static final String LIVE_DOMAIN="BobAI/read-pilot070/1\u0000",RUN_DOMAIN="BobAI/read-pilot-run070/1\u0000";
- interface Source{boolean available(String path)throws Exception;byte[] read(String path)throws Exception;default String publicationIdentity(String path)throws Exception{return null;}}
+ interface Source{boolean available(String path)throws Exception;byte[] read(String path)throws Exception;default String publicationIdentity(String path)throws Exception{return null;} default boolean healthOwner()throws Exception{return false;} default String healthIdentity(String path)throws Exception{return null;} default byte[] healthRead(String path,String expected)throws Exception{throw new IOException(HOLD);}}
  final Source source;final String project;
  NativeReadPilot070(String project,Source source){if(!sha(project)||source==null)throw new IllegalArgumentException("scope");this.project=project;this.source=source;}
  static Map<String,Object> schema(Map<String,Object> props,List<Object> required){return map("type","object","properties",props,"required",required,"additionalProperties",false);}
@@ -26,9 +26,12 @@ final class NativeReadPilot070{
  }
  static boolean verified(String text,String tool){return text!=null&&text.length()<=1000&&!text.isEmpty()&&!PersonalMemory.sensitive(text)&&ProjectReadPolicy.scrub(text).equals(text)&&(tool.equals("png")?text.startsWith("PNG: "):tool.equals("wav")?text.startsWith("WAV PCM 16-bit: "):tool.equals("csvstructure")&&text.startsWith("CSV: separator "));}
  static class Prepared{
-  final Map<String,Object> plan,spec;final Map<String,Runner070.Tool> reg;final String read,criteria,summary;final boolean fresh;
-  Prepared(Map<String,Object> plan,Map<String,Object>spec,Map<String,Runner070.Tool> reg,String read,String criteria,String preview,boolean fresh){this.fresh=fresh;this.plan=plan;this.spec=spec;this.reg=reg;this.read=read;this.criteria=criteria;summary=preview;}
+  final Map<String,Object> plan,spec;final Map<String,Runner070.Tool> reg;final String read,criteria,summary;final boolean fresh,health;final java.util.concurrent.atomic.AtomicBoolean fatal;
+  Prepared(Map<String,Object> plan,Map<String,Object>spec,Map<String,Runner070.Tool> reg,String read,String criteria,String preview,boolean fresh){this(plan,spec,reg,read,criteria,preview,fresh,false,new java.util.concurrent.atomic.AtomicBoolean());}
+  Prepared(Map<String,Object> plan,Map<String,Object>spec,Map<String,Runner070.Tool> reg,String read,String criteria,String preview,boolean fresh,boolean health,java.util.concurrent.atomic.AtomicBoolean fatal){this.fresh=fresh;this.health=health;this.fatal=fatal;this.plan=plan;this.spec=spec;this.reg=reg;this.read=read;this.criteria=criteria;summary=preview;}
  }
+ Prepared prepareHealth(String body,boolean explicit)throws Exception{return NativeHealth074.prepare(this,body,null,explicit);}
+ Prepared restoreHealth(String body,Map<String,Object>spec)throws Exception{return NativeHealth074.prepare(this,body,spec,true);}
  Prepared prepare(String read,String criteria)throws Exception{
   if(!GoalFlow068.validText(read)||!GoalFlow068.validText(criteria))throw new IOException(HOLD);
   GoalFlow068.Goal goal=GoalFlow068.interpret(read);List<GoalAcceptance069.Criterion> rules=GoalAcceptance069.parse(criteria);

@@ -58,7 +58,7 @@ class ReadPilot:
  """
  def __init__(self,state,host_key=None,*,enabled=False,now=lambda:int(time.time())):
   if type(enabled) is not bool:raise Hold('flag')
-  self.state=state;self.chat=state.chat;self.enabled=enabled;self.now=now;self.pending=None;self.signal=threading.Event();self.gate=threading.RLock();self.busy=False
+  self.state=state;self.chat=state.chat;self.enabled=enabled;self.now=now;self.pending=None;self.health_operation=None;self.signal=threading.Event();self.gate=threading.RLock();self.busy=False
   if enabled:
    if type(host_key) is not bytes or len(host_key)!=32:raise Hold('protected key required')
    self.auth=Auth(host_key,DOMAIN);self.run_auth=Auth(host_key,RUN_DOMAIN)
@@ -76,13 +76,16 @@ class ReadPilot:
   x=self.auth.open(raw)
   fields={'session','turn','project','request_sha','read_length','spec','selected','execution_sha','phase'}
   mode=x.get('binding_mode') if isinstance(x,dict) else None
-  if not isinstance(x,dict) or not (set(x)==fields and mode is None or set(x)==fields|{'binding_mode'} and mode=='fresh_criteria071') or not isinstance(x['session'],str) or not c.ID.fullmatch(x['session']) or x['phase'] not in ('approved','revoked') or type(x['turn']) is not int or type(x['read_length']) is not int or not (x['read_length']==0 if mode=='fresh_criteria071' else 1<=x['read_length']<=1600) or not all(isinstance(x[k],str) and c.HEX.fullmatch(x[k]) for k in ('project','request_sha','execution_sha')) or not isinstance(x['selected'],list) or not isinstance(x['spec'],dict):raise Hold('scope')
+  if isinstance(x,dict) and 'health_final_sha074' in x:
+   if mode!='exact_health074' or not isinstance(x['health_final_sha074'],str) or not c.HEX.fullmatch(x['health_final_sha074']):raise Hold('final receipt scope')
+   fields=fields|{'health_final_sha074'}
+  if not isinstance(x,dict) or not (set(x)==fields and mode is None or set(x)==fields|{'binding_mode'} and mode in ('fresh_criteria071','exact_health074')) or not isinstance(x['session'],str) or not c.ID.fullmatch(x['session']) or x['phase'] not in ('approved','revoked') or type(x['turn']) is not int or type(x['read_length']) is not int or not (x['read_length']==0 if mode in ('fresh_criteria071','exact_health074') else 1<=x['read_length']<=1600) or not all(isinstance(x[k],str) and c.HEX.fullmatch(x[k]) for k in ('project','request_sha','execution_sha')) or not isinstance(x['selected'],list) or not isinstance(x['spec'],dict):raise Hold('scope')
   return raw,x
  def save(self,raw,row):
   if not self.store().cas(raw,self.auth.seal(row)):raise Hold('scope conflict')
  def cancel(self):
   # No SQLite access on caller thread; controller checks between bounded reads.
-  with self.gate:self.signal.set()
+  with self.gate:self.signal.set();self.health_operation=None
  def before_legacy_turn(self):
   if not self.enabled:return
   self.cancel();self.pending=None
@@ -109,6 +112,14 @@ class ReadPilot:
   if self.busy:raise Hold('busy')
   p,reg,spec,selected=bind_current(self.chat,body)
   return self._accept(body,0,spec,selected,p,mode='fresh_criteria071')
+ def prepare_health(self,body,*,explicit_event=False):
+  self.require(explicit_event)
+  if self.busy:raise Hold('busy')
+  import health_read074 as h
+  pack=h.compile_goal(self.chat,body,self.cancel)
+  if not pack:raise Hold('Nierozstrzygnięty lokalny cel. Nie odczytałem plików.')
+  p,reg,spec,selected=pack
+  return self._accept(body,0,spec,selected,p,mode=h.MODE)
  def _accept(self,content,read_length,trusted_spec,selected,p,mode=None):
   import program_pilot_gui070,public_pilot_gui070
   program_pilot_gui070.revoke(self.chat,True)
@@ -126,6 +137,9 @@ class ReadPilot:
   if not prev or prev[0]!='user' or sha(prev[1])!=row['request_sha']:raise Hold('stale request')
   latest=self.latest()
   if latest is None:raise Hold('missing turn')
+  if 'health_final_sha074' in row:
+   anchor=self.chat.last_anchor()
+   if not allow_result or latest[0]!=row['turn']+1 or latest[1]!='assistant' or not isinstance(anchor,dict) or anchor.get('receipt_sha')!=row['health_final_sha074']:raise Hold('immutable final receipt')
   if latest[0]!=row['turn']:
    if not allow_result or latest[0]!=row['turn']+1 or latest[1]!='assistant':raise Hold('new turn')
    anchor=self.chat.last_anchor()
@@ -135,6 +149,12 @@ class ReadPilot:
    if pos!=0:raise Hold('request mode')
    p,reg,spec,selected=bind_current(self.chat,text)
    if c.canonical(spec)!=c.canonical(row['spec']) or selected!=row['selected']:raise Hold('criteria changed')
+  elif row.get('binding_mode')=='exact_health074':
+   import health_read074 as h
+   pack=h.compile_goal(self.chat,text,self.cancel)
+   if not pack or pos!=0:raise Hold('health scope')
+   p,reg,spec,selected=pack
+   if spec!=row['spec'] or selected!=row['selected']:raise Hold('health identity')
   else:
    if text[pos:pos+1]!='\n':raise Hold('request split')
    p,reg=bind(self.chat,text[:pos],text[pos+1:],row['spec'],row['selected'],row['spec'])
@@ -163,6 +183,7 @@ class ReadPilot:
  def resume(self,*,explicit_resume=False,progress=lambda _:None,cancelled=lambda:False):
   self.require(explicit_resume)
   if self.busy:raise Hold('busy')
+  self.health_operation=None
   _,row=self.load()
   if not row:raise Hold('no saved approval')
   p,reg=self.current(row,True)
@@ -183,11 +204,92 @@ class ReadPilot:
     verified=ctl.read_state(st.load(),p2,reg2,self.run_auth)
     if verified!=r:raise Hold('receipt changed')
     view=self._view(row,r,True)
+    if self._health_is_pending(row,r):return self._health_preview(row,r)
     # Exact replay recovers from crash AFTER runner completion but BEFORE chat.
     self._publish(row,r,view)
     view['history']=self.chat.history()
     return view
   finally:self.busy=False
+ def _health_is_pending(self,row,r):
+  last=self.latest()
+  return row.get('binding_mode')=='exact_health074' and 'health_final_sha074' not in row and r['phase']=='done' and any(x['status']!='verified' for x in r['steps']) and last is not None and last[0]==row['turn'] and last[1]=='user'
+ def _health_preview(self,row,r):
+  v=self._view(row,r,True)
+  options=[{'id':x['id'],'path':path} for path,x in zip(row['selected'],r['steps']) if x['status'] in ('failed','inconclusive') and 1<=x['attempts']<2]
+  return {**v,'status':'pending_partial','published':False,'answer':'Podgląd oczekujący na decyzję, nie końcowa odpowiedź.\n'+v['answer'],'retry_options':options,'history':self.chat.history()}
+ def _health_pending_context(self):
+  active,row=self.load()
+  if not row or row.get('binding_mode')!='exact_health074':raise Hold('wrong mode')
+  plan,reg=self.current(row,False)  # Original latest user only: never mutate published result.
+  store=self.runstore(row);raw=store.load();r=ctl.read_state(raw,plan,reg,self.run_auth)
+  if not self._health_is_pending(row,r):raise Hold('no pending partial')
+  return active,row,plan,reg,store,raw,r
+ def _health_eligible(self,r,action,step_id):
+  if action in ('accept_partial','discard'):
+   if step_id is not None:raise Hold('partial action')
+   return None
+  if action!='retry' or type(step_id) is not str:raise Hold('operation')
+  found=[x for x in r['steps'] if x['id']==step_id]
+  if len(found)!=1 or found[0]['status'] not in ('failed','inconclusive') or not 1<=found[0]['attempts']<2:raise Hold('ineligible retry')
+  return found[0]
+ def prepare_health_operation(self,action,step_id=None,*,explicit_event=False):
+  self.require(explicit_event)
+  if self.busy:raise Hold('busy')
+  with self.gate:
+   self.health_operation=None
+   active,row,plan,reg,store,raw,r=self._health_pending_context()
+   self._health_eligible(r,action,step_id)
+   doc={'action':action,'step_id':step_id,'scope_sha':sha(active),'run_sha':sha(raw),'session':row['session'],'expires':self.now()+120,'nonce':secrets.token_hex(16)}
+   token=self.auth.seal(doc);self.health_operation=(token,doc)
+   return {'status':'advisory_only','source_read':False,'token':token,'receipt_sha':c.digest(r),'path':None if step_id is None else next(s['args']['path'] for s in plan['contract']['steps'] if s['id']==step_id)}
+ def select_health_operation(self,token,*,explicit_selection=False,progress=lambda _:None,cancelled=lambda:False):
+  self.require(explicit_selection)
+  if self.busy:raise Hold('busy')
+  with self.gate:
+   pending=self.health_operation;self.health_operation=None
+   if pending is None or type(token) is not str:raise Hold('no current operation')
+   wanted,doc=pending
+   if not hmac.compare_digest(token.encode(),wanted.encode()) or self.auth.open(token)!=doc or self.now()>doc['expires']:raise Hold('stale operation')
+   active,row,plan,reg,store,raw,r=self._health_pending_context()
+   if doc['scope_sha']!=sha(active) or doc['run_sha']!=sha(raw) or doc['session']!=row['session']:raise Hold('stale receipt')
+   target=self._health_eligible(r,doc['action'],doc['step_id'])
+   if doc['action']=='discard':
+    if cancelled():raise Hold('cancelled')
+    db=self.chat.db
+    if db.in_transaction:raise Hold('busy discard')
+    db.execute('BEGIN IMMEDIATE')
+    try:
+     again=self._health_pending_context()
+     if again[0]!=active or again[5]!=raw:raise Hold('stale discard')
+     n=db.execute('UPDATE chat_options SET value=? WHERE name=? AND value=? AND EXISTS(SELECT 1 FROM chat_options WHERE name=? AND value=?)',(self.auth.seal({**row,'phase':'revoked'}),ACTIVE,active,store.key,raw)).rowcount
+     if n!=1:raise Hold('discard conflict')
+     db.commit()
+    except BaseException:db.rollback();raise
+    self.cancel()
+    return {'status':'discarded','history':self.chat.history(),'published':False}
+   if doc['action']=='accept_partial':
+    if cancelled():raise Hold('cancelled')
+    view=self._view(row,r,True)
+    self._publish(row,r,view);view['history']=self.chat.history();return view
+   if cancelled():raise Hold('cancelled')
+   # Atomic existing run CAS against exact ACTIVE, exact original pending user,
+   # and same authenticated receipt. No new table, key or hidden history.
+   db=self.chat.db
+   if db.in_transaction:raise Hold('busy retry')
+   db.execute('BEGIN IMMEDIATE')
+   try:
+    again=self._health_pending_context()
+    if again[0]!=active or again[1]!=row or again[2]!=plan or again[5]!=raw or again[6]!=r:raise Hold('stale retry')
+    changed=ctl.copy(r)
+    for x in changed['steps']:
+     if x['id']==target['id']:x.update(status='ready',reason='',result=None,sha=None)
+    changed['phase']='paused'
+    n=db.execute('UPDATE chat_options SET value=? WHERE name=? AND value=? AND EXISTS(SELECT 1 FROM chat_options WHERE name=? AND value=?)',(self.run_auth.seal(changed),store.key,raw,ACTIVE,active)).rowcount
+    if n!=1:raise Hold('retry conflict')
+    db.commit()
+   except BaseException:db.rollback();raise
+   self.signal.clear()
+  return self._run(row,plan,reg,True,progress,cancelled)
  def _publish(self,row,r,view):
   # Existing chat row + anchor, same transaction as final scope/receipt check.
   # Do not let another host connection revoke between the check and result.
@@ -197,14 +299,20 @@ class ReadPilot:
   if db.in_transaction:raise Hold('busy publication')
   db.execute('BEGIN IMMEDIATE')
   try:
-   _,current=self.load()
+   active,current=self.load()
    if current!=row or self.runstore(row).load()!=self.run_auth.seal(r):raise Hold('superseded publication')
    self.current(row,True)
    last=self.latest();anchor={'kind':'local_read_pilot070','project':row['project'],'session':row['session'],'execution_sha':row['execution_sha'],'receipt_sha':c.digest(r),'status':view['status']}
+   if row.get('binding_mode')=='exact_health074' and 'health_final_sha074' in row and row['health_final_sha074']!=anchor['receipt_sha']:raise Hold('immutable final receipt')
    if last[0]==row['turn']:
     mid=self.chat.add('assistant',view['answer'],commit=False)
     db.execute('INSERT INTO chat_anchors VALUES(?,?)',(mid,c.canonical(anchor)))
    elif self.chat.last_anchor()!=anchor or last[2]!=view['answer']:raise Hold('stored presentation mismatch')
+   if row.get('binding_mode')=='exact_health074' and 'health_final_sha074' not in row:
+    # Same atomic publication transaction: deleting assistant/anchor alone
+    # cannot reopen an explicitly finalized partial result.
+    n=db.execute('UPDATE chat_options SET value=? WHERE name=? AND value=?',(self.auth.seal({**row,'health_final_sha074':anchor['receipt_sha']}),ACTIVE,active)).rowcount
+    if n!=1:raise Hold('final scope conflict')
    db.commit()
   except BaseException:
    db.rollback();raise
@@ -216,7 +324,17 @@ class ReadPilot:
   status=('verified' if full else 'inconclusive') if present else 'paused'
   summary='Wynik lokalnych pomiarów (stan z chwili odczytu). ' if full else 'Nie potwierdziłem wszystkich kroków. '
   text=summary+'\n'+'\n'.join(v['message'] for v in verified)
-  if full:text+='\nWarunki: '+str(sum(criteria))+' spełnionych, '+str(len(criteria)-sum(criteria))+' niespełnionych.'
+  if row.get('binding_mode')=='exact_health074':
+   import datetime
+   text='Odczyty historyczne z utrwalonych chwil pomiaru (nie potwierdzam aktualnych plików). '+('Wszystkie kroki mają odczyt.' if full else 'Nie potwierdziłem wszystkich kroków.')
+   for path,step in zip(row['selected'],r['steps']):
+    if step['status']!='verified':
+     text+='\n'+path+' — niepotwierdzony';continue
+    v=step['result']
+    stamp=datetime.datetime.fromtimestamp(v['evidence']['captured_ns']/1e9,datetime.timezone.utc).isoformat()
+    text+='\n'+path+' — '+stamp+' — '+v['message']
+   if not full:text+='\nNiepotwierdzone kroki nie zostały automatycznie powtórzone.'
+  elif full:text+='\nWarunki: '+str(sum(criteria))+' spełnionych, '+str(len(criteria)-sum(criteria))+' niespełnionych.'
   if not present:text='Wstrzymano. Potwierdzone kroki: '+str(len(verified))+'/'+str(len(steps))+'. Wznów jawnie, aby kontynuować.'
   return {'status':status,'session':row['session'],'execution_sha':row['execution_sha'],'receipt_sha':c.digest(r),'steps':steps,'verified_count':len(verified),'criterion_met':all(criteria) if present and full and criteria else None,'answer':text[:7900],'project_written':False,'network':False}
  def status(self,*,explicit_event=False):
@@ -232,13 +350,14 @@ class ReadPilot:
    view=self._view(row,r,True);last=self.latest();anchor=self.chat.last_anchor()
    expected={'kind':'local_read_pilot070','project':row['project'],'session':row['session'],'execution_sha':row['execution_sha'],'receipt_sha':view['receipt_sha'],'status':view['status']}
    if last and last[0]==row['turn']+1 and last[1]=='assistant' and last[2]==view['answer'] and anchor==expected:return view
+   if self._health_is_pending(row,r):return self._health_preview(row,r)
   return self._view(row,r,False)
  def verified_receipt(self,*,explicit_event=False):
   """Private host adapter only. Freshly validated signed rows and current saved presentation.
   The consumer must independently re-read current source if using for new action.
   """
   self.require(explicit_event);_,row=self.load()
-  if not row:raise Hold('no active')
+  if not row or row.get('binding_mode')=='exact_health074':raise Hold('no eligible method')
   p,reg=self.current(row,True);st=self.runstore(row);r=ctl.read_state(st.load(),p,reg,self.run_auth)
   if r['phase']!='done' or any(s['status']!='verified' for s in r['steps']):raise Hold('incomplete receipt')
   a=self.chat.last_anchor();last=self.latest();v=self._view(row,r,True)

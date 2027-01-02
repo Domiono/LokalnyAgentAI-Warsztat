@@ -57,7 +57,10 @@ final class NativeTurnFrame070 {
   need(nonce(generation));boundedHistory(raw);
   JSONArray h=new JSONArray(raw);need(h.length()<=40);
   String hash=NativeReadPilot070.strHash(raw);
+  try{if(NativeHealth074.mode(state.load()))return new Context(hash,generation,map("kind","unbound"),null);}catch(Exception ignored){}
   JSONObject last=AndroidReadState070.last(h),a=last==null?null:last.optJSONObject("anchor");
+  JSONObject healthUser=last!=null&&"user".equals(last.optString("role"))?last:h.optJSONObject(h.length()-2);
+  if(healthUser!=null&&healthUser.optBoolean("pilot074_health",false))return new Context(hash,generation,map("kind","unbound"),null);
   if(last!=null&&"assistant".equals(last.optString("role"))&&a!=null&&NativeReadPilot070.KIND.equals(a.optString("kind"))){
    try{
     Map<String,Object>x=state.load();
