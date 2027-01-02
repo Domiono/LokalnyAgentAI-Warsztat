@@ -5,6 +5,7 @@
         <activity android:name="pl.localagent.ai.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
+        <activity android:name="pl.localagent.ai.DocxPickerBroker076" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
         <activity android:name="pl.localagent.ai.VisualBrowserActivity" android:exported="false" android:process=":visualbrowser" android:configChanges="orientation|screenSize|keyboardHidden"/>
     </application>
 </manifest>
