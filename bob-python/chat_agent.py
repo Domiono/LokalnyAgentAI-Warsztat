@@ -194,6 +194,10 @@ class ChatAgent:
                             ready=[n for n,u in links if browser_source067.snapshot(a,n,u) is not None]
                             if ready:row["saved_browser067"]=ready;row["saved_browser_message067"]=raw[0]
                     if raw[0]==rows[-1][0] and raw[0]>reset_floor:
+                        if a.get("kind")=="interrupted_generation" and "unmet_goal073" in a:
+                            import unmet_choice075
+                            choice=unmet_choice075.view(self)
+                            if choice:row["unmet_choice075"]=choice
                         if a.get("kind")=="local_app064" and a.get("project")==self.project_key():row["local_app064"]=True;row["local_app_auto064"]=a.get("preview") is True
                         if a.get("kind")=="silhouette_glb" and a.get("project")==self.project_key():row["silhouette_glb"]=True
                         if a.get("kind") == "material" and row.get("media_id"):

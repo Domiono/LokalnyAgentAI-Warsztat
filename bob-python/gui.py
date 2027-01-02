@@ -615,6 +615,25 @@ function chatRender(rows){
   if(sources.length){for(const [i,url] of sources.entries()){const number=Number.isInteger(row.source_numbers?.[i])&&row.source_numbers[i]>0?row.source_numbers[i]:i+1;const button=document.createElement("button");button.className="secondary";button.textContent="Otwórz źródło "+number+" · "+new URL(url).hostname;button.title=url;button.onclick=async()=>{if(busy)return;busy=true;el("chat-send").disabled=true;status("Odczytuję źródło…");resetPreview();try{const r=await api("chat_send",{text:"Otwórz "+url});await chatResult(r);status("Gotowe.")}catch(e){status(e.message)}finally{busy=false;el("chat-send").disabled=false}};node.append(button);const visual=document.createElement("a");visual.textContent="Zobacz stronę S"+number+" (nowa karta)";visual.href=url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=url;node.append(visual);if(Array.isArray(row.saved_browser067)&&row.saved_browser067.includes(number)&&Number.isInteger(row.saved_browser_message067)){const saved=document.createElement("button");saved.className="secondary";saved.textContent="Zachowany odczyt S"+number+" w WWW";saved.onclick=()=>{if(busy||node!==box.lastElementChild)return;browser066ShowPanel();browser066Act("source067",{message:row.saved_browser_message067,number,url})};node.append(saved);}}}
   if(Array.isArray(row.unread_feed_links)){for(const entry of row.unread_feed_links.slice(0,5)){if(!Number.isInteger(entry.number)||entry.number<1||entry.number>5||typeof entry.url!=="string"||!entry.url.startsWith("https://"))continue;const visual=document.createElement("a");visual.textContent="Zobacz artykuł "+entry.number+" (nieodczytany, nowa karta)";visual.href=entry.url;visual.target="_blank";visual.rel="noopener noreferrer";visual.referrerPolicy="no-referrer";visual.title=entry.url;visual.onclick=ev=>{if(busy||node!==box.lastElementChild)ev.preventDefault()};node.append(visual);}}
   if(Array.isArray(row.tool_catalog058)){for(const entry of row.tool_catalog058.slice(0,8)){if(typeof entry.label!=="string"||typeof entry.message!=="string"||entry.message.length>300)continue;const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=entry.label;button.onclick=()=>{if(busy||node!==box.lastElementChild)return;const input=el("chat-input");if(input.value.trim()){status("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}input.value=entry.message;input.focus();status("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");};node.append(button);}}
+  if(row.unmet_choice075){
+   const item=row.unmet_choice075,note=document.createElement("div");note.setAttribute("role","status");
+   if(item.state==="choice"&&typeof item.token==="string"&&Number.isSafeInteger(item.epoch)){
+    const info=document.createElement("div");info.textContent="Poprzedni cel nie został wykonany. Wybierz tylko zakres dalszej rozmowy; żadne narzędzie nie wystartuje.";
+    const same=document.createElement("button"),discard=document.createElement("button");same.type=discard.type="button";same.textContent="Kontynuuj ten sam cel";discard.textContent="Zakończ ten cel";discard.className="secondary";
+    const decide=async(choice)=>{
+     if(busy||expired059||!node.isConnected||node!==box.lastElementChild)return;
+     const input=el("chat-input");if(input.value.trim()){note.textContent="Masz rozpoczętą wiadomość. Najpierw ją wyślij lub usuń z pola.";return;}
+     if(item.epoch!==chatEpoch068){note.textContent="Ten wybór nie jest już aktualny.";return;}
+     busy=true;same.disabled=discard.disabled=true;el("chat-send").disabled=true;input.disabled=true;
+     try{const r=await api("chat_unmet_choice075",{token:item.token,choice,confirmation:true,draft:"",turn_epoch068:item.epoch});await chatResult(r);}
+     catch(error){note.textContent=error.message;}
+     finally{busy=false;same.disabled=discard.disabled=false;el("chat-send").disabled=false;input.disabled=false;}
+    };
+    same.onclick=()=>decide("continue");discard.onclick=()=>decide("discard");node.append(info,same,discard,note);
+   }else if(item.state==="selected"&&typeof item.goal==="string"&&Array.isArray(item.confirmed)){
+    note.textContent=item.notice+" · Cel: "+item.goal+" · Potwierdzone nawiązanie (bez uruchamiania): "+item.confirmed.join(" • ");node.append(note);
+   }else if(item.state==="discarded"){note.textContent=item.notice;node.append(note);}
+  }
   if(row.local_photo)chatPhotoDraft(node,row.local_photo);
   if(row.silhouette_glb){
    const b=document.createElement("button"),note=document.createElement("div");b.textContent="Zapisz sylwetkę jako GLB";note.setAttribute("role","status");
@@ -1220,6 +1239,11 @@ class State:
             items.append({"id":key,"group":True,"path":"GRUPA: "+", ".join(r["path"] for r in rows),"diff":diff})
         return items
     def action(self,name,data):
+        if name=="chat_unmet_choice075":
+            import unmet_choice075
+            return unmet_choice075.choose(self.chat,data)
+        import unmet_choice075
+        unmet_choice075.before_owner_event(self.chat,name)
         if name in ("turn070_status","turn070_enable","turn070_disable","turn070_choose"):
             import turn_frame_gui070
             return turn_frame_gui070.action(self,name,data)

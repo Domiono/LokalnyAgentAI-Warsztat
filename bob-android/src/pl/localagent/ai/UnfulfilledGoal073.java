@@ -6,6 +6,9 @@ import org.json.*;
 /** Exact adjacent unfulfilled-goal continuity. No model/tool/replay authority. */
 final class UnfulfilledGoal073{
  static final String KEY="unmet_goal073", KIND="interrupted_generation", NEEDS="needs_design", CHOICE="needs_choice";
+ static final String DECISION="unmet_choice075",DISCARDED="discarded";
+ static final String SELECTED_NOTICE="Wybrano dalszy ciąg tego niezrealizowanego celu. Nie powstał model ani nie uruchomiono narzędzia.";
+ static final String DISCARDED_NOTICE="Zakończono niezrealizowany cel. Historia pozostała; niczego nie uruchomiono ani nie usunięto.";
  static final String NOTICE="Nie powstał model 3D. Ten profil używa gotowych szablonów; ten model wymaga dalszego dopracowania. Możesz ręcznie ułożyć bryły i wymiary w lokalnym Warsztacie 3D (test); nie uruchamiam go bez nowego wyboru.";
  static final String MISSING="Nie mam potwierdzonego wykonania tego zadania. Podaj wprost, co mam kontynuować; niczego nie uruchomiłem.";
  static final String ADVISORY_KIND="Czy chodzi Ci o przygotowanie modelu 3D? Doprecyzuj oczekiwany efekt. Nie uruchomiłem generatora.";
@@ -47,11 +50,15 @@ final class UnfulfilledGoal073{
   return x.opt("depth") instanceof Integer&&x.optInt("depth")==y.optInt("depth");
  }
  static String reviewResponse(String goal){return "Ostatnie niezakończone polecenie: „"+goal+"”. Nie powstał model 3D. Czy nowa wiadomość dotyczy tego zadania, czy rozpoczynamy inne? Niczego nie uruchomiłem.";}
- static final class Bound{
-  final String goal,root,state;final int depth;
-  Bound(String goal,String root,int depth,String state){this.goal=goal;this.root=root;this.depth=depth;this.state=state;}
+ static JSONObject decidedMarker(JSONObject base,String action)throws Exception{
+  if(base==null||base.length()!=2||!KIND.equals(base.optString("kind"))||base.optJSONObject(KEY)==null||!CHOICE.equals(base.optJSONObject(KEY).optString("status"))||(!"continue".equals(action)&&!"discard".equals(action)))return null;
+  return new JSONObject(base.toString()).put(DECISION,new JSONObject().put("version",1).put("action",action).put("receipt_sha",GoalContract068.digest(base)));
  }
- static Bound verifiedGoal(JSONArray history,String project)throws Exception{
+ static final class Bound{
+  final String goal,root,state,lastAction,current;final int depth;final java.util.List<String> confirmed;
+  Bound(String goal,String root,int depth,String state,java.util.List<String> confirmed,String lastAction,String current){this.goal=goal;this.root=root;this.depth=depth;this.state=state;this.confirmed=confirmed;this.lastAction=lastAction;this.current=current;}
+ }
+ static Bound verifiedContext(JSONArray history,String project)throws Exception{
   if(history==null||history.length()<2)return null;
   JSONObject latestRow=history.optJSONObject(history.length()-1);
   if(latestRow==null||latestRow.optBoolean("context_reset"))return null;
@@ -60,22 +67,42 @@ final class UnfulfilledGoal073{
   String state=prior.optString("status");
   if(!NEEDS.equals(state)&&!CHOICE.equals(state))return null;
   int depth=prior.optInt("depth",-1);if(depth<0||depth>4)return null;
-  String root=prior.optString("goal_sha"),goal=null,lastState=null;
+  String root=prior.optString("goal_sha"),goal=null,lastState=null,lastAction=null,current=null;
+  java.util.List<String> confirmed=new java.util.ArrayList<>();
   for(int i=0;i<=depth;i++){
    int j=history.length()-2*(depth-i+1);if(j<0)return null;
    JSONObject u=history.optJSONObject(j),a=history.optJSONObject(j+1);
    if(u==null||a==null||!"user".equals(u.optString("role"))||!"assistant".equals(a.optString("role"))||u.optBoolean("context_reset")||a.optBoolean("context_reset")||!(u.opt("content") instanceof String)||!safe(u.optString("content")))return null;
-   String turn=u.optString("content");
+   String turn=u.optString("content");current=turn;
    JSONObject marker=a.optJSONObject("anchor"),meta=marker==null?null:marker.optJSONObject(KEY);
    String rowState=meta==null?"":meta.optString("status");
-   if((!NEEDS.equals(rowState)&&!CHOICE.equals(rowState))||!exact(marker,mark(project,turn,root,i,rowState)))return null;
+   if(!NEEDS.equals(rowState)&&!CHOICE.equals(rowState))return null;
+   JSONObject base=mark(project,turn,root,i,rowState);String action=null;
+   if(!exact(marker,base)){
+    JSONObject side=marker==null?null:marker.optJSONObject(DECISION);
+    if(side==null||!(side.opt("version") instanceof Integer)||side.optInt("version")!=1)return null;
+    action=side.optString("action");
+    JSONObject expected=decidedMarker(base,action);
+    if(expected==null||!GoalContract068.canonical(expected).equals(GoalContract068.canonical(marker)))return null;
+    if("discard".equals(action)&&i!=depth)return null;
+   }
    if(i==0){goal=turn;if(!NEEDS.equals(rowState)||!sha(goal).equals(root)||!NOTICE.equals(a.optString("content")))return null;}
    else if(NEEDS.equals(rowState)){
     if(CHOICE.equals(lastState)||!reference(turn)||!response(goal,turn).equals(a.optString("content")))return null;
    }else if(!reviewResponse(goal).equals(a.optString("content")))return null;
-   lastState=rowState;
+   if("continue".equals(action)){confirmed.add(turn);lastState=NEEDS;}
+   else if("discard".equals(action))lastState=DISCARDED;
+   else lastState=rowState;
+   lastAction=action;
   }
-  return new Bound(goal,root,depth,lastState);
+  return new Bound(goal,root,depth,lastState,confirmed,lastAction,current);
+ }
+ static Bound verifiedGoal(JSONArray history,String project)throws Exception{
+  Bound b=verifiedContext(history,project);return b==null||DISCARDED.equals(b.state)?null:b;
+ }
+ static JSONObject decide(JSONArray history,String project,String action)throws Exception{
+  Bound b=verifiedContext(history,project);if(b==null||!CHOICE.equals(b.state)||b.lastAction!=null)return null;
+  return decidedMarker(history.getJSONObject(history.length()-1).getJSONObject("anchor"),action);
  }
  static Resolved review(JSONArray history,String project,String text)throws Exception{
   if(!safe(text))return null;

@@ -3053,7 +3053,51 @@ public class MainActivity extends Activity {
         refreshChatActions();showLatestReply();
         return true;
     }
-    private void renderChat(){renderedHistory065=null;if(starterPanel!=null){starterPanel.setVisibility(View.GONE);starterPanel.removeAllViews();}if(chatPanel==null)return;if(!chatPreviewVisible065()||previewMemoryLow065())chatPreviews.clear();else chatPreviews.releaseViews();chatPanel.removeAllViews();int start=Math.max(0,chatHistory.length()-24);
+    private UnmetChoice075.Offer unmetOffer075;
+    private long unmetRenderEpoch075=0;
+    private boolean unmetPeerClear075(){
+        return !busy&&!closed&&!appHidden&&chatPage!=null&&chatPage.getVisibility()==View.VISIBLE
+            &&(tree==null||projectGrantValid())&&ghPlan==null&&proposal==null&&groupProposal==null&&!chatFlow.hasRun()
+            &&!AndroidReadState070.retained(prefs)&&!PublicUiScope070.retained(prefs)
+            &&(geometryPilot070==null||!geometryPilot070.pending())
+            &&(nativeFramePanel070==null||nativeFramePanel070.getVisibility()!=View.VISIBLE);
+    }
+    private String unmetOwner075()throws Exception{
+        if(!unmetPeerClear075())return "";
+        return hash(unmetProject075()+"|"+nativeFrameEpoch070+"|"+programEpoch070+"|"+methodEpoch070.get()+"|"+browserReviewEpoch071.get()+"|"+setupForeground072.get()+"|"+System.identityHashCode(geometryPilot070));
+    }
+    private void unmetNote075(LinearLayout bubble,String text){
+        TextView note=new TextView(this);note.setText(text);note.setTextColor(Color.WHITE);note.setTextSize(15);note.setTextIsSelectable(true);bubble.addView(note);
+    }
+    private void renderUnmetChoice075(LinearLayout bubble){
+        try{
+            UnfulfilledGoal073.Bound b=UnfulfilledGoal073.verifiedContext(chatHistory,unmetProject075());
+            if(b==null)return;
+            if(UnfulfilledGoal073.DISCARDED.equals(b.state)){unmetNote075(bubble,UnfulfilledGoal073.DISCARDED_NOTICE);return;}
+            if(!UnfulfilledGoal073.CHOICE.equals(b.state)){
+                if(!b.confirmed.isEmpty())unmetNote075(bubble,UnfulfilledGoal073.SELECTED_NOTICE+" · Cel: "+b.goal+" · Potwierdzone nawiązanie (bez uruchamiania): "+String.join(" • ",b.confirmed));
+                return;
+            }
+            final UnmetChoice075.Offer offer=UnmetChoice075.offer(chatHistory,unmetProject075(),unmetOwner075(),unmetRenderEpoch075);
+            if(offer==null)return;unmetOffer075=offer;
+            unmetNote075(bubble,"Poprzedni cel nie został wykonany. Wybierz tylko zakres dalszej rozmowy; żadne narzędzie nie wystartuje.");
+            bubble.addView(chatButton("Kontynuuj ten sam cel",v->chooseUnmet075(offer,"continue")));
+            bubble.addView(chatButton("Zakończ ten cel",v->chooseUnmet075(offer,"discard")));
+        }catch(Exception e){/* No stale or unverified control. */}
+    }
+    private void chooseUnmet075(UnmetChoice075.Offer offer,String action){
+        if(busy||closed||appHidden||offer!=unmetOffer075)return;
+        if(!chatInput.getText().toString().trim().isEmpty()){showChatStatus("Masz rozpoczętą wiadomość. Najpierw ją wyślij lub usuń z pola.");return;}
+        try{
+            // Exact current persisted history as well as current rendered
+            // object/owner/epoch. This changes only the latest local sidecar.
+            if(!prefs.getString("chat_history","[]").equals(chatHistory.toString()))throw new IOException(UnmetChoice075.HOLD);
+            JSONArray next=UnmetChoice075.choose(offer,chatHistory,unmetProject075(),unmetOwner075(),unmetRenderEpoch075,action,"");
+            if(!prefs.edit().putString("chat_history",next.toString()).commit())throw new IOException("Nie potwierdzono zapisu wyboru.");
+            chatHistory=next;unmetOffer075=null;renderChat();showChatStatus("continue".equals(action)?UnfulfilledGoal073.SELECTED_NOTICE:UnfulfilledGoal073.DISCARDED_NOTICE);
+        }catch(Exception e){unmetOffer075=null;renderChat();showChatStatus(UnmetChoice075.HOLD);}
+    }
+    private void renderChat(){unmetOffer075=null;unmetRenderEpoch075++;renderedHistory065=null;if(starterPanel!=null){starterPanel.setVisibility(View.GONE);starterPanel.removeAllViews();}if(chatPanel==null)return;if(!chatPreviewVisible065()||previewMemoryLow065())chatPreviews.clear();else chatPreviews.releaseViews();chatPanel.removeAllViews();int start=Math.max(0,chatHistory.length()-24);
         if(chatHistory.length()==0){TextView welcome=new TextView(this);welcome.setText("Cześć! W czym mogę pomóc?");welcome.setTextColor(Color.WHITE);welcome.setTextSize(24);welcome.setGravity(android.view.Gravity.CENTER);welcome.setPadding(dp(12),dp(28),dp(12),dp(28));chatPanel.addView(welcome);}
         int previewFloor = chatHistory.length(), previewCount = 0;
         for (int z=chatHistory.length()-1; z>=start && previewCount<PreviewBudget059.MAX_OPEN; --z) {
@@ -3081,6 +3125,7 @@ public class MainActivity extends Activity {
                 final String message=entry[1];Button pick=chatButton(entry[0],v->{if(busy)return;boolean still=false;for(String[] x:ToolCatalog058.current(lastChatAnchor()))if(message.equals(x[1]))still=true;if(!still)return;if(!chatInput.getText().toString().trim().isEmpty()){showChatStatus("W polu wiadomości jest już tekst. Nie zastępuję go.");return;}chatInput.setText(message);chatInput.setSelection(chatInput.length());chatInput.requestFocus();showChatStatus("Przykład w polu wiadomości. Dostosuj i wyślij, kiedy chcesz.");});pick.setContentDescription(entry[0]);bubble.addView(pick);
             }
             if(!user&&i==chatHistory.length()-1&&i>resetFloor&&a!=null){
+                if("interrupted_generation".equals(a.optString("kind"))&&a.has(UnfulfilledGoal073.KEY))renderUnmetChoice075(bubble);
                 if("local_app064".equals(a.optString("kind")))bubble.addView(chatButton("Otwórz podgląd programu",v->{if(!busy)openLocalApp064(lastChatAnchor(),false);}));
                 if("silhouette_glb".equals(a.optString("kind"))&&tree!=null)bubble.addView(chatButton("Zapisz sylwetkę jako GLB",v->{
                     if(busy)return;
