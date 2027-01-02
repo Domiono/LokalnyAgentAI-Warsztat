@@ -1,0 +1,37 @@
+{
+  "bob-android/src/pl/localagent/ai/GeometryAssemblyHost071.java": {
+    "after": "72c2e7f8b90862d5e38429a507505917739428ba2bb480dc31b05d862dc20fd6",
+    "before": "5dcab7358aff861cf78e4b1b1dd43fe063bef224395911a89a65ab33a4e441da",
+    "bytes": 14286
+  },
+  "bob-android/src/pl/localagent/ai/GeometryAssemblyTyped071.java": {
+    "after": "5964bc08651e3b65836bc0788ffca43de33f23b985d291145325d4a75cc70ac7",
+    "before": "c60e48102e2d2016d13d3f26dcd15b45c690ff76fe01b18498e03e2b29613fe2",
+    "bytes": 6469
+  },
+  "bob-android/src/pl/localagent/ai/SpatialAssembly075.java": {
+    "after": "cdd877ffa2c504c5c5a91d9b41fb23e38050ab4e048fa4466f0558181ca4c271",
+    "before": "68be56a80e614727dc7df9c549aecb1bf1309aa98da36ef1868b8f89c699f553",
+    "bytes": 8128
+  },
+  "bob-android/src/pl/localagent/ai/SpatialAssemblyVisual075.java": {
+    "after": "1e4139a13ad940ad35507e3a305bfc7badf1f30641fb2e6d85010a93795496d2",
+    "before": "468e9875c1e7ca6784634daaa33c8be827f8955f3004c49dbae0c7e4c20f8dde",
+    "bytes": 12374
+  },
+  "bob-python/assembly_mesh071.py": {
+    "after": "55c060adcfeef6be4e8a68499538f49d813e43cf0141e38dd18b6dc51cac28c4",
+    "before": "5d2469ee2d99002936590a8e1e399043844b43d4c6705157a780800cc1651e46",
+    "bytes": 7051
+  },
+  "bob-python/assembly_review071.py": {
+    "after": "4fb2356c55dcb4bf900aa5ed02fc91afcba7b7601a2eee7b8cf8945dfe0e5795",
+    "before": "1594dd500dbe947ea282ec6646404b9200424e5bf188c117ac1626611de4262a",
+    "bytes": 6105
+  },
+  "bob-python/spatial_assembly075.py": {
+    "after": "454dab0c156a82a7845d82211f33a93b1ffb6aba7cb60d74876ab36b56e8039e",
+    "before": "f67112b35502da9332e206ada86fd929998bc6dbe3e33fb805ff719ace7212f0",
+    "bytes": 8830
+  }
+}

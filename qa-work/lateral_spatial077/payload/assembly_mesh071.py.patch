@@ -1,0 +1,76 @@
+--- a/bob-python/assembly_mesh071.py
++++ b/bob-python/assembly_mesh071.py
+@@ -7,6 +7,10 @@
+ EPS=1e-5
+ def vector(x):return isinstance(x,list) and len(x)==3 and all(type(a) in (int,float) and math.isfinite(a) and abs(a)<=5 for a in x)
+ def canonical(x):return c.canonical(x).encode()
++def contact_axis(e):
++ require(type(e)==dict and set(e) in ({'lower','upper','samples'},{'lower','upper','samples','axis'}),'contact fields')
++ axis=e.get('axis',2);require('axis' not in e or type(axis)==int and axis in (0,1),'contact axis');return axis
++def tangent_axes(axis):return tuple(i for i in range(3) if i!=axis)
+ def expect(p):
+  require(set(p)=={'schema','parts','contacts'} and p['schema']=='bob.csg.assembly.proof.1','schema')
+  require(len(canonical(p))<=65536,'plan size')
+@@ -19,11 +23,12 @@
+  require(type(p['contacts'])==list and len(p['contacts'])<=15,'contacts')
+  edges=set()
+  for e in p['contacts']:
+-  require(set(e)=={'lower','upper','samples'} and e['lower'] in names and e['upper'] in names and e['lower']!=e['upper'],'contact names')
++  axis=contact_axis(e);i,j=tangent_axes(axis)
++  require(e['lower'] in names and e['upper'] in names and e['lower']!=e['upper'],'contact names')
+   pair=frozenset((e['lower'],e['upper']));require(pair not in edges,'duplicate contact');edges.add(pair)
+   q=e['samples'];require(type(q)==list and 3<=len(q)<=5 and all(vector(x) for x in q),'contact samples')
+-  require(all(abs(x[2]-q[0][2])<EPS for x in q),'contact plane')
+-  area=max(abs((b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])) for a,b,d in itertools.combinations(q,3));require(area>1e-6,'contact footprint')
++  require(all(abs(x[axis]-q[0][axis])<EPS for x in q),'contact plane')
++  area=max(abs((b[i]-a[i])*(d[j]-a[j])-(b[j]-a[j])*(d[i]-a[i])) for a,b,d in itertools.combinations(q,3));require(area>1e-6,'contact footprint')
+  reached={next(iter(names))}
+  while True:
+   x=reached|set().union(*(e for e in edges if e&reached))
+@@ -31,15 +36,17 @@
+   reached=x
+  require(reached==names,'connected asserted contact graph')
+  return parts
+-def surface_z(v,f,x,y):
+- z=[]
+- for i,j,k in f:
+-  a,b,d=v[i],v[j],v[k];det=(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])
++def surface_axis(v,f,q,axis):
++ i,j=tangent_axes(axis);x,y=q[i],q[j];z=[]
++ # Index the original vertices directly; no full mesh copy per side ray.
++ for u0,u1,u2 in f:
++  a,b,d=v[u0],v[u1],v[u2];det=(b[i]-a[i])*(d[j]-a[j])-(b[j]-a[j])*(d[i]-a[i])
+   if abs(det)<1e-14:continue
+-  u=((x-a[0])*(d[1]-a[1])-(y-a[1])*(d[0]-a[0]))/det
+-  w=((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]))/det
+-  if u>=-1e-8 and w>=-1e-8 and u+w<=1+1e-8:z.append(a[2]+u*(b[2]-a[2])+w*(d[2]-a[2]))
++  u=((x-a[i])*(d[j]-a[j])-(y-a[j])*(d[i]-a[i]))/det
++  w=((b[i]-a[i])*(y-a[j])-(b[j]-a[j])*(x-a[i]))/det
++  if u>=-1e-8 and w>=-1e-8 and u+w<=1+1e-8:z.append(a[axis]+u*(b[axis]-a[axis])+w*(d[axis]-a[axis]))
+  return z
++def surface_z(v,f,x,y):return surface_axis(v,f,(x,y,0),2)
+ def verified(plan,receipts):
+  parts=expect(plan);require(set(receipts)==set(parts),'receipt set');actual={}
+  for name,s in parts.items():
+@@ -56,10 +63,10 @@
+  for a,b in itertools.combinations(actual.values(),2):
+   require(any(min(a[3][1][i],b[3][1][i])-max(a[3][0][i],b[3][0][i])<=EPS for i in range(3)),'conservative positive AABB overlap')
+  for e in plan['contacts']:
+-  l=actual[e['lower']];u=actual[e['upper']]
+-  for x,y,z in e['samples']:
+-   require(abs(l[3][1][2]-z)<=EPS and abs(u[3][0][2]-z)<=EPS,'contact bounds')
+-   zl=surface_z(l[2],l[1],x,y);zu=surface_z(u[2],u[1],x,y)
++  l=actual[e['lower']];u=actual[e['upper']];axis=contact_axis(e)
++  for q in e['samples']:
++   z=q[axis];require(abs(l[3][1][axis]-z)<=EPS and abs(u[3][0][axis]-z)<=EPS,'contact bounds')
++   zl=surface_axis(l[2],l[1],q,axis);zu=surface_axis(u[2],u[1],q,axis)
+    require(zl and zu and abs(max(zl)-z)<=EPS and abs(min(zu)-z)<=EPS,'sample misses actual contact')
+  return actual
+ def export(plan,receipts):
+@@ -78,5 +85,5 @@
+  tris,metrics,_=scene(raw);require(len(tris)==sum(a[4]['triangles'] for a in actual.values()),'GLB independent triangle count')
+  bounds=[[fn(a[3][b][i] for a in actual.values()) for i in range(3)] for b,fn in enumerate((min,max))]
+  lo,hi=bounds;expected=[lo[0],lo[2],-hi[1],hi[0],hi[2],-lo[1]];require(all(abs(a-b)<EPS for a,b in zip(expected,metrics['lo']+metrics['hi'])),'GLB independent bounds')
+- report={'plan_sha':sha(canonical(plan)),'glb_sha':sha(raw),'world_bounds_m':bounds,'parts':{n:{**a[4],'world_bounds_m':a[3]} for n,a in actual.items()},'contacts':plan['contacts'],'claims':'sampled vertical geometric contact only; conservative AABB occupancy; no structural strength'}
++ report={'plan_sha':sha(canonical(plan)),'glb_sha':sha(raw),'world_bounds_m':bounds,'parts':{n:{**a[4],'world_bounds_m':a[3]} for n,a in actual.items()},'contacts':plan['contacts'],'claims':('sampled axis-aligned geometric face contact only; conservative AABB occupancy; no structural strength' if any('axis' in e for e in plan['contacts']) else 'sampled vertical geometric contact only; conservative AABB occupancy; no structural strength')}
+  return raw,report
