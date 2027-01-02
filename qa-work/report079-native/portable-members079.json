@@ -1,0 +1,124 @@
+{
+  "cart-maintenance": {
+    "bytes": 38458,
+    "members": {
+      "AndroidManifest.xml": {
+        "bytes": 672,
+        "crc32": "7d8c2f02",
+        "sha256": "30b4499118b0586b990c40ed1b637bcf49d11bb8b00eab4992e37da1c551b7bd"
+      },
+      "README.txt": {
+        "bytes": 956,
+        "crc32": "ba9feeb1",
+        "sha256": "f556f01ce5484db9c86debff88db68ccecad03d42821291e7e24a3ae69288e20"
+      },
+      "assets/goal.json": {
+        "bytes": 699,
+        "crc32": "6a270df2",
+        "sha256": "3dc18ce7537f519a1599c08987c15b62b2f56768fb2918a9785d1260720c3064"
+      },
+      "assets/report.json": {
+        "bytes": 86,
+        "crc32": "e09f0f1e",
+        "sha256": "45ec03510bbac52e503a681ccfccb9b86ae5da8db2429594d63d5cf21e93f535"
+      },
+      "src/pl/bob/collection/CollectionReportActivity079.java": {
+        "bytes": 14723,
+        "crc32": "901deffe",
+        "sha256": "eeeb23a66e4b003d1f31d44f3943943bf9a8465b0d78ea1686baa2099e313f81"
+      },
+      "src/pl/bob/collection/CollectionRules.java": {
+        "bytes": 10919,
+        "crc32": "9bed4e88",
+        "sha256": "958b43d4d8a946ba960dda84a7555f0417428481b927771f874dd47d18472082"
+      },
+      "src/pl/bob/collection/PrintPdf079.java": {
+        "bytes": 2634,
+        "crc32": "3a441ed6",
+        "sha256": "53e86e6e4b9b690237de9054866c138ac8139cbe8ddf95f05fabb6872affc0fe"
+      },
+      "src/pl/bob/collection/PrintReport079.java": {
+        "bytes": 4689,
+        "crc32": "51f54d68",
+        "sha256": "bbf93b6e2968a32f3a04ee2a535dfff7561689d41ec2f8af5621add68927cf8e"
+      },
+      "src/pl/bob/form/FormRules.java": {
+        "bytes": 1838,
+        "crc32": "7d399c2f",
+        "sha256": "f99ccf599f351399caf5528d36f36dd29c95012f6679d337d552135254345ea3"
+      }
+    },
+    "old_exact_deflated": {
+      "0": {
+        "bytes": 14819,
+        "sha": "1abd9b7266bef4370b45c3d083cfdbfd9f9842014b85b129c43295dc5df8df8b"
+      },
+      "3": {
+        "bytes": 14819,
+        "sha": "faa481d284aca3b07d8eb535a111d55de34fa5824904d54d946db07cda48c7cc"
+      }
+    },
+    "sha": "1d37e503a6ce50e83fd9545beb0268921930530bff744c1090e454b69dca7a45"
+  },
+  "materials-intake": {
+    "bytes": 38038,
+    "members": {
+      "AndroidManifest.xml": {
+        "bytes": 672,
+        "crc32": "40a3049e",
+        "sha256": "493216de116f3f1e6188b303aff170f5f68014cacacdfc5c946eb93cf70b0bee"
+      },
+      "README.txt": {
+        "bytes": 786,
+        "crc32": "c19470af",
+        "sha256": "0511635777f2afbb1b39c36b1e43d838c6c4b975cf266a174e236c66bbe8b706"
+      },
+      "assets/goal.json": {
+        "bytes": 459,
+        "crc32": "96675b9f",
+        "sha256": "4e451666a52ef168de2919d9beb48c0dbc2510d6689722d5c526efe7fdc8c5da"
+      },
+      "assets/report.json": {
+        "bytes": 76,
+        "crc32": "3a31fc3f",
+        "sha256": "b633b254181f61b2b637b4f159486384a15e3fbc990401bfef74963ddcdae1c6"
+      },
+      "src/pl/bob/collection/CollectionReportActivity079.java": {
+        "bytes": 14723,
+        "crc32": "901deffe",
+        "sha256": "eeeb23a66e4b003d1f31d44f3943943bf9a8465b0d78ea1686baa2099e313f81"
+      },
+      "src/pl/bob/collection/CollectionRules.java": {
+        "bytes": 10919,
+        "crc32": "9bed4e88",
+        "sha256": "958b43d4d8a946ba960dda84a7555f0417428481b927771f874dd47d18472082"
+      },
+      "src/pl/bob/collection/PrintPdf079.java": {
+        "bytes": 2634,
+        "crc32": "3a441ed6",
+        "sha256": "53e86e6e4b9b690237de9054866c138ac8139cbe8ddf95f05fabb6872affc0fe"
+      },
+      "src/pl/bob/collection/PrintReport079.java": {
+        "bytes": 4689,
+        "crc32": "51f54d68",
+        "sha256": "bbf93b6e2968a32f3a04ee2a535dfff7561689d41ec2f8af5621add68927cf8e"
+      },
+      "src/pl/bob/form/FormRules.java": {
+        "bytes": 1838,
+        "crc32": "7d399c2f",
+        "sha256": "f99ccf599f351399caf5528d36f36dd29c95012f6679d337d552135254345ea3"
+      }
+    },
+    "old_exact_deflated": {
+      "0": {
+        "bytes": 14683,
+        "sha": "d8560d926eb79f37ea8662d12d5e261ab1355390a4e3e124a8ae52074c6a5442"
+      },
+      "3": {
+        "bytes": 14683,
+        "sha": "0848aae08a8a3ec93f4faf12440c0fdde5d997ac25ef7f36a8d0d7495863ef69"
+      }
+    },
+    "sha": "c4b17af1b2fdb6bd23272b249906aea0554e0815afe25009305b0e75a03d2366"
+  }
+}

@@ -7,7 +7,7 @@ def objective(s):
  if not isinstance(s,str) or not 1<=len(s.strip())<=1000 or sensitive(s) or scrub(s)!=s:raise ValueError("Podaj cel bez danych prywatnych.")
  return s.strip()
 def preview(goal):
- if type(goal)is dict and goal.get("platform")=="android_records":
+ if type(goal)is dict and goal.get("platform") in ("android_records","android_records_report"):
   import collection_form071
   return collection_form071.preview(goal)
  if type(goal)is dict and goal.get("platform")=="android":
