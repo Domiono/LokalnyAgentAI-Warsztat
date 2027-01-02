@@ -1,0 +1,552 @@
+{
+  ".api_description": {
+    "bytes": 623,
+    "jar": "ecj",
+    "sha256": "e03ba6043fcd200a13ffa0d7f10d90c5ea5b21b141e730720bd80ce4659cd9e1"
+  },
+  "LICENSE": {
+    "bytes": 31313,
+    "jar": "d8",
+    "sha256": "c931eaa66cdf229ccab4ab97972c44620bcf4b7341dd9fa3eeddef3b9fb26c48"
+  },
+  "META-INF/eclipse.inf": {
+    "bytes": 65,
+    "jar": "ecj",
+    "sha256": "1521d36bae3b81848e0a99547e22537e92816d1ce8f447089c729a7cfeaa6158"
+  },
+  "META-INF/services/com.android.tools.r8.internal.yW": {
+    "bytes": 33,
+    "jar": "d8",
+    "sha256": "0bc6ad4e0ec783b9e9d7954281120b59b2dc267fa827070af38555346d102bcf"
+  },
+  "META-INF/services/javax.tools.JavaCompiler": {
+    "bytes": 72,
+    "jar": "ecj",
+    "sha256": "800e9bd4e4086bc9051713f230f8a8fc21a464678227cd25e3c028a821108e4e"
+  },
+  "about.html": {
+    "bytes": 1460,
+    "jar": "ecj",
+    "sha256": "ee66d2fb3b4c0d2ed2e7f698bc9ed4e3d6cf77fa5caf40ad03296125db1ac5f0"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/LazyKt__LazyKt/kotlin.kotlin_builtins": {
+    "bytes": 18653,
+    "jar": "d8",
+    "sha256": "d03111a486daaa503eb6c17aa6770daf744a9b668f54a75b419d1de3deb868a0"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/annotation/Repeatable/annotation.kotlin_builtins": {
+    "bytes": 865,
+    "jar": "d8",
+    "sha256": "f6bf68d4798ece5071900772a4a87150314aed3788e042d9e30ab60a0857b211"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/collections/AbstractMap$toString$1/collections.kotlin_builtins": {
+    "bytes": 3635,
+    "jar": "d8",
+    "sha256": "91d6cd4138e850c100a2dec88a965453b0042bf7f6f51202fe4b1efba38e96c0"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/coroutines/ContinuationInterceptor$Key/coroutines.kotlin_builtins": {
+    "bytes": 137,
+    "jar": "d8",
+    "sha256": "98ab3a3c18fcb237528dd63fa489815c583e1d6c13debd2a27ac6d74ccf8717b"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/internal/ContractsDsl/internal.kotlin_builtins": {
+    "bytes": 583,
+    "jar": "d8",
+    "sha256": "7489c6bcec13d048a4ce9d9f3bafa1a11bfa08021bfa0e07166978d0bc5e450a"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/ranges/UIntProgression/ranges.kotlin_builtins": {
+    "bytes": 3349,
+    "jar": "d8",
+    "sha256": "ecf5a840ebf529fd9d1fa8216febc191b8559412a1068554266f64bc3b6f8428"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/reflect/GenericArrayTypeImpl/reflect.kotlin_builtins": {
+    "bytes": 2370,
+    "jar": "d8",
+    "sha256": "b549fbaa2455d8bd417f44e3df1af2ff6802693a5aa0bb6a740848467b53b69a"
+  },
+  "org/eclipse/jdt/core/README.md": {
+    "bytes": 4339,
+    "jar": "ecj",
+    "sha256": "445e8ba6993041507c0c443f1f1da986cf3addb2ea5eb3846395616248d16501"
+  },
+  "org/eclipse/jdt/internal/antadapter/messages.properties": {
+    "bytes": 1571,
+    "jar": "ecj",
+    "sha256": "dc37580c8468d7cff0ebc70cf39828d3a90fd1bb1fe3b8a19c5fb6636a09f2bc"
+  },
+  "org/eclipse/jdt/internal/compiler/batch/messages.properties": {
+    "bytes": 32190,
+    "jar": "ecj",
+    "sha256": "d12727a5c791f2958013f9a76d112473a9b09a0f35ed389bf91d03278239f062"
+  },
+  "org/eclipse/jdt/internal/compiler/messages.properties": {
+    "bytes": 3312,
+    "jar": "ecj",
+    "sha256": "160cbe3dc0628ad1234fe8601ce6cd957d327f59561ee6eaeaabc4463a13962c"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser1.rsc": {
+    "bytes": 37512,
+    "jar": "ecj",
+    "sha256": "6420b68ac14a1a132712a57cbff0290c7d444b0dcf84dbf4c137289b91d2ae5d"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser10.rsc": {
+    "bytes": 644,
+    "jar": "ecj",
+    "sha256": "bcfcb29c29e9dda23d627b2c4ff42467da405335d450dac8e25d10904e09ddb1"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser11.rsc": {
+    "bytes": 644,
+    "jar": "ecj",
+    "sha256": "61bfbba9894f0235663a4ed7c08192bbf04ea797b639bed9c8e3c19668d62067"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser12.rsc": {
+    "bytes": 644,
+    "jar": "ecj",
+    "sha256": "18d315a3f904599db0f64e347d9fee4b088c0844af412cd80cee0cebebc471cc"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser13.rsc": {
+    "bytes": 644,
+    "jar": "ecj",
+    "sha256": "7e4e3bcfa8e73639167ce4bd687155ebca6c86ddbef258dd56cc55b2fa427384"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser14.rsc": {
+    "bytes": 2502,
+    "jar": "ecj",
+    "sha256": "be613d27502a837cb0a1610aaca6d91c77ea234d7f1ff9aff5ffee7c56f167ab"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser15.rsc": {
+    "bytes": 1676,
+    "jar": "ecj",
+    "sha256": "ebee92e64f4d45564a722484e17107d0c50cf14e2a61016def28f2f7fe474e9c"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser16.rsc": {
+    "bytes": 2522,
+    "jar": "ecj",
+    "sha256": "53c9ca98e85475bf64ef896a75ecb5fe1251f31392f5b9030f6be1c20aa245c0"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser17.rsc": {
+    "bytes": 953,
+    "jar": "ecj",
+    "sha256": "97c09ad9b0a6e739f58597c93188caff22f9ea56c233dc33a0cc5105f10213e9"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser18.rsc": {
+    "bytes": 17590,
+    "jar": "ecj",
+    "sha256": "2f101db3751cd958739f4f579d3db98eee20689f9151b042b8426eabcef36670"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser19.rsc": {
+    "bytes": 644,
+    "jar": "ecj",
+    "sha256": "b75896482eb4eec3b13af98057beb5e65a06799db997ca0b221f2b136ad0e5cb"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser2.rsc": {
+    "bytes": 35606,
+    "jar": "ecj",
+    "sha256": "401518607a909fe35a20314e51a480140595472cdc2eaa304abedb09be1f0cde"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser20.rsc": {
+    "bytes": 18870,
+    "jar": "ecj",
+    "sha256": "b669496682ff21910b7ad24e6f0ecef763b6f37590911816c828b2db8c855902"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser21.rsc": {
+    "bytes": 7624,
+    "jar": "ecj",
+    "sha256": "36cd7f1d0da0089e5b0d3a3b36d9149b4c1312c11afba5965e34e63e6885deff"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser22.rsc": {
+    "bytes": 876,
+    "jar": "ecj",
+    "sha256": "4eb43695bde038cf6bfb621524eb1c05211361e5eab25327531d997b1d11bda3"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser23.rsc": {
+    "bytes": 100,
+    "jar": "ecj",
+    "sha256": "0b30d62fb52a69b54c33151a064c33ba5ec68834b48fe2ec7b6247dad2a6bc42"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser24.rsc": {
+    "bytes": 876,
+    "jar": "ecj",
+    "sha256": "b57079371cef28de8ae4129770816601145229a11e89b52c8f88450695764e14"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser3.rsc": {
+    "bytes": 2522,
+    "jar": "ecj",
+    "sha256": "9d90de2cb1cb89558e88cef9d6fb5fb8e8f0d98f6525bddbda1a4683a5c1da1f"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser4.rsc": {
+    "bytes": 3970,
+    "jar": "ecj",
+    "sha256": "30b565264b6deb91bd6dbdb05d9737e7a793ba1845eebeccd74a2e8f990e2e43"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser5.rsc": {
+    "bytes": 2522,
+    "jar": "ecj",
+    "sha256": "6a31b986a17b2e12c954c62e116daee3e05c3eeb14db4d14fc4bb9d646722c24"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser6.rsc": {
+    "bytes": 1694,
+    "jar": "ecj",
+    "sha256": "de6ed2992c24d3c72751338cd54c700b7561ad4316706a154fd6665909abae7a"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser7.rsc": {
+    "bytes": 282,
+    "jar": "ecj",
+    "sha256": "a9659f590c1365bede17fac09d01f290c05d51689b5ea5ba0759f9719fcf0688"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser8.rsc": {
+    "bytes": 876,
+    "jar": "ecj",
+    "sha256": "35dd97a709b3bf872383054cbf3760ab3698f64df044311fec15965047422ab3"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/parser9.rsc": {
+    "bytes": 17552,
+    "jar": "ecj",
+    "sha256": "cd0b193aaf4ad8ce1d4e5122585ac25f84364aeb992dd6f34bb72fbe3a841a3d"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/readableNames.props": {
+    "bytes": 14636,
+    "jar": "ecj",
+    "sha256": "20408adde232517e3ecf483e9567435c185ddeb604bd52d4f05319816e1f62da"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode/part0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "de82462144a96fe7af7bd9d4d73c037ad0ea926a3765f330e3b87d830a27b994"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode/part1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "e9bcc5489424302a6e04cb5c6212df80381d7e8f7b0ba6725401bfd4bfc0fbe1"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode/part14.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "cc091a3ccdc48e581fd7f1c435f6bad5086f71997266567b759b1758336c8b3b"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode/part2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "2bd5d6b3f3d3fae709f15c490dd31d0693b744a0bfa6e83d65f1b076735e58d7"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode/start0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "daecc4361a6266ed67467b0558057c8d9e31abe143db570750c48fdf10c17cc1"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode/start1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "183c87400cea9f233799083d300a9dc88877fd6a22abece0b8ceee3cdb2f7c69"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode/start2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "2bd5d6b3f3d3fae709f15c490dd31d0693b744a0bfa6e83d65f1b076735e58d7"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode10/part0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "a1096196fc3f80b55219b11001f86f436499d3fbc362ece16afab1ca884c363c"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode10/part1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "eca4fad599ad6fc84a35e4ff15ec92637992726dc15299dc032d0698b4ef08ae"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode10/part14.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "cc091a3ccdc48e581fd7f1c435f6bad5086f71997266567b759b1758336c8b3b"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode10/part2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "d3854cc91da818b3682562bac58bd9bf780f5c6c5807a4691ee35d05406e140a"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode10/start0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "a6c3072bc9936e56014d7fb4989e3900d7a9be354667ab4592d288791edc5288"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode10/start1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "259943a2596e9a653884d88e7edfde85ef9796885754ff86c9ac755b43e63947"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode10/start2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "d3854cc91da818b3682562bac58bd9bf780f5c6c5807a4691ee35d05406e140a"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode11/part0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "f8a19299819a1b484959a412a821f0837d80962c0388b55176e55a7d5b1ffbdd"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode11/part1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "a063c95daa1352cdf34615c8b964b525fefb588060a90c6baf591d7bbdac6dc8"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode11/part14.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "cc091a3ccdc48e581fd7f1c435f6bad5086f71997266567b759b1758336c8b3b"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode11/part2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "d3854cc91da818b3682562bac58bd9bf780f5c6c5807a4691ee35d05406e140a"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode11/start0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "047496f4da81a0e4db98d22ad21fc8c72429a5932e647d795af1ecd361340b47"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode11/start1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "b1ad3069b39cbcad7db615d52f91cca19d9730b7253c3fa7cc12f3337bc57c4e"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode11/start2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "d3854cc91da818b3682562bac58bd9bf780f5c6c5807a4691ee35d05406e140a"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode12_1/part0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "e5bb9351d7b814edee8c84e56318b14c7c6ecf951556036e5e44b2dd25876621"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode12_1/part1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "ab184abbb42e166263f610ffba5d26afce9b551b4e0d00d53cbcf5c8062902c6"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode12_1/part14.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "cc091a3ccdc48e581fd7f1c435f6bad5086f71997266567b759b1758336c8b3b"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode12_1/part2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "d3854cc91da818b3682562bac58bd9bf780f5c6c5807a4691ee35d05406e140a"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode12_1/start0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "0e9d8e6231ede4d77896efef8b15f0c365246fde749e63944648c347780c3d8d"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode12_1/start1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "1eefa55927199af7b989e286b55ec07553cbde9ccd68fb473c346ee3771ef63f"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode12_1/start2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "d3854cc91da818b3682562bac58bd9bf780f5c6c5807a4691ee35d05406e140a"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode13/part0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "c29a29e07608683912682d7a64a26cb0a20d1c8dd2574c27e6843d865a129938"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode13/part1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "b84a51834fad60a2accc27518d34671d2b5e4f55bac7a77e2278158129249608"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode13/part14.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "85aa09463e74cd9f39370f322b325cc3cf020223ca8601aa7848e8b0487e91a9"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode13/part2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "4ec953365cb03d07d0373ee578f0537327825adf564a20019c236038c30d7bd2"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode13/part3.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "9c73406dcf5a3a183d7587e8818b584143f17904424664f6b6f380dd7bbd65f2"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode13/start0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "34d7a7823660e38cf61b73ea5923d9af67c9e5f0b80e4551d647fa65d4b7aa33"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode13/start1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "3e87c862933ac34b97ea5c20ca5615451c7babee5514a00186f54baea566e154"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode13/start2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "4ec953365cb03d07d0373ee578f0537327825adf564a20019c236038c30d7bd2"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode13/start3.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "9c73406dcf5a3a183d7587e8818b584143f17904424664f6b6f380dd7bbd65f2"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6/part0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "50185c935e86ee82b38ba0542ba270bd38fe77827e69d8bceb66e3d66ff0e5e3"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6/part1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "106ab20ad23ba006d4b62dfe99d48866db5dcc33e1cdbadcfacc1d039d265723"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6/part14.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "cc091a3ccdc48e581fd7f1c435f6bad5086f71997266567b759b1758336c8b3b"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6/part2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "7043466c71937c1c78153241318de0a29123e9e7153c208e4950ee8618fc1fc3"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6/start0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "2c13e688fc9621a3ca5db5cca58b736e137b231ba26e4132e4d3030dd92361c0"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6/start1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "a899e4988f2c11f69803e10f44c7cf175e09d13935e766451d3212e54560e372"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6/start2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "7043466c71937c1c78153241318de0a29123e9e7153c208e4950ee8618fc1fc3"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6_2/part0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "67528e3b1288e7b4dd3fe8699e2de6dd010e464efecf1f8788a44c331fc5c6bd"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6_2/part1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "115600f6aacd59ef78016a4f3fb181c3fda6db1959aecc2d56026852763441e2"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6_2/part14.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "cc091a3ccdc48e581fd7f1c435f6bad5086f71997266567b759b1758336c8b3b"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6_2/part2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "7043466c71937c1c78153241318de0a29123e9e7153c208e4950ee8618fc1fc3"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6_2/start0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "bc24bd77fe7258f320681d974a957b845a5e31d74c791ae491bc361a077bd420"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6_2/start1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "0df83faccf44a1fad0103bf216eb6cc0d12b8d54f42433ab27b4d0a1a822197e"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode6_2/start2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "7043466c71937c1c78153241318de0a29123e9e7153c208e4950ee8618fc1fc3"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode7/part0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "d05a816f26290b942a87af6302602a2b6a51be39998630376c315757581799b9"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode7/part1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "329e68864921d2b74bd877d66c877e3bce960be5a67418e187536af3be7ae205"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode7/part14.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "cc091a3ccdc48e581fd7f1c435f6bad5086f71997266567b759b1758336c8b3b"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode7/part2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "7043466c71937c1c78153241318de0a29123e9e7153c208e4950ee8618fc1fc3"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode7/start0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "e036922765b41dfb30b739e1cae967830ecfaef70983711cb223157ddc61ca5b"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode7/start1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "aa35f3886ffc4933b9b020e9295b42419179771ea479c6479b8fb20573bda702"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode7/start2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "7043466c71937c1c78153241318de0a29123e9e7153c208e4950ee8618fc1fc3"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode8/part0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "84d5afa56ff226606174d358e7a23012dadb94a7619136aa832da225f06fb952"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode8/part1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "9ce5d508f54994497ad9649083d0990e7c20208c1414408337a13452c61f7a58"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode8/part14.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "cc091a3ccdc48e581fd7f1c435f6bad5086f71997266567b759b1758336c8b3b"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode8/part2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "fe8158c8d426e9bc4c3c9d0cb6066cf9cadcb4f768e741dd11434ccc13bd5cb8"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode8/start0.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "a97ddc60ad26facd4d4e5316bb2100db84071d41fecd471af5a5cb989230df49"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode8/start1.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "3bf7d0b44b96ff6d5193b501a129fd1abd25a2b73b40215ad1ac1fa48cd769ad"
+  },
+  "org/eclipse/jdt/internal/compiler/parser/unicode8/start2.rsc": {
+    "bytes": 8192,
+    "jar": "ecj",
+    "sha256": "fe8158c8d426e9bc4c3c9d0cb6066cf9cadcb4f768e741dd11434ccc13bd5cb8"
+  },
+  "org/eclipse/jdt/internal/compiler/problem/messages.properties": {
+    "bytes": 83697,
+    "jar": "ecj",
+    "sha256": "9072492770b829cee77d96f09ef877c6402468b9bb2ee663b3e7679e98311e4d"
+  },
+  "r8-version.properties": {
+    "bytes": 161,
+    "jar": "d8",
+    "sha256": "1319ea4edc0157c2e4fe8b6fb7862aa9a2aea79bd13e9bf40c4fac3f75f14120"
+  },
+  "resources/new_api_database.ser": {
+    "bytes": 6632231,
+    "jar": "d8",
+    "sha256": "ee07e1a570a48575683531fee6f0bcda3a463da70dce324a9a8d3e5e47b71aa3"
+  }
+}
