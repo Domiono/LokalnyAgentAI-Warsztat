@@ -1,0 +1,1 @@
+QA-only final 0.75 regression; exact source/tree review and actual synthetic gates, no weights.

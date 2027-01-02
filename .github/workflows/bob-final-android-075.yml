@@ -1,0 +1,831 @@
+name: Bob 0.75 final Android native and representative UI
+on:
+  push:
+    branches: [bob/pracus-0.75-final-probe]
+    paths: ['qa-work/pracus-release075.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  android:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/pracus-0.75-final-probe' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '19ad22493743c368f8b504708dec3ddc979a2ff3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          # Each injection is isolated from other synthetic network/tool boundaries.
+          - id: local-goals
+            cases: goal_flow068 goal_repair_follow068 wav_trim_follow068 goal_report068
+            injection: none
+            runtime: goal
+          - id: legacy-local-read
+            cases: legacy_read_compat069
+            injection: none
+            runtime: none
+          - id: local-creative
+            cases: presetlocal066 modelmaterial067 scenegoal068 radialgoal068 local_chair_save068 parametricrevision069 glbfitdims069
+            injection: none
+            runtime: creative
+          - id: local-programming
+            cases: task_status067 copytests067 codinggoal068 javagraph069 godotstart069
+            injection: none
+            runtime: coding
+          - id: legacy-web
+            cases: web_capability066
+            injection: inject_webcapability066.py
+            runtime: none
+          - id: legacy-workshop
+            cases: workshop_generator066
+            injection: inject_workshop_generator066.py
+            runtime: none
+          - id: public-research
+            cases: goal_public068
+            injection: inject_goal_public068.py
+            runtime: none
+          - id: research-report
+            cases: research_report068
+            injection: inject_research_report068.py
+            runtime: none
+          - id: local-memory069
+            cases: file_choice_memory069 branch_transfer069 goal_selective_recheck069
+            injection: none
+            runtime: memory
+          - id: web-recovery069
+            cases: research_recovery_body069
+            injection: inject_research_recovery_body069.py
+            runtime: none
+          - id: review-revision069
+            cases: reviewrevision069
+            injection: none
+            runtime: none
+          - id: web-twoquestions069
+            cases: research_twoquestions069
+            injection: inject_research_twoquestions069.py
+            runtime: none
+          - id: native-apps069
+            cases: app_intent069 native_compose_intent069
+            injection: none
+            runtime: apps
+          - id: browser-scope072
+            cases: browser_scope072
+            injection: none
+            runtime: none
+          - id: browser-pin-memory072
+            cases: browser_pin072
+            injection: none
+            runtime: none
+          - id: own-name072
+            cases: own_name072
+            injection: none
+            runtime: none
+          - id: context072
+            cases: required_context072
+            injection: inject_required_context072.py
+            runtime: none
+          - id: model-import072
+            cases: model_import072
+            injection: none
+            runtime: none
+          - id: model-setup072
+            cases: model_setup072
+            injection: none
+            runtime: none
+          - id: combined-continuity073
+            cases: combined073
+            injection: none
+            runtime: none
+          - id: web-dialog073
+            cases: dialog073
+            injection: none
+            runtime: none
+          - id: certainty074
+            cases: certainty074
+            injection: none
+            runtime: none
+          - id: owner074
+            cases: owner074
+            injection: none
+            runtime: none
+          - id: details074
+            cases: details074
+            injection: none
+            runtime: none
+          - id: model-label074
+            cases: model-label074
+            injection: none
+            runtime: none
+          - id: model-stop074
+            cases: model-stop074
+            injection: none
+            runtime: none
+          - id: health074
+            cases: health074
+            injection: none
+            runtime: none
+          - id: arithmetic074
+            cases: arithmetic074
+            injection: none
+            runtime: none
+          - id: aspect074
+            cases: aspect074
+            injection: none
+            runtime: none
+          - id: context-handoff075
+            cases: context-handoff075
+            injection: none
+            runtime: none
+          - id: unmet-choice075
+            cases: unmet-choice075
+            injection: none
+            runtime: none
+          - id: dated-table075
+            cases: dated-table075
+            injection: none
+            runtime: none
+          - id: spatialworkshop075
+            cases: spatialworkshop075
+            injection: none
+            runtime: none
+    env:
+      BOB_CASES: ${{ matrix.cases }}
+      BOB_INJECTS: ${{ matrix.injection }}
+      BOB_RUNTIME: ${{ matrix.runtime }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Verify exact source and provision KVM/SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          git rev-parse HEAD | tee result/source.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          parent='19ad22493743c368f8b504708dec3ddc979a2ff3'
+          [[ "$parent" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD^)" = "$parent"
+          test "$(git diff --name-status HEAD^ HEAD -- qa-work/pracus-release075.txt)" = "$(printf 'A\tqa-work/pracus-release075.txt')"
+          mkdir -p result
+          test "$(git rev-parse "${parent}^{tree}")" = 597de0075e09a79d184e0e10ebfaf8f74d58bab6
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          python3 - "$PWD" "$PWD" a8badf8d811d9cf645193313439568d295a9c133868a69eee9c342f9e30e3da0 d3d9c8a51c189c63f3a32475d72d8ceadd114429697fed946f4febc3bba5a5a7 5555 <<'PYEXACT' | tee result/exact-projection.txt
+          import hashlib,json,pathlib,re,subprocess,sys
+          repo,source,expected_delta,expected_projection,expected_count= sys.argv[1:]
+          def git(*a):return subprocess.check_output(['git','-C',repo,*a],timeout=90)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def need(x,msg):
+           if not x:raise RuntimeError(msg)
+          need(re.fullmatch('[a-f0-9]{64}',expected_delta) and re.fullmatch('[a-f0-9]{64}',expected_projection) and expected_count.isascii() and expected_count.isdecimal(),'unresolved exact release pins')
+          raw_delta=git('diff','--no-renames','--name-status','-z','HEAD^','HEAD')
+          need(sha(raw_delta)==expected_delta,'reviewed exact delta status/path list mismatch')
+          parts=raw_delta.split(b'\0');need(parts[-1]==b'' and len(parts)%2==1,'activation malformed')
+          statuses={parts[i+1].decode('utf-8','strict'):parts[i].decode('ascii','strict') for i in range(0,len(parts)-1,2)}
+          need(statuses=={'.github/workflows/bob-final-android-075.yml': 'A', '.github/workflows/bob-final-windows-075.yml': 'A', 'qa-work/pracus-release075.txt': 'A'},'exact paired activation A3')
+          changed=set(statuses)
+          base=pathlib.Path(source).resolve(strict=True)
+          hashes={}
+          for row in git('ls-tree','-r','-z','HEAD').split(b'\0'):
+           if not row:continue
+           info,name=row.split(b'\t',1);mode,kind,oid=info.decode('ascii').split();name=name.decode('utf-8','strict');p=pathlib.PurePosixPath(name)
+           need(mode in ('100644','100755') and kind=='blob' and p.as_posix()==name and not p.is_absolute() and all(x not in ('','.','..') and ':' not in x and '\\' not in x for x in p.parts),'unsafe source path')
+           f=base.joinpath(*p.parts);need(f.is_file() and not f.is_symlink() and name not in hashes,'exact regular source file required')
+           b=f.read_bytes();need(hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()==oid,'source blob mismatch: '+name);hashes[name]=sha(b)
+          def manifest(m):return sha((json.dumps(m,sort_keys=True,ensure_ascii=False,indent=2)+'\n').encode())
+          projected={k:v for k,v in hashes.items() if k not in changed}
+          need(len(projected)==int(expected_count) and manifest(projected)==expected_projection,'unchanged source projection mismatch')
+          product_head='76d6205982a40ec2eee2750583ba5382ce20ca58';product_tree='38d0a7462a8b3e442f7d0445ca4e9c445fec0fda';product_map='a4576f99186804203fa35ceacca7b67280a485d511210e91a01766b8ff6ceb72';product_count='5427'
+          need(re.fullmatch('[a-f0-9]{40}',product_head) and re.fullmatch('[a-f0-9]{40}',product_tree) and re.fullmatch('[a-f0-9]{64}',product_map) and product_count.isdecimal(),'unbound product review pins')
+          need(git('rev-parse','HEAD~2').decode().strip()==product_head and git('rev-parse',product_head+'^{tree}').decode().strip()==product_tree,'exact product grandparent mismatch')
+          change=git('diff','--no-renames','--name-status','-z','HEAD~2','HEAD^');need(sha(change)=='a81b96ee5a6f0564d98a8a9335cc1a34d41f506e223b08c2cc5511ab454987e9','source-only QA delta mismatch')
+          rows=change.split(b'\0');need(rows[-1]==b'' and len(rows)%2==1,'malformed QA delta')
+          qa={rows[i+1].decode('utf-8','strict'):rows[i].decode('ascii','strict') for i in range(0,len(rows)-1,2)}
+          need(len(qa)==(len(rows)-1)//2 and set(qa.values())<={'A','M'} and all(k.startswith('qa-work/') for k in qa),'QA-only source delta required')
+          orig={k:v for k,v in projected.items() if k not in qa}
+          for k,v in qa.items():
+           if v=='M':orig[k]=sha(git('cat-file','blob','HEAD~2:'+k))
+          need(len(orig)==int(product_count) and manifest(orig)==product_map,'restored exact product projection mismatch')
+          product_proof={'product_head':product_head,'product_tree':product_tree,'product_count':len(orig),'product_map':manifest(orig),'source_only_delta_sha256':sha(change)}
+          print(json.dumps({**product_proof,'status':'PASS_EXACT_RELEASE_PROJECTION','delta_sha256':sha(raw_delta),'projected_count':len(projected),'projected_sha256':manifest(projected),'tracked_count':len(hashes),'full_source_manifest_sha256':manifest(hashes)},sort_keys=True))
+          PYEXACT
+          cp result/exact-projection.txt result/source-proof.txt
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          archive="$RUNNER_TEMP/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/final-geometry-assets" "$PWD" | tee result/geometry-assets.log
+      - name: Compile isolated test-only APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          printf 'Synthetic QA injector: %s\n' "$BOB_INJECTS" | tee result/qa-injections.txt
+          for fixture in $BOB_INJECTS; do if [[ "$fixture" != "none" ]]; then sha256sum "qa-work/$fixture" | tee -a result/qa-injections.txt; BOB_TEST_ONLY=1 python3 "qa-work/$fixture" --test-only; fi; done
+          # Isolated new browser fixtures; never install their lower transport in other groups.
+          if [[ "${{ matrix.id }}" = browser-scope072 || "${{ matrix.id }}" = browser-pin-memory072 ]]; then
+            export BOB_DISPOSABLE_HISTORY=1
+            qa_json="$RUNNER_TEMP/json-20240303.jar"
+            curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+            echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+            common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+            mkdir -p "$RUNNER_TEMP/final-browser-classes" "$RUNNER_TEMP/final-browser-probe" result/native-runtime
+            find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/final-browser-sources.txt"
+            javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/final-browser-classes" @"$RUNNER_TEMP/final-browser-sources.txt" 2>&1 | tee result/final-browser-compile.log
+            cp="$qa_json:$RUNNER_TEMP/final-browser-classes:$common"
+            if [[ "${{ matrix.id }}" = browser-scope072 ]]; then
+              sha256sum bob-android/src/pl/localagent/ai/{PublicSearchTransport071,PublicWeb}.java | tee -a result/qa-injections.txt
+              python3 qa-work/revision071/inject_revision_ui071.py "$PWD"
+              sha256sum bob-android/src/pl/localagent/ai/{PublicSearchTransport071,PublicWeb}.java | tee -a result/qa-injections.txt
+              javac -source 8 -target 8 -encoding UTF-8 -cp "$cp" -d "$RUNNER_TEMP/final-browser-probe" bob-android/src/pl/localagent/ai/{PublicSearchTransport071,PublicWeb}.java qa-work/browser-scope072/BrowserScopeProbe072.java
+              python3 qa-work/revision071/ui_revision_fixture071.py "$PWD/result/native-runtime/scope072-jvm-trace.txt" > result/scope072-jvm-server.log 2>&1 &
+              sp=$!; trap 'kill "$sp" || true' EXIT
+              for i in $(seq 1 50);do if grep -q '^READY' result/scope072-jvm-server.log;then break;fi;sleep .1;done
+              grep -q '^READY' result/scope072-jvm-server.log
+              java -cp "$RUNNER_TEMP/final-browser-probe:$cp" pl.localagent.ai.BrowserScopeProbe072 | tee result/native-runtime/scope072-jvm.txt
+              python3 - <<'PYSCOPE'
+          import json,pathlib
+          assert [json.loads(x) for x in pathlib.Path('result/native-runtime/scope072-jvm-trace.txt').read_text().splitlines()]==[['talver.example.org','/manual']]*2
+          PYSCOPE
+              kill "$sp";wait "$sp" || true;trap - EXIT
+            else
+              javac -source 8 -target 8 -encoding UTF-8 -cp "$cp" -d "$RUNNER_TEMP/final-browser-probe" qa-work/browser-pin072/BrowserPinRemovalProbe072.java
+              java -cp "$RUNNER_TEMP/final-browser-probe:$cp" pl.localagent.ai.BrowserPinRemovalProbe072 | tee result/native-runtime/pin072-jvm.txt
+              grep -q '^PASS JVM actual loopback expired signed pin listed but not selectable' result/native-runtime/pin072-jvm.txt
+              sha256sum bob-android/src/pl/localagent/ai/{MainActivity,PublicSearchTransport071,PublicWeb,NativeBrowserReview070,BrowserReviewUi071}.java | tee -a result/qa-injections.txt
+              python3 qa-work/browser-pin072/inject_pin_ui072.py "$PWD"
+              sha256sum bob-android/src/pl/localagent/ai/{MainActivity,PublicSearchTransport071,PublicWeb,NativeBrowserReview070,BrowserReviewUi071,PinExpiryFixture072}.java | tee -a result/qa-injections.txt
+            fi
+          fi
+          # Model lifecycle uses two separately verified synthetic normal-child injectors.
+          # Never combine with each other, browser or context transport.
+          if [[ "${{ matrix.id }}" = model-import072 || "${{ matrix.id }}" = model-setup072 ]]; then
+            export BOB_DISPOSABLE_HISTORY=1
+            common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+            mkdir -p "$RUNNER_TEMP/model-lifecycle-classes" "$RUNNER_TEMP/model-lifecycle-probe" result/native-runtime
+            find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/model-lifecycle-sources.txt"
+            javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/model-lifecycle-classes" @"$RUNNER_TEMP/model-lifecycle-sources.txt" 2>&1 | tee result/model-lifecycle-compile.log
+            cp="$RUNNER_TEMP/model-lifecycle-classes:$common"
+            sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+            if [[ "${{ matrix.id }}" = model-import072 ]]; then
+              qa_json="$RUNNER_TEMP/json-20240303.jar"
+              curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+              echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+              cp="$qa_json:$cp"
+              javac -source 8 -target 8 -encoding UTF-8 -cp "$cp" -d "$RUNNER_TEMP/model-lifecycle-probe" qa-work/model-import072/TestSafeModelImport072.java qa-work/model-import072/TestImportedSelection072.java
+              java -Xmx128m -cp "$RUNNER_TEMP/model-lifecycle-probe:$cp" pl.localagent.ai.TestImportedSelection072 | tee result/native-runtime/model-import-adapter072.txt
+              python3 qa-work/model-import072/inject_import072.py
+            else
+              javac -source 8 -target 8 -encoding UTF-8 -cp "$cp" -d "$RUNNER_TEMP/model-lifecycle-probe" qa-work/setup072/TestSetupLoad072.java
+              java -Xmx128m -cp "$RUNNER_TEMP/model-lifecycle-probe:$cp" pl.localagent.ai.TestSetupLoad072 | tee result/native-runtime/model-setup-load072.txt
+              python3 qa-work/setup072/inject_setup072.py
+            fi
+            sha256sum bob-android/src/pl/localagent/ai/MainActivity.java | tee -a result/qa-injections.txt
+          fi
+          # Separate, previously proven synthetic HTTP cuts; never combine.
+          if [[ "${{ matrix.id }}" = combined-continuity073 ]]; then
+            export BOB_DISPOSABLE_HISTORY=1
+            sha256sum qa-work/unfulfilled-combined073/{android_combined073.py,inject_output073.py,scoped_cleanup.sh} | tee -a result/qa-injections.txt
+            BOB_DISPOSABLE_HISTORY=1 python3 qa-work/unfulfilled-combined073/inject_output073.py --test-only
+            echo '5bcffc7d8f646cca1b469cbf9510002219ec024df217eecfc8d3a938a0670d37  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c | tee -a result/qa-injections.txt
+          elif [[ "${{ matrix.id }}" = web-dialog073 ]]; then
+            export BOB_DISPOSABLE_HISTORY=1
+            sha256sum bob-android/src/pl/localagent/ai/{PublicWeb,PublicSearchTransport071,VisibleEvidence}.java | tee -a result/qa-injections.txt
+            BOB_DISPOSABLE_HISTORY=1 python3 qa-work/dialog073/inject_dialog073.py --test-only
+            sha256sum bob-android/src/pl/localagent/ai/{PublicWeb,PublicSearchTransport071,VisibleEvidence}.java | tee -a result/qa-injections.txt
+          fi
+          if [[ "${{ matrix.id }}" = context-handoff075 ]]; then
+            export BOB_DISPOSABLE_HISTORY=1
+            echo '95791f41449e0c3166298eda640003a8a9f7880a117b5ce229494afcd35039d3  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+            echo '9d8eaf2ca90803b13a9d034c2ee56974e29912ba85e6d360a38d1ea83a7c418e  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+            python3 qa-work/context-handoff075/inject074.py --test-only
+            echo '68d266c228bed1807f0761d51570c2139c21764b88c9d74108517acf49f4ba19  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+            echo '9112bb0ba07e538fa1229dabbc3ebc3b6f3cce1d4b2c4fac682c22db0762fcbd  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+            echo '95cde39b87d9c81024047865568ae6a62ed04399b7c65377a2963470e849898c  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c | tee -a result/qa-injections.txt
+          elif [[ "${{ matrix.id }}" = unmet-choice075 ]]; then
+            export BOB_DISPOSABLE_HISTORY=1
+            echo '95791f41449e0c3166298eda640003a8a9f7880a117b5ce229494afcd35039d3  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+            echo '9d8eaf2ca90803b13a9d034c2ee56974e29912ba85e6d360a38d1ea83a7c418e  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+            python3 qa-work/unmet-choice075/inject074.py --test-only
+            echo '68d266c228bed1807f0761d51570c2139c21764b88c9d74108517acf49f4ba19  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+            echo '9112bb0ba07e538fa1229dabbc3ebc3b6f3cce1d4b2c4fac682c22db0762fcbd  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+            echo '95cde39b87d9c81024047865568ae6a62ed04399b7c65377a2963470e849898c  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c | tee -a result/qa-injections.txt
+          elif [[ "${{ matrix.id }}" = dated-table075 ]]; then
+            export BOB_DISPOSABLE_HISTORY=1
+            echo '95791f41449e0c3166298eda640003a8a9f7880a117b5ce229494afcd35039d3  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+            echo '9d8eaf2ca90803b13a9d034c2ee56974e29912ba85e6d360a38d1ea83a7c418e  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+            python3 qa-work/dated-table075/inject075.py --test-only
+            echo '3e789039c26baa7942de20b58132acad4e41eb5c9e70e6a516c11102c9c5d3b9  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+            echo '66f31ff1834a9d8c1ad88e9d761fa4318edd4077ead6fa27131c86c7aaf2c371  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+            echo '95cde39b87d9c81024047865568ae6a62ed04399b7c65377a2963470e849898c  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c | tee -a result/qa-injections.txt
+          fi
+          # Accepted 074 feature gates: isolated QA instrumentation only.
+          case "${{ matrix.id }}" in
+            certainty074)
+              export BOB_DISPOSABLE_HISTORY=1
+              echo '95791f41449e0c3166298eda640003a8a9f7880a117b5ce229494afcd35039d3  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+              echo '9d8eaf2ca90803b13a9d034c2ee56974e29912ba85e6d360a38d1ea83a7c418e  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+              python3 qa-work/certainty074/inject074.py --test-only
+              echo 'c73705cbf43b8afc82cd786172ad0b7a90e4a51504847f93783c37e39662cadb  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+              echo 'a55baf6e5645462a520d7a57aa30d8cddfa8675652b36c0a985989349a9e0099  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+              ;;
+            owner074)
+              export BOB_DISPOSABLE_HISTORY=1
+              echo '95791f41449e0c3166298eda640003a8a9f7880a117b5ce229494afcd35039d3  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+              echo '9d8eaf2ca90803b13a9d034c2ee56974e29912ba85e6d360a38d1ea83a7c418e  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+              python3 qa-work/owner074/inject074.py --test-only
+              echo '3c234c607b3d86714f023c12f660b34ea82da6793e008eadf3447050f313ae2c  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+              echo '011c99f1210d39fd9b730f067ed1b4ed52c8b77e93d4b62fedc4751c570ca024  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+              ;;
+            details074)
+              export BOB_DISPOSABLE_HISTORY=1
+              echo '95791f41449e0c3166298eda640003a8a9f7880a117b5ce229494afcd35039d3  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+              echo '9d8eaf2ca90803b13a9d034c2ee56974e29912ba85e6d360a38d1ea83a7c418e  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+              python3 qa-work/details074/inject074.py --test-only
+              echo 'fd44c2d5d824970939e33def220fac0821a1ab5398a5172e8f8293c50caa987f  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+              echo '0f60b8183557781e0de8f0118e4b93af883894eb23d2e561e1756dcbddb215fb  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+              ;;
+            model-label074)
+              export BOB_DISPOSABLE_HISTORY=1
+              qa_json="$RUNNER_TEMP/json-20240303.jar"
+              curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+              echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+              common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+              mkdir -p "$RUNNER_TEMP/final074-native-classes" "$RUNNER_TEMP/final074-native-probe" result/native-runtime
+              find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/final074-native-sources.txt"
+              javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/final074-native-classes" @"$RUNNER_TEMP/final074-native-sources.txt"
+              cp="$qa_json:$RUNNER_TEMP/final074-native-classes:$common"
+              javac -source 8 -target 8 -encoding UTF-8 -cp "$cp" -d "$RUNNER_TEMP/final074-native-probe" qa-work/model-selection074/TestModelSelectionSnapshot073.java
+              java -Xmx128m -cp "$RUNNER_TEMP/final074-native-probe:$cp" pl.localagent.ai.TestModelSelectionSnapshot073 | tee result/native-runtime/model-label074-jvm.txt
+              echo '95cde39b87d9c81024047865568ae6a62ed04399b7c65377a2963470e849898c  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c | tee -a result/qa-injections.txt
+              echo 'ed59db92f43fcc2963d4664a00c3f5982a535995cdc943d9375038ed3d9f763b  bob-android/src/pl/localagent/ai/SafeModelImport072.java' | sha256sum -c | tee -a result/qa-injections.txt
+              python3 qa-work/model-selection074/inject_import072.py
+              echo '4246ff03f71d5d0590651f201bfc32a2323b7621048ccd0b42aba1630ca0ad82  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c | tee -a result/qa-injections.txt
+              echo '8f24afd6dd158704eb869ba427a2c435d25df4f55fdcd7d927df9e59304aaae7  bob-android/src/pl/localagent/ai/SafeModelImport072.java' | sha256sum -c | tee -a result/qa-injections.txt
+              ;;
+            model-stop074)
+              export BOB_DISPOSABLE_HISTORY=1
+              qa_json="$RUNNER_TEMP/json-20240303.jar"
+              curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+              echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c -
+              common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+              mkdir -p "$RUNNER_TEMP/final074-native-classes" "$RUNNER_TEMP/final074-native-probe" result/native-runtime
+              find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/final074-native-sources.txt"
+              javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$RUNNER_TEMP/final074-native-classes" @"$RUNNER_TEMP/final074-native-sources.txt"
+              cp="$qa_json:$RUNNER_TEMP/final074-native-classes:$common"
+              javac -source 8 -target 8 -encoding UTF-8 -cp "$cp" -d "$RUNNER_TEMP/final074-native-probe" qa-work/explicit-model-stop074/TestExplicitStop074.java qa-work/explicit-model-stop074/SlowOwnedChild074.java
+              java -Xmx128m -cp "$RUNNER_TEMP/final074-native-probe:$cp" pl.localagent.ai.TestExplicitStop074 | tee result/native-runtime/model-stop074-jvm.txt
+              echo '95cde39b87d9c81024047865568ae6a62ed04399b7c65377a2963470e849898c  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c | tee -a result/qa-injections.txt
+              python3 qa-work/explicit-model-stop074/inject_stop074.py
+              echo '192a863ea630c8e9d6c9ae01d4a25aa9cb984ddbdbf141bffc57ec832f5d5390  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c | tee -a result/qa-injections.txt
+              ;;
+            health074)
+              export BOB_DISPOSABLE_HISTORY=1
+              echo '95cde39b87d9c81024047865568ae6a62ed04399b7c65377a2963470e849898c  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c | tee -a result/qa-injections.txt
+              python3 qa-work/pending-health-android074/inject_android.py
+              echo '7ea921ee248ed24770b7d79aa4b3f66f78ce547f001c196195cd378e58d82bf6  bob-android/src/pl/localagent/ai/MainActivity.java' | sha256sum -c | tee -a result/qa-injections.txt
+              ;;
+            arithmetic074)
+              export BOB_DISPOSABLE_HISTORY=1
+              echo '95791f41449e0c3166298eda640003a8a9f7880a117b5ce229494afcd35039d3  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+              echo '9d8eaf2ca90803b13a9d034c2ee56974e29912ba85e6d360a38d1ea83a7c418e  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+              python3 qa-work/arithmetic074/inject074.py --test-only
+              echo '432ce86863cdcfe6658c5c783ab34315f2b2f49d23cede997f19c6f14d5025db  bob-android/src/pl/localagent/ai/PublicSearchTransport071.java' | sha256sum -c | tee -a result/qa-injections.txt
+              echo 'c8e189e140701059c2d59dfbd07644275eb465ea3e53dd99bb90894006d9d22a  bob-android/src/pl/localagent/ai/PublicWeb.java' | sha256sum -c | tee -a result/qa-injections.txt
+              ;;
+            aspect074)
+              export BOB_DISPOSABLE_HISTORY=1
+              aspect_base='8781b99921403f4fffbe1442b7ab144912d8b6ad'
+              test "$(git rev-parse "${aspect_base}^{tree}")" = c3aaa2f881ea5a200e7084a54f745b04f6bc9c65
+              test ! -e bob-android/src/pl/localagent/ai/PhotoMaterialEngineBaseline074.java
+              test ! -e bob-android/src/pl/localagent/ai/BaselineSquare074.java
+              python3 - "$aspect_base" <<'PYASPECT'
+          import hashlib,pathlib,subprocess,sys
+          base=sys.argv[1];old=subprocess.check_output(['git','cat-file','blob',base+':bob-android/src/pl/localagent/ai/PhotoMaterialEngine.java']);sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(old)=='a55deb5eb9db91c97125941dcbf7326229c5cbc0d52af732f5653608e0fe5ca5';tag=b'final class PhotoMaterialEngine {';assert old.count(tag)==1
+          renamed=old.replace(tag,b'final class PhotoMaterialEngineBaseline074 {');assert sha(renamed)=='a1fe2655ad007ecbd84989e889eb99c7b37681f63e82ab7e093214f787874ee4';pathlib.Path('bob-android/src/pl/localagent/ai/PhotoMaterialEngineBaseline074.java').write_bytes(renamed)
+          PYASPECT
+              cp qa-work/photo-square-aspect074/BaselineSquare074.java bob-android/src/pl/localagent/ai/
+              echo '03cf373d860de35eb026763904550728e631df62085fb69e3541f27894c88a0a  bob-android/src/pl/localagent/ai/BaselineSquare074.java' | sha256sum -c | tee -a result/qa-injections.txt
+              echo 'a1fe2655ad007ecbd84989e889eb99c7b37681f63e82ab7e093214f787874ee4  bob-android/src/pl/localagent/ai/PhotoMaterialEngineBaseline074.java' | sha256sum -c | tee -a result/qa-injections.txt
+              ;;
+            *) ;;
+          esac
+      - name: Link, dex and ephemeral sign exact disposable QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          cd bob-android
+          if [[ "${{ matrix.id }}" != model-label074 && "${{ matrix.id }}" != model-stop074 && "${{ matrix.id }}" != context-handoff075 && "${{ matrix.id }}" != unmet-choice075 && "${{ matrix.id }}" != dated-table075 && "${{ matrix.id }}" != spatialworkshop075 ]]; then
+          python3 - <<'PY2'
+          from pathlib import Path
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          n='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(n)==1
+          p.write_text(s.replace(n,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags('))
+          PY2
+          else
+            echo "PASS exact original SAF picker; no QA initial URI override" | tee -a ../result/qa-injections.txt
+          fi
+          # Update version metadata only in disposable emulator build.
+          test "$(grep -o 'versionCode="50"' AndroidManifest.xml | wc -l)" = 1
+          test "$(grep -o 'versionName="0.50"' AndroidManifest.xml | wc -l)" = 1
+          sed -i 's/versionCode="50"/versionCode="75"/;s/versionName="0.50"/versionName="0.75"/' AndroidManifest.xml
+          grep -q 'versionCode="75"' AndroidManifest.xml
+          grep -q 'versionName="0.75"' AndroidManifest.xml
+          sed -i 's/<application android:label/<application android:debuggable="true" android:label/' AndroidManifest.xml
+          mkdir -p result ../result
+          git diff --stat | tee -a ../result/qa-injections.txt
+          sha256sum AndroidManifest.xml src/pl/localagent/ai/MainActivity.java | tee -a ../result/qa-injections.txt
+          bash build-unsigned.sh > /tmp/bob-build.log 2>&1 || { cp /tmp/bob-build.log result/; tail -100 /tmp/bob-build.log; exit 1; }
+          ephemeral=$(openssl rand -hex 18)
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out /tmp/QA-ONLY.apk Bob-AI-unsigned.apk
+          rm -f /tmp/ephemeral-qa.p12
+          cd ..
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify /tmp/QA-ONLY.apk
+          sha256sum /tmp/QA-ONLY.apk > result/qa-apk-proof.txt
+          python3 - <<'PYGEOMETRY' | tee result/geometry-apk-assets.txt
+          import hashlib,json,zipfile
+          from pathlib import Path
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          with zipfile.ZipFile('/tmp/QA-ONLY.apk') as z:
+           for n,h in m.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+             print(n,h,len(b))
+          PYGEOMETRY
+          if [[ "${{ matrix.id }}" = context-handoff075 || "${{ matrix.id }}" = unmet-choice075 || "${{ matrix.id }}" = dated-table075 || "${{ matrix.id }}" = spatialworkshop075 ]]; then
+            python3 - <<'PYMODEL' | tee result/model-free075.txt
+          import zipfile
+          with zipfile.ZipFile('/tmp/QA-ONLY.apk') as z:
+           assert not any(n.lower().endswith(('.gguf','.safetensors','.litertlm','.onnx','.pt','.pth','.bin')) or n.startswith('lib/') for n in z.namelist())
+          print('PASS no model weights or native model engine in ephemeral QA APK')
+          PYMODEL
+          fi
+      - name: Actual native runtime and isolated representative emulator UI cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp /tmp/bob-build.log result/
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+            serial=emulator-5554
+            export ANDROID_SERIAL="$serial"
+            devices="$(timeout 20 adb devices)"
+            test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+            setsid emulator -avd bobqa -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+            ep=$!
+            owned=0
+            source qa-work/unfulfilled-combined073/scoped_cleanup.sh
+            finish_combined() {
+              local rc=$?
+              set +e
+              if [ -d group-output ]; then if [ -d result ]; then mv result group-output/interrupted || rc=1; fi; mv group-output result || rc=1; fi
+              mkdir -p result || rc=1
+              (exit "$rc")
+              cleanup_guest
+            }
+            trap finish_combined EXIT
+            for i in $(seq 1 40); do
+              pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg=''
+              if [ "$pg" = "$ep" ]; then owned=1; break; fi
+              sleep .1
+            done
+            test "$owned" = 1
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+            test "$(adb get-serialno | tr -d '\r')" = "$serial"
+            guest_identity
+            test "$(adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+            test "$(adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+            devices="$(timeout 20 adb devices)"
+            test "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')" = "$serial"
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          if adb -s "$serial" shell pm path pl.localagent.ai.bob | grep -q "^package:"; then echo "HOLD preexisting app"; exit 1; fi
+          adb install /tmp/QA-ONLY.apk
+          export BOB_DISPOSABLE_HISTORY=1
+          if [[ "${{ matrix.id }}" = legacy-web ]]; then export BOB_WEB_CAPABILITY_FIXTURE=1; fi
+          # This VM has only disposable QA data; never clear a physical device.
+          adb get-serialno | grep -q '^emulator-'
+          mv result group-output
+          test_failed=0
+          mkdir -p group-output/native-runtime
+          runtime_test() {
+            local name="$1"; shift
+            set +e
+            BOB_TEST_ONLY=1 bash "$@" 2>&1 | tee "group-output/native-runtime/$name.txt"
+            local rc=${PIPESTATUS[0]}
+            set -e
+            echo "$name runtime=$rc" | tee -a group-output/status.txt
+            if [ "$rc" != "0" ]; then test_failed=1; fi
+          }
+          case "$BOB_RUNTIME" in
+            goal)
+              runtime_test parser_init068 qa-work/run_parser_init068.sh /tmp/QA-ONLY.apk
+              runtime_test goal_runner068 qa-work/run_goal_runner068.sh
+              runtime_test artifact_receipt068 qa-work/run_artifact_receipt068.sh
+              ;;
+            creative)
+              runtime_test creativechoice_init066 qa-work/run_creativechoice_init066.sh
+              ;;
+            coding)
+              runtime_test repair_transfer067 qa-work/run_repairtransfer067.sh
+              ;;
+            memory)
+              runtime_test goal_selective_recheck069 qa-work/run_goal_selective_recheck069.sh /tmp/QA-ONLY.apk
+              ;;
+            apps)
+              runtime_test app_intent069 qa-work/run_app_intent069.sh /tmp/QA-ONLY.apk
+              runtime_test native_compose_intent069 qa-work/run_native_compose_intent069.sh /tmp/QA-ONLY.apk
+              ;;
+            none) ;;
+            *) exit 2 ;;
+          esac
+          for name in $BOB_CASES; do
+            adb shell cmd statusbar collapse || true
+            adb shell am force-stop pl.localagent.ai.bob
+            adb shell pm clear pl.localagent.ai.bob | grep -q Success
+            adb shell rm -rf /sdcard/Documents/BobQA
+            adb logcat -c
+            mkdir -p result
+            set +e
+            if [[ "$name" = required_context072 ]]; then export PYTHONPATH="$PWD/bob-python:$PWD/qa-work"; fi
+            if [[ "$name" = combined073 ]]; then
+              export PYTHONPATH="$PWD/bob-python:$PWD/qa-work"
+              timeout 1200 python3 qa-work/unfulfilled-combined073/android_combined073.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = dialog073 ]]; then
+              export PYTHONPATH="$PWD/qa-work:$PWD/qa-work/dialog073"
+              python3 qa-work/dialog073/android_dialog073.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = certainty074 ]]; then
+              export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/certainty074"
+              timeout 1800 python3 qa-work/certainty074/android074.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = owner074 ]]; then
+              export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/owner074"
+              timeout 1800 python3 qa-work/owner074/android074.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = details074 ]]; then
+              export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/details074"
+              timeout 1800 python3 qa-work/details074/android074.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = model-label074 ]]; then
+              export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/model-selection074"
+              timeout 1800 python3 qa-work/model-selection074/android_import072.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = model-stop074 ]]; then
+              export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/explicit-model-stop074"
+              timeout 1800 python3 qa-work/explicit-model-stop074/android_stop074.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = health074 ]]; then
+              export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/pending-health-android074"
+              timeout 1800 python3 qa-work/pending-health-android074/android_pending_health074.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = arithmetic074 ]]; then
+              export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/arithmetic074"
+              timeout 1800 python3 qa-work/arithmetic074/android074.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = aspect074 ]]; then
+              export BOB_ASPECT074_REVIEWED_NATIVE_GATE=1 PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/photo-square-aspect074"
+              test ! -e "$RUNNER_TEMP/aspect074-square.png" && test ! -L "$RUNNER_TEMP/aspect074-square.png" || exit 1
+              python3 - "$RUNNER_TEMP/aspect074-square.png" <<'PYSQUARE'
+          import sys
+          from common074 import CASES,make
+          make(next(c for c in CASES if c['name']=='square-disk'),sys.argv[1])
+          PYSQUARE
+              bash qa-work/photo-square-aspect074/run_art_square074.sh /tmp/QA-ONLY.apk "$RUNNER_TEMP/aspect074-square.png" "$PWD/result" || exit 1
+              timeout 3000 python3 qa-work/photo-square-aspect074/android_aspect074.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+              rm -f -- "$RUNNER_TEMP/aspect074-square.png"
+            elif [[ "$name" = context-handoff075 ]]; then
+              export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/context-handoff075"
+              timeout 1800 python3 qa-work/context-handoff075/android075.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = unmet-choice075 ]]; then
+              export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/unmet-choice075"
+              timeout 1800 python3 qa-work/unmet-choice075/android075.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = dated-table075 ]]; then
+              export PYTHONPATH="$PWD/bob-python:$PWD/qa-work:$PWD/qa-work/dated-table075"
+              timeout 1800 python3 qa-work/dated-table075/android075.py 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            elif [[ "$name" = spatialworkshop075 ]]; then
+              bash qa-work/spatial-workshop075-final/run_case075.sh 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            else
+              python3 "qa-work/android_${name}.py" 2>&1 | tee result/ui.txt
+              rc=${PIPESTATUS[0]}
+            fi
+            if [[ "$name" = combined073 && "$rc" = 0 ]]; then
+              grep -q '^PASS actual combined Android unmet continuity, explicit DOXC and ordinary one-retry/second-length hold; synthetic transport only' result/ui.txt || rc=1
+              for f in combined-local.txt combined-response-direct.txt combined-response-retry.txt combined-response-limit.txt combined-http-direct.txt combined-http-retry.txt combined-http-limit.txt; do
+                test -f "result/native-runtime/$f" && cp "result/native-runtime/$f" group-output/native-runtime/ || rc=1
+              done
+              adb logcat -d -b crash > result/crash.log || rc=1
+              test ! -s result/crash.log || rc=1
+              adb uninstall pl.localagent.ai.bob || rc=1
+            elif [[ "$name" = dialog073 && "$rc" = 0 ]]; then
+              grep -q '^PASS actual Android UI closed-dialog exact visible source citations, ordinary links/table, local-only zero and signed owner reset and exact local followups; 14 synthetic GET only.' result/ui.txt || rc=1
+              for f in dialog073-evidence.txt dialog073-trace.txt; do
+                test -f "result/$f" && cp "result/$f" group-output/native-runtime/ || rc=1
+              done
+            fi
+            if [[ "$rc" = 0 ]]; then
+              case "$name" in
+                certainty074)
+                  grep -q '^PASS actual Android UI certainty source continuity five exact bindings' result/ui.txt || rc=1
+                  for f in certainty074-evidence.txt certainty074-trace.txt; do test -f "result/$f" && cp "result/$f" group-output/native-runtime/ || rc=1; done
+                  adb logcat -d -b crash > result/crash.log || rc=1
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                owner074)
+                  grep -q '^PASS actual Android UI immediate owner continuity, 14 turns, 5 exact synthetic GET' result/ui.txt || rc=1
+                  for f in owner074-evidence.txt owner074-trace.txt; do test -f "result/$f" && cp "result/$f" group-output/native-runtime/ || rc=1; done
+                  adb logcat -d -b crash > result/crash.log || rc=1
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                details074)
+                  grep -q '^PASS actual Android UI closed details signed direct eight sources, 10 synthetic GET' result/ui.txt || rc=1
+                  for f in details074-evidence.txt details074-trace.txt; do test -f "result/$f" && cp "result/$f" group-output/native-runtime/ || rc=1; done
+                  adb logcat -d -b crash > result/crash.log || rc=1
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                model-label074)
+                  grep -q '^PASS actual Android selection label overlap rollback' result/ui.txt || rc=1
+                  control="$RUNNER_TEMP/final074-model-label074-proof";safe="$RUNNER_TEMP/final074-model-label074-safe"
+                  test ! -e "$control" && test ! -L "$control" && test ! -e "$safe" && test ! -L "$safe" || exit 1
+                  mkdir -p "$control/gated";cp -a result/. "$control/gated/"
+                  python3 qa-work/model-selection074/verify_selection074.py "$control" | tee group-output/native-runtime/model-label074-verified.txt || rc=1
+                  test "${PIPESTATUS[0]}" = 0 || rc=1
+                  python3 qa-work/model-selection074/sanitize_proof.py "$control" "$safe" || rc=1
+                  if [ -d "$safe/gated" ]; then for f in "$safe/gated/"*; do test -f "$f" && cp "$f" "group-output/native-runtime/model-label074-$(basename "$f").txt"; done; else rc=1; fi
+                  rm -rf -- "$control" "$safe";test ! -e "$control" && test ! -e "$safe" || rc=1
+                  adb logcat -d -b crash > result/crash.log || rc=1
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                model-stop074)
+                  grep -q '^PASS actual Android explicit stop and fresh reclaim' result/ui.txt || rc=1
+                  control="$RUNNER_TEMP/final074-model-stop074-proof";safe="$RUNNER_TEMP/final074-model-stop074-safe"
+                  test ! -e "$control" && test ! -L "$control" && test ! -e "$safe" && test ! -L "$safe" || exit 1
+                  mkdir -p "$control/gated";cp -a result/. "$control/gated/"
+                  python3 qa-work/explicit-model-stop074/verify_stop074.py "$control" | tee group-output/native-runtime/model-stop074-verified.txt || rc=1
+                  test "${PIPESTATUS[0]}" = 0 || rc=1
+                  python3 qa-work/explicit-model-stop074/sanitize_proof.py "$control" "$safe" || rc=1
+                  if [ -d "$safe/gated" ]; then for f in "$safe/gated/"*; do test -f "$f" && cp "$f" "group-output/native-runtime/model-stop074-$(basename "$f").txt"; done; else rc=1; fi
+                  rm -rf -- "$control" "$safe";test ! -e "$control" && test ! -e "$safe" || rc=1
+                  adb logcat -d -b crash > result/crash.log || rc=1
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                health074)
+                  grep -q '^PASS actual Android protected pending health lifecycle' result/ui.txt || rc=1
+                  test -f result/native-runtime/health-summary.txt && cp result/native-runtime/health-summary.txt group-output/native-runtime/ || rc=1
+                  adb logcat -d -b crash > result/crash.log || rc=1
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                arithmetic074)
+                  grep -q '^PASS actual Android UI deterministic arithmetic ownership, 18 turns, 5 exact synthetic GET' result/ui.txt || rc=1
+                  for f in arithmetic074-evidence.txt arithmetic074-trace.txt; do test -f "result/$f" && cp "result/$f" group-output/native-runtime/ || rc=1; done
+                  adb logcat -d -b crash > result/crash.log || rc=1
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                aspect074)
+                  grep -q '^PASS ASPECT074 actual Android UI six exact map sets' result/ui.txt || rc=1
+                  python3 - <<'PYASPECTVERIFY' || rc=1
+          import json,pathlib
+          p=pathlib.Path('result');rows=json.loads((p/'aspect074-picker-proof.json').read_text());assert len(rows)==7 and [r['name'] for r in rows]==[f'a074-{i}.png' for i in range(1,8)]
+          assert all(r['source_readback_before'] and r['source_readback_before_confirm'] and r['actual_confirmed_source_selection'] and r['steps'] for r in rows)
+          PYASPECTVERIFY
+                  for f in aspect074-picker-proof.json aspect074-cases.json art-square-proof.json; do test -f "result/$f" && cp "result/$f" "group-output/native-runtime/$f.txt" || rc=1; done
+                  adb logcat -d -b crash > result/crash.log || rc=1
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                context-handoff075)
+                  grep -Fq 'PASS actual Android UI unfulfilled geometry ownership, 13 turns, 2 exact synthetic GET, 1 verified GLB, 2 process restarts, prior history unchanged.' result/ui.txt || rc=1
+                  for f in context-handoff075-evidence.txt context-handoff075-trace.txt; do test -f "result/$f" && cp "result/$f" group-output/native-runtime/ || rc=1; done
+                  adb logcat -d -b crash > result/crash.log || rc=1
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                unmet-choice075)
+                  grep -Fq 'PASS actual Android UI unresolved goal choice, draft hold, continue/discard, 3 restarts, 7 turns, zero synthetic GET.' result/ui.txt || rc=1
+                  for f in unmet-choice075-evidence.txt unmet-choice075-trace.txt; do test -f "result/$f" && cp "result/$f" group-output/native-runtime/ || rc=1; done
+                  adb logcat -d -b crash > result/crash.log || rc=1
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                dated-table075)
+                  grep -Fq 'PASS actual Android UI dated header source comparison two exact pairs, two holds, 12 synthetic GET and local zero; owner reset.' result/ui.txt || rc=1
+                  for f in dated-table075-evidence.txt dated-table075-trace.txt; do test -f "result/$f" && cp "result/$f" group-output/native-runtime/ || rc=1; done
+                  adb logcat -d -b crash > result/crash.log || rc=1
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                spatialworkshop075)
+                  grep -q '^PASS actual final Android compact Workshop distinct offset-hole assembly' result/ui.txt || rc=1
+                  grep -q '^PASS final scoped independent Workshop receipt/visible choice/manual form/GLB evidence' result/ui.txt || rc=1
+                  for f in spatialworkshop075-verified.json spatial-workshop-host-stream.json geometry-export-proof.json spatial-workshop-default-off.xml spatial-workshop-choice-continued.xml spatial-workshop-bound-goal.xml spatial-workshop-typed.xml spatial-workshop-reviewed.xml spatial-workshop-preview.xml spatial-workshop-saved.xml spatial-workshop-choice-retired.xml spatial-workshop-retired-goal.xml spatial-workshop-disabled.xml; do
+                    test -f "result/$f" && test "$(wc -c < "result/$f")" -le 32768 && cp "result/$f" "group-output/native-runtime/$f.txt" || rc=1
+                  done
+                  test ! -s result/crash.log || rc=1
+                  ;;
+                *) ;;
+              esac
+            fi
+            if [[ "$name" = required_context072 && "$rc" = 0 ]]; then
+              if ! grep -q '^PASS actual Android UI combined context and current owner:' result/ui.txt || ! grep -q '^PASS actual Android UI synthetic transport:' result/ui.txt; then rc=1; fi
+            fi
+            set -e
+            adb logcat -d -s AndroidRuntime:E > result/android-runtime.log || true
+            echo "$name ui=$rc" | tee -a group-output/status.txt
+            if [ "$rc" != "0" ]; then test_failed=1; fi
+            mv result "group-output/$name"
+          done
+          if [[ "$BOB_RUNTIME" = apps ]]; then
+            # Actual generated native APKs are synthetic only, built from the
+            # audited fixed templates, never from test/customer workspace code.
+            # No injection, no remote generator, no Bob release signing key.
+            if [ -n "${JAVA_HOME_21_X64:-}" ]; then export JAVA_HOME="$JAVA_HOME_21_X64"; export PATH="$JAVA_HOME/bin:$PATH"; fi
+            adb shell am force-stop pl.localagent.ai.bob
+            export BOB_COMPOSE_QA_DIR=/tmp/QA-COMPOSE-ONLY
+            mkdir -p result
+            set +e
+            python3 qa-work/build_nativecompose069.py 2>&1 | tee result/build.txt
+            build_rc=${PIPESTATUS[0]}
+            if [ "$build_rc" = 0 ]; then
+              python3 qa-work/android_nativecompose069.py 2>&1 | tee result/ui.txt
+              native_rc=${PIPESTATUS[0]}
+            else
+              native_rc=1
+            fi
+            set -e
+            echo "native_compose_function069 build=$build_rc ui=$native_rc" | tee -a group-output/status.txt
+            if [ "$build_rc" != 0 ] || [ "$native_rc" != 0 ]; then test_failed=1; fi
+            mv result group-output/native_compose_function069
+            export BOB_DOCX_QA_APK=/tmp/QA-DOCX-ONLY.apk
+            mkdir -p result
+            set +e
+            python3 qa-work/build_docxviewer069.py 2>&1 | tee result/build.txt
+            build_rc=${PIPESTATUS[0]}
+            if [ "$build_rc" = 0 ]; then
+              adb shell cmd statusbar collapse || true
+              python3 qa-work/android_docxviewer069.py 2>&1 | tee result/ui.txt
+              native_rc=${PIPESTATUS[0]}
+            else
+              native_rc=1
+            fi
+            set -e
+            echo "docxviewer069 build=$build_rc ui=$native_rc" | tee -a group-output/status.txt
+            if [ "$build_rc" != 0 ] || [ "$native_rc" != 0 ]; then test_failed=1; fi
+            mv result group-output/docxviewer069
+          fi
+          mv group-output result
+          test "$test_failed" = 0
+      - name: Verify exact scoped emulator cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f result/status.txt ]; then
+            grep -q '^PASS exact own emulator serial emulator-5554 process group .* exited and reaped (wait=0), disposable guest paths absent$' result/android-runtime.log
+            test ! -e "$RUNNER_TEMP/bob-android-user" && test ! -e "$RUNNER_TEMP/bob-android-avd"
+          fi
+          if [[ "${{ matrix.id }}" = spatialworkshop075 ]]; then
+            bash qa-work/spatial-workshop075-final/check_scoped_cleanup075.sh result
+          fi
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
