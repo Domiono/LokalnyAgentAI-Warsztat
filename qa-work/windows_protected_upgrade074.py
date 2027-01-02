@@ -98,7 +98,15 @@ def main():
                 page,errors=page_for(url)
                 page.locator('#pilot070-goal').fill(q);page.locator('#pilot074-health').click()
                 page.locator('#pilot070-select').wait_for()
-                assert signed_history()==old_legacy
+                # Windows review creates the new user turn and revokes the old
+                # active scope (without dispatch). Preserve exact old evidence.
+                reviewed=signed_history()
+                assert reviewed[0]=={**old_legacy[0],'phase':'revoked'}
+                assert reviewed[1]==old_legacy[1]
+                assert reviewed[2][:-1]==old_legacy[2] and reviewed[2][-1][1:]==('user',q)
+                assert reviewed[3]==old_legacy[3]
+                expect(page.locator('#pilot070-status')).to_contain_text('Jeszcze niczego nie odczytałem')
+                assert snap(db,private)[1:]==before[1:]
                 page.locator('#pilot070-select').click()
                 expect(page.locator('#pilot074-pending')).to_be_visible(timeout=20000)
                 expect(page.locator('#pilot070-status')).to_contain_text('Jeszcze nie zapisano')
@@ -107,6 +115,9 @@ def main():
                 assert a['binding_mode']=='exact_health074' and 'health_final_sha074' not in a
                 assert r['phase']=='done' and [x['status'] for x in r['steps']].count('verified')==2
                 assert h[:-1]==old_legacy[2] and h[-1][1:]==('user',q) and anchors==old_legacy[3]
+                assert h==reviewed[2] and anchors==reviewed[3] and a['session']!=old_legacy[0]['session']
+                with closing(sqlite3.connect(db)) as con:
+                    assert con.execute("SELECT 1 FROM chat_options WHERE name=?",('local_goal_pilot070_'+old_legacy[0]['session'],)).fetchone() is None
                 assert snap(db,private)[1:]==before[1:] and not errors
                 page.close()
             finally:stop(p)
