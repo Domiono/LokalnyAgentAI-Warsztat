@@ -1,0 +1,1 @@
+Unique 0.74 explicit native stop/retry owner continuity; synthetic no model weights.
