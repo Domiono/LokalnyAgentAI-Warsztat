@@ -1,0 +1,309 @@
+name: Bob Android 0.74 protected direct migration
+on:
+  push:
+    branches: [bob/android-migration074-probe]
+    paths: ['qa-work/pracus-android-migration074.txt']
+permissions:
+  contents: read
+jobs:
+  emulator:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/android-migration074-probe' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: 73
+            ref: bb9a813e7617f70026051bad1a55baf434d5a2d0
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ${{ matrix.ref }}
+          path: upgrade-base
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check exact baseline, KVM and SDK, compile test-only APK
+        shell: bash
+        env:
+          BOB_BASELINE_VERSION: ${{ matrix.version }}
+          BASELINE_REF: ${{ matrix.ref }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          test "$AFTER" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          product='b8683802acda65e9b063c9967733705f263e75dd'
+          product_tree='54f70df3dfaca1b9fdd7d47285e1fab284adb2d2'
+          parent='fca9f10728dc49882884bf4b3a9b00f14e849bff'
+          parent_tree='e00383b7867390645ea2631850ca1d53f854d84b'
+          [[ "$product" =~ ^[a-f0-9]{40}$ && "$product_tree" =~ ^[a-f0-9]{40}$ && "$parent" =~ ^[a-f0-9]{40}$ && "$parent_tree" =~ ^[a-f0-9]{40}$ ]]
+          test "$BEFORE" = "$parent"
+          test "$(git rev-parse HEAD^)" = "$parent"
+          test "$(git rev-parse HEAD^^)" = "$product"
+          test "$(git rev-parse "$product^{tree}")" = "$product_tree"
+          test "$(git rev-parse "$parent^{tree}")" = "$parent_tree"
+          test "$(git diff --name-status --no-renames HEAD^ HEAD | LC_ALL=C sort)" = "$(printf 'A\t.github/workflows/bob-android-migration-074.yml\nA\t.github/workflows/bob-android-protected-migration-074.yml\nA\tqa-work/pracus-android-migration074.txt\n')"
+          test "$(git diff --name-status --no-renames "$product" HEAD^ | LC_ALL=C sort)" = "$(printf 'A\tqa-work/android_protected_upgrade074.py\nA\tqa-work/android_upgrade074.py\nA\tqa-work/migration_fixture074.py\n')"
+          git diff --exit-code "$product" HEAD -- bob-android bob-python
+          echo '287c3a94b4ccf7f86a579091eee1b847426a320e256c9130f5a98e1918d4a4e2  qa-work/android_upgrade074.py' | sha256sum -c
+          echo '681ffe145c85390f8da4d0e5ccbd849e1195baeba9afa3cf8cc348c232166b41  qa-work/android_protected_upgrade074.py' | sha256sum -c
+          echo '993c2ff27e1ac95b316f7d1834a29ef1110594de616f5b0d8f78a7074a1b1ae1  qa-work/migration_fixture074.py' | sha256sum -c
+          echo 'b0cc88559a0b2f046efbed745bfbcd04b6beb35cda299fb03989c4ad27396003  qa-work/pracus-android-migration074.txt' | sha256sum -c
+          mkdir -p result
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          python3 - <<'PYMAP' | tee result/exact-current-source.txt
+          import hashlib,json,subprocess,re,os
+          from pathlib import Path
+          def mapping(root,head):
+           m={}
+           for rec in subprocess.check_output(['git','-C',str(root),'ls-tree','-r','-z',head]).split(b'\0'):
+            if not rec:continue
+            meta,path=rec.split(b'\t',1);mode,kind,oid=meta.decode('ascii').split();n=path.decode('utf-8')
+            assert mode in ('100644','100755') and kind=='blob' and n not in m
+            p=root/n;assert p.is_file() and not p.is_symlink();b=p.read_bytes()
+            assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==oid,n
+            m[n]=hashlib.sha256(b).hexdigest()
+           return m
+          def h(m):return hashlib.sha256((json.dumps(m,sort_keys=True,indent=2,ensure_ascii=False)+'\n').encode()).hexdigest()
+          projected=mapping(Path('.'),'HEAD^');assert len(projected)==int('5417') and h(projected)=='1fb6282da250cd11d637432abac0d0b75b5e6f42616aa0e6ef4d0b0512f48a67'
+          print('PASS exact reviewed QA parent projected map',len(projected),h(projected))
+          product=mapping(Path('.'),'HEAD^^');assert len(product)==int('5414') and h(product)=='6c21fde6355838c529e769790b0cd81f8df0fcff230a76ae9087510a00ab5cd6'
+          print('PASS exact reviewed current product map',len(product),h(product))
+          assert os.environ['BOB_BASELINE_VERSION']=='73'
+          old=mapping(Path('upgrade-base'),'HEAD');assert len(old)==5410 and h(old)=='e6a9a164e102ab89b9240a482740230324daab0e3262e1bbd40d9a8d468d6393'
+          print('PASS exact released 0.73 map',len(old),h(old))
+          PYMAP
+          test "$BASELINE_REF" = bb9a813e7617f70026051bad1a55baf434d5a2d0
+          test "$(git -C upgrade-base rev-parse HEAD)" = "$BASELINE_REF"
+          test "$(git -C upgrade-base rev-parse HEAD^{tree})" = 5301889ce5331c47d252d31ec7c0ce3e9627e6c3
+          test -e /dev/kvm || { echo 'No KVM; cannot run emulator.'; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$tool" ]; then
+            curl --fail --location --retry 2 --max-time 180 'https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip' -o "$RUNNER_TEMP/cmdline-tools.zip"
+            echo 'd313adb7aedccf6cf0cfca51ec180f0059f5f8f8  '"$RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+            unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/bob-tools"
+            tool="$RUNNER_TEMP/bob-tools/cmdline-tools/bin/sdkmanager"
+          fi
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35'
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          archive="$RUNNER_TEMP/manifold-3d-4.0.0.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/final-geometry-assets" "$PWD" | tee result/geometry-assets.log
+          echo 'Immediate 0.73 baseline geometry assets (same pinned archive)' | tee -a result/geometry-assets.log
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/final-geometry-assets-baseline" "$PWD/upgrade-base" | tee -a result/geometry-assets.log
+          # Exact released source; only version metadata, test picker and debug flag
+          # are changed in each disposable build. Same ephemeral key for direct upgrade.
+          ephemeral=$(openssl rand -hex 18)
+          trap 'rm -f /tmp/ephemeral-qa.p12' EXIT
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore /tmp/ephemeral-qa.p12 -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          export BOB_REPO="$PWD"
+          mkdir -p "$BOB_REPO/result"
+          export BOB_QA_JSOUP="$BOB_REPO/bob-android/vendor/jsoup-1.24.1.jar"
+          printf '%s  %s\n' 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c' "$BOB_QA_JSOUP" | sha256sum -c | tee "$BOB_REPO/result/pinned-qa-dependency.txt"
+          # The exact released build script pins the same bytes. In its isolated
+          # test checkout only, replace the download with a local copy. Preserve
+          # its original SHA verification and every other build/runtime line.
+          python3 - <<'PYCODE'
+          import hashlib,os
+          from pathlib import Path
+          p=Path('upgrade-base/bob-android/build-unsigned.sh')
+          raw=p.read_bytes()
+          needle=b'curl --fail --location --retry 2 --max-time 60 https://repo.maven.apache.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar -o "$J"'
+          replacement=b'cp -- "$BOB_QA_JSOUP" "$J"'
+          assert raw.count(b'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c')==1
+          assert os.environ['BOB_BASELINE_VERSION']=='73' and raw.count(needle)==0
+          assert b'J="$PWD/vendor/jsoup-1.24.1.jar"' in raw
+          pinned=Path('upgrade-base/bob-android/vendor/jsoup-1.24.1.jar')
+          assert hashlib.sha256(pinned.read_bytes()).hexdigest()=='fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c'
+          new=raw
+          Path('result/baseline-build-script-proof.txt').write_text('Original SHA256: '+hashlib.sha256(raw).hexdigest()+'\nQA local-copy-only SHA256: '+hashlib.sha256(new).hexdigest()+'\n')
+          PYCODE
+          for ver in "$BOB_BASELINE_VERSION" 74; do
+            if [ "$ver" = "$BOB_BASELINE_VERSION" ]; then cd "$BOB_REPO/upgrade-base/bob-android"; else cd "$BOB_REPO/bob-android"; fi
+            VER="$ver" python3 - <<'PYCODE'
+          import os
+          from pathlib import Path
+          v=os.environ['VER']
+          p=Path('AndroidManifest.xml');s=p.read_text()
+          assert 'package="pl.localagent.ai.bob"' in s
+          if s.count('versionCode="50"')==1 and s.count('versionName="0.50"')==1:
+           s=s.replace('versionCode="50"','versionCode="'+v+'"').replace('versionName="0.50"','versionName="0.'+v+'"')
+          else:
+           assert s.count('versionCode="'+v+'"')==1 and s.count('versionName="0.'+v+'"')==1
+          assert 'android:debuggable=' not in s
+          s=s.replace('<application','<application android:debuggable="true"',1);p.write_text(s)
+          p=Path('src/pl/localagent/ai/MainActivity.java');s=p.read_text()
+          needle='Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags('
+          assert s.count(needle)==1
+          s=s.replace(needle,'Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents/BobQA"));i.addFlags(')
+          p.write_text(s)
+          PYCODE
+            if ! bash build-unsigned.sh > "$BOB_REPO/result/bob-build-$ver.log" 2>&1; then
+              cat "$BOB_REPO/result/bob-build-$ver.log"
+              exit 1
+            fi
+            cp "$BOB_REPO/result/bob-build-$ver.log" "/tmp/bob-build-$ver.log"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks /tmp/ephemeral-qa.p12 --ks-pass pass:"$ephemeral" --ks-key-alias qa --out "/tmp/QA-$ver.apk" Bob-AI-unsigned.apk
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "/tmp/QA-$ver.apk" >> "/tmp/bob-build-$ver.log"
+          done
+          oldcert=$(grep 'Signer #1 certificate SHA-256 digest:' "/tmp/bob-build-$BOB_BASELINE_VERSION.log")
+          newcert=$(grep 'Signer #1 certificate SHA-256 digest:' /tmp/bob-build-74.log)
+          test -n "$oldcert" && test "$oldcert" = "$newcert"
+          printf "%s\n" "$oldcert" > /tmp/qa-certificate-proof.txt
+          sha256sum "/tmp/QA-$BOB_BASELINE_VERSION.apk" /tmp/QA-74.apk > /tmp/qa-apk-proof.txt
+          rm -f /tmp/ephemeral-qa.p12
+          cd "$BOB_REPO"
+          python3 - <<'PYGEOMETRY' | tee result/geometry-apk-assets.txt
+          import hashlib,json,zipfile,os
+          from pathlib import Path
+          m=json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android']
+          versions=['73','74']
+          for version in versions:
+           with zipfile.ZipFile('/tmp/QA-'+version+'.apk') as z:
+            for n,h in m.items():
+             if n.startswith('geometry070/'):
+              b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n
+              print(version,n,h,len(b))
+          PYGEOMETRY
+      - name: Boot emulator and verify direct in-place update
+        shell: bash
+        env:
+          BOB_BASELINE_VERSION: ${{ matrix.version }}
+          BASELINE_REF: ${{ matrix.ref }}
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp "/tmp/bob-build-$BOB_BASELINE_VERSION.log" /tmp/bob-build-74.log /tmp/qa-certificate-proof.txt /tmp/qa-apk-proof.txt result/
+          printf 'Baseline %s; current %s\n' "$BASELINE_REF" "$(git rev-parse HEAD)" > result/source-proof.txt
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -name '*.ini' -print
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          # Own one emulator only. Explicit serial and separate process group
+          # prevent a cleanup command from targeting unrelated devices/PIDs.
+          serial=emulator-5554
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          export ANDROID_SERIAL="$serial"
+          setsid emulator -avd bobqa -port 5554 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          owned=0
+          guest_identity() {
+            local name
+            name="$(timeout 20 adb -s "$serial" emu avd name | tr -d '\r')" || return 1
+            test "$name" = "$(printf 'bobqa\nOK')"
+          }
+          guest_stopped() {
+            local devices processes
+            devices="$(timeout 10 adb devices)" || return 2
+            processes="$(ps -eo pgid=,stat=)" || return 2
+            if printf '%s\n' "$devices" | awk -v target="$serial" 'NR>1 && $1==target{found=1} END{exit !found}'; then return 1; fi
+            if printf '%s\n' "$processes" | awk -v target="$ep" '$1==target && $2 !~ /^Z/{found=1} END{exit !found}'; then return 1; fi
+            if kill -0 "$ep" 2>/dev/null; then return 1; fi
+            return 0
+          }
+          cleanup_guest() {
+            local prior=$? code=0 requested=0 stopped=0 wait_status=0 test_status=0
+            trap - EXIT
+            if [ "$owned" != 1 ]; then
+              echo 'HOLD: no confirmed owned emulator process group' >&2
+              code=1
+            elif guest_stopped; then
+              stopped=1
+            elif guest_identity; then
+              # This is the exact launched serial and AVD, never bare adb emu kill.
+              if timeout 20 adb -s "$serial" emu kill; then requested=1; else code=1; fi
+            else
+              echo 'HOLD: own emulator identity unavailable; no unscoped kill' >&2
+              code=1
+            fi
+            if [ "$code" = 0 ] && [ "$stopped" = 0 ]; then
+              for i in $(seq 1 60); do
+                if guest_stopped; then stopped=1; break; else test_status=$?; fi
+                if [ "$test_status" != 1 ]; then code=1; break; fi
+                sleep 1
+              done
+            fi
+            if [ "$stopped" != 1 ]; then code=1; fi
+            if [ "$code" = 0 ]; then
+              # Reap the exact launched child. Accept a reported SIGTERM only
+              # after the scoped graceful emu kill was acknowledged and exit verified.
+              if wait "$ep"; then wait_status=0; else wait_status=$?; fi
+              if [ "$wait_status" != 0 ] && { [ "$wait_status" != 143 ] || [ "$requested" != 1 ]; }; then code=1; fi
+            fi
+            if ! tail -100 /tmp/emulator.log > result/emulator.log; then code=1; fi
+            if [ "$code" = 0 ]; then
+              if [ "$ANDROID_USER_HOME" != "$RUNNER_TEMP/bob-android-user" ] || [ "$ANDROID_AVD_HOME" != "$RUNNER_TEMP/bob-android-avd" ]; then code=1
+              elif ! guest_stopped; then code=1
+              elif ! rm -rf -- "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"; then code=1
+              elif [ -e "$ANDROID_USER_HOME" ] || [ -e "$ANDROID_AVD_HOME" ]; then code=1
+              fi
+            fi
+            if [ "$code" = 0 ]; then
+              printf 'PASS exact own emulator serial %s process group %s exited and reaped (wait=%s), disposable guest paths absent\n' "$serial" "$ep" "$wait_status" > result/android-runtime.log
+              cat result/android-runtime.log
+            else
+              echo 'HOLD: scoped emulator cleanup not confirmed' >&2
+            fi
+            if [ "$prior" != 0 ]; then exit "$prior"; fi
+            exit "$code"
+          }
+          trap cleanup_guest EXIT
+          for i in $(seq 1 40); do
+            pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg=''
+            if [ "$pg" = "$ep" ]; then owned=1; break; fi
+            sleep .1
+          done
+          test "$owned" = 1
+          timeout 150 adb wait-for-device || { tail -100 /tmp/emulator.log; exit 1; }
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb get-serialno | tr -d '\r')" = "$serial"
+          guest_identity
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb install "/tmp/QA-$BOB_BASELINE_VERSION.apk"
+          export BOB_DISPOSABLE_HISTORY=1
+          adb shell svc wifi disable
+          adb shell svc data disable
+          old_uid=$(adb shell run-as pl.localagent.ai.bob id -u | tr -d '\r')
+          [[ "$old_uid" =~ ^[0-9]+$ ]]
+          PYTHONPATH="$PWD/bob-python:$PWD/qa-work" python3 qa-work/android_protected_upgrade074.py /tmp/QA-74.apk 2>&1 | tee result/ui-result.log
+          new_uid=$(adb shell run-as pl.localagent.ai.bob id -u | tr -d '\r')
+          test "$new_uid" = "$old_uid"
+          printf '%s\n' 'PASS same disposable app UID before/after direct protected migration' | tee -a result/ui-result.log
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
+      - name: Remove disposable APK, key and guest
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f -- /tmp/QA-73.apk /tmp/QA-74.apk /tmp/ephemeral-qa.p12
+          test ! -e /tmp/QA-73.apk && test ! -e /tmp/QA-74.apk && test ! -e /tmp/ephemeral-qa.p12
+          test ! -e "$RUNNER_TEMP/bob-android-user"
+          test ! -e "$RUNNER_TEMP/bob-android-avd"
