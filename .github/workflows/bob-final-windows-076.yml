@@ -1,0 +1,112 @@
+name: Bob 0.76 exact combined Windows regression (stage6 probe only)
+on:
+  push:
+    branches: [bob/pracus-0.76-final-windows-probe]
+    paths: ['qa-work/pracus-windows076-probe.txt']
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  regression:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bob/pracus-0.76-final-windows-probe' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.event.before == '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c'
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Exact source and previous 51 statuses / full regression
+        id: legacy
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $script=Join-Path $env:GITHUB_WORKSPACE 'result/windows_legacy.ps1'
+          New-Item -ItemType Directory -Force (Split-Path $script) | Out-Null
+          if ((Get-FileHash -LiteralPath 'qa-work/pracus-windows076-probe.txt').Hash.ToLowerInvariant() -cne '76c23bdb79d44272da1903810d56ee0d2560860bd40b5e4d52616892688d9ddf') { throw 'reviewed marker pin mismatch' }
+          python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final076/windows_legacy.ps1']);assert hashlib.sha256(raw).hexdigest()=='c8a93fb0e1e70ad811bb46fa3d931081d352944b9dadd0015913dd83947245cd';open(sys.argv[1],'xb').write(raw)" "$script"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          try {
+            & $script -ExpectedParent '228c7fbbb8b8e1850212e1d38ddfb23eaf3f2d9c' -ExpectedTree 'b27be917acd2e5e2b11a94342092c42163e33f1e' -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7' -ExpectedCount '5587' -SourceDelta '58aaa793691911cb052959ed185e963acdd8275a2165e24d64d6745977fbe9de'
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally {
+            if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne 'c8a93fb0e1e70ad811bb46fa3d931081d352944b9dadd0015913dd83947245cd') { throw 'QA script changed during execution' }
+            Remove-Item -LiteralPath $script -Force
+            if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA script scratch remains' }
+          }
+      - name: Previous five focused actual gates, corrected supplemental invocations
+        id: previous
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $script=Join-Path $env:GITHUB_WORKSPACE 'result/windows_previous_focused.ps1'
+          New-Item -ItemType Directory -Force (Split-Path $script) | Out-Null
+          python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final076/windows_previous_focused.ps1']);assert hashlib.sha256(raw).hexdigest()=='93f7b695038520ccf679b338b1dfc54454c37eff84973103631c9ed2beda4a1f';open(sys.argv[1],'xb').write(raw)" "$script"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          try {
+            & $script -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7'
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally {
+            if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne '93f7b695038520ccf679b338b1dfc54454c37eff84973103631c9ed2beda4a1f') { throw 'QA script changed during execution' }
+            Remove-Item -LiteralPath $script -Force
+            if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA script scratch remains' }
+          }
+      - name: Actual stage1–6 Windows focused regression
+        id: current
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $script=Join-Path $env:GITHUB_WORKSPACE 'result/windows_stage076.ps1'
+          New-Item -ItemType Directory -Force (Split-Path $script) | Out-Null
+          python -c "import hashlib,subprocess,sys; raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final076/windows_stage076.ps1']);assert hashlib.sha256(raw).hexdigest()=='e87c8f3075e336eb084ca52d2b1d75bc71728f4e0590cffa25d9289c6ff3477a';open(sys.argv[1],'xb').write(raw)" "$script"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          try {
+            & $script -ExpectedProjection '23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7'
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally {
+            if ((Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant() -ne 'e87c8f3075e336eb084ca52d2b1d75bc71728f4e0590cffa25d9289c6ff3477a') { throw 'QA script changed during execution' }
+            Remove-Item -LiteralPath $script -Force
+            if (Get-Item -LiteralPath $script -ErrorAction SilentlyContinue) { throw 'QA script scratch remains' }
+          }
+      - name: Require exact cumulative 62 statuses with full unskipped 2267
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          @'
+          import hashlib,json,pathlib,subprocess
+          p=pathlib.Path('result')
+          raw=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/final076/expected_statuses.json']);assert hashlib.sha256(raw).hexdigest()=='1234bea75f45bd20be3ba5095b3daef7c49492c2c75f8c5f757d4f99a0919587'
+          expected=json.loads(raw);observed=(p/'status.txt').read_text(encoding='utf-8-sig').splitlines()
+          observed=[s.strip().lstrip('\ufeff') for s in observed if s.strip()]
+          assert len(expected)==len(set(expected))==62 and observed==[s+'=0' for s in expected],(len(observed),[s for s in observed if not s.endswith('=0')])
+          summary=(p/'regression-summary.txt').read_text(encoding='utf-8-sig').splitlines()
+          assert len(summary)==2 and summary[0].startswith('Ran 2267 tests in ') and summary[1]=='OK',summary
+          (p/'native-runtime'/'combined-076-summary.txt').write_text(json.dumps({'status':'PASS_EXACT_WINDOWS_COMBINED076','old_statuses':56,'new_statuses':6,'full_unskipped_tests':2267,'source_projection':'23e287b0d0a10ad5b911e8a6b820f158097068e761802b5e9f6dfefae6e7b5a7'},sort_keys=True)+'\n')
+          print('PASS exact 62 current status rows and all 2267 unskipped tests.')
+          '@ | python -
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify and remove exact owned Windows QA scratch
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $proof=Join-Path $PWD 'result/cleanup';New-Item -ItemType Directory -Force $proof | Out-Null
+          $runner=(Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+          if ($runner -eq [System.IO.Path]::GetPathRoot($runner)) { throw 'unsafe runner temp' }
+          foreach ($name in @('bob-final-exact','bob-final-browser','bob-final-071-focus','bob-final073-host','bob-final073-scope-http','bob-final073-scope-ui','bob-final073-pin-http','bob-final073-memory-browser-http','bob-final073-pin-memory-ui','bob-final073-own-name-ui','bob-final073-context072')) {
+            $path=Join-Path $runner $name;$item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+            if ($item) {
+              if (-not (Test-Path -LiteralPath "$proof/owned-scratch.txt" -PathType Leaf) -or (Get-Content -LiteralPath "$proof/owned-scratch.txt" -Raw).Trim() -cne 'final074-reviewed-scratch-owned') { throw 'no prior fresh path ownership proof; leave unchanged' }
+              if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'unexpected reparse point' }
+              if (Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1) { throw 'nested reparse point' }
+              Remove-Item -LiteralPath $path -Recurse -Force
+            }
+            if (Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue) { throw 'owned scratch remains' }
+          }
+          'PASS exact final074 reviewed Windows source/browser/fixture roots absent.' | Set-Content -Encoding utf8 "$proof/ui-result.log"
+      - name: Bounded proof to logs only
+        if: always()
+        run: python qa-work/emit_final071_proof.py result
