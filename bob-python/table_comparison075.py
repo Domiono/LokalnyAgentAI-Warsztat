@@ -6,7 +6,7 @@ from decimal import Decimal
 import re
 import public_web
 from research_report068 import safe
-from table_schema075 import value,labels,scopes,MEASURE
+from table_schema075 import value,labels,scopes,MEASURE,HEADER
 MAX_PAIRS=6
 
 def eligible(row):
@@ -29,12 +29,17 @@ def eligible(row):
         keys={}
         for ri,cells in enumerate(rows[1:],2):
             vals=[value(cells[j],hs[j]) for j in idx]
-            if any(hs[j] and v is None for j,v in zip(idx,vals)):continue
-            # Require both measure and at least one non-measure text cell; numeric
-            # IDs and exact date qualifiers remain literal keys, never inferred.
-            if not any(vals) or not any(v is None and any(ch.isalpha() for ch in cells[j]) for j,v in zip(idx,vals)):continue
-            key=tuple(("v",v[1]) if v is not None else ("k",cells[j]) for j,v in zip(idx,vals))
-            if key in keys:keys[key]=None;continue
+            bad=any(hs[j] and v is None for j,v in zip(idx,vals))
+            # An explicit measurement-column role is known even if this cell
+            # is qualified, mismatched or invalid. Preserve its identity as an
+            # unusable row, so another row with the same identity cannot look
+            # unique merely because this measurement was rejected.
+            roles=[v[1] if v is not None else HEADER.fullmatch(hs[j])[2] if hs[j] else None for j,v in zip(idx,vals)]
+            # Require both measure role and a separate literal text ID;
+            # never infer a role from a malformed unscoped cell.
+            if not any(roles) or not any(role is None and any(ch.isalpha() for ch in cells[j]) for j,role in zip(idx,roles)):continue
+            key=tuple(("v",role) if role is not None else ("k",cells[j]) for j,role in zip(idx,roles))
+            if bad or key in keys:keys[key]=None;continue
             keys[key]={"table":ti,"row":ri,"labels":h,"cells":cells,"columns":idx,"values":vals,"header_units":hs}
         groups[order]=keys
     return groups
