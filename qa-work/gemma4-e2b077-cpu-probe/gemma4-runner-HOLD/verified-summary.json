@@ -1,0 +1,45 @@
+{
+  "actual_once": true,
+  "actual_prompt_responses": 0,
+  "cause_limits": "CPU sysfs absent and allocator NumCPUs failure observed; causal source exact branch not proven. Not proven memory cap issue or bad weights. No retry, native Android/physical S25/model RAM/quality not measured. No tool execution.",
+  "cpu_observation": {
+    "affinity_count": 9,
+    "logical": 9,
+    "sysfs": {
+      "/sys/devices/system/cpu/online": {
+        "errno": 2,
+        "reason": "No such file or directory"
+      },
+      "/sys/devices/system/cpu/possible": {
+        "errno": 2,
+        "reason": "No such file or directory"
+      },
+      "/sys/devices/system/cpu/present": {
+        "errno": 2,
+        "reason": "No such file or directory"
+      }
+    }
+  },
+  "exit": -6,
+  "first_boundary": "native tcmalloc NumCPUs check abort during Engine creation",
+  "hard_rlimit_as": 5368709120,
+  "host_peak_rss_bytes": 37920768,
+  "inputs": {
+    "model": {
+      "bytes": 2588147712,
+      "sha256": "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"
+    },
+    "prompt": {
+      "bytes": 25732,
+      "sha256": "5178ebbe9561a403bbc16dacc219e1abd640bc4ab2dd0cd801de0c330b109e53"
+    },
+    "runtime": {
+      "bytes": 31594965,
+      "sha256": "abd1741a9236016f6d43d0ee64a5bc9e40752181021a314eaac48e2879656709"
+    }
+  },
+  "raw_json_accuracy": "unmeasured; 0/16 cases reached, not a model-quality score",
+  "semantic_accuracy": "unmeasured",
+  "status": "HOLD_CPU_RUNTIME_BEFORE_MODEL_READY",
+  "wall_seconds": 2.644243300997914
+}
