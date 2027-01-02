@@ -72,6 +72,19 @@ def action(state,name,data):
   # No typed plan or backend authority secret sent as model data; opaque
   # authenticated preview token echoes exact scope, same local owner.
   return {'status':result['status'],'token':result['token'],'preview':'\n'.join(preview),'history':state.chat.history(),'source_read':False}
+ if name=='pilot077_review_recover':
+  if data!={'confirmation':True}:raise Hold('Potwierdź pokazanie odzyskanego planu.')
+  p=pilot(state);result=p.recover_review(explicit_event=True)
+  _,row=p.load();last=p.latest()
+  if not last or last[0]!=row['turn'] or last[1]!='user':raise Hold('Nieaktualny plan.')
+  body=last[2];mode=row.get('binding_mode');spec=result['outcome'];byid={o['id']:o for o in spec.get('observations',[])}
+  preview=['Odczyt: '+path for path in row['selected']]
+  for r in spec.get('criteria',[]):
+   ob=byid[r['lhs']];preview.append(f"Warunek: {ob['path']} — {ob['metric']} {r['relation']} "+' × '.join(map(str,r['rhs']['literal'])))
+  if mode=='exact_health074':read,criteria=body,''
+  elif mode=='fresh_criteria071':read,criteria='',body
+  else:read,criteria=body[:row['read_length']],body[row['read_length']+1:]
+  return {'status':result['status'],'token':result['token'],'preview':'\n'.join(preview),'read_goal':read,'criteria_goal':criteria,'mode':mode,'source_read':False,'history':state.chat.history()}
  if name=='pilot070_read_discard':
   if data!={'confirmation':True}:raise Hold('Potwierdź odrzucenie.')
   p=pilot(state);p.before_legacy_turn();return {'status':'discarded'}
