@@ -15,9 +15,13 @@ def api(url,route,data,auth=True):
   c.request('POST','/api/'+route,json.dumps(data,ensure_ascii=False).encode(),h);r=c.getresponse();return r.status,json.loads(r.read())
  finally:c.close()
 CHILD=r'''
-import sys,os
+import sys,os,socket
 from pathlib import Path
 from agent import Workspace,Memory
+# HTTPServer.server_bind asks getfqdn for its exact loopback listener.
+# Avoid that reverse DNS call rather than grant any DNS/socket permission.
+_fqdn=socket.getfqdn
+socket.getfqdn=lambda name="": "127.0.0.1" if name=="127.0.0.1" else _fqdn(name)
 from gui import State,PhotoOnlyModel,serve
 def audit(event,args):
  if event in ('socket.connect','socket.getaddrinfo','socket.gethostbyname','socket.gethostbyaddr','socket.getnameinfo','subprocess.Popen','os.system','os.exec','os.spawn'):
@@ -35,8 +39,14 @@ with tempfile.TemporaryDirectory(prefix='unmet-choice075-') as td,sync_playwrigh
  browser=pw.chromium.launch(**opts);external=[];errors=[];requests=[];process=None;page=None;url=None
  def launch():
   global process,page,url,hist
+  url=None
   process=subprocess.Popen([sys.executable,'-u','-c',CHILD,str(p),str(db)],cwd=str(d),env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,encoding='utf-8')
-  q=queue.Queue();threading.Thread(target=lambda:q.put(process.stdout.readline()),daemon=True).start();url=q.get(timeout=20).strip().split()[-1];u=urllib.parse.urlsplit(url);assert u.hostname=='127.0.0.1' and u.fragment
+  q=queue.Queue();threading.Thread(target=lambda:q.put(process.stdout.readline()),daemon=True).start()
+  line=q.get(timeout=20).strip();prefix='Otwórz ten prywatny lokalny adres: '
+  if not line.startswith(prefix):raise RuntimeError('QA_CHILD_STARTUP_NO_ENDPOINT')
+  candidate=line[len(prefix):];u=urllib.parse.urlsplit(candidate)
+  if u.scheme!='http' or u.hostname!='127.0.0.1' or not u.port or not u.fragment:raise RuntimeError('QA_CHILD_STARTUP_INVALID_ENDPOINT')
+  url=candidate
   page=browser.new_page(viewport={'width':480,'height':920})
   def intercept(route):
    t=urllib.parse.urlsplit(route.request.url)
@@ -49,11 +59,17 @@ with tempfile.TemporaryDirectory(prefix='unmet-choice075-') as td,sync_playwrigh
   with page.expect_response(lambda r:r.request.method=='POST' and r.url.endswith('/api/chat_history'),timeout=60000) as ready:page.goto(url,wait_until='domcontentloaded')
   assert ready.value.status==200;hist=page.locator('#chat-history .bubble');expect(page.locator('#chat-send')).to_be_enabled();expect(hist).to_have_count(len(raw(db)))
  def stop():
-  global process,page
+  global process,page,url
   if page:page.close();page=None
   if process:
-   status,_=api(url,'close',{});assert status==200;process.wait(timeout=20);assert process.returncode==0
-   process.stdout.close();process.stderr.close();process=None
+   try:
+    if process.poll() is None and url is not None:
+     status,_=api(url,'close',{});assert status==200;process.wait(timeout=20);assert process.returncode==0
+    elif process.poll() is None:
+     process.terminate();process.wait(timeout=20)
+   finally:
+    if process.poll() is None:process.kill();process.wait(timeout=20)
+    process.stdout.close();process.stderr.close();process=None;url=None
  def send(text,marker):
   n=len(raw(db));page.locator('#chat-input').fill(text)
   with page.expect_response(lambda r:r.request.method=='POST' and r.url.endswith('/api/chat_stream'),timeout=60000) as sent:page.locator('#chat-send').click()
@@ -100,7 +116,9 @@ with tempfile.TemporaryDirectory(prefix='unmet-choice075-') as td,sync_playwrigh
   print(json.dumps({'actual_chromium':browser.version,'choice_requests':3,'accepted':2,'stale_peer_held':1,'new_draft_zero_request':True,'process_restarts':2,'raw_history_unchanged_except_current_sidecar':True,'external_requests':external,'page_errors':errors,'independent_calc':63},ensure_ascii=False,indent=2))
   print('PASS actual authenticated Chromium unresolved goal choice, no automatic dispatch, restart and stale owner.')
  finally:
+  active_failure=sys.exc_info()[0] is not None
   try:stop()
-  finally:
-   if process is not None and process.poll() is None:process.terminate();process.wait(timeout=20)
-   browser.close()
+  except Exception:
+   if not active_failure:raise
+   print('QA_CHILD_CLEANUP_FAILURE_AFTER_PRIMARY',flush=True)
+  finally:browser.close()
