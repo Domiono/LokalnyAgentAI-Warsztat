@@ -110,6 +110,14 @@ final class ResearchTrace068 {
    StringBuilder out=new StringBuilder("Mogę potwierdzić, że Bob zapisał rzeczywiste odczyty "+String.join(", ",ids)+". To potwierdzenie odczytu, nie automatycznie prawdziwości twierdzeń.");
    String q=a.optString("research_query");if(!q.isEmpty())out.append("\n"+ResearchSynthesis068.assess(a,q,false,true).report);
    else out.append("\n"+ResearchAudit059.result(a,ResearchAudit059.request("Oceń wiarygodność źródeł")).answer);
+   // Preserve only exact source-bound quotations from the immediate visible answer.
+   List<ResearchBasis069.Item> shown=ResearchBasis069.visible(a,previous);
+   if(!shown.isEmpty()){
+    out.append("\nDokładnie cytowane wcześniej fragmenty (nie nowe potwierdzenie):");
+    for(int j=0;j<Math.min(6,shown.size());j++){
+     ResearchBasis069.Item x=shown.get(j);out.append("\n").append(quoteLine(x.source,x.quote,x.row));
+    }
+   }
    out.append("\nNie pobierałem stron ponownie.");return new Result(out.toString(),clear(a));
   }
   List<Item> items;
