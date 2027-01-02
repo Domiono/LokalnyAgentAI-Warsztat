@@ -28,7 +28,12 @@ def select_sources(anchors,question,previous_question=""):
         if origin!=host:break
         if url in seen:continue
         seen.add(url)
-        rows=[x[:350] for x in rows[:128] if isinstance(x,str) and x.strip()]
+        # Only the existing exact body provenance may support grounded
+        # computation or an evidence claim. Unindexed/invalid/empty captures
+        # are not facts even when their titles contain numbers.
+        import page_evidence
+        rows=page_evidence._bound_rows(anchor)
+        if not rows:continue
         ranked=rank_context(rows,previous_question+" "+question,18)
         # Include the document's opening summary as context even for bilingual questions.
         # Ranked excerpts are still prioritized; absent matching text is not invented.

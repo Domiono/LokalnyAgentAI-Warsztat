@@ -3982,7 +3982,7 @@ public class MainActivity extends Activity {
             JSONObject row=chatHistory.optJSONObject(i);if(row==null)continue;if(row.optBoolean("context_reset",false))break;
             JSONObject a=row.optJSONObject("anchor");if(a==null||!"web".equals(a.optString("kind")))continue;JSONArray data=a.optJSONArray("excerpts");if(data==null)continue;
             List<String> rows=new ArrayList<>();for(int j=0;j<Math.min(128,data.length());j++)if(data.opt(j) instanceof String)rows.add(data.optString(j));
-            list.add(new GroundedEvidence.Source(a.optString("url"),rows));
+            list.add(new GroundedEvidence.Source(a.optString("url"),rows,PageEvidence.boundRows(a)));
         }
         return list;
     }

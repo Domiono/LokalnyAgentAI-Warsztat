@@ -36,7 +36,9 @@ final class GroundedEvidence {
   for(Source source:newest){
    if(source==null||source.url==null||source.rows==null)continue;URI u=new URI(source.url);try{PublicWeb.validate(u);}catch(Exception e){continue;}
    String origin=u.getHost().toLowerCase(Locale.ROOT).replaceFirst("^www\\.","");if(host==null)host=origin;if(!host.equals(origin))break;if(!seen.add(source.url))continue;
-   List<String> rows=new ArrayList<>();for(String s:source.rows){if(s!=null&&!s.trim().isEmpty())rows.add(s.substring(0,Math.min(350,s.length())));if(rows.size()>=128)break;}
+   // Only the existing indexed body evidence may become grounded facts.
+   if(source.actualRows==null||source.actualRows.isEmpty())continue;
+   List<String> rows=new ArrayList<>();for(String s:source.actualRows){if(s!=null&&!s.trim().isEmpty())rows.add(s.substring(0,Math.min(350,s.length())));if(rows.size()>=128)break;}
    Set<Integer> indices=new LinkedHashSet<>(rank(rows,prior+" "+question,18));for(int i=0;i<Math.min(6,rows.size());i++)indices.add(i);
    List<String> chosen=new ArrayList<>();int sourceBudget=Math.min(2500,budget);
    for(int i:indices){String s=rows.get(i);if(s.length()>sourceBudget)continue;sourceBudget-=s.length();budget-=s.length();chosen.add(s);}
