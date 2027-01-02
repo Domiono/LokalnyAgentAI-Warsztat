@@ -1,0 +1,6 @@
+[
+ {"id":"billing","files":{"billing/__init__.py":"","billing/money.py":"def settle(entries, /, *, currency):\n    return entries\n","billing/report.py":"from .money import settle as finish\ndef report():\n    return finish(\n        [1, 2],\n        region='EU',\n    )\n"},"expected":[["billing/report.py",3,"billing/money.py",1]]},
+ {"id":"warehouse","files":{"src/warehouse/__init__.py":"","src/warehouse/ops.py":"def count(items, /, rate=1, **meta):\n    return len(items) * rate\n","src/warehouse/runner.py":"from .ops import count as tally\ndef run():\n    valid = tally([1], rate=2, comment='ok')\n    return tally(rate=2)\n"},"expected":[["src/warehouse/runner.py",4,"src/warehouse/ops.py",1]]},
+ {"id":"instrument","files":{"measure/__init__.py":"","measure/scale.py":"def calibrate(value, *, unit='m'):\n    return value\n","measure/entry.py":"from . import scale\nscale.calibrate = lambda *a, **k: 0\nresult = scale.calibrate()\n"},"expected":[]},
+ {"id":"defaults","files":{"netbox/__init__.py":"","netbox/ports.py":"def create(name, /, port=80, *, secure=True):\n    return name,port,secure\n","netbox/runner.py":"from .ports import create\ndef run():\n    return create('host', port=81, secure=False)\n"},"expected":[]}
+]
