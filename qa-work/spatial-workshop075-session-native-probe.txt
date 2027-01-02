@@ -1,0 +1,1 @@
+QA-only Windows compact Workshop session continuity correction; same exact product source, no release.

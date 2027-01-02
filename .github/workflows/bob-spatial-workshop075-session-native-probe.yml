@@ -1,0 +1,267 @@
+name: Bob 0.75 compact Workshop Windows session QA correction only
+'on':
+  push:
+    branches:
+    - bob/spatial-workshop075-session-native-probe
+    paths:
+    - qa-work/spatial-workshop075-session-native-probe.txt
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  geometry-windows:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.ref == 'refs/heads/bob/spatial-workshop075-session-native-probe'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        persist-credentials: false
+        fetch-depth: 5
+    - name: Exact source and actual Windows Chromium production Workshop
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        New-Item -ItemType Directory -Force result | Out-Null
+        $proof=(Resolve-Path result).Path
+        $scratch="$env:RUNNER_TEMP/workshop075"
+        @'
+        import os,sys,stat,json,shutil,re
+        from pathlib import Path
+        mode=sys.argv[1]
+        def safe(p,directory=None):
+         s=p.lstat()
+         assert not stat.S_ISLNK(s.st_mode) and not getattr(s,'st_file_attributes',0)&0x400,'unexpected symlink/reparse point'
+         if directory is not None:assert stat.S_ISDIR(s.st_mode) if directory else stat.S_ISREG(s.st_mode),'unexpected path type'
+         return s
+        def exists(p):
+         try:p.lstat();return True
+         except FileNotFoundError:return False
+        root=Path(os.environ['RUNNER_TEMP']).absolute();assert root.is_absolute() and root.resolve(strict=True)==root
+        safe(root,True)
+        scratch=root/'workshop075';marker=scratch/'.workshop075-owned.json'
+        job=os.environ['GITHUB_JOB'];assert job in ('geometry-windows','geometry-android')
+        run=os.environ['GITHUB_RUN_ID'];head=os.environ['GITHUB_SHA'];attempt=os.environ['GITHUB_RUN_ATTEMPT']
+        assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9a-f]{40}',head) and attempt=='1'
+        def identity():
+         s=safe(scratch,True)
+         return {'schema':'workshop075-owned.1','root':str(root),'scratch':str(scratch),'head':head,'run':run,'attempt':attempt,'job':job,'dev':s.st_dev,'ino':s.st_ino}
+        if mode=='create':
+         assert not exists(scratch),'scratch preexisting: HOLD untouched'
+         scratch.mkdir() # exclusive, not force
+         owner=identity()
+         with marker.open('xb') as f:f.write(json.dumps(owner,sort_keys=True).encode('utf-8'))
+         safe(marker,False)
+         print('PASS fresh exact scratch and owned marker',job)
+        else:
+         assert mode in ('check','cleanup')
+         if not exists(scratch):
+          assert mode=='cleanup','missing owned scratch'
+          print('SKIP no scratch created')
+          sys.exit(0)
+         owner=identity();safe(marker,False);assert marker.stat().st_size<=2048 and json.loads(marker.read_bytes())==owner,'ownership mismatch: HOLD untouched'
+         if mode=='cleanup':
+          if job=='geometry-android':
+           for n in ('bob-android-user','bob-android-avd'):assert not exists(root/n),'AVD path remains: HOLD scratch untouched'
+           guest=scratch/'guest-started'
+           if exists(guest):
+            safe(guest,False);assert guest.read_bytes()==b'emulator-5554 bobqa\n'
+            # Must have exact existing cleanup proof plus fresh absence of scoped guest.
+            p=Path('result/android-runtime.log');safe(p,False)
+            assert re.fullmatch(r'PASS exact own emulator serial emulator-5554 process group [0-9]+ exited and reaped \(wait=(?:0|143)\), disposable guest paths absent\n',p.read_text()),'no verified guest reaping'
+            import subprocess
+            devices=subprocess.check_output(['adb','devices'],timeout=10).decode('utf-8','strict').splitlines()
+            assert devices and devices[0].strip()=='List of devices attached' and not any(l.split() and l.split()[0]=='emulator-5554' for l in devices[1:]),'owned serial remains'
+          # Traverse without following links; HOLD on any reparse/symlink before deleting anything.
+          stack=[scratch];seen=0
+          while stack:
+           d=stack.pop();safe(d,True)
+           with os.scandir(d) as entries:
+            for e in entries:
+             seen+=1;assert seen<=200000,'scratch entry cap'
+             p=Path(e.path);s=safe(p)
+             if stat.S_ISDIR(s.st_mode):stack.append(p)
+             else:assert stat.S_ISREG(s.st_mode),'unexpected nonregular scratch entry'
+          assert identity()==owner and json.loads(marker.read_bytes())==owner
+          shutil.rmtree(scratch)
+          assert not exists(scratch)
+          print('PASS exact owned scratch removed',job,seen)
+         else: print('PASS exact owned scratch marker',job)
+
+        '@ | python - create
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $exact="$scratch/exact"
+        git rev-parse HEAD | Tee-Object "$proof/source.txt"
+        python -c "import subprocess,hashlib; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial-workshop075/materialize.py']); assert hashlib.sha256(b).hexdigest()=='289805ff98812b0a1e83144c00a00417cee668c9990ab3557777d0ce507c5fab'; exec(compile(b,'exact-overlay-materializer','exec'))" "$PWD" $exact $env:GITHUB_SHA "ab60ded964999ae60b6b6aadd720ad9feb3600d8" "c07191805cf451141eb19f6d9eec8cc38ed30cec" | Tee-Object "$proof/exact-overlay.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $env:PYTHONPATH="$exact/bob-python;$exact/qa-work"
+        $qa="$exact/qa-work/geometry070"
+        $archive="$scratch/manifold-3d-4.0.0.tgz"
+        $nodeZip="$scratch/node-v24.24.0-win-x64.zip"
+        curl.exe --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o $archive
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python "$qa/provision_geometry_ci070.py" desktop "$qa/reference" $archive "$scratch/engine" $exact | Tee-Object "$proof/geometry-assets.log"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        curl.exe --fail --location --proto '=https' --max-time 120 --max-filesize 37858374 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -o $nodeZip
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python "$qa/test_node_pin070.py" $nodeZip | Tee-Object "$proof/node-distribution-proof.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        if (-not (Select-String -Path "$proof/node-distribution-proof.txt" -Pattern '^PASS actual exact official ZIP/exe/full distributed LICENSE provision')) { throw 'missing official distribution proof' }
+        $env:PLAYWRIGHT_BROWSERS_PATH="$scratch/chromium"
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -m playwright install chromium
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python "$exact/qa-work/spatial-workshop075/browser_spatial_workshop075.py" $nodeZip "$scratch/engine/geometry.mjs" 2>&1 | Tee-Object "$proof/ui-result.log"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        if (-not (Select-String -Path "$proof/ui-result.log" -Pattern '^PASS actual Chromium existing Workshop compact cards')) { throw 'missing actual UI gate' }
+        'PASS actual production packaged PhotoOnly Bob launcher and Chromium, exact GLB save, stale and duplicate held, restart default-off' | Out-File -Encoding utf8 "$proof/status.txt"
+    - name: Bounded synthetic proof
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import os,sys,stat,json,shutil,re
+        from pathlib import Path
+        mode=sys.argv[1]
+        def safe(p,directory=None):
+         s=p.lstat()
+         assert not stat.S_ISLNK(s.st_mode) and not getattr(s,'st_file_attributes',0)&0x400,'unexpected symlink/reparse point'
+         if directory is not None:assert stat.S_ISDIR(s.st_mode) if directory else stat.S_ISREG(s.st_mode),'unexpected path type'
+         return s
+        def exists(p):
+         try:p.lstat();return True
+         except FileNotFoundError:return False
+        root=Path(os.environ['RUNNER_TEMP']).absolute();assert root.is_absolute() and root.resolve(strict=True)==root
+        safe(root,True)
+        scratch=root/'workshop075';marker=scratch/'.workshop075-owned.json'
+        job=os.environ['GITHUB_JOB'];assert job in ('geometry-windows','geometry-android')
+        run=os.environ['GITHUB_RUN_ID'];head=os.environ['GITHUB_SHA'];attempt=os.environ['GITHUB_RUN_ATTEMPT']
+        assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9a-f]{40}',head) and attempt=='1'
+        def identity():
+         s=safe(scratch,True)
+         return {'schema':'workshop075-owned.1','root':str(root),'scratch':str(scratch),'head':head,'run':run,'attempt':attempt,'job':job,'dev':s.st_dev,'ino':s.st_ino}
+        if mode=='create':
+         assert not exists(scratch),'scratch preexisting: HOLD untouched'
+         scratch.mkdir() # exclusive, not force
+         owner=identity()
+         with marker.open('xb') as f:f.write(json.dumps(owner,sort_keys=True).encode('utf-8'))
+         safe(marker,False)
+         print('PASS fresh exact scratch and owned marker',job)
+        else:
+         assert mode in ('check','cleanup')
+         if not exists(scratch):
+          assert mode=='cleanup','missing owned scratch'
+          print('SKIP no scratch created')
+          sys.exit(0)
+         owner=identity();safe(marker,False);assert marker.stat().st_size<=2048 and json.loads(marker.read_bytes())==owner,'ownership mismatch: HOLD untouched'
+         if mode=='cleanup':
+          if job=='geometry-android':
+           for n in ('bob-android-user','bob-android-avd'):assert not exists(root/n),'AVD path remains: HOLD scratch untouched'
+           guest=scratch/'guest-started'
+           if exists(guest):
+            safe(guest,False);assert guest.read_bytes()==b'emulator-5554 bobqa\n'
+            # Must have exact existing cleanup proof plus fresh absence of scoped guest.
+            p=Path('result/android-runtime.log');safe(p,False)
+            assert re.fullmatch(r'PASS exact own emulator serial emulator-5554 process group [0-9]+ exited and reaped \(wait=(?:0|143)\), disposable guest paths absent\n',p.read_text()),'no verified guest reaping'
+            import subprocess
+            devices=subprocess.check_output(['adb','devices'],timeout=10).decode('utf-8','strict').splitlines()
+            assert devices and devices[0].strip()=='List of devices attached' and not any(l.split() and l.split()[0]=='emulator-5554' for l in devices[1:]),'owned serial remains'
+          # Traverse without following links; HOLD on any reparse/symlink before deleting anything.
+          stack=[scratch];seen=0
+          while stack:
+           d=stack.pop();safe(d,True)
+           with os.scandir(d) as entries:
+            for e in entries:
+             seen+=1;assert seen<=200000,'scratch entry cap'
+             p=Path(e.path);s=safe(p)
+             if stat.S_ISDIR(s.st_mode):stack.append(p)
+             else:assert stat.S_ISREG(s.st_mode),'unexpected nonregular scratch entry'
+          assert identity()==owner and json.loads(marker.read_bytes())==owner
+          shutil.rmtree(scratch)
+          assert not exists(scratch)
+          print('PASS exact owned scratch removed',job,seen)
+         else: print('PASS exact owned scratch marker',job)
+
+        '@ | python - check
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $exact="$env:RUNNER_TEMP/workshop075/exact"
+        if (Test-Path "$exact/qa-work/spatial-workshop075/emit_workshop075.py") {
+         python "$exact/qa-work/spatial-workshop075/emit_workshop075.py" result geometry-windows
+         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        }
+        git diff --exit-code HEAD -- bob-android bob-python creative
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Scoped cleanup
+      if: always()
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        @'
+        import os,sys,stat,json,shutil,re
+        from pathlib import Path
+        mode=sys.argv[1]
+        def safe(p,directory=None):
+         s=p.lstat()
+         assert not stat.S_ISLNK(s.st_mode) and not getattr(s,'st_file_attributes',0)&0x400,'unexpected symlink/reparse point'
+         if directory is not None:assert stat.S_ISDIR(s.st_mode) if directory else stat.S_ISREG(s.st_mode),'unexpected path type'
+         return s
+        def exists(p):
+         try:p.lstat();return True
+         except FileNotFoundError:return False
+        root=Path(os.environ['RUNNER_TEMP']).absolute();assert root.is_absolute() and root.resolve(strict=True)==root
+        safe(root,True)
+        scratch=root/'workshop075';marker=scratch/'.workshop075-owned.json'
+        job=os.environ['GITHUB_JOB'];assert job in ('geometry-windows','geometry-android')
+        run=os.environ['GITHUB_RUN_ID'];head=os.environ['GITHUB_SHA'];attempt=os.environ['GITHUB_RUN_ATTEMPT']
+        assert re.fullmatch('[0-9]+',run) and re.fullmatch('[0-9a-f]{40}',head) and attempt=='1'
+        def identity():
+         s=safe(scratch,True)
+         return {'schema':'workshop075-owned.1','root':str(root),'scratch':str(scratch),'head':head,'run':run,'attempt':attempt,'job':job,'dev':s.st_dev,'ino':s.st_ino}
+        if mode=='create':
+         assert not exists(scratch),'scratch preexisting: HOLD untouched'
+         scratch.mkdir() # exclusive, not force
+         owner=identity()
+         with marker.open('xb') as f:f.write(json.dumps(owner,sort_keys=True).encode('utf-8'))
+         safe(marker,False)
+         print('PASS fresh exact scratch and owned marker',job)
+        else:
+         assert mode in ('check','cleanup')
+         if not exists(scratch):
+          assert mode=='cleanup','missing owned scratch'
+          print('SKIP no scratch created')
+          sys.exit(0)
+         owner=identity();safe(marker,False);assert marker.stat().st_size<=2048 and json.loads(marker.read_bytes())==owner,'ownership mismatch: HOLD untouched'
+         if mode=='cleanup':
+          if job=='geometry-android':
+           for n in ('bob-android-user','bob-android-avd'):assert not exists(root/n),'AVD path remains: HOLD scratch untouched'
+           guest=scratch/'guest-started'
+           if exists(guest):
+            safe(guest,False);assert guest.read_bytes()==b'emulator-5554 bobqa\n'
+            # Must have exact existing cleanup proof plus fresh absence of scoped guest.
+            p=Path('result/android-runtime.log');safe(p,False)
+            assert re.fullmatch(r'PASS exact own emulator serial emulator-5554 process group [0-9]+ exited and reaped \(wait=(?:0|143)\), disposable guest paths absent\n',p.read_text()),'no verified guest reaping'
+            import subprocess
+            devices=subprocess.check_output(['adb','devices'],timeout=10).decode('utf-8','strict').splitlines()
+            assert devices and devices[0].strip()=='List of devices attached' and not any(l.split() and l.split()[0]=='emulator-5554' for l in devices[1:]),'owned serial remains'
+          # Traverse without following links; HOLD on any reparse/symlink before deleting anything.
+          stack=[scratch];seen=0
+          while stack:
+           d=stack.pop();safe(d,True)
+           with os.scandir(d) as entries:
+            for e in entries:
+             seen+=1;assert seen<=200000,'scratch entry cap'
+             p=Path(e.path);s=safe(p)
+             if stat.S_ISDIR(s.st_mode):stack.append(p)
+             else:assert stat.S_ISREG(s.st_mode),'unexpected nonregular scratch entry'
+          assert identity()==owner and json.loads(marker.read_bytes())==owner
+          shutil.rmtree(scratch)
+          assert not exists(scratch)
+          print('PASS exact owned scratch removed',job,seen)
+         else: print('PASS exact owned scratch marker',job)
+
+        '@ | python - cleanup
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
