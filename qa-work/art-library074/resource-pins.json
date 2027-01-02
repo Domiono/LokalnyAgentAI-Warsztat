@@ -1,0 +1,82 @@
+{
+  "LICENSE": {
+    "bytes": 31313,
+    "jar": "d8.jar",
+    "sha256": "c931eaa66cdf229ccab4ab97972c44620bcf4b7341dd9fa3eeddef3b9fb26c48"
+  },
+  "META-INF/services/com.android.tools.r8.internal.yW": {
+    "bytes": 33,
+    "jar": "d8.jar",
+    "sha256": "0bc6ad4e0ec783b9e9d7954281120b59b2dc267fa827070af38555346d102bcf"
+  },
+  "com/android/apksigner/help.txt": {
+    "bytes": 828,
+    "jar": "apksigner.jar",
+    "sha256": "a171bf27407aa4094e22366f51367c5b7703cd555c6db6c15053fa23b83fd781"
+  },
+  "com/android/apksigner/help_lineage.txt": {
+    "bytes": 10833,
+    "jar": "apksigner.jar",
+    "sha256": "83325c9f373b6b213959d4bb1b3eddcad53ea1c05aa58766c9b3de29d3e64ee8"
+  },
+  "com/android/apksigner/help_rotate.txt": {
+    "bytes": 12659,
+    "jar": "apksigner.jar",
+    "sha256": "fdab5d57758319b1564903598deb2afc7d32ebcaeaf6cc96b5df9e1a70c1e9d7"
+  },
+  "com/android/apksigner/help_sign.txt": {
+    "bytes": 17626,
+    "jar": "apksigner.jar",
+    "sha256": "b4df06bf040cdbe2cf884abc0cd3643e15c0b46ceaedb43b8cf4311809594243"
+  },
+  "com/android/apksigner/help_verify.txt": {
+    "bytes": 1621,
+    "jar": "apksigner.jar",
+    "sha256": "057f67341e35eb554d1cd388bcaa003cf83550b7844f374ba6bb43a6265017d2"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/LazyKt__LazyKt/kotlin.kotlin_builtins": {
+    "bytes": 18653,
+    "jar": "d8.jar",
+    "sha256": "d03111a486daaa503eb6c17aa6770daf744a9b668f54a75b419d1de3deb868a0"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/annotation/Repeatable/annotation.kotlin_builtins": {
+    "bytes": 865,
+    "jar": "d8.jar",
+    "sha256": "f6bf68d4798ece5071900772a4a87150314aed3788e042d9e30ab60a0857b211"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/collections/AbstractMap$toString$1/collections.kotlin_builtins": {
+    "bytes": 3635,
+    "jar": "d8.jar",
+    "sha256": "91d6cd4138e850c100a2dec88a965453b0042bf7f6f51202fe4b1efba38e96c0"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/coroutines/ContinuationInterceptor$Key/coroutines.kotlin_builtins": {
+    "bytes": 137,
+    "jar": "d8.jar",
+    "sha256": "98ab3a3c18fcb237528dd63fa489815c583e1d6c13debd2a27ac6d74ccf8717b"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/internal/ContractsDsl/internal.kotlin_builtins": {
+    "bytes": 583,
+    "jar": "d8.jar",
+    "sha256": "7489c6bcec13d048a4ce9d9f3bafa1a11bfa08021bfa0e07166978d0bc5e450a"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/ranges/UIntProgression/ranges.kotlin_builtins": {
+    "bytes": 3349,
+    "jar": "d8.jar",
+    "sha256": "ecf5a840ebf529fd9d1fa8216febc191b8559412a1068554266f64bc3b6f8428"
+  },
+  "com/android/tools/r8/jetbrains/kotlin/reflect/GenericArrayTypeImpl/reflect.kotlin_builtins": {
+    "bytes": 2370,
+    "jar": "d8.jar",
+    "sha256": "b549fbaa2455d8bd417f44e3df1af2ff6802693a5aa0bb6a740848467b53b69a"
+  },
+  "r8-version.properties": {
+    "bytes": 161,
+    "jar": "d8.jar",
+    "sha256": "1319ea4edc0157c2e4fe8b6fb7862aa9a2aea79bd13e9bf40c4fac3f75f14120"
+  },
+  "resources/new_api_database.ser": {
+    "bytes": 6632231,
+    "jar": "d8.jar",
+    "sha256": "ee07e1a570a48575683531fee6f0bcda3a463da70dce324a9a8d3e5e47b71aa3"
+  }
+}
