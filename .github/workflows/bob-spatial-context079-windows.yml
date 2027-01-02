@@ -1,0 +1,108 @@
+name: Bob 0.79 isolated Workshop context-only windows QA
+'on':
+  push:
+    branches:
+    - bob/spatial-context079-windows-probe
+    paths:
+    - qa-work/spatial-context079-windows-probe.txt
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+jobs:
+  windows:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.run_attempt == 1 && github.event.created == false && github.event.forced == false && github.event.deleted == false && github.ref == 'refs/heads/bob/spatial-context079-windows-probe' && github.event.before == '976a26421219daddb1d353e7982203f22b652218'
+    runs-on: windows-2022
+    timeout-minutes: 28
+    steps:
+    - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 5
+    - name: Exact stage1 source-only parent and exclusive owned Windows copy
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial-context079-native/owner.py']); assert hashlib.sha256(b).hexdigest()=='2f152e716f456b55d9aa89c72dc33a36900f1c3dcbf53844969200468b5dd99a'; exec(compile(b,'owner.py','exec'))" windows create
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $root="$env:RUNNER_TEMP/bob-spatial-context079-windows";$proof="$root/proof";$scratch="$root/spatial-context079-native";New-Item -ItemType Directory -Path $proof,$scratch | Out-Null
+        python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial-context079-native/materialize.py']); assert hashlib.sha256(b).hexdigest()=='d63f7be1145d8354b84015381d021850347d1f8e11c1ba0d92f0379a315fa87a'; exec(compile(b,'materialize.py','exec'))" windows "$scratch/exact" $env:GITHUB_SHA '976a26421219daddb1d353e7982203f22b652218' '1caabe842a5b3cd5fa60d81407ddf7ade23c70e1' '7663931c8eeed3d9b7d827c8519c207c8c774098' '0f41fbb94baf2702ef8b1aff48815bdb94fc01cc' '918bff9f0919f7808b7b393a14fe65c22b933a4a71c7f67e37faaa2b47cfaddb' | Tee-Object "$proof/source-proof.json"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    - name: Existing exact installed Edge and prior pinned official runtime files
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial-context079-native/owner.py']); assert hashlib.sha256(b).hexdigest()=='2f152e716f456b55d9aa89c72dc33a36900f1c3dcbf53844969200468b5dd99a'; exec(compile(b,'owner.py','exec'))" windows check
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $root="$env:RUNNER_TEMP/bob-spatial-context079-windows";$proof="$root/proof";$scratch="$root/spatial-context079-native";$exact="$scratch/exact"
+        if ((Get-Content "$proof/source-proof.json" -Raw | ConvertFrom-Json).product_map -cne '30bd8067dd4cea30d1047ceb3e1fc13d50ce95d912ccb99d4720ff8b79e1255d') { throw 'exact direct geometry product absent' }
+        $allowed=@("${env:ProgramFiles(x86)}/Microsoft/Edge/Application/msedge.exe","$env:ProgramFiles/Microsoft/Edge/Application/msedge.exe")
+        $browser=$allowed | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+        if (-not $browser) { throw 'HOLD prior installed Edge not present' }
+        $browser=(Resolve-Path -LiteralPath $browser).Path
+        $bi=Get-Item -LiteralPath $browser -Force
+        if (($bi.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $bi.PSIsContainer) { throw 'system browser must be a regular file' }
+        $dir=$bi.Directory
+        while ($dir) { if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'unexpected browser path reparse point' }; $dir=$dir.Parent }
+        $browserSha=(Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant();$browserVersion=$bi.VersionInfo.ProductVersion
+        if ($browserSha -cne '16a60fd58dc3af1437acd28130f0b14e5bdeffb270ab2bebf2be5b40cdf7ff43' -or $browserVersion -cne '159.0.4402.55') { throw 'HOLD installed Edge differs from prior passing identity' }
+        @{distribution='installed_system_Microsoft_Edge';executable_sha256=$browserSha;product_version=$browserVersion;preexisting=$true;browser_download=$false} | ConvertTo-Json -Compress | Set-Content -Encoding utf8 "$proof/system-browser.json"
+        "$browser" | Set-Content -Encoding utf8 "$root/edge-path.txt"
+        New-Item -ItemType Directory "$scratch/qa-runtime","$scratch/temp" | Out-Null
+        $env:TMP="$scratch/temp";$env:TEMP=$env:TMP;$env:TMPDIR=$env:TMP
+        python -m pip install --disable-pip-version-check playwright==1.62.0
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $env:PYTHONPATH="$exact/bob-python;$exact/qa-work"
+        $qa="$exact/qa-work/geometry070";$archive="$scratch/manifold-3d-4.0.0.tgz";$nodeZip="$scratch/node-v24.24.0-win-x64.zip"
+        if ((Test-Path -LiteralPath $archive) -or (Test-Path -LiteralPath $nodeZip)) { throw 'fresh runtime paths required' }
+        curl.exe --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o $archive
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python "$qa/provision_geometry_ci070.py" desktop "$qa/reference" $archive "$scratch/engine" $exact | Tee-Object "$proof/geometry-assets.log"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        curl.exe --fail --location --proto '=https' --max-time 120 --max-filesize 37858374 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -o $nodeZip
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python "$qa/test_node_pin070.py" $nodeZip | Tee-Object "$proof/node-distribution.txt"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        if (-not (Select-String -Path "$proof/node-distribution.txt" -Pattern '^PASS actual exact official ZIP/exe/full distributed LICENSE provision')) { throw 'missing official distribution proof' }
+      timeout-minutes: 15
+    - name: Actual visible context-only installed Edge, absent runtime and zero workers
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial-context079-native/owner.py']); assert hashlib.sha256(b).hexdigest()=='2f152e716f456b55d9aa89c72dc33a36900f1c3dcbf53844969200468b5dd99a'; exec(compile(b,'owner.py','exec'))" windows check
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $root="$env:RUNNER_TEMP/bob-spatial-context079-windows";$proof="$root/proof";$scratch="$root/spatial-context079-native";$exact="$scratch/exact";$qa="$exact/qa-work/spatial-context079-native"
+        $browser=(Get-Content -Raw -LiteralPath "$root/edge-path.txt").Trim();$bi=Get-Item -LiteralPath $browser -Force
+        if ($bi.VersionInfo.ProductVersion -cne '159.0.4402.55' -or (Get-FileHash -LiteralPath $browser -Algorithm SHA256).Hash.ToLowerInvariant() -cne '16a60fd58dc3af1437acd28130f0b14e5bdeffb270ab2bebf2be5b40cdf7ff43') { throw 'HOLD system browser changed' }
+        $env:BOB_CONTEXT079_QA='1';$env:BOB_DISPOSABLE_HISTORY='1';$env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD='1';$env:PLAYWRIGHT_BROWSERS_PATH="$scratch/browser-cache";$env:PYTHONPATH="$exact/bob-python;$qa";$env:TMP="$scratch/temp";$env:TEMP=$env:TMP;$env:TMPDIR=$env:TMP
+        Set-Location $scratch
+        python -B "$qa/run_visible.py" windows $proof "$scratch/node-v24.24.0-win-x64.zip" "$scratch/engine/geometry.mjs" $browser "$scratch/qa-runtime"
+        $rc=$LASTEXITCODE
+        foreach ($name in @('native-reaped.json','proof/context-proof.json')) { $f="$scratch/qa-runtime/$name";if (Test-Path -LiteralPath $f -PathType Leaf) { Copy-Item -LiteralPath $f -Destination "$proof/$(Split-Path -Leaf $name)" } }
+        if ($rc -ne 0) { throw 'HOLD bounded visible context fixture failure' }
+        $p=Get-Content -Raw "$proof/context-proof.json" | ConvertFrom-Json;$r=Get-Content -Raw "$proof/runner-proof.json" | ConvertFrom-Json;$clean=Get-Content -Raw "$proof/native-reaped.json" | ConvertFrom-Json
+        if ($p.status -cne 'PASS_NATIVE_CONTEXT079' -or -not $p.runtime_absent_held -or -not $p.two_exact_refinements -or -not $p.default_manual_fields -or -not $p.retired_and_disabled -or $p.actual_worker_count -ne 0 -or $p.actual_glb_count -ne 0 -or $p.actual_model_count -ne 0 -or $p.external_requests -ne 0 -or $p.page_errors -ne 0 -or $p.elapsed_s -gt 240 -or $p.old_saved_bytes_native_tested -ne $false -or -not $p.owned_reaped -or $r.status -cne 'PASS_BOUNDED_VISIBLE_FIXTURE' -or $r.elapsed_seconds -gt 240 -or $r.timeout -or -not $r.fixture_process_reaped -or -not $clean.browser_closed -or -not $clean.all_backend_children_reaped -or $clean.pids.Count -ne 2) { throw 'HOLD exact native proof missing' }
+        'context079 windows=0' | Set-Content -Encoding utf8 "$proof/status.txt"
+        Set-Location $env:GITHUB_WORKSPACE;git diff --exit-code HEAD -- bob-android bob-python
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      timeout-minutes: 6
+    - name: Bounded synthetic proof only from owned root
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $root="$env:RUNNER_TEMP/bob-spatial-context079-windows";if (-not (Test-Path -LiteralPath $root)) { 'No owned root; no native proof'; exit 0 }
+        python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial-context079-native/owner.py']); assert hashlib.sha256(b).hexdigest()=='2f152e716f456b55d9aa89c72dc33a36900f1c3dcbf53844969200468b5dd99a'; exec(compile(b,'owner.py','exec'))" windows check
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial-context079-native/emit.py']); assert hashlib.sha256(b).hexdigest()=='b64a6c020ad69d48ec3079db8617d16d71c9535c21ed2092dedba371475f96ad'; exec(compile(b,'emit.py','exec'))" "$root/proof"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      if: always()
+    - name: Exact owned scratch cleanup
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/spatial-context079-native/owner.py']); assert hashlib.sha256(b).hexdigest()=='2f152e716f456b55d9aa89c72dc33a36900f1c3dcbf53844969200468b5dd99a'; exec(compile(b,'owner.py','exec'))" windows cleanup
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      if: always()
