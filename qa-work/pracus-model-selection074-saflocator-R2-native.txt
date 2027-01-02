@@ -1,0 +1,1 @@
+Unique 0.74 synthetic race QA R2: explicit Documents/BobQA grant and exact URI; prior product patch unchanged.
