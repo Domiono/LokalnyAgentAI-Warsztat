@@ -1,0 +1,10 @@
+{
+  "goal": "Zrob model 3D dwuczesciowej platformy z otworem",
+  "followups": ["Chcialbym zeby gorna czesc byla nizsza.", "Chcialbym zeby byla szersza."],
+  "discard_followup": "Chcialbym zmienic jej kolor.",
+  "selected_notice": "Wybrano dalszy ciąg tego niezrealizowanego celu. Nie powstał model ani nie uruchomiono narzędzia.",
+  "manual_label": "Nie mam potwierdzonego celu z rozmowy. Zestaw niezależny, parametry dobierasz ręcznie.",
+  "manual_defaults": ["czesc1", "30", "20", "4"],
+  "expected_worker_count": 0,
+  "expected_glb_count": 0
+}
