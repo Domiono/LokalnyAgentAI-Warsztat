@@ -1,0 +1,194 @@
+name: Bob 0.74 square texture aspect actual native gate (QA only)
+on:
+  push:
+    branches: [bob/photo-square-aspect074-native-probe]
+    paths: ['qa-work/pracus-photo-square-aspect074-native.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-photo-square-aspect074-native-once
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  BOB_ASPECT_PARENT: abe60d74f93713cca8903aafb791564c22b7e0c5
+  BOB_ASPECT_PARENT_TREE: 9cb66c25db0d27b615098edaf1910b5df6304063
+  BOB_ASPECT_MANIFEST: c283e94890de9304fecce2f7e02a1cf3089c20e3a85fd51d3b523192339e0b9c
+  BOB_ASPECT_MARKER: 9a0dbfc08e2a21f280cd15166350e96c169843bc18924ee2318d62602e567118
+jobs:
+  desktop:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/photo-square-aspect074-native-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact raw Git blobs and disposable nonlogger five-path source
+        shell: pwsh
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory result | Out-Null
+          $dest=Join-Path $env:RUNNER_TEMP 'bob-aspect074-exact'
+          $baseline=Join-Path $env:RUNNER_TEMP 'bob-aspect074-baselines'
+          if ((Test-Path $dest) -or (Test-Path $baseline)) { throw 'not fresh' }
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/photo-square-aspect074/prepare_aspect074.py']); assert hashlib.sha256(b).hexdigest()=='7064dd96172ee3253e3b02d70138cb7e8226ec496566b70806f918ff1b58e43a'; exec(compile(b,'exact_prepare','exec'))" "$PWD" "$dest" "$baseline" "$PWD/result" "$env:GITHUB_SHA" "$env:BEFORE" "$env:AFTER" "$env:BOB_ASPECT_PARENT" "$env:BOB_ASPECT_PARENT_TREE" "$env:BOB_ASPECT_MANIFEST" "$env:BOB_ASPECT_MARKER"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "BOB_ASPECT_ROOT=$dest" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "BOB_ASPECT_BASELINE=$baseline" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Actual Windows Chromium conversion and same-runtime square baseline
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          python -m pip install --disable-pip-version-check playwright==1.62.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BOB_ASPECT074_REVIEWED_NATIVE_GATE='1'
+          $env:BOB_ASPECT074_PROOF="$PWD/result"
+          $env:BOB_ASPECT074_BASELINE_PY=Join-Path $env:BOB_ASPECT_BASELINE 'material_photo_baseline074.py'
+          $env:PYTHONPATH="$env:BOB_ASPECT_ROOT/bob-python;$env:BOB_ASPECT_ROOT/qa-work/photo-square-aspect074"
+          python "$env:BOB_ASPECT_ROOT/qa-work/photo-square-aspect074/windows_aspect074.py" 2>&1 | Tee-Object result/ui-result.log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Quiet -Path result/ui-result.log -Pattern '^PASS ASPECT074 actual Windows Chromium six exact map sets')) { throw 'actual UI PASS absent' }
+          'PASS actual Windows Chromium exact source, six PBR outputs, square baseline bytes, alpha/non-square held' | Set-Content -Encoding utf8 result/status.txt
+      - name: Exact bounded synthetic proof
+        if: always()
+        shell: pwsh
+        run: |
+          git diff --exit-code HEAD -- bob-android bob-python creative
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/photo-square-aspect074/emit_proof074.py']); assert hashlib.sha256(b).hexdigest()=='db3ede59208f243afdce8b012de8927ba9d1bb95bfc0def1c0a588503ec2785a'; exec(compile(b,'exact_emitter','exec'))" result
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Remove exact disposable source and baseline
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $d=Join-Path $env:RUNNER_TEMP 'bob-aspect074-exact'
+          $b=Join-Path $env:RUNNER_TEMP 'bob-aspect074-baselines'
+          if (Test-Path $b) {
+            if ((Get-Content (Join-Path $b 'owned') -Raw).Trim() -ne $env:GITHUB_SHA) { throw 'foreign baseline' }
+            Remove-Item -LiteralPath $b -Recurse -Force
+          }
+          if (Test-Path $d) { Remove-Item -LiteralPath $d -Recurse -Force }
+          if ((Test-Path $d) -or (Test-Path $b)) { throw 'scoped cleanup failed' }
+  android:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/photo-square-aspect074-native-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact raw Git blobs and disposable nonlogger five-path source
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          mkdir result
+          dest="$RUNNER_TEMP/bob-aspect074-exact";baseline="$RUNNER_TEMP/bob-aspect074-baselines"
+          test ! -e "$dest" && test ! -e "$baseline"
+          python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/photo-square-aspect074/prepare_aspect074.py']); assert hashlib.sha256(b).hexdigest()=='7064dd96172ee3253e3b02d70138cb7e8226ec496566b70806f918ff1b58e43a'; exec(compile(b,'exact_prepare','exec'))" "$PWD" "$dest" "$baseline" "$PWD/result" "$GITHUB_SHA" "$BEFORE" "$AFTER" "$BOB_ASPECT_PARENT" "$BOB_ASPECT_PARENT_TREE" "$BOB_ASPECT_MANIFEST" "$BOB_ASPECT_MARKER"
+          printf 'BOB_ASPECT_ROOT=%s\nBOB_ASPECT_BASELINE=%s\n' "$dest" "$baseline" >> "$GITHUB_ENV"
+      - name: Actual SDK35 compile and disposable QA APK with square reference only
+        shell: bash
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          test -c /dev/kvm;sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool";echo "$(dirname "$tool")" >> "$GITHUB_PATH";export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}";export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          echo '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  '"$ANDROID_HOME/platforms/android-35/android.jar" | sha256sum -c
+          cd "$BOB_ASPECT_ROOT"
+          q="$PWD/qa-work/photo-square-aspect074"
+          echo '4aa6f1b6a99d3fdc5e7585df6970cfa3598868c0ee590104bbed1d82f64b0de6  bob-android/build-unsigned.sh' | sha256sum -c
+          echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c  bob-android/vendor/jsoup-1.24.1.jar' | sha256sum -c
+          test ! -e bob-android/src/pl/localagent/ai/BaselineSquare074.java
+          test ! -e bob-android/src/pl/localagent/ai/PhotoMaterialEngineBaseline074.java
+          cp "$q/BaselineSquare074.java" bob-android/src/pl/localagent/ai/
+          cp "$BOB_ASPECT_BASELINE/PhotoMaterialEngineBaseline074.java" bob-android/src/pl/localagent/ai/
+          test "$(find bob-android/src -name '*.java' | wc -l)" = 694
+          python3 - "$proof" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          proof=Path(sys.argv[1]);p=Path('bob-android/AndroidManifest.xml');raw=p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='0905d817ccbe1c5274027d4b80e87344b5969be6e665c7fd33dad77f95f49c08'
+          n='<application android:label';s=raw.decode();assert s.count(n)==1
+          b=s.replace('versionCode="50"','versionCode="74"').replace('versionName="0.50"','versionName="0.74"').replace(n,'<application android:debuggable="true" android:label').encode()
+          assert hashlib.sha256(b).hexdigest()=='94d7bc473759961fa9aa3a3d73b639c832a411625eefa94a94b5b0472fddffd4';p.write_bytes(b)
+          x=Path('bob-android/src/pl/localagent/ai/PhotoMaterialEngineBaseline074.java');assert hashlib.sha256(x.read_bytes()).hexdigest()==json.loads((proof/'source-proof.json').read_text())['baseline_java_renamed_sha256']
+          PY
+          bash bob-android/build-unsigned.sh 2>&1 | tee "$proof/build.txt"
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")";trap 'rm -rf -- "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-Aspect074-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/Bob-Aspect074-QA.apk" | grep 'certificate SHA-256 digest' > "$proof/qa-certificate-proof.txt"
+          rm -rf -- "$keydir";trap - EXIT
+          sha256sum "$RUNNER_TEMP/Bob-Aspect074-QA.apk" | sed 's@  .*@  Bob-Aspect074-QA.apk@' > "$proof/qa-apk-proof.txt"
+          APK="$RUNNER_TEMP/Bob-Aspect074-QA.apk" python3 - <<'PY'
+          import os,zipfile
+          with zipfile.ZipFile(os.environ['APK'])as z:assert z.testzip() is None and not any(n.endswith('.gguf')or 'libagent_server' in n for n in z.namelist())
+          PY
+      - name: Actual Android API35 native ART square baseline and six SAF UI cases
+        shell: bash
+        timeout-minutes: 60
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user" ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME";mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          emulator -list-avds | grep -Fx bobqa
+          serial=emulator-5554;devices="$(timeout 20 adb devices)";test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          setsid emulator -avd bobqa -port 5554 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!;owned=0
+          q="$BOB_ASPECT_ROOT/qa-work/photo-square-aspect074";source "$q/scoped_cleanup.sh";trap cleanup_guest EXIT
+          for i in $(seq 1 40);do pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg='';if [ "$pg" = "$ep" ];then owned=1;break;fi;sleep .1;done
+          test "$owned" = 1;timeout 150 adb wait-for-device
+          for i in $(seq 1 90);do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ];then break;fi;sleep 4;done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1;test "$(adb get-serialno | tr -d '\r')" = "$serial";guest_identity
+          test "$(adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r')" = 35;test "$(adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          adb shell input keyevent 82;sleep 12
+          adb shell settings put global window_animation_scale 0;adb shell settings put global transition_animation_scale 0;adb shell settings put global animator_duration_scale 0
+          test -z "$(adb shell pm list packages pl.localagent.ai.bob | tr -d '\r')";adb install "$RUNNER_TEMP/Bob-Aspect074-QA.apk";adb logcat -c
+          export BOB_DISPOSABLE_HISTORY=1 BOB_ASPECT074_REVIEWED_NATIVE_GATE=1 PYTHONPATH="$BOB_ASPECT_ROOT/bob-python:$BOB_ASPECT_ROOT/qa-work:$q"
+          python3 - "$RUNNER_TEMP/aspect074-square.png" <<'PY'
+          import sys
+          from common074 import CASES,make
+          make(next(c for c in CASES if c['name']=='square-disk'),sys.argv[1])
+          PY
+          bash "$q/run_art_square074.sh" "$RUNNER_TEMP/Bob-Aspect074-QA.apk" "$RUNNER_TEMP/aspect074-square.png" "$proof"
+          timeout 3000 python3 "$q/android_aspect074.py" 2>&1 | tee "$proof/ui-result.log"
+          grep -q '^PASS ASPECT074 actual Android UI six exact map sets' "$proof/ui-result.log"
+          adb logcat -d -b crash > "$proof/crash.log";test ! -s "$proof/crash.log";adb uninstall pl.localagent.ai.bob
+          echo 'PASS actual Android API35 x86_64 six SAF map sets, same ART square bytes, crop disclosure, partial alpha held' > "$proof/status.txt"
+      - name: Exact bounded synthetic proof
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD -- bob-android bob-python creative
+          python3 -c "import hashlib,subprocess; b=subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/photo-square-aspect074/emit_proof074.py']); assert hashlib.sha256(b).hexdigest()=='db3ede59208f243afdce8b012de8927ba9d1bb95bfc0def1c0a588503ec2785a'; exec(compile(b,'exact_emitter','exec'))" result
+      - name: Remove exact disposable source, APK and verify guest absent
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$RUNNER_TEMP/bob-android-user" && test ! -e "$RUNNER_TEMP/bob-android-avd"
+          b="$RUNNER_TEMP/bob-aspect074-baselines";d="$RUNNER_TEMP/bob-aspect074-exact"
+          if [ -e "$b" ];then test "$(cat "$b/owned")" = "$GITHUB_SHA";rm -rf -- "$b";fi
+          rm -rf -- "$d" "$RUNNER_TEMP/Bob-Aspect074-QA.apk" "$RUNNER_TEMP/aspect074-square.png"
+          test ! -e "$b" && test ! -e "$d"
