@@ -31,6 +31,27 @@ def path_ok(path):
 def key(answer,a):
     return hashlib.sha256((answer+"\0"+json.dumps(a,ensure_ascii=False,sort_keys=True,separators=(",",":"))).encode()).hexdigest()
 
+def completed_goal(chat,a):
+    """Historical display only; never restore a live tool authority anchor."""
+    import goal_flow068 as goal
+    if a.get("kind")!="project_read" or a.get("goal_flow068") is not True or a.get("phase068")!="done":return None
+    n=a.get("step_count068")
+    if type(n) is not int or not 1<=n<=goal.MAX_STEPS or type(a.get("verified_count068")) is not int or a["verified_count068"]!=n:return None
+    evidence=goal.saved_evidence(chat,a)
+    if not evidence:return None
+    steps,reports=evidence
+    if len(steps)!=n or len(reports)!=n or not all(path_ok(step.path) for step in steps):return None
+    # Rebuild from validated durable reports, not the old assistant prose.
+    paths=list(dict.fromkeys(step.path for step in steps))
+    label="Zapisany plan lokalny ("+str(n)+" kroków): "+", ".join(paths)
+    lines=[f"{i}. {step.path} — {goal.LABELS[step.kind]} [historyczny odczyt]:\n{report}" for i,(step,report) in enumerate(zip(steps,reports),1)]
+    text="Zachowane wyniki lokalnego planu: "+str(n)+"/"+str(n)+" odczytów. To dane z wcześniejszej kontroli, nie potwierdzenie obecnego stanu plików.\n"+"\n".join(lines)+"\n"+goal.GAP
+    if len(text)>8000-len(RESTORED) or sensitive(text) or scrub(text)!=text:return None
+    # No project_read/goal anchor: historical display cannot reactivate a plan,
+    # saved workflow, output or artifact. Explicit existing Wznów plan is separate.
+    keep={"kind":"local_chat_history","read_resume_goal078":a["plan_sha068"]}
+    return "plan",label,text,keep
+
 def candidate(chat,answer,a,user):
     if not isinstance(a,dict) or a.get("project")!=chat.project_key() or not isinstance(answer,str) or not 1<=len(answer)<=8000-len(RESTORED) or sensitive(answer) or scrub(answer)!=answer:return None
     if a.get("status_only067") or answer.startswith((RESTORED,status.IDLE,pending.STATUS,"Zachowano wynik narzędzia projektu.","Potwierdzone teraz:")):return None
@@ -71,9 +92,16 @@ def available(chat):
         role,answer,raw=rows[i];prior,user,_=rows[i-1]
         if role!="assistant" or prior!="user" or not raw:continue
         try:
-            a=json.loads(raw);found=candidate(chat,answer,a,user)
-            if not found:continue
-            kind,label,kept=found;k=key(answer,kept)
+            a=json.loads(raw)
+            if isinstance(a,dict) and a.get("goal_flow068") is True:
+                modern=completed_goal(chat,a)
+                if not modern:continue
+                kind,label,answer,kept=modern
+            else:
+                found=candidate(chat,answer,a,user)
+                if not found:continue
+                kind,label,kept=found
+            k=key(answer,kept)
         except (ValueError,TypeError,KeyError,ArithmeticError,RecursionError):continue
         if k not in seen:seen.add(k);result.append((k,kind,label,answer,kept))
     return result

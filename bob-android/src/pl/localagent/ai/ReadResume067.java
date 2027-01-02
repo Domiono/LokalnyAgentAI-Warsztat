@@ -51,15 +51,27 @@ final class ReadResume067{
   if("local_text059".equals(a.optString("scope"))&&ProjectContext059.valid(a)&&pathOk(a.optString("path")))return entry("text","Fragment "+a.optString("path")+", wiersze "+a.optInt("first")+"–"+a.optInt("last"),answer,a);
   return null;
  }
- static List<Entry> available(JSONArray h,String project){
+ static Entry completedGoal(JSONArray h,JSONObject a,GoalFlow068.Host host)throws Exception{
+  if(host==null||a==null||!"project_read".equals(a.optString("kind"))||!Boolean.TRUE.equals(a.opt("goal_flow068"))||!"done".equals(a.optString("phase068")))return null;
+  Object count=a.opt("step_count068"),verified=a.opt("verified_count068");if(!(count instanceof Integer)||!(verified instanceof Integer))return null;
+  int n=(Integer)count;if(n<1||n>GoalFlow068.MAX_STEPS||!count.equals(verified))return null;
+  GoalFlow068.Evidence e=GoalFlow068.savedEvidence(h,new GoalFlow068.Action(null,a),host);if(e==null||e.steps.size()!=n||e.reports.size()!=n)return null;
+  LinkedHashSet<String> paths=new LinkedHashSet<>();StringBuilder text=new StringBuilder("Zachowane wyniki lokalnego planu: "+n+"/"+n+" odczytów. To dane z wcześniejszej kontroli, nie potwierdzenie obecnego stanu plików.");
+  for(int i=0;i<n;i++){GoalFlow068.Step step=e.steps.get(i);if(!pathOk(step.path))return null;paths.add(step.path);text.append("\n").append(i+1).append(". ").append(step.path).append(" — ").append(ArtifactIntent065.label(step.kind)).append(" [historyczny odczyt]:\n").append(e.reports.get(i));}
+  text.append("\n").append(GoalFlow068.GAP);String answer=text.toString();if(answer.length()>8000-RESTORED.length()||PersonalMemory.sensitive(answer)||!ProjectReadPolicy.scrub(answer).equals(answer))return null;
+  JSONObject keep=new JSONObject().put("kind","local_chat_history").put("read_resume_goal078",a.getString("plan_sha068"));return entry("plan","Zapisany plan lokalny ("+n+" kroków): "+String.join(", ",paths),answer,keep);
+ }
+ static List<Entry> available(JSONArray h,String project){return available(h,project,null);}
+ static List<Entry> available(JSONArray h,String project,GoalFlow068.Host host){
   List<Entry> rows=new ArrayList<>();Set<String> seen=new HashSet<>();
   for(int i=h.length()-1;i>=Math.max(1,h.length()-40);i--){JSONObject row=h.optJSONObject(i),before=h.optJSONObject(i-1);if(row==null||before==null)continue;if(row.optBoolean("context_reset")||before.optBoolean("context_reset"))break;
    if(!"assistant".equals(row.optString("role"))||!"user".equals(before.optString("role")))continue;
-   try{Entry e=candidate(h,project,row.optString("content"),row.optJSONObject("anchor"),before.optString("content"));if(e!=null&&seen.add(e.key))rows.add(e);}catch(Exception ignored){}
+   try{JSONObject anchor=row.optJSONObject("anchor");Entry e=anchor!=null&&Boolean.TRUE.equals(anchor.opt("goal_flow068"))?completedGoal(h,anchor,host!=null&&Objects.equals(project,host.project)?host:null):candidate(h,project,row.optString("content"),anchor,before.optString("content"));if(e!=null&&seen.add(e.key))rows.add(e);}catch(Exception ignored){}
   }return rows;
  }
- static TextWorkshop065.Result apply(JSONArray h,String project,Cmd c,JSONObject a)throws Exception{
-  List<Entry> rows=available(h,project);Entry selected=null;
+ static TextWorkshop065.Result apply(JSONArray h,String project,Cmd c,JSONObject a)throws Exception{return apply(h,project,c,a,null);}
+ static TextWorkshop065.Result apply(JSONArray h,String project,Cmd c,JSONObject a,GoalFlow068.Host host)throws Exception{
+  List<Entry> rows=available(h,project,host);Entry selected=null;
   if(c.mode.equals("list")){
    if(rows.isEmpty())return new TextWorkshop065.Result(MISSING,null);
    JSONArray keys=new JSONArray();StringBuilder b=new StringBuilder("Zachowane lokalne odczyty (bez ponownego otwierania plików):");

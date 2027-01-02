@@ -5216,7 +5216,9 @@ public class MainActivity extends Activity {
         final ReadResume067.Cmd readResume067=ReadResume067.request(text);
         if(readResume067!=null){
             TextWorkshop065.Result result;
-            try{result=ReadResume067.apply(chatHistory,tree==null?null:hash(tree.toString()),readResume067,lastChatAnchor());}catch(Exception e){result=new TextWorkshop065.Result(ReadResume067.MISSING,null);}
+            try{final Uri folder=tree;final String project=folder==null?null:hash(folder.toString());GoalFlow068.Host historical=folder==null?null:new GoalFlow068.Host(project,null,null,()->Objects.equals(folder,tree),new GoalReadRunner068.PrefStore(prefs),goalScopeStore068(),()->false,(i,n)->{});
+                if(historical!=null)historical.workflow=goalWorkflowStore068();
+                result=ReadResume067.apply(chatHistory,project,readResume067,lastChatAnchor(),historical);}catch(Exception e){result=new TextWorkshop065.Result(ReadResume067.MISSING,null);}
             hideKeyboard();chatInput.setText("");chatAppend("user",text);chatAppendAnchor(result.text,null,result.anchor);return;
         }
         final ConversationSwitch065.Cmd resumeContext065=ConversationSwitch065.request(text);
