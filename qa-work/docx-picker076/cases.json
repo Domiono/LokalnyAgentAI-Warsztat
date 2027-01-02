@@ -1,0 +1,30 @@
+{
+  "a": {
+    "body": [
+      "Kontrola dostawy: 17 skrzyń.",
+      "Partia",
+      "Ł-73"
+    ],
+    "sha256": "87048484f69eae97ee534de63939dd24aaab5c0e876a31bd05989480562cd849",
+    "bytes": 235214
+  },
+  "b": {
+    "body": [
+      "Przebieg kontroli",
+      "Zażółć gęślą jaźń",
+      "Koniec"
+    ],
+    "sha256": "b783fb167c50f0632a7292ab5f37f5884614905a6a30f1304fd417fabc76ab3e",
+    "bytes": 36716
+  },
+  "external": {
+    "body": null,
+    "sha256": "6d13e6cfc25f4c50b0568e27bcc78d8225794b8000a4f445b55f5a8b9c51ea2e",
+    "bytes": 36683
+  },
+  "filename": "protokol.docx",
+  "question": "Ile skrzyń dostarczono, a jaka była partia?",
+  "second_question": "Czy to nadal jest ta sama wersja?",
+  "peer_goal": "Program do dzielenia zapisanych notatek na wiersze.",
+  "arithmetic": "Ile wynosi 8 razy 12?"
+}
