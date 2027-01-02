@@ -60,7 +60,11 @@ try:
  capture("appintent069-picker");tap(save);node("Źródła ZIP zapisane i potwierdzone.")
  found=paths();assert len(found)==1,found;out=adb("exec-out","cat",found[0]);assert out==SOURCE and hashlib.sha256(out).hexdigest()==SOURCE_SHA
  (OUT/"appintent069-source-saved.zip").write_bytes(out);capture("appintent069-saved")
- send(BUILD,"Źródła ZIP są gotowe","build-unavailable")
+ row=send(BUILD,"Źródła ZIP są gotowe","build-unavailable")
+ assert "na telefonie nie mam potwierdzonego zestawu Android SDK i JDK" in row["content"]
+ assert "Nie potwierdziłem gotowego APK z warsztatu" in row["content"]
+ assert "Wczytaj ZIP czytnika DOCX z telefonu i przygotuj APK" in row["content"]
+ assert "Bob spróbuje zbudować APK lokalnie" in row["content"] and "Pobierz APK czytnika" in row["content"] and "sam zdecydujesz" in row["content"]
  send("Przetestuj ten program","nie jest test uruchomienia","test")
  send("zainstaluj tę aplikację","Nie instaluję jej automatycznie","install")
  send("Przygotuj apk i wyślij","Niczego teraz nie zbudowałem","hold")

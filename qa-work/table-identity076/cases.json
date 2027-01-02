@@ -1,0 +1,6 @@
+[
+{"id":"differing-lot","query":"Mass Alder 2027-06-11","left":[[["Part","Date","Lot","Mass (kg)"],["Alder","2027-06-11","B","14"],["Alder","2027-06-11","C","about 16"]]],"right":[[["Mass (kg)","Date","Lot","Part"],["15","2027-06-11","B","Alder"]]],"expected":[["Mass (kg)","14","15","different_values"]]},
+{"id":"invalid-duplicate","query":"Volume Hazel 2027-06-12","left":[[["Station","Date","Volume (L)"],["Hazel","2027-06-12","about 19"],["Hazel","2027-06-12","21"]]],"right":[[["Station","Date","Volume (L)"],["Hazel","2027-06-12","23"]]],"expected":[]},
+{"id":"duplicate-count","query":"Packets Basil 2027-06-13","left":[[["Depot","Date","Packets (count)"],["Basil","2027-06-13","33"]]],"right":[[["Date","Packets (count)","Depot"],["2027-06-13","33","Basil"],["2027-06-13","33.5","Basil"]]],"expected":[]},
+{"id":"date-separate","query":"Voltage Maple 2027-06-14","left":[[["Rack","Date","Voltage (V)"],["Maple","2027-06-14","9.50"],["Maple","2027-06-15","10 W"]]],"right":[[["Rack","Date","Voltage (V)"],["Maple","2027-06-14","9.5"]]],"expected":[["Voltage (V)","9.50","9.5","same_value"]]}
+]
