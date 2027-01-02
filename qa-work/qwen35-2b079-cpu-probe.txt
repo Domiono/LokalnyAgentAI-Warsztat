@@ -1,0 +1,1 @@
+One approved exact Qwen3.5 2B synthetic offline CPU test only; no release, no training or real tools.
