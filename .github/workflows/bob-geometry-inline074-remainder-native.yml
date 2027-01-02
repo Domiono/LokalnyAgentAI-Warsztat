@@ -1,0 +1,248 @@
+name: Bob 0.74 targeted nonlogger inline geometry remainder (QA only)
+on:
+  push:
+    branches: [bob/geometry-inline074-remainder-native-probe]
+    paths: ['qa-work/pracus-geometry-inline074-remainder-native.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-geometry-inline074-remainder-native-once
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  inline-geometry-android:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/geometry-inline074-remainder-native-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - name: Exact immutable product, inert overlay and disposable sources
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          base=74897611ee3386a0f5687c84139ffe57f291493c
+          base_tree=d0d836e35a577ef6ee0ebe4c7872d0792f2a841d
+          first=a689ccef3b39f37fb5e30f40ea244173d0a9d10d
+          first_tree=8e854a85ae0239dc3908f8e67b87d08540c6cbc7
+          original_parent=0435f75289c42706d0829c9a6b72febf691d77c6
+          original_tree=f05747ef408dc9ab2a8bab21066b905a13e3cc63
+          parent=c520f5db3cdef556a957b2057b6fdad6e5453efb
+          parent_tree=d9745cbb601e9cc7027a4982081b3c569b4385ef
+          [[ "$parent" =~ ^[a-f0-9]{40}$ && "$parent_tree" =~ ^[a-f0-9]{40}$ && "$base_tree" =~ ^[a-f0-9]{40}$ ]]
+          test "$BEFORE" = "$parent"
+          test "$AFTER" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$parent"
+          test "$(git rev-parse HEAD~2)" = "$first"
+          test "$(git rev-parse HEAD~3)" = "$original_parent"
+          test "$(git rev-parse HEAD~4)" = "$base"
+          test "$(git rev-parse "$first^{tree}")" = "$first_tree"
+          test "$(git rev-parse "$original_parent^{tree}")" = "$original_tree"
+          test "$(git rev-parse "$base^{tree}")" = "$base_tree"
+          test "$(git rev-parse "$parent^{tree}")" = "$parent_tree"
+          test "$(git diff --name-status --no-renames HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-geometry-inline074-remainder-native.yml\nA\tqa-work/pracus-geometry-inline074-remainder-native.txt')"
+          expected=$(printf 'A\tqa-work/geometry-inline074-product/%s\n' GeometryGoalBinding073.java.patch GeometryGoalInline073.java.patch GeometryPilotAndroid070.java.patch GeometryTypedPlan070.java.patch MainActivity.java.patch README.md TestGoalBinding073.java android_inline_full074.py base-map.json delta.json emit_geometry_product074.py expected-host-digests.json manifest.sha256 materialize_overlay.py projected-map.json scoped_cleanup.sh synthetic_stack-ui-form.json test_product_fixture_static.py | LC_ALL=C sort)
+          test "$(git diff --name-status --no-renames "$base" "$original_parent" | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --name-status --no-renames "$original_parent" "$first")" = "$(printf 'A\t.github/workflows/bob-geometry-inline074-product-native.yml\nA\tqa-work/pracus-geometry-inline074-product-native.txt')"
+          git cat-file blob "$first:.github/workflows/bob-geometry-inline074-product-native.yml" | sha256sum | grep -Fx '3c29e1b2f917e39f42a7a54767da729f67975b4a5cfd9e480085a7a12e1aa72d  -'
+          git cat-file blob "$first:qa-work/pracus-geometry-inline074-product-native.txt" | sha256sum | grep -Fx 'c853a8bacef2282352dc645310b2e1b9d602feb38c395c5a3f1811c66eb1aeec  -'
+          git cat-file blob "$original_parent:qa-work/geometry-inline074-product/manifest.sha256" | sha256sum | grep -Fx '8aec5e4a701cb6b21ab35d47b4771d98d78b9ce1d5b64027e1058605136543e2  -'
+          expected_correction=$(printf '%s\n' 'M	qa-work/geometry-inline074-product/README.md' 'M	qa-work/geometry-inline074-product/emit_geometry_product074.py' 'M	qa-work/geometry-inline074-product/manifest.sha256' 'A	qa-work/geometry-inline074-product/android_inline_remainder074.py' 'A	qa-work/geometry-inline074-product/host_stream074.py' 'A	qa-work/geometry-inline074-product/prior-evidence.json' 'A	qa-work/geometry-inline074-product/test_remainder_static.py' | LC_ALL=C sort)
+          test "$(git diff --name-status --no-renames "$first" "$parent" | LC_ALL=C sort)" = "$expected_correction"
+          git diff --exit-code "$base" HEAD -- bob-android bob-python creative
+          git rev-parse HEAD | tee result/source.txt
+          git rev-parse HEAD^ | tee result/source-parent.txt
+          printf 'Base %s tree %s; source-only parent %s tree %s\n' "$base" "$base_tree" "$parent" "$parent_tree" > result/source-proof.txt
+          echo 'aa160b6f2e947459c8a7411add6f5af8123d7c073c576cc8fa7500f3bee45c87  qa-work/pracus-geometry-inline074-remainder-native.txt' | sha256sum -c
+          echo '5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4  qa-work/geometry070/materialize_git_tree070.py' | sha256sum -c
+          exact="$RUNNER_TEMP/bob-inline-product074-exact"
+          python3 -c "import subprocess; exec(compile(subprocess.check_output(['git','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']),'exact-git-source','exec'))" "$PWD" "$exact" "$GITHUB_SHA" | tee result/exact-current-source.txt
+          (cd "$exact/qa-work/geometry-inline074-product"; echo '139de94c263cc768203b044485cb97c2a1e51e7611567c8d5bcdc1df6a34324b  manifest.sha256' | sha256sum -c; sha256sum -c manifest.sha256)
+          echo 'e813eb9aa3b74c73684fcf1c123a1cc4878fe29320255c8ef198724aa29dd326  '"$exact/qa-work/geometry-inline074-product/prior-evidence.json" | sha256sum -c
+          echo "BOB_INLINE074_ROOT=$exact" >> "$GITHUB_ENV"
+      - name: Exact SDK Java parity and disposable QA APK
+        shell: bash
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}"
+          export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          qa_json="$RUNNER_TEMP/json-20240303-inline074.jar"
+          curl --fail --location --proto '=https' --max-time 60 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$qa_json"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $qa_json" | sha256sum -c
+          cd "$BOB_INLINE074_ROOT"
+          overlay="$PWD/qa-work/geometry-inline074-product"
+          echo '88ec0b5553aeb1bc62a16ed8aff3ae9733b32a0c842aea71edf63936771aba18  qa-work/android_controls.py' | sha256sum -c
+          echo '45a3046c88eb82c37cc5b5de465226b60d4fd150f170d34324443172a48e9432  qa-work/android_input065.py' | sha256sum -c
+          echo 'fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c  bob-android/vendor/jsoup-1.24.1.jar' | sha256sum -c | tee "$proof/pinned-qa-dependency.txt"
+          echo '4aa6f1b6a99d3fdc5e7585df6970cfa3598868c0ee590104bbed1d82f64b0de6  bob-android/build-unsigned.sh' | sha256sum -c
+          echo 'f9877e52729e7bad42e1a73e33b3ae76daacfd6062b8e660910882ff344e073c  qa-work/geometry070/provision_geometry_ci070.py' | sha256sum -c
+          echo '9c9533aa49b34aaec6138970b101a0586fecfbf59d749c061f5aa978baad078c  qa-work/geometry070/asset-manifest.json' | sha256sum -c
+          archive="$RUNNER_TEMP/inline074-manifold4.tgz"
+          curl --fail --location --proto '=https' --max-time 60 --max-filesize 289090 'https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz' -o "$archive"
+          python3 qa-work/geometry070/provision_geometry_ci070.py android qa-work/geometry070/reference "$archive" "$RUNNER_TEMP/inline074-geometry-assets" "$PWD" | tee "$proof/geometry-assets.log"
+          # Preserve the exact pinned original host check. The generated assets stay
+          # outside the projected source until five nonlogger product patches verify.
+          asset_hold="$RUNNER_TEMP/inline074-geometry-assets/verified-android-assets"
+          test ! -e "$asset_hold"
+          mv bob-android/assets/geometry070 "$asset_hold"
+          (cd "$RUNNER_TEMP"; python3 "$overlay/materialize_overlay.py" "$BOB_INLINE074_ROOT") | tee -a "$proof/source-proof.txt"
+          echo '0567f25a7ebbff8264f8e2edc44a272d2103bc5a7279548d2ed64afb4b52c399  bob-android/src/pl/localagent/ai/OfflineGeometryHost070.java' | sha256sum -c
+          test ! -e bob-android/assets/geometry070
+          mv "$asset_hold" bob-android/assets/geometry070
+          python3 - <<'PY' | tee -a "$proof/geometry-assets.log"
+          from pathlib import Path
+          import hashlib,json
+          root=Path('bob-android/assets')
+          pins={n:h for n,h in json.loads(Path('qa-work/geometry070/asset-manifest.json').read_text())['android'].items() if n.startswith('geometry070/')}
+          assert len(pins)==3
+          assert {p.relative_to(root).as_posix() for p in (root/'geometry070').iterdir()}==set(pins)
+          for n,h in pins.items():
+           p=root/n;assert p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).hexdigest()==h,n
+          print('PASS exact original pinned host before overlay, exact unchanged host and three reattached assets')
+          PY
+          test ! -e bob-android/src/pl/localagent/ai/GeometryDiag074.java
+          classes="$RUNNER_TEMP/inline074-classes";mkdir -p "$classes"
+          common="$ANDROID_HOME/platforms/android-35/android.jar:$PWD/bob-android/vendor/jsoup-1.24.1.jar"
+          find bob-android/src -name '*.java' -print > "$RUNNER_TEMP/inline074-source-list.txt"
+          test "$(wc -l < "$RUNNER_TEMP/inline074-source-list.txt")" = 693
+          javac -source 8 -target 8 -encoding UTF-8 -cp "$common" -d "$classes" @"$RUNNER_TEMP/inline074-source-list.txt" 2>&1 | tee "$proof/build.txt"
+          javac -encoding UTF-8 -cp "$qa_json:$classes:$common" -d "$classes" "$overlay/TestGoalBinding073.java"
+          java -Xmx128m -cp "$qa_json:$classes:$common" pl.localagent.ai.TestGoalBinding073 | tee "$proof/regression-summary.txt"
+          grep -q '^PASS exact current goal binding/restart/followup' "$proof/regression-summary.txt"
+          python3 "$overlay/test_product_fixture_static.py" | tee -a "$proof/regression-summary.txt"
+          python3 "$overlay/test_remainder_static.py" | tee -a "$proof/regression-summary.txt"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('bob-android/AndroidManifest.xml');raw=p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='0905d817ccbe1c5274027d4b80e87344b5969be6e665c7fd33dad77f95f49c08'
+          s=raw.decode('utf-8');n='<application android:label';assert s.count(n)==1
+          b=s.replace('versionCode="50"','versionCode="74"').replace('versionName="0.50"','versionName="0.74"').replace(n,'<application android:debuggable="true" android:label').encode()
+          assert hashlib.sha256(b).hexdigest()=='94d7bc473759961fa9aa3a3d73b639c832a411625eefa94a94b5b0472fddffd4';p.write_bytes(b)
+          PY
+          sha256sum bob-android/AndroidManifest.xml | tee "$proof/qa-injections.txt"
+          bash bob-android/build-unsigned.sh 2>&1 | tee -a "$proof/build.txt"
+          keydir="$(mktemp -d "$RUNNER_TEMP/qa-sign.XXXXXX")"
+          trap 'rm -rf -- "$keydir"' EXIT
+          ephemeral="$(openssl rand -hex 18)"
+          keytool -genkeypair -alias qa -keyalg RSA -keysize 2048 -validity 10 -dname 'CN=QA only' -keystore "$keydir/qa.p12" -storetype PKCS12 -storepass "$ephemeral" -keypass "$ephemeral" >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$keydir/qa.p12" --ks-pass "pass:$ephemeral" --ks-key-alias qa --out "$RUNNER_TEMP/Bob-Inline074-QA.apk" bob-android/Bob-AI-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/Bob-Inline074-QA.apk" | grep 'certificate SHA-256 digest' > "$proof/qa-certificate-proof.txt"
+          rm -rf -- "$keydir";trap - EXIT
+          sha256sum "$RUNNER_TEMP/Bob-Inline074-QA.apk" | sed 's@  .*@  Bob-Inline074-QA.apk@' > "$proof/qa-apk-proof.txt"
+          APK="$RUNNER_TEMP/Bob-Inline074-QA.apk" python3 - <<'PY' | tee "$proof/geometry-apk-assets.txt"
+          import os,zipfile,json,hashlib
+          from pathlib import Path
+          pins=json.loads(Path("qa-work/geometry070/asset-manifest.json").read_text())["android"]
+          with zipfile.ZipFile(os.environ['APK']) as z:
+           assert z.testzip() is None
+           assert not any(n.endswith('.gguf') or 'libagent_server' in n for n in z.namelist())
+           for n,h in pins.items():
+            if n.startswith('geometry070/'):
+             b=z.read('assets/'+n);assert hashlib.sha256(b).hexdigest()==h,n;print(n,h,len(b))
+          print('PASS disposable control APK no model or inference engine')
+          PY
+      - name: Actual API35 emulator manual inline geometry scope and receipt
+        shell: bash
+        timeout-minutes: 60
+        run: |
+          set -euo pipefail
+          proof="$PWD/result"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          echo 'no' | avdmanager create avd --force -n bobqa -p "$ANDROID_AVD_HOME/bobqa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/bobqa.ini"
+          emulator -list-avds | grep -Fx bobqa
+          serial=emulator-5554
+          devices="$(timeout 20 adb devices)"
+          test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"
+          setsid emulator -avd bobqa -port 5554 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          ep=$!
+          owned=0
+          source "$BOB_INLINE074_ROOT/qa-work/geometry-inline074-product/scoped_cleanup.sh"
+          trap cleanup_guest EXIT
+          for i in $(seq 1 40); do
+            pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg=''
+            if [ "$pg" = "$ep" ]; then owned=1; break; fi
+            sleep .1
+          done
+          test "$owned" = 1
+          timeout 150 adb wait-for-device
+          for i in $(seq 1 90); do if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi; sleep 4; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb get-serialno | tr -d '\r')" = "$serial"
+          guest_identity
+          test "$(adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          test "$(adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          adb shell input keyevent 82
+          sleep 12
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          test -z "$(adb shell pm list packages pl.localagent.ai.bob | tr -d '\r')"
+          adb install "$RUNNER_TEMP/Bob-Inline074-QA.apk"
+          adb logcat -c
+          export BOB_DISPOSABLE_HISTORY=1 BOB_INLINE074_REVIEWED_REMAINDER_GATE=1 PYTHONPATH="$BOB_INLINE074_ROOT/bob-python:$BOB_INLINE074_ROOT/qa-work"
+          timeout 3300 python3 "$BOB_INLINE074_ROOT/qa-work/geometry-inline074-product/android_inline_remainder074.py" 2>&1 | tee "$proof/ui-result.log"
+          grep -q '^PASS INLINE074 REMAINDER seven actual targeted cases, no full same-run claim$' "$proof/ui-result.log"
+          echo '23382865dc5d29669f0681c8cb1c5b3947745d68eddd29565b8067e047825bfc  result/inline-saved.glb' | sha256sum -c
+          test -s result/inline-receipt.json && test -s result/inline074-input-trace.json && test -s result/inline074-remainder-host-stream.json && test -s result/inline074-product-cases.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          r=Path('result');rows=json.loads((r/'inline074-product-cases.json').read_text())
+          names=['setup_positive_exact_saved_glb','expired_review_no_worker','fresh_review_after_expiry_saf_cancel','project_change_invalidates_old_form','foreign_goal_not_reused','restart_retires_pending_form_no_automatic_run','history_reset_no_stale_offer_or_output']
+          assert [x['case'] for x in rows]==names
+          assert rows[0]['verified_receipts']==2 and rows[0]['review_upper_bound_ms']<25000 and rows[0]['glb_sha']=='23382865dc5d29669f0681c8cb1c5b3947745d68eddd29565b8067e047825bfc'
+          assert rows[1]['review_observed_to_click_ms_lower_bound']>=31000
+          assert rows[2]['verified_receipts']==2 and rows[2]['review_upper_bound_ms']<25000
+          for i in [1,3,4,5,6]: assert rows[i]['worker_calls']==0
+          for i in [1,2,3,5,6]: assert rows[i]['original_unchanged']
+          t=json.loads((r/'inline074-remainder-host-stream.json').read_text());assert not t['fatal_exception'] and not t['error']
+          assert [p['label'] for p in t['phases']]==names and [p['verified'] for p in t['phases']]==[2,0,2,0,0,0,0] and all(p['held']==0 for p in t['phases'])
+          hosts=[x for x in t['records'] if x['tag']=='BobGeometry070'];assert [x['seq'] for x in hosts]==[n for p in t['phases'] for n in p['host_seqs']]
+          events=[x['message'] for x in hosts];assert events.count('HOST_semantic_verified')==4 and events.count('HOST_semantic_held')==0 and events.count('HOST_cleanup_done')==4 and events.count('HOST_receipt_hash_verified')==4
+          print('PASS seven actual targeted remainder cases, exact original retained and all HOST records scoped; prior five separate')
+          PY
+          adb logcat -d -b crash > "$proof/crash.log"
+          test ! -s "$proof/crash.log"
+          adb uninstall pl.localagent.ai.bob
+          echo 'PASS actual Android API35 x86_64 seven targeted remainder cases; prior five proof separate; exact GLB and rollback; no model/physical S25 claim' > "$proof/status.txt"
+      - name: Exact bounded synthetic proof only
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD -- bob-android bob-python
+          emitter=qa-work/geometry-inline074-product/emit_geometry_product074.py
+          printf '%s  %s\n' 'd8e80acf0d7b533fe9bfebbfd2e3ab7b7173ad87e70bbe9187b7e76c59b6b6f4' "$emitter" | sha256sum -c
+          python3 "$emitter" result
+      - name: Remove exact disposable source, APK and verify guest absent
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$RUNNER_TEMP/bob-android-user"
+          test ! -e "$RUNNER_TEMP/bob-android-avd"
+          rm -rf -- "$RUNNER_TEMP/bob-inline-product074-exact" "$RUNNER_TEMP/Bob-Inline074-QA.apk" "$RUNNER_TEMP/inline074-classes" "$RUNNER_TEMP/inline074-source-list.txt" "$RUNNER_TEMP/json-20240303-inline074.jar" "$RUNNER_TEMP/inline074-manifold4.tgz" "$RUNNER_TEMP/inline074-geometry-assets"
