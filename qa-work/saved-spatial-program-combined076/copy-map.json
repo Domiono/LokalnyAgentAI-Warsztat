@@ -1,0 +1,61 @@
+{
+  "base": "171cb8ac4fa32a3a8931756a9b1f8fec3829a84a",
+  "base_manifest_sha256": "7058540162f72217af6a38ae9315f82f481a49234e69f78f74932402b851c61b",
+  "base_paths": 5431,
+  "source": [
+    {
+      "base_sha256": "22f0036d9824b40b846cf129fe6e6a85c7b97b71b8b30b180982b90b84cbd800",
+      "bytes": 8031,
+      "dest": "bob-python/geometry_gui070.py",
+      "patch": "geometry_gui070.py.patch",
+      "patch_sha256": "3ef303f1d4bb6462812c995d4b80bf710344a284e4b4f476b02e56989d4d2fe2",
+      "sha256": "d7a78ea91bff0f7dee868ae067340658f06d2007201afacb11b56f4e9d09dab7"
+    },
+    {
+      "base_sha256": "da145e02bf292b2a3f507092c07f7b173ab514f79442d30fb1476ed1746d0840",
+      "bytes": 203334,
+      "dest": "bob-python/gui.py",
+      "patch": "gui.py.patch",
+      "patch_sha256": "13e8404ec92653a238f886ef24fa36c967ac310225844da6af9bd2da79c96cbf",
+      "sha256": "d69b6c4dd24bdf7c1e8aea9e16d4325bf32d6e1565b95eb17bbfb6e8bb8f9b7e"
+    },
+    {
+      "base_sha256": "7afd0591d727263643cc5e7cb257ec19995d1f230163c62d37ac12208d32c6f7",
+      "bytes": 29709,
+      "dest": "bob-python/program_pilot_panel070.py",
+      "patch": "program_pilot_panel070.py.patch",
+      "patch_sha256": "46b33e39c325d1563044eb410b08138657b21794c123fc1ae2e10665bd482a50",
+      "sha256": "2d994e6e76a036f83dbfd779733ed14dd4dc49f25a5f96017870be026713e5aa"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 8893,
+      "copy": "revision076.py",
+      "dest": "bob-python/revision076.py",
+      "sha256": "7fa669bda961f998a3c02777136c6f5014a67cb6fadeea2f7a57d8b1f74c0bfc"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 3408,
+      "copy": "revision_gui076.py",
+      "dest": "bob-python/revision_gui076.py",
+      "sha256": "4edd9df5226a6a6dd1d7abfed16b50b66bc675f73ec87087571d65c8b7673e02"
+    },
+    {
+      "base_sha256": "9db290f3765f421ce1fd7cb73b762595fc46c30b8daac104693cf7e3c7df96a7",
+      "bytes": 15481,
+      "dest": "bob-python/saved_revision076.py",
+      "patch": "saved_revision076.py.patch",
+      "patch_sha256": "cd17a0d16f3841349382bf819839d52e3b10b2a366b6069c4bebca8feed66e3a",
+      "sha256": "8efc0df1118b03a9328fc6b2ca76f90bb4e585f8994015cd645dcd7e8de3cecf"
+    },
+    {
+      "base_sha256": "3b67993f99f585b2415236b4b8388453901a3d1f7760511c05cd240c7283391b",
+      "bytes": 9541,
+      "dest": "bob-python/saved_spatial_gui076.py",
+      "patch": "saved_spatial_gui076.py.patch",
+      "patch_sha256": "78a832c04b4b5ad01ed0a97e21ccc7a253dfcca247980356e9a2a906ab45c1af",
+      "sha256": "feccf9cb671c90c09a59364b8963a11650341486e1917fe4b99cba8d42259575"
+    }
+  ]
+}
