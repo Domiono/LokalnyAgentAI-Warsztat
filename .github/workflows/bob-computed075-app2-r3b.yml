@@ -1,0 +1,186 @@
+name: Bob 0.75 computed-record blind app2 focused-state final QA (x86 API35)
+on:
+  push:
+    branches: [bob/computed-record075-app2-r3b-probe]
+    paths: ['qa-work/pracus-computed075-app2-r3b.txt']
+permissions:
+  contents: read
+concurrency:
+  group: bob-computed075-app2-r3b-one-shot
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  computed-native:
+    if: github.event_name == 'push' && github.repository == 'Domiono/LokalnyAgentAI-Warsztat' && github.event.repository.private == false && github.ref == 'refs/heads/bob/computed-record075-app2-r3b-probe' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+          path: probe
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+          ref: b8683802acda65e9b063c9967733705f263e75dd
+          path: product
+      - name: Exact source and reviewed probe overlay
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          mkdir result
+          git -C probe rev-parse HEAD | tee result/source.txt
+          base=b8683802acda65e9b063c9967733705f263e75dd
+          base_tree=54f70df3dfaca1b9fdd7d47285e1fab284adb2d2
+          parent=a43bbf31299f0ae3310f0e56aab650ea61831194
+          parent_tree=c8eafc29107e895d9e44453577ab68ced06bafd7
+          manifest=fbf69efb88917df32665ebda89a3adc00f8135de3b5fee11fea2553b4516c1c0
+          [[ "$parent" =~ ^[a-f0-9]{40}$ && "$parent_tree" =~ ^[a-f0-9]{40}$ ]]
+          test "$BEFORE" = "$parent" && test "$AFTER" = "$GITHUB_SHA"
+          test "$(git -C probe rev-parse HEAD)" = "$AFTER"
+          test "$(git -C probe rev-parse HEAD^)" = "$parent"
+          original=b044277963d2f9afb50ec9cd3c9929d49a27659c
+          original_tree=c61be2924134c08c17f143957b5842928b2970ff
+          r2parent=20ec1d82358b4e2ecb9ad876843bb67b58358532
+          r2tree=8e55d8d732440592556eec91a5c8638e3103f9b4
+          test "$(git -C probe rev-parse HEAD^^)" = "$r2parent"
+          test "$(git -C probe rev-parse HEAD^^^)" = "$original"
+          test "$(git -C probe rev-parse HEAD^^^^)" = "$base"
+          test "$(git -C probe rev-parse "$r2parent^{tree}")" = "$r2tree"
+          test "$(git -C probe rev-parse "$original^{tree}")" = "$original_tree"
+          test "$(git -C probe rev-parse "$base^{tree}")" = "$base_tree"
+          test "$(git -C probe rev-parse "$parent^{tree}")" = "$parent_tree"
+          test "$(git -C product rev-parse HEAD)" = "$base" && test "$(git -C product rev-parse HEAD^{tree})" = "$base_tree"
+          test "$(git -C probe ls-tree -r --name-only "$base" | wc -l)" = 5414
+          test "$(git -C probe ls-tree -r --name-only HEAD | wc -l)" = 5429
+          expected=$(printf 'A\tqa-work/computed075/%s\n' README.md build_native.py computed_record075.py emit_proof.py fixture1.json fixture2.json native_test.py scoped_cleanup.sh src/CalcRules.java src/CollectionActivity.java src/CollectionRules.java manifest.sha256 | LC_ALL=C sort)
+          test "$(git -C probe diff --no-renames --name-status "$base" "$original" | LC_ALL=C sort)" = "$expected"
+          test "$(git -C probe diff --no-renames --name-status "$original" "$r2parent" | LC_ALL=C sort)" = "$(printf 'M\tqa-work/computed075/emit_proof.py\nM\tqa-work/computed075/manifest.sha256\nM\tqa-work/computed075/native_test.py')"
+          test "$(git -C probe diff --no-renames --name-status "$r2parent" HEAD^ | LC_ALL=C sort)" = "$(printf 'M\tqa-work/computed075/emit_proof.py\nA\tqa-work/computed075/focused_input075.py\nM\tqa-work/computed075/manifest.sha256\nM\tqa-work/computed075/native_test.py' | LC_ALL=C sort)"
+          git -C probe cat-file blob "$r2parent:qa-work/computed075/manifest.sha256" | sha256sum | grep -Fx '8a51afd9ec63564d2f6e32c8d288596a3a0aa325fceec0490c311e89b7c526a3  -'
+          git -C probe cat-file blob "$original:qa-work/computed075/manifest.sha256" | sha256sum | grep -Fx '1190e770dccec2f519ca38cfafac16af15d1935653460d6b27181499a714e656  -'
+          test "$(git -C probe diff --no-renames --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/workflows/bob-computed075-app2-r3b.yml\nA\tqa-work/pracus-computed075-app2-r3b.txt')"
+          git -C probe diff --exit-code "$base" HEAD -- bob-android bob-python
+          git -C probe cat-file blob HEAD:qa-work/pracus-computed075-app2-r3b.txt | sha256sum | grep -Fx 'c1f65ffc21c4df035d864920a6a8881fb81c1330a6437fb3b4a8120c1e49202d  -'
+          printf 'base=%s\nbase_tree=%s\nparent=%s\nparent_tree=%s\nactivation=%s\nmanifest=%s\n' "$base" "$base_tree" "$parent" "$parent_tree" "$AFTER" "$manifest" | tee result/binding.txt
+          host="$RUNNER_TEMP/bob-computed075-host"
+          test -n "$RUNNER_TEMP" && test "$RUNNER_TEMP" != / && test ! -e "$host" && test ! -L "$host"
+          mkdir "$host";printf '%s\n' "$AFTER" > "$host/owned"
+          echo "BOB_COMPUTED_HOST=$host" >> "$GITHUB_ENV";echo "BOB_COMPUTED_OWNER=$AFTER" >> "$GITHUB_ENV"
+          mkdir "$host/overlay" "$host/apps"
+          python3 - "$parent" "$manifest" "$host/overlay" <<'PY'
+          import hashlib,subprocess,sys
+          from pathlib import Path
+          parent,pin,dest=sys.argv[1:];dest=Path(dest);sha=lambda b:hashlib.sha256(b).hexdigest()
+          def get(n):return subprocess.check_output(['git','-C','probe','cat-file','blob',parent+':qa-work/computed075/'+n],timeout=30)
+          manifest=get('manifest.sha256');assert sha(manifest)==pin
+          expected={'README.md','build_native.py','computed_record075.py','emit_proof.py','fixture1.json','fixture2.json','focused_input075.py','native_test.py','scoped_cleanup.sh','src/CalcRules.java','src/CollectionActivity.java','src/CollectionRules.java'};seen=set()
+          for line in manifest.decode('ascii').splitlines():
+           h,n=line.split('  ',1);assert n in expected and n not in seen;seen.add(n);b=get(n);assert sha(b)==h;p=dest/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
+          assert seen==expected;(dest/'manifest.sha256').write_bytes(manifest)
+          PY
+          (cd "$host/overlay";echo "$manifest  manifest.sha256" | sha256sum -c;sha256sum -c manifest.sha256) | tee result/overlay-hashes.txt
+          python3 -c "import hashlib,subprocess,sys;b=subprocess.check_output(['git','-C','product','cat-file','blob','HEAD:qa-work/geometry070/materialize_git_tree070.py']);assert hashlib.sha256(b).hexdigest()=='5e2d0303c56c3e80448e76e25361909f332bc3ca4e43e87ca81e62de1e9cf9d4';exec(compile(b,'exact-final-git-source','exec'))" "$PWD/product" "$host/source" "$base" | tee result/source-map-proof.json
+          python3 - <<'PY'
+          import json
+          p=json.load(open('result/source-map-proof.json'));assert p['head']=='b8683802acda65e9b063c9967733705f263e75dd' and p['tree']=='54f70df3dfaca1b9fdd7d47285e1fab284adb2d2' and p['tracked_files']==5414 and p['tracked_bytes']==23314869 and p['sha256_manifest']=='6c21fde6355838c529e769790b0cd81f8df0fcff230a76ae9087510a00ab5cd6' and p['checkout_unchanged']
+          PY
+      - name: Pinned host SDK and exact generated synthetic APKs (disposable test cert)
+        shell: bash
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm;sudo chmod a+rw /dev/kvm
+          tool="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit 2>/dev/null || true)";test -x "$tool"
+          echo "$(dirname "$tool")" >> "$GITHUB_PATH";export PATH="$(dirname "$tool"):$PATH"
+          test -n "${JAVA_HOME_21_X64:-}";export JAVA_HOME="$JAVA_HOME_21_X64";export PATH="$JAVA_HOME/bin:$PATH"
+          set +e
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > result/sdk-setup-exit.txt;test "$rc" = 0
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          { printf '%s  %s\n' '4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b' "$ANDROID_HOME/platforms/android-35/android.jar";printf '%s  %s\n' '4097ff9c46c185c6e7214da7fe9b1befb5adeea5cc9ca349270e0249904f9240' "$tools/lib/d8.jar";printf '%s  %s\n' '3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec' "$tools/lib/apksigner.jar";printf '%s  %s\n' '1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7' "$tools/aapt2";printf '%s  %s\n' 'c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a' "$tools/zipalign"; } | sha256sum -c | tee result/sdk-pins.txt
+          test "$BOB_COMPUTED_HOST" = "$RUNNER_TEMP/bob-computed075-host" && test "$(cat "$BOB_COMPUTED_HOST/owned")" = "$GITHUB_SHA"
+          export BOB_COMPUTED075_DISPOSABLE=1
+          set +e
+          timeout 420 python3 "$BOB_COMPUTED_HOST/overlay/build_native.py" "$BOB_COMPUTED_HOST/source" "$PWD/result" "$BOB_COMPUTED_HOST/apps" 2>&1 | tee result/host-build.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$rc" > result/host-build-exit.txt;test "$rc" = 0
+      - name: Actual owned emulator native UI, restart and SAF
+        shell: bash
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          proof="$PWD/result";test "$BOB_COMPUTED_HOST" = "$RUNNER_TEMP/bob-computed075-host" && test "$(cat "$BOB_COMPUTED_HOST/owned")" = "$GITHUB_SHA"
+          overlay="$BOB_COMPUTED_HOST/overlay";export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bob-computed075-android-user";export ANDROID_AVD_HOME="$RUNNER_TEMP/bob-computed075-android-avd"
+          test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME"
+          serial=emulator-5554;devices="$(timeout 20 adb devices)";test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')";export ANDROID_SERIAL="$serial"
+          mkdir "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          cleanup_prelaunch() {
+            local prior=$?;trap - EXIT
+            if [ "$ANDROID_USER_HOME" = "$RUNNER_TEMP/bob-computed075-android-user" ] && [ "$ANDROID_AVD_HOME" = "$RUNNER_TEMP/bob-computed075-android-avd" ] && devices="$(timeout 10 adb devices)" && test -z "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')"; then
+              rm -rf -- "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME";test ! -e "$ANDROID_USER_HOME" && test ! -L "$ANDROID_USER_HOME" && test ! -e "$ANDROID_AVD_HOME" && test ! -L "$ANDROID_AVD_HOME";echo 'PASS exact own fresh prelaunch paths removed; no guest started' > "$proof/prelaunch-cleanup.txt"
+            else echo 'HOLD: prelaunch ownership not confirmed' > "$proof/cleanup-hold.txt";exit 1;fi;exit "$prior"
+          }
+          trap cleanup_prelaunch EXIT
+          echo no | avdmanager create avd --force -n bobcomputed075qa -p "$ANDROID_AVD_HOME/bobcomputed075qa.avd" -k 'system-images;android-35;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/bobcomputed075qa.ini";emulator -list-avds | grep -Fx bobcomputed075qa
+          source "$overlay/scoped_cleanup.sh"
+          setsid emulator -avd bobcomputed075qa -port 5554 -memory 4096 -no-audio -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/computed075-emulator.log" 2>&1 &
+          ep=$!;owned=0;trap cleanup_guest EXIT
+          for i in $(seq 1 40);do pg="$(ps -o pgid= -p "$ep" | tr -d ' ')" || pg='';if [ "$pg" = "$ep" ];then owned=1;break;fi;sleep .1;done;test "$owned" = 1
+          timeout 150 adb -s "$serial" wait-for-device
+          for i in $(seq 1 90);do test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1 && break;sleep 4;done;test "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb -s "$serial" get-serialno | tr -d '\r')" = "$serial";devices="$(timeout 20 adb devices)";test "$(printf '%s\n' "$devices" | awk 'NR>1 && NF{print $1}')" = "$serial";guest_identity
+          printf '%s\n' "$serial" > "$proof/device.txt";adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r' | tee "$proof/api.txt";adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r' | tee "$proof/abi.txt";grep -qx 35 "$proof/api.txt";grep -qx x86_64 "$proof/abi.txt"
+          adb -s "$serial" shell input keyevent 82;sleep 12;export BOB_COMPUTED075_DISPOSABLE=1
+          set +e
+          timeout 1080 python3 "$overlay/native_test.py" "$proof" "$BOB_COMPUTED_HOST/apps" 2>&1 | tee "$proof/native-test.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$rc" > "$proof/native-test-exit.txt";test "$rc" = 0
+          python3 - "$proof" <<'PY'
+          import sys,json
+          from pathlib import Path
+          p=Path(sys.argv[1]);h=json.loads((p/'host-proof.json').read_bytes());n=json.loads((p/'native-proof.json').read_bytes());assert n['status']=='PASS_ACTUAL_X86_API35_COMPUTED_RECORDS_APP2_FOCUSED_UI_RESTART_SAF' and len(n['cases'])==1 and len(h['cases'])==2 and n['cases'][0]['case']==h['cases'][1]['case']==2 and n['input_receipts']==22
+          for a,b in [(n['cases'][0],h['cases'][1])]:assert a['package']==b['package'] and a['actual_installed_apk_sha256']==b['apk_sha'] and a['invalid_row_held'] and a['cancel_preserved_files'] and a['existing_original_preserved'] and a['uninstalled'] and len(a['exports'])==2 and len(a['exact_ui_results'])==2
+          PY
+      - name: Exact owned guest and host cleanup and terminal status
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$PWD/result";mkdir -p "$proof";test -n "${RUNNER_TEMP:-}" && test "$RUNNER_TEMP" != / && test -d "$RUNNER_TEMP"
+          host="$RUNNER_TEMP/bob-computed075-host"
+          if [ -e "$RUNNER_TEMP/bob-computed075-android-user" ] || [ -L "$RUNNER_TEMP/bob-computed075-android-user" ] || [ -e "$RUNNER_TEMP/bob-computed075-android-avd" ] || [ -L "$RUNNER_TEMP/bob-computed075-android-avd" ];then echo 'HOLD exact own emulator scratch not absent' > "$proof/cleanup-hold.txt";exit 1;fi
+          if [ -e "$host" ] || [ -L "$host" ];then
+            test ! -L "$host";test "$BOB_COMPUTED_HOST" = "$host";test "$BOB_COMPUTED_OWNER" = "$GITHUB_SHA";test "$(cat "$host/owned")" = "$GITHUB_SHA"
+            if [ -d "$host/source" ];then python3 - "$host/source" <<'PY'
+          import sys,hashlib,json
+          from pathlib import Path
+          s=Path(sys.argv[1]);m={p.relative_to(s).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in s.rglob('*') if p.is_file()};assert len(m)==5414 and hashlib.sha256((json.dumps(m,sort_keys=True,indent=2,ensure_ascii=False)+'\n').encode()).hexdigest()=='6c21fde6355838c529e769790b0cd81f8df0fcff230a76ae9087510a00ab5cd6'
+          PY
+            fi
+            rm -rf -- "$host"
+          fi
+          test ! -e "$host" && test ! -L "$host";log="$RUNNER_TEMP/computed075-emulator.log";if [ -e "$log" ] || [ -L "$log" ];then test ! -L "$log";test -f "$proof/android-runtime.log";rm -- "$log";fi;test ! -e "$log" && test ! -L "$log"
+          echo 'PASS exact own materialized source, test APK/key scratch and guest paths absent' | tee "$proof/cleanup-host.log"
+          if test -f "$proof/native-test-exit.txt" && grep -qx 0 "$proof/native-test-exit.txt";then grep -q '^PASS exact own emulator serial emulator-5554 process group [0-9][0-9]* exited and reaped (wait=0), disposable guest paths absent$' "$proof/android-runtime.log";grep -qx 0 "$proof/host-build-exit.txt";echo 'PASS actual x86 API35 blind generated app2 UI/restart and local SAF; original app1 proven separate; no phone compiler or model inference' > "$proof/status.txt";fi
+      - name: Bounded exact synthetic text evidence, no payload upload
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C probe diff --exit-code HEAD -- bob-android bob-python;test -f result/binding.txt
+          parent="$(sed -n 's/^parent=//p' result/binding.txt)";[[ "$parent" =~ ^[a-f0-9]{40}$ ]];test "$(git -C probe rev-parse HEAD^)" = "$parent"
+          raw="$(mktemp "$RUNNER_TEMP/computed075-emitter.XXXXXX")";trap 'rm -f -- "$raw";test ! -e "$raw" && test ! -L "$raw"' EXIT
+          git -C probe cat-file blob "$parent:qa-work/computed075/emit_proof.py" > "$raw";echo "f37245f9664ef90673d8122ef50eae194d201d98db783adcd3a57eaa4c58357b  $raw" | sha256sum -c;python3 "$raw" result
