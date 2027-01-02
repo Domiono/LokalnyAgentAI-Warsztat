@@ -22,6 +22,8 @@ final class BrowserPanel extends LinearLayout {
  private final EditText field;private final TextView message,body;private final LinearLayout links;private final ScrollView scroll;
  private final Button share,external,back,forward066;private final ArrayDeque<Entry> history=new ArrayDeque<>(),future066=new ArrayDeque<>();
  private Entry current;private boolean loading=false,closed=false;
+ interface VisualOwner076 {String stamp()throws Exception;}
+ private VisualOwner076 visualOwner076;private final VisualHandoff076.Ticket visualTicket076=new VisualHandoff076.Ticket();
  // Optional audited host review, default OFF; ordinary browser unchanged.
  private NativeBrowserReview070 review070;private BrowserReviewUi071 reviewUi071;private BrowserReviewUi071.Owner owner071;private Button reviewButton071,scopeButton072;
  BrowserPanel(Activity a,ToChat callback){super(a);host=a;this.callback=callback;setOrientation(VERTICAL);setBackgroundColor(Color.rgb(20,21,24));setPadding(dp(12),dp(8),dp(12),dp(8));
@@ -44,8 +46,19 @@ final class BrowserPanel extends LinearLayout {
  private Button button(String s,View.OnClickListener fn){Button b=new Button(host);b.setText(s);b.setAllCaps(false);b.setOnClickListener(fn);return b;}
  private void say(String s){message.setText(s==null?"Nie udało się wykonać operacji.":s);}
  private void refresh(){refreshCeiling072();if(reviewButton071!=null)reviewButton071.setEnabled(!loading);back.setEnabled(!loading&&!history.isEmpty());forward066.setEnabled(!loading&&!future066.isEmpty());share.setEnabled(!loading&&current!=null);external.setEnabled(!loading&&current!=null&&"web".equals(current.evidence.optString("kind")));}
- void openVisual(String u){try(TurnCeiling071.Scope scoped=reviewScope071()){if(loading)return;if(!TurnCeiling071.permits(TurnCeiling071.Effect.PUBLIC_READ)){say(TurnCeiling071.MESSAGE);return;}try{host.startActivityForResult(new Intent(host,VisualBrowserActivity.class).putExtra("address",u),VISUAL_REQUEST);}catch(Exception e){say("Nie udało się otworzyć wizualnej przeglądarki.");}}}
- void openFromVisual(String address){open(address);} // address handoff is a fresh read, not visual DOM capture.
+ void installVisualOwner076(VisualOwner076 owner){visualOwner076=owner;}
+ void openVisual(String u){try(TurnCeiling071.Scope scoped=reviewScope071()){if(loading||closed||getVisibility()!=View.VISIBLE||visualTicket076.pending()||visualOwner076==null)return;if(!TurnCeiling071.permits(TurnCeiling071.Effect.PUBLIC_READ)){say(TurnCeiling071.MESSAGE);return;}try{
+  final String stamp=visualOwner076.stamp();final String ticket=visualTicket076.issue(stamp);
+  host.startActivityForResult(new Intent(host,VisualBrowserActivity.class).putExtra("address",u).putExtra(VisualHandoff076.EXTRA,ticket),VISUAL_REQUEST);
+ }catch(Exception e){visualTicket076.cancel();say("Nie udało się otworzyć wizualnej przeglądarki.");}}}
+ void cancelVisual076(String ticket){if(ticket==null)visualTicket076.cancel();else visualTicket076.cancel(ticket);}
+ String acceptVisual076(String ticket,String address){try(TurnCeiling071.Scope scoped=reviewScope071()){
+  String stamp=null,selected=null;boolean allowed=!loading&&!closed&&getVisibility()==View.VISIBLE&&visualOwner076!=null&&TurnCeiling071.permits(TurnCeiling071.Effect.PUBLIC_READ);
+  if(allowed)try{stamp=visualOwner076.stamp();selected=BrowserPolicy.address(address);}catch(Exception e){allowed=false;}
+  if(!visualTicket076.accept(ticket,stamp,allowed)){say(TurnCeiling071.permits(TurnCeiling071.Effect.PUBLIC_READ)?"Nie potwierdzono bieżącego wybranego adresu.":TurnCeiling071.MESSAGE);return null;}
+  return selected;
+ }}
+ void openFromVisual(String address){open(address);} // accepted address handoff is a fresh read, not visual DOM capture.
  // Host-only integration points. Expose exact returned preview in a review
  // dialog; never approve using an old token or a user/model-supplied URL.
  void configureReview070(NativeBrowserReview070 next)throws Exception{
@@ -110,5 +123,5 @@ final class BrowserPanel extends LinearLayout {
  private void render(){Entry e=current;if(e==null){body.setText("");links.removeAllViews();refresh();return;}field.setText(e.address);body.setText(e.text);links.removeAllViews();for(String[] l:e.links){final String u=l[0];Button b=button(l[1]+"\n"+u,v->open(u));b.setGravity(android.view.Gravity.START|android.view.Gravity.CENTER_VERTICAL);links.addView(b,new LayoutParams(-1,-2));}scroll.post(()->scroll.scrollTo(0,0));refresh();}
  boolean goBack(){if(loading||history.isEmpty())return false;if(current!=null){future066.addLast(current);while(future066.size()>12)future066.removeFirst();}current=history.removeLast();notifyReview070(current);render();say("Poprzedni odczyt, bez ponownego połączenia.");return true;}
  boolean goForward066(){if(loading||future066.isEmpty())return false;if(current!=null){history.addLast(current);while(history.size()>12)history.removeFirst();}current=future066.removeLast();notifyReview070(current);render();say("Następny zapisany odczyt, bez ponownego połączenia.");return true;}
- void close(){closed=true;if(review070!=null)review070.close();worker.shutdownNow();}
+ void close(){closed=true;visualTicket076.cancel();if(review070!=null)review070.close();worker.shutdownNow();}
 }
