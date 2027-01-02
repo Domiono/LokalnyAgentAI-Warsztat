@@ -1,0 +1,18 @@
+{
+  "glb_sha": "23382865dc5d29669f0681c8cb1c5b3947745d68eddd29565b8067e047825bfc",
+  "parts": [
+    {
+      "source_bytes": 146,
+      "receipt_bytes": 368,
+      "source_sha": "b74789667c0efe586012354ad95a43a80f44314d291ab80779e3779de6ac7d11",
+      "receipt_sha": "42ad76e95ef6be200a022856515bd0080319d97581229c2f957acb541cba52a4"
+    },
+    {
+      "source_bytes": 149,
+      "receipt_bytes": 368,
+      "source_sha": "4ac58eeee4e2dfa75e87e8475d9453857ab11c0eea44799c1e99d31a5693ca12",
+      "receipt_sha": "9414882752f184eee4cdb4285307ae2f5ca70250fc50e8c6126131724018dc1e"
+    }
+  ],
+  "glb_bytes": 2028
+}

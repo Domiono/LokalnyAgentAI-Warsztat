@@ -1,0 +1,42 @@
+[
+  {
+    "after": "39a1389ede8f268ead8410d2116cf77fb0fe8f9187531a28d910e0a68273e5a7",
+    "before": null,
+    "bytes": 2358,
+    "dest": "bob-android/src/pl/localagent/ai/GeometryGoalBinding073.java",
+    "patch": "GeometryGoalBinding073.java.patch",
+    "patch_sha": "0438b49f7fdde2404abccd633e0229c006262f142920951bb979d3f5f0e97749"
+  },
+  {
+    "after": "1517366abc521da40d9dbd2afdd908f3df43640d76768b24ca4b360780f24073",
+    "before": null,
+    "bytes": 10732,
+    "dest": "bob-android/src/pl/localagent/ai/GeometryGoalInline073.java",
+    "patch": "GeometryGoalInline073.java.patch",
+    "patch_sha": "3ccda69acaa56516ec3fb39254941827f4c0e1a579dfb41ac0c8160560e16201"
+  },
+  {
+    "after": "c948023281f716930ca2a36231b6dcd7bbebbe6f50a8ecfe14013d924b5d4f14",
+    "before": "61bf1135c4f2ab3a5e1bd955cabb907899e8ce76880706ea1c890abfa56b0046",
+    "bytes": 16203,
+    "dest": "bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java",
+    "patch": "GeometryPilotAndroid070.java.patch",
+    "patch_sha": "4aaed14a9766788b9689c4a77d22bafe9557d5303bb8196c48640c2d3f67e727"
+  },
+  {
+    "after": "3f304fa3739c893c6c6f4dd07bc823b60dabc16d228cae4ae87b8db728d9f5a8",
+    "before": "0791d63a04a8e2690b3f6d46162c5a07902ea3e27983d29cc22e89c1e42a3f50",
+    "bytes": 10063,
+    "dest": "bob-android/src/pl/localagent/ai/GeometryTypedPlan070.java",
+    "patch": "GeometryTypedPlan070.java.patch",
+    "patch_sha": "97349de6d09c48e0d43c536de5deb4ce1cdd72e9fdb1f84bbe6abed3a80b7e50"
+  },
+  {
+    "after": "53a0dec45670ae6b51887f4617620d7b160d3fa0a3aa152ce0aeb1971cab7a88",
+    "before": "4e6636a07d3feb5bf5b60199c8f17b24dce3b3b5897867af34b9dcc576abcc21",
+    "bytes": 1110204,
+    "dest": "bob-android/src/pl/localagent/ai/MainActivity.java",
+    "patch": "MainActivity.java.patch",
+    "patch_sha": "16fa78f1c33bf2c7314b64fab69aa93f11acb9485dab70405f18034743fa1562"
+  }
+]

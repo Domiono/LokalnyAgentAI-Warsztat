@@ -1,0 +1,98 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryTypedPlan070.java
++++ b/bob-android/src/pl/localagent/ai/GeometryTypedPlan070.java
+@@ -7,15 +7,23 @@
+ final class GeometryTypedPlan070 {
+  enum Form{BOX,SPHERE,CYLINDER}
+  enum Op{BASE,UNION,DIFFERENCE,INTERSECTION}
++ enum Axis{X,Y,Z}
++ static final class Rotation {
++  final Axis axis;final double degrees;private final double[] pivotCm;
++  Rotation(Axis a,double angle,double[] pivot)throws IOException{need(a!=null&&angle!=0,"Jawna oś i kąt.");finite(angle,-180,180);cm(pivot,-500,500);axis=a;degrees=angle;pivotCm=pivot.clone();}
++ }
+  static void need(boolean b,String why)throws IOException{if(!b)throw new IOException(why);}
+  static double finite(double x,double lo,double hi)throws IOException{need(Double.isFinite(x)&&x>=lo&&x<=hi,"Wartość poza zakresem.");return x;}
+  static String n(double x){return BigDecimal.valueOf(x).stripTrailingZeros().toPlainString();}
+  static String vec(double[] a){return "["+n(a[0])+","+n(a[1])+","+n(a[2])+"]";}
+  static double[] cm(double[] a,double lo,double hi)throws IOException{need(a!=null&&a.length==3,"Trzy wymiary.");double[] b=new double[3];for(int i=0;i<3;i++)b[i]=finite(a[i],lo,hi)/100.0;return b;}
+  static final class Part{
+-  final Form form;final Op op;private final double[] dimensions,center;
+-  Part(Form f,Op o,double[] d,double[] c)throws IOException{
+-   need(f!=null&&o!=null,"Wybierz bryłę i działanie.");form=f;op=o;center=cm(c,-500,500);
++  final Form form;final Op op;private final double[] dimensions,center,placement,pivot;private final Rotation rotation;
++  Part(Form f,Op o,double[] d,double[] c)throws IOException{this(f,o,d,c,null);}
++  Part(Form f,Op o,double[] d,double[] c,Rotation rot)throws IOException{
++   need(f!=null&&o!=null,"Wybierz bryłę i działanie.");form=f;op=o;center=cm(c,-500,500);rotation=rot;
++   if(rot==null){pivot=new double[]{0,0,0};placement=center.clone();}
++   else{pivot=cm(rot.pivotCm,-500,500);placement=new double[3];for(int i=0;i<3;i++){placement[i]=BigDecimal.valueOf(c[i]).add(BigDecimal.valueOf(rot.pivotCm[i])).movePointLeft(2).doubleValue();finite(placement[i],-5,5);}}
+    need(d!=null&&d.length==3,"Trzy pola wymiarów.");dimensions=new double[3];
+    if(f==Form.BOX){for(int i=0;i<3;i++)dimensions[i]=finite(d[i],.5,500)/100.0;}
+    else if(f==Form.SPHERE){dimensions[0]=finite(d[0],.5,250)/100.0;need(d[1]==0&&d[2]==0,"Kula ma tylko promień.");}
+@@ -25,19 +33,25 @@
+    if(form==Form.BOX)s="{\"op\":\"box\",\"size\":"+vec(dimensions)+"}";
+    else if(form==Form.SPHERE)s="{\"op\":\"sphere\",\"radius\":"+n(dimensions[0])+",\"segments\":32}";
+    else s="{\"height\":"+n(dimensions[0])+",\"op\":\"cylinder\",\"radiusHigh\":"+n(dimensions[2])+",\"radiusLow\":"+n(dimensions[1])+",\"segments\":64}";
+-   if(center[0]!=0||center[1]!=0||center[2]!=0)s="{\"op\":\"translate\",\"shape\":"+s+",\"value\":"+vec(center)+"}";
++   if(rotation!=null){if(nonzero(pivot))s=transform("translate",s,new double[]{-pivot[0],-pivot[1],-pivot[2]});double[] v=new double[3];v[rotation.axis.ordinal()]=rotation.degrees;s=transform("rotate",s,v);}
++   if(nonzero(placement))s=transform("translate",s,placement);
+    return s;
+   }
++  static boolean nonzero(double[] v){return v[0]!=0||v[1]!=0||v[2]!=0;}
++  static String transform(String op,String s,double[] v){return "{\"op\":\""+op+"\",\"shape\":"+s+",\"value\":"+vec(v)+"}";}
++  int depth(){return (rotation==null?0:1+(nonzero(pivot)?1:0))+(nonzero(placement)?1:0);}
+   int cost(){return form==Form.BOX?12:form==Form.SPHERE?2048:256;}
+-  String summary(){String f=form==Form.BOX?"Prostopadłościan (X/Y/Z)":form==Form.SPHERE?"Kula (promień)":"Walec/stożek (wysokość/promienie dolny/górny)";String action=op==Op.BASE?"Początek":op==Op.UNION?"Dodaj":op==Op.DIFFERENCE?"Wytnij":"Część wspólna";return action+" · "+f+" "+n(dimensions[0]*100)+(form==Form.SPHERE?"":" / "+n(dimensions[1]*100)+" / "+n(dimensions[2]*100))+" cm; środek "+n(center[0]*100)+" / "+n(center[1]*100)+" / "+n(center[2]*100)+" cm";}
++  String summary(){String f=form==Form.BOX?"Prostopadłościan (X/Y/Z)":form==Form.SPHERE?"Kula (promień)":"Walec/stożek (wysokość/promienie dolny/górny)";String action=op==Op.BASE?"Początek":op==Op.UNION?"Dodaj":op==Op.DIFFERENCE?"Wytnij":"Część wspólna";return action+" · "+f+" "+n(dimensions[0]*100)+(form==Form.SPHERE?"":" / "+n(dimensions[1]*100)+" / "+n(dimensions[2]*100))+" cm; "+(rotation==null?"środek ":"przesunięcie po obrocie ")+n(center[0]*100)+" / "+n(center[1]*100)+" / "+n(center[2]*100)+" cm"+(rotation==null?"":"; obrót wokół osi "+rotation.axis+", "+n(rotation.degrees)+"° (reguła prawej dłoni), lokalny punkt osi przed obrotem "+vec(rotation.pivotCm)+" cm");}
+  }
+  static final class Check {
+-  private final double[] origin;final boolean clear;final double distance;
+-  Check(double x,double y,double z,boolean clear,double fromTop)throws IOException{
+-   origin=cm(new double[]{x,y,z},-1500,1500);this.clear=clear;distance=clear?0:finite(fromTop,.05,3000)/100.0;
++  private final double[] origin;final boolean clear;final double distance;final Axis axis;final int direction;private final boolean legacy;
++  Check(double x,double y,double z,boolean clear,double fromTop)throws IOException{this(x,y,z,clear,clear?0:fromTop,Axis.Z,-1,true);}
++  Check(double x,double y,double z,boolean clear,double distance,Axis axis,int direction)throws IOException{this(x,y,z,clear,distance,axis,direction,false);}
++  private Check(double x,double y,double z,boolean clear,double dist,Axis a,int sign,boolean old)throws IOException{
++   need(a!=null&&(sign==1||sign==-1)&&(!clear||dist==0),"Jawna oś, kierunek i kontrola.");axis=a;direction=sign;legacy=old;origin=cm(new double[]{x,y,z},-1500,1500);this.clear=clear;distance=clear?0:finite(dist,.05,3000)/100.0;
+   }
+-  GeometryReceiptBridge070.Ray ray()throws Exception{return new GeometryReceiptBridge070.Ray(origin,2,-1,clear,clear?0:Math.max(.00001,distance-.001),clear?0:distance+.001);}
+-  String summary(){return "Pionowo w dół od "+n(origin[0]*100)+" / "+n(origin[1]*100)+" / "+n(origin[2]*100)+" cm: "+(clear?"wolny przelot":"pierwsza powierzchnia po "+n(distance*100)+" cm (±1 mm)");}
++  GeometryReceiptBridge070.Ray ray()throws Exception{return new GeometryReceiptBridge070.Ray(origin,axis.ordinal(),direction,clear,clear?0:Math.max(.00001,distance-.001),clear?0:distance+.001);}
++  String summary(){return (legacy?"Pionowo w dół od ":"Wzdłuż osi "+axis+" w kierunku "+(direction==1?"+":"-")+" od ")+n(origin[0]*100)+" / "+n(origin[1]*100)+" / "+n(origin[2]*100)+" cm: "+(clear?"wolny przelot":"pierwsza powierzchnia po "+n(distance*100)+" cm (±1 mm)");}
+  }
+  private final byte[] source;private final double[] material,lo,hi;final int holes;private final Check[] checks;private final Part[] retainedParts;final String human;final double maxVolume;
+  GeometryTypedPlan070(List<Part> input,double[] m,double[] loCm,double[] hiCm,int holes,List<Check> checks)throws Exception{
+@@ -47,19 +61,19 @@
+   need(holes>=0&&holes<=20,"Liczba otworów.");this.holes=holes;this.checks=checks.toArray(new Check[0]);double vmax=1;
+   for(int i=0;i<3;i++)vmax*=hi[i]-lo[i];maxVolume=Math.min(1000,vmax+1.e-6);need(maxVolume>1.e-10,"Nieprawidłowa objętość.");
+   StringBuilder human=new StringBuilder("Bryły i działania — cm, osie X/Y/Z; Z jest wysokością:\n");
+-  int cost=0,depth=0;String shape=null;Op group=null;List<String> groupShapes=new ArrayList<>();
+-  for(int i=0;i<input.size();i++){Part p=input.get(i);need(p!=null&&(i==0?p.op==Op.BASE:p.op!=Op.BASE),"Kolejność brył.");cost+=p.cost();need(cost<=16000,"Budżet siatki.");
++  int cost=0,depth=0,shapeDepth=0,groupDepth=0,nodes=0;String shape=null;Op group=null;List<String> groupShapes=new ArrayList<>();
++  for(int i=0;i<input.size();i++){Part p=input.get(i);need(p!=null&&(i==0?p.op==Op.BASE:p.op!=Op.BASE),"Kolejność brył.");cost+=p.cost();nodes+=1+p.depth();need(cost<=16000,"Budżet siatki.");
+    human.append(i+1).append(". ").append(p.summary()).append('\n');
+-   if(i==0){shape=p.shape();continue;}
+-   if(group!=p.op){if(group!=null){shape=combine(group,groupShapes);depth++;}group=p.op;groupShapes=new ArrayList<>();groupShapes.add(shape);}
+-   groupShapes.add(p.shape());
++   if(i==0){shape=p.shape();shapeDepth=p.depth();continue;}
++   if(group!=p.op){if(group!=null){shape=combine(group,groupShapes);depth++;nodes++;shapeDepth=groupDepth+1;}group=p.op;groupShapes=new ArrayList<>();groupShapes.add(shape);groupDepth=shapeDepth;}
++   groupShapes.add(p.shape());groupDepth=Math.max(groupDepth,p.depth());
+   }
+-  if(group!=null){shape=combine(group,groupShapes);depth++;}need(depth<=5,"Limit złożoności.");
++  if(group!=null){shape=combine(group,groupShapes);depth++;nodes++;shapeDepth=groupDepth+1;}need(depth<=5&&shapeDepth<=7&&nodes<=40,"Limit złożoności.");
+   double[] rgb={material[0],material[1],material[2]};
+   String text="{\"material\":{\"baseColor\":"+vec(rgb)+",\"metallic\":"+n(material[3])+",\"roughness\":"+n(material[4])+"},\"schema\":\"bob.csg.1\",\"shape\":"+shape+",\"units\":\"m\"}";
+   source=text.getBytes(StandardCharsets.UTF_8);need(source.length<=16384,"Limit recepty.");
+   human.append("Kolor RGB ").append(vec(rgb)).append(", metaliczność ").append(n(material[3])).append(", szorstkość ").append(n(material[4])).append("\nOczekiwane granice od ").append(vec(lo)).append(" do ").append(vec(hi)).append(" m; liczba otworów przelotowych ").append(holes).append(".\n");
+-  for(Check c:this.checks){need(c!=null&&c.origin[2]>=hi[2],"Punkt kontroli musi być ponad modelem.");human.append(c.summary()).append('\n');}
++  for(Check c:this.checks){need(c!=null&&(c.direction==-1?c.origin[c.axis.ordinal()]>=hi[c.axis.ordinal()]:c.origin[c.axis.ordinal()]<=lo[c.axis.ordinal()]),"Punkt kontroli musi być poza modelem.");human.append(c.summary()).append('\n');}
+   human.append("Sprawdzę zamkniętą, spójną siatkę, materiał, granice i zadane promienie; objętość dodatnią nie większą niż obwiednia. Podgląd geometrii, nie render fotograficzny.");this.human=human.toString();
+  }
+  static String combine(Op o,List<String> shapes){return "{\"op\":\""+(o==Op.UNION?"union":o==Op.DIFFERENCE?"difference":"intersection")+"\",\"shapes\":["+String.join(",",shapes)+"]}";}
+@@ -73,7 +87,7 @@
+  byte[] source(){return source.clone();}
+  /** Exact existing typed form facts for independently checked multi-part host assembly. */
+  String assemblyApproved(){
+-  StringJoiner ray=new StringJoiner(",","[","]");for(Check r:checks)ray.add("{\"origin\":"+vec(r.origin)+",\"axis\":2,\"direction\":-1,\"hit\":"+(!r.clear)+"}");
++  StringJoiner ray=new StringJoiner(",","[","]");for(Check r:checks)ray.add("{\"origin\":"+vec(r.origin)+",\"axis\":"+r.axis.ordinal()+",\"direction\":"+r.direction+",\"hit\":"+(!r.clear)+"}");
+   return "{\"geometry\":"+sourceText()+",\"proof\":{\"bounds\":["+vec(lo)+","+vec(hi)+"],\"genus\":"+holes+",\"volume_range\":[0.0000000001,"+n(maxVolume)+"],\"rays\":"+ray+"}}";
+  }
+  GeometryReceiptBridge070 bridge()throws Exception{GeometryReceiptBridge070.Ray[] r=new GeometryReceiptBridge070.Ray[checks.length];for(int i=0;i<r.length;i++)r[i]=checks[i].ray();return new GeometryReceiptBridge070(source,material,lo,hi,holes,1.e-10,maxVolume,r);}
