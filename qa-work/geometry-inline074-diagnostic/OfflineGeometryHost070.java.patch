@@ -1,0 +1,24 @@
+--- a/bob-android/src/pl/localagent/ai/OfflineGeometryHost070.java
++++ b/bob-android/src/pl/localagent/ai/OfflineGeometryHost070.java
+@@ -34,17 +34,17 @@
+  private static boolean admitted(Context c){
+   ActivityManager am=(ActivityManager)c.getSystemService(Context.ACTIVITY_SERVICE);if(am==null)return false;
+   ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();am.getMemoryInfo(m);
+-  return !m.lowMemory&&m.availMem>=Math.max(768L*1024*1024,2L*m.threshold);
++  GeometryDiag074.numbers("host_ram_mib",m.availMem/(1024*1024),m.threshold/(1024*1024),m.lowMemory);return !m.lowMemory&&m.availMem>=Math.max(768L*1024*1024,2L*m.threshold);
+  }
+  // Host UI must supply observed text-worker idle state and explicit permission.
+  // This prototype is not registered at any production route.
+  static OfflineGeometryHost070 start(Context context,boolean featureEnabled,boolean explicitReview,boolean textModelIdle,
+        byte[] shell,byte[] worker,String source,String expectedSourceSha,Verifier verifier,Completion callback)throws Exception{
+-  need(Looper.myLooper()==Looper.getMainLooper()&&featureEnabled&&explicitReview&&textModelIdle&&admitted(context));
++  GeometryDiag074.mark("host_start_enter");boolean allowed=Looper.myLooper()==Looper.getMainLooper()&&featureEnabled&&explicitReview&&textModelIdle&&admitted(context);GeometryDiag074.flags("host_admission",allowed);need(allowed);
+   need(shell!=null&&shell.length<=8192&&worker!=null&&worker.length<=MAX_WORKER);shell=shell.clone();worker=worker.clone();
+-  need(SHELL_SHA.equals(sha(shell))&&WORKER_SHA.equals(sha(worker)));
++  need(SHELL_SHA.equals(sha(shell))&&WORKER_SHA.equals(sha(worker)));GeometryDiag074.mark("host_assets_exact");
+   need(source!=null&&source.getBytes(StandardCharsets.UTF_8).length<=16384&&sha(source.getBytes(StandardCharsets.UTF_8)).equals(expectedSourceSha)&&verifier!=null&&callback!=null);
+-  return new OfflineGeometryHost070(context,shell,worker,source,expectedSourceSha,verifier,callback);
++  GeometryDiag074.digest("host_source_exact",expectedSourceSha,source.getBytes(StandardCharsets.UTF_8).length);return new OfflineGeometryHost070(context,shell,worker,source,expectedSourceSha,verifier,callback);
+  }
+  private OfflineGeometryHost070(Context context,byte[] shell,byte[] worker,String source,String sourceSha,Verifier verifier,Completion cb){
+   this.id=nonce();this.source=source;this.sourceSha=sourceSha;this.workerBytes=worker.length;this.workerEncoded=Base64.encodeToString(worker,Base64.NO_WRAP);this.verifier=verifier;this.callback=cb;

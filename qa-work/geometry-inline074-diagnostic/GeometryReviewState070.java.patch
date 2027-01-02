@@ -1,0 +1,24 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryReviewState070.java
++++ b/bob-android/src/pl/localagent/ai/GeometryReviewState070.java
+@@ -16,7 +16,7 @@
+  static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte q:b)s.append(String.format(Locale.ROOT,"%02x",q&255));return s.toString();}
+  static String sha(byte[] b)throws Exception{return hex(MessageDigest.getInstance("SHA-256").digest(b));}
+  private String seal(String purpose,String value)throws Exception{Mac m=Mac.getInstance("HmacSHA256");m.init(new SecretKeySpec(key,"HmacSHA256"));return hex(m.doFinal(("BOB-CsgUI070/1\0"+purpose+"\0"+epoch+"\0"+scope+"\0"+until+"\0"+value).getBytes(StandardCharsets.UTF_8)));}
+- private boolean current(String s){return enabled&&s!=null&&s.matches("[a-f0-9]{64}")&&s.equals(scope)&&clock.ms()<=until;}
++ private boolean current(String s){if(!(enabled&&s!=null&&s.matches("[a-f0-9]{64}")&&s.equals(scope))){GeometryDiag074.mark("state_scope_held");return false;}long now=clock.ms();boolean live=now<=until;GeometryDiag074.numbers("state_ttl_remaining",until-now,0,live);return live;}
+  private boolean same(String a,String b){return a!=null&&b!=null&&MessageDigest.isEqual(a.getBytes(StandardCharsets.US_ASCII),b.getBytes(StandardCharsets.US_ASCII));}
+  GeometryReviewState070(boolean enabled,byte[] privateKey,Clock clock)throws Exception{need(privateKey!=null&&privateKey.length==32&&clock!=null);this.enabled=enabled;key=privateKey.clone();this.clock=clock;}
+  static final class Draft{final String token,text;Draft(String a,String b){token=a;text=b;}}
+@@ -50,9 +50,9 @@
+   need(r!=null&&same(review,r.token)&&assemblyReviewedPlan!=null);long owner=epoch;need(current(currentScope)&&owns(owner)&&same(review,r.token)&&assemblyReviewedPlan!=null);return assemblyReviewedPlan.parts();
+  }
+  synchronized GeometryAssemblyWork071 selectAssembly(String token,String currentScope,boolean explicit,boolean confirmedIdle)throws Exception{
+-  need(same(offer,token)&&assemblyPlan!=null&&assemblyActive==null&&active==null);long owner=epoch;
+-  try{need(current(currentScope)&&owns(owner)&&explicit&&confirmedIdle&&same(offer,token));long newUntil=deadline(owner,75000);offer=null;until=newUntil;
+-   GeometryAssemblyWork071 candidate=new GeometryAssemblyWork071(owner,seal("assembly-compute",sha(assemblyPlan.plan())),assemblyPlan,assemblyPrior);need(owns(owner));assemblyActive=candidate;return candidate;
++  boolean owned=same(offer,token)&&assemblyPlan!=null&&assemblyActive==null&&active==null;GeometryDiag074.flags("assembly_draft_token_owned",owned);need(owned);long owner=epoch;
++  try{boolean allowed=current(currentScope)&&owns(owner)&&explicit&&confirmedIdle&&same(offer,token);GeometryDiag074.flags("assembly_select_allowed",allowed);need(allowed);long newUntil=deadline(owner,75000);offer=null;until=newUntil;
++   GeometryAssemblyWork071 candidate=new GeometryAssemblyWork071(owner,seal("assembly-compute",sha(assemblyPlan.plan())),assemblyPlan,assemblyPrior);need(owns(owner));assemblyActive=candidate;GeometryDiag074.mark("assembly_state_selected");return candidate;
+   }catch(Exception e){cancelOwned(owner);throw e;}
+  }
+  synchronized boolean assemblyAlive(GeometryAssemblyWork071 task,String currentScope){long owner=epoch;return task!=null&&task==assemblyActive&&task.epoch==owner&&current(currentScope)&&owns(owner)&&task==assemblyActive;}

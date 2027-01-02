@@ -1,0 +1,20 @@
+--- /dev/null
++++ b/bob-android/src/pl/localagent/ai/GeometryDiag074.java
+@@ -0,0 +1,17 @@
++package pl.localagent.ai;
++import java.security.MessageDigest;
++import java.util.concurrent.atomic.AtomicInteger;
++/** Synthetic QA-only source overlay: fixed bounded stage tokens and digests, no prompt/path/key/error text. Never ship this class. */
++final class GeometryDiag074 {
++ private static final AtomicInteger count=new AtomicInteger();
++ static void mark(String code){emit(code,"");}
++ static void flags(String code,boolean a){emit(code,a?"1":"0");}
++ static void numbers(String code,long a,long b,boolean c){emit(code,a+"_"+b+"_"+(c?1:0));}
++ static void digest(String code,String hash,int bytes){if(hash!=null&&hash.matches("[a-f0-9]{64}")&&bytes>=0&&bytes<=6000000)emit(code,hash+"_"+bytes);}
++ static void bytes(String code,byte[] b){if(b==null)return;try{digest(code,GeometryReviewState070.hex(MessageDigest.getInstance("SHA-256").digest(b)),b.length);}catch(Exception ignored){}}
++ private static void emit(String code,String payload){
++  if(code==null||!code.matches("[a-z_]{1,48}")||!payload.matches("[a-z0-9_-]{0,100}"))return;
++  int i=count.getAndIncrement();if(i>=256)return;
++  try{android.util.Log.i("BobGeometry074","G074_"+i+"_"+code+(payload.isEmpty()?"":"_"+payload));}catch(RuntimeException|LinkageError ignored){}
++ }
++}

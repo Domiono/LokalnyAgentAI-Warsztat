@@ -1,0 +1,126 @@
+--- a/bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java
++++ b/bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java
+@@ -12,16 +12,18 @@
+  interface Host{
+   Activity activity();String scope()throws Exception;boolean validForeground();boolean claim(boolean cancellable);void release();void worker(Runnable run);
+   void releaseOwnedText()throws Exception;boolean ownedTextIdle();int nextSafCode()throws IOException;void status(String s);void acceptedDraft();
++  default boolean inlineDraftEmpty073(){return true;}
+  }
+  private final Host host;private final GeometryReviewState070 state;private final Handler main=new Handler(Looper.getMainLooper());
+  private long epoch,formSerial,claimEpoch=-1;private boolean claimed;private OfflineGeometryHost070 running;private final GeometrySafTickets070 picker;
++ private android.widget.LinearLayout inlinePanel;private String inlineScope,inlineRequest;
+  GeometryPilotAndroid070(Host h)throws Exception{host=h;picker=new GeometrySafTickets070(h::nextSafCode);byte[] key=new byte[32];new SecureRandom().nextBytes(key);state=new GeometryReviewState070(true,key,()->SystemClock.elapsedRealtime());}
+  private void need(boolean b)throws IOException{if(!b)throw new IOException(GeometryReviewState070.HOLD);}
+  private boolean current(long e,String s){try{return epoch==e&&host.validForeground()&&Objects.equals(s,host.scope());}catch(Exception x){return false;}}
+  private void done(long owner){if(claimed&&claimEpoch==owner){claimed=false;claimEpoch=-1;host.release();}}
+- private void notice(long owner){if(epoch==owner)host.status(GeometryReviewState070.HOLD);}
++ private void notice(long owner){if(epoch==owner){clearInline();host.status(GeometryReviewState070.HOLD);}}
+  private void discardOwned(String token,String scope,long owner){if(epoch!=owner)return;try{state.discard(token,scope,true);}catch(Exception ignored){}}
+- void open(){if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryVisualForm070.show(host.activity(),plan->draft(plan,serial));}
++ void open(){if(inlinePanel!=null){host.status("Dokończ lub odrzuć plan w rozmowie.");return;}if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryVisualForm070.show(host.activity(),plan->draft(plan,serial));}
+  private void draft(GeometryTypedPlan070 plan,long serial){
+   if(formSerial!=serial||claimed||picker.pending()||!host.validForeground())return;
+   try{String scope=host.scope();GeometryReviewState070.Draft d=state.offer(plan,scope,true);long e=++epoch;host.acceptedDraft();final boolean[] accepted={false};
+@@ -29,7 +31,20 @@
+    dialog.setOnDismissListener(x->{if(!accepted[0]&&current(e,scope)){try{state.discard(d.token,scope,true);}catch(Exception ignored){}}});dialog.show();
+   }catch(Exception x){host.status(GeometryReviewState070.HOLD);}
+  }
+- void openAssembly(){if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryAssemblyVisual071.show(host.activity(),plan->draftAssembly(plan,serial));}
++ void openAssembly(){if(inlinePanel!=null){host.status("Dokończ lub odrzuć plan w rozmowie.");return;}if(!host.validForeground()||claimed||picker.pending())return;long serial=++formSerial;GeometryAssemblyVisual071.show(host.activity(),plan->draftAssembly(plan,serial));}
++ boolean inlineOpen073(){return inlinePanel!=null;}
++ private void clearInline(){android.widget.LinearLayout panel=inlinePanel;inlinePanel=null;inlineScope=null;inlineRequest=null;if(panel!=null)GeometryGoalInline073.clear(panel);}
++ private boolean inlineCurrent(android.widget.LinearLayout panel,String scope,long serial){return inlinePanel==panel&&Objects.equals(inlineScope,scope)&&formSerial==serial&&!claimed&&!picker.pending()&&host.inlineDraftEmpty073()&&current(epoch,scope);}
++ void openGoalInline073(android.widget.LinearLayout panel,String request,String exactScope)throws Exception{
++  need(panel!=null&&request!=null&&UnfulfilledGoal073.safe(request)&&inlinePanel==null&&!claimed&&!picker.pending()&&host.validForeground()&&host.inlineDraftEmpty073()&&!state.pending(host.scope())&&Objects.equals(exactScope,host.scope()));
++  inlinePanel=panel;inlineScope=exactScope;inlineRequest=request;long serial=++formSerial;
++  try{GeometryGoalInline073.show(host.activity(),panel,request,()->inlineCurrent(panel,exactScope,serial),plan->{
++   if(!inlineCurrent(panel,exactScope,serial))return;
++   try{GeometryReviewState070.Draft d=state.offerAssembly(plan,exactScope,true);formSerial++;long e=++epoch;host.acceptedDraft();final boolean[] chosen={false};
++    GeometryGoalInline073.review(panel,request,d.text,()->{if(!chosen[0]&&current(e,exactScope)&&inlinePanel==panel){if(!host.inlineDraftEmpty073()){host.status("Pole wiadomości zawiera tekst. Niczego nie uruchomiłem.");return;}chosen[0]=true;startAssembly(d,exactScope,e);}},()->{if(!chosen[0]&&current(e,exactScope)&&inlinePanel==panel){chosen[0]=true;discardOwned(d.token,exactScope,e);clearInline();}});
++   }catch(Exception x){notice(epoch);}
++  },()->{if(inlineCurrent(panel,exactScope,serial))clearInline();});}catch(RuntimeException failure){if(inlinePanel==panel)clearInline();throw failure;}
++ }
+  private void draftAssembly(GeometryAssemblyTyped071 plan,long serial){
+   if(formSerial!=serial||claimed||picker.pending()||!host.validForeground())return;
+   try{String scope=host.scope();GeometryReviewState070.Draft d=state.offerAssembly(plan,scope,true);showAssemblyDraft(d,scope);}catch(Exception x){host.status(GeometryReviewState070.HOLD);}
+@@ -40,30 +55,30 @@
+   dialog.setOnDismissListener(x->{if(!accepted[0]&&current(e,scope))discardOwned(d.token,scope,e);});dialog.show();
+  }
+  private void startAssembly(GeometryReviewState070.Draft d,String scope,long e){
+-  if(!current(e,scope))return;if(!host.claim(true)){discardOwned(d.token,scope,e);notice(e);return;}claimed=true;claimEpoch=e;host.status("Przygotowuję lokalny zestaw części…");
++  GeometryDiag074.mark("pilot_run_clicked");if(!current(e,scope)){GeometryDiag074.mark("pilot_scope_held");return;}boolean got=host.claim(true);GeometryDiag074.flags("pilot_claim",got);if(!got){discardOwned(d.token,scope,e);notice(e);return;}claimed=true;claimEpoch=e;host.status("Przygotowuję lokalny zestaw części…");
+   try{host.worker(()->{
+-   byte[] shell=null,worker=null;boolean ok=false;try{host.releaseOwnedText();if(host.ownedTextIdle()){shell=asset("shell.html",8192);worker=asset("geometry-worker.mjs",1000000);ok=true;}}catch(Exception ignored){}
++   byte[] shell=null,worker=null;boolean ok=false;try{host.releaseOwnedText();boolean idle=host.ownedTextIdle();GeometryDiag074.flags("pilot_text_idle",idle);if(idle){shell=asset("shell.html",8192);worker=asset("geometry-worker.mjs",1000000);ok=true;}}catch(Exception ignored){GeometryDiag074.mark("pilot_release_or_asset_exception");}
+    final byte[] a=shell,b=worker;final boolean ready=ok;main.post(()->{
+-    GeometryAssemblyWork071 work=null;try{need(ready&&current(e,scope)&&host.ownedTextIdle());work=state.selectAssembly(d.token,scope,true,true);nextAssembly(work,scope,e,a,b);}
+-    catch(Exception x){discardOwned(work==null?d.token:work.token,scope,e);notice(e);done(e);}
++    GeometryAssemblyWork071 work=null;try{boolean allowed=ready&&current(e,scope)&&host.ownedTextIdle();GeometryDiag074.flags("pilot_ready_scope_idle",allowed);need(allowed);work=state.selectAssembly(d.token,scope,true,true);nextAssembly(work,scope,e,a,b);}
++    catch(Exception x){GeometryDiag074.mark("pilot_select_or_dispatch_held");discardOwned(work==null?d.token:work.token,scope,e);notice(e);done(e);}
+    });
+   });}catch(RuntimeException x){discardOwned(d.token,scope,e);notice(e);done(e);}
+  }
+  private void nextAssembly(GeometryAssemblyWork071 work,String scope,long e,byte[] shell,byte[] worker){
+   try{
+-   need(current(e,scope)&&host.ownedTextIdle()&&state.assemblyAlive(work,scope));GeometryAssemblyWork071.PartWork part=work.next();
+-   if(part==null){host.status("Sprawdzam połączenia, materiały i cały model…");host.worker(()->{
+-    GeometryAssemblyWork071.Verified result=null;try{result=work.build();}catch(Exception ignored){}final GeometryAssemblyWork071.Verified v=result;
+-    main.post(()->{try{need(v!=null&&current(e,scope)&&state.assemblyAlive(work,scope));GeometryReviewState070.Review review=state.finishAssembly(work,v,scope);renderPreview(review,scope,e,true);}catch(Exception x){discardOwned(work.token,scope,e);notice(e);done(e);}});
++   boolean live=current(e,scope)&&host.ownedTextIdle()&&state.assemblyAlive(work,scope);GeometryDiag074.flags("pilot_next_alive",live);need(live);GeometryAssemblyWork071.PartWork part=work.next();
++   if(part==null){GeometryDiag074.mark("pilot_assembly_build_enter");host.status("Sprawdzam połączenia, materiały i cały model…");host.worker(()->{
++    GeometryAssemblyWork071.Verified result=null;try{result=work.build();GeometryDiag074.mark("pilot_assembly_build_verified");}catch(Exception ignored){GeometryDiag074.mark("pilot_assembly_build_held");}final GeometryAssemblyWork071.Verified v=result;
++    main.post(()->{try{need(v!=null&&current(e,scope)&&state.assemblyAlive(work,scope));GeometryReviewState070.Review review=state.finishAssembly(work,v,scope);GeometryDiag074.mark("pilot_assembly_state_verified");renderPreview(review,scope,e,true);}catch(Exception x){GeometryDiag074.mark("pilot_assembly_state_held");discardOwned(work.token,scope,e);notice(e);done(e);}});
+    });return;}
+-   host.status("Tworzę i sprawdzam część "+part.name+" lokalnie…");
++   GeometryDiag074.digest("pilot_part_source",part.sourceSha,part.source.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);host.status("Tworzę i sprawdzam część "+part.name+" lokalnie…");
+    running=OfflineGeometryHost070.start(host.activity(),true,true,true,shell,worker,part.source,part.sourceSha,new OfflineGeometryHost070.Verifier(){
+-    public boolean verified(byte[] r)throws Exception{return part.verify(r);}public void cancel(){part.cancel();}
++    public boolean verified(byte[] r)throws Exception{GeometryDiag074.bytes("pilot_contract_receipt",r);try{boolean ok=part.verify(r);GeometryDiag074.flags("pilot_independent_verify",ok);return ok;}catch(Exception failure){GeometryDiag074.mark("pilot_independent_verify_exception");throw failure;}}public void cancel(){part.cancel();}
+    },new OfflineGeometryHost070.Completion(){
+-    public void held(){if(epoch==e)running=null;discardOwned(work.token,scope,e);notice(e);done(e);}
+-    public void result(byte[] exact){if(epoch!=e){done(e);return;}running=null;try{need(current(e,scope)&&state.assemblyAlive(work,scope));work.accept(part,exact);nextAssembly(work,scope,e,shell,worker);}catch(Exception x){discardOwned(work.token,scope,e);notice(e);done(e);}}
++    public void held(){GeometryDiag074.mark("pilot_part_callback_held");if(epoch==e)running=null;discardOwned(work.token,scope,e);notice(e);done(e);}
++    public void result(byte[] exact){if(epoch!=e){done(e);return;}running=null;try{need(current(e,scope)&&state.assemblyAlive(work,scope));work.accept(part,exact);GeometryDiag074.mark("pilot_part_accepted");nextAssembly(work,scope,e,shell,worker);}catch(Exception x){GeometryDiag074.mark("pilot_part_accept_held");discardOwned(work.token,scope,e);notice(e);done(e);}}
+    });
+-  }catch(Exception x){discardOwned(work.token,scope,e);notice(e);done(e);}
++  }catch(Exception x){GeometryDiag074.mark("pilot_next_held");discardOwned(work.token,scope,e);notice(e);done(e);}
+  }
+  private void reviseAssembly(GeometryReviewState070.Review review,String scope,long e){
+   if(!current(e,scope)||claimed||picker.pending())return;
+@@ -105,13 +120,17 @@
+  private void renderPreview(GeometryReviewState070.Review review,String scope,long e,boolean assembly){
+   try{host.worker(()->{
+     byte[] png=null;String report=null;File f=null;
+-    try{byte[] bytes=review.previewGlb();need(GeometryReviewState070.sha(bytes).equals(review.sha));f=File.createTempFile("bob-csg-preview-", ".glb",host.activity().getCacheDir());
++    try{byte[] bytes=review.previewGlb();need(GeometryReviewState070.sha(bytes).equals(review.sha));GeometryDiag074.digest("pilot_preview_glb_exact",review.sha,bytes.length);f=File.createTempFile("bob-csg-preview-", ".glb",host.activity().getCacheDir());
+      try(FileOutputStream o=new FileOutputStream(f)){o.write(bytes);}
+-     try(FileInputStream in=new FileInputStream(f)){GlbPreview060.Result r=GlbPreview060.build(in.getChannel(),"iso",true);png=r.png;report=r.answer;}
+-    }catch(Exception ignored){}finally{if(f!=null)f.delete();}
++     try(FileInputStream in=new FileInputStream(f)){GlbPreview060.Result r=GlbPreview060.build(in.getChannel(),"iso",true);png=r.png;report=r.answer;GeometryDiag074.bytes("pilot_preview_png",png);}
++    }catch(Exception ignored){GeometryDiag074.mark("pilot_preview_exception");}finally{if(f!=null)f.delete();}
+     final byte[] image=png;final String detail=report;main.post(()->{
+-     done(e);if(!current(e,scope)){discardOwned(review.token,scope,e);return;}if(image==null||detail==null){discardOwned(review.token,scope,e);notice(e);return;}
++     done(e);if(!current(e,scope)){GeometryDiag074.mark("pilot_preview_scope_held");discardOwned(review.token,scope,e);return;}GeometryDiag074.flags("pilot_preview_bytes_ready",image!=null&&detail!=null);if(image==null||detail==null){discardOwned(review.token,scope,e);notice(e);return;}
+      host.status("Model 3D zweryfikowany; możesz obejrzeć i zapisać.");
++     if(inlinePanel!=null&&Objects.equals(inlineScope,scope)){
++      final android.widget.LinearLayout panel=inlinePanel;boolean shown=GeometryGoalInline073.preview(panel,image,detail,()->{if(current(e,scope)&&inlinePanel==panel){if(host.inlineDraftEmpty073())export(review,scope,e);else host.status("Pole wiadomości zawiera tekst. Nie rozpocząłem zapisu.");}},()->{if(current(e,scope)&&inlinePanel==panel){discardOwned(review.token,scope,e);clearInline();}});
++      GeometryDiag074.flags("pilot_inline_preview_shown",shown);if(!shown){discardOwned(review.token,scope,e);notice(e);}return;
++     }
+      GeometryVisualForm070.preview(host.activity(),image,detail,new GeometryVisualForm070.Save(){
+       public void cancel(){if(current(e,scope)){try{state.discard(review.token,scope,true);}catch(Exception ignored){}}}
+       public void save(){export(review,scope,e);}
+@@ -141,12 +160,12 @@
+    host.worker(()->{
+     boolean verified=false;
+     try{if("content".equals(dest.getScheme()))verified=VerifiedSave049.writeVerified(bytes,()->host.activity().getContentResolver().openOutputStream(dest,"wt"),()->{try(InputStream i=host.activity().getContentResolver().openInputStream(dest)){if(i==null)throw new IOException("Nie odczytano.");return ArtifactPhoto.readBounded(i,6*1024*1024);}});}catch(Exception ignored){}
+-    final boolean ok=verified;main.post(()->{done(e);if(epoch!=e)return;host.status(ok?"Zapisano GLB i sprawdzono dokładne bajty.":"Nie potwierdziłem treści zapisu. Sprawdź wybrany plik.");});
++    final boolean ok=verified;main.post(()->{done(e);if(epoch!=e)return;if(inlinePanel!=null){GeometryGoalInline073.clear(inlinePanel);GeometryGoalInline073.title(inlinePanel,ok?"Zapisano zatwierdzony ręcznie GLB i sprawdzono dokładne bajty.":"Nie potwierdziłem treści zapisu. Sprawdź wybrany plik.");final android.widget.LinearLayout shown=inlinePanel;GeometryGoalInline073.button(shown,"Zamknij kartę modelu",()->{if(epoch==e&&inlinePanel==shown)clearInline();});}host.status(ok?"Zapisano GLB i sprawdzono dokładne bajty.":"Nie potwierdziłem treści zapisu. Sprawdź wybrany plik.");});
+    });
+   }catch(Exception x){notice(e);done(e);}
+  }
+  boolean pending(){try{return host.validForeground()&&state.pending(host.scope());}catch(Exception x){return false;}}
+  /** Keep pending picker token only for its explicit external SAF result. */
+  void stop(){if(!picker.pending())cancel();}
+- void cancel(){epoch++;formSerial++;picker.clear();state.cancel();OfflineGeometryHost070 q=running;running=null;if(q!=null)q.cancel();}
++ void cancel(){epoch++;formSerial++;clearInline();picker.clear();state.cancel();OfflineGeometryHost070 q=running;running=null;if(q!=null)q.cancel();}
+ }

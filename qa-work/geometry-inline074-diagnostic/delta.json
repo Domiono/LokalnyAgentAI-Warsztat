@@ -1,0 +1,66 @@
+[
+  {
+    "after": "756dd341afc3f57b2eb0190273bcbcc73f277ebe5165598bc1979ab4500d22dd",
+    "before": null,
+    "bytes": 1234,
+    "dest": "bob-android/src/pl/localagent/ai/GeometryDiag074.java",
+    "patch": "GeometryDiag074.java.patch",
+    "patch_sha": "2a997bd282399076d7f87b36a9af8ac1cf5583228e3c6227cc36c0dcb01b6dcb"
+  },
+  {
+    "after": "39a1389ede8f268ead8410d2116cf77fb0fe8f9187531a28d910e0a68273e5a7",
+    "before": null,
+    "bytes": 2358,
+    "dest": "bob-android/src/pl/localagent/ai/GeometryGoalBinding073.java",
+    "patch": "GeometryGoalBinding073.java.patch",
+    "patch_sha": "0438b49f7fdde2404abccd633e0229c006262f142920951bb979d3f5f0e97749"
+  },
+  {
+    "after": "9fdda6d2a27f4cfb571e9cb137fc996ea5ca0ebdad3e08f3bdc88e321da534a4",
+    "before": null,
+    "bytes": 10846,
+    "dest": "bob-android/src/pl/localagent/ai/GeometryGoalInline073.java",
+    "patch": "GeometryGoalInline073.java.patch",
+    "patch_sha": "371d00a48a5fb925fadc28c1658d2817a4e122ab6fc02bf8eeadca98b54ee96b"
+  },
+  {
+    "after": "f1a8ca7c5305342a8358b45a27948623fd80d810b8fb5dce7f90321c2915ab44",
+    "before": "61bf1135c4f2ab3a5e1bd955cabb907899e8ce76880706ea1c890abfa56b0046",
+    "bytes": 17806,
+    "dest": "bob-android/src/pl/localagent/ai/GeometryPilotAndroid070.java",
+    "patch": "GeometryPilotAndroid070.java.patch",
+    "patch_sha": "65538207d93178ad7099c6479f9bf639181a513ce0d85ee93513a8dfde6a782c"
+  },
+  {
+    "after": "5eb9b10f335d8e277eeda79d471578d0bbced45708d5fbf24adc7405481077f9",
+    "before": "5bc580c7e22d27114b76dc79f596d503eb0443723834c720b4ea76235204a2f7",
+    "bytes": 9769,
+    "dest": "bob-android/src/pl/localagent/ai/GeometryReviewState070.java",
+    "patch": "GeometryReviewState070.java.patch",
+    "patch_sha": "6ddd1806b1258c65c19153e55a007803bc33f7daada5b7a7ecbc33372d67a575"
+  },
+  {
+    "after": "3f304fa3739c893c6c6f4dd07bc823b60dabc16d228cae4ae87b8db728d9f5a8",
+    "before": "0791d63a04a8e2690b3f6d46162c5a07902ea3e27983d29cc22e89c1e42a3f50",
+    "bytes": 10063,
+    "dest": "bob-android/src/pl/localagent/ai/GeometryTypedPlan070.java",
+    "patch": "GeometryTypedPlan070.java.patch",
+    "patch_sha": "97349de6d09c48e0d43c536de5deb4ce1cdd72e9fdb1f84bbe6abed3a80b7e50"
+  },
+  {
+    "after": "ee6631b6cbd35301d82196a23399b987db4e2c6df7067656f66558437d2ab079",
+    "before": "1455ce74f82d4b8add8e05cabe3e2a55b0a4b4b29a8ba8a5e8de1d3cb68193d7",
+    "bytes": 1110179,
+    "dest": "bob-android/src/pl/localagent/ai/MainActivity.java",
+    "patch": "MainActivity.java.patch",
+    "patch_sha": "35a1f35213305612bcb3485c88c6b2635b0d194311091ce6a936ba54ba84a05b"
+  },
+  {
+    "after": "2509499749490e2a08370f1eb964cf84cd3be0cd475f91fba9d23af5f24858ac",
+    "before": "0567f25a7ebbff8264f8e2edc44a272d2103bc5a7279548d2ed64afb4b52c399",
+    "bytes": 10838,
+    "dest": "bob-android/src/pl/localagent/ai/OfflineGeometryHost070.java",
+    "patch": "OfflineGeometryHost070.java.patch",
+    "patch_sha": "200d83be631beb5411a066c7843cd57fd46389b635b351d6bf7233dc67977ca0"
+  }
+]

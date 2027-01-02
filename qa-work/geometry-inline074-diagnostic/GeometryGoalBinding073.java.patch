@@ -1,0 +1,23 @@
+--- /dev/null
++++ b/bob-android/src/pl/localagent/ai/GeometryGoalBinding073.java
+@@ -0,0 +1,20 @@
++package pl.localagent.ai;
++import java.util.*;import org.json.*;
++/** Read-only bridge from exact unfulfilled history to an explicit visual choice. No run authority. */
++final class GeometryGoalBinding073 {
++ final String request,owner,historySha,goalSha;
++ private GeometryGoalBinding073(String request,String owner,String historySha,String goalSha){this.request=request;this.owner=owner;this.historySha=historySha;this.goalSha=goalSha;}
++ static GeometryGoalBinding073 read(JSONArray history,String project)throws Exception{
++  if(history==null||history.length()<2||project==null)return null;JSONObject last=history.optJSONObject(history.length()-1),a=last==null?null:last.optJSONObject("anchor"),x=a==null?null:a.optJSONObject(UnfulfilledGoal073.KEY);
++  if(x==null||x.length()!=5||!UnfulfilledGoal073.NEEDS.equals(x.optString("status"))||!project.equals(x.optString("project"))||!(x.opt("depth") instanceof Integer))return null;
++  int depth=x.optInt("depth",-1);if(depth<0||depth>4||history.length()<2*(depth+1))return null;int start=history.length()-2*(depth+1);String root=x.optString("goal_sha"),original=null;
++  for(int i=0;i<=depth;i++){
++   JSONObject u=history.optJSONObject(start+2*i),r=history.optJSONObject(start+2*i+1);if(u==null||r==null||!"user".equals(u.optString("role"))||!"assistant".equals(r.optString("role"))||u.optBoolean("context_reset")||r.optBoolean("context_reset")||r.has("image")||r.has("archive")||r.has("result_url")||r.has("url")||r.has("material_id")||!(u.opt("content") instanceof String))return null;
++   String q=u.optString("content");if(!UnfulfilledGoal073.safe(q)||!UnfulfilledGoal073.exact(r.optJSONObject("anchor"),UnfulfilledGoal073.mark(project,q,root,i)))return null;
++   if(i==0){if(!UnfulfilledGoal073.sha(q).equals(root)||!UnfulfilledGoal073.NOTICE.equals(r.optString("content")))return null;original=q;}
++   else if(!UnfulfilledGoal073.reference(q)||!UnfulfilledGoal073.response(original,q).equals(r.optString("content")))return null;
++  }
++  return original==null?null:new GeometryGoalBinding073(original,project,UnfulfilledGoal073.sha(history.toString()),root);
++ }
++ boolean current(JSONArray history,String project)throws Exception{GeometryGoalBinding073 now=read(history,project);return now!=null&&owner.equals(now.owner)&&request.equals(now.request)&&goalSha.equals(now.goalSha)&&historySha.equals(now.historySha);}
++}
