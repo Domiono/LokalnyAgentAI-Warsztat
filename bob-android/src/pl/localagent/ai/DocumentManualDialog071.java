@@ -3,8 +3,8 @@ import android.app.*;import android.widget.*;import android.view.*;import java.u
 final class DocumentManualDialog071{
  interface Done{void accept(JSONObject graph);}
  final Activity a;final LinearLayout box,rows;final EditText title;final List<Input> inputs=new ArrayList<>();final List<Op> operations=new ArrayList<>();final List<Out> outputs=new ArrayList<>();
- final String[] formats={"docx","text","csv"},ops={"lines","filter_lines","where","columns","take","count","join"};
- final String[] fmtLabels={"DOCX","TXT","CSV"},opLabels={"Podziel na wiersze","Filtruj wiersze","Filtruj tabelę","Wybierz kolumny","Weź pierwsze","Policz pozycje","Połącz wiersze"};
+ final String[] formats={"docx","text","csv"},ops={"lines","filter_lines","where","columns","take","count","join","merge_equal"};
+ final String[] fmtLabels={"DOCX","TXT","CSV"},opLabels={"Podziel na wiersze","Filtruj wiersze","Filtruj tabelę","Wybierz kolumny","Weź pierwsze","Policz pozycje","Połącz wiersze","Połącz dwa CSV według klucza"};
  DocumentManualDialog071(Activity a,Done done){
   this.a=a;ScrollView scroll=new ScrollView(a);box=new LinearLayout(a);box.setOrientation(1);scroll.addView(box);title=edit(box,"Nazwa programu dokumentów");
   label(box,"Dodaj wejścia, kroki i wyniki. Każdy krok odwołuje się do wcześniejszego wejścia lub kroku. Dokumentów nie wczytuję tutaj.");
@@ -27,16 +27,27 @@ final class DocumentManualDialog071{
  String[] refs(){ArrayList<String> r=new ArrayList<>();for(int i=1;i<=inputs.size();i++)r.add("f"+i+" · dokument "+i);for(int i=1;i<=operations.size();i++)r.add("r"+i+" · krok "+i);return r.toArray(new String[0]);}
  String ref(Spinner s){return s.getSelectedItem().toString().split(" · ",2)[0];}
  final class Op{
-  LinearLayout p,filter,where,cols,limitBox,joinBox;Spinner input,op,match,join;EditText literal,column,columns,limit;CheckBox caseSensitive;
-  Op(int i){p=panel("Krok "+i);input=spinner(p,"Źródło kroku "+i,refs());op=spinner(p,"Działanie kroku "+i,opLabels);
+  LinearLayout p,unary,filter,where,cols,limitBox,joinBox,mergeBox;Spinner input,op,match,join,left,right;EditText literal,column,columns,limit,leftKey,rightKey,leftCols,rightCols;CheckBox caseSensitive;
+  Op(int i){p=panel("Krok "+i);unary=new LinearLayout(a);unary.setOrientation(1);p.addView(unary);input=spinner(unary,"Źródło kroku "+i,refs());op=spinner(p,"Działanie kroku "+i,opLabels);
    filter=new LinearLayout(a);filter.setOrientation(1);p.addView(filter);literal=edit(filter,"Szukany tekst "+i);match=spinner(filter,"Porównanie "+i,new String[]{"Zawiera","Równa się"});caseSensitive=new CheckBox(a);caseSensitive.setText("Rozróżniaj wielkość liter "+i);filter.addView(caseSensitive);
    where=new LinearLayout(a);where.setOrientation(1);p.addView(where);column=edit(where,"Kolumna filtra "+i);
    cols=new LinearLayout(a);cols.setOrientation(1);p.addView(cols);columns=edit(cols,"Kolumny rozdzielone znakiem | "+i);
    limitBox=new LinearLayout(a);limitBox.setOrientation(1);p.addView(limitBox);limit=edit(limitBox,"Maksymalna liczba pozycji "+i);limit.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
    joinBox=new LinearLayout(a);joinBox.setOrientation(1);p.addView(joinBox);join=spinner(joinBox,"Łączenie tekstu "+i,new String[]{"Nowa linia","Spacja"});
-   onSelect(op,()->{int n=op.getSelectedItemPosition();visible(filter,n==1||n==2);visible(where,n==2);visible(cols,n==3);visible(limitBox,n==4);visible(joinBox,n==6);});
+   mergeBox=new LinearLayout(a);mergeBox.setOrientation(1);p.addView(mergeBox);label(mergeBox,"Połączenie jeden do jednego; oba pliki muszą mieć dokładnie te same niepuste unikalne klucze.");
+   String[] earlier=refs(),choices=new String[earlier.length+1];choices[0]="Wybierz jawnie";System.arraycopy(earlier,0,choices,1,earlier.length);
+   left=spinner(mergeBox,"Lewy dokument lub krok "+i,choices);right=spinner(mergeBox,"Prawy dokument lub krok "+i,choices);
+   leftKey=edit(mergeBox,"Nagłówek klucza lewy "+i);rightKey=edit(mergeBox,"Nagłówek klucza prawy "+i);
+   leftCols=edit(mergeBox,"Kolumny lewe rozdzielone znakiem | "+i);rightCols=edit(mergeBox,"Kolumny prawe rozdzielone znakiem | "+i);
+   onSelect(op,()->{int n=op.getSelectedItemPosition();visible(unary,n!=7);visible(filter,n==1||n==2);visible(where,n==2);visible(cols,n==3);visible(limitBox,n==4);visible(joinBox,n==6);visible(mergeBox,n==7);});
   }
-  JSONObject value()throws Exception{String k=ops[op.getSelectedItemPosition()];JSONObject j=new JSONObject().put("op",k).put("input",ref(input));
+  JSONObject value()throws Exception{String k=ops[op.getSelectedItemPosition()];JSONObject j=new JSONObject().put("op",k);
+   if("merge_equal".equals(k)){
+    DocumentFlow.need(left.getSelectedItemPosition()>0&&right.getSelectedItemPosition()>0&&!ref(left).equals(ref(right)));
+    JSONArray lc=new JSONArray(),rc=new JSONArray();for(String x:leftCols.getText().toString().split("\\|",-1))lc.put(x);for(String x:rightCols.getText().toString().split("\\|",-1))rc.put(x);
+    return j.put("left",ref(left)).put("right",ref(right)).put("left_key",leftKey.getText().toString()).put("right_key",rightKey.getText().toString()).put("left_columns",lc).put("right_columns",rc);
+   }
+   j.put("input",ref(input));
    if("where".equals(k))j.put("column",column.getText().toString());
    if("where".equals(k)||"filter_lines".equals(k))j.put("literal",literal.getText().toString()).put("match",match.getSelectedItemPosition()==0?"contains":"equals").put("case_sensitive",caseSensitive.isChecked());
    if("columns".equals(k)){JSONArray c=new JSONArray();for(String x:columns.getText().toString().split("\\|",-1))c.put(x.trim());j.put("columns",c);}

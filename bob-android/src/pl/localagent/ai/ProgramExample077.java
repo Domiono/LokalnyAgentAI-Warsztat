@@ -23,13 +23,16 @@ final class ProgramExample077 {
  }
  static final class Session {
   private final String owner,graph;private boolean finished;
-  Session(String owner,String exactGraph)throws Exception{need(owner!=null&&!owner.isEmpty()&&owner.length()<=300&&exactGraph!=null&&bytes(exactGraph)<=8192);JSONObject g=new JSONObject(exactGraph);need(supported(g));if("android".equals(g.getString("platform")))DocumentFlow.compile(g);else CollectionRules.compile(g);this.owner=owner;graph=exactGraph;}
+  Session(String owner,String exactGraph)throws Exception{need(owner!=null&&!owner.isEmpty()&&owner.length()<=300&&exactGraph!=null&&bytes(exactGraph)<=8192);JSONObject g=new JSONObject(exactGraph);need(supported(g));if("android".equals(g.getString("platform"))){if(ProgramBackend071.merge(g))DocumentMergeFlow078.compile(g);else DocumentFlow.compile(g);}else CollectionRules.compile(g);this.owner=owner;graph=exactGraph;}
   void cancel(){finished=true;}
   Result run(String currentOwner,String currentGraph,JSONObject sample,boolean explicit)throws Exception{
    need(!finished&&explicit&&owner.equals(currentOwner)&&graph.equals(currentGraph));finished=true;
    need(sample!=null&&bytes(sample.toString())<=CAP&&sample.has("expected"));JSONObject g=new JSONObject(graph);boolean doc="android".equals(g.getString("platform"));
    JSONArray outputs=g.getJSONArray("outputs");List<String> labels=new ArrayList<>(),actual=new ArrayList<>(),exports=new ArrayList<>();
-   if(doc){need(keys(sample,"files","expected"));JSONObject files=sample.getJSONObject("files");DocumentFlow.Spec spec=DocumentFlow.compile(g);Set<String> ids=new HashSet<>();Map<String,String> input=new HashMap<>();
+   if(doc&&ProgramBackend071.merge(g)){need(keys(sample,"files","expected"));JSONObject files=sample.getJSONObject("files");DocumentMergeFlow078.Spec spec=DocumentMergeFlow078.compile(g);Set<String> ids=new HashSet<>();Map<String,String> input=new HashMap<>();
+    for(JSONObject f:spec.inputs){String id=f.getString("id");ids.add(id);input.put(id,text(files.get(id),4000));}need(keys(files,ids.toArray(new String[0])));
+    for(DocumentMergeFlow078.Result r:DocumentMergeFlow078.run(spec,n->input.get(n.getString("id")))){labels.add(r.label);actual.add(r.preview);exports.add(shaBytes(r.output));}
+   }else if(doc){need(keys(sample,"files","expected"));JSONObject files=sample.getJSONObject("files");DocumentFlow.Spec spec=DocumentFlow.compile(g);Set<String> ids=new HashSet<>();Map<String,String> input=new HashMap<>();
     for(JSONObject f:spec.inputs){String id=f.getString("id");ids.add(id);input.put(id,text(files.get(id),4000));}need(keys(files,ids.toArray(new String[0])));
     for(DocumentFlow.Result r:DocumentFlow.run(spec,n->input.get(n.getString("id")))){labels.add(r.label);actual.add(r.preview);exports.add(shaBytes(r.output));}
    }else{need(keys(sample,"rows","parameters","expected"));JSONArray rows=sample.getJSONArray("rows"),fields=g.getJSONArray("fields"),params=g.getJSONArray("parameters");JSONObject p=sample.getJSONObject("parameters");need(rows.length()>=1&&rows.length()<=ROWS);List<List<String>> values=new ArrayList<>();Map<String,String> pv=new HashMap<>();

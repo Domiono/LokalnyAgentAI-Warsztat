@@ -9,7 +9,7 @@ from program_pilot070 import Hold,latest,sha
 KIND='program_handoff071'
 KEY='program_handoff_current071'
 DOMAIN=b'BobAI/program-handoff071/1\0'
-KINDS=(backend.numeric.KIND,backend.document.KIND,backend.collection.KIND,backend.computed.KIND)
+KINDS=(backend.numeric.KIND,backend.document.KIND,backend.collection.KIND,backend.computed.KIND,backend.merge.KIND)
 BAD='Nie potwierdziłem źródeł programu w tej rozmowie. Niczego nie zbudowałem ani nie zainstalowałem.'
 def _auth(p):return Auth(p.key,DOMAIN)
 def owners(chat):

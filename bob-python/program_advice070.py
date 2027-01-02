@@ -11,6 +11,8 @@ def preview(goal):
   import collection_form071
   return collection_form071.preview(goal)
  if type(goal)is dict and goal.get("platform")=="android":
+  from program_backend071 import document_profile,merge
+  if document_profile(goal) is merge:return merge.graph.description(goal)
   import document_form071
   return document_form071.preview(goal)
  g.compile_goal(goal)

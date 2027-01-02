@@ -12,6 +12,7 @@ final class DocumentManual071 {
  }
  static String preview(JSONObject g)throws Exception{
   ProgramBackend071.compile(g);
+  if(ProgramBackend071.merge(g))return DocumentMergeSource078.describe(g)+"\nW gotowej aplikacji wybierzesz dwa różne pliki CSV z Pamięci wewnętrznej. Tutaj nie czytamy plików. Eksport CSV neutralizuje komórki formuł. To źródła, nie APK.";
   return DocumentFlowSource070.describe(g)+"\nDOCX: tylko treść, bez obrazów i układu. CSV: formuły nie są wykonywane; eksport komórek formuł zabezpiecza je apostrofem. Dokumenty wybierzesz dopiero w gotowej aplikacji. To źródła, nie APK.";
  }
 }
