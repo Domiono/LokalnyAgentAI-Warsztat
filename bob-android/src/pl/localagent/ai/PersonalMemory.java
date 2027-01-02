@@ -329,6 +329,18 @@ final class PersonalMemory {
         return out;
     }
 
+    /** Exact immediate completed pair, not a backwards search through a lossy projection. */
+    static String immediateContextUser(JSONArray history){
+        if(history==null||history.length()<2)return "";
+        JSONObject u=history.optJSONObject(history.length()-2),a=history.optJSONObject(history.length()-1);
+        if(u==null||a==null||!"user".equals(u.optString("role"))||!"assistant".equals(a.optString("role"))||u.optBoolean("context_reset")||a.optBoolean("context_reset"))return "";
+        JSONArray projected=modelHistory(history);
+        // modelHistory retains original JSONObject objects, not reconstructed copies.
+        if(projected.length()<2||projected.optJSONObject(projected.length()-2)!=u||projected.optJSONObject(projected.length()-1)!=a)return "";
+        String prior=u.optString("content");
+        return sensitive(prior)||!ProjectReadPolicy.scrub(prior).equals(prior)?"":prior;
+    }
+
     static String context(JSONArray notes){return context(notes,"");}
     static String context(JSONArray values,String query){
         if(values==null)return "";JSONArray notes=visible(values);int budget=1200;Set<String> wanted=terms(query);List<Integer> order=new ArrayList<>();for(int i=0;i<notes.length();i++)order.add(i);
