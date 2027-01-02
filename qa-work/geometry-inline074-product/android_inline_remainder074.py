@@ -272,7 +272,17 @@ def verified_preview():
 def saf(cancel=False,existing=None):
  click("Zapisz GLB…");f=wait_for(lambda r:next((q for q in r.iter("node") if "documentsui" in q.get("package","") and q.get("class")=="android.widget.EditText" and visible(q)),None),timeout=30)
  if cancel:
-  adb("shell","input","keyevent","4");time.sleep(2);assert saved_names()==(existing or []);return
+  from saf_return075 import dismiss,resumed_bob
+  baseline=existing or [];before={n:sha(adb("exec-out","cat",n)) for n in baseline};assert saved_names()==baseline
+  trace=[];activity_checks=[]
+  def activity_proof():
+   raw=adb("shell","dumpsys","activity","activities");activity_checks.append({"bytes":len(raw),"sha256":sha(raw),"exact_bob_main_resumed":resumed_bob(raw)});return raw
+  def xml_bytes():return ET.tostring(snap(),encoding="utf-8",xml_declaration=True)
+  def record(label,raw,kind):
+   (OUT/("inline074-saf-cancel-"+label+".xml")).write_bytes(raw);trace.append({"stage":label,"surface":kind,"bytes":len(raw),"sha256":sha(raw)});(OUT/"inline074-saf-cancel-proof.json").write_text(json.dumps({"trace":trace,"returned_bob":False},indent=2)+"\n")
+  actions=dismiss(xml_bytes,lambda:adb("shell","input","keyevent","4"),activity_proof,record)
+  assert saved_names()==baseline and {n:sha(adb("exec-out","cat",n)) for n in baseline}==before
+  (OUT/"inline074-saf-cancel-proof.json").write_text(json.dumps({"trace":trace,"activity_checks":activity_checks,"returned_bob":True,"back_actions":actions,"saved_unchanged":True,"saved_sha256":list(before.values())},indent=2)+"\n");return
  name="Bob-inline-qa1.glb";tap(f);adb("shell","input","keycombination","113","29");adb("shell","input","keyevent","67");adb("shell","input","text",name)
  wait_for(lambda r:next((q for q in r.iter("node") if "documentsui" in q.get("package","") and q.get("class")=="android.widget.EditText" and q.get("text")==name),None),timeout=15)
  tap(wait_for(lambda r:next((q for q in r.iter("node") if "documentsui" in q.get("package","") and q.get("text","").upper() in ("SAVE","ZAPISZ") and q.get("enabled")=="true"),None),timeout=20));reveal(SAVED);capture("inline-saved")
