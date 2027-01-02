@@ -1,0 +1,180 @@
+[
+  {
+    "form": {
+      "fields": [
+        {
+          "label": "Oplata",
+          "type": "liczba"
+        }
+      ],
+      "operations": [
+        {
+          "field": "f1",
+          "input": "records",
+          "op": "sum"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "txt",
+          "label": "Lacznie",
+          "ref": "r1"
+        }
+      ],
+      "parameters": [],
+      "profile": "collection",
+      "title": "Rejestr oplat"
+    },
+    "goal": {
+      "fields": [
+        {
+          "id": "f1",
+          "label": "Oplata",
+          "type": "liczba"
+        }
+      ],
+      "network": "none",
+      "nodes": [
+        {
+          "field": "f1",
+          "id": "r1",
+          "input": "records",
+          "op": "sum"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "txt",
+          "label": "Lacznie",
+          "ref": "r1"
+        }
+      ],
+      "parameters": [],
+      "platform": "android_records",
+      "title": "Rejestr oplat"
+    },
+    "mode": "legacy"
+  },
+  {
+    "form": {
+      "computed": [
+        {
+          "label": "Masa",
+          "tokens": [
+            {
+              "kind": "field",
+              "value": "f1"
+            },
+            {
+              "kind": "operator",
+              "value": "*"
+            },
+            {
+              "kind": "field",
+              "value": "f2"
+            }
+          ]
+        },
+        {
+          "label": "Bialko",
+          "tokens": [
+            {
+              "kind": "field",
+              "value": "c1"
+            },
+            {
+              "kind": "operator",
+              "value": "*"
+            },
+            {
+              "kind": "field",
+              "value": "f3"
+            }
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "label": "Porcje",
+          "type": "liczba"
+        },
+        {
+          "label": "Gramy",
+          "type": "liczba"
+        },
+        {
+          "label": "BialkoNaGram",
+          "type": "liczba"
+        }
+      ],
+      "operations": [
+        {
+          "field": "c2",
+          "input": "records",
+          "op": "sum"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "txt",
+          "label": "Lacznie",
+          "ref": "r1"
+        }
+      ],
+      "parameters": [],
+      "profile": "collection",
+      "title": "Rejestr porcji"
+    },
+    "goal": {
+      "computed": [
+        {
+          "formula": "f1 * f2",
+          "id": "c1",
+          "label": "Masa"
+        },
+        {
+          "formula": "c1 * f3",
+          "id": "c2",
+          "label": "Bialko"
+        }
+      ],
+      "fields": [
+        {
+          "id": "f1",
+          "label": "Porcje",
+          "type": "liczba"
+        },
+        {
+          "id": "f2",
+          "label": "Gramy",
+          "type": "liczba"
+        },
+        {
+          "id": "f3",
+          "label": "BialkoNaGram",
+          "type": "liczba"
+        }
+      ],
+      "network": "none",
+      "nodes": [
+        {
+          "field": "c2",
+          "id": "r1",
+          "input": "records",
+          "op": "sum"
+        }
+      ],
+      "outputs": [
+        {
+          "export": "txt",
+          "label": "Lacznie",
+          "ref": "r1"
+        }
+      ],
+      "parameters": [],
+      "platform": "android_records",
+      "title": "Rejestr porcji"
+    },
+    "mode": "computed"
+  }
+]

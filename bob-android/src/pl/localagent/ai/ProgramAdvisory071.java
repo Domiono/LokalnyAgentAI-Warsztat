@@ -22,7 +22,7 @@ final class ProgramAdvisory071 {
   DocumentFlow.need(raw!=null&&raw.length()<=16000&&raw.getBytes(StandardCharsets.UTF_8).length<=24000&&ProgramAdvice070.objective(objective).equals(objective));
   String platform="documents".equals(profile)?"android":"collection".equals(profile)?"android_records":null;DocumentFlow.need(platform!=null);
   JSONObject v=new JSONObject(Portable070.canonical(Portable070.parse(raw)));DocumentFlow.need(DocumentFlow.keys(v,"graph","evidence"));
-  JSONObject g=v.getJSONObject("graph");DocumentFlow.need(platform.equals(g.opt("platform")));ProgramBackend071.preview(g);
+  JSONObject g=v.getJSONObject("graph");DocumentFlow.need(platform.equals(g.opt("platform"))&&!g.has("computed"));ProgramBackend071.preview(g);
   Set<String> actualOps=new HashSet<>();JSONArray actualNodes=g.getJSONArray("nodes");for(int j=0;j<actualNodes.length();j++){String op=actualNodes.getJSONObject(j).getString("op");if(!"file".equals(op))actualOps.add(op);}DocumentFlow.need(actualOps.equals(required));
   Set<String> expected=new HashSet<>();expected.add("title");
   for(String k:new String[]{"nodes","fields","parameters","outputs"}){JSONArray list=g.optJSONArray(k);if(list==null)continue;for(int j=0;j<list.length();j++){JSONObject n=list.getJSONObject(j);expected.add(("nodes".equals(k)?"node":"fields".equals(k)?"field":"parameters".equals(k)?"parameter":"output")+":"+n.getString("outputs".equals(k)?"ref":"id"));}}
