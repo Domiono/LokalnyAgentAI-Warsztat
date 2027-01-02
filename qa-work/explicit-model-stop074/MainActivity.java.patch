@@ -1,0 +1,60 @@
+--- a/bob-android/src/pl/localagent/ai/MainActivity.java
++++ b/bob-android/src/pl/localagent/ai/MainActivity.java
+@@ -251,7 +251,7 @@
+         button("Importuj własny model GGUF",v->{if(!busy){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_MODEL);}});
+         button("Wybierz wcześniejszy import GGUF",v->chooseImportedModel072());
+         button("Uruchom lokalny silnik",v->startEngine());
+-        button("Zatrzymaj silnik",v->{if(!busy){stopEngine();status.setText("Silnik zatrzymany.");showChatStatus("Rozmowa zatrzymana; uruchomię model przy kolejnej wiadomości.");}});
++        button("Zatrzymaj silnik",v->stopExplicitModel074());
+         project=label(projectSelectionText(),15);
+         button("Wybierz folder projektu",v->chooseProjectFolder());
+         github=new CheckBox(this);github.setText("Włącz publiczny odczyt GitHuba przez Internet");panel.addView(github);
+@@ -1277,6 +1277,23 @@
+         if(!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS)){p.destroyForcibly();if(!p.waitFor(5,java.util.concurrent.TimeUnit.SECONDS))throw new IOException("Nie zwolniono poprzedniego silnika.");}
+         if(engine==p)engine=null;
+     }
++    private void confirmExplicitModelStop074(Process owner,File selected)throws Exception{
++        ExplicitModelStop074.confirm(owner,selected,new ExplicitModelStop074.Current(){
++            public Process owner(){return engine;}
++            public File selected(){return model;}
++            public boolean unavailable(){return closed||!busy||conversationModelDuringCoding!=null||startupGeneration066!=null;}
++        },this::stopEngineAndWait);
++    }
++    private void stopExplicitModel074(){
++        if(busy||conversationModelDuringCoding!=null||startupGeneration066!=null){showChatStatus("Trwa inne zadanie. Poczekaj chwilę.");return;}
++        final Process owner=engine;final File selected=model;
++        job("Zatrzymuję lokalny model…",()->{
++            try{confirmExplicitModelStop074(owner,selected);}
++            catch(InterruptedException e){Thread.currentThread().interrupt();showSetupStopped072(ExplicitModelStop074.HELD);return;}
++            catch(Exception e){showSetupStopped072(ExplicitModelStop074.HELD);return;}
++            showSetupStopped072("Silnik zatrzymany. Model zwolniony z RAM-u; wybrany plik zachowany.");
++        });
++    }
+     private boolean coderInstalled(ModelProfiles profile){
+         File file=new File(getFilesDir(),profile.filename);
+         return CodingProfilePolicy.installed(profile,file.isFile(),file.length());
+@@ -1816,9 +1833,22 @@
+             if(fallback.isFile())target=fallback;
+             else{chooseInitialModel(null);return;}
+         }
+-        if(warnLowRam(target.length(),null,false))return;
+-        final File chosen=target;
++        final Process leftover=engine;
++        final boolean reclaim=leftover!=null&&leftover.isAlive()&&!textRunning();
++        if(!reclaim&&warnLowRam(target.length(),null,false))return;
++        final File chosen=target,selected=model;
++        final long foreground=setupForeground072.get();
+         job("Uruchamianie lokalnego modelu…",()->{
++            if(reclaim){
++                final String held="Wybierz model ponownie. Nie uruchomiłem nowego modelu.";
++                if(!ExplicitModelStop074.retryFresh(closed,appHidden,foreground,setupForeground072.get(),selected,model)){showSetupStopped072(held);return;}
++                try{confirmExplicitModelStop074(leftover,selected);}
++                catch(InterruptedException e){Thread.currentThread().interrupt();showSetupStopped072(ExplicitModelStop074.HELD);return;}
++                catch(Exception e){showSetupStopped072(ExplicitModelStop074.HELD);return;}
++                if(!ExplicitModelStop074.retryFresh(closed,appHidden,foreground,setupForeground072.get(),selected,model)){showSetupStopped072(held);return;}
++                if(!chosen.isFile())throw new IOException("Nie ma zapisanego modelu. Poprzedni wybór zachowany.");
++                ModelSwitch065.requireRam(availableRam(),chosen.length());
++            }
+             if(!chosen.equals(model)){activateChosenModel(chosen);return;}
+             String stopped=runSetupStartup072();if(stopped!=null)showSetupStopped072(stopped);
+         });
