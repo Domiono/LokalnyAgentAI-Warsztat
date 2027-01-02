@@ -4,7 +4,7 @@ import java.net.URI;
 import org.json.*;
 /** One bounded public search and actual read, never executes source content. */
 final class PublicResearch {
- static final class Result {final String text;final JSONArray links,readSources;Result(String t,JSONArray l,JSONArray r){text=t;links=l;readSources=r;}}
+ static final class Result {final String text;final JSONArray links,readSources;final boolean generalScope078;Result(String t,JSONArray l,JSONArray r){this(t,l,r,false);}Result(String t,JSONArray l,JSONArray r,boolean g){text=t;links=l;readSources=r;generalScope078=g;}}
  interface Progress{void report(String message);}
  interface Preview{void show(String url,String title,String text);}
  interface Reader{PublicWeb.Page read(String address)throws Exception;}
@@ -32,11 +32,18 @@ final class PublicResearch {
   return runMore(question,q,progress,preview,exclude,preferFull,PublicWeb::readPage);
  }
  static Result runMore(String question,String q,Progress progress,Preview preview,Set<String> exclude,boolean preferFull,Reader reader)throws Exception{
+  return runMore078(question,q,progress,preview,exclude,preferFull,reader,false);
+ }
+ static Result runGeneralMore078(String question,String q,Progress progress,Preview preview,Set<String> exclude)throws Exception{
+  return runMore078(question,q,progress,preview,exclude,false,PublicWeb::readPage,true);
+ }
+ private static Result runMore078(String question,String q,Progress progress,Preview preview,Set<String> exclude,boolean preferFull,Reader reader,boolean generalOnly)throws Exception{
   String query=PublicSearchPolicy.check(q);
   JSONObject result;
   progress.report("Szukam publicznych informacji…");
   try{
-   if(!OfficialDocs.roots(query).isEmpty()){
+   if(generalOnly)result=PublicSearch.general(query);
+   else if(!OfficialDocs.roots(query).isEmpty()){
     try{result=OfficialDocs.search(query);}
     catch(Exception unavailable){ResearchStop059.check();result=PublicSearch.search(query);}
    }else result=PublicSearch.search(query);
@@ -44,7 +51,9 @@ final class PublicResearch {
    ResearchStop059.check();
    return new Result("Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać."+(e instanceof SearchFailure068?"\n"+((SearchFailure068)e).report:"")+ResearchResume054.HINT,new JSONArray(),new JSONArray());
   }
-  return readResults(question,query,result,progress,preview,exclude,reader,preferFull);
+  Result read=readResults(question,query,result,progress,preview,exclude,reader,preferFull);
+  boolean general=result.isNull("scope")&&"Publiczne wyniki DuckDuckGo (HTML, bez logowania)".equals(result.optString("provider"));
+  return new Result(read.text,read.links,read.readSources,general);
  }
  static Result runSite(String site,String q,Progress progress,Preview preview,Set<String> exclude)throws Exception{
   String domain=SiteResearch055.host(site);String query=SiteResearch055.query(q);JSONObject result;

@@ -151,7 +151,7 @@ def _format_comparison(query,sources):
     return (f"Jeśli chcesz łatwo przenieść model razem z teksturami, wybrałbym GLB. Pakuje obsługiwane tekstury i siatkę w jeden plik [S{blender[0]}]. "
             f"Oddzielny glTF jest wygodny, gdy chcesz osobno edytować tekstury. Zachowaj powiązane pliki [S{blender[0]}]. "
             f"Dokumentacja Godota opisuje oddzielny eksport tekstur [S{godot[0]}]. Nie oznacza to gwarancji przeniesienia wszystkich materiałów.\n")
-def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=None,prefer_full=False,freshness=False):
+def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=None,prefer_full=False,freshness=False,search_observer=None):
     import research_resume054
     progress=progress or (lambda text:None)
     preview=preview or (lambda event:None)
@@ -173,6 +173,7 @@ def run(question,q,search=None,reader=None,progress=None,preview=None,exclude=No
         detail="\n"+error.report if isinstance(error,search_failure068.Unavailable) else ""
         return "Nie udało mi się uzyskać wyników z dostępnych publicznych wyszukiwarek. Nie będę zgadywać."+detail+research_resume054.HINT,[],[]
     research_stop059.check()
+    if search_observer is not None:search_observer(result)
     provider=str(result.get("provider","Publiczne wyniki"))[:180];rows=result.get("links",[])
     site=result.get("site_host")
     if site:

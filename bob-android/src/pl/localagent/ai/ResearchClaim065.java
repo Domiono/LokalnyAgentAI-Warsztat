@@ -35,9 +35,20 @@ final class ResearchClaim065{
  static boolean related069(JSONObject a,JSONObject b){
   String[] x=identity069(a),y=identity069(b);for(int i=0;i<2;i++)if(x[i]!=null&&x[i].equals(y[i]))return true;return false;
  }
- static boolean enough069(List<Evidence069> direct){
+ static Set<String> claimTexts078(JSONObject row){
+  // Exact normalized body declarations, not snippets or site metadata.
+  Set<String> result=new HashSet<>();JSONArray a=row.optJSONArray("excerpts");
+  if(a!=null)for(int i=0;i<a.length();i++){Object v=a.opt(i);if(v instanceof String){String f=ResearchPolicy.fold((String)v);if(f.endsWith("."))f=f.substring(0,f.length()-1);result.add(f.trim());}}
+  return result;
+ }
+ static boolean oldEnough078(List<Evidence069> direct){
   Set<String> polarity=new HashSet<>();for(Evidence069 e:direct)polarity.addAll(e.status);if(polarity.size()>1)return true;
   for(int i=0;i<direct.size();i++)for(int j=i+1;j<direct.size();j++)if(!direct.get(i).host.equals(direct.get(j).host)&&!related069(direct.get(i).row,direct.get(j).row))return true;
+  return false;
+ }
+ static boolean enough069(List<Evidence069> direct){
+  Set<String> polarity=new HashSet<>();for(Evidence069 e:direct)polarity.addAll(e.status);if(polarity.size()>1)return true;
+  for(int i=0;i<direct.size();i++)for(int j=i+1;j<direct.size();j++)if(!direct.get(i).host.equals(direct.get(j).host)&&!related069(direct.get(i).row,direct.get(j).row)&&Collections.disjoint(claimTexts078(direct.get(i).row),claimTexts078(direct.get(j).row)))return true;
   return false;
  }
  static List<Evidence069> pick069(List<Evidence069> direct){
@@ -57,9 +68,14 @@ final class ResearchClaim065{
   String claim=spec[0];int idx=Integer.parseInt(spec[1]);List<String> words=new ArrayList<>(Arrays.asList(claim.split(" ")));words.remove(idx);String[] queries={claim,String.join(" ",words)};
   Set<String> seen=new LinkedHashSet<>(),keys=PageEvidence.localKeys(claim);
   List<Evidence069> directRows=new ArrayList<>(),weak067=new ArrayList<>();StringBuilder out=new StringBuilder("Sprawdzam publiczne stwierdzenie: "+claim+". Nie rozstrzygam na podstawie samych wyników wyszukiwarki.");
+  boolean firstGeneral=false;
   for(int n=0;n<queries.length&&!enough069(directRows);n++){
    String q=queries[n];ResearchStop059.check();if(ResearchRefine061.safe(q)==null)continue;progress.report(n==0?"Szukam pełnych deklaracji.":"Szukam po temacie i przedmiocie stwierdzenia.");
-   PublicResearch.Result r=PublicResearch.runMore(claim,q,progress,(u,t,b)->preview.show(u,t,b.replace("źródło [S","odczyt [R")),seen);
+   boolean copyExtra=n==1&&oldEnough078(directRows);
+   if(copyExtra&&!firstGeneral){out.append("\nPowtórzony tekst nie wystarcza do dodatkowego odczytu w potwierdzonym zakresie. Nie zmieniam źródła wyszukiwania.");break;}
+   PublicResearch.Preview observed=(u,t,b)->preview.show(u,t,b.replace("źródło [S","odczyt [R"));
+   PublicResearch.Result r=copyExtra?PublicResearch.runGeneralMore078(claim,q,progress,observed,seen):PublicResearch.runMore(claim,q,progress,observed,seen);
+   if(n==0)firstGeneral=r.generalScope078;
    // Examine every bounded actual read before selecting the displayed set.
    for(int j=0;j<Math.min(r.links.length(),r.readSources.length());j++){
     ResearchStop059.check();String url=r.links.optString(j);if(PublicResearch.resourceKey(url)==null||seen.contains(url))continue;
